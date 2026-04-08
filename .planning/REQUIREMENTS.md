@@ -1,0 +1,90 @@
+# Requirements: Universal Kotlin Interop Generator
+
+**Defined:** 2026-04-08
+**Core Value:** Generator NEVER produces code that doesn't compile
+
+## v1 Requirements
+
+### Type Safety
+
+- [ ] **TYPE-01**: Generator detects raw generic receivers dynamically (no manual genericTypes set)
+- [ ] **TYPE-02**: Generator detects unbound type parameters in methods and properties
+- [ ] **TYPE-03**: Primitive type args in generic positions use boxed types (List[java.lang.Integer] not List[Int])
+- [ ] **TYPE-04**: Kotlin lambda/inner classes ($-named) never decompiled as constructors
+
+### Overload Resolution
+
+- [ ] **OVER-01**: Array methods with per-primitive overloads handled without compilation errors
+- [ ] **OVER-02**: Comparator param methods either work or are cleanly skipped
+- [ ] **OVER-03**: Deprecated/new method overload pairs don't cause ambiguity
+
+### Validation
+
+- [ ] **VALID-01**: Post-generation compile-test catches any remaining errors
+- [ ] **VALID-02**: Methods that fail compile-test are removed from output, not left broken
+- [ ] **VALID-03**: Generator reports count of skipped methods with reasons
+
+### Architecture
+
+- [ ] **ARCH-01**: No allowedReceivers whitelist — any receiver type passes if safe
+- [ ] **ARCH-02**: Minimal problematicReceivers blacklist (only truly broken types)
+- [ ] **ARCH-03**: All existing 526 tests keep passing
+
+### Coverage
+
+- [ ] **COV-01**: kotlin-stdlib generates zero compilation errors
+- [ ] **COV-02**: arrow-core generates zero compilation errors
+- [ ] **COV-03**: kotlinx-datetime generates zero compilation errors
+- [ ] **COV-04**: kotlinx-io generates zero compilation errors
+- [ ] **COV-05**: Generated method count increases from 779 to 900+
+
+## v2 Requirements
+
+### Extended Coverage
+
+- **EXT-01**: Suspend function bridging (coroutines)
+- **EXT-02**: Inline class support (kotlin.Result, kotlin.time.Duration)
+- **EXT-03**: Maven Central publishing
+- **EXT-04**: Inline decompiler chained call support (+400 methods)
+- **EXT-05**: Inline decompiler comparison conditional support (+150 methods)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Suspend functions | Requires Continuation bridge architecture |
+| kotlinx-coroutines | Depends on suspend functions |
+| kotlinx-serialization | Requires Kotlin compiler plugin |
+| Inline classes (Result, Duration) | JVM-erased, mangled methods |
+| Maven Central publishing | Separate milestone |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| TYPE-01 | TBD | Pending |
+| TYPE-02 | TBD | Pending |
+| TYPE-03 | TBD | Pending |
+| TYPE-04 | TBD | Pending |
+| OVER-01 | TBD | Pending |
+| OVER-02 | TBD | Pending |
+| OVER-03 | TBD | Pending |
+| VALID-01 | TBD | Pending |
+| VALID-02 | TBD | Pending |
+| VALID-03 | TBD | Pending |
+| ARCH-01 | TBD | Pending |
+| ARCH-02 | TBD | Pending |
+| ARCH-03 | TBD | Pending |
+| COV-01 | TBD | Pending |
+| COV-02 | TBD | Pending |
+| COV-03 | TBD | Pending |
+| COV-04 | TBD | Pending |
+| COV-05 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 18 total
+- Mapped to phases: 0
+- Unmapped: 18
+
+---
+*Requirements defined: 2026-04-08*
