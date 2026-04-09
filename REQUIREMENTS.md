@@ -1,4 +1,4 @@
-# Requirements: Universal Kotlin Interop Generator
+# Requirements: Kettle
 
 **Defined:** 2026-04-08
 **Core Value:** Generator NEVER produces code that doesn't compile
@@ -7,16 +7,16 @@
 
 ### Type Safety
 
-- [ ] **TYPE-01**: Generator detects raw generic receivers dynamically (no manual genericTypes set)
-- [ ] **TYPE-02**: Generator detects unbound type parameters in methods and properties
+- [x] **TYPE-01**: Generator detects raw generic receivers dynamically (no manual genericTypes set)
+- [x] **TYPE-02**: Generator detects unbound type parameters in methods and properties
 - [ ] **TYPE-03**: Primitive type args in generic positions use boxed types (List[java.lang.Integer] not List[Int])
-- [ ] **TYPE-04**: Kotlin lambda/inner classes ($-named) never decompiled as constructors
+- [x] **TYPE-04**: Kotlin lambda/inner classes ($-named) never decompiled as constructors
 
 ### Overload Resolution
 
 - [ ] **OVER-01**: Array methods with per-primitive overloads handled without compilation errors
 - [ ] **OVER-02**: Comparator param methods either work or are cleanly skipped
-- [ ] **OVER-03**: Deprecated/new method overload pairs don't cause ambiguity
+- [x] **OVER-03**: Deprecated/new method overload pairs don't cause ambiguity
 
 ### Validation
 
@@ -62,13 +62,13 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| TYPE-01 | Phase 1 | Pending |
-| TYPE-02 | Phase 1 | Pending |
+| TYPE-01 | Phase 1 | Complete (01-01) |
+| TYPE-02 | Phase 1 | Complete (01-01) |
 | TYPE-03 | Phase 1 | Pending |
-| TYPE-04 | Phase 1 | Pending |
+| TYPE-04 | Phase 1 | Complete (01-01) |
 | OVER-01 | Phase 1 | Pending |
 | OVER-02 | Phase 1 | Pending |
-| OVER-03 | Phase 1 | Pending |
+| OVER-03 | Phase 1 | Complete (01-01) |
 | VALID-01 | Phase 2 | Pending |
 | VALID-02 | Phase 2 | Pending |
 | VALID-03 | Phase 2 | Pending |

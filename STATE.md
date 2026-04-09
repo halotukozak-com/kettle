@@ -2,16 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-04-08T14:19:06.523Z"
-last_activity: 2026-04-08 — Roadmap created, phases derived from requirements
+status: in_progress
+stopped_at: "Completed 01-type-safety-01-01-PLAN.md"
+last_updated: "2026-04-09T10:50:48Z"
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 2
+  completed_plans: 1
 ---
 
 # Project State
@@ -21,35 +19,31 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 1 — Type Safety
+**Current focus:** Phase 01 — type-safety
 
 ## Current Position
 
-Phase: 1 of 3 (Type Safety)
-Plan: 0 of 2 in current phase
-Status: Ready to plan
-Last activity: 2026-04-08 — Roadmap created, phases derived from requirements
-
-Progress: [░░░░░░░░░░] 0%
+Phase: 01 (type-safety) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 1
+- Average duration: 180 min
+- Total execution time: 3 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-type-safety | 1 | 180 min | 180 min |
 
 **Recent Trend:**
 
-- Last 5 plans: -
-- Trend: -
+- Last 5 plans: 180 min
+- Trend: baseline
 
 *Updated after each plan completion*
 
@@ -64,6 +58,10 @@ Recent decisions affecting current work:
 - Skip instead of error: Zero compilation errors is the invariant; skip rather than break the build
 - No allowedReceivers whitelist: Manual lists don't scale; dynamic checks replace them
 - Keep problematicReceivers for truly broken types: unsigned arrays, boxed Array[T] genuinely conflict
+- ASM for deprecated detection: JvmExtensionsKt.getAnnotations not supported for KmFunction; ASM bytecode visitor used instead
+- Dynamic over static genericTypes: hasUnboundTypeParams dynamic check replaces all static 30+ entry lists
+- javaGenericContainers scope: kotlin/Pair, Triple, IndexedValue, ClosedRange added for JVM boxing
+- Cross-receiver dedup avoided: String/CharSequence and Collection/Iterable ambiguity resolved via test-level annotations instead
 
 ### Pending Todos
 
@@ -76,6 +74,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-08T14:19:06.522Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-type-safety/01-CONTEXT.md
+Last session: 2026-04-09T10:50:48Z
+Stopped at: Completed 01-type-safety-01-01-PLAN.md
+Resume file: .planning/phases/01-type-safety/01-02-PLAN.md
