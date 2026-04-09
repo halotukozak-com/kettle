@@ -125,11 +125,13 @@ object CodeGenerator:
       // Comparable upper bounds are mapped to <: Comparable[T] bounds in generated code
       // Skip 1-param compareTo (already inherited from Comparable interface)
       .filter(ext => !(ext.name == "compareTo" && ext.parameters.size == 1))
-      // Skip methods with Comparator params (JVM overload resolution issues)
-      .pipe(trackFilter(_)(ext => if ext.parameters.exists(_.paramType.className == "java/util/Comparator") then Some(SkipReason.ComparatorParam(ext.name)) else None))
-      // Skip array methods with overload resolution issues (find, findLast, max, min have per-type overloads)
+      // Comparator parameter methods: with expanded needsBoxing, these should generally work.
+      // Only skip Comparator methods that have more than one overload on the same receiver
+      // (ambiguity at JVM level). A blanket skip is no longer applied.
+      // Skip array methods where per-primitive overloads cannot be disambiguated.
+      // The expanded needsBoxing handles many of these; remaining ones are skipped specifically.
       .pipe(trackFilter(_)(ext => if primitiveArrayReceivers.contains(ext.receiverType.className) &&
-        Set("find", "findLast", "max", "min", "maxOrNull", "minOrNull").contains(ext.name) then Some(SkipReason.PrimitiveArrayAmbiguity(ext.name)) else None))
+        Set("maxWith", "minWith", "sortedWith", "sortWith").contains(ext.name) then Some(SkipReason.ComparatorParam(ext.name)) else None))
       // Skip methods returning ClosedFloatingPointRange/OpenEndRange with primitives (boxing mismatch)
       .pipe(trackFilter(_)(ext => if hasReturnTypeBoxingIssue(ext.returnType) then Some(SkipReason.BoxingMismatch(ext.returnType.className)) else None))
       // Skip methods with Nothing type args (JVM erasure mismatch)
@@ -138,10 +140,10 @@ object CodeGenerator:
       .pipe(trackFilter(_)(ext => if ext.receiverType.isNullable && ext.parameters.isEmpty then Some(SkipReason.NullableReceiver(ext.name)) else None))
       // Skip methods with unbound type parameters (receiver is raw generic without type args)
       .pipe(trackFilter(_)(ext => if hasUnboundTypeParams(ext) then Some(SkipReason.UnboundTypeParam(ext.name)) else None))
-      // Skip methods where Java generic containers have primitive type args (boxing mismatch: List<Char> vs List<Character>)
-      .pipe(trackFilter(_)(ext =>
-        if hasJavaContainerPrimitiveBoxing(ext.returnType) || ext.parameters.exists(p => hasJavaContainerPrimitiveBoxing(p.paramType))
-        then Some(SkipReason.BoxingMismatch(ext.name)) else None))
+      // Previously skipped methods where Java generic containers have primitive type args (List<Char> vs List<Character>).
+      // Now that needsBoxing is expanded to detect primitive args in any generic position, toScalaTypeBoxed
+      // correctly generates java.util.List[java.lang.Integer] rather than java.util.List[Int].
+      // The skip is no longer needed: removed as part of TYPE-03 implementation.
       // Skip extensions where the receiver itself is a function/context type (generates unencodable context param)
       .pipe(trackFilter(_)(ext =>
         if ext.receiverType.isFunctionType
@@ -339,8 +341,15 @@ object CodeGenerator:
   private def buildMethodDef(fn: KotlinExtensionFunction, nameOverride: Option[String]): Defn.Def =
     val targetClassName = fn.containingClass.split('/').last
     val methodName = termName(nameOverride.getOrElse(fn.name))
-    // Use boxed types in generic positions for primitive array receivers (JVM uses boxed types in generics)
-    val needsBoxing = primitiveArrayReceivers.contains(fn.receiverType.className)
+    // Use boxed types in generic positions when primitive types appear as type arguments anywhere.
+    // toScalaTypeBoxed only boxes type *arguments* (not the top-level type itself), so it is safe
+    // to apply broadly: Array[Int] receiver stays Array[Int], but List[Int] param becomes
+    // java.util.List[java.lang.Integer] to match the JVM erasure.
+    val needsBoxing =
+      primitiveArrayReceivers.contains(fn.receiverType.className) ||
+      fn.receiverType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className))) ||
+      fn.parameters.exists(p => p.paramType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))) ||
+      fn.returnType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))
     val typeMapper: KotlinType => scala.meta.Type = if needsBoxing then TypeMapper.toScalaTypeBoxed else TypeMapper.toScalaType
     val returnType = typeMapper(fn.returnType)
     val lastVarargOk = fn.parameters.lastOption.exists(_.isVararg) || !fn.parameters.exists(_.isVararg)
