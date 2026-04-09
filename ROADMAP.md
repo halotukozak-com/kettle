@@ -58,12 +58,12 @@ allowedReceivers whitelist is removed so any receiver type is accepted if safe
 3. No allowedReceivers whitelist exists — unknown receiver types pass through to heuristic checks
 4. A minimal problematicReceivers list handles only genuinely conflicting types (unsigned arrays, boxed Array[T])
 5. All existing 526 tests continue to pass after whitelist removal
-   **Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
 
-- [ ] 02-01: Post-generation compile-test harness (VALID-01, VALID-02, VALID-03)
-- [ ] 02-02: Remove allowedReceivers whitelist, wire minimal blacklist (ARCH-01, ARCH-02, ARCH-03)
+- [ ] 02-01-PLAN.md — Post-generation compile-test harness with Scala 3 compiler API, skip report, CompileTestFailure tracking (VALID-01, VALID-02, VALID-03)
+- [ ] 02-02-PLAN.md — Remove allowedReceivers whitelist, re-investigate problematicReceivers via compile-test, receiver count log (ARCH-01, ARCH-02, ARCH-03)
 
 ### Phase 3: Universal Coverage
 
@@ -92,5 +92,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase                        | Plans Complete | Status      | Completed  |
 |------------------------------|----------------|-------------|------------|
 | 1. Type Safety               | 1/2            | In progress | -          |
-| 2. Validation + Architecture | 0/2            | Not started | -          |
+| 2. Validation + Architecture | 0/2            | Planning    | -          |
 | 3. Universal Coverage        | 0/1            | Not started | -          |
