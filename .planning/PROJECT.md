@@ -1,4 +1,4 @@
-# Universal Kotlin Interop Generator
+# Kettle — Kotlin Extensions to Scala Extensions
 
 ## What This Is
 
@@ -23,13 +23,16 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 ### Active
 
 - [ ] Remove allowedReceivers whitelist — support any receiver type
-- [ ] Dynamic unbound type parameter detection (replace manual genericTypes set)
-- [ ] Boxed type mapping for primitive array receivers
-- [ ] JVM overload resolution for array static methods
 - [ ] Post-generation compile-test validation (safety net)
-- [ ] Comparator param support (handle deprecated/new overloads)
-- [ ] Inline decompiler: skip broken patterns gracefully
 - [ ] Zero compilation errors with kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+
+### Validated (Phase 1: Type Safety)
+
+- [x] Dynamic unbound type parameter detection (replace manual genericTypes set)
+- [x] Boxed type mapping for primitive array receivers and generic positions
+- [x] JVM overload resolution for array static methods
+- [x] Comparator param support (handle deprecated/new overloads)
+- [x] Inline decompiler: skip broken patterns gracefully ($-named classes hardened)
 
 ### Out of Scope
 
@@ -65,9 +68,11 @@ The `hasUnboundTypeParams` dynamic check was prototyped and catches most raw gen
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Heuristics + compile-test | Heuristics alone can't catch all edge cases; compile-test is the safety net | -- Pending |
-| Skip instead of error | Zero compilation errors is the invariant; better to skip a method than break the build | -- Pending |
+| Skip instead of error | Zero compilation errors is the invariant; better to skip a method than break the build | Confirmed (Phase 1) |
 | No allowedReceivers whitelist | Manual lists don't scale; every new jar needs manual updates | -- Pending |
-| Keep problematicReceivers for truly broken types | Some types (unsigned arrays, boxed Array[T]) genuinely conflict with Scala stdlib | -- Pending |
+| Keep problematicReceivers for truly broken types | Unsigned arrays have no JVM primitive backing; kotlin/Array removed in Phase 1 | Reduced to 4 entries |
+| Dynamic detection replaces static lists | genericTypes and isLikelyGenericClass replaced by hasUnboundTypeParams | Done (Phase 1) |
+| SkipReason categorized tracking | Every skip has an enum reason for Phase 2 reporting | Done (Phase 1) |
 
 ---
-*Last updated: 2026-04-08 after initialization*
+*Last updated: 2026-04-09 after Phase 1 completion*
