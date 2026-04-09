@@ -20,9 +20,9 @@
 
 ### Validation
 
-- [ ] **VALID-01**: Post-generation compile-test catches any remaining errors
-- [ ] **VALID-02**: Methods that fail compile-test are removed from output, not left broken
-- [ ] **VALID-03**: Generator reports count of skipped methods with reasons
+- [x] **VALID-01**: Post-generation compile-test catches any remaining errors
+- [x] **VALID-02**: Methods that fail compile-test are removed from output, not left broken
+- [x] **VALID-03**: Generator reports count of skipped methods with reasons
 
 ### Architecture
 
@@ -69,9 +69,9 @@
 | OVER-01 | Phase 1 | Complete |
 | OVER-02 | Phase 1 | Complete |
 | OVER-03 | Phase 1 | Complete (01-01) |
-| VALID-01 | Phase 2 | Pending |
-| VALID-02 | Phase 2 | Pending |
-| VALID-03 | Phase 2 | Pending |
+| VALID-01 | Phase 2 | Complete |
+| VALID-02 | Phase 2 | Complete |
+| VALID-03 | Phase 2 | Complete |
 | ARCH-01 | Phase 2 | Pending |
 | ARCH-02 | Phase 2 | Pending |
 | ARCH-03 | Phase 2 | Pending |
