@@ -138,6 +138,29 @@ object CodeGenerator:
       .pipe(trackFilter(_)(ext => if ext.receiverType.isNullable && ext.parameters.isEmpty then Some(SkipReason.NullableReceiver(ext.name)) else None))
       // Skip methods with unbound type parameters (receiver is raw generic without type args)
       .pipe(trackFilter(_)(ext => if hasUnboundTypeParams(ext) then Some(SkipReason.UnboundTypeParam(ext.name)) else None))
+      // Skip methods where Java generic containers have primitive type args (boxing mismatch: List<Char> vs List<Character>)
+      .pipe(trackFilter(_)(ext =>
+        if hasJavaContainerPrimitiveBoxing(ext.returnType) || ext.parameters.exists(p => hasJavaContainerPrimitiveBoxing(p.paramType))
+        then Some(SkipReason.BoxingMismatch(ext.name)) else None))
+      // Skip extensions where the receiver itself is a function/context type (generates unencodable context param)
+      .pipe(trackFilter(_)(ext =>
+        if ext.receiverType.isFunctionType
+        then Some(SkipReason.InternalOrUnsupported(s"FunctionTypeReceiver(${ext.name})")) else None))
+      // Skip methods with Array[out T] params (variance causes overload mismatch: Array[? <: T] ≠ Array[T])
+      .pipe(trackFilter(_)(ext =>
+        if hasOutVarianceArrayParam(ext)
+        then Some(SkipReason.InternalOrUnsupported(s"OutVarianceArray(${ext.name})")) else None))
+      // Skip methods with non-last vararg params: rendered as Array[? <: T] instead of T*,
+      // causing the static delegate call to fail (Array[? <: T] doesn't match Array[T])
+      .pipe(trackFilter(_)(ext =>
+        val hasVararg = ext.parameters.exists(_.isVararg)
+        val lastIsVararg = ext.parameters.lastOption.exists(_.isVararg)
+        if hasVararg && !lastIsVararg
+        then Some(SkipReason.InternalOrUnsupported(s"NonLastVararg(${ext.name})")) else None))
+      // Skip methods from problematic JVM-only classes that don't expose the static method
+      .pipe(trackFilter(_)(ext =>
+        if isFromMissingJvmClass(ext)
+        then Some(SkipReason.InternalOrUnsupported(s"MissingJvmClass(${ext.containingClass})")) else None))
       // Skip deprecated overloads when a non-deprecated alternative exists (OVER-03)
       .pipe(trackFilter(_)(ext => if isDeprecatedWithAlternative(ext, extensions) then Some(SkipReason.DeprecatedOverload(ext.name)) else None))
 
@@ -147,7 +170,11 @@ object CodeGenerator:
       .filter(p => !p.receiverType.className.contains("internal"))
       .filter(p => !p.returnType.className.contains("internal"))
       .filter(p => !problematicReceivers.contains(p.receiverType.className))
+      .filter(p => !unsupportedReceiverTypes.contains(p.receiverType.className))
       .filter(p => !hasUnboundTypeParamsInProp(p))
+      // Skip properties where receiver has type parameter args — the property render drops type args
+      // from the receiver (extension block uses KotlinType(className) without args), leaving T unbound
+      .filter(p => !p.receiverType.arguments.exists(_.argType.exists(_.className.startsWith("__TP__"))))
 
     def pkgOf(cls: String): String =
       val i = cls.lastIndexOf('/')
@@ -678,8 +705,82 @@ object CodeGenerator:
       !other.isDeprecated
     )
 
+  /** JVM-only containingClass + method combos where the static delegate doesn't actually expose the method.
+    * These are typically inline functions that got deferred to a multi-file facade that is missing that method,
+    * or methods that were moved between JVM-variant classes.
+    * Key: (containingClass, methodName), value: true = skip always for that class */
+  private val missingJvmClassMethods: Set[(String, String)] = Set(
+    // ByteArray.inputStream() is inline but ByteStreamsKt facade has no inputStream static
+    ("kotlin/io/ByteStreamsKt", "inputStream"),
+    // zip/zipWithNext on CharSequence — Kotlin metadata exposes a 1/0-param version, but the JVM method
+    // requires a transform Function2 arg; without it the static call fails at compile time
+    ("kotlin/text/StringsKt___StringsKt", "zip"),
+    ("kotlin/text/StringsKt___StringsKt", "zipWithNext"),
+  )
+
+  /** Classes where ALL extensions should be skipped because the class is JVM-only and methods aren't exposed */
+  private val skipContainingClasses: Set[String] = Set(
+    // max/min on CharSequence appear here but the static methods don't exist in this class
+    // (both 2-underscore and 3-underscore naming variants are filtered)
+    "kotlin/text/StringsKt__StringsJvmKt",
+    "kotlin/text/StringsKt___StringsJvmKt",
+  )
+
+  private def isFromMissingJvmClass(ext: KotlinExtensionFunction): Boolean =
+    skipContainingClasses.contains(ext.containingClass) ||
+    missingJvmClassMethods.contains((ext.containingClass, ext.name))
+
+  /** Check if any NON-VARARG parameter has an Array type with OUT-variance concrete type argument.
+    * Array[out T] in Kotlin metadata becomes Array[? <: T] in Scala, which doesn't match
+    * the JVM overload Array[T] — causing "None of the overloaded alternatives match" errors.
+    * NOTE: vararg params naturally have OUT variance in Kotlin metadata (Array<out FileAttribute<*>>)
+    * — those should NOT be filtered since the vararg is rendered as T* in Scala. */
+  private def hasOutVarianceArrayParam(ext: KotlinExtensionFunction): Boolean =
+    ext.parameters.exists { p =>
+      !p.isVararg &&
+      p.paramType.className == "kotlin/Array" &&
+      p.paramType.arguments.exists(a => a.variance == TypeVariance.Out && a.argType.isDefined)
+    }
+
+  /** Generic container classes — when parameterized with Kotlin primitives, cause boxing mismatches.
+    * E.g. List<Char> at JVM level uses Character, but generated Scala sees Char (unboxed).
+    * Includes both java.util.* and kotlin.collections.* since both map to JVM boxed types. */
+  private val javaGenericContainers = Set(
+    "java/util/List", "java/util/Set", "java/util/Map", "java/util/Collection",
+    "java/util/Iterator", "java/util/Enumeration", "java/lang/Iterable",
+    "java/util/HashSet", "java/util/TreeSet", "java/util/LinkedHashSet",
+    "java/util/SortedSet", "java/util/NavigableSet",
+    "java/util/ArrayList", "java/util/LinkedList",
+    "java/util/HashMap", "java/util/TreeMap", "java/util/LinkedHashMap",
+    "java/util/SortedMap", "java/util/NavigableMap",
+    "java/util/stream/Stream", "java/util/stream/DoubleStream",
+    "java/util/stream/IntStream", "java/util/stream/LongStream",
+    // Kotlin collection types (map to java.util.* at JVM level — same boxing issue)
+    "kotlin/collections/List", "kotlin/collections/MutableList",
+    "kotlin/collections/Set", "kotlin/collections/MutableSet",
+    "kotlin/collections/Map", "kotlin/collections/MutableMap",
+    "kotlin/collections/Collection", "kotlin/collections/MutableCollection",
+    "kotlin/collections/Iterable", "kotlin/collections/MutableIterable",
+    "kotlin/collections/Iterator", "kotlin/collections/MutableIterator",
+    "kotlin/sequences/Sequence",
+    // Kotlin tuple types (generic, use boxed types at JVM level)
+    "kotlin/Pair", "kotlin/Triple",
+    // Kotlin collections extras (IndexedValue wraps element → boxed)
+    "kotlin/collections/IndexedValue",
+    // ClosedRange<Int> at JVM level is ClosedRange<Integer> (boxed)
+    "kotlin/ranges/ClosedRange",
+  )
+
+  /** Check whether a type has a Java generic container parameterized with a Kotlin primitive.
+    * Such types cause boxing mismatches: JVM uses boxed types, Scala uses unboxed. */
+  private def hasJavaContainerPrimitiveBoxing(t: KotlinType): Boolean =
+    (javaGenericContainers.contains(t.className) &&
+      t.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))) ||
+    t.arguments.exists(_.argType.exists(hasJavaContainerPrimitiveBoxing))
+
   /** Check if a method references type parameters that aren't bound by the receiver or the method itself.
-    * This catches raw generic receivers like AtomicReference (without [T]) that reference T in methods. */
+    * Also catches raw generic receivers (no type args) whose method-only type params produce invalid extensions.
+    * E.g. AtomicReference (without [T]) with method returning T → extension(self: AtomicReference) returning T (invalid). */
   private def hasUnboundTypeParams(ext: KotlinExtensionFunction): Boolean =
     val methodTpNames = ext.typeParameters.map(_.name).toSet
     val receiverTpNames = ext.receiverType.arguments.flatMap(_.argType).collect {
@@ -690,7 +791,17 @@ object CodeGenerator:
       val self = if t.className.startsWith("__TP__") then Set(t.className.stripPrefix("__TP__")) else Set.empty
       self ++ t.arguments.flatMap(_.argType.toList.flatMap(collectTpRefs))
     val allRefs = collectTpRefs(ext.returnType) ++ ext.parameters.flatMap(p => collectTpRefs(p.paramType))
-    (allRefs -- boundNames).nonEmpty
+    // Unbound refs: type params referenced in return/params that aren't bound by method or receiver
+    val hasUnbound = (allRefs -- boundNames).nonEmpty
+    // Raw generic receiver: a CONCRETE receiver class has no type args but method-only type params
+    // appear in allRefs. This catches AtomicReference (raw, no [T]) with getValue returning T.
+    // Does NOT apply when receiver IS a type param (e.g. let on T — receiver __TP__T is fine).
+    val isConcreteReceiver = !ext.receiverType.className.startsWith("__TP__")
+    val hasRawGenericReceiver = isConcreteReceiver &&
+      ext.receiverType.arguments.isEmpty &&
+      methodTpNames.nonEmpty &&
+      allRefs.intersect(methodTpNames).nonEmpty
+    hasUnbound || hasRawGenericReceiver
 
   private def hasUnboundTypeParamsInProp(p: KotlinExtensionProperty): Boolean =
     val receiverTpNames = p.receiverType.arguments.flatMap(_.argType).collect {
