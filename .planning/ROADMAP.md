@@ -42,7 +42,7 @@ for raw generics, boxed primitives, overloaded arrays, and broken decompiler pat
 
 Plans:
 
-- [ ] 01-01-PLAN.md — Dynamic generic detection, SkipReason infrastructure, deprecated overload skip (TYPE-01, TYPE-02, TYPE-04, OVER-03)
+- [x] 01-01-PLAN.md — Dynamic generic detection, SkipReason infrastructure, deprecated overload skip (TYPE-01, TYPE-02, TYPE-04, OVER-03)
 - [ ] 01-02-PLAN.md — Boxed type mapping expansion, Comparator handling, primitive array overload resolution (TYPE-03, OVER-01, OVER-02)
 
 ### Phase 2: Validation + Architecture
@@ -89,8 +89,8 @@ Plans:
 **Execution Order:**
 Phases execute in numeric order: 1 → 2 → 3
 
-| Phase                        | Plans Complete | Status      | Completed |
-|------------------------------|----------------|-------------|-----------|
-| 1. Type Safety               | 0/2            | Not started | -         |
-| 2. Validation + Architecture | 0/2            | Not started | -         |
-| 3. Universal Coverage        | 0/1            | Not started | -         |
+| Phase                        | Plans Complete | Status      | Completed  |
+|------------------------------|----------------|-------------|------------|
+| 1. Type Safety               | 1/2            | In progress | -          |
+| 2. Validation + Architecture | 0/2            | Not started | -          |
+| 3. Universal Coverage        | 0/1            | Not started | -          |
