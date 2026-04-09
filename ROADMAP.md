@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Type Safety** - Fix root causes of compilation failures (raw generics, boxing, overloads, broken
   decompiler patterns)
-- [ ] **Phase 2: Validation + Architecture** - Add compile-test safety net and remove allowedReceivers whitelist
+- [x] **Phase 2: Validation + Architecture** - Add compile-test safety net and remove allowedReceivers whitelist (completed 2026-04-09)
 - [ ] **Phase 3: Universal Coverage** - Verify zero compilation errors across kotlin-stdlib, arrow-core,
   kotlinx-datetime, kotlinx-io
 
@@ -92,5 +92,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase                        | Plans Complete | Status      | Completed  |
 |------------------------------|----------------|-------------|------------|
 | 1. Type Safety               | 1/2            | In progress | -          |
-| 2. Validation + Architecture | 1/2 | In Progress|  |
+| 2. Validation + Architecture | 2/2 | Complete   | 2026-04-09 |
 | 3. Universal Coverage        | 0/1            | Not started | -          |
