@@ -260,3 +260,17 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(content.contains("java.lang.Integer"),
       s"Should use boxed java.lang.Integer for Int in generic position, got:\n$content")
   }
+
+  test("allowedReceivers is removed") {
+    // Verify the val does not exist on CodeGenerator object
+    val hasField = CodeGenerator.getClass.getDeclaredFields.exists(_.getName == "allowedReceivers")
+    assert(!hasField, "allowedReceivers should be deleted from CodeGenerator")
+  }
+
+  test("problematicReceivers has at most 4 entries") {
+    // Access via reflection since it's private
+    val field = CodeGenerator.getClass.getDeclaredField("problematicReceivers")
+    field.setAccessible(true)
+    val receivers = field.get(CodeGenerator).asInstanceOf[Set[String]]
+    assert(receivers.size <= 4, s"problematicReceivers should have at most 4 entries, got ${receivers.size}: $receivers")
+  }

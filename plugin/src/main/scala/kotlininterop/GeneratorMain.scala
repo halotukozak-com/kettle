@@ -77,6 +77,8 @@ object GeneratorMain:
     val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified
     val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
     System.err.println(s"  Verified: ${verified.size} functions (${verifiedInline.size} from decompiled inline), ${verifiedProps.size} properties")
+    val receiverTypeCount = verified.map(_.receiverType.className).distinct.size
+    System.err.println(s"  Receiver types: $receiverTypeCount distinct types (no whitelist)")
 
     // ── Step 5: Generate ─────────────────────────────────────
     CodeGenerator.inlineBodies = inlineBodies
