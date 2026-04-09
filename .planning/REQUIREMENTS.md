@@ -26,9 +26,9 @@
 
 ### Architecture
 
-- [ ] **ARCH-01**: No allowedReceivers whitelist — any receiver type passes if safe
-- [ ] **ARCH-02**: Minimal problematicReceivers blacklist (only truly broken types)
-- [ ] **ARCH-03**: All existing 526 tests keep passing
+- [x] **ARCH-01**: No allowedReceivers whitelist — any receiver type passes if safe
+- [x] **ARCH-02**: Minimal problematicReceivers blacklist (only truly broken types)
+- [x] **ARCH-03**: All existing 526 tests keep passing
 
 ### Coverage
 
@@ -72,9 +72,9 @@
 | VALID-01 | Phase 2 | Complete |
 | VALID-02 | Phase 2 | Complete |
 | VALID-03 | Phase 2 | Complete |
-| ARCH-01 | Phase 2 | Pending |
-| ARCH-02 | Phase 2 | Pending |
-| ARCH-03 | Phase 2 | Pending |
+| ARCH-01 | Phase 2 | Complete |
+| ARCH-02 | Phase 2 | Complete |
+| ARCH-03 | Phase 2 | Complete |
 | COV-01 | Phase 3 | Pending |
 | COV-02 | Phase 3 | Pending |
 | COV-03 | Phase 3 | Pending |
