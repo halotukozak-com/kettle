@@ -1,0 +1,735 @@
+package kotlininterop
+
+import scala.collection.mutable
+import scala.meta.*
+import scala.util.chaining.scalaUtilChainingOps
+
+given scala.meta.Dialect = scala.meta.dialects.Scala3
+
+object CodeGenerator:
+
+  // ── Filtering config (unchanged) ───────────────────────────
+
+  private val objectMethods = Set(
+    "toString", "hashCode", "equals", "getClass", "clone", "finalize",
+    "notify", "notifyAll", "wait",
+  )
+
+  private val internalPackages = Set(
+    "kotlin/internal", "kotlin/jvm/internal", "kotlin/coroutines/intrinsics",
+    "kotlin/coroutines/jvm/internal", "kotlin/reflect/jvm/internal",
+  )
+
+  private val unsupportedReceiverTypes = Set(
+    "kotlin/coroutines/Continuation",
+    "kotlin/reflect/KProperty", "kotlin/reflect/KProperty0",
+    "kotlin/reflect/KProperty1", "kotlin/reflect/KMutableProperty0",
+    "kotlin/reflect/KMutableProperty1", "kotlin/reflect/KFunction",
+    "kotlin/reflect/KClass",
+  )
+
+  private val problematicReceivers = Set(
+    "kotlin/Array", // boxed Array[T] conflicts with Scala's Array extensions
+    "kotlin/UByteArray", "kotlin/UShortArray", "kotlin/UIntArray", "kotlin/ULongArray",
+  )
+
+  /** Primitive array receivers — need boxed types in generic positions */
+  private val primitiveArrayReceivers = Set(
+    "kotlin/BooleanArray", "kotlin/ByteArray", "kotlin/ShortArray",
+    "kotlin/IntArray", "kotlin/LongArray", "kotlin/FloatArray",
+    "kotlin/DoubleArray", "kotlin/CharArray",
+  )
+
+  private val kotlinPrimitiveSet = Set(
+    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
+    "kotlin/Float", "kotlin/Double", "kotlin/Boolean", "kotlin/Char",
+  )
+
+  val allowedReceivers: Set[String] = Set(
+    "kotlin/String",
+    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
+    "kotlin/Float", "kotlin/Double", "kotlin/Char",
+    "java/io/File", "java/nio/file/Path",
+    "java/lang/StringBuilder",
+    "java/io/InputStream", "java/io/OutputStream", "java/io/Reader", "java/io/BufferedReader",
+    "kotlin/Pair", "kotlin/Triple",
+    "java/math/BigDecimal", "java/math/BigInteger",
+    "kotlin/Any",
+    // Collections (generic - need type parameters)
+    "kotlin/collections/Iterable", "kotlin/collections/MutableIterable",
+    "kotlin/collections/List", "kotlin/collections/MutableList",
+    "kotlin/collections/Set", "kotlin/collections/MutableSet",
+    "kotlin/collections/Map", "kotlin/collections/MutableMap",
+    "kotlin/collections/Iterator", "kotlin/collections/MutableIterator",
+    "kotlin/sequences/Sequence",
+    "java/lang/Iterable",
+    "java/util/Iterator",
+    // Primitive arrays (use boxed types in generic positions)
+    "kotlin/BooleanArray", "kotlin/ByteArray", "kotlin/ShortArray",
+    "kotlin/IntArray", "kotlin/LongArray", "kotlin/FloatArray",
+    "kotlin/DoubleArray", "kotlin/CharArray",
+    // Text types
+    "kotlin/text/Regex", "kotlin/text/MatchResult",
+    // Ranges
+    "kotlin/ranges/IntRange", "kotlin/ranges/LongRange",
+    "kotlin/ranges/CharRange",
+    // kotlinx-io
+    "kotlinx/io/Buffer", "kotlinx/io/Source", "kotlinx/io/Sink",
+    "kotlinx/io/bytestring/ByteString",
+    "kotlinx/io/RawSource", "kotlinx/io/RawSink",
+    // kotlinx-datetime ↔ java.time converters (ConvertersKt)
+    "kotlinx/datetime/Instant", "kotlinx/datetime/LocalDate",
+    "kotlinx/datetime/LocalDateTime", "kotlinx/datetime/LocalTime",
+    "kotlinx/datetime/TimeZone", "kotlinx/datetime/UtcOffset",
+    "kotlinx/datetime/DatePeriod", "kotlinx/datetime/DateTimePeriod",
+    "kotlinx/datetime/FixedOffsetTimeZone",
+    "java/time/Instant", "java/time/LocalDate", "java/time/LocalDateTime",
+    "java/time/LocalTime", "java/time/ZoneId", "java/time/ZoneOffset",
+    "java/time/Period",
+  )
+
+  // ── Public API ─────────────────────────────────────────────
+
+  /** Decompiled inline function bodies, set by GeneratorMain */
+  @volatile var inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty
+
+  /** Verified top-level methods (className, methodName, paramCount) — accessible public static methods */
+  @volatile var verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty
+
+  /** Skip reasons collected during the last generateFilesFull call. Available for Phase 2 reporting. */
+  @volatile var lastSkippedMethods: List[(KotlinExtensionFunction, SkipReason)] = Nil
+
+  def generateFiles(extensions: List[KotlinExtensionFunction]): Map[String, String] =
+    generateFilesFull(extensions, Nil)
+
+  def generateFilesFull(extensions: List[KotlinExtensionFunction], properties: List[KotlinExtensionProperty],
+                        topLevelFns: List[KotlinTopLevelFunction] = Nil): Map[String, String] =
+    val skippedMethods = mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)]()
+
+    /** Filter with tracked skip reason recording */
+    def trackFilter(fns: List[KotlinExtensionFunction])(pred: KotlinExtensionFunction => Option[SkipReason]): List[KotlinExtensionFunction] =
+      fns.filter { ext =>
+        pred(ext) match
+          case Some(reason) => skippedMethods += ((ext, reason)); false
+          case None => true
+      }
+
+    val filtered = extensions
+      .pipe(trackFilter(_)(ext => if objectMethods.contains(ext.name) then Some(SkipReason.ObjectMethod(ext.name)) else None))
+      .pipe(trackFilter(_)(ext => if isInternalOrUnsupported(ext) then Some(SkipReason.InternalOrUnsupported(ext.containingClass)) else None))
+      .pipe(trackFilter(_)(ext => if !isSimpleType(ext) then Some(SkipReason.UnboundTypeParam(ext.name)) else None))
+      .pipe(trackFilter(_)(ext => if hasOperatorName(ext.name) then Some(SkipReason.OperatorName(ext.name)) else None))
+      // Filter $-named containingClass — lambda/inner classes must never be static call targets
+      .pipe(trackFilter(_)(ext => if ext.containingClass.contains("$") then Some(SkipReason.LambdaInnerClass(ext.containingClass)) else None))
+      .filter(ext => !ext.receiverType.arguments.exists(_.argType.exists(_.isNullable)))
+      // Comparable upper bounds are mapped to <: Comparable[T] bounds in generated code
+      // Skip 1-param compareTo (already inherited from Comparable interface)
+      .filter(ext => !(ext.name == "compareTo" && ext.parameters.size == 1))
+      // Skip methods with Comparator params (JVM overload resolution issues)
+      .pipe(trackFilter(_)(ext => if ext.parameters.exists(_.paramType.className == "java/util/Comparator") then Some(SkipReason.ComparatorParam(ext.name)) else None))
+      // Skip array methods with overload resolution issues (find, findLast, max, min have per-type overloads)
+      .pipe(trackFilter(_)(ext => if primitiveArrayReceivers.contains(ext.receiverType.className) &&
+        Set("find", "findLast", "max", "min", "maxOrNull", "minOrNull").contains(ext.name) then Some(SkipReason.PrimitiveArrayAmbiguity(ext.name)) else None))
+      // Skip methods returning ClosedFloatingPointRange/OpenEndRange with primitives (boxing mismatch)
+      .pipe(trackFilter(_)(ext => if hasReturnTypeBoxingIssue(ext.returnType) then Some(SkipReason.BoxingMismatch(ext.returnType.className)) else None))
+      // Skip methods with Nothing type args (JVM erasure mismatch)
+      .pipe(trackFilter(_)(ext => if hasNothingType(ext.returnType) || ext.parameters.exists(p => hasNothingType(p.paramType)) then Some(SkipReason.NothingType(ext.name)) else None))
+      // Skip methods where nullable receiver causes type mismatch
+      .pipe(trackFilter(_)(ext => if ext.receiverType.isNullable && ext.parameters.isEmpty then Some(SkipReason.NullableReceiver(ext.name)) else None))
+      // Skip methods with unbound type parameters (receiver is raw generic without type args)
+      .pipe(trackFilter(_)(ext => if hasUnboundTypeParams(ext) then Some(SkipReason.UnboundTypeParam(ext.name)) else None))
+      // Skip deprecated overloads when a non-deprecated alternative exists (OVER-03)
+      .pipe(trackFilter(_)(ext => if isDeprecatedWithAlternative(ext, extensions) then Some(SkipReason.DeprecatedOverload(ext.name)) else None))
+
+    lastSkippedMethods = skippedMethods.toList
+
+    val allowedProps = properties
+      .filter(p => !p.receiverType.className.contains("internal"))
+      .filter(p => !p.returnType.className.contains("internal"))
+      .filter(p => !problematicReceivers.contains(p.receiverType.className))
+      .filter(p => !hasUnboundTypeParamsInProp(p))
+
+    def pkgOf(cls: String): String =
+      val i = cls.lastIndexOf('/')
+      if i >= 0 then cls.substring(0, i) else ""
+
+    val fnsByPackage = filtered.groupBy(ext => pkgOf(ext.containingClass))
+    val propsByPackage = allowedProps.groupBy(p => pkgOf(p.containingClass))
+    // Deduplicate top-level functions by (package, name) - keep first only to avoid overload ambiguity
+    val dedupedTopLevel = topLevelFns.groupBy(fn => (pkgOf(fn.containingClass), fn.name))
+      .values.map(_.head).toList
+    val topLevelByPackage = dedupedTopLevel.groupBy(fn => pkgOf(fn.containingClass))
+    val allPackages = fnsByPackage.keySet ++ propsByPackage.keySet ++ topLevelByPackage.keySet
+
+    allPackages.map { pkg =>
+      val fileName = pkg.replace('/', '_') + "_extensions.scala"
+      val fns = fnsByPackage.getOrElse(pkg, Nil)
+      val props = propsByPackage.getOrElse(pkg, Nil)
+      val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
+      fileName -> renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel)
+    }.toMap
+
+  def generate(extensions: List[KotlinExtensionFunction]): String =
+    generateFiles(extensions).values.mkString("\n\n")
+
+  // ── Scalameta tree construction ────────────────────────────
+
+  private def renderPackageFile(
+    scalaPackage: String,
+    extensions: List[KotlinExtensionFunction],
+    properties: List[KotlinExtensionProperty],
+    topLevelFns: List[KotlinTopLevelFunction] = Nil
+  ): String =
+    val fnsByReceiver = extensions.groupBy(_.receiverType.className)
+    val propsByReceiver = properties.groupBy(_.receiverType.className)
+    val allReceivers = (fnsByReceiver.keySet ++ propsByReceiver.keySet).toList.sorted
+
+    // Merge receivers that map to the same Scala type (e.g. List + MutableList → java.util.List)
+    val mergedFnsByScalaReceiver = allReceivers.flatMap(r => fnsByReceiver.getOrElse(r, Nil))
+      .groupBy(fn => TypeMapper.toScala(KotlinType(fn.receiverType.className)))
+    val mergedPropsByScalaReceiver = allReceivers.flatMap(r => propsByReceiver.getOrElse(r, Nil))
+      .groupBy(p => TypeMapper.toScala(KotlinType(p.receiverType.className)))
+    val allScalaReceivers = (mergedFnsByScalaReceiver.keySet ++ mergedPropsByScalaReceiver.keySet).toList.sorted
+
+    val extensionBlocks = allScalaReceivers.flatMap { receiverScala =>
+      val fns = dedup(mergedFnsByScalaReceiver.getOrElse(receiverScala, Nil))
+      val props = dedupProps(mergedPropsByScalaReceiver.getOrElse(receiverScala, Nil))
+      if fns.isEmpty && props.isEmpty then None
+      else
+        val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
+        // Simple fns need non-raw receiver; generic fns always ok (they provide type params)
+        val filteredSimple = if isRawScalaType(receiverScala) then Nil else simpleFns
+        val filteredProps = if isRawScalaType(receiverScala) then Nil else props
+        if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
+        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps))
+    }
+
+    val body = extensionBlocks.mkString("\n\n")
+
+    // Generate top-level inline functions (with, repeat, either, etc.)
+    val topLevelDefs = topLevelFns.flatMap(buildTopLevelDef)
+    val topLevelBlock = if topLevelDefs.isEmpty then ""
+      else "\n" + topLevelDefs.map(d => d.syntax).mkString("\n\n") + "\n"
+
+    // Generate for-comprehension support on Sequence
+    val forComprehensionBlock =
+      if scalaPackage == "kotlin.sequences" && extensions.exists(_.receiverType.className == "kotlin/sequences/Sequence") then
+        generateSequenceForComprehension()
+      else ""
+
+    val header = "// Auto-generated by kotlin-interop\n"
+    val pkgDecl = if scalaPackage.nonEmpty then s"package $scalaPackage\n\n" else ""
+    s"${header}${pkgDecl}object _ktInterop {\n\n$body\n\n$forComprehensionBlock\n}\n$topLevelBlock"
+
+  /** Build an `extension (self: ReceiverType)` block with methods and properties.
+    * Individual defs are constructed as scalameta trees and rendered via .syntax.
+    * The extension wrapper uses raw string because scalameta parses it as Block. */
+  private def buildExtensionBlock(
+    receiverScala: String,
+    fns: List[KotlinExtensionFunction],
+    props: List[KotlinExtensionProperty]
+  ): String =
+    val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
+    val propDefs = props.map(buildPropertyDef)
+    val simpleDefs = simpleFns.flatMap(buildMethodDefs)
+
+    // Extract type parameters from receiver type args (e.g. Map[K, V] → [K, V])
+    val receiverTpNames = fns.headOption.toList.flatMap { fn =>
+      fn.receiverType.arguments.flatMap(_.argType).collect {
+        case t if t.className.startsWith("__TP__") => t.className.stripPrefix("__TP__")
+      }
+    }.distinct
+
+    val simpleBlock =
+      if simpleDefs.isEmpty && propDefs.isEmpty then ""
+      else buildExtensionGroupSyntax(receiverTpNames, receiverScala, propDefs ++ simpleDefs)
+
+    val (reifiedFns, normalGenericFns) = dedup(genericFns).partition(_.typeParameters.exists(_.isReified))
+
+    val genericBlocks = normalGenericFns.flatMap { fn =>
+      val defs = buildMethodDefs(fn)
+      if defs.isEmpty then Nil
+      else
+        val tpNames = fn.typeParameters.map { tp =>
+          if tp.upperBounds.exists(_.className == "kotlin/Comparable") then s"${tp.name} <: Comparable[${tp.name}]"
+          else tp.name
+        }
+        val receiverWithTp = TypeMapper.toScala(fn.receiverType)
+        List(buildExtensionGroupSyntax(tpNames, receiverWithTp, defs))
+    }
+
+    val reifiedBlocks = reifiedFns.flatMap(buildReifiedExtension)
+
+    (List(simpleBlock).filter(_.nonEmpty) ++ genericBlocks ++ reifiedBlocks).mkString("\n\n")
+
+  /** Build `extension [T, R](self: ReceiverType) { defs }` using Defn.ExtensionGroup.
+    * Constructs the header by parsing a template, then fills in method bodies. */
+  private def buildExtensionGroupSyntax(
+    typeParams: List[String],
+    receiverScala: String,
+    defs: List[Defn.Def]
+  ): String =
+    val tpClause = if typeParams.isEmpty then "" else typeParams.mkString("[", ", ", "]")
+    val body = defs.map(d => "    " + d.syntax).mkString("\n")
+    val src = s"  extension $tpClause(self: $receiverScala) {\n$body\n  }"
+    // Parse and re-render to validate syntax, fall back to raw if parsing fails
+    src.parse[Stat] match
+      case scala.meta.parsers.Parsed.Success(tree) => "  " + tree.syntax
+      case _ => src
+
+  /** Kotlin operator name → Scala operator symbol */
+  private val operatorMap = Map(
+    "plus"       -> "+",
+    "minus"      -> "-",
+    "times"      -> "*",
+    "div"        -> "/",
+    "rem"        -> "%",
+    "unaryPlus"  -> "unary_+",
+    "unaryMinus" -> "unary_-",
+    "not"        -> "unary_!",
+    "get"        -> "apply",
+    "set"        -> "update",
+    "invoke"     -> "apply",
+    "contains"   -> "contains", // enables `x.contains(y)` - no symbol alias needed
+    "inc"        -> "+",        // ++ doesn't exist in Scala, map to +
+    "dec"        -> "-",
+  )
+
+  /** Build method def(s): original name + optional operator alias */
+  private def buildMethodDefs(fn: KotlinExtensionFunction): List[Defn.Def] =
+    val original = buildMethodDef(fn)
+    if fn.isOperator then
+      operatorMap.get(fn.name) match
+        case Some(op) if op != fn.name =>
+          val alias = buildMethodDef(fn, Some(op))
+          List(original, alias)
+        case _ => List(original)
+    else List(original)
+
+  private def buildMethodDef(fn: KotlinExtensionFunction): Defn.Def = buildMethodDef(fn, None)
+
+  /** Build a `def methodName(params): ReturnType = Target.method(self, args)` */
+  private def buildMethodDef(fn: KotlinExtensionFunction, nameOverride: Option[String]): Defn.Def =
+    val targetClassName = fn.containingClass.split('/').last
+    val methodName = termName(nameOverride.getOrElse(fn.name))
+    // Use boxed types in generic positions for primitive array receivers (JVM uses boxed types in generics)
+    val needsBoxing = primitiveArrayReceivers.contains(fn.receiverType.className)
+    val typeMapper: KotlinType => scala.meta.Type = if needsBoxing then TypeMapper.toScalaTypeBoxed else TypeMapper.toScalaType
+    val returnType = typeMapper(fn.returnType)
+    val lastVarargOk = fn.parameters.lastOption.exists(_.isVararg) || !fn.parameters.exists(_.isVararg)
+
+    val params: List[Term.Param] = fn.parameters.map { p =>
+      val pName = termName(p.name)
+      val pType =
+        if p.isVararg && lastVarargOk then
+          Type.Repeated(p.varargElementType.map(TypeMapper.toScalaType).getOrElse(Type.Name("Any")))
+        else
+          typeMapper(p.paramType)
+      // Extension function type params need `inline` modifier for ?=> to work
+      val pMods = if p.paramType.isExtensionFunctionType && fn.isInline then List(Mod.Inline()) else Nil
+      Term.Param(pMods, pName, Some(pType), None)
+    }
+
+    val hasFnParam = fn.parameters.exists(_.paramType.isFunctionType)
+
+    val args: List[Term] = Term.Name("self") :: fn.parameters.map { p =>
+      val pName = termName(p.name)
+      if p.isVararg && lastVarargOk then Term.Repeated(pName)
+      else if p.paramType.isFunctionType then adaptFunctionArg(p)
+      else pName
+    }
+
+    val callExpr = applyTerm(Term.Select(Term.Name(targetClassName), termName(fn.name)), args)
+
+    // If function has lambda params with wildcards, cast the call through Any
+    val directCall =
+      if hasFnParam then
+        val retStr = TypeMapper.toScala(fn.returnType)
+        s"${callExpr.syntax}.asInstanceOf[$retStr]".parse[Term].getOrElse(callExpr)
+      else callExpr
+
+    val body: Term =
+      if fn.isInline && !needsBoxing then
+        // Skip inline decompilation for array receivers — decompiled bodies treat self as element
+        val key = (fn.containingClass, fn.name, fn.parameters.size + 1)
+        inlineBodies.get(key)
+          .flatMap(InlineDecompiler.generateBody(_, fn))
+          .getOrElse(directCall)
+      else directCall
+
+    // Add inline modifier when the function has extension function type params (T.() -> R → ?=>)
+    val needsInline = fn.isInline && fn.parameters.exists(_.paramType.isExtensionFunctionType)
+    val mods = if needsInline then List(Mod.Inline()) else Nil
+    defDef(methodName, params, returnType, body, mods)
+
+  /** Generate adapter for a function-type parameter: wraps Scala function/context function into Kotlin Function1 */
+  private def adaptFunctionArg(p: KotlinParam): Term =
+    val kt = p.paramType
+    val pName = p.name
+
+    if kt.isExtensionFunctionType then
+      // T.() -> R  →  user passes T ?=> R, we wrap to Function1
+      s"(new kotlin.jvm.functions.Function1[Any, Any] { def invoke(_r: Any): Any = $pName(using _r.asInstanceOf) }).asInstanceOf[kotlin.jvm.functions.Function1[Any, Any]]"
+        .parse[Term].getOrElse(Term.Name(pName))
+    else
+      val arity = kt.arguments.size - 1
+      if arity == 0 then
+        s"(new kotlin.jvm.functions.Function0[Any] { def invoke(): Any = $pName() }).asInstanceOf[kotlin.jvm.functions.Function0[Any]]"
+          .parse[Term].getOrElse(Term.Name(pName))
+      else if arity == 1 then
+        s"(new kotlin.jvm.functions.Function1[Any, Any] { def invoke(_a: Any): Any = $pName(_a.asInstanceOf) }).asInstanceOf[kotlin.jvm.functions.Function1[Any, Any]]"
+          .parse[Term].getOrElse(Term.Name(pName))
+      else
+        Term.Name(pName)
+
+  /** Build a `def propName: ReturnType = Target.getXxx(self)` */
+  private def buildPropertyDef(prop: KotlinExtensionProperty): Defn.Def =
+    val targetClassName = prop.containingClass.split('/').last
+    val propName = termName(prop.name)
+    val returnType = TypeMapper.toScalaType(prop.returnType)
+    val getterName = "get" + prop.name.capitalize
+    val call = applyTerm(Term.Select(Term.Name(targetClassName), Term.Name(getterName)), List(Term.Name("self")))
+    defDef(propName, Nil, returnType, call)
+
+  // ── Sequence for-comprehension support ──────────────────────
+
+  /** Generate map/flatMap/filter/withFilter on Sequence[T] for Scala for-comprehension support. */
+  private def generateSequenceForComprehension(): String =
+    """  // For-comprehension support: enables `for x <- seq yield f(x)`
+  extension [T](self: kotlin.sequences.Sequence[T]) {
+    def map[U](f: T => U): kotlin.sequences.Sequence[U] =
+      new kotlin.sequences.Sequence[U] { def iterator(): java.util.Iterator[U] = new java.util.Iterator[U] {
+        private val it = self.iterator()
+        def hasNext: Boolean = it.hasNext
+        def next(): U = f(it.next())
+      }}
+    def flatMap[U](f: T => kotlin.sequences.Sequence[U]): kotlin.sequences.Sequence[U] =
+      new kotlin.sequences.Sequence[U] { def iterator(): java.util.Iterator[U] = new java.util.Iterator[U] {
+        private val outer = self.iterator()
+        private var inner: java.util.Iterator[U] = java.util.Collections.emptyIterator()
+        def hasNext: Boolean = { while (!inner.hasNext && outer.hasNext) inner = f(outer.next()).iterator(); inner.hasNext }
+        def next(): U = { if (!hasNext) throw new NoSuchElementException(); inner.next() }
+      }}
+    def filter(p: T => Boolean): kotlin.sequences.Sequence[T] = withFilter(p)
+    def withFilter(p: T => Boolean): kotlin.sequences.Sequence[T] =
+      new kotlin.sequences.Sequence[T] { def iterator(): java.util.Iterator[T] = new java.util.Iterator[T] {
+        private val it = self.iterator()
+        private var nextElem: T = _
+        private var hasNextElem: Boolean = false
+        private def advance(): Unit = { while (it.hasNext && !hasNextElem) { val e = it.next(); if (p(e)) { nextElem = e; hasNextElem = true } } }
+        def hasNext: Boolean = { advance(); hasNextElem }
+        def next(): T = { advance(); if (!hasNextElem) throw new NoSuchElementException(); hasNextElem = false; nextElem }
+      }}
+    def foreach(f: T => Unit): Unit = { val it = self.iterator(); while (it.hasNext) f(it.next()) }
+  }"""
+
+  // ── Reified type parameter functions ────────────────────────
+
+  /** Generate extension block for a function with reified type params.
+    * Uses ClassTag to implement instanceof checks at runtime. */
+  private def buildReifiedExtension(fn: KotlinExtensionFunction): Option[String] =
+    val reifiedTps = fn.typeParameters.filter(_.isReified)
+    val nonReifiedTps = fn.typeParameters.filterNot(_.isReified)
+    if reifiedTps.isEmpty then return None
+
+    // Use raw receiver type with Any for wildcards (star projections) — ensures extension resolution
+    val receiverBase = TypeMapper.toScala(KotlinType(fn.receiverType.className))
+    val receiverScala = if fn.receiverType.arguments.nonEmpty then
+      val anyArgs = fn.receiverType.arguments.map(_ => "Any").mkString(", ")
+      s"$receiverBase[$anyArgs]"
+    else receiverBase
+    val returnType = TypeMapper.toScala(fn.returnType)
+    val allTpNames = fn.typeParameters.map(_.name)
+    val tpClause = allTpNames.mkString("[", ", ", "]")
+
+    // ClassTag using clauses for reified type params
+    val classTagUsing = reifiedTps.map(tp => s"ct${tp.name}: scala.reflect.ClassTag[${tp.name}]").mkString(", ")
+
+    // Generate body based on function name + receiver pattern
+    val receiverCls = fn.receiverType.className
+    val body = fn.name match
+      case "filterIsInstance" if fn.parameters.isEmpty
+        && (receiverCls.contains("Iterable") || receiverCls.contains("Collection") || receiverCls.contains("List")) =>
+        // filter elements by instanceof check → returns java.util.List
+        val r = reifiedTps.head.name
+        s"""{ val _result = new java.util.ArrayList[$r](); val _it = self.iterator(); while (_it.hasNext) { val _e = _it.next(); if (ct$r.runtimeClass.isInstance(_e)) _result.add(_e.asInstanceOf[$r]) }; _result }"""
+      case "filterIsInstance" if fn.parameters.isEmpty && receiverCls.contains("Sequence") =>
+        // filter Sequence elements by instanceof check → returns Sequence
+        val r = reifiedTps.head.name
+        s"""new kotlin.sequences.Sequence[$r] { def iterator(): java.util.Iterator[$r] = new java.util.Iterator[$r] { private val it = self.iterator(); private var nextElem: $r = null.asInstanceOf[$r]; private var hasNextElem: Boolean = false; private def advance(): Unit = { while (it.hasNext && !hasNextElem) { val _e = it.next(); if (ct$r.runtimeClass.isInstance(_e)) { nextElem = _e.asInstanceOf[$r]; hasNextElem = true } } }; def hasNext: Boolean = { advance(); hasNextElem }; def next(): $r = { advance(); if (!hasNextElem) throw new NoSuchElementException(); hasNextElem = false; nextElem } } }"""
+      case _ =>
+        return None
+
+    val params = fn.parameters.map { p =>
+      s"${p.name}: ${TypeMapper.toScala(p.paramType)}"
+    }.mkString(", ")
+    val paramClause = if params.isEmpty then "" else s"($params)"
+
+    // ClassTag must be on the def, not on the extension — otherwise Scala can't infer R
+    // Use non-reified TPs on extension, reified TPs + ClassTag on the def
+    val extTpClause = if nonReifiedTps.isEmpty then "" else nonReifiedTps.map(_.name).mkString("[", ", ", "]")
+    val defTpClause = reifiedTps.map(_.name).mkString("[", ", ", "]")
+
+    Some(s"  extension $extTpClause(self: $receiverScala) {\n    def ${fn.name}$defTpClause$paramClause(using $classTagUsing): $returnType = $body\n  }")
+
+  // ── Top-level inline functions ──────────────────────────────
+
+  private val unsupportedTopLevelTypes = Set(
+    "kotlin/coroutines/Continuation",
+    "arrow/core/raise/RaiseAccumulate",
+  )
+
+  /** Build an inline def for a top-level Kotlin function like `with`, `repeat`, `either`, etc. */
+  private def buildTopLevelDef(fn: KotlinTopLevelFunction): Option[Defn.Def] =
+    // Skip functions with unsupported types (coroutines, internal types)
+    val allTypes = fn.returnType :: fn.parameters.map(_.paramType)
+    def collectTypes(t: KotlinType): List[String] =
+      t.className :: t.arguments.flatMap(_.argType.toList.flatMap(collectTypes))
+    val allTypeNames = allTypes.flatMap(collectTypes).toSet
+    if allTypeNames.exists(n => unsupportedTopLevelTypes.contains(n) || n.contains("internal")) then return None
+    // Skip functions with multiple function-type params in delegation mode (complex wrapping)
+    val fnParamCount = fn.parameters.count(_.paramType.isFunctionType)
+
+    val key = (fn.containingClass, fn.name, fn.parameters.size)
+    val patternOpt = inlineBodies.get(key)
+    // Try decompiled body first, fall back to JVM delegation for complex functions
+    val bodyOpt = patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn))
+    bodyOpt.flatMap { body =>
+      val hasContextFn = fn.parameters.exists(_.paramType.isExtensionFunctionType)
+      val modsStr = if hasContextFn then "inline " else ""
+      val returnType = TypeMapper.toScalaType(fn.returnType)
+      val tpClause = if fn.typeParameters.isEmpty then ""
+        else fn.typeParameters.map(_.name).mkString("[", ", ", "]")
+
+      // Curried: separate function-type params into second param list for nice syntax
+      val (regularParams, fnParams) = fn.parameters.partition(!_.paramType.isFunctionType)
+
+      def paramStr(p: KotlinParam): String =
+        val inlineMod = if p.paramType.isExtensionFunctionType then "inline " else ""
+        val pType = TypeMapper.toScalaType(p.paramType).syntax
+        s"$inlineMod${p.name}: $pType"
+
+      val paramsStr =
+        if fnParams.size == 1 && regularParams.nonEmpty then
+          s"(${regularParams.map(paramStr).mkString(", ")})(${fnParams.map(paramStr).mkString(", ")})"
+        else
+          s"(${fn.parameters.map(paramStr).mkString(", ")})"
+
+      val src = s"${modsStr}def ${backtickIfNeeded(fn.name)}$tpClause$paramsStr: ${returnType.syntax} = ${body.syntax}"
+      src.parse[Stat].toOption.collect { case d: Defn.Def => d }
+    }
+
+  private def backtickIfNeeded(name: String): String =
+    if scalaKeywords.contains(name) then s"`$name`" else name
+
+  /** Generate body for a top-level inline function */
+  private def generateTopLevelBody(pattern: InlineDecompiler.BodyPattern, fn: KotlinTopLevelFunction): Option[Term] =
+    pattern match
+      case InlineDecompiler.BodyPattern.InvokeThenReturnResult =>
+        // Pattern: block.invoke(receiver) → block(using receiver) or block(receiver)
+        val fnParam = fn.parameters.find(_.paramType.isFunctionType)
+        val receiverParam = fn.parameters.find(!_.paramType.isFunctionType)
+        fnParam.map { fp =>
+          val blockName = fp.name
+          if fp.paramType.isExtensionFunctionType then
+            receiverParam match
+              case Some(rp) =>
+                s"$blockName(using ${rp.name})".parse[Term].getOrElse(Term.Name(blockName))
+              case None =>
+                Term.Apply(Term.Name(blockName), Term.ArgClause(Nil))
+          else
+            receiverParam match
+              case Some(rp) =>
+                Term.Apply(Term.Name(blockName), Term.ArgClause(List(Term.Name(rp.name))))
+              case None =>
+                Term.Apply(Term.Name(blockName), Term.ArgClause(Nil))
+        }
+      case InlineDecompiler.BodyPattern.InvokeThenReturnSelf =>
+        // Pattern: block.invoke(receiver); receiver
+        val fnParam = fn.parameters.find(_.paramType.isFunctionType)
+        val receiverParam = fn.parameters.find(!_.paramType.isFunctionType)
+        for
+          fp <- fnParam
+          rp <- receiverParam
+        yield
+          val invokeExpr =
+            if fp.paramType.isExtensionFunctionType then
+              s"${fp.name}(using ${rp.name})".parse[Term].getOrElse(Term.Name(fp.name))
+            else
+              Term.Apply(Term.Name(fp.name), Term.ArgClause(List(Term.Name(rp.name))))
+          Term.Block(List(invokeExpr, Term.Name(rp.name)))
+      case _ => None
+
+  /** Generate a JVM delegation body for top-level functions whose bytecode can't be decompiled.
+    * Wraps Scala context functions / lambdas into Kotlin Function1 and delegates to the static method.
+    * Only for functions with extension function type params (context functions like either, nullable). */
+  private def generateTopLevelDelegation(fn: KotlinTopLevelFunction): Option[Term] =
+    // Only generate for functions with extension function type params (need ?=> bridge)
+    if !fn.parameters.exists(_.paramType.isExtensionFunctionType) then return None
+    // Only generate if the static method was verified as accessible
+    val verifyKey = (fn.targetClass, fn.name, fn.parameters.size)
+    if !verifiedTopLevelMethods.contains(verifyKey) then return None
+    // Skip if there are overloads (ambiguous after erasure)
+    val overloadCount = verifiedTopLevelMethods.count(m => m._1 == fn.targetClass && m._2 == fn.name)
+    if overloadCount > 1 then return None
+
+    val targetClass = fn.targetClass.split('/').last
+    val retType = TypeMapper.toScala(fn.returnType)
+
+    // Build val bindings + adapted args, using .asInstanceOf (no type param) to let Scala infer
+    val bindings = mutable.ListBuffer[String]()
+    val argNames = fn.parameters.zipWithIndex.map { (p, i) =>
+      if p.paramType.isFunctionType then
+        val wrapper = if p.paramType.isExtensionFunctionType then
+          s"new kotlin.jvm.functions.Function1[Any, Any] { def invoke(_r: Any): Any = ${p.name}(using _r.asInstanceOf) }"
+        else
+          val arity = p.paramType.arguments.size - 1
+          if arity == 0 then
+            s"new kotlin.jvm.functions.Function0[Any] { def invoke(): Any = ${p.name}() }"
+          else if arity == 1 then
+            s"new kotlin.jvm.functions.Function1[Any, Any] { def invoke(_a: Any): Any = ${p.name}(_a.asInstanceOf) }"
+          else if arity == 2 then
+            s"new kotlin.jvm.functions.Function2[Any, Any, Any] { def invoke(_a: Any, _b: Any): Any = ${p.name}(_a.asInstanceOf, _b.asInstanceOf) }"
+          else if arity == 3 then
+            s"new kotlin.jvm.functions.Function3[Any, Any, Any, Any] { def invoke(_a: Any, _b: Any, _c: Any): Any = ${p.name}(_a.asInstanceOf, _b.asInstanceOf, _c.asInstanceOf) }"
+          else if arity == 4 then
+            s"new kotlin.jvm.functions.Function4[Any, Any, Any, Any, Any] { def invoke(_a: Any, _b: Any, _c: Any, _d: Any): Any = ${p.name}(_a.asInstanceOf, _b.asInstanceOf, _c.asInstanceOf, _d.asInstanceOf) }"
+          else if arity == 5 then
+            s"new kotlin.jvm.functions.Function5[Any, Any, Any, Any, Any, Any] { def invoke(_a: Any, _b: Any, _c: Any, _d: Any, _e: Any): Any = ${p.name}(_a.asInstanceOf, _b.asInstanceOf, _c.asInstanceOf, _d.asInstanceOf, _e.asInstanceOf) }"
+          else
+            return None // Can't wrap arity > 5
+        val varName = s"_adapted$i"
+        bindings += s"val $varName: Any = $wrapper"
+        s"$varName.asInstanceOf"
+      else
+        p.name
+    }
+
+    val callStr = s"{ ${bindings.mkString("; ")}; $targetClass.${fn.name}(${argNames.mkString(", ")}).asInstanceOf[$retType] }"
+    callStr.parse[Term].toOption
+
+  // ── Scalameta helpers ──────────────────────────────────────
+
+  private val scalaKeywords = Set(
+    "type", "val", "var", "def", "class", "object", "trait", "enum",
+    "match", "case", "if", "else", "for", "while", "do", "return",
+    "throw", "try", "catch", "finally", "yield", "given", "using",
+    "then", "lazy", "override", "abstract", "final", "sealed", "private",
+    "protected", "import", "export", "package", "new", "extends", "with",
+    "this", "super", "true", "false", "null",
+  )
+
+  private def termName(name: String): Term.Name =
+    Term.Name(name)
+
+  /** Non-deprecated Term.Apply */
+  private def applyTerm(fun: Term, args: List[Term]): Term.Apply =
+    Term.Apply(fun, Term.ArgClause(args))
+
+  /** Non-deprecated Defn.Def */
+  private def defDef(name: Term.Name, params: List[Term.Param], returnType: Type, body: Term,
+                     mods: List[Mod] = Nil): Defn.Def =
+    val paramClause = Member.ParamClauseGroup(Type.ParamClause(Nil), List(Term.ParamClause(params)))
+    Defn.Def(mods, name, List(paramClause), Some(returnType), body)
+
+  // ── Filtering helpers (unchanged) ──────────────────────────
+
+  private def isInternalOrUnsupported(ext: KotlinExtensionFunction): Boolean =
+    val cls = ext.containingClass
+    internalPackages.exists(pkg => cls.startsWith(pkg)) ||
+    unsupportedReceiverTypes.contains(ext.receiverType.className) ||
+    problematicReceivers.contains(ext.receiverType.className) ||
+    ext.receiverType.className.contains("internal") ||
+    ext.returnType.className.contains("internal") ||
+    ext.parameters.exists(_.paramType.className.contains("internal")) ||
+    ext.parameters.exists(p => !p.isVararg && problematicReceivers.contains(p.paramType.className)) ||
+    problematicReceivers.contains(ext.returnType.className)
+
+  private def isSimpleType(ext: KotlinExtensionFunction): Boolean =
+    val paramsOk = ext.parameters.forall { p =>
+      // Allow Function0/Function1 params for inline (decompiled by InlineDecompiler)
+      // Extension function types (T.() -> R → ?=>) are allowed too — generated as inline def
+      (p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.size <= 2
+        && !p.paramType.isNullable) ||
+      !p.paramType.isFunctionType &&
+      (!p.paramType.className.contains("kotlin/reflect") &&
+       !p.paramType.className.contains("internal"))
+    }
+    val returnOk = !ext.returnType.className.startsWith("kotlin/Function") &&
+      !ext.returnType.className.contains("internal")
+    paramsOk && returnOk
+
+  private def isRawScalaType(scalaType: String): Boolean =
+    val rawTypes = Set(
+      "Array", "java.util.List", "java.util.Set", "java.util.Map",
+      "java.util.Collection", "java.util.Iterator", "java.util.Enumeration",
+      "java.lang.Iterable", "java.lang.Comparable", "Comparable",
+      "java.util.Comparator", "kotlin.Pair", "kotlin.Triple",
+      "kotlin.sequences.Sequence", "java.util.Optional",
+      "java.util.stream.Stream", "java.util.stream.Collector",
+    )
+    rawTypes.contains(scalaType)
+
+  /** Skip deprecated overloads when a non-deprecated alternative with the same name/receiver exists (OVER-03). */
+  private def isDeprecatedWithAlternative(ext: KotlinExtensionFunction, all: List[KotlinExtensionFunction]): Boolean =
+    ext.isDeprecated && all.exists(other =>
+      other.name == ext.name &&
+      other.receiverType.className == ext.receiverType.className &&
+      !other.isDeprecated
+    )
+
+  /** Check if a method references type parameters that aren't bound by the receiver or the method itself.
+    * This catches raw generic receivers like AtomicReference (without [T]) that reference T in methods. */
+  private def hasUnboundTypeParams(ext: KotlinExtensionFunction): Boolean =
+    val methodTpNames = ext.typeParameters.map(_.name).toSet
+    val receiverTpNames = ext.receiverType.arguments.flatMap(_.argType).collect {
+      case t if t.className.startsWith("__TP__") => t.className.stripPrefix("__TP__")
+    }.toSet
+    val boundNames = methodTpNames ++ receiverTpNames
+    def collectTpRefs(t: KotlinType): Set[String] =
+      val self = if t.className.startsWith("__TP__") then Set(t.className.stripPrefix("__TP__")) else Set.empty
+      self ++ t.arguments.flatMap(_.argType.toList.flatMap(collectTpRefs))
+    val allRefs = collectTpRefs(ext.returnType) ++ ext.parameters.flatMap(p => collectTpRefs(p.paramType))
+    (allRefs -- boundNames).nonEmpty
+
+  private def hasUnboundTypeParamsInProp(p: KotlinExtensionProperty): Boolean =
+    val receiverTpNames = p.receiverType.arguments.flatMap(_.argType).collect {
+      case t if t.className.startsWith("__TP__") => t.className.stripPrefix("__TP__")
+    }.toSet
+    def collectTpRefs(t: KotlinType): Set[String] =
+      val self = if t.className.startsWith("__TP__") then Set(t.className.stripPrefix("__TP__")) else Set.empty
+      self ++ t.arguments.flatMap(_.argType.toList.flatMap(collectTpRefs))
+    val refs = collectTpRefs(p.returnType)
+    (refs -- receiverTpNames).nonEmpty
+
+  /** Generic return types with primitive type args have boxing mismatches on JVM */
+  private def hasReturnTypeBoxingIssue(t: KotlinType): Boolean =
+    val problematicReturnTypes = Set(
+      "kotlin/ranges/ClosedFloatingPointRange", "kotlin/ranges/OpenEndRange",
+      "kotlin/ranges/ClosedRange",
+    )
+    problematicReturnTypes.contains(t.className) &&
+      t.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))
+
+  private def hasNothingType(t: KotlinType): Boolean =
+    t.className == "kotlin/Nothing" ||
+    t.arguments.exists(_.argType.exists(hasNothingType))
+
+  private def hasOperatorName(name: String): Boolean =
+    name.startsWith("component") || name.startsWith("get-") ||
+    name.startsWith("set-") || name.contains("$")
+
+  private def dedupProps(props: List[KotlinExtensionProperty]): List[KotlinExtensionProperty] =
+    val seen = mutable.Set[String]()
+    props.filter { p =>
+      if seen.contains(p.name) then false
+      else { seen += p.name; true }
+    }.sortBy(_.name)
+
+  private def dedup(fns: List[KotlinExtensionFunction]): List[KotlinExtensionFunction] =
+    val seen = mutable.Set[String]()
+    fns.filter { fn =>
+      val key = fn.name + "(" + fn.parameters.map(_.paramType.className).mkString(",") + ")"
+      if seen.contains(key) then false
+      else { seen += key; true }
+    }.sortBy(fn => (fn.name, fn.parameters.size))
