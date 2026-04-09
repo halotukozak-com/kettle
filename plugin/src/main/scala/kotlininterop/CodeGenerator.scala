@@ -29,7 +29,8 @@ object CodeGenerator:
   )
 
   private val problematicReceivers = Set(
-    "kotlin/Array", // boxed Array[T] conflicts with Scala's Array extensions
+    // kotlin/Array: removed — Array[T] extensions generate correctly and the BytecodeVerifier
+    // handles any ambiguity. unsigned arrays still have no JVM primitive backing.
     "kotlin/UByteArray", "kotlin/UShortArray", "kotlin/UIntArray", "kotlin/ULongArray",
   )
 
