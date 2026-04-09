@@ -1,0 +1,190 @@
+package kotlininterop
+
+import java.io.{File, PrintWriter}
+import java.security.MessageDigest
+
+object GeneratorMain:
+
+  def main(args: Array[String]): Unit =
+    if args.length < 2 then
+      System.err.println("Usage: GeneratorMain <output-dir> <kotlin-jar> [kotlin-jar...]")
+      System.exit(1)
+
+    val outputDir = File(args(0))
+    val jarPaths = args.drop(1).toList
+
+    // ── Cache check: skip if jars unchanged ──────────────────
+    val cacheFile = File(outputDir, ".kotlin-interop-cache")
+    val currentHash = computeHash(jarPaths)
+    if cacheFile.exists() && scala.io.Source.fromFile(cacheFile).mkString.trim == currentHash then
+      val existing = outputDir.listFiles().count(f => f.getName.endsWith(".scala"))
+      if existing > 0 then
+        System.err.println(s"[kotlin-interop] Cache hit - $existing files up to date, skipping generation")
+        return
+
+    System.err.println(s"Scanning ${jarPaths.size} jar(s)...")
+
+    // ── Step 1: Read metadata ────────────────────────────────
+    val scanResults = jarPaths.map { jar =>
+      System.err.println(s"  Reading metadata: ${File(jar).getName}")
+      try MetadataReader.scanJarFull(jar)
+      catch case e: Exception =>
+        System.err.println(s"    Error: ${e.getMessage}")
+        ScanResult(Nil, Nil)
+    }
+    val extensions = scanResults.flatMap(_.functions)
+    val properties = scanResults.flatMap(_.properties)
+    val topLevelFns = scanResults.flatMap(_.topLevelFunctions)
+    System.err.println(s"  Metadata: ${extensions.size} extension functions, ${properties.size} extension properties, ${topLevelFns.size} top-level inline found")
+
+    // ── Step 2: Verify bytecode ──────────────────────────────
+    val staticMethods = jarPaths.flatMap { jar =>
+      System.err.println(s"  Verifying bytecode: ${File(jar).getName}")
+      try BytecodeVerifier.collectStaticMethods(jar)
+      catch case e: Exception =>
+        System.err.println(s"    Error: ${e.getMessage}")
+        Set.empty
+    }.toSet
+    System.err.println(s"  Bytecode: ${staticMethods.size} public static methods found")
+
+    // ── Step 3: Decompile inline bodies ──────────────────────
+    val inlineBodies = jarPaths.flatMap { jar =>
+      System.err.println(s"  Decompiling inline bodies: ${File(jar).getName}")
+      try InlineDecompiler.decompileJar(jar)
+      catch case e: Exception =>
+        System.err.println(s"    Error: ${e.getMessage}")
+        Map.empty
+    }.toMap
+    val inlineCount = extensions.count(_.isInline)
+    val decompiledCount = extensions.count { ext =>
+      ext.isInline && inlineBodies.contains((ext.containingClass, ext.name, ext.parameters.size + 1))
+    }
+    System.err.println(s"  Inline: $inlineCount functions, $decompiledCount decompiled")
+
+    // ── Step 4: Filter to verified ───────────────────────────
+    val verifiedNonInline = BytecodeVerifier.verify(extensions.filterNot(_.isInline), staticMethods)
+    val verifiedInline = extensions.filter { ext =>
+      ext.isInline && {
+        val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
+        inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, ext)).isDefined
+      }
+    }
+    // Also include reified inline functions — they get ClassTag-based bodies in CodeGenerator
+    val verifiedReified = extensions.filter { ext =>
+      ext.isInline && ext.typeParameters.exists(_.isReified) &&
+      !verifiedInline.contains(ext)
+    }
+    val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified
+    val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
+    System.err.println(s"  Verified: ${verified.size} functions (${verifiedInline.size} from decompiled inline), ${verifiedProps.size} properties")
+
+    // ── Step 5: Generate ─────────────────────────────────────
+    CodeGenerator.inlineBodies = inlineBodies
+    // Build set of verified top-level methods (public static, accessible)
+    val verifiedTopLevel = staticMethods
+      .map(m => (m.className, m.methodName, m.paramCount))
+    CodeGenerator.verifiedTopLevelMethods = verifiedTopLevel
+    val files = CodeGenerator.generateFilesFull(verified, verifiedProps, topLevelFns)
+    System.err.println(s"Generated ${files.size} Scala files")
+
+    // ── Step 5b: Compile-test validation ────────────────────
+    val cp = System.getProperty("java.class.path")
+    val compileResult = CompileTestHarness.validate(files, cp)
+    compileResult.warning.foreach(w => System.err.println(s"[kotlin-interop] $w"))
+    val validatedFiles = compileResult.cleanedFiles
+
+    // Collect compile-test failures as SkipReasons
+    val compileTestSkips: List[SkipReason] = compileResult.failures.map(_._3)
+
+    outputDir.mkdirs()
+    for (fileName, content) <- validatedFiles do
+      writeFile(outputDir, fileName, content)
+
+    // Write compile-failures.txt if there were any failures
+    if compileResult.failures.nonEmpty then
+      val failureReport = compileResult.failures.map { (fileName, defName, reason) =>
+        val detail = reason match
+          case SkipReason.CompileTestFailure(d) => d
+          case r => r.toString
+        s"$fileName: $defName — $detail"
+      }.mkString("\n")
+      writeFile(outputDir, "compile-failures.txt", failureReport)
+      System.err.println(s"[kotlin-interop] Wrote ${compileResult.failures.size} compile failures to compile-failures.txt")
+
+    // ── Step 6: Data class extractors ──────────────────────
+    val dataClasses = jarPaths.flatMap { jar =>
+      try DataClassGenerator.scanJar(jar)
+      catch case _: Exception => Nil
+    }
+    val verifiedDataClasses = DataClassGenerator.verifyDataClasses(dataClasses, staticMethods)
+    if verifiedDataClasses.nonEmpty then
+      val extractorFiles = DataClassGenerator.generate(verifiedDataClasses)
+      System.err.println(s"Generated ${extractorFiles.size} data class extractor files (${dataClasses.size} data classes)")
+      for (fileName, content) <- extractorFiles do
+        writeFile(outputDir, fileName, content)
+
+    // ── Step 7: Sealed class mirrors ──────────────────────────
+    val sealedClasses = jarPaths.flatMap { jar =>
+      try SealedClassGenerator.scanJar(jar)
+      catch case _: Exception => Nil
+    }
+    if sealedClasses.nonEmpty then
+      val mirrorFiles = SealedClassGenerator.generate(sealedClasses)
+      System.err.println(s"Generated ${mirrorFiles.size} mirror files (${sealedClasses.size} sealed classes)")
+      for (fileName, content) <- mirrorFiles do
+        writeFile(outputDir, fileName, content)
+
+    // ── Step 8: Auto-import convenience file ───────────────────
+    // Export only the most commonly used packages to avoid name clashes
+    val coreExports = List(
+      "kotlin._ktInterop",         // scope functions (let, also, run, apply, takeIf, takeUnless)
+      "kotlin.text._ktInterop",    // String extensions
+      "kotlin.collections._ktInterop", // Collection extensions
+      "kotlin.ranges._ktInterop",  // Range builders (downTo, until)
+      "kotlin.io._ktInterop",      // File/IO extensions
+    )
+    val reexports = coreExports.map(pkg => s"  export $pkg.*").mkString("\n")
+    val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions
+package kotlin.interop
+
+object all {
+$reexports
+}
+"""
+    writeFile(outputDir, "kotlin_interop_all.scala", autoImport)
+
+    // ── Skip report ──────────────────────────────────────────
+    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ compileTestSkips
+    formatSkipReport(allSkips).foreach(msg =>
+      System.err.println(s"[kotlin-interop] $msg"))
+
+    // ── Write cache ──────────────────────────────────────────
+    writeFile(outputDir, ".kotlin-interop-cache", currentHash)
+
+  private[kotlininterop] def formatSkipReport(skips: List[SkipReason]): Option[String] =
+    if skips.isEmpty then None
+    else
+      val counts = skips
+        .groupBy(_.getClass.getSimpleName.stripSuffix("$"))
+        .view.mapValues(_.size).toMap
+      val total = counts.values.sum
+      val detail = counts.toList.sortBy(-_._2).map((k, v) => s"$k: $v").mkString(", ")
+      Some(s"Skipped $total methods: $detail")
+
+  private def writeFile(dir: File, name: String, content: String): Unit =
+    val file = File(dir, name)
+    val pw = PrintWriter(file)
+    try pw.write(content)
+    finally pw.close()
+    if name.endsWith(".scala") then System.err.println(s"  Written: $name")
+
+  private def computeHash(jarPaths: List[String]): String =
+    val digest = MessageDigest.getInstance("SHA-256")
+    jarPaths.sorted.foreach { path =>
+      val file = File(path)
+      if file.exists() then
+        digest.update(file.getAbsolutePath.getBytes)
+        digest.update(file.lastModified().toString.getBytes)
+        digest.update(file.length().toString.getBytes)
+    }
+    digest.digest().map("%02x".format(_)).mkString
