@@ -1,0 +1,271 @@
+package kotlininterop
+
+import org.objectweb.asm.*
+import java.io.{File, InputStream}
+import java.util.jar.JarFile
+import scala.collection.mutable
+import scala.jdk.CollectionConverters.*
+import kotlin.metadata.*
+import kotlin.metadata.jvm.*
+
+case class ScanResult(
+  functions: List[KotlinExtensionFunction],
+  properties: List[KotlinExtensionProperty],
+  topLevelFunctions: List[KotlinTopLevelFunction] = Nil
+)
+
+object MetadataReader:
+
+  def scanJar(jarPath: String): List[KotlinExtensionFunction] =
+    scanJarFull(jarPath).functions
+
+  def scanJarFull(jarPath: String): ScanResult =
+    val jar = new JarFile(jarPath)
+    try
+      val fns = mutable.ListBuffer[KotlinExtensionFunction]()
+      val props = mutable.ListBuffer[KotlinExtensionProperty]()
+      val topLevel = mutable.ListBuffer[KotlinTopLevelFunction]()
+      val entries = jar.entries()
+      while entries.hasMoreElements do
+        val entry = entries.nextElement()
+        if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
+          try
+            val is = jar.getInputStream(entry)
+            try
+              val result = readClass(is)
+              fns ++= result.functions
+              props ++= result.properties
+              topLevel ++= result.topLevelFunctions
+            finally is.close()
+          catch case _: Exception => ()
+      ScanResult(fns.toList, props.toList, topLevel.toList)
+    finally jar.close()
+
+  def scanClasspath(classpath: Seq[File]): List[KotlinExtensionFunction] =
+    classpath
+      .filter(f => f.getName.endsWith(".jar") && f.exists())
+      .flatMap { jar =>
+        try scanJar(jar.getAbsolutePath)
+        catch case _: Exception => Nil
+      }
+      .toList
+
+  private def readClass(is: InputStream): ScanResult =
+    val reader = new ClassReader(is)
+    val collector = MetadataCollector()
+    reader.accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
+    collector.result
+
+  private class MetadataCollector extends ClassVisitor(Opcodes.ASM9):
+    private var className: String = ""
+    private var metaValues: MetadataValues | Null = null
+    // method names that carry @kotlin.Deprecated annotation at the JVM level
+    private val deprecatedMethods = mutable.Set[String]()
+
+    override def visit(version: Int, access: Int, name: String,
+                       signature: String, superName: String, interfaces: Array[String]): Unit =
+      className = name
+
+    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+      if descriptor == "Lkotlin/Metadata;" then
+        val mv = MetadataValues()
+        metaValues = mv
+        mv
+      else null
+
+    override def visitMethod(access: Int, name: String, descriptor: String,
+                             signature: String, exceptions: Array[String]): MethodVisitor =
+      new MethodVisitor(Opcodes.ASM9):
+        override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+          if descriptor == "Lkotlin/Deprecated;" then
+            deprecatedMethods += name
+          null
+
+    def result: ScanResult =
+      val mv = metaValues
+      if mv == null then return ScanResult(Nil, Nil)
+      try
+        val header = KotlinClassHeader(
+          if mv.k == 0 then null else Integer.valueOf(mv.k),
+          mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
+          if mv.xi == 0 then null else Integer.valueOf(mv.xi)
+        )
+        val metadata = KotlinClassMetadata.readLenient(header)
+        extractAll(metadata)
+      catch case _: Exception => ScanResult(Nil, Nil)
+
+    private def extractAll(metadata: KotlinClassMetadata): ScanResult =
+      metadata match
+        case ff: KotlinClassMetadata.FileFacade =>
+          extractFromPackage(ff.getKmPackage, className, None)
+        case mp: KotlinClassMetadata.MultiFileClassPart =>
+          extractFromPackage(mp.getKmPackage, className, Some(mp.getFacadeClassName))
+        case _ => ScanResult(Nil, Nil)
+
+    private def extractFromPackage(pkg: KmPackage, cls: String, facade: Option[String]): ScanResult =
+      val allFns = pkg.getFunctions.asScala.toList
+        .filter(fn => Attributes.getVisibility(fn) == Visibility.PUBLIC)
+
+      val fns = allFns.flatMap { fn =>
+        val receiver = fn.getReceiverParameterType
+        if receiver != null then
+          // Build type parameter id → name mapping for this function
+          val tpMap = fn.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+          val typeParams = fn.getTypeParameters.asScala.toList.map { tp =>
+            KotlinTypeParam(
+              tp.getId, tp.getName,
+              tp.getVariance match
+                case KmVariance.IN  => TypeVariance.In
+                case KmVariance.OUT => TypeVariance.Out
+                case _              => TypeVariance.Invariant
+              ,
+              tp.getUpperBounds.asScala.toList.map(toKotlinType(_, tpMap)),
+              isReified = Attributes.isReified(tp)
+            )
+          }
+          val isDeprecated = deprecatedMethods.contains(fn.getName)
+          Some(KotlinExtensionFunction(
+            name = fn.getName,
+            receiverType = toKotlinType(receiver, tpMap),
+            returnType = toKotlinType(fn.getReturnType, tpMap),
+            parameters = fn.getValueParameters.asScala.toList.map { vp =>
+              val varargElem = Option(vp.getVarargElementType).map(toKotlinType(_, tpMap))
+              KotlinParam(
+                vp.getName,
+                toKotlinType(vp.getType, tpMap),
+                Attributes.getDeclaresDefaultValue(vp),
+                isVararg = varargElem.isDefined,
+                varargElementType = varargElem
+              )
+            },
+            containingClass = cls,
+            facadeClass = facade,
+            isOperator = Attributes.isOperator(fn),
+            isInfix = Attributes.isInfix(fn),
+            isInline = Attributes.isInline(fn),
+            typeParameters = typeParams,
+            isDeprecated = isDeprecated
+          ))
+        else None
+      }
+
+      // Also extract non-extension inline functions with function-type params
+      val topLevel = allFns.flatMap { fn =>
+        val receiver = fn.getReceiverParameterType
+        if receiver == null && Attributes.isInline(fn) then
+          val tpMap = fn.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+          val params = fn.getValueParameters.asScala.toList.map { vp =>
+            val varargElem = Option(vp.getVarargElementType).map(toKotlinType(_, tpMap))
+            KotlinParam(
+              vp.getName,
+              toKotlinType(vp.getType, tpMap),
+              Attributes.getDeclaresDefaultValue(vp),
+              isVararg = varargElem.isDefined,
+              varargElementType = varargElem
+            )
+          }
+          // Only keep functions that have at least one function-type parameter
+          if params.exists(_.paramType.isFunctionType) then
+            val typeParams = fn.getTypeParameters.asScala.toList.map { tp =>
+              KotlinTypeParam(
+                tp.getId, tp.getName,
+                tp.getVariance match
+                  case KmVariance.IN  => TypeVariance.In
+                  case KmVariance.OUT => TypeVariance.Out
+                  case _              => TypeVariance.Invariant
+                ,
+                tp.getUpperBounds.asScala.toList.map(toKotlinType(_, tpMap)),
+                isReified = Attributes.isReified(tp)
+              )
+            }
+            Some(KotlinTopLevelFunction(
+              name = fn.getName,
+              returnType = toKotlinType(fn.getReturnType, tpMap),
+              parameters = params,
+              containingClass = cls,
+              facadeClass = facade,
+              isInline = true,
+              typeParameters = typeParams
+            ))
+          else None
+        else None
+      }
+
+      val props = pkg.getProperties.asScala.toList
+        .filter(p => Attributes.getVisibility(p) == Visibility.PUBLIC)
+        .flatMap { prop =>
+          val receiver = prop.getReceiverParameterType
+          if receiver != null then
+            val tpMap = prop.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+            Some(KotlinExtensionProperty(
+              name = prop.getName,
+              receiverType = toKotlinType(receiver, tpMap),
+              returnType = toKotlinType(prop.getReturnType, tpMap),
+              isVar = Attributes.isVar(prop),
+              containingClass = cls,
+              facadeClass = facade
+            ))
+          else None
+        }
+
+      ScanResult(fns, props, topLevel)
+
+    /** @param tpMap type parameter id → name mapping from the enclosing function */
+    private def toKotlinType(t: KmType, tpMap: Map[Int, String] = Map.empty): KotlinType =
+      if t == null then KotlinType("kotlin/Any")
+      else
+        val clsName = t.getClassifier match
+          case c: KmClassifier.Class          => c.getName
+          case ta: KmClassifier.TypeAlias     => ta.getName
+          case tp: KmClassifier.TypeParameter =>
+            // Map type parameter id to its name, prefixed with __TP__ to distinguish
+            tpMap.get(tp.getId).map("__TP__" + _).getOrElse("kotlin/Any")
+
+        val args = t.getArguments.asScala.toList.map { proj =>
+          val variance = proj.getVariance match
+            case null                 => TypeVariance.Invariant
+            case KmVariance.INVARIANT => TypeVariance.Invariant
+            case KmVariance.IN        => TypeVariance.In
+            case KmVariance.OUT       => TypeVariance.Out
+          KotlinTypeArg(
+            argType = Option(proj.getType).map(toKotlinType(_, tpMap)),
+            variance = variance
+          )
+        }
+        val isExtFun = try
+          JvmExtensionsKt.getAnnotations(t).asScala
+            .exists(_.getClassName == "kotlin/ExtensionFunctionType")
+        catch case _: Exception => false
+
+        KotlinType(clsName, args, isNullable = Attributes.isNullable(t), isExtensionFunctionType = isExtFun)
+
+  private class MetadataValues extends AnnotationVisitor(Opcodes.ASM9):
+    var k: Int = 0
+    var mv: Array[Int] = Array.emptyIntArray
+    var d1: Array[String] = Array.empty[String]
+    var d2: Array[String] = Array.empty[String]
+    var xi: Int = 0
+    var xs: String = ""
+    var pn: String = ""
+
+    override def visit(name: String, value: Any): Unit =
+      name match
+        case "k"  => k = value.asInstanceOf[Int]
+        case "xi" => xi = value.asInstanceOf[Int]
+        case "xs" => xs = value.asInstanceOf[String]
+        case "pn" => pn = value.asInstanceOf[String]
+        case "mv" => mv = value.asInstanceOf[Array[Int]]
+        case _    =>
+
+    override def visitArray(name: String): AnnotationVisitor =
+      name match
+        case "d1" => StringArrayCollector(arr => d1 = arr)
+        case "d2" => StringArrayCollector(arr => d2 = arr)
+        case _    => IgnoreVisitor()
+
+  private class StringArrayCollector(cb: Array[String] => Unit) extends AnnotationVisitor(Opcodes.ASM9):
+    private val buf = mutable.ArrayBuffer[String]()
+    override def visit(name: String, value: Any): Unit = buf += value.asInstanceOf[String]
+    override def visitEnd(): Unit = cb(buf.toArray)
+
+  private class IgnoreVisitor extends AnnotationVisitor(Opcodes.ASM9)

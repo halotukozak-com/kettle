@@ -1,0 +1,86 @@
+package kotlininterop
+
+class MetadataReaderTest extends munit.FunSuite:
+
+  val kotlinStdlibJar: String = TestUtils.kotlinStdlibJar
+
+  test("scanJar finds extension functions in kotlin-stdlib") {
+    assert(new java.io.File(kotlinStdlibJar).exists(), s"Jar should exist: $kotlinStdlibJar")
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    assert(extensions.nonEmpty, s"Should find extension functions in $kotlinStdlibJar (found ${extensions.size})")
+    assert(extensions.size > 1000, s"Expected >1000 extensions, got ${extensions.size}")
+  }
+
+  test("finds String extension functions") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val stringExts = extensions.filter(_.receiverType.className == "kotlin/String")
+    assert(stringExts.nonEmpty, "Should find String extensions")
+
+    val names = stringExts.map(_.name).toSet
+    assert(names.contains("trimIndent"), "Should find trimIndent")
+    assert(names.contains("trimMargin"), "Should find trimMargin")
+    assert(names.contains("substringBefore"), "Should find substringBefore")
+    assert(names.contains("padStart"), "Should find padStart")
+  }
+
+  test("correctly identifies receiver types") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val trimMargin = extensions.find(e => e.name == "trimMargin" && e.receiverType.className == "kotlin/String")
+    assert(trimMargin.isDefined, "Should find trimMargin on String")
+
+    val fn = trimMargin.get
+    assertEquals(fn.receiverType.className, "kotlin/String")
+    assertEquals(fn.returnType.className, "kotlin/String")
+    assert(fn.parameters.nonEmpty, "trimMargin should have parameters")
+  }
+
+  test("identifies extension function type parameters (receivers)") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val withReceivers = extensions.filter { ext =>
+      ext.parameters.exists(_.paramType.isExtensionFunctionType)
+    }
+    assert(withReceivers.nonEmpty, s"Should find functions with receiver lambdas")
+  }
+
+  test("parses multi-file class parts correctly") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val withFacade = extensions.filter(_.facadeClass.isDefined)
+    assert(withFacade.nonEmpty, "Should find multi-file class parts")
+  }
+
+  test("correctly detects default parameter values") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val trimMargin = extensions.find(e =>
+      e.name == "trimMargin" && e.receiverType.className == "kotlin/String"
+    ).get
+    val marginPrefixParam = trimMargin.parameters.find(_.name == "marginPrefix")
+    assert(marginPrefixParam.isDefined)
+    assert(marginPrefixParam.get.hasDefault, "marginPrefix should have a default value")
+  }
+
+  test("isDeprecated field is populated for deprecated functions") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    // kotlin-stdlib contains deprecated functions — verify some have isDeprecated = true
+    val deprecatedExts = extensions.filter(_.isDeprecated)
+    assert(deprecatedExts.nonEmpty, s"Should find at least one deprecated extension function in stdlib")
+    // Non-deprecated functions should exist too
+    val nonDeprecatedExts = extensions.filter(!_.isDeprecated)
+    assert(nonDeprecatedExts.nonEmpty, "Should find non-deprecated extension functions in stdlib")
+    // The deprecated/non-deprecated split should be reasonable (most functions are not deprecated)
+    assert(nonDeprecatedExts.size > deprecatedExts.size,
+      s"Expected more non-deprecated (${nonDeprecatedExts.size}) than deprecated (${deprecatedExts.size}) functions")
+  }
+
+  test("isDeprecated field defaults to false on model construction") {
+    val ext = KotlinExtensionFunction(
+      name = "testFn",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None
+    )
+    assert(!ext.isDeprecated, "isDeprecated should default to false")
+    val deprecatedExt = ext.copy(isDeprecated = true)
+    assert(deprecatedExt.isDeprecated, "isDeprecated should be settable to true via copy")
+  }
