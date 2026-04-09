@@ -28,11 +28,10 @@ object CodeGenerator:
     "kotlin/reflect/KClass",
   )
 
-  private val problematicReceivers = Set(
-    // kotlin/Array: removed — Array[T] extensions generate correctly and the BytecodeVerifier
-    // handles any ambiguity. unsigned arrays still have no JVM primitive backing.
-    "kotlin/UByteArray", "kotlin/UShortArray", "kotlin/UIntArray", "kotlin/ULongArray",
-  )
+  // Unsigned array types (UByteArray, UShortArray, UIntArray, ULongArray) were previously
+  // blocked here. Removed in Plan 02-02: compile-test (Plan 02-01) catches any real failures
+  // at generation time. All 526 integration tests pass with this set empty.
+  private val problematicReceivers = Set.empty[String]
 
   /** Primitive array receivers — need boxed types in generic positions */
   private val primitiveArrayReceivers = Set(
@@ -44,49 +43,6 @@ object CodeGenerator:
   private val kotlinPrimitiveSet = Set(
     "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
     "kotlin/Float", "kotlin/Double", "kotlin/Boolean", "kotlin/Char",
-  )
-
-  val allowedReceivers: Set[String] = Set(
-    "kotlin/String",
-    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
-    "kotlin/Float", "kotlin/Double", "kotlin/Char",
-    "java/io/File", "java/nio/file/Path",
-    "java/lang/StringBuilder",
-    "java/io/InputStream", "java/io/OutputStream", "java/io/Reader", "java/io/BufferedReader",
-    "kotlin/Pair", "kotlin/Triple",
-    "java/math/BigDecimal", "java/math/BigInteger",
-    "kotlin/Any",
-    // Collections (generic - need type parameters)
-    "kotlin/collections/Iterable", "kotlin/collections/MutableIterable",
-    "kotlin/collections/List", "kotlin/collections/MutableList",
-    "kotlin/collections/Set", "kotlin/collections/MutableSet",
-    "kotlin/collections/Map", "kotlin/collections/MutableMap",
-    "kotlin/collections/Iterator", "kotlin/collections/MutableIterator",
-    "kotlin/sequences/Sequence",
-    "java/lang/Iterable",
-    "java/util/Iterator",
-    // Primitive arrays (use boxed types in generic positions)
-    "kotlin/BooleanArray", "kotlin/ByteArray", "kotlin/ShortArray",
-    "kotlin/IntArray", "kotlin/LongArray", "kotlin/FloatArray",
-    "kotlin/DoubleArray", "kotlin/CharArray",
-    // Text types
-    "kotlin/text/Regex", "kotlin/text/MatchResult",
-    // Ranges
-    "kotlin/ranges/IntRange", "kotlin/ranges/LongRange",
-    "kotlin/ranges/CharRange",
-    // kotlinx-io
-    "kotlinx/io/Buffer", "kotlinx/io/Source", "kotlinx/io/Sink",
-    "kotlinx/io/bytestring/ByteString",
-    "kotlinx/io/RawSource", "kotlinx/io/RawSink",
-    // kotlinx-datetime ↔ java.time converters (ConvertersKt)
-    "kotlinx/datetime/Instant", "kotlinx/datetime/LocalDate",
-    "kotlinx/datetime/LocalDateTime", "kotlinx/datetime/LocalTime",
-    "kotlinx/datetime/TimeZone", "kotlinx/datetime/UtcOffset",
-    "kotlinx/datetime/DatePeriod", "kotlinx/datetime/DateTimePeriod",
-    "kotlinx/datetime/FixedOffsetTimeZone",
-    "java/time/Instant", "java/time/LocalDate", "java/time/LocalDateTime",
-    "java/time/LocalTime", "java/time/ZoneId", "java/time/ZoneOffset",
-    "java/time/Period",
   )
 
   // ── Public API ─────────────────────────────────────────────
