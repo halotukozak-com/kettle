@@ -9,13 +9,13 @@
 
 - [x] **TYPE-01**: Generator detects raw generic receivers dynamically (no manual genericTypes set)
 - [x] **TYPE-02**: Generator detects unbound type parameters in methods and properties
-- [ ] **TYPE-03**: Primitive type args in generic positions use boxed types (List[java.lang.Integer] not List[Int])
+- [x] **TYPE-03**: Primitive type args in generic positions use boxed types (List[java.lang.Integer] not List[Int])
 - [x] **TYPE-04**: Kotlin lambda/inner classes ($-named) never decompiled as constructors
 
 ### Overload Resolution
 
-- [ ] **OVER-01**: Array methods with per-primitive overloads handled without compilation errors
-- [ ] **OVER-02**: Comparator param methods either work or are cleanly skipped
+- [x] **OVER-01**: Array methods with per-primitive overloads handled without compilation errors
+- [x] **OVER-02**: Comparator param methods either work or are cleanly skipped
 - [x] **OVER-03**: Deprecated/new method overload pairs don't cause ambiguity
 
 ### Validation
@@ -64,10 +64,10 @@
 |-------------|-------|--------|
 | TYPE-01 | Phase 1 | Complete (01-01) |
 | TYPE-02 | Phase 1 | Complete (01-01) |
-| TYPE-03 | Phase 1 | Pending |
+| TYPE-03 | Phase 1 | Complete |
 | TYPE-04 | Phase 1 | Complete (01-01) |
-| OVER-01 | Phase 1 | Pending |
-| OVER-02 | Phase 1 | Pending |
+| OVER-01 | Phase 1 | Complete |
+| OVER-02 | Phase 1 | Complete |
 | OVER-03 | Phase 1 | Complete (01-01) |
 | VALID-01 | Phase 2 | Pending |
 | VALID-02 | Phase 2 | Pending |
