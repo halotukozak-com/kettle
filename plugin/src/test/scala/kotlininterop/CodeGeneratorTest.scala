@@ -191,3 +191,72 @@ class CodeGeneratorTest extends munit.FunSuite:
     val lambdaSkips = skipped.filter(_._2.isInstanceOf[SkipReason.LambdaInnerClass])
     assert(lambdaSkips.nonEmpty, s"Should track LambdaInnerClass skip reason, got: ${skipped.map(_._2)}")
   }
+
+  test("Comparator param on non-primitive-array receiver generates code (OVER-02)") {
+    // Comparator methods on generic receivers (e.g. Iterable) should now generate rather than be blanket-skipped
+    val sortedWith = KotlinExtensionFunction(
+      name = "sortedWith",
+      receiverType = KotlinType(
+        "kotlin/collections/Iterable",
+        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))
+      ),
+      returnType = KotlinType(
+        "kotlin/collections/List",
+        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))
+      ),
+      parameters = List(
+        KotlinParam("comparator", KotlinType("java/util/Comparator",
+          List(KotlinTypeArg(Some(KotlinType("__TP__T"))))))
+      ),
+      containingClass = "kotlin/collections/CollectionsKt",
+      facadeClass = None,
+      typeParameters = List(KotlinTypeParam(0, "T"))
+    )
+    val code = CodeGenerator.generateFiles(List(sortedWith))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
+    // For Iterable receiver (not primitive array), it should generate code — no ComparatorParam skip
+    assert(comparatorSkips.isEmpty,
+      s"Comparator on Iterable should generate, not be skipped. skipped: ${skipped.map(_._2)}")
+    assert(code.nonEmpty, s"Should generate output for sortedWith on Iterable")
+  }
+
+  test("primitive array Comparator methods (maxWith/minWith/sortedWith/sortWith) are cleanly skipped (OVER-01)") {
+    // These specific methods have per-primitive overloads that cause ambiguity
+    val maxWith = KotlinExtensionFunction(
+      name = "maxWith",
+      receiverType = KotlinType("kotlin/IntArray"),
+      returnType = KotlinType("kotlin/Int", isNullable = true),
+      parameters = List(
+        KotlinParam("comparator", KotlinType("java/util/Comparator",
+          List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))))
+      ),
+      containingClass = "kotlin/collections/ArraysKt",
+      facadeClass = None
+    )
+    CodeGenerator.generateFiles(List(maxWith))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
+    assert(comparatorSkips.nonEmpty,
+      s"maxWith on IntArray should be skipped with ComparatorParam, got: ${skipped.map(_._2)}")
+  }
+
+  test("needsBoxing uses boxed types for List[Int] params (TYPE-03)") {
+    // A method on IntArray that returns a List[Int] should use toScalaTypeBoxed,
+    // producing java.util.List[java.lang.Integer] rather than java.util.List[Int].
+    // IntArray is a primitiveArrayReceiver which unconditionally triggers needsBoxing,
+    // and the returnType argument contains kotlin/Int — verifying the expanded condition.
+    val fn = KotlinExtensionFunction(
+      name = "asList",
+      receiverType = KotlinType("kotlin/IntArray"),
+      returnType = KotlinType("kotlin/collections/List",
+        List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))),
+      parameters = Nil,
+      containingClass = "kotlin/collections/ArraysKt",
+      facadeClass = None
+    )
+    val code = CodeGenerator.generateFiles(List(fn))
+    val content = code.values.mkString
+    assert(content.contains("java.lang.Integer"),
+      s"Should use boxed java.lang.Integer for Int in generic position, got:\n$content")
+  }
