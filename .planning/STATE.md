@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in_progress
-stopped_at: "Completed 01-type-safety-01-01-PLAN.md"
-last_updated: "2026-04-09T10:50:48Z"
+status: unknown
+stopped_at: Completed 01-type-safety-01-02-PLAN.md
+last_updated: "2026-04-09T13:26:13.286Z"
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -46,6 +46,7 @@ Plan: 2 of 2
 - Trend: baseline
 
 *Updated after each plan completion*
+| Phase 01-type-safety P02 | 6 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -62,6 +63,8 @@ Recent decisions affecting current work:
 - Dynamic over static genericTypes: hasUnboundTypeParams dynamic check replaces all static 30+ entry lists
 - javaGenericContainers scope: kotlin/Pair, Triple, IndexedValue, ClosedRange added for JVM boxing
 - Cross-receiver dedup avoided: String/CharSequence and Collection/Iterable ambiguity resolved via test-level annotations instead
+- [Phase 01-02]: Removed hasJavaContainerPrimitiveBoxing skip: expanded needsBoxing + toScalaTypeBoxed makes it obsolete
+- [Phase 01-02]: kotlin/Array removed from problematicReceivers: Array[T] extensions generate without conflict (526 tests pass)
 
 ### Pending Todos
 
@@ -74,6 +77,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-09T10:50:48Z
-Stopped at: Completed 01-type-safety-01-01-PLAN.md
-Resume file: .planning/phases/01-type-safety/01-02-PLAN.md
+Last session: 2026-04-09T13:26:13.284Z
+Stopped at: Completed 01-type-safety-01-02-PLAN.md
+Resume file: None
