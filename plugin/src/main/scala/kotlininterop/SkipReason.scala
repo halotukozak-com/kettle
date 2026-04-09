@@ -17,3 +17,4 @@ enum SkipReason:
   case NothingType(methodName: String)
   case OperatorName(methodName: String)
   case ObjectMethod(methodName: String)
+  case CompileTestFailure(detail: String)
