@@ -22,9 +22,14 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-- [ ] Remove allowedReceivers whitelist — support any receiver type
-- [ ] Post-generation compile-test validation (safety net)
 - [ ] Zero compilation errors with kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+
+### Validated (Phase 2: Validation + Architecture)
+
+- [x] Remove allowedReceivers whitelist — support any receiver type
+- [x] Post-generation compile-test validation (safety net via Scala 3 Driver API)
+- [x] Skip report with categorized counts printed to stderr
+- [x] problematicReceivers emptied — unsigned arrays validated safe by compile-test
 
 ### Validated (Phase 1: Type Safety)
 
@@ -67,12 +72,12 @@ The `hasUnboundTypeParams` dynamic check was prototyped and catches most raw gen
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Heuristics + compile-test | Heuristics alone can't catch all edge cases; compile-test is the safety net | -- Pending |
+| Heuristics + compile-test | Heuristics alone can't catch all edge cases; compile-test is the safety net | Done (Phase 2) |
 | Skip instead of error | Zero compilation errors is the invariant; better to skip a method than break the build | Confirmed (Phase 1) |
-| No allowedReceivers whitelist | Manual lists don't scale; every new jar needs manual updates | -- Pending |
+| No allowedReceivers whitelist | Manual lists don't scale; every new jar needs manual updates | Done (Phase 2) |
 | Keep problematicReceivers for truly broken types | Unsigned arrays have no JVM primitive backing; kotlin/Array removed in Phase 1 | Reduced to 4 entries |
 | Dynamic detection replaces static lists | genericTypes and isLikelyGenericClass replaced by hasUnboundTypeParams | Done (Phase 1) |
 | SkipReason categorized tracking | Every skip has an enum reason for Phase 2 reporting | Done (Phase 1) |
 
 ---
-*Last updated: 2026-04-09 after Phase 1 completion*
+*Last updated: 2026-04-09 after Phase 2 completion*
