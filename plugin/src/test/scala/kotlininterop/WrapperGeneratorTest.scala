@@ -50,7 +50,8 @@ class WrapperGeneratorTest extends FunSuite:
 
   // Test 6: SkipReason.WrapperCompileFailed model
   test("SkipReason.WrapperCompileFailed has className and detail fields") {
-    val reason = SkipReason.WrapperCompileFailed("kotlin/time/Duration", "some error")
+    val reason: SkipReason.WrapperCompileFailed =
+      SkipReason.WrapperCompileFailed("kotlin/time/Duration", "some error")
     assertEquals(reason.className, "kotlin/time/Duration")
     assertEquals(reason.detail, "some error")
   }

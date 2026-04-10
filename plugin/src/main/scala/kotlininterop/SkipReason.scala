@@ -19,3 +19,4 @@ enum SkipReason:
   case ObjectMethod(methodName: String)
   case CompileTestFailure(detail: String)
   case InlineClassMangledMethod(className: String, methodName: String)
+  case WrapperCompileFailed(className: String, detail: String)
