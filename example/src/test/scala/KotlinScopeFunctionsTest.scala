@@ -1,6 +1,6 @@
-import kotlin._ktInterop.*  // let, also, run, apply, takeIf, takeUnless (auto-generated extensions)
-import kotlin.`with`        // auto-generated top-level
-import kotlin.interop.*     // repeat (runtime)
+import kotlin._ktInterop.* // let, also, run, apply, takeIf, takeUnless (auto-generated extensions)
+import kotlin.`with` // auto-generated top-level
+import kotlin.interop.* // repeat (runtime)
 
 class KotlinScopeFunctionsTest extends munit.FunSuite:
 
@@ -160,13 +160,13 @@ class KotlinScopeFunctionsTest extends munit.FunSuite:
 
   test("repeat executes action n times") {
     var count = 0
-    repeat(5) { _ => count += 1 }
+    repeat(5)(_ => count += 1)
     assertEquals(count, 5)
   }
 
   test("repeat passes index to action") {
     val indices = scala.collection.mutable.ListBuffer[Int]()
-    repeat(3) { i => indices += i }
+    repeat(3)(i => indices += i)
     assertEquals(indices.toList, List(0, 1, 2))
   }
 

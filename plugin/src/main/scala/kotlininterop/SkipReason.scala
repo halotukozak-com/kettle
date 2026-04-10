@@ -1,8 +1,10 @@
 package kotlininterop
 
-/** Categorized reasons for skipping a method during code generation.
-  * Phase 1 builds the enum and collection infrastructure.
-  * Phase 2 (VALID-03) wires the reporting output. */
+/**
+ * Categorized reasons for skipping a method during code generation.
+ * Phase 1 builds the enum and collection infrastructure.
+ * Phase 2 (VALID-03) wires the reporting output.
+ */
 enum SkipReason:
   case RawGeneric(receiverClass: String)
   case UnboundTypeParam(methodName: String)

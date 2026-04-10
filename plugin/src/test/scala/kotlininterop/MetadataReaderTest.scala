@@ -50,9 +50,7 @@ class MetadataReaderTest extends munit.FunSuite:
 
   test("correctly detects default parameter values") {
     val extensions = MetadataReader.scanJar(kotlinStdlibJar)
-    val trimMargin = extensions.find(e =>
-      e.name == "trimMargin" && e.receiverType.className == "kotlin/String"
-    ).get
+    val trimMargin = extensions.find(e => e.name == "trimMargin" && e.receiverType.className == "kotlin/String").get
     val marginPrefixParam = trimMargin.parameters.find(_.name == "marginPrefix")
     assert(marginPrefixParam.isDefined)
     assert(marginPrefixParam.get.hasDefault, "marginPrefix should have a default value")
@@ -67,8 +65,10 @@ class MetadataReaderTest extends munit.FunSuite:
     val nonDeprecatedExts = extensions.filter(!_.isDeprecated)
     assert(nonDeprecatedExts.nonEmpty, "Should find non-deprecated extension functions in stdlib")
     // The deprecated/non-deprecated split should be reasonable (most functions are not deprecated)
-    assert(nonDeprecatedExts.size > deprecatedExts.size,
-      s"Expected more non-deprecated (${nonDeprecatedExts.size}) than deprecated (${deprecatedExts.size}) functions")
+    assert(
+      nonDeprecatedExts.size > deprecatedExts.size,
+      s"Expected more non-deprecated (${nonDeprecatedExts.size}) than deprecated (${deprecatedExts.size}) functions",
+    )
   }
 
   test("isDeprecated field defaults to false on model construction") {
@@ -78,7 +78,7 @@ class MetadataReaderTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt",
-      facadeClass = None
+      facadeClass = None,
     )
     assert(!ext.isDeprecated, "isDeprecated should default to false")
     val deprecatedExt = ext.copy(isDeprecated = true)

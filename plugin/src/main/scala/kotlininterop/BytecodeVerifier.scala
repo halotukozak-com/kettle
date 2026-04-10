@@ -8,7 +8,7 @@ import scala.util.control.NonFatal
 object BytecodeVerifier:
 
   // Named constants for Kotlin class name prefixes used in JVM type-matching logic (RN-03).
-  private val KtFunctionPrefix    = "kotlin/Function"
+  private val KtFunctionPrefix = "kotlin/Function"
   private val KtJvmFunctionPrefix = "kotlin/jvm/functions/Function"
 
   private val inlineClassJvmTypes: mutable.Map[String, String] = mutable.Map.empty
@@ -16,15 +16,15 @@ object BytecodeVerifier:
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
     for ic <- classes do
       val jvmDesc = ic.underlyingType.className match
-        case "kotlin/Long"    => "J"
-        case "kotlin/Int"     => "I"
-        case "kotlin/Short"   => "S"
-        case "kotlin/Byte"    => "B"
-        case "kotlin/Double"  => "D"
-        case "kotlin/Float"   => "F"
+        case "kotlin/Long" => "J"
+        case "kotlin/Int" => "I"
+        case "kotlin/Short" => "S"
+        case "kotlin/Byte" => "B"
+        case "kotlin/Double" => "D"
+        case "kotlin/Float" => "F"
         case "kotlin/Boolean" => "Z"
-        case "kotlin/Char"    => "C"
-        case other            => other
+        case "kotlin/Char" => "C"
+        case other => other
       inlineClassJvmTypes(ic.className) = jvmDesc
 
   case class StaticMethod(
@@ -32,11 +32,11 @@ object BytecodeVerifier:
     methodName: String,
     paramCount: Int,
     paramTypes: List[String] = Nil,
-    returnType: String = ""
+    returnType: String = "",
   )
 
   def collectStaticMethods(jarPath: String): Set[StaticMethod] =
-    val methods = mutable.Set[StaticMethod]()
+    val methods = mutable.Set.empty[StaticMethod]
     val jar = new JarFile(jarPath)
     try
       val entries = jar.entries()
@@ -55,7 +55,8 @@ object BytecodeVerifier:
     methods.toSet
 
   /** Filter extensions to those whose JVM static method signatures match */
-  def verify(extensions: List[KotlinExtensionFunction], staticMethods: Set[StaticMethod]): List[KotlinExtensionFunction] =
+  def verify(extensions: List[KotlinExtensionFunction], staticMethods: Set[StaticMethod])
+    : List[KotlinExtensionFunction] =
     val lookup = staticMethods.groupBy(m => (m.className, m.methodName))
     extensions.filter { ext =>
       val expectedParamCount = ext.parameters.size + 1 // +1 for receiver
@@ -64,8 +65,7 @@ object BytecodeVerifier:
         // Find methods matching our expected signature
         val matching = methods.filter { m =>
           m.paramCount == expectedParamCount &&
-          receiverTypeMatches(ext.receiverType, m.paramTypes.headOption.getOrElse("")) &&
-          allParamTypesMatch(ext, m) &&
+          receiverTypeMatches(ext.receiverType, m.paramTypes.headOption.getOrElse("")) && allParamTypesMatch(ext, m) &&
           returnTypeCompatible(ext.returnType, m.returnType)
         }
         // Check for ambiguous overloads: same name, same arity, same receiver type,
@@ -75,8 +75,7 @@ object BytecodeVerifier:
           val bestMatch = matching.head
           // Check if another overload could also accept our args (ambiguous resolution)
           val ambiguous = methods.exists { m =>
-            m != bestMatch &&
-            m.paramCount == expectedParamCount &&
+            m != bestMatch && m.paramCount == expectedParamCount &&
             // All params of the OTHER overload are supertypes of our expected types
             // (meaning Scala might pick the wrong one)
             m.paramTypes.zip(bestMatch.paramTypes).forall { (other, ours) =>
@@ -93,30 +92,32 @@ object BytecodeVerifier:
     // might pick the wrong one due to boxing/widening
     sup == "java/lang/Object"
 
-  /** Verify return type isn't erased to something incompatible.
-    * e.g. ClosedFloatingPointRange[Double] erases to Comparable on JVM */
+  /**
+   * Verify return type isn't erased to something incompatible.
+   * e.g. ClosedFloatingPointRange[Double] erases to Comparable on JVM
+   */
   private def returnTypeCompatible(kotlinReturn: KotlinType, jvmReturn: String): Boolean =
     if jvmReturn.isEmpty then true
     else
       val expected = kotlinTypeToJvm(kotlinReturn.className)
-      expected == jvmReturn ||
-      jvmReturn == "java/lang/Object" ||
-      jvmReturn == "java/lang/String" ||
+      expected == jvmReturn || jvmReturn == "java/lang/Object" || jvmReturn == "java/lang/String" ||
       isBoxedMatch(expected, jvmReturn) ||
-      (expected == "V" && jvmReturn == "V") ||
-      expected == "V" ||
+      (expected == "V" && jvmReturn == "V") || expected == "V" ||
       // Generic return types erase - e.g. kotlin/collections/List returns java/util/List
       kotlinTypeToJvm(expected) == jvmReturn
 
   /** Filter properties to those with verified getter methods */
-  def verifyProperties(properties: List[KotlinExtensionProperty], staticMethods: Set[StaticMethod]): List[KotlinExtensionProperty] =
+  def verifyProperties(properties: List[KotlinExtensionProperty], staticMethods: Set[StaticMethod])
+    : List[KotlinExtensionProperty] =
     val lookup = staticMethods.groupBy(m => (m.className, m.methodName))
     properties.filter { prop =>
       val getterName = "get" + prop.name.capitalize
       val key = (prop.containingClass, getterName)
-      lookup.get(key).exists(_.exists { m =>
-        m.paramCount == 1 && receiverTypeMatches(prop.receiverType, m.paramTypes.headOption.getOrElse(""))
-      })
+      lookup
+        .get(key)
+        .exists(_.exists { m =>
+          m.paramCount == 1 && receiverTypeMatches(prop.receiverType, m.paramTypes.headOption.getOrElse(""))
+        })
     }
 
   /** Check that the receiver type in metadata matches the JVM first parameter */
@@ -124,8 +125,7 @@ object BytecodeVerifier:
     if jvmType.isEmpty then true // no info
     else
       val expected = kotlinTypeToJvm(kotlinType.className)
-      expected == jvmType ||
-      jvmType == "java/lang/Object" ||
+      expected == jvmType || jvmType == "java/lang/Object" ||
       (expected == "java/lang/String" && jvmType == "java/lang/CharSequence") ||
       (expected == "java/lang/CharSequence" && jvmType == "java/lang/String") ||
       // Iterable ↔ Collection on JVM (Kotlin uses Iterable, JVM uses Collection for some methods)
@@ -135,79 +135,88 @@ object BytecodeVerifier:
   /** Check ALL parameter types match (not just receiver) - catches erasure mismatches */
   private def allParamTypesMatch(ext: KotlinExtensionFunction, method: StaticMethod): Boolean =
     method.paramTypes.size == ext.parameters.size + 1 &&
-    // Check each parameter (skip receiver at index 0)
-    ext.parameters.zip(method.paramTypes.drop(1)).forall { (param, jvmType) =>
-      val expected = kotlinTypeToJvm(param.paramType.className)
-      expected == jvmType ||
-      jvmType == "java/lang/Object" ||
-      // Varargs: Kotlin metadata has array type, JVM has array type
-      param.isVararg ||
-      // CharSequence ↔ String interop
-      (expected == "java/lang/String" && jvmType == "java/lang/CharSequence") ||
-      (expected == "java/lang/CharSequence" && jvmType == "java/lang/String") ||
-      // Boxed primitives in nullable positions
-      isBoxedMatch(expected, jvmType) ||
-      // Function types: kotlin/FunctionN in metadata → kotlin/jvm/functions/FunctionN on JVM
-      (expected.startsWith(KtFunctionPrefix) && jvmType.startsWith(KtJvmFunctionPrefix))
-    }
+      // Check each parameter (skip receiver at index 0)
+      ext.parameters.zip(method.paramTypes.drop(1)).forall { (param, jvmType) =>
+        val expected = kotlinTypeToJvm(param.paramType.className)
+        expected == jvmType || jvmType == "java/lang/Object" ||
+        // Varargs: Kotlin metadata has array type, JVM has array type
+        param.isVararg ||
+        // CharSequence ↔ String interop
+        (expected == "java/lang/String" && jvmType == "java/lang/CharSequence") ||
+        (expected == "java/lang/CharSequence" && jvmType == "java/lang/String") ||
+        // Boxed primitives in nullable positions
+        isBoxedMatch(expected, jvmType) ||
+        // Function types: kotlin/FunctionN in metadata → kotlin/jvm/functions/FunctionN on JVM
+        (expected.startsWith(KtFunctionPrefix) && jvmType.startsWith(KtJvmFunctionPrefix))
+      }
 
   private def isBoxedMatch(expected: String, actual: String): Boolean =
     val boxedPairs = Map(
-      ("I", "java/lang/Integer"), ("J", "java/lang/Long"),
-      ("S", "java/lang/Short"), ("B", "java/lang/Byte"),
-      ("F", "java/lang/Float"), ("D", "java/lang/Double"),
-      ("Z", "java/lang/Boolean"), ("C", "java/lang/Character")
+      ("I", "java/lang/Integer"),
+      ("J", "java/lang/Long"),
+      ("S", "java/lang/Short"),
+      ("B", "java/lang/Byte"),
+      ("F", "java/lang/Float"),
+      ("D", "java/lang/Double"),
+      ("Z", "java/lang/Boolean"),
+      ("C", "java/lang/Character"),
     )
     boxedPairs.get(expected).contains(actual) || boxedPairs.get(actual).contains(expected)
 
   private def kotlinTypeToJvm(name: String): String = name match
-    case "kotlin/String"                      => "java/lang/String"
-    case "kotlin/CharSequence"                => "java/lang/CharSequence"
-    case "kotlin/Int"                         => "I"
-    case "kotlin/Long"                        => "J"
-    case "kotlin/Boolean"                     => "Z"
-    case "kotlin/Byte"                        => "B"
-    case "kotlin/Short"                       => "S"
-    case "kotlin/Float"                       => "F"
-    case "kotlin/Double"                      => "D"
-    case "kotlin/Char"                        => "C"
-    case "kotlin/Any"                         => "java/lang/Object"
-    case "kotlin/Unit"                        => "V"
-    case "kotlin/Number"                      => "java/lang/Number"
+    case "kotlin/String" => "java/lang/String"
+    case "kotlin/CharSequence" => "java/lang/CharSequence"
+    case "kotlin/Int" => "I"
+    case "kotlin/Long" => "J"
+    case "kotlin/Boolean" => "Z"
+    case "kotlin/Byte" => "B"
+    case "kotlin/Short" => "S"
+    case "kotlin/Float" => "F"
+    case "kotlin/Double" => "D"
+    case "kotlin/Char" => "C"
+    case "kotlin/Any" => "java/lang/Object"
+    case "kotlin/Unit" => "V"
+    case "kotlin/Number" => "java/lang/Number"
     // Kotlin collections → Java collections on JVM
-    case "kotlin/collections/Iterable"        => "java/lang/Iterable"
+    case "kotlin/collections/Iterable" => "java/lang/Iterable"
     case "kotlin/collections/MutableIterable" => "java/lang/Iterable"
-    case "kotlin/collections/List"            => "java/util/List"
-    case "kotlin/collections/MutableList"     => "java/util/List"
-    case "kotlin/collections/Set"             => "java/util/Set"
-    case "kotlin/collections/MutableSet"      => "java/util/Set"
-    case "kotlin/collections/Map"             => "java/util/Map"
-    case "kotlin/collections/MutableMap"      => "java/util/Map"
-    case "kotlin/collections/Iterator"        => "java/util/Iterator"
+    case "kotlin/collections/List" => "java/util/List"
+    case "kotlin/collections/MutableList" => "java/util/List"
+    case "kotlin/collections/Set" => "java/util/Set"
+    case "kotlin/collections/MutableSet" => "java/util/Set"
+    case "kotlin/collections/Map" => "java/util/Map"
+    case "kotlin/collections/MutableMap" => "java/util/Map"
+    case "kotlin/collections/Iterator" => "java/util/Iterator"
     case "kotlin/collections/MutableIterator" => "java/util/Iterator"
-    case "kotlin/collections/Collection"      => "java/util/Collection"
+    case "kotlin/collections/Collection" => "java/util/Collection"
     case "kotlin/collections/MutableCollection" => "java/util/Collection"
-    case "kotlin/sequences/Sequence"          => "kotlin/sequences/Sequence"
-    case "kotlin/Comparable"                  => "java/lang/Comparable"
-    case "kotlin/CharArray"              => "[C"
-    case "kotlin/IntArray"               => "[I"
-    case "kotlin/LongArray"              => "[J"
-    case "kotlin/ByteArray"              => "[B"
-    case "kotlin/BooleanArray"           => "[Z"
+    case "kotlin/sequences/Sequence" => "kotlin/sequences/Sequence"
+    case "kotlin/Comparable" => "java/lang/Comparable"
+    case "kotlin/CharArray" => "[C"
+    case "kotlin/IntArray" => "[I"
+    case "kotlin/LongArray" => "[J"
+    case "kotlin/ByteArray" => "[B"
+    case "kotlin/BooleanArray" => "[Z"
     case n if inlineClassJvmTypes.contains(n) => inlineClassJvmTypes(n)
-    case n if n.startsWith("__TP__")     => "java/lang/Object" // type params erase to Object
-    case n if n.startsWith("kotlin/")    => n
-    case other                           => other
+    case n if n.startsWith("__TP__") => "java/lang/Object" // type params erase to Object
+    case n if n.startsWith("kotlin/") => n
+    case other => other
 
   private class StaticMethodCollector(methods: mutable.Set[StaticMethod]) extends ClassVisitor(Opcodes.ASM9):
     private var className: String = ""
 
-    override def visit(version: Int, access: Int, name: String,
-                       signature: String, superName: String, interfaces: Array[String]): Unit =
+    override def visit(
+      version: Int,
+      access: Int,
+      name: String,
+      signature: String,
+      superName: String,
+      interfaces: Array[String],
+    ): Unit =
       className = name
 
-    override def visitMethod(access: Int, name: String, descriptor: String,
-                             signature: String, exceptions: Array[String]): MethodVisitor | Null =
+    override def visitMethod(access: Int, name: String, descriptor: String, signature: String, exceptions: Array[String])
+      : MethodVisitor | Null =
       if (access & Opcodes.ACC_STATIC) != 0 && (access & Opcodes.ACC_PUBLIC) != 0 then
         val argTypes = Type.getArgumentTypes(descriptor)
         val retType = Type.getReturnType(descriptor).getInternalName

@@ -21,15 +21,19 @@ class KotlinMirrorTest extends munit.FunSuite:
   }
 
   test("Either Mirror has correct MirroredElemLabels") {
-    summon[Mirror.SumOf[Either[String, Int]] {
-      type MirroredElemLabels = ("Left", "Right")
-    }]
+    summon[
+      Mirror.SumOf[Either[String, Int]] {
+        type MirroredElemLabels = ("Left", "Right")
+      },
+    ]
   }
 
   test("Either Mirror has correct MirroredElemTypes") {
-    summon[Mirror.SumOf[Either[String, Int]] {
-      type MirroredElemTypes = (Either.Left[String], Either.Right[Int])
-    }]
+    summon[
+      Mirror.SumOf[Either[String, Int]] {
+        type MirroredElemTypes = (Either.Left[String], Either.Right[Int])
+      },
+    ]
   }
 
   test("Either Mirror enables type-safe dispatch") {
@@ -52,7 +56,7 @@ class KotlinMirrorTest extends munit.FunSuite:
 
   test("Option Mirror ordinal") {
     val mirror = summon[Mirror.SumOf[Option[Integer]]]
-    assertEquals(mirror.ordinal(Option.fromNullable[Integer](42)), 1)   // Some
+    assertEquals(mirror.ordinal(Option.fromNullable[Integer](42)), 1) // Some
     assertEquals(mirror.ordinal(Option.fromNullable[Integer](null)), 0) // None
   }
 
@@ -61,15 +65,19 @@ class KotlinMirrorTest extends munit.FunSuite:
   }
 
   test("Option Mirror has correct MirroredElemLabels") {
-    summon[Mirror.SumOf[Option[Integer]] {
-      type MirroredElemLabels = ("None", "Some")
-    }]
+    summon[
+      Mirror.SumOf[Option[Integer]] {
+        type MirroredElemLabels = ("None", "Some")
+      },
+    ]
   }
 
   test("Option Mirror has correct MirroredElemTypes") {
-    summon[Mirror.SumOf[Option[Integer]] {
-      type MirroredElemTypes = (arrow.core.None, arrow.core.Some[Integer])
-    }]
+    summon[
+      Mirror.SumOf[Option[Integer]] {
+        type MirroredElemTypes = (arrow.core.None, arrow.core.Some[Integer])
+      },
+    ]
   }
 
   // ── Ior Mirror ─────────────────────────────────────────────
@@ -90,13 +98,17 @@ class KotlinMirrorTest extends munit.FunSuite:
   }
 
   test("Ior Mirror has correct MirroredElemLabels") {
-    summon[Mirror.SumOf[Ior[String, Int]] {
-      type MirroredElemLabels = ("Both", "Left", "Right")
-    }]
+    summon[
+      Mirror.SumOf[Ior[String, Int]] {
+        type MirroredElemLabels = ("Both", "Left", "Right")
+      },
+    ]
   }
 
   test("Ior Mirror has correct MirroredElemTypes") {
-    summon[Mirror.SumOf[Ior[String, Int]] {
-      type MirroredElemTypes = (Ior.Both[String, Int], Ior.Left[String], Ior.Right[Int])
-    }]
+    summon[
+      Mirror.SumOf[Ior[String, Int]] {
+        type MirroredElemTypes = (Ior.Both[String, Int], Ior.Left[String], Ior.Right[Int])
+      },
+    ]
   }
