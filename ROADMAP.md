@@ -57,6 +57,21 @@ Plans:
 - [ ] 05-01-PLAN.md — WrapperGenerator with opaque type generation, SkipReason.WrapperCompileFailed, unit tests
 - [ ] 05-02-PLAN.md — CompileTestHarness two-pass compilation, GeneratorMain pipeline wiring
 
+### Phase 05.1: Code Quality (Review Notes) (INSERTED)
+
+**Goal**: Address all remaining code review notes — scalafmt reformat, optional braces syntax, eliminate hardcoded names, move embedded Kotlin strings to resource files, enable explicit nulls, simplify Arrow conversions, resolve IJ hints, use named tuples, support function arity >5, move generateSequenceForComprehension to runtime module. Defer skip-reason-empty and TASTy generation to future milestones.
+**Depends on**: Phase 5
+**Requirements**: RN-01, RN-02, RN-03, RN-04, RN-05, RN-06, RN-07, RN-08, RN-09, RN-10, RN-11, RN-12, RN-13
+**Success Criteria** (what must be TRUE):
+  1. `sbt scalafmtCheckAll` passes with no formatting violations
+  2. Optional braces syntax used for map/flatMap/filter/etc throughout codebase
+  3. No hardcoded type/class names in CodeGenerator/TypeMapper — all derived from registry or config
+  4. Embedded Kotlin code strings moved to resource files loaded at runtime
+  5. `missingJvmClassMethods` set is empty (all methods verified or skipped with reason)
+  6. Function arity >5 supported in generateTopLevelDelegation
+  7. `generateSequenceForComprehension` and similar live in runtime module or read from external template
+**Plans**: TBD
+
 ### Phase 6: Extension Generation
 **Goal**: Extension methods on inline class receivers are generated with correct `-impl` static dispatch call bodies; hash-mangled operator names are cleanly skipped; runtime tests confirm actual method dispatch
 **Depends on**: Phase 5
