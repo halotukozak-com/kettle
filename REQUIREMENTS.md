@@ -12,8 +12,8 @@
 
 ### Representation
 
-- [ ] **REP-01**: Generator produces Scala 3 opaque type wrappers for detected inline classes
-- [ ] **REP-02**: Opaque type wrappers include factory methods and underlying value access
+- [x] **REP-01**: Generator produces Scala 3 opaque type wrappers for detected inline classes
+- [x] **REP-02**: Opaque type wrappers include factory methods and underlying value access
 
 ### Verification
 
@@ -61,8 +61,8 @@
 | DET-02 | Phase 4 | Complete |
 | VER-01 | Phase 4 | Complete |
 | VER-02 | Phase 4 | Complete |
-| REP-01 | Phase 5 | Pending |
-| REP-02 | Phase 5 | Pending |
+| REP-01 | Phase 5 | Complete |
+| REP-02 | Phase 5 | Complete |
 | GEN-01 | Phase 6 | Pending |
 | GEN-02 | Phase 6 | Pending |
 | GEN-03 | Phase 6 | Pending |

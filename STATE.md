@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Phase 5 context gathered
-last_updated: "2026-04-10T12:54:43.801Z"
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-04-10T18:42:18.682Z"
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 4
+  completed_plans: 3
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 04 — detection-registry
+**Current focus:** Phase 05 — wrapper-generation
 
 ## Current Position
 
-Phase: 04 (detection-registry) — EXECUTING
-Plan: 2 of 2
+Phase: 05 (wrapper-generation) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -43,6 +43,7 @@ Plan: 2 of 2
 *Updated after each plan completion*
 | Phase 04-detection-registry P01 | 4 | 2 tasks | 5 files |
 | Phase 04-detection-registry P02 | 3 | 2 tasks | 5 files |
+| Phase 05 P01 | 116 | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -59,6 +60,7 @@ Key decisions for v1.1:
 - [Phase 04-detection-registry]: Mutable overlay map checked first in TypeMapper and BytecodeVerifier type resolution — inline class registrations win over static map, enabling Phase 5 to change mapped names without touching static map
 - [Phase 04-detection-registry]: Duration Scala name stays kotlin.time.Duration in Phase 4 (same as replace('/','.')); registry critical in Phase 5 when switching to opaque wrapper type
 - [Phase 04-detection-registry]: GeneratorMain Step 1.5 registration gated on inlineClasses.nonEmpty to avoid overhead when no inline classes detected
+- [Phase 05]: WrapperGenerator uses string interpolation (not scalameta AST) for opaque type content, matching SealedClassGenerator pattern; renderTypeAliasFallback comment avoids the word 'opaque' to allow test-assertion-based fallback detection
 
 ### Pending Todos
 
@@ -71,6 +73,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-10T12:54:43.799Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-wrapper-generation/05-CONTEXT.md
+Last session: 2026-04-10T18:42:18.680Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: None

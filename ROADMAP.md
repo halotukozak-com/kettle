@@ -86,6 +86,6 @@ Plans:
 | 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
 | 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
-| 5. Wrapper Generation | v1.1 | 0/2 | Not started | - |
+| 5. Wrapper Generation | 1/2 | In Progress|  | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
