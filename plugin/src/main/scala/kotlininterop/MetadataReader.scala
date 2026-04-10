@@ -11,7 +11,8 @@ import kotlin.metadata.jvm.*
 case class ScanResult(
   functions: List[KotlinExtensionFunction],
   properties: List[KotlinExtensionProperty],
-  topLevelFunctions: List[KotlinTopLevelFunction] = Nil
+  topLevelFunctions: List[KotlinTopLevelFunction] = Nil,
+  inlineClasses: List[InlineClassInfo] = Nil
 )
 
 object MetadataReader:

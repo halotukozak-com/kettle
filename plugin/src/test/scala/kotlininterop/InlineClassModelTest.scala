@@ -27,7 +27,7 @@ class InlineClassModelTest extends munit.FunSuite:
   }
 
   test("SkipReason.InlineClassMangledMethod constructs without error") {
-    val reason = SkipReason.InlineClassMangledMethod("kotlin/time/Duration", "plus-LRDsOJo")
+    val reason: SkipReason.InlineClassMangledMethod = SkipReason.InlineClassMangledMethod("kotlin/time/Duration", "plus-LRDsOJo")
     assertEquals(reason.className, "kotlin/time/Duration")
     assertEquals(reason.methodName, "plus-LRDsOJo")
   }
