@@ -45,3 +45,7 @@ build/
 
 ### Cellar (JVM API lookup cache) ###
 .cellar/
+
+### Compiled output in module dirs ###
+*.class
+*.tasty
