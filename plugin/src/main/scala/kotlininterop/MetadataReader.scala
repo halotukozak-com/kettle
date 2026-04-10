@@ -5,6 +5,7 @@ import java.io.{File, InputStream}
 import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
+import scala.util.control.NonFatal
 import kotlin.metadata.*
 import kotlin.metadata.jvm.*
 
@@ -40,7 +41,7 @@ object MetadataReader:
               topLevel ++= result.topLevelFunctions
               inlineClasses ++= result.inlineClasses
             finally is.close()
-          catch case _: Exception => ()
+          catch case NonFatal(_) => ()
       ScanResult(fns.toList, props.toList, topLevel.toList, inlineClasses.toList)
     finally jar.close()
 
@@ -49,7 +50,7 @@ object MetadataReader:
       .filter(f => f.getName.endsWith(".jar") && f.exists())
       .flatMap { jar =>
         try scanJar(jar.getAbsolutePath)
-        catch case _: Exception => Nil
+        catch case NonFatal(_) => Nil
       }
       .toList
 
@@ -85,17 +86,17 @@ object MetadataReader:
           null
 
     def result: ScanResult =
-      val mv = metaValues
-      if mv == null then return ScanResult(Nil, Nil)
-      try
-        val header = KotlinClassHeader(
-          if mv.k == 0 then null else Integer.valueOf(mv.k),
-          mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
-          if mv.xi == 0 then null else Integer.valueOf(mv.xi)
-        )
-        val metadata = KotlinClassMetadata.readLenient(header)
-        extractAll(metadata)
-      catch case _: Exception => ScanResult(Nil, Nil)
+      Option(metaValues).map { mv =>
+        try
+          val header = KotlinClassHeader(
+            if mv.k == 0 then null else Integer.valueOf(mv.k),
+            mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
+            if mv.xi == 0 then null else Integer.valueOf(mv.xi)
+          )
+          val metadata = KotlinClassMetadata.readLenient(header)
+          extractAll(metadata)
+        catch case NonFatal(_) => ScanResult(Nil, Nil)
+      }.getOrElse(ScanResult(Nil, Nil))
 
     private def extractAll(metadata: KotlinClassMetadata): ScanResult =
       metadata match
@@ -106,7 +107,7 @@ object MetadataReader:
         case cls: KotlinClassMetadata.Class =>
           val kmClass = cls.getKmClass
           if Attributes.isValue(kmClass) && Attributes.getVisibility(kmClass) == Visibility.PUBLIC then
-            val tpMap = kmClass.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+            val tpMap = kmClass.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
             val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
             val underlyingType = kmClass.getInlineClassUnderlyingType()
             val underlyingPropName = kmClass.getInlineClassUnderlyingPropertyName()
@@ -129,7 +130,7 @@ object MetadataReader:
         val receiver = fn.getReceiverParameterType
         if receiver != null then
           // Build type parameter id → name mapping for this function
-          val tpMap = fn.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+          val tpMap = fn.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
           val typeParams = fn.getTypeParameters.asScala.toList.map { tp =>
             KotlinTypeParam(
               tp.getId, tp.getName,
@@ -172,7 +173,7 @@ object MetadataReader:
       val topLevel = allFns.flatMap { fn =>
         val receiver = fn.getReceiverParameterType
         if receiver == null && Attributes.isInline(fn) then
-          val tpMap = fn.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+          val tpMap = fn.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
           val params = fn.getValueParameters.asScala.toList.map { vp =>
             val varargElem = Option(vp.getVarargElementType).map(toKotlinType(_, tpMap))
             KotlinParam(
@@ -215,7 +216,7 @@ object MetadataReader:
         .flatMap { prop =>
           val receiver = prop.getReceiverParameterType
           if receiver != null then
-            val tpMap = prop.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+            val tpMap = prop.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
             Some(KotlinExtensionProperty(
               name = prop.getName,
               receiverType = toKotlinType(receiver, tpMap),
@@ -254,7 +255,7 @@ object MetadataReader:
         val isExtFun = try
           JvmExtensionsKt.getAnnotations(t).asScala
             .exists(_.getClassName == "kotlin/ExtensionFunctionType")
-        catch case _: Exception => false
+        catch case NonFatal(_) => false
 
         KotlinType(clsName, args, isNullable = Attributes.isNullable(t), isExtensionFunctionType = isExtFun)
 

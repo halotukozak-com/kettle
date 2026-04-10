@@ -4,6 +4,7 @@ import org.objectweb.asm.{Type as AsmType, *}
 import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.meta.*
+import scala.util.control.NonFatal
 
 /** Decompiles simple Kotlin inline function bytecode into Scala AST.
   *
@@ -61,7 +62,7 @@ object InlineDecompiler:
               val collector = InlineMethodCollector(results)
               reader.accept(collector, 0) // Need code!
             finally is.close()
-          catch case _: Exception => ()
+          catch case NonFatal(_) => ()
     finally jar.close()
     results.toMap
 
@@ -78,107 +79,112 @@ object InlineDecompiler:
   /** Generate `block(self)` or `{ block(self); self }` for lambda-invoking inline functions */
   private def generateLambdaInvoke(fn: KotlinExtensionFunction, returnSelf: Boolean): Option[Term] =
     // The lambda param is typically the last (or only) parameter
-    val lambdaParam = fn.parameters.find(_.paramType.isFunctionType)
-    if lambdaParam.isEmpty then return None
+    fn.parameters.find(_.paramType.isFunctionType).map { lp =>
+      val self = Term.Name("self")
+      val blockName = Term.Name(lp.name)
 
-    val lp = lambdaParam.get
-    val self = Term.Name("self")
-    val blockName = Term.Name(lp.name)
-
-    // Check if lambda has receiver (extension function type → context function)
-    val invokeExpr =
-      if lp.paramType.isExtensionFunctionType then
-        // T.() -> R  →  block(using self)
-        s"${lp.name}(using self)".parse[Term].getOrElse(
+      // Check if lambda has receiver (extension function type → context function)
+      val invokeExpr =
+        if lp.paramType.isExtensionFunctionType then
+          // T.() -> R  →  block(using self)
+          s"${lp.name}(using self)".parse[Term].getOrElse(
+            Term.Apply(blockName, Term.ArgClause(List(self)))
+          )
+        else
+          // (T) -> R  →  block(self)
           Term.Apply(blockName, Term.ArgClause(List(self)))
-        )
-      else
-        // (T) -> R  →  block(self)
-        Term.Apply(blockName, Term.ArgClause(List(self)))
 
-    if returnSelf then
-      Some(Term.Block(List(invokeExpr, self)))
-    else
-      Some(invokeExpr)
+      if returnSelf then Term.Block(List(invokeExpr, self))
+      else invokeExpr
+    }
 
   /** Generate `if predicate(self) then self else null` */
   private def generateConditional(fn: KotlinExtensionFunction, negated: Boolean): Option[Term] =
-    // Only match if the function param returns Boolean (predicate pattern)
-    val predParam = fn.parameters.find(p =>
-      p.paramType.isFunctionType &&
-      p.paramType.functionReturnType.exists(_.className == "kotlin/Boolean"))
-    if predParam.isEmpty then return None
-    val pName = predParam.get.name
-    val expr = if negated then s"if (!$pName(self)) self else null" else s"if ($pName(self)) self else null"
-    expr.parse[Term].toOption
+    for
+      // Only match if the function param returns Boolean (predicate pattern)
+      predParam <- fn.parameters.find(p =>
+        p.paramType.isFunctionType &&
+        p.paramType.functionReturnType.exists(_.className == "kotlin/Boolean"))
+      pName = predParam.name
+      expr = if negated then s"if (!$pName(self)) self else null" else s"if ($pName(self)) self else null"
+      term <- expr.parse[Term].toOption
+    yield term
 
   /** Generate `new Target(self, params...)` */
   private def generateConstructor(className: String, fn: KotlinExtensionFunction): Option[Term] =
     // Skip Kotlin lambda/anonymous classes (contain $) — they reference enclosing type params
-    if className.contains("$") then return None
-    val fqn = className.replace('/', '.')
-    val paramNames = fn.parameters.map(p => Term.Name(p.name))
-    val args = Term.Name("self") :: paramNames
-    s"new $fqn(${args.map(_.syntax).mkString(", ")})".parse[Term].toOption
+    Option.when(!className.contains("$")) {
+      val fqn = className.replace('/', '.')
+      val paramNames = fn.parameters.map(p => Term.Name(p.name))
+      val args = Term.Name("self") :: paramNames
+      s"new $fqn(${args.map(_.syntax).mkString(", ")})"
+    }.flatMap(_.parse[Term].toOption)
 
   /** Generate delegation body: `self.method(args)` or `Target.method(self, args)` */
   private def generateDelegation(body: BodyPattern.Delegation, fn: KotlinExtensionFunction): Option[Term] =
-    if body.methodName.isEmpty || body.methodName.startsWith("<") then return None
-    if body.callTarget.contains("kotlin/jvm/internal") then return None
-    if body.callTarget.contains("kotlin/Unsigned") then return None
-    // getChars has a different argument order than the Kotlin extension wrapper — skip so JVM fallback is used
-    if body.methodName == "getChars" then return None
+    val basicGuard =
+      !body.methodName.isEmpty &&
+      !body.methodName.startsWith("<") &&
+      !body.callTarget.contains("kotlin/jvm/internal") &&
+      !body.callTarget.contains("kotlin/Unsigned") &&
+      // getChars has a different argument order than the Kotlin extension wrapper — skip so JVM fallback is used
+      body.methodName != "getChars"
 
-    if body.targetParamCount >= 0 then
+    val argCountOk = body.targetParamCount < 0 || {
       val expectedArgs = if body.isStatic then
         fn.parameters.size + 1 + body.extraArgs.size
       else
         fn.parameters.size + body.extraArgs.size
-      if expectedArgs != body.targetParamCount then return None
-
-    if !body.isStatic then
-      val receiverJvm = kotlinToJvm(fn.receiverType.className)
-      if receiverJvm != body.callTarget && !isJvmSubtype(receiverJvm, body.callTarget) then
-        return None
-
-    val paramNames = fn.parameters.map(p => Term.Name(p.name))
-    val self = Term.Name("self")
-
-    // append(char) is called with an int constant (e.g. BIPUSH 10 for '\n') — cast to Char so
-    // Scala can select the correct overload (Appendable.append(char), not a non-existent append(int))
-    val intArgAsChar = !body.isStatic && body.methodName == "append" &&
-      body.extraArgs.exists(_.isInstanceOf[IntConstArg])
-
-    val extraArgTerms = body.extraArgs.map {
-      case StaticFieldArg(owner, name, _) =>
-        val fqOwner = owner.replace('/', '.')
-        s"$fqOwner.$name".parse[Term].getOrElse(
-          Term.Select(Term.Name(owner.split('/').last), Term.Name(name))
-        )
-      case IntConstArg(v) =>
-        if intArgAsChar then Lit.Char(v.toChar) else Lit.Int(v)
-      case StringConstArg(v) => Lit.String(v)
+      expectedArgs == body.targetParamCount
     }
 
-    if body.isStatic then
+    val receiverOk = body.isStatic || {
       val receiverJvm = kotlinToJvm(fn.receiverType.className)
-      if !isStaticCallCompatible(receiverJvm, body.callTarget) then return None
-      if (body.callTarget == "java/lang/Math" || body.callTarget == "java/lang/StrictMath")
-         && fn.receiverType.className == "kotlin/Float"
-      then return None
+      receiverJvm == body.callTarget || isJvmSubtype(receiverJvm, body.callTarget)
+    }
 
-      val fqTarget = body.callTarget.replace('/', '.')
-      val target = s"$fqTarget.${body.methodName}".parse[Term].getOrElse(
-        Term.Select(Term.Name(body.callTarget.split('/').last), Term.Name(body.methodName))
-      )
-      val args = (self :: paramNames) ++ extraArgTerms
-      Some(Term.Apply(target, Term.ArgClause(args)))
-    else
-      val args = paramNames ++ extraArgTerms
-      if args.isEmpty then
-        Some(Term.Select(self, Term.Name(body.methodName)))
+    Option.when(basicGuard && argCountOk && receiverOk) {
+      val paramNames = fn.parameters.map(p => Term.Name(p.name))
+      val self = Term.Name("self")
+
+      // append(char) is called with an int constant (e.g. BIPUSH 10 for '\n') — cast to Char so
+      // Scala can select the correct overload (Appendable.append(char), not a non-existent append(int))
+      val intArgAsChar = !body.isStatic && body.methodName == "append" &&
+        body.extraArgs.exists(_.isInstanceOf[IntConstArg])
+
+      val extraArgTerms = body.extraArgs.map {
+        case StaticFieldArg(owner, name, _) =>
+          val fqOwner = owner.replace('/', '.')
+          s"$fqOwner.$name".parse[Term].getOrElse(
+            Term.Select(Term.Name(owner.split('/').last), Term.Name(name))
+          )
+        case IntConstArg(v) =>
+          if intArgAsChar then Lit.Char(v.toChar) else Lit.Int(v)
+        case StringConstArg(v) => Lit.String(v)
+      }
+
+      (body.isStatic, paramNames, self, extraArgTerms)
+    }.flatMap { case (isStatic, paramNames, self, extraArgTerms) =>
+      if isStatic then
+        val receiverJvm = kotlinToJvm(fn.receiverType.className)
+        val staticOk = isStaticCallCompatible(receiverJvm, body.callTarget) &&
+          !((body.callTarget == "java/lang/Math" || body.callTarget == "java/lang/StrictMath")
+            && fn.receiverType.className == "kotlin/Float")
+        Option.when(staticOk) {
+          val fqTarget = body.callTarget.replace('/', '.')
+          val target = s"$fqTarget.${body.methodName}".parse[Term].getOrElse(
+            Term.Select(Term.Name(body.callTarget.split('/').last), Term.Name(body.methodName))
+          )
+          val args = (self :: paramNames) ++ extraArgTerms
+          Term.Apply(target, Term.ArgClause(args))
+        }
       else
-        Some(Term.Apply(Term.Select(self, Term.Name(body.methodName)), Term.ArgClause(args)))
+        val args = paramNames ++ extraArgTerms
+        if args.isEmpty then
+          Some(Term.Select(self, Term.Name(body.methodName)))
+        else
+          Some(Term.Apply(Term.Select(self, Term.Name(body.methodName)), Term.ArgClause(args)))
+    }
 
   private class InlineMethodCollector(
     results: mutable.Map[(String, String, Int), BodyPattern]
@@ -219,20 +225,18 @@ object InlineDecompiler:
     override def visitMethodInsn(opcode: Int, owner: String, name: String,
                                  descriptor: String, isInterface: Boolean): Unit =
       // Skip Kotlin intrinsic null checks
-      if owner == "kotlin/jvm/internal/Intrinsics" then return
-
-      invokeCount += 1
-      // Track first lambda invoke (for takeIf/takeUnless where booleanValue follows)
-      val isLambda = isInterface &&
-        (owner.startsWith("kotlin/jvm/functions/Function") || name == "invoke")
-      if isLambda && !hasLambdaInvoke then
-        hasLambdaInvoke = true
-      invokeOwner = owner
-      invokeName = name
-      invokeStatic = opcode == Opcodes.INVOKESTATIC
-      invokeIsInterface = isInterface
-      invokeParamCount = AsmType.getArgumentTypes(descriptor).length
-      ()
+      if owner != "kotlin/jvm/internal/Intrinsics" then
+        invokeCount += 1
+        // Track first lambda invoke (for takeIf/takeUnless where booleanValue follows)
+        val isLambda = isInterface &&
+          (owner.startsWith("kotlin/jvm/functions/Function") || name == "invoke")
+        if isLambda && !hasLambdaInvoke then
+          hasLambdaInvoke = true
+        invokeOwner = owner
+        invokeName = name
+        invokeStatic = opcode == Opcodes.INVOKESTATIC
+        invokeIsInterface = isInterface
+        invokeParamCount = AsmType.getArgumentTypes(descriptor).length
 
     private var fieldAccessName: String = ""
     private var hasFieldAccess: Boolean = false
@@ -288,35 +292,38 @@ object InlineDecompiler:
         case _ => ()
 
     override def visitEnd(): Unit =
-      if invokeCount < 1 || !hasReturn || invokeOwner.isEmpty then return
-      val key = (className, methodName, paramCount)
-      val isLambdaInvoke = (invokeCount == 1 && invokeIsInterface &&
-        (invokeOwner.startsWith("kotlin/jvm/functions/Function") || invokeName == "invoke")) ||
-        // takeIf/takeUnless: invokeCount=2 (Function1.invoke + Boolean.booleanValue), must have jumps
-        (invokeCount == 2 && hasLambdaInvoke && invokeName == "booleanValue" && hasJumps)
-      if isLambdaInvoke then
-        // Lambda-invoking patterns: let, also, apply, run, takeIf, takeUnless
-        if hasJumps then
+      if invokeCount >= 1 && hasReturn && invokeOwner.nonEmpty then
+        val key = (className, methodName, paramCount)
+        val isLambdaInvoke = (invokeCount == 1 && invokeIsInterface &&
+          (invokeOwner.startsWith("kotlin/jvm/functions/Function") || invokeName == "invoke")) ||
+          // takeIf/takeUnless: invokeCount=2 (Function1.invoke + Boolean.booleanValue), must have jumps
+          (invokeCount == 2 && hasLambdaInvoke && invokeName == "booleanValue" && hasJumps)
+
+        // Detect body pattern from bytecode shape
+        val detected: Option[BodyPattern] = Seq(
           // takeIf / takeUnless: invoke → if/else → self/null
-          // Detect negation: ifeq = takeIf, ifne = takeUnless
           // ifeq = takeIf (jump if false → return null), ifne = takeUnless (jump if true → return null)
-          results += key -> BodyPattern.ConditionalSelf(negated = conditionalJumpOpcode == Opcodes.IFNE)
-        else if hasPop && returnsSelf then
+          (isLambdaInvoke && hasJumps,
+            () => BodyPattern.ConditionalSelf(negated = conditionalJumpOpcode == Opcodes.IFNE)),
           // also / apply: invoke → pop → return self
-          results += key -> BodyPattern.InvokeThenReturnSelf
-        else if !hasPop then
+          (isLambdaInvoke && !hasJumps && hasPop && returnsSelf,
+            () => BodyPattern.InvokeThenReturnSelf),
           // let / run: invoke → return result
-          results += key -> BodyPattern.InvokeThenReturnResult
-      else if invokeCount == 1 && hasNew && invokeName == "<init>" && !hasJumps && newClassName.nonEmpty then
-        // Constructor pattern: new Target(self, args) - e.g. toBigDecimal
-        results += key -> BodyPattern.Constructor(newClassName, invokeParamCount)
-      else if invokeCount == 0 && hasFieldAccess && !hasJumps && !hasNew && fieldAccessName.nonEmpty then
-        // Field access: self.field (property getter inlined as GETFIELD)
-        results += key -> BodyPattern.FieldAccess(fieldAccessName)
-      else if invokeCount == 1 && !invokeName.startsWith("<") && !invokeName.contains("-")
-              && !invokeName.contains("$") && !hasJumps && !hasNew then
-        // Simple delegation: self.method(args) or Target.method(self, args)
-        results += key -> BodyPattern.Delegation(invokeOwner, invokeName, invokeStatic, extraArgs.toList, invokeParamCount)
+          (isLambdaInvoke && !hasJumps && !hasPop,
+            () => BodyPattern.InvokeThenReturnResult),
+          // Constructor pattern: new Target(self, args) - e.g. toBigDecimal
+          (!isLambdaInvoke && invokeCount == 1 && hasNew && invokeName == "<init>" && !hasJumps && newClassName.nonEmpty,
+            () => BodyPattern.Constructor(newClassName, invokeParamCount)),
+          // Field access: self.field (property getter inlined as GETFIELD)
+          (!isLambdaInvoke && invokeCount == 0 && hasFieldAccess && !hasJumps && !hasNew && fieldAccessName.nonEmpty,
+            () => BodyPattern.FieldAccess(fieldAccessName)),
+          // Simple delegation: self.method(args) or Target.method(self, args)
+          (!isLambdaInvoke && invokeCount == 1 && !invokeName.startsWith("<") && !invokeName.contains("-")
+            && !invokeName.contains("$") && !hasJumps && !hasNew,
+            () => BodyPattern.Delegation(invokeOwner, invokeName, invokeStatic, extraArgs.toList, invokeParamCount)),
+        ).collectFirst { case (true, mkPattern) => mkPattern() }
+
+        detected.foreach(pattern => results(key) = pattern)
 
   /** Map Kotlin type name to JVM internal class name */
   private def kotlinToJvm(name: String): String = name match
@@ -343,14 +350,14 @@ object InlineDecompiler:
     callTarget == "java/math/BigInteger"
 
   private val primitiveWrappers = Map(
-    "kotlin/Int"     -> "java/lang/Integer",
-    "kotlin/Long"    -> "java/lang/Long",
-    "kotlin/Short"   -> "java/lang/Short",
-    "kotlin/Byte"    -> "java/lang/Byte",
-    "kotlin/Float"   -> "java/lang/Float",
-    "kotlin/Double"  -> "java/lang/Double",
-    "kotlin/Boolean" -> "java/lang/Boolean",
-    "kotlin/Char"    -> "java/lang/Character",
+    ("kotlin/Int",     "java/lang/Integer"),
+    ("kotlin/Long",    "java/lang/Long"),
+    ("kotlin/Short",   "java/lang/Short"),
+    ("kotlin/Byte",    "java/lang/Byte"),
+    ("kotlin/Float",   "java/lang/Float"),
+    ("kotlin/Double",  "java/lang/Double"),
+    ("kotlin/Boolean", "java/lang/Boolean"),
+    ("kotlin/Char",    "java/lang/Character"),
   )
 
   /** Check if `sub` could be an instance of `sup` (very conservative) */

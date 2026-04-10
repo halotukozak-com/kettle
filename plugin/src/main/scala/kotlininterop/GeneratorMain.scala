@@ -2,6 +2,7 @@ package kotlininterop
 
 import java.io.{File, PrintWriter}
 import java.security.MessageDigest
+import scala.util.control.NonFatal
 
 object GeneratorMain:
 
@@ -28,7 +29,7 @@ object GeneratorMain:
     val scanResults = jarPaths.map { jar =>
       System.err.println(s"  Reading metadata: ${File(jar).getName}")
       try MetadataReader.scanJarFull(jar)
-      catch case e: Exception =>
+      catch case NonFatal(e) =>
         System.err.println(s"    Error: ${e.getMessage}")
         ScanResult(Nil, Nil)
     }
@@ -48,7 +49,7 @@ object GeneratorMain:
     val staticMethods = jarPaths.flatMap { jar =>
       System.err.println(s"  Verifying bytecode: ${File(jar).getName}")
       try BytecodeVerifier.collectStaticMethods(jar)
-      catch case e: Exception =>
+      catch case NonFatal(e) =>
         System.err.println(s"    Error: ${e.getMessage}")
         Set.empty
     }.toSet
@@ -58,7 +59,7 @@ object GeneratorMain:
     val inlineBodies = jarPaths.flatMap { jar =>
       System.err.println(s"  Decompiling inline bodies: ${File(jar).getName}")
       try InlineDecompiler.decompileJar(jar)
-      catch case e: Exception =>
+      catch case NonFatal(e) =>
         System.err.println(s"    Error: ${e.getMessage}")
         Map.empty
     }.toMap
@@ -127,7 +128,7 @@ object GeneratorMain:
     // ── Step 6: Data class extractors ──────────────────────
     val dataClasses = jarPaths.flatMap { jar =>
       try DataClassGenerator.scanJar(jar)
-      catch case _: Exception => Nil
+      catch case NonFatal(_) => Nil
     }
     val verifiedDataClasses = DataClassGenerator.verifyDataClasses(dataClasses, staticMethods)
     if verifiedDataClasses.nonEmpty then
@@ -139,7 +140,7 @@ object GeneratorMain:
     // ── Step 7: Sealed class mirrors ──────────────────────────
     val sealedClasses = jarPaths.flatMap { jar =>
       try SealedClassGenerator.scanJar(jar)
-      catch case _: Exception => Nil
+      catch case NonFatal(_) => Nil
     }
     if sealedClasses.nonEmpty then
       val mirrorFiles = SealedClassGenerator.generate(sealedClasses)

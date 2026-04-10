@@ -40,86 +40,87 @@ object CompileTestHarness:
   def validate(files: Map[String, String], classpath: String): CompileTestResult =
     // ── Disable check ──────────────────────────────────────────
     if System.getProperty("kettle.compileTest", "true") == "false" then
-      return CompileTestResult(files, Nil, None)
-
-    // ── Write files to temp dir ────────────────────────────────
-    val tmpSrcDir  = Files.createTempDirectory("kettle-compile-src")
-    val tmpOutDir  = Files.createTempDirectory("kettle-compile-out")
-    try
-      // Write all .scala files to the temp source dir
-      val sourceFiles = files.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
-        val path = tmpSrcDir.resolve(name)
-        Files.createDirectories(path.getParent)
-        Files.writeString(path, content)
-        path
-      }
-
-      if sourceFiles.isEmpty then
-        return CompileTestResult(files, Nil, None)
-
-      // ── Compile all files at once ──────────────────────────────
-      val errors = scala.collection.mutable.ListBuffer[Diagnostic]()
-      val reporter = new SimpleReporter:
-        def report(d: Diagnostic): Unit =
-          if d.level() == Diagnostic.ERROR then errors += d
-
-      // Build the effective classpath: the passed classpath plus any jars discoverable
-      // via the current thread's classloader (handles the sbt test environment where
-      // scala3-library is loaded by the classloader but not always in java.class.path).
-      val effectiveCp = buildEffectiveClasspath(classpath)
-
-      val args = Array(
-        "-classpath", effectiveCp,
-        "-d", tmpOutDir.toString,
-      ) ++ sourceFiles.map(_.toString)
-
+      CompileTestResult(files, Nil, None)
+    else
+      // ── Write files to temp dir ────────────────────────────────
+      val tmpSrcDir  = Files.createTempDirectory("kettle-compile-src")
+      val tmpOutDir  = Files.createTempDirectory("kettle-compile-out")
       try
-        new Driver().process(args, reporter, null)
-      catch
-        case t: Throwable =>
-          return CompileTestResult(
-            files,
-            Nil,
-            Some(s"compile-test infrastructure failure: ${t.getMessage}; skipping validation"),
-          )
-
-      if errors.isEmpty then
-        return CompileTestResult(files, Nil, None)
-
-      // ── Per-file failure analysis ──────────────────────────────
-      // Group errors by source file path
-      val errorsByFile: Map[String, List[Diagnostic]] = errors
-        .toList
-        .groupBy { d =>
-          if d.position().isPresent then d.position().get().source().path()
-          else ""
+        // Write all .scala files to the temp source dir
+        val sourceFiles = files.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
+          val path = tmpSrcDir.resolve(name)
+          Files.createDirectories(path.getParent)
+          Files.writeString(path, content)
+          path
         }
-        .filter(_._1.nonEmpty)
 
-      var cleanedFiles = files
-      val allFailures  = scala.collection.mutable.ListBuffer[(String, String, SkipReason)]()
+        if sourceFiles.isEmpty then
+          CompileTestResult(files, Nil, None)
+        else
+          // ── Compile all files at once ──────────────────────────────
+          val errors = scala.collection.mutable.ListBuffer[Diagnostic]()
+          val reporter = new SimpleReporter:
+            def report(d: Diagnostic): Unit =
+              if d.level() == Diagnostic.ERROR then errors += d
 
-      for (absPath, fileDiagnostics) <- errorsByFile do
-        // Map absolute temp path back to the logical file name
-        val relName = files.keys.find(k => absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar))).orElse {
-          // Fallback: match on basename
-          val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
-          files.keys.find(k => k.endsWith(base))
-        }
-        relName match
-          case None => // Cannot map back — skip
-          case Some(fileName) =>
-            val content = files(fileName)
-            val (cleaned, failures) = removeFailingDefs(fileName, content, fileDiagnostics)
-            cleanedFiles = cleanedFiles.updated(fileName, cleaned)
-            allFailures ++= failures
+          // Build the effective classpath: the passed classpath plus any jars discoverable
+          // via the current thread's classloader (handles the sbt test environment where
+          // scala3-library is loaded by the classloader but not always in java.class.path).
+          val effectiveCp = buildEffectiveClasspath(classpath)
 
-      CompileTestResult(cleanedFiles, allFailures.toList, None)
+          val args = Array(
+            "-classpath", effectiveCp,
+            "-d", tmpOutDir.toString,
+          ) ++ sourceFiles.map(_.toString)
 
-    finally
-      // ── Cleanup temp dirs ──────────────────────────────────────
-      deleteDirRecursive(tmpSrcDir)
-      deleteDirRecursive(tmpOutDir)
+          val infraFailure =
+            try
+              new Driver().process(args, reporter, null)
+              None
+            catch
+              case t: Throwable =>
+                Some(s"compile-test infrastructure failure: ${t.getMessage}; skipping validation")
+
+          infraFailure match
+            case Some(warning) =>
+              CompileTestResult(files, Nil, Some(warning))
+            case None if errors.isEmpty =>
+              CompileTestResult(files, Nil, None)
+            case None =>
+              // ── Per-file failure analysis ──────────────────────────────
+              // Group errors by source file path
+              val errorsByFile: Map[String, List[Diagnostic]] = errors
+                .toList
+                .groupBy { d =>
+                  if d.position().isPresent then d.position().get().source().path()
+                  else ""
+                }
+                .filter(_._1.nonEmpty)
+
+              var cleanedFiles = files
+              val allFailures  = scala.collection.mutable.ListBuffer[(String, String, SkipReason)]()
+
+              for (absPath, fileDiagnostics) <- errorsByFile do
+                // Map absolute temp path back to the logical file name
+                val relName = files.keys.find(k => absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar))).orElse {
+                  // Fallback: match on basename
+                  val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
+                  files.keys.find(k => k.endsWith(base))
+                }
+                relName match
+                  case None => // Cannot map back — skip
+                  case Some(fileName) =>
+                    val content = files(fileName)
+                    val (cleaned, failures) = removeFailingDefs(fileName, content, fileDiagnostics)
+                    cleanedFiles = cleanedFiles.updated(fileName, cleaned)
+                    allFailures ++= failures
+
+              CompileTestResult(cleanedFiles, allFailures.toList, None)
+
+      finally
+        // ── Cleanup temp dirs ──────────────────────────────────────
+        deleteDirRecursive(tmpSrcDir)
+        deleteDirRecursive(tmpOutDir)
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -136,7 +137,7 @@ object CompileTestHarness:
   ): (String, List[(String, String, SkipReason)]) =
 
     val errorLines: Set[Int] = diagnostics.flatMap { d =>
-      if d.position().isPresent then Some(d.position().get().startLine()) else None
+      Option.when(d.position().isPresent)(d.position().get().startLine())
     }.toSet
 
     // Parse with scalameta
