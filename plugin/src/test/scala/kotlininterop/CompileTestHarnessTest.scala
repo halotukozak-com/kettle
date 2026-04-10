@@ -74,3 +74,62 @@ class CompileTestHarnessTest extends FunSuite:
     assertEquals(result.failures, Nil)
     assertEquals(result.warning, None)
   }
+
+  test("validateWithWrappers compiles wrappers before extensions") {
+    // Wrapper file with valid opaque type
+    val wrapperFiles = Map(
+      "test_wrapper.scala" -> """package test
+opaque type MyWrapper = Int
+object MyWrapper:
+  inline def apply(value: Int): MyWrapper = value
+  extension (self: MyWrapper)
+    inline def value: Int = self
+"""
+    )
+    // Extension file referencing the wrapper type
+    val extFiles = Map(
+      "test_ext.scala" -> """package test
+object MyWrapperExt:
+  def double(w: MyWrapper): MyWrapper = MyWrapper(w.value * 2)
+"""
+    )
+    val cp = System.getProperty("java.class.path")
+    val result = CompileTestHarness.validateWithWrappers(wrapperFiles, extFiles, cp)
+    assertEquals(result.failures, Nil)
+    assertEquals(result.warning, None)
+    assert(result.cleanedFiles.size == 2)
+  }
+
+  test("validateWithWrappers falls back to type alias on wrapper compile failure") {
+    // Intentionally broken wrapper
+    val wrapperFiles = Map(
+      "test_Bad_wrapper.scala" -> """package test
+opaque type Bad = NonExistentType
+"""
+    )
+    val extFiles = Map(
+      "test_ext2.scala" -> """package test
+object Ext { def x: Int = 42 }
+"""
+    )
+    val dummyIc = InlineClassInfo("test/Bad", "value", KotlinType("kotlin/Int"))
+    val cp = System.getProperty("java.class.path")
+    val result = CompileTestHarness.validateWithWrappers(wrapperFiles, extFiles, cp, List(dummyIc))
+    // Should have a WrapperCompileFailed failure
+    assert(result.failures.exists {
+      case (_, _, SkipReason.WrapperCompileFailed(_, _)) => true
+      case _ => false
+    }, s"Expected WrapperCompileFailed, got: ${result.failures}")
+    // Extension file should still be present and clean
+    assert(result.cleanedFiles.contains("test_ext2.scala"))
+  }
+
+  test("validateWithWrappers handles empty wrapper files") {
+    val extFiles = Map(
+      "simple.scala" -> "package test\nobject Simple { def x: Int = 42 }"
+    )
+    val cp = System.getProperty("java.class.path")
+    val result = CompileTestHarness.validateWithWrappers(Map.empty, extFiles, cp)
+    assertEquals(result.failures, Nil)
+    assertEquals(result.warning, None)
+  }
