@@ -3,12 +3,14 @@ package kotlin.interop
 import scala.annotation.targetName
 import scala.language.implicitConversions
 
-/** Implicit conversions between kotlinx.datetime and java.time types.
-  *
-  * Explicit conversions (.toJavaInstant, .toKotlinInstant etc.) are
-  * auto-generated from Kotlin's own ConvertersKt extension functions.
-  * This module adds Scala 3 `given Conversion` instances for seamless interop. */
-object datetimeConversions {
+/**
+ * Implicit conversions between kotlinx.datetime and java.time types.
+ *
+ * Explicit conversions (.toJavaInstant, .toKotlinInstant etc.) are
+ * auto-generated from Kotlin's own ConvertersKt extension functions.
+ * This module adds Scala 3 `given Conversion` instances for seamless interop.
+ */
+object datetimeConversions:
 
   // ── Instant ↔ java.time.Instant ────────────────────────
 
@@ -35,15 +37,25 @@ object datetimeConversions {
   @targetName("kotlinLocalDateTimeToJava")
   given Conversion[kotlinx.datetime.LocalDateTime, java.time.LocalDateTime] = kdt =>
     java.time.LocalDateTime.of(
-      kdt.getYear, kdt.getMonthNumber, kdt.getDayOfMonth,
-      kdt.getHour, kdt.getMinute, kdt.getSecond, kdt.getNanosecond
+      kdt.getYear,
+      kdt.getMonthNumber,
+      kdt.getDayOfMonth,
+      kdt.getHour,
+      kdt.getMinute,
+      kdt.getSecond,
+      kdt.getNanosecond,
     )
 
   @targetName("javaLocalDateTimeToKotlin")
   given Conversion[java.time.LocalDateTime, kotlinx.datetime.LocalDateTime] = jdt =>
     new kotlinx.datetime.LocalDateTime(
-      jdt.getYear, jdt.getMonthValue, jdt.getDayOfMonth,
-      jdt.getHour, jdt.getMinute, jdt.getSecond, jdt.getNano
+      jdt.getYear,
+      jdt.getMonthValue,
+      jdt.getDayOfMonth,
+      jdt.getHour,
+      jdt.getMinute,
+      jdt.getSecond,
+      jdt.getNano,
     )
 
   // ── LocalTime ↔ java.time.LocalTime ────────────────────
@@ -59,11 +71,7 @@ object datetimeConversions {
   // ── TimeZone ↔ java.time.ZoneId ────────────────────────
 
   @targetName("kotlinTimeZoneToJava")
-  given Conversion[kotlinx.datetime.TimeZone, java.time.ZoneId] = ktz =>
-    java.time.ZoneId.of(ktz.getId)
+  given Conversion[kotlinx.datetime.TimeZone, java.time.ZoneId] = ktz => java.time.ZoneId.of(ktz.getId)
 
   @targetName("javaZoneIdToKotlin")
-  given Conversion[java.time.ZoneId, kotlinx.datetime.TimeZone] = jz =>
-    kotlinx.datetime.TimeZone.Companion.of(jz.getId)
-
-}
+  given Conversion[java.time.ZoneId, kotlinx.datetime.TimeZone] = jz => kotlinx.datetime.TimeZone.Companion.of(jz.getId)

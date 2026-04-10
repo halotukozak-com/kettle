@@ -9,7 +9,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt__IndentKt",
-      facadeClass = None
+      facadeClass = None,
     )
     val code = CodeGenerator.generateFiles(List(ext))
     assert(code.nonEmpty, "Should generate at least one file")
@@ -29,7 +29,7 @@ class CodeGeneratorTest extends munit.FunSuite:
         KotlinParam("padChar", KotlinType("kotlin/Char")),
       ),
       containingClass = "kotlin/text/StringsKt__StringsKt",
-      facadeClass = None
+      facadeClass = None,
     )
     val code = CodeGenerator.generateFiles(List(ext))
     val content = code.values.head
@@ -40,12 +40,12 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   test("escapes Scala keywords in method names") {
     val ext = KotlinExtensionFunction(
-      name = "match",  // using 'match' instead of 'type' - easier to test backtick escaping
+      name = "match", // using 'match' instead of 'type' - easier to test backtick escaping
       receiverType = KotlinType("kotlin/String"),
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt__StringsKt",
-      facadeClass = None
+      facadeClass = None,
     )
     val code = CodeGenerator.generateFiles(List(ext))
     val content = code.values.head
@@ -54,10 +54,22 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   test("groups by receiver type") {
     val exts = List(
-      KotlinExtensionFunction("foo", KotlinType("kotlin/String"), KotlinType("kotlin/Unit"),
-        Nil, "kotlin/text/FooKt", None),
-      KotlinExtensionFunction("bar", KotlinType("kotlin/String"), KotlinType("kotlin/Unit"),
-        Nil, "kotlin/text/BarKt", None),
+      KotlinExtensionFunction(
+        "foo",
+        KotlinType("kotlin/String"),
+        KotlinType("kotlin/Unit"),
+        Nil,
+        "kotlin/text/FooKt",
+        None,
+      ),
+      KotlinExtensionFunction(
+        "bar",
+        KotlinType("kotlin/String"),
+        KotlinType("kotlin/Unit"),
+        Nil,
+        "kotlin/text/BarKt",
+        None,
+      ),
     )
     val code = CodeGenerator.generateFiles(exts)
     val content = code.values.head
@@ -73,9 +85,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       "kotlin/Function1",
       List(
         KotlinTypeArg(Some(KotlinType("java/lang/StringBuilder"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit")))
+        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))),
       ),
-      isExtensionFunctionType = true
+      isExtensionFunctionType = true,
     )
     val scalaType = TypeMapper.toScala(extFnType)
     assert(scalaType.contains("?=>"), s"Should contain ?=>, got: $scalaType")
@@ -88,9 +100,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       "kotlin/Function1",
       List(
         KotlinTypeArg(Some(KotlinType("java/lang/StringBuilder"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit")))
+        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))),
       ),
-      isExtensionFunctionType = true
+      isExtensionFunctionType = true,
     )
     assertEquals(extFnType.receiverType, Some(KotlinType("java/lang/StringBuilder")))
     assertEquals(extFnType.functionReturnType, Some(KotlinType("kotlin/Unit")))
@@ -111,7 +123,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt$trimIndent$1",
-      facadeClass = None
+      facadeClass = None,
     )
     val code = CodeGenerator.generateFiles(List(ext))
     assert(code.isEmpty, s"Lambda/inner class containingClass should produce no output, got: $code")
@@ -120,27 +132,35 @@ class CodeGeneratorTest extends munit.FunSuite:
   test("deprecated overload is skipped when non-deprecated alternative exists") {
     val deprecated = KotlinExtensionFunction(
       name = "maxOrNull",
-      receiverType = KotlinType("kotlin/collections/Iterable",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))),
+      receiverType = KotlinType("kotlin/collections/Iterable", List(KotlinTypeArg(Some(KotlinType("__TP__T"))))),
       returnType = KotlinType("__TP__T", isNullable = true),
       parameters = Nil,
       containingClass = "kotlin/collections/CollectionsKt",
       facadeClass = None,
-      typeParameters = List(KotlinTypeParam(0, "T", upperBounds = List(KotlinType("kotlin/Comparable",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T")))))))),
-      isDeprecated = true
+      typeParameters = List(
+        KotlinTypeParam(
+          0,
+          "T",
+          upperBounds = List(KotlinType("kotlin/Comparable", List(KotlinTypeArg(Some(KotlinType("__TP__T")))))),
+        ),
+      ),
+      isDeprecated = true,
     )
     val nonDeprecated = KotlinExtensionFunction(
       name = "maxOrNull",
-      receiverType = KotlinType("kotlin/collections/Iterable",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))),
+      receiverType = KotlinType("kotlin/collections/Iterable", List(KotlinTypeArg(Some(KotlinType("__TP__T"))))),
       returnType = KotlinType("__TP__T", isNullable = true),
       parameters = Nil,
       containingClass = "kotlin/collections/CollectionsKt",
       facadeClass = None,
-      typeParameters = List(KotlinTypeParam(0, "T", upperBounds = List(KotlinType("kotlin/Comparable",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T")))))))),
-      isDeprecated = false
+      typeParameters = List(
+        KotlinTypeParam(
+          0,
+          "T",
+          upperBounds = List(KotlinType("kotlin/Comparable", List(KotlinTypeArg(Some(KotlinType("__TP__T")))))),
+        ),
+      ),
+      isDeprecated = false,
     )
     val code = CodeGenerator.generateFiles(List(deprecated, nonDeprecated))
     // Should generate output (non-deprecated version passes through)
@@ -148,8 +168,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     // The deprecated overload should be tracked
     val skipped = CodeGenerator.lastSkippedMethods
     val deprecatedSkips = skipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
-    assert(deprecatedSkips.nonEmpty,
-      s"Should have tracked DeprecatedOverload skip reason, got: ${skipped.map(_._2)}")
+    assert(deprecatedSkips.nonEmpty, s"Should have tracked DeprecatedOverload skip reason, got: ${skipped.map(_._2)}")
   }
 
   test("deprecated method with no alternative is NOT skipped") {
@@ -160,7 +179,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
-      isDeprecated = true
+      isDeprecated = true,
     )
     val code = CodeGenerator.generateFiles(List(deprecated))
     // Deprecated-only (no alternative) should still be generated
@@ -176,7 +195,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "SomeKt$inner$1",
-      facadeClass = None
+      facadeClass = None,
     )
     val valid = KotlinExtensionFunction(
       name = "bar",
@@ -184,7 +203,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt",
-      facadeClass = None
+      facadeClass = None,
     )
     CodeGenerator.generateFiles(List(innerClass, valid))
     val skipped = CodeGenerator.lastSkippedMethods
@@ -198,26 +217,27 @@ class CodeGeneratorTest extends munit.FunSuite:
       name = "sortedWith",
       receiverType = KotlinType(
         "kotlin/collections/Iterable",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))
+        List(KotlinTypeArg(Some(KotlinType("__TP__T")))),
       ),
       returnType = KotlinType(
         "kotlin/collections/List",
-        List(KotlinTypeArg(Some(KotlinType("__TP__T"))))
+        List(KotlinTypeArg(Some(KotlinType("__TP__T")))),
       ),
       parameters = List(
-        KotlinParam("comparator", KotlinType("java/util/Comparator",
-          List(KotlinTypeArg(Some(KotlinType("__TP__T"))))))
+        KotlinParam("comparator", KotlinType("java/util/Comparator", List(KotlinTypeArg(Some(KotlinType("__TP__T")))))),
       ),
       containingClass = "kotlin/collections/CollectionsKt",
       facadeClass = None,
-      typeParameters = List(KotlinTypeParam(0, "T"))
+      typeParameters = List(KotlinTypeParam(0, "T")),
     )
     val code = CodeGenerator.generateFiles(List(sortedWith))
     val skipped = CodeGenerator.lastSkippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     // For Iterable receiver (not primitive array), it should generate code — no ComparatorParam skip
-    assert(comparatorSkips.isEmpty,
-      s"Comparator on Iterable should generate, not be skipped. skipped: ${skipped.map(_._2)}")
+    assert(
+      comparatorSkips.isEmpty,
+      s"Comparator on Iterable should generate, not be skipped. skipped: ${skipped.map(_._2)}",
+    )
     assert(code.nonEmpty, s"Should generate output for sortedWith on Iterable")
   }
 
@@ -228,17 +248,18 @@ class CodeGeneratorTest extends munit.FunSuite:
       receiverType = KotlinType("kotlin/IntArray"),
       returnType = KotlinType("kotlin/Int", isNullable = true),
       parameters = List(
-        KotlinParam("comparator", KotlinType("java/util/Comparator",
-          List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))))
+        KotlinParam("comparator", KotlinType("java/util/Comparator", List(KotlinTypeArg(Some(KotlinType("kotlin/Int")))))),
       ),
       containingClass = "kotlin/collections/ArraysKt",
-      facadeClass = None
+      facadeClass = None,
     )
     CodeGenerator.generateFiles(List(maxWith))
     val skipped = CodeGenerator.lastSkippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
-    assert(comparatorSkips.nonEmpty,
-      s"maxWith on IntArray should be skipped with ComparatorParam, got: ${skipped.map(_._2)}")
+    assert(
+      comparatorSkips.nonEmpty,
+      s"maxWith on IntArray should be skipped with ComparatorParam, got: ${skipped.map(_._2)}",
+    )
   }
 
   test("needsBoxing uses boxed types for List[Int] params (TYPE-03)") {
@@ -249,16 +270,17 @@ class CodeGeneratorTest extends munit.FunSuite:
     val fn = KotlinExtensionFunction(
       name = "asList",
       receiverType = KotlinType("kotlin/IntArray"),
-      returnType = KotlinType("kotlin/collections/List",
-        List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))),
+      returnType = KotlinType("kotlin/collections/List", List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))),
       parameters = Nil,
       containingClass = "kotlin/collections/ArraysKt",
-      facadeClass = None
+      facadeClass = None,
     )
     val code = CodeGenerator.generateFiles(List(fn))
     val content = code.values.mkString
-    assert(content.contains("java.lang.Integer"),
-      s"Should use boxed java.lang.Integer for Int in generic position, got:\n$content")
+    assert(
+      content.contains("java.lang.Integer"),
+      s"Should use boxed java.lang.Integer for Int in generic position, got:\n$content",
+    )
   }
 
   test("allowedReceivers is removed") {

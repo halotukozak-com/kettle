@@ -13,16 +13,16 @@ import kotlin.metadata.jvm.*
 object SealedClassGenerator:
 
   case class SealedClassInfo(
-    className: String,                // JVM name e.g. "arrow/core/Either"
-    typeParams: List[String],         // e.g. ["A", "B"]
-    subclasses: List[SubclassInfo],   // ordered subclasses
+    className: String, // JVM name e.g. "arrow/core/Either"
+    typeParams: List[String], // e.g. ["A", "B"]
+    subclasses: List[SubclassInfo], // ordered subclasses
   )
 
   case class SubclassInfo(
-    className: String,                // JVM name e.g. "arrow/core/Either$Left"
-    simpleName: String,               // e.g. "Left"
-    typeParams: List[String],         // subclass own type params e.g. ["A"]
-    parentTypeArgs: List[String],     // how parent type params map, e.g. ["A", "Nothing"]
+    className: String, // JVM name e.g. "arrow/core/Either$Left"
+    simpleName: String, // e.g. "Left"
+    typeParams: List[String], // subclass own type params e.g. ["A"]
+    parentTypeArgs: List[String], // how parent type params map, e.g. ["A", "Nothing"]
   )
 
   def scanJar(jarPath: String): List[SealedClassInfo] =
@@ -80,10 +80,8 @@ object SealedClassGenerator:
               SubclassInfo(jvmName, simpleName, d.typeParams, d.parentTypeArgs)
             }
           }
-          if subs.nonEmpty && sc.typeParams.nonEmpty then
-            Some(SealedClassInfo(sc.className, sc.typeParams, subs))
-          else if subs.nonEmpty then
-            Some(SealedClassInfo(sc.className, Nil, subs))
+          if subs.nonEmpty && sc.typeParams.nonEmpty then Some(SealedClassInfo(sc.className, sc.typeParams, subs))
+          else if subs.nonEmpty then Some(SealedClassInfo(sc.className, Nil, subs))
           else None
       }
     finally jar.close()
@@ -101,7 +99,7 @@ object SealedClassGenerator:
       val pkgDecl = if pkg.nonEmpty then s"package $pkg\n\n" else ""
       val importDecl = "import scala.deriving.Mirror\n\n"
       val mirrors = classes.flatMap(generateMirror).mkString("\n\n")
-      (fileName, s"$header${pkgDecl}${importDecl}$mirrors\n")
+      (fileName, s"$header$pkgDecl$importDecl$mirrors\n")
     }
 
   private def generateMirror(sc: SealedClassInfo): Option[String] =
@@ -112,14 +110,17 @@ object SealedClassGenerator:
       || sc.className.contains("internal") || sc.className.contains("Impl")
       // Skip if any subclass is internal/Impl/Abstract or likely an implementation detail
       || sc.subclasses.exists(s =>
-        s.className.contains("internal") || s.simpleName.contains("Impl") ||
-        s.simpleName.startsWith("Abstract") || s.simpleName.endsWith("List"))
+        s.className.contains("internal") || s.simpleName.contains("Impl") || s.simpleName.startsWith("Abstract") ||
+          s.simpleName.endsWith("List"),
+      )
       // Skip single-subclass sealed classes (implementation detail, not user-facing ADT)
       || sc.subclasses.size < 2
       // Skip classes with $ in leaf name (nested non-public)
       || (leaf.contains('$') && !sc.subclasses.forall(_.className.startsWith(sc.className + "$")))
       // Skip if subclass type params don't map cleanly to parent's
-      || sc.subclasses.exists(s => s.parentTypeArgs.exists(a => a != "Nothing" && !sc.typeParams.contains(a) && !s.typeParams.contains(a)))
+      || sc.subclasses.exists(s =>
+        s.parentTypeArgs.exists(a => a != "Nothing" && !sc.typeParams.contains(a) && !s.typeParams.contains(a)),
+      )
     if shouldSkip then None
     else
       val fqn = sc.className.replace('/', '.').replace('$', '.')
@@ -128,18 +129,23 @@ object SealedClassGenerator:
       val selfType = if sc.typeParams.isEmpty then fqn else s"$fqn$tpClause"
 
       // Build tuple of subclass types, mapping subclass type params to parent's
-      val elemTypes = sc.subclasses.map { sub =>
-        val subFqn = sub.className.replace('/', '.').replace('$', '.')
-        if sub.typeParams.isEmpty then subFqn
-        else
-          // Build reverse map: subclass TP name → parent TP name
-          val subTpToParentTp = sub.parentTypeArgs.zip(sc.typeParams).flatMap { (subArg, parentTp) =>
-            if subArg == "Nothing" then None
-            else Some((subArg, parentTp))
-          }.toMap
-          val mappedArgs = sub.typeParams.map(tp => subTpToParentTp.getOrElse(tp, tp))
-          s"$subFqn[${mappedArgs.mkString(", ")}]"
-      }.mkString("(", ", ", ")")
+      val elemTypes = sc.subclasses
+        .map { sub =>
+          val subFqn = sub.className.replace('/', '.').replace('$', '.')
+          if sub.typeParams.isEmpty then subFqn
+          else
+            // Build reverse map: subclass TP name → parent TP name
+            val subTpToParentTp = sub.parentTypeArgs
+              .zip(sc.typeParams)
+              .flatMap { (subArg, parentTp) =>
+                if subArg == "Nothing" then None
+                else Some((subArg, parentTp))
+              }
+              .toMap
+            val mappedArgs = sub.typeParams.map(tp => subTpToParentTp.getOrElse(tp, tp))
+            s"$subFqn[${mappedArgs.mkString(", ")}]"
+        }
+        .mkString("(", ", ", ")")
 
       val elemLabels = sc.subclasses.map(s => s"\"${s.simpleName}\"").mkString("(", ", ", ")")
 
@@ -147,21 +153,26 @@ object SealedClassGenerator:
       val isEnum = sc.typeParams.isEmpty && sc.subclasses.forall(_.className == sc.className)
 
       // Generate ordinal match cases
-      val ordinalCases = if isEnum then
-        // Enum: match by ordinal() method which Kotlin enums have
-        s"      x.ordinal()"
-      else
-        sc.subclasses.zipWithIndex.map { (sub, i) =>
-          val subFqn = sub.className.replace('/', '.').replace('$', '.')
-          val wildcard = if sub.typeParams.nonEmpty then sub.typeParams.map(_ => "?").mkString("[", ", ", "]") else ""
-          s"      case _: $subFqn$wildcard => $i"
-        }.mkString("\n")
+      val ordinalCases =
+        if isEnum then
+          // Enum: match by ordinal() method which Kotlin enums have
+          s"      x.ordinal()"
+        else
+          sc.subclasses.zipWithIndex
+            .map { (sub, i) =>
+              val subFqn = sub.className.replace('/', '.').replace('$', '.')
+              val wildcard =
+                if sub.typeParams.nonEmpty then sub.typeParams.map(_ => "?").mkString("[", ", ", "]") else ""
+              s"      case _: $subFqn$wildcard => $i"
+            }
+            .mkString("\n")
 
       // Wrap in given with type params — use Mirror.Sum (not SumOf which is a type alias)
       val givenTpClause = if sc.typeParams.isEmpty then "" else sc.typeParams.mkString("[", ", ", "]")
       val givenName = s"_mirror_$simpleName"
 
-      val ordinalBody = if isEnum then s"  def ordinal(x: $selfType): Int =\n$ordinalCases"
+      val ordinalBody =
+        if isEnum then s"  def ordinal(x: $selfType): Int =\n$ordinalCases"
         else s"  def ordinal(x: $selfType): Int = x match\n$ordinalCases"
 
       Some(s"""given $givenName$givenTpClause: Mirror.Sum with
@@ -178,13 +189,13 @@ $ordinalBody""")
     className: String,
     typeParams: List[String],
     subclassNames: List[String],
-    isEnum: Boolean = false
+    isEnum: Boolean = false,
   )
 
   private case class SubclassDetail(
     className: String,
     typeParams: List[String],
-    parentTypeArgs: List[String]  // how this subclass fills in parent type params
+    parentTypeArgs: List[String], // how this subclass fills in parent type params
   )
 
   // ── ASM Visitors ───────────────────────────────────────────
@@ -193,8 +204,14 @@ $ordinalBody""")
     private var className = ""
     private var metaValues: MetaValues | Null = null
 
-    override def visit(version: Int, access: Int, name: String,
-                       signature: String, superName: String, interfaces: Array[String]): Unit =
+    override def visit(
+      version: Int,
+      access: Int,
+      name: String,
+      signature: String,
+      superName: String,
+      interfaces: Array[String],
+    ): Unit =
       className = name
 
     override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
@@ -209,8 +226,12 @@ $ordinalBody""")
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),
-            mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
-            if mv.xi == 0 then null else Integer.valueOf(mv.xi)
+            mv.mv,
+            mv.d1,
+            mv.d2,
+            mv.xs,
+            mv.pn,
+            if mv.xi == 0 then null else Integer.valueOf(mv.xi),
           )
           val metadata = KotlinClassMetadata.readLenient(header)
           metadata match
@@ -224,7 +245,7 @@ $ordinalBody""")
               if isPublicEnum then
                 val entries = kmClass.getEnumEntries.asScala.toList
                 Option.when(entries.size >= 2) {
-                  val subs = entries.map(e => s"${className}.$e")
+                  val subs = entries.map(e => s"$className.$e")
                   RawSealedClass(className, Nil, subs, isEnum = true)
                 }
               else if isPublicSealed then
@@ -240,8 +261,14 @@ $ordinalBody""")
     private var className = ""
     private var metaValues: MetaValues | Null = null
 
-    override def visit(version: Int, access: Int, name: String,
-                       signature: String, superName: String, interfaces: Array[String]): Unit =
+    override def visit(
+      version: Int,
+      access: Int,
+      name: String,
+      signature: String,
+      superName: String,
+      interfaces: Array[String],
+    ): Unit =
       className = name
 
     override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
@@ -256,8 +283,12 @@ $ordinalBody""")
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),
-            mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
-            if mv.xi == 0 then null else Integer.valueOf(mv.xi)
+            mv.mv,
+            mv.d1,
+            mv.d2,
+            mv.xs,
+            mv.pn,
+            if mv.xi == 0 then null else Integer.valueOf(mv.xi),
           )
           val metadata = KotlinClassMetadata.readLenient(header)
           metadata match
@@ -275,15 +306,17 @@ $ordinalBody""")
 
               parentSupertype.map { st =>
                 val parentArgs = st.getArguments.asScala.toList.map { arg =>
-                  Option(arg.getType).flatMap { t =>
-                    t.getClassifier match
-                      case c: KmClassifier.Class =>
-                        if c.getName == "kotlin/Nothing" then Some("Nothing")
-                        else Some(c.getName.split('/').last)
-                      case tp: KmClassifier.TypeParameter =>
-                        tpMap.get(tp.getId)
-                      case _ => None
-                  }.getOrElse("Any")
+                  Option(arg.getType)
+                    .flatMap { t =>
+                      t.getClassifier match
+                        case c: KmClassifier.Class =>
+                          if c.getName == "kotlin/Nothing" then Some("Nothing")
+                          else Some(c.getName.split('/').last)
+                        case tp: KmClassifier.TypeParameter =>
+                          tpMap.get(tp.getId)
+                        case _ => None
+                    }
+                    .getOrElse("Any")
                 }
                 SubclassDetail(className, tpNames, parentArgs)
               }

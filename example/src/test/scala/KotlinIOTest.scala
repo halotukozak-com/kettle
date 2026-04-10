@@ -1,5 +1,5 @@
 import kotlin.io._ktInterop.*
-import java.io.{File, StringReader, ByteArrayInputStream, ByteArrayOutputStream}
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream, File, StringReader}
 
 class KotlinIOTest extends munit.FunSuite:
 

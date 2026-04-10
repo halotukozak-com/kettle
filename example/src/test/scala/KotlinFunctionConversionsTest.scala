@@ -26,15 +26,14 @@ class KotlinFunctionConversionsTest extends munit.FunSuite:
   // ── kotlin.jvm.functions.Function → scala.Function ─────────
 
   test("Kotlin Function0 converts to Scala Function0") {
-    val kotlinFn:kotlin.jvm.functions.Function0[String] = () => "from kotlin"
+    val kotlinFn: kotlin.jvm.functions.Function0[String] = () => "from kotlin"
     val scalaFn: () => String = kotlinFn
     assertEquals(scalaFn(), "from kotlin")
   }
 
   test("Kotlin Function1 converts to Scala Function1") {
-    val kotlinFn = new kotlin.jvm.functions.Function1[Int, Int] {
+    val kotlinFn = new kotlin.jvm.functions.Function1[Int, Int]:
       def invoke(x: Int): Int = x * 2
-    }
     val scalaFn: Int => Int = kotlinFn
     assertEquals(scalaFn(21), 42)
   }
@@ -48,9 +47,8 @@ class KotlinFunctionConversionsTest extends munit.FunSuite:
   }
 
   test("KotlinFunction1.toScala extension") {
-    val kotlinFn = new kotlin.jvm.functions.Function1[String, Int] {
+    val kotlinFn = new kotlin.jvm.functions.Function1[String, Int]:
       def invoke(s: String): Int = s.length
-    }
     val scalaFn = kotlinFn.toScala
     assertEquals(scalaFn("hello"), 5)
   }
