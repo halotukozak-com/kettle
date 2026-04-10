@@ -43,3 +43,30 @@ class SkipReportTest extends FunSuite:
     assert(msg.contains("UnboundTypeParam: 1"), s"Expected 'UnboundTypeParam: 1', got: $msg")
     assert(msg.contains("DeprecatedOverload: 1"), s"Expected 'DeprecatedOverload: 1', got: $msg")
   }
+
+  test("formatSkipReport counts MissingFacadeMethod and MissingFacadeClass entries") {
+    val skips = List(
+      SkipReason.MissingFacadeMethod(
+        "kotlin/io/ByteStreamsKt",
+        "inputStream",
+        "inline but ByteStreamsKt facade has no inputStream static",
+      ),
+      SkipReason.MissingFacadeMethod(
+        "kotlin/text/StringsKt___StringsKt",
+        "zip",
+        "metadata exposes 1-param version but JVM method requires Function2 arg",
+      ),
+      SkipReason.MissingFacadeClass(
+        "kotlin/text/StringsKt__StringsJvmKt",
+        "JVM-only class; static methods not exposed as extension function delegates",
+      ),
+      SkipReason.UnboundTypeParam("f1"),
+    )
+    val result = GeneratorMain.formatSkipReport(skips)
+    assert(result.isDefined, "Expected a report for non-empty skips")
+    val msg = result.get
+    assert(msg.startsWith("Skipped 4 methods:"), s"Expected 'Skipped 4 methods:' prefix, got: $msg")
+    assert(msg.contains("MissingFacadeMethod: 2"), s"Expected 'MissingFacadeMethod: 2', got: $msg")
+    assert(msg.contains("MissingFacadeClass: 1"), s"Expected 'MissingFacadeClass: 1', got: $msg")
+    assert(msg.contains("UnboundTypeParam: 1"), s"Expected 'UnboundTypeParam: 1', got: $msg")
+  }

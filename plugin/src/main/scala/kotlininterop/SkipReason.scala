@@ -20,3 +20,5 @@ enum SkipReason:
   case CompileTestFailure(detail: String)
   case InlineClassMangledMethod(className: String, methodName: String)
   case WrapperCompileFailed(className: String, detail: String)
+  case MissingFacadeMethod(containingClass: String, methodName: String, reason: String)
+  case MissingFacadeClass(containingClass: String, reason: String)

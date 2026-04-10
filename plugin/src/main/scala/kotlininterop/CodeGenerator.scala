@@ -114,8 +114,7 @@ object CodeGenerator:
         val lastIsVararg = ext.parameters.lastOption.exists(_.isVararg)
         Option.when(hasVararg && !lastIsVararg)(SkipReason.InternalOrUnsupported(s"NonLastVararg(${ext.name})"))))
       // Skip methods from problematic JVM-only classes that don't expose the static method
-      .pipe(trackFilter(_)(ext =>
-        Option.when(isFromMissingJvmClass(ext))(SkipReason.InternalOrUnsupported(s"MissingJvmClass(${ext.containingClass})"))))
+      .pipe(trackFilter(_)(ext => missingJvmClassReason(ext)))
       // Skip deprecated overloads when a non-deprecated alternative exists (OVER-03)
       .pipe(trackFilter(_)(ext => Option.when(isDeprecatedWithAlternative(ext, extensions))(SkipReason.DeprecatedOverload(ext.name))))
 
@@ -643,45 +642,54 @@ object CodeGenerator:
   /** JVM-only containingClass + method combos where the static delegate doesn't actually expose the method.
     * These are typically inline functions that got deferred to a multi-file facade that is missing that method,
     * or methods that were moved between JVM-variant classes.
-    * Key: (containingClass, methodName), value: true = skip always for that class */
-  private val missingJvmClassMethods: Set[(String, String)] = Set(
-    // ByteArray.inputStream() is inline but ByteStreamsKt facade has no inputStream static
-    ("kotlin/io/ByteStreamsKt", "inputStream"),
-    // zip/zipWithNext on CharSequence — Kotlin metadata exposes a 1/0-param version, but the JVM method
-    // requires a transform Function2 arg; without it the static call fails at compile time
-    ("kotlin/text/StringsKt___StringsKt", "zip"),
-    ("kotlin/text/StringsKt___StringsKt", "zipWithNext"),
-    // maxWith/minWith on Sequence — these don't exist in SequencesKt___SequencesJvmKt;
-    // the non-null versions (maxWithOrNull/minWithOrNull) are the correct Kotlin 1.7+ API
-    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "maxWith"),
-    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "minWith"),
-    // find/findLast on primitive arrays — not present in ArraysKt___ArraysKt under those names
-    // (the JVM method uses a Kotlin predicate function type which can't be bridged cleanly)
-    ("kotlin/collections/ArraysKt___ArraysKt", "find"),
-    ("kotlin/collections/ArraysKt___ArraysKt", "findLast"),
-    // max/min on primitive arrays — deprecated in Kotlin 1.7; the JVM facade class
-    // ArraysKt___ArraysJvmKt no longer exposes them as extension function delegates
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max"),
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min"),
-    // maxWithOrNull/minWithOrNull on Collection — CollectionsKt___CollectionsJvmKt doesn't have them
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull"),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull"),
-    // maxWith/minWith on Collection — replaced by maxWithOrNull/minWithOrNull in Kotlin 1.7+
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWith"),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWith"),
+    * Key: (containingClass, methodName) → reason string explaining why the method is missing. */
+  private val missingJvmClassMethods: Map[(String, String), String] = Map(
+    ("kotlin/io/ByteStreamsKt", "inputStream") ->
+      "inline but ByteStreamsKt facade has no inputStream static",
+    ("kotlin/text/StringsKt___StringsKt", "zip") ->
+      "metadata exposes 1-param version but JVM method requires Function2 arg",
+    ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
+      "metadata exposes 0-param version but JVM method requires Function2 arg",
+    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "maxWith") ->
+      "not present in SequencesJvmKt; use maxWithOrNull (Kotlin 1.7+ API)",
+    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "minWith") ->
+      "not present in SequencesJvmKt; use minWithOrNull (Kotlin 1.7+ API)",
+    ("kotlin/collections/ArraysKt___ArraysKt", "find") ->
+      "not present in ArraysKt under this name; JVM method uses Kotlin predicate function type",
+    ("kotlin/collections/ArraysKt___ArraysKt", "findLast") ->
+      "not present in ArraysKt under this name; JVM method uses Kotlin predicate function type",
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") ->
+      "deprecated in Kotlin 1.7; ArraysJvmKt facade no longer exposes as extension function delegate",
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") ->
+      "deprecated in Kotlin 1.7; ArraysJvmKt facade no longer exposes as extension function delegate",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") ->
+      "not present in CollectionsJvmKt",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") ->
+      "not present in CollectionsJvmKt",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWith") ->
+      "replaced by maxWithOrNull in Kotlin 1.7+; not present in CollectionsJvmKt",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWith") ->
+      "replaced by minWithOrNull in Kotlin 1.7+; not present in CollectionsJvmKt",
   )
 
-  /** Classes where ALL extensions should be skipped because the class is JVM-only and methods aren't exposed */
-  private val skipContainingClasses: Set[String] = Set(
-    // max/min on CharSequence appear here but the static methods don't exist in this class
-    // (both 2-underscore and 3-underscore naming variants are filtered)
-    "kotlin/text/StringsKt__StringsJvmKt",
-    "kotlin/text/StringsKt___StringsJvmKt",
+  /** Classes where ALL extensions should be skipped because the class is JVM-only and methods aren't exposed.
+    * Key: containingClass → reason string. */
+  private val skipContainingClasses: Map[String, String] = Map(
+    "kotlin/text/StringsKt__StringsJvmKt" ->
+      "JVM-only class; static methods not exposed as extension function delegates",
+    "kotlin/text/StringsKt___StringsJvmKt" ->
+      "JVM-only class; static methods not exposed as extension function delegates",
   )
 
-  private def isFromMissingJvmClass(ext: KotlinExtensionFunction): Boolean =
-    skipContainingClasses.contains(ext.containingClass) ||
-    missingJvmClassMethods.contains((ext.containingClass, ext.name))
+  private def missingJvmClassReason(ext: KotlinExtensionFunction): Option[SkipReason] =
+    skipContainingClasses
+      .get(ext.containingClass)
+      .map(reason => SkipReason.MissingFacadeClass(ext.containingClass, reason))
+      .orElse(
+        missingJvmClassMethods
+          .get((ext.containingClass, ext.name))
+          .map(reason => SkipReason.MissingFacadeMethod(ext.containingClass, ext.name, reason))
+      )
 
   /** Check if any NON-VARARG parameter has an Array type with OUT-variance concrete type argument.
     * Array[out T] in Kotlin metadata becomes Array[? <: T] in Scala, which doesn't match
