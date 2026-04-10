@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Phase 3 context gathered
-last_updated: "2026-04-09T18:42:37.104Z"
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-04-10T07:47:16.877Z"
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-08)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 02 — validation-architecture
+**Current focus:** Phase 03 — universal-coverage
 
 ## Current Position
 
-Phase: 02 (validation-architecture) — EXECUTING
-Plan: 2 of 2
+Phase: 03 (universal-coverage) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Plan: 2 of 2
 | Phase 01-type-safety P02 | 6 | 2 tasks | 2 files |
 | Phase 02-validation-architecture P01 | 6 | 2 tasks | 6 files |
 | Phase 02-validation-architecture P02 | 3 | 1 tasks | 3 files |
+| Phase 03-universal-coverage P01 | 7 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,8 @@ Recent decisions affecting current work:
 - [Phase 02-01]: formatSkipReport extracted as private[kotlininterop] for direct unit testing without running GeneratorMain.main
 - [Phase 02-01]: Single scalameta re-parse per failing file only; clean files returned as-is
 - [Phase 02-02]: allowedReceivers deleted: was already detached from filter chain after Phase 1 — dead code removal. problematicReceivers emptied: unsigned arrays pass compile-test and 526 integration tests
+- [Phase 03-01]: needsBoxing extended with hasJavaContainerPrimitiveBoxing for recursive nested-primitive detection in generic containers
+- [Phase 03-01]: GeneratorMain deletes stale compile-failures.txt on zero-failure run
 
 ### Pending Todos
 
@@ -83,6 +86,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-09T18:42:37.098Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-universal-coverage/03-CONTEXT.md
+Last session: 2026-04-10T07:47:16.875Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: None
