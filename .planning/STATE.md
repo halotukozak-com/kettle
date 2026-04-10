@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 05.1-04-PLAN.md
-last_updated: "2026-04-11T01:20:00.000Z"
+stopped_at: Completed 05.1-05-PLAN.md
+last_updated: "2026-04-10T23:33:04.929Z"
 progress:
   total_phases: 4
   completed_phases: 2
@@ -48,6 +48,7 @@ Plan: 4 of 5
 | Phase 05.1 P01 | — | 1 tasks | 3 files |
 | Phase 05.1 P02 | 120 | 1 tasks | 5 files |
 | Phase 05.1 P04 | 15 | 2 tasks | 4 files |
+| Phase 05.1 P05 | 5 | 1 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,7 @@ Key decisions for v1.1:
 - [Phase 05.1 P02]: Arrow NonEmptyList inline class JVM erasure causes pre-existing type mismatch in example tests — compile-test validator uses class files (transparent), sbt uses sources together (erased); needs separate investigation
 - [Phase 05.1 P04]: missingJvmClassMethods converted to Map[(String,String),String] — each of 13 entries carries a documented reason; produces MissingFacadeMethod/MissingFacadeClass SkipReasons instead of InternalOrUnsupported("MissingJvmClass(...)")
 - [Phase 05.1 P04]: Named constants (KtComparable, KtNothing, KtArray, KtFunctionPrefix, KtReflectPrefix) extracted for Kotlin class name strings used in CodeGenerator/BytecodeVerifier business logic — eliminates RN-03 ad-hoc literal violations
+- [Phase 05.1-05]: ASM override return types annotated as T | Null; Option(metaValues).map(_.nn) pattern for safe unwrap; toKotlinType parameters typed KmType | Null; ClassLoader.getParent() boundary typed ClassLoader | Null
 
 ### Pending Todos
 
@@ -84,6 +86,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T01:30:00.000Z
-Stopped at: Completed 05.1-04-PLAN.md
+Last session: 2026-04-10T23:33:04.927Z
+Stopped at: Completed 05.1-05-PLAN.md
 Resume file: None
