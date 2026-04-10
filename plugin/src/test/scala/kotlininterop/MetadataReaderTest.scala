@@ -84,3 +84,27 @@ class MetadataReaderTest extends munit.FunSuite:
     val deprecatedExt = ext.copy(isDeprecated = true)
     assert(deprecatedExt.isDeprecated, "isDeprecated should be settable to true via copy")
   }
+
+  test("scanJarFull detects inline classes in kotlin-stdlib") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    assert(result.inlineClasses.nonEmpty, "Should find inline classes in kotlin-stdlib")
+    val classNames = result.inlineClasses.map(_.className).toSet
+    assert(classNames.contains("kotlin/time/Duration"), s"Should detect Duration, found: $classNames")
+  }
+
+  test("Duration inline class has correct underlying type") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val duration = result.inlineClasses.find(_.className == "kotlin/time/Duration")
+    assert(duration.isDefined, "Should find Duration inline class")
+    assertEquals(duration.get.underlyingPropertyName, "rawValue")
+    assertEquals(duration.get.underlyingType.className, "kotlin/Long")
+  }
+
+  test("detects unsigned type inline classes") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val classNames = result.inlineClasses.map(_.className).toSet
+    assert(classNames.contains("kotlin/UInt"), s"Should detect UInt, found: $classNames")
+    assert(classNames.contains("kotlin/ULong"), s"Should detect ULong, found: $classNames")
+    assert(classNames.contains("kotlin/UByte"), s"Should detect UByte, found: $classNames")
+    assert(classNames.contains("kotlin/UShort"), s"Should detect UShort, found: $classNames")
+  }
