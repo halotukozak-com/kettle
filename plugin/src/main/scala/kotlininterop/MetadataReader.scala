@@ -26,6 +26,7 @@ object MetadataReader:
       val fns = mutable.ListBuffer[KotlinExtensionFunction]()
       val props = mutable.ListBuffer[KotlinExtensionProperty]()
       val topLevel = mutable.ListBuffer[KotlinTopLevelFunction]()
+      val inlineClasses = mutable.ListBuffer[InlineClassInfo]()
       val entries = jar.entries()
       while entries.hasMoreElements do
         val entry = entries.nextElement()
@@ -37,9 +38,10 @@ object MetadataReader:
               fns ++= result.functions
               props ++= result.properties
               topLevel ++= result.topLevelFunctions
+              inlineClasses ++= result.inlineClasses
             finally is.close()
           catch case _: Exception => ()
-      ScanResult(fns.toList, props.toList, topLevel.toList)
+      ScanResult(fns.toList, props.toList, topLevel.toList, inlineClasses.toList)
     finally jar.close()
 
   def scanClasspath(classpath: Seq[File]): List[KotlinExtensionFunction] =
@@ -101,6 +103,22 @@ object MetadataReader:
           extractFromPackage(ff.getKmPackage, className, None)
         case mp: KotlinClassMetadata.MultiFileClassPart =>
           extractFromPackage(mp.getKmPackage, className, Some(mp.getFacadeClassName))
+        case cls: KotlinClassMetadata.Class =>
+          val kmClass = cls.getKmClass
+          if Attributes.isValue(kmClass) && Attributes.getVisibility(kmClass) == Visibility.PUBLIC then
+            val tpMap = kmClass.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
+            val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
+            val underlyingType = kmClass.getInlineClassUnderlyingType()
+            val underlyingPropName = kmClass.getInlineClassUnderlyingPropertyName()
+            if underlyingType != null && underlyingPropName != null then
+              ScanResult(Nil, Nil, Nil, List(InlineClassInfo(
+                className = className,
+                underlyingPropertyName = underlyingPropName,
+                underlyingType = toKotlinType(underlyingType, tpMap),
+                typeParams = tpNames
+              )))
+            else ScanResult(Nil, Nil)
+          else ScanResult(Nil, Nil)
         case _ => ScanResult(Nil, Nil)
 
     private def extractFromPackage(pkg: KmPackage, cls: String, facade: Option[String]): ScanResult =
