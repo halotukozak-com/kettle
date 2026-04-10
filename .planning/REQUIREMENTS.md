@@ -17,8 +17,8 @@
 
 ### Verification
 
-- [ ] **VER-01**: BytecodeVerifier accepts underlying JVM type when matching inline class receivers
-- [ ] **VER-02**: TypeMapper resolves inline class types using the registry
+- [x] **VER-01**: BytecodeVerifier accepts underlying JVM type when matching inline class receivers
+- [x] **VER-02**: TypeMapper resolves inline class types using the registry
 
 ### Generation
 
@@ -59,8 +59,8 @@
 |-------------|-------|--------|
 | DET-01 | Phase 4 | Complete |
 | DET-02 | Phase 4 | Complete |
-| VER-01 | Phase 4 | Pending |
-| VER-02 | Phase 4 | Pending |
+| VER-01 | Phase 4 | Complete |
+| VER-02 | Phase 4 | Complete |
 | REP-01 | Phase 5 | Pending |
 | REP-02 | Phase 5 | Pending |
 | GEN-01 | Phase 6 | Pending |
