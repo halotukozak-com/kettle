@@ -3,6 +3,7 @@
 ## Milestones
 
 - **v1.0 Universal Generator** — Phases 1-3 (shipped 2026-04-10)
+- **v1.1 Inline Classes** — Phases 4-7 (in progress)
 
 ## Phases
 
@@ -17,10 +18,68 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 
 </details>
 
+### v1.1 Inline Classes (In Progress)
+
+**Milestone Goal:** Generate correct Scala extension methods for Kotlin inline class receivers and parameters — mapping inline classes to opaque type wrappers with zero compilation errors maintained across all existing jars.
+
+- [ ] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer
+- [ ] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods
+- [ ] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests
+- [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
+
+## Phase Details
+
+### Phase 4: Detection + Registry
+**Goal**: The pipeline knows which Kotlin classes are inline, what their underlying JVM types are, and can pass inline class receivers through verification
+**Depends on**: Phase 3 (v1.0 complete)
+**Requirements**: DET-01, DET-02, VER-01, VER-02
+**Success Criteria** (what must be TRUE):
+  1. MetadataReader scans k=1 Class entries and the skip report shows Duration methods as detected (not silently absent)
+  2. The inline class registry maps kotlin/time/Duration to underlying JVM type `J` (long)
+  3. BytecodeVerifier accepts a `long` receiver when the metadata receiver is `kotlin.time.Duration`
+  4. TypeMapper resolves inline class types via the registry rather than returning an unmapped fallback
+**Plans**: TBD
+
+### Phase 5: Wrapper Generation
+**Goal**: Generated output contains Scala opaque type wrappers for all detected inline classes, with factory and unwrap methods, usable as extension method receiver types
+**Depends on**: Phase 4
+**Requirements**: REP-01, REP-02
+**Success Criteria** (what must be TRUE):
+  1. `Duration.scala` (or equivalent) is present in generated output with `opaque type Duration = Long`
+  2. The wrapper object exposes an `apply` factory and a `rawValue` unwrap method
+  3. The generated wrappers compile cleanly as a standalone unit (no references to undefined types)
+  4. CompileTestHarness successfully compiles wrapper files before extension files that reference them
+**Plans**: TBD
+
+### Phase 6: Extension Generation
+**Goal**: Extension methods on inline class receivers are generated with correct `-impl` static dispatch call bodies; hash-mangled operator names are cleanly skipped; runtime tests confirm actual method dispatch
+**Depends on**: Phase 5
+**Requirements**: GEN-01, GEN-02, GEN-03
+**Success Criteria** (what must be TRUE):
+  1. A generated extension method on `Duration` calls `DurationKt.methodName-impl(self.rawValue, args...)` — verified by inspecting generated source
+  2. Hash-mangled methods (e.g. `plus-LRDsOJo`) appear in the skip report under `InlineClassMangledMethod` rather than generating broken code
+  3. A runtime integration test (not just compile-test) calls at least one Duration extension method and asserts a correct return value
+**Plans**: TBD
+
+### Phase 7: Coverage + Validation
+**Goal**: Duration extensions work end-to-end in the runtime test, unsigned type extensions generate correctly, and zero compilation errors are maintained across all four existing jars
+**Depends on**: Phase 6
+**Requirements**: COV-01, COV-02, COV-03
+**Success Criteria** (what must be TRUE):
+  1. `kotlin.time.Duration` extension methods generate and the runtime integration test passes with correct values
+  2. UInt, ULong, UByte, and UShort extension methods generate without compilation errors
+  3. Running the generator against kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io produces zero compilation errors (same gate as v1.0)
+  4. The skip report shows categorized counts for `InlineClassMangledMethod` across all four jars
+**Plans**: TBD
+
 ## Progress
 
-| Phase                        | Milestone | Plans Complete | Status   | Completed  |
-|------------------------------|-----------|----------------|----------|------------|
-| 1. Type Safety               | v1.0      | 2/2            | Complete | 2026-04-09 |
-| 2. Validation + Architecture | v1.0      | 2/2            | Complete | 2026-04-09 |
-| 3. Universal Coverage        | v1.0      | 2/2            | Complete | 2026-04-10 |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Type Safety | v1.0 | 2/2 | Complete | 2026-04-09 |
+| 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
+| 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
+| 4. Detection + Registry | v1.1 | 0/? | Not started | - |
+| 5. Wrapper Generation | v1.1 | 0/? | Not started | - |
+| 6. Extension Generation | v1.1 | 0/? | Not started | - |
+| 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
