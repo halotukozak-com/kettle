@@ -61,7 +61,7 @@ object InlineDecompiler:
    * Returns a map: (className, methodName, paramCount) → BodyPattern
    */
   def decompileJar(jarPath: String): Map[(String, String, Int), BodyPattern] =
-    val results = mutable.Map[(String, String, Int), BodyPattern]()
+    val results = mutable.Map.empty[(String, String, Int), BodyPattern]
     val jar = new JarFile(jarPath)
     try
       val entries = jar.entries()

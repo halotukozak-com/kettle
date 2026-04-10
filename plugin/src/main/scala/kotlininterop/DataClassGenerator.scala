@@ -55,21 +55,18 @@ object DataClassGenerator:
     : List[DataClassInfo] =
     // componentN methods are instance methods, not static. Check class file directly.
     // For now: filter out classes with kotlin.time types (inline classes)
-    dataClasses.filter { dc =>
-      dc.constructorParams.forall { (_, t) =>
+    dataClasses.filter: dc =>
+      dc.constructorParams.forall: (_, t) =>
         !t.className.startsWith("kotlin/time") && !t.className.startsWith("kotlin/UInt") &&
-        !t.className.startsWith("kotlin/ULong")
-      }
-    }
+          !t.className.startsWith("kotlin/ULong")
 
   /** Generate unapply objects for data classes */
   def generate(dataClasses: List[DataClassInfo]): Map[String, String] =
-    val byPackage = dataClasses.groupBy { dc =>
+    val byPackage = dataClasses.groupBy: dc =>
       val i = dc.className.lastIndexOf('/')
       if i >= 0 then dc.className.substring(0, i).replace('/', '.') else ""
-    }
 
-    byPackage.map { (pkg, classes) =>
+    byPackage.map: (pkg, classes) =>
       val fileName = pkg.replace('.', '_') + "_data_extractors.scala"
       val header = "// Auto-generated unapply extractors for Kotlin data classes\n"
       val pkgDecl = if pkg.nonEmpty then s"package $pkg\n\n" else ""
@@ -83,7 +80,6 @@ object DataClassGenerator:
 
       val extractors = classes.map(generateExtractor(_, duplicateNames)).mkString("\n\n")
       (fileName, s"$header$pkgDecl$extractors\n")
-    }
 
   private def generateExtractor(dc: DataClassInfo, conflictingNames: Set[String] = Set.empty): String =
     val simpleName = dc.className.split('/').last
@@ -110,15 +106,14 @@ object DataClassGenerator:
 
     // Factory: top-level def Right[E, A](...): Either[E, A] for sealed subclasses with Nothing
     val factoryDef = dc.sealedParent
-      .map { sp =>
+      .map: sp =>
         val parentFqName = sp.parentClassName.replace('/', '.')
         var phantomIdx = 0
-        val fullTpNames = sp.parentTypeParams.map { tp =>
+        val fullTpNames = sp.parentTypeParams.map: tp =>
           if tp == "Nothing" then
             phantomIdx += 1
             s"_E$phantomIdx"
           else tp
-        }
         val factoryTpClause = fullTpNames.mkString("[", ", ", "]")
         val parentType = s"$parentFqName[${fullTpNames.mkString(", ")}]"
         val ctorArgs = dc.constructorParams.map((name, _) => name).mkString(", ")
@@ -128,7 +123,6 @@ object DataClassGenerator:
         // Use clean name (Right, Left) when unique; prefix with parent (EitherRight) when conflicting
         val cleanName = if conflictingNames.contains(subName) then s"$parentSimple$subName" else subName
         s"\ndef $cleanName$factoryTpClause($ctorParams): $parentType = new $fqName($ctorArgs).asInstanceOf[$parentType]"
-      }
       .getOrElse("")
 
     val src = s"""object $objectName {
@@ -184,20 +178,19 @@ object DataClassGenerator:
                   // Check supertypes for sealed parent with Nothing type params
                   val sealedParent = kmClass.getSupertypes.asScala.toList
                     .filter(st => st.getClassifier.isInstanceOf[KmClassifier.Class])
-                    .flatMap { st =>
+                    .flatMap: st =>
                       val parentName = st.getClassifier.asInstanceOf[KmClassifier.Class].getName
                       val parentArgs = st.getArguments.asScala.toList
-                      if parentArgs.nonEmpty && parentArgs.exists { arg =>
-                          Option(arg.getType).exists { t =>
+                      if parentArgs.nonEmpty && parentArgs.exists(arg =>
+                          Option(arg.getType).exists: t =>
                             t.getClassifier match
                               case c: KmClassifier.Class => c.getName == "kotlin/Nothing"
-                              case _ => false
-                          }
-                        }
+                              case _ => false,
+                        )
                       then
-                        val mappedArgs = parentArgs.map { arg =>
+                        val mappedArgs = parentArgs.map: arg =>
                           Option(arg.getType)
-                            .flatMap { t =>
+                            .flatMap: t =>
                               t.getClassifier match
                                 case c: KmClassifier.Class =>
                                   if c.getName == "kotlin/Nothing" then Some("Nothing")
@@ -205,20 +198,15 @@ object DataClassGenerator:
                                 case tp: KmClassifier.TypeParameter =>
                                   tpMap.get(tp.getId)
                                 case _ => None
-                            }
                             .getOrElse("Any")
-                        }
                         Some(SealedParentInfo(parentName, mappedArgs, parentArgs.size))
                       else None
-                    }
                     .headOption
 
-                  primaryCtor.toList.map { ctor =>
-                    val params = ctor.getValueParameters.asScala.toList.map { vp =>
+                  primaryCtor.toList.map: ctor =>
+                    val params = ctor.getValueParameters.asScala.toList.map: vp =>
                       (vp.getName, toKotlinType(vp.getType, tpMap))
-                    }
                     DataClassInfo(className, tpNames, params, sealedParent)
-                  }
                 else Nil
               case _ => Nil
           catch case NonFatal(_) => Nil
@@ -234,7 +222,7 @@ object DataClassGenerator:
           case tp: KmClassifier.TypeParameter =>
             tpMap.get(tp.getId).map("__TP__" + _).getOrElse("kotlin/Any")
 
-        val args = t.getArguments.asScala.toList.map { proj =>
+        val args = t.getArguments.asScala.toList.map: proj =>
           KotlinTypeArg(
             argType = Option(proj.getType).map(toKotlinType(_, tpMap)),
             variance = proj.getVariance match
@@ -243,7 +231,6 @@ object DataClassGenerator:
               case KmVariance.OUT => TypeVariance.Out
               case _ => TypeVariance.Invariant,
           )
-        }
         KotlinType(clsName, args, isNullable = Attributes.isNullable(t))
 
   private class MetaValues extends AnnotationVisitor(Opcodes.ASM9):

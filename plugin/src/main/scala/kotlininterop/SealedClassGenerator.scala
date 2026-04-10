@@ -48,7 +48,7 @@ object SealedClassGenerator:
       val sealedMap = sealedClasses.map(sc => (sc.className, sc)).toMap
 
       // Second pass: for each sealed class, resolve subclass info
-      val subclassDetails = mutable.Map[String, SubclassDetail]()
+      val subclassDetails = mutable.Map.empty[String, SubclassDetail]
       val entries2 = jar.entries()
       while entries2.hasMoreElements do
         val entry = entries2.nextElement()
@@ -64,43 +64,39 @@ object SealedClassGenerator:
           catch case NonFatal(_) => ()
 
       // Combine — normalize subclass names (metadata uses . for nested, JVM uses $)
-      sealedClasses.toList.flatMap { sc =>
+      sealedClasses.toList.flatMap: sc =>
         if sc.isEnum then
           // Enum entries — no separate classes, just static fields
-          val subs = sc.subclassNames.map { entryName =>
+          val subs = sc.subclassNames.map: entryName =>
             val simpleName = entryName.split('.').last
             SubclassInfo(sc.className, simpleName, Nil, Nil)
-          }
           Some(SealedClassInfo(sc.className, Nil, subs))
         else
-          val subs = sc.subclassNames.flatMap { subName =>
+          val subs = sc.subclassNames.flatMap: subName =>
             val jvmName = subName.replace('.', '$')
-            subclassDetails.get(jvmName).map { d =>
-              val simpleName = jvmName.split('/').last.split('$').last
-              SubclassInfo(jvmName, simpleName, d.typeParams, d.parentTypeArgs)
-            }
-          }
+            subclassDetails
+              .get(jvmName)
+              .map: d =>
+                val simpleName = jvmName.split('/').last.split('$').last
+                SubclassInfo(jvmName, simpleName, d.typeParams, d.parentTypeArgs)
           if subs.nonEmpty && sc.typeParams.nonEmpty then Some(SealedClassInfo(sc.className, sc.typeParams, subs))
           else if subs.nonEmpty then Some(SealedClassInfo(sc.className, Nil, subs))
           else None
-      }
     finally jar.close()
 
   /** Generate Mirror.SumOf instances for sealed classes */
   def generate(sealedClasses: List[SealedClassInfo]): Map[String, String] =
-    val byPackage = sealedClasses.groupBy { sc =>
+    val byPackage = sealedClasses.groupBy: sc =>
       val i = sc.className.lastIndexOf('/')
       if i >= 0 then sc.className.substring(0, i).replace('/', '.') else ""
-    }
 
-    byPackage.map { (pkg, classes) =>
+    byPackage.map: (pkg, classes) =>
       val fileName = pkg.replace('.', '_') + "_mirrors.scala"
       val header = "// Auto-generated Mirror.SumOf instances for Kotlin sealed classes\n"
       val pkgDecl = if pkg.nonEmpty then s"package $pkg\n\n" else ""
       val importDecl = "import scala.deriving.Mirror\n\n"
       val mirrors = classes.flatMap(generateMirror).mkString("\n\n")
       (fileName, s"$header$pkgDecl$importDecl$mirrors\n")
-    }
 
   private def generateMirror(sc: SealedClassInfo): Option[String] =
     val leaf = sc.className.split('/').last
@@ -130,21 +126,19 @@ object SealedClassGenerator:
 
       // Build tuple of subclass types, mapping subclass type params to parent's
       val elemTypes = sc.subclasses
-        .map { sub =>
+        .map: sub =>
           val subFqn = sub.className.replace('/', '.').replace('$', '.')
           if sub.typeParams.isEmpty then subFqn
           else
             // Build reverse map: subclass TP name → parent TP name
             val subTpToParentTp = sub.parentTypeArgs
               .zip(sc.typeParams)
-              .flatMap { (subArg, parentTp) =>
+              .flatMap: (subArg, parentTp) =>
                 if subArg == "Nothing" then None
                 else Some((subArg, parentTp))
-              }
               .toMap
             val mappedArgs = sub.typeParams.map(tp => subTpToParentTp.getOrElse(tp, tp))
             s"$subFqn[${mappedArgs.mkString(", ")}]"
-        }
         .mkString("(", ", ", ")")
 
       val elemLabels = sc.subclasses.map(s => s"\"${s.simpleName}\"").mkString("(", ", ", ")")
@@ -159,12 +153,11 @@ object SealedClassGenerator:
           s"      x.ordinal()"
         else
           sc.subclasses.zipWithIndex
-            .map { (sub, i) =>
+            .map: (sub, i) =>
               val subFqn = sub.className.replace('/', '.').replace('$', '.')
               val wildcard =
                 if sub.typeParams.nonEmpty then sub.typeParams.map(_ => "?").mkString("[", ", ", "]") else ""
               s"      case _: $subFqn$wildcard => $i"
-            }
             .mkString("\n")
 
       // Wrap in given with type params — use Mirror.Sum (not SumOf which is a type alias)

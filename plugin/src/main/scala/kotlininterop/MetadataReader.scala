@@ -64,7 +64,7 @@ object MetadataReader:
     private var className: String = ""
     private var metaValues: MetadataValues | Null = null
     // method names that carry @kotlin.Deprecated annotation at the JVM level
-    private val deprecatedMethods = mutable.Set[String]()
+    private val deprecatedMethods = mutable.Set.empty[String]
 
     override def visit(
       version: Int,

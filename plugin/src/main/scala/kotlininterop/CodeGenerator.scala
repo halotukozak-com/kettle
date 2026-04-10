@@ -93,11 +93,10 @@ object CodeGenerator:
     /** Filter with tracked skip reason recording */
     def trackFilter(fns: List[KotlinExtensionFunction])(pred: KotlinExtensionFunction => Option[SkipReason])
       : List[KotlinExtensionFunction] =
-      fns.filter { ext =>
+      fns.filter: ext =>
         pred(ext) match
           case Some(reason) => skippedMethods += ((ext, reason)); false
           case None => true
-      }
 
     val filtered = extensions
       .pipe(trackFilter(_)(ext => Option.when(objectMethods.contains(ext.name))(SkipReason.ObjectMethod(ext.name))))
@@ -216,13 +215,14 @@ object CodeGenerator:
     val topLevelByPackage = dedupedTopLevel.groupBy(fn => pkgOf(fn.containingClass))
     val allPackages = fnsByPackage.keySet ++ propsByPackage.keySet ++ topLevelByPackage.keySet
 
-    allPackages.map { pkg =>
-      val fileName = pkg.replace('/', '_') + "_extensions.scala"
-      val fns = fnsByPackage.getOrElse(pkg, Nil)
-      val props = propsByPackage.getOrElse(pkg, Nil)
-      val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
-      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel))
-    }.toMap
+    allPackages
+      .map: pkg =>
+        val fileName = pkg.replace('/', '_') + "_extensions.scala"
+        val fns = fnsByPackage.getOrElse(pkg, Nil)
+        val props = propsByPackage.getOrElse(pkg, Nil)
+        val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
+        (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel))
+      .toMap
 
   def generate(extensions: List[KotlinExtensionFunction]): String =
     generateFiles(extensions).values.mkString("\n\n")
@@ -248,7 +248,7 @@ object CodeGenerator:
       .groupBy(p => TypeMapper.toScala(KotlinType(p.receiverType.className)))
     val allScalaReceivers = (mergedFnsByScalaReceiver.keySet ++ mergedPropsByScalaReceiver.keySet).toList.sorted
 
-    val extensionBlocks = allScalaReceivers.flatMap { receiverScala =>
+    val extensionBlocks = allScalaReceivers.flatMap: receiverScala =>
       val fns = dedup(mergedFnsByScalaReceiver.getOrElse(receiverScala, Nil))
       val props = dedupProps(mergedPropsByScalaReceiver.getOrElse(receiverScala, Nil))
       if fns.isEmpty && props.isEmpty then None
@@ -259,7 +259,6 @@ object CodeGenerator:
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
         else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps))
-    }
 
     val body = extensionBlocks.mkString("\n\n")
 
@@ -306,17 +305,15 @@ object CodeGenerator:
 
     val (reifiedFns, normalGenericFns) = dedup(genericFns).partition(_.typeParameters.exists(_.isReified))
 
-    val genericBlocks = normalGenericFns.flatMap { fn =>
+    val genericBlocks = normalGenericFns.flatMap: fn =>
       val defs = buildMethodDefs(fn)
       if defs.isEmpty then Nil
       else
-        val tpNames = fn.typeParameters.map { tp =>
+        val tpNames = fn.typeParameters.map: tp =>
           if tp.upperBounds.exists(_.className == "kotlin/Comparable") then s"${tp.name} <: Comparable[${tp.name}]"
           else tp.name
-        }
         val receiverWithTp = TypeMapper.toScala(fn.receiverType)
         List(buildExtensionGroupSyntax(tpNames, receiverWithTp, defs))
-    }
 
     val reifiedBlocks = reifiedFns.flatMap(buildReifiedExtension)
 
@@ -395,7 +392,7 @@ object CodeGenerator:
     val returnType = typeMapper(fn.returnType)
     val lastVarargOk = fn.parameters.lastOption.exists(_.isVararg) || !fn.parameters.exists(_.isVararg)
 
-    val params: List[Term.Param] = fn.parameters.map { p =>
+    val params: List[Term.Param] = fn.parameters.map: p =>
       val pName = termName(p.name)
       val pType =
         if p.isVararg && lastVarargOk then
@@ -404,16 +401,14 @@ object CodeGenerator:
       // Extension function type params need `inline` modifier for ?=> to work
       val pMods = if p.paramType.isExtensionFunctionType && fn.isInline then List(Mod.Inline()) else Nil
       Term.Param(pMods, pName, Some(pType), None)
-    }
 
     val hasFnParam = fn.parameters.exists(_.paramType.isFunctionType)
 
-    val args: List[Term] = Term.Name("self") :: fn.parameters.map { p =>
+    val args: List[Term] = Term.Name("self") :: fn.parameters.map: p =>
       val pName = termName(p.name)
       if p.isVararg && lastVarargOk then Term.Repeated(pName)
       else if p.paramType.isFunctionType then adaptFunctionArg(p)
       else pName
-    }
 
     val callExpr = applyTerm(Term.Select(Term.Name(targetClassName), termName(fn.name)), args)
 
@@ -542,11 +537,9 @@ object CodeGenerator:
         case _ =>
           None
 
-      bodyOpt.map { body =>
+      bodyOpt.map: body =>
         val params = fn.parameters
-          .map { p =>
-            s"${p.name}: ${TypeMapper.toScala(p.paramType)}"
-          }
+          .map(p => s"${p.name}: ${TypeMapper.toScala(p.paramType)}")
           .mkString(", ")
         val paramClause = if params.isEmpty then "" else s"($params)"
 
@@ -556,7 +549,6 @@ object CodeGenerator:
         val defTpClause = reifiedTps.map(_.name).mkString("[", ", ", "]")
 
         s"  extension $extTpClause(self: $receiverScala) {\n    def ${fn.name}$defTpClause$paramClause(using $classTagUsing): $returnType = $body\n  }"
-      }
     }
 
   // ── Top-level inline functions ──────────────────────────────
@@ -582,7 +574,7 @@ object CodeGenerator:
         val patternOpt = inlineBodies.get(key)
         // Try decompiled body first, fall back to JVM delegation for complex functions
         val bodyOpt = patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn))
-        bodyOpt.flatMap { body =>
+        bodyOpt.flatMap: body =>
           val hasContextFn = fn.parameters.exists(_.paramType.isExtensionFunctionType)
           val modsStr = if hasContextFn then "inline " else ""
           val returnType = TypeMapper.toScalaType(fn.returnType)
@@ -606,7 +598,6 @@ object CodeGenerator:
           val src =
             s"${modsStr}def ${backtickIfNeeded(fn.name)}$tpClause$paramsStr: ${returnType.syntax} = ${body.syntax}"
           src.parse[Stat].toOption.collect { case d: Defn.Def => d }
-        }
     }
 
   private def backtickIfNeeded(name: String): String =
@@ -619,7 +610,7 @@ object CodeGenerator:
         // Pattern: block.invoke(receiver) → block(using receiver) or block(receiver)
         val fnParam = fn.parameters.find(_.paramType.isFunctionType)
         val receiverParam = fn.parameters.find(!_.paramType.isFunctionType)
-        fnParam.map { fp =>
+        fnParam.map: fp =>
           val blockName = fp.name
           if fp.paramType.isExtensionFunctionType then
             receiverParam match
@@ -633,7 +624,6 @@ object CodeGenerator:
                 Term.Apply(Term.Name(blockName), Term.ArgClause(List(Term.Name(rp.name))))
               case None =>
                 Term.Apply(Term.Name(blockName), Term.ArgClause(Nil))
-        }
       case InlineDecompiler.BodyPattern.InvokeThenReturnSelf =>
         // Pattern: block.invoke(receiver); receiver
         val fnParam = fn.parameters.find(_.paramType.isFunctionType)
@@ -668,7 +658,7 @@ object CodeGenerator:
       // Build val bindings + adapted args, using .asInstanceOf (no type param) to let Scala infer
       val bindings = mutable.ListBuffer[String]()
       var unsupportedArity = false
-      val argNames = fn.parameters.zipWithIndex.map { (p, i) =>
+      val argNames = fn.parameters.zipWithIndex.map: (p, i) =>
         if p.paramType.isFunctionType then
           val wrapper =
             if p.paramType.isExtensionFunctionType then
@@ -695,7 +685,6 @@ object CodeGenerator:
           bindings += s"val $varName: Any = $wrapper"
           s"$varName.asInstanceOf"
         else p.name
-      }
 
       if unsupportedArity then None
       else
@@ -868,10 +857,9 @@ object CodeGenerator:
    * — those should NOT be filtered since the vararg is rendered as T* in Scala.
    */
   private def hasOutVarianceArrayParam(ext: KotlinExtensionFunction): Boolean =
-    ext.parameters.exists { p =>
+    ext.parameters.exists: p =>
       !p.isVararg && p.paramType.className == "kotlin/Array" &&
-      p.paramType.arguments.exists(a => a.variance == TypeVariance.Out && a.argType.isDefined)
-    }
+        p.paramType.arguments.exists(a => a.variance == TypeVariance.Out && a.argType.isDefined)
 
   /**
    * Generic container classes — when parameterized with Kotlin primitives, cause boxing mismatches.
@@ -992,22 +980,20 @@ object CodeGenerator:
     name.startsWith("component") || name.startsWith("get-") || name.startsWith("set-") || name.contains("$")
 
   private def dedupProps(props: List[KotlinExtensionProperty]): List[KotlinExtensionProperty] =
-    val seen = mutable.Set[String]()
+    val seen = mutable.Set.empty[String]
     props
-      .filter { p =>
+      .filter: p =>
         if seen.contains(p.name) then false
         else
           seen += p.name; true
-      }
       .sortBy(_.name)
 
   private def dedup(fns: List[KotlinExtensionFunction]): List[KotlinExtensionFunction] =
-    val seen = mutable.Set[String]()
+    val seen = mutable.Set.empty[String]
     fns
-      .filter { fn =>
+      .filter: fn =>
         val key = fn.name + "(" + fn.parameters.map(_.paramType.className).mkString(",") + ")"
         if seen.contains(key) then false
         else
           seen += key; true
-      }
       .sortBy(fn => (fn.name, fn.parameters.size))
