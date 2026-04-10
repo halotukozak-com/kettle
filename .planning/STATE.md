@@ -2,16 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
-status: planning
-stopped_at: Phase 4 context gathered
-last_updated: "2026-04-10T11:56:14.638Z"
-last_activity: 2026-04-10 — Roadmap created for v1.1 Inline Classes (4 phases, 12 requirements)
+status: unknown
+stopped_at: Completed 04-detection-registry-01-PLAN.md
+last_updated: "2026-04-10T12:27:40.422Z"
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 2
+  completed_plans: 1
 ---
 
 # Project State
@@ -21,22 +19,18 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 4 — Detection + Registry
+**Current focus:** Phase 04 — detection-registry
 
 ## Current Position
 
-Phase: 4 of 7 (Detection + Registry)
-Plan: — (not yet planned)
-Status: Ready to plan
-Last activity: 2026-04-10 — Roadmap created for v1.1 Inline Classes (4 phases, 12 requirements)
-
-Progress: [░░░░░░░░░░] 0%
+Phase: 04 (detection-registry) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0 (v1.1)
+- Total plans completed: 1 (v1.1)
 - Average duration: — (v1.0 baseline: ~20 min/plan)
 - Total execution time: —
 
@@ -47,6 +41,7 @@ Progress: [░░░░░░░░░░] 0%
 | - | - | - | - |
 
 *Updated after each plan completion*
+| Phase 04-detection-registry P01 | 4 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -59,6 +54,7 @@ Key decisions for v1.1:
 - Start with Duration, defer Result: `kotlin.Result<T>` has generic inline class behavior requiring special handling; tackle after Duration infrastructure is proven.
 - Read mangled names from JvmExtensionsKt.getSignature: Never reconstruct hash — algorithm changed in Kotlin 1.4.30 and is not public API.
 - Runtime tests mandatory: CompileTestHarness cannot catch wrong dispatch names; runtime integration test required for each inline class.
+- [Phase 04-detection-registry]: InlineClassInfo model uses KmClass.getInlineClassUnderlyingType/PropertyName API; toKotlinType reused from MetadataCollector without duplication; ScanResult.inlineClasses = Nil default preserves all existing call sites
 
 ### Pending Todos
 
@@ -71,6 +67,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-10T11:56:14.634Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-detection-registry/04-CONTEXT.md
+Last session: 2026-04-10T12:27:40.421Z
+Stopped at: Completed 04-detection-registry-01-PLAN.md
+Resume file: None

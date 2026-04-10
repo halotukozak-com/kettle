@@ -82,7 +82,7 @@ Plans:
 | 1. Type Safety | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
-| 4. Detection + Registry | v1.1 | 0/2 | Not started | - |
+| 4. Detection + Registry | 1/2 | In Progress|  | - |
 | 5. Wrapper Generation | v1.1 | 0/? | Not started | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
