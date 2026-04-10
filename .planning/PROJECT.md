@@ -35,7 +35,7 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-(None — planning next milestone)
+- [ ] Inline class support (kotlin.time.Duration, kotlin.Result, etc.) — handle like Scala AnyVal
 
 ### Out of Scope
 
@@ -73,5 +73,15 @@ The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries)
 | ASM for deprecated detection | JvmExtensionsKt.getAnnotations not supported for KmFunction | ✓ Good — v1.0 |
 | ConditionalSelf body pattern | takeIf/takeUnless inline body decompiled instead of calling private static | ✓ Good — v1.0 |
 
+## Current Milestone: v1.1 Inline Classes
+
+**Goal:** Generate Scala extensions for Kotlin inline class receivers and parameters, mapping inline classes to AnyVal-style wrappers.
+
+**Target features:**
+- Detect inline classes from Kotlin metadata
+- Generate AnyVal wrapper types in Scala
+- Handle JVM name mangling for inline class methods
+- Generate extension methods that use inline class types
+
 ---
-*Last updated: 2026-04-10 after v1.0 milestone completion*
+*Last updated: 2026-04-10 after v1.1 milestone start*
