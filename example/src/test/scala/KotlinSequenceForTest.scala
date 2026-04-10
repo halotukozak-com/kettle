@@ -1,4 +1,5 @@
 import kotlin.sequences._ktInterop.*
+import kotlin.interop.*
 import scala.jdk.CollectionConverters.*
 
 class KotlinSequenceForTest extends munit.FunSuite:

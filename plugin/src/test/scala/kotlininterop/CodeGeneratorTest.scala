@@ -274,3 +274,87 @@ class CodeGeneratorTest extends munit.FunSuite:
     val receivers = field.get(CodeGenerator).asInstanceOf[Set[String]]
     assert(receivers.size <= 4, s"problematicReceivers should have at most 4 entries, got ${receivers.size}: $receivers")
   }
+
+  // ── RN-10: arity >5 FunctionN delegation ─────────────────────
+
+  /** Build a KotlinTopLevelFunction that triggers generateTopLevelDelegation and exercises the arity
+    * match for regular (non-extension) function params.
+    *
+    * generateTopLevelDelegation requires hasExtFnParam=true (one extension-fn param) to fire. We add
+    * one extension-fn-type param (Function1 with isExtensionFunctionType=true) plus one regular
+    * function-type param of the requested arity — the regular param exercises the arity match /
+    * functionNWrapper path.
+    */
+  private def topLevelFnWithArity(arity: Int, targetCls: String = "some/pkg/FooKt"): KotlinTopLevelFunction =
+    // Extension function type param — required for generateTopLevelDelegation to fire
+    val extFnParam = KotlinParam(
+      name = "receiver",
+      paramType = KotlinType(
+        "kotlin/Function1",
+        List(KotlinTypeArg(Some(KotlinType("kotlin/Any"))), KotlinTypeArg(Some(KotlinType("kotlin/Any")))),
+        isExtensionFunctionType = true,
+      ),
+    )
+    // Regular function-type param of the requested arity — exercises the arity match / functionNWrapper
+    val fnTypeArgs = List.fill(arity + 1)(KotlinTypeArg(Some(KotlinType("kotlin/Any"))))
+    val regularFnParam = KotlinParam(
+      name = "block",
+      paramType = KotlinType(s"kotlin/Function$arity", fnTypeArgs, isExtensionFunctionType = false),
+    )
+    KotlinTopLevelFunction(
+      name = "doSomething",
+      returnType = KotlinType("kotlin/Unit"),
+      parameters = List(extFnParam, regularFnParam),
+      containingClass = targetCls,
+      facadeClass = None,
+    )
+
+  private def setupVerified(fn: KotlinTopLevelFunction): Unit =
+    val key = (fn.targetClass, fn.name, fn.parameters.size)
+    CodeGenerator.verifiedTopLevelMethods = Set(key)
+
+  test("generateTopLevelDelegation with arity 6 extension fn param returns Some (RN-10)") {
+    val fn = topLevelFnWithArity(6)
+    setupVerified(fn)
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
+    assert(result.nonEmpty, "generateFilesFull should produce output for arity 6")
+    val content = result.values.mkString
+    assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
+  }
+
+  test("generateTopLevelDelegation with arity 10 extension fn param returns Some (RN-10)") {
+    val fn = topLevelFnWithArity(10)
+    setupVerified(fn)
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
+    assert(result.nonEmpty, "generateFilesFull should produce output for arity 10")
+    val content = result.values.mkString
+    assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
+  }
+
+  test("generateTopLevelDelegation with arity 22 extension fn param returns Some (RN-10)") {
+    val fn = topLevelFnWithArity(22)
+    setupVerified(fn)
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
+    assert(result.nonEmpty, "generateFilesFull should produce output for arity 22")
+    val content = result.values.mkString
+    assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
+  }
+
+  test("generateTopLevelDelegation arity 0-5 still generates output (no regression, RN-10)") {
+    for arity <- 0 to 5 do
+      val fn = topLevelFnWithArity(arity)
+      setupVerified(fn)
+      val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
+      assert(result.nonEmpty, s"generateFilesFull should produce output for arity $arity")
+  }
+
+  // ── RN-11: Sequence for-comprehension moved to runtime ───────
+
+  test("CodeGenerator does not have generateSequenceForComprehension method (RN-11)") {
+    // The Sequence extensions must live in the runtime module; the private helper must be removed from CodeGenerator
+    val methods = CodeGenerator.getClass.getDeclaredMethods.map(_.getName).toSet
+    assert(
+      !methods.contains("generateSequenceForComprehension"),
+      s"generateSequenceForComprehension should be removed from CodeGenerator — extensions live in the runtime module",
+    )
+  }
