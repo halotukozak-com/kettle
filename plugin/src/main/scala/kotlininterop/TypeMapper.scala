@@ -1,6 +1,7 @@
 package kotlininterop
 
 import scala.meta.*
+import scala.collection.mutable
 
 object TypeMapper:
 
@@ -75,6 +76,12 @@ object TypeMapper:
 
   // ── Class name mapping ─────────────────────────────────────
 
+  private val inlineClassScalaNames: mutable.Map[String, String] = mutable.Map.empty
+
+  def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
+    for ic <- classes do
+      inlineClassScalaNames(ic.className) = ic.className.replace('/', '.')
+
   private val classNameMap: Map[String, String] = Map(
     "kotlin/String"                      -> "String",
     "kotlin/Int"                         -> "Int",
@@ -123,7 +130,10 @@ object TypeMapper:
     if name.startsWith("__TP__") then
       Type.Name(name.stripPrefix("__TP__")) // type parameter: T, R, etc.
     else
-      parseFqn(classNameMap.getOrElse(name, name.replace('/', '.')))
+      val mapped = inlineClassScalaNames.get(name)
+        .orElse(classNameMap.get(name))
+        .getOrElse(name.replace('/', '.'))
+      parseFqn(mapped)
 
   def parseFqn(fqn: String): Type =
     fqn.parse[Type].getOrElse(Type.Name(fqn))

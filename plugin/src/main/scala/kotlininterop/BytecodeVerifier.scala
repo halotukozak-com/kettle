@@ -6,6 +6,22 @@ import scala.collection.mutable
 
 object BytecodeVerifier:
 
+  private val inlineClassJvmTypes: mutable.Map[String, String] = mutable.Map.empty
+
+  def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
+    for ic <- classes do
+      val jvmDesc = ic.underlyingType.className match
+        case "kotlin/Long"    => "J"
+        case "kotlin/Int"     => "I"
+        case "kotlin/Short"   => "S"
+        case "kotlin/Byte"    => "B"
+        case "kotlin/Double"  => "D"
+        case "kotlin/Float"   => "F"
+        case "kotlin/Boolean" => "Z"
+        case "kotlin/Char"    => "C"
+        case other            => other
+      inlineClassJvmTypes(ic.className) = jvmDesc
+
   case class StaticMethod(
     className: String,
     methodName: String,
@@ -173,6 +189,7 @@ object BytecodeVerifier:
     case "kotlin/LongArray"              => "[J"
     case "kotlin/ByteArray"              => "[B"
     case "kotlin/BooleanArray"           => "[Z"
+    case n if inlineClassJvmTypes.contains(n) => inlineClassJvmTypes(n)
     case n if n.startsWith("__TP__")     => "java/lang/Object" // type params erase to Object
     case n if n.startsWith("kotlin/")    => n
     case other                           => other
