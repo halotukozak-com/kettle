@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-04-10T18:51:19.612Z"
+stopped_at: Completed 05.1-01-PLAN.md
+last_updated: "2026-04-10T19:34:00.000Z"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 9
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 05 — wrapper-generation
+**Current focus:** Phase 05.1 — code-quality-review-notes
 
 ## Current Position
 
-Phase: 05 (wrapper-generation) — COMPLETE
-Plan: 2 of 2
+Phase: 05.1 (code-quality-review-notes) — EXECUTING
+Plan: 2 of 5
 
 ## Performance Metrics
 
@@ -45,6 +45,7 @@ Plan: 2 of 2
 | Phase 04-detection-registry P02 | 3 | 2 tasks | 5 files |
 | Phase 05 P01 | 116 | 1 tasks | 3 files |
 | Phase 05 P02 | 218 | 2 tasks | 3 files |
+| Phase 05.1 P01 | 13 | 2 tasks | 39 files |
 
 ## Accumulated Context
 
@@ -64,6 +65,9 @@ Key decisions for v1.1:
 - [Phase 05]: WrapperGenerator uses string interpolation (not scalameta AST) for opaque type content, matching SealedClassGenerator pattern; renderTypeAliasFallback comment avoids the word 'opaque' to allow test-assertion-based fallback detection
 - [Phase 05]: validateWithWrappers short-circuits to single-pass validate when either input map is empty — zero overhead when no inline classes
 - [Phase 05]: Two-pass classpath extension: compile wrappers to tmpWrappersOut, then pass effectiveCp+pathSeparator+tmpWrappersOut to extension compiler args
+- [Phase 05.1 P01]: scalafmt removeOptionalBraces handles single-expr lambdas automatically; multi-line lambdas manually converted to colon syntax
+- [Phase 05.1 P01]: Short inline lambdas chained with .toMap/.mkString etc. left as-is — only convert when lambda is sole/last arg and body is multi-line
+- [Phase 05.1 P01]: Guard-clause else-if chains (CompileTestHarness.validateWithWrappers) accepted as-is — they are short-circuit guards not behavioral dispatch
 
 ### Pending Todos
 
@@ -79,6 +83,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-10T18:47:56.761Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-04-10T19:34:00Z
+Stopped at: Completed 05.1-01-PLAN.md
 Resume file: None

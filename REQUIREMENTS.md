@@ -44,8 +44,8 @@
 
 ### Code Quality (Review Notes) — Phase 5.1
 
-- [ ] **RN-01**: Reformat entire codebase with scalafmt
-- [ ] **RN-02**: Use optional braces syntax (map:, flatMap:, filter:, etc.) throughout
+- [x] **RN-01**: Reformat entire codebase with scalafmt
+- [x] **RN-02**: Use optional braces syntax (map:, flatMap:, filter:, etc.) throughout
 - [ ] **RN-03**: Eliminate hardcoded type/class names — derive from registry or config
 - [ ] **RN-04**: Move embedded Kotlin code strings to resource files loaded at runtime
 - [ ] **RN-05**: Enable explicit nulls — use `| Null` instead of `Option` where applicable
@@ -55,8 +55,8 @@
 - [ ] **RN-09**: Empty `missingJvmClassMethods` — verify or skip all methods with reason
 - [ ] **RN-10**: Support function arity > 5 in `generateTopLevelDelegation`
 - [ ] **RN-11**: Move `generateSequenceForComprehension` to runtime module or external template
-- [ ] **RN-12**: Use `mutable.Set.empty[String]` and similar idiomatic constructors (verify no remaining instances)
-- [ ] **RN-13**: Use pattern match instead of long if-else chains (verify no remaining instances)
+- [x] **RN-12**: Use `mutable.Set.empty[String]` and similar idiomatic constructors (verify no remaining instances)
+- [x] **RN-13**: Use pattern match instead of long if-else chains (verify no remaining instances)
 
 ### Future Milestones (from Review Notes)
 
@@ -91,8 +91,8 @@
 | COV-02 | Phase 7 | Pending |
 | COV-03 | Phase 7 | Pending |
 
-| RN-01 | Phase 5.1 | Pending |
-| RN-02 | Phase 5.1 | Pending |
+| RN-01 | Phase 5.1 | Complete |
+| RN-02 | Phase 5.1 | Complete |
 | RN-03 | Phase 5.1 | Pending |
 | RN-04 | Phase 5.1 | Pending |
 | RN-05 | Phase 5.1 | Pending |
@@ -102,8 +102,8 @@
 | RN-09 | Phase 5.1 | Pending |
 | RN-10 | Phase 5.1 | Pending |
 | RN-11 | Phase 5.1 | Pending |
-| RN-12 | Phase 5.1 | Pending |
-| RN-13 | Phase 5.1 | Pending |
+| RN-12 | Phase 5.1 | Complete |
+| RN-13 | Phase 5.1 | Complete |
 | RN-HARD-01 | v3.0 | Deferred |
 | RN-HARD-02 | v3.0 | Deferred |
 
