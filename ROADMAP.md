@@ -38,7 +38,10 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
   2. The inline class registry maps kotlin/time/Duration to underlying JVM type `J` (long)
   3. BytecodeVerifier accepts a `long` receiver when the metadata receiver is `kotlin.time.Duration`
   4. TypeMapper resolves inline class types via the registry rather than returning an unmapped fallback
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 04-01-PLAN.md — Detection infrastructure (InlineClassInfo model, MetadataReader k=1 scanning, SkipReason variant)
+- [ ] 04-02-PLAN.md — Registry wiring (TypeMapper + BytecodeVerifier registration, GeneratorMain pipeline)
 
 ### Phase 5: Wrapper Generation
 **Goal**: Generated output contains Scala opaque type wrappers for all detected inline classes, with factory and unwrap methods, usable as extension method receiver types
@@ -79,7 +82,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 | 1. Type Safety | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
-| 4. Detection + Registry | v1.1 | 0/? | Not started | - |
+| 4. Detection + Registry | v1.1 | 0/2 | Not started | - |
 | 5. Wrapper Generation | v1.1 | 0/? | Not started | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
