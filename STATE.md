@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-04-10T18:51:19.612Z"
+stopped_at: Completed 05.1-02-PLAN.md
+last_updated: "2026-04-11T01:20:00.000Z"
 progress:
   total_phases: 4
   completed_phases: 2
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-10)
 
 ## Current Position
 
-Phase: 05 (wrapper-generation) — COMPLETE
-Plan: 2 of 2
+Phase: 05.1 (code-quality-review-notes) — in progress
+Plan: 2 of 5
 
 ## Performance Metrics
 
@@ -45,6 +45,8 @@ Plan: 2 of 2
 | Phase 04-detection-registry P02 | 3 | 2 tasks | 5 files |
 | Phase 05 P01 | 116 | 1 tasks | 3 files |
 | Phase 05 P02 | 218 | 2 tasks | 3 files |
+| Phase 05.1 P01 | — | 1 tasks | 3 files |
+| Phase 05.1 P02 | 120 | 1 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -64,6 +66,10 @@ Key decisions for v1.1:
 - [Phase 05]: WrapperGenerator uses string interpolation (not scalameta AST) for opaque type content, matching SealedClassGenerator pattern; renderTypeAliasFallback comment avoids the word 'opaque' to allow test-assertion-based fallback detection
 - [Phase 05]: validateWithWrappers short-circuits to single-pass validate when either input map is empty — zero overhead when no inline classes
 - [Phase 05]: Two-pass classpath extension: compile wrappers to tmpWrappersOut, then pass effectiveCp+pathSeparator+tmpWrappersOut to extension compiler args
+- [Phase 05.1 P02]: Sequence extensions moved to runtime module as real Scala (not embedded string in CodeGenerator) — eliminates RN-04/RN-11 violation
+- [Phase 05.1 P02]: Dynamic functionNWrapper uses List.fill(n+1)(Any) for FunctionN type args, (0 until n).map(_arg$i) for params — supports arity 0-22 without alphabet limits
+- [Phase 05.1 P02]: WrapperGenerator renderTypeAliasFallback must carry type params (e.g. NonEmptyList[E]) to compile; Zinc crashes on undefined type variable without this
+- [Phase 05.1 P02]: Arrow NonEmptyList inline class JVM erasure causes pre-existing type mismatch in example tests — compile-test validator uses class files (transparent), sbt uses sources together (erased); needs separate investigation
 
 ### Pending Todos
 
@@ -75,6 +81,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-10T18:47:56.761Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-04-11T01:20:00.000Z
+Stopped at: Completed 05.1-02-PLAN.md
 Resume file: None
