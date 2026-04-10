@@ -35,7 +35,14 @@ object GeneratorMain:
     val extensions = scanResults.flatMap(_.functions)
     val properties = scanResults.flatMap(_.properties)
     val topLevelFns = scanResults.flatMap(_.topLevelFunctions)
+    val inlineClasses = scanResults.flatMap(_.inlineClasses)
     System.err.println(s"  Metadata: ${extensions.size} extension functions, ${properties.size} extension properties, ${topLevelFns.size} top-level inline found")
+
+    // ── Step 1.5: Register inline classes ───────────────────
+    if inlineClasses.nonEmpty then
+      TypeMapper.registerInlineClasses(inlineClasses)
+      BytecodeVerifier.registerInlineClasses(inlineClasses)
+    System.err.println(s"  Inline classes: ${inlineClasses.size} detected")
 
     // ── Step 2: Verify bytecode ──────────────────────────────
     val staticMethods = jarPaths.flatMap { jar =>
