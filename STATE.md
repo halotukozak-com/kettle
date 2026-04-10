@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: Universal Generator
-status: milestone_complete
-stopped_at: v1.0 milestone complete
-last_updated: "2026-04-10T09:30:00.000Z"
+milestone: v1.1
+milestone_name: Inline Classes
+status: defining_requirements
+stopped_at: Milestone v1.1 started
+last_updated: "2026-04-10T10:00:00.000Z"
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 6
-  completed_plans: 6
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
@@ -19,11 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Planning next milestone
+**Current focus:** Defining requirements for v1.1 Inline Classes
 
 ## Current Position
 
-Milestone v1.0 complete. All 3 phases shipped (6 plans).
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-10 — Milestone v1.1 started
 
 ## Accumulated Context
 
@@ -37,10 +40,10 @@ None.
 
 ### Blockers/Concerns
 
-None — milestone complete.
+None.
 
 ## Session Continuity
 
 Last session: 2026-04-10
-Stopped at: v1.0 milestone complete
+Stopped at: Milestone v1.1 started
 Resume file: None
