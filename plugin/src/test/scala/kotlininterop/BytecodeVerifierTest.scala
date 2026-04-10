@@ -41,3 +41,36 @@ class BytecodeVerifierTest extends munit.FunSuite:
     assertEquals(verified.size, 1)
     assertEquals(verified.head.name, "trimIndent")
   }
+
+  // ── Inline class registry ────────────────────────────────
+
+  test("verify accepts Duration receiver after registerInlineClasses") {
+    // Register Duration as inline class with underlying Long -> JVM "J"
+    BytecodeVerifier.registerInlineClasses(List(
+      InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    ))
+
+    val ext = KotlinExtensionFunction(
+      name = "toIsoString",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/time/DurationKt",
+      facadeClass = None
+    )
+
+    // Static method: toIsoString(long) -> String (receiver is JVM long for inline class)
+    val statics = Set(
+      BytecodeVerifier.StaticMethod(
+        className = "kotlin/time/DurationKt",
+        methodName = "toIsoString",
+        paramCount = 1,
+        paramTypes = List("J"),        // long = Duration's underlying JVM type
+        returnType = "java/lang/String"
+      )
+    )
+
+    val verified = BytecodeVerifier.verify(List(ext), statics)
+    assertEquals(verified.size, 1, "Duration extension should pass verification after inline class registration")
+    assertEquals(verified.head.name, "toIsoString")
+  }
