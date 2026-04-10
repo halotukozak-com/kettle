@@ -36,7 +36,7 @@
 - [x] **COV-02**: arrow-core generates zero compilation errors
 - [x] **COV-03**: kotlinx-datetime generates zero compilation errors
 - [x] **COV-04**: kotlinx-io generates zero compilation errors
-- [ ] **COV-05**: Generated method count increases from 779 to 900+
+- [x] **COV-05**: Generated method count increases from 779 to 900+
 
 ## v2 Requirements
 
@@ -79,7 +79,7 @@
 | COV-02 | Phase 3 | Complete |
 | COV-03 | Phase 3 | Complete |
 | COV-04 | Phase 3 | Complete |
-| COV-05 | Phase 3 | Pending |
+| COV-05 | Phase 3 | Complete |
 
 **Coverage:**
 - v1 requirements: 18 total

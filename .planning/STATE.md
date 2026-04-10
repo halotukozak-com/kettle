@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-04-10T07:47:16.877Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-04-10T08:04:03.818Z"
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-08)
 
 ## Current Position
 
-Phase: 03 (universal-coverage) — EXECUTING
-Plan: 1 of 2
+Phase: 03 (universal-coverage) — COMPLETE
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -50,6 +50,7 @@ Plan: 1 of 2
 | Phase 02-validation-architecture P01 | 6 | 2 tasks | 6 files |
 | Phase 02-validation-architecture P02 | 3 | 1 tasks | 3 files |
 | Phase 03-universal-coverage P01 | 7 | 2 tasks | 3 files |
+| Phase 03-universal-coverage PP02 | 14 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Recent decisions affecting current work:
 - [Phase 02-02]: allowedReceivers deleted: was already detached from filter chain after Phase 1 — dead code removal. problematicReceivers emptied: unsigned arrays pass compile-test and 526 integration tests
 - [Phase 03-01]: needsBoxing extended with hasJavaContainerPrimitiveBoxing for recursive nested-primitive detection in generic containers
 - [Phase 03-01]: GeneratorMain deletes stale compile-failures.txt on zero-failure run
+- [Phase 03-02]: Remove takeIf/takeUnless from missingJvmClassMethods: ConditionalSelf body pattern in InlineDecompiler generates correct inline body without calling private static method
+- [Phase 03-02]: needsBoxing excludes function-type params: lambda return type Boolean in (T)->Boolean is not a JVM generic container arg needing boxing
 
 ### Pending Todos
 
@@ -86,6 +89,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-10T07:47:16.875Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-04-10T08:03:56.550Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
