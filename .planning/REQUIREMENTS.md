@@ -42,6 +42,27 @@
 - **EXT-04**: Suspend function bridging (coroutines)
 - **EXT-05**: Maven Central publishing
 
+### Code Quality (Review Notes) — Phase 5.1
+
+- [ ] **RN-01**: Reformat entire codebase with scalafmt
+- [ ] **RN-02**: Use optional braces syntax (map:, flatMap:, filter:, etc.) throughout
+- [ ] **RN-03**: Eliminate hardcoded type/class names — derive from registry or config
+- [ ] **RN-04**: Move embedded Kotlin code strings to resource files loaded at runtime
+- [ ] **RN-05**: Enable explicit nulls — use `| Null` instead of `Option` where applicable
+- [ ] **RN-06**: Simplify and refactor Arrow conversions
+- [ ] **RN-07**: Resolve all IntelliJ IDEA hints and warnings
+- [ ] **RN-08**: Use named tuples where case classes are unnecessary
+- [ ] **RN-09**: Empty `missingJvmClassMethods` — verify or skip all methods with reason
+- [ ] **RN-10**: Support function arity > 5 in `generateTopLevelDelegation`
+- [ ] **RN-11**: Move `generateSequenceForComprehension` to runtime module or external template
+- [ ] **RN-12**: Use `mutable.Set.empty[String]` and similar idiomatic constructors (verify no remaining instances)
+- [ ] **RN-13**: Use pattern match instead of long if-else chains (verify no remaining instances)
+
+### Future Milestones (from Review Notes)
+
+- **RN-HARD-01**: [v3.0] Skip reason should be empty — incrementally eliminate all skip reasons one by one
+- **RN-HARD-02**: [v3.0] Generate TASTy instead of Scala source code — full code generator rewrite
+
 ## Out of Scope
 
 | Feature | Reason |
@@ -70,10 +91,27 @@
 | COV-02 | Phase 7 | Pending |
 | COV-03 | Phase 7 | Pending |
 
+| RN-01 | Phase 5.1 | Pending |
+| RN-02 | Phase 5.1 | Pending |
+| RN-03 | Phase 5.1 | Pending |
+| RN-04 | Phase 5.1 | Pending |
+| RN-05 | Phase 5.1 | Pending |
+| RN-06 | Phase 5.1 | Pending |
+| RN-07 | Phase 5.1 | Pending |
+| RN-08 | Phase 5.1 | Pending |
+| RN-09 | Phase 5.1 | Pending |
+| RN-10 | Phase 5.1 | Pending |
+| RN-11 | Phase 5.1 | Pending |
+| RN-12 | Phase 5.1 | Pending |
+| RN-13 | Phase 5.1 | Pending |
+| RN-HARD-01 | v3.0 | Deferred |
+| RN-HARD-02 | v3.0 | Deferred |
+
 **Coverage:**
-- v1.1 requirements: 12 total
-- Mapped to phases: 12
+- v1.1 requirements: 25 total (12 original + 13 review notes)
+- Mapped to phases: 25
 - Unmapped: 0
+- Deferred to future milestones: 2
 
 ---
 *Requirements defined: 2026-04-10*

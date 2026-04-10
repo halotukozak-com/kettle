@@ -69,6 +69,10 @@ Key decisions for v1.1:
 
 None.
 
+### Roadmap Evolution
+
+- Phase 05.1 inserted after Phase 5: Code Quality (Review Notes) (INSERTED)
+
 ### Blockers/Concerns
 
 - Phase 6 (CodeGenerator): Scalameta backtick quoting for `Term.Name("method-impl")` containing a hyphen is unverified — needs spike during planning.
