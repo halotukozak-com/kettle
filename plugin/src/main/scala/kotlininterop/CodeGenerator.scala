@@ -302,11 +302,15 @@ object CodeGenerator:
     // toScalaTypeBoxed only boxes type *arguments* (not the top-level type itself), so it is safe
     // to apply broadly: Array[Int] receiver stays Array[Int], but List[Int] param becomes
     // java.util.List[java.lang.Integer] to match the JVM erasure.
+    // hasJavaContainerPrimitiveBoxing is used for the recursive nested case (e.g. Iterable<IndexedValue<Char>>
+    // where Char is 2 levels deep and the shallow check would miss it).
     val needsBoxing =
       primitiveArrayReceivers.contains(fn.receiverType.className) ||
       fn.receiverType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className))) ||
       fn.parameters.exists(p => p.paramType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))) ||
-      fn.returnType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))
+      fn.returnType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className))) ||
+      hasJavaContainerPrimitiveBoxing(fn.returnType) ||
+      fn.parameters.exists(p => hasJavaContainerPrimitiveBoxing(p.paramType))
     val typeMapper: KotlinType => scala.meta.Type = if needsBoxing then TypeMapper.toScalaTypeBoxed else TypeMapper.toScalaType
     val returnType = typeMapper(fn.returnType)
     val lastVarargOk = fn.parameters.lastOption.exists(_.isVararg) || !fn.parameters.exists(_.isVararg)
@@ -682,6 +686,28 @@ object CodeGenerator:
     // requires a transform Function2 arg; without it the static call fails at compile time
     ("kotlin/text/StringsKt___StringsKt", "zip"),
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext"),
+    // takeIf/takeUnless on Any — these are inline functions in stdlib; StandardKt__StandardKt doesn't
+    // have them as static methods (they are only available through the inline dispatch mechanism)
+    ("kotlin/StandardKt__StandardKt", "takeIf"),
+    ("kotlin/StandardKt__StandardKt", "takeUnless"),
+    // maxWith/minWith on Sequence — these don't exist in SequencesKt___SequencesJvmKt;
+    // the non-null versions (maxWithOrNull/minWithOrNull) are the correct Kotlin 1.7+ API
+    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "maxWith"),
+    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "minWith"),
+    // find/findLast on primitive arrays — not present in ArraysKt___ArraysKt under those names
+    // (the JVM method uses a Kotlin predicate function type which can't be bridged cleanly)
+    ("kotlin/collections/ArraysKt___ArraysKt", "find"),
+    ("kotlin/collections/ArraysKt___ArraysKt", "findLast"),
+    // max/min on primitive arrays — deprecated in Kotlin 1.7; the JVM facade class
+    // ArraysKt___ArraysJvmKt no longer exposes them as extension function delegates
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max"),
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min"),
+    // maxWithOrNull/minWithOrNull on Collection — CollectionsKt___CollectionsJvmKt doesn't have them
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull"),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull"),
+    // maxWith/minWith on Collection — replaced by maxWithOrNull/minWithOrNull in Kotlin 1.7+
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWith"),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWith"),
   )
 
   /** Classes where ALL extensions should be skipped because the class is JVM-only and methods aren't exposed */
