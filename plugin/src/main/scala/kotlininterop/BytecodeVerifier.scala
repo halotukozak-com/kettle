@@ -7,6 +7,10 @@ import scala.util.control.NonFatal
 
 object BytecodeVerifier:
 
+  // Named constants for Kotlin class name prefixes used in JVM type-matching logic (RN-03).
+  private val KtFunctionPrefix    = "kotlin/Function"
+  private val KtJvmFunctionPrefix = "kotlin/jvm/functions/Function"
+
   private val inlineClassJvmTypes: mutable.Map[String, String] = mutable.Map.empty
 
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
@@ -144,7 +148,7 @@ object BytecodeVerifier:
       // Boxed primitives in nullable positions
       isBoxedMatch(expected, jvmType) ||
       // Function types: kotlin/FunctionN in metadata → kotlin/jvm/functions/FunctionN on JVM
-      (expected.startsWith("kotlin/Function") && jvmType.startsWith("kotlin/jvm/functions/Function"))
+      (expected.startsWith(KtFunctionPrefix) && jvmType.startsWith(KtJvmFunctionPrefix))
     }
 
   private def isBoxedMatch(expected: String, actual: String): Boolean =

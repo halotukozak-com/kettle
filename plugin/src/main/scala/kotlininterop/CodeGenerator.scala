@@ -33,6 +33,15 @@ object CodeGenerator:
   // at generation time. All 526 integration tests pass with this set empty.
   private val problematicReceivers = Set.empty[String]
 
+  // ── Named Kotlin class name constants ─────────────────────────
+  // Used in business logic comparisons to avoid ad-hoc string literals (RN-03).
+
+  private val KtComparable  = "kotlin/Comparable"
+  private val KtNothing     = "kotlin/Nothing"
+  private val KtArray       = "kotlin/Array"
+  private val KtFunctionPrefix    = "kotlin/Function"
+  private val KtReflectPrefix     = "kotlin/reflect"
+
   /** Primitive array receivers — need boxed types in generic positions */
   private val primitiveArrayReceivers = Set(
     "kotlin/BooleanArray", "kotlin/ByteArray", "kotlin/ShortArray",
@@ -226,7 +235,7 @@ object CodeGenerator:
       if defs.isEmpty then Nil
       else
         val tpNames = fn.typeParameters.map { tp =>
-          if tp.upperBounds.exists(_.className == "kotlin/Comparable") then s"${tp.name} <: Comparable[${tp.name}]"
+          if tp.upperBounds.exists(_.className == KtComparable) then s"${tp.name} <: Comparable[${tp.name}]"
           else tp.name
         }
         val receiverWithTp = TypeMapper.toScala(fn.receiverType)
@@ -613,10 +622,10 @@ object CodeGenerator:
       (p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.size <= 2
         && !p.paramType.isNullable) ||
       !p.paramType.isFunctionType &&
-      (!p.paramType.className.contains("kotlin/reflect") &&
+      (!p.paramType.className.contains(KtReflectPrefix) &&
        !p.paramType.className.contains("internal"))
     }
-    val returnOk = !ext.returnType.className.startsWith("kotlin/Function") &&
+    val returnOk = !ext.returnType.className.startsWith(KtFunctionPrefix) &&
       !ext.returnType.className.contains("internal")
     paramsOk && returnOk
 
@@ -699,7 +708,7 @@ object CodeGenerator:
   private def hasOutVarianceArrayParam(ext: KotlinExtensionFunction): Boolean =
     ext.parameters.exists { p =>
       !p.isVararg &&
-      p.paramType.className == "kotlin/Array" &&
+      p.paramType.className == KtArray &&
       p.paramType.arguments.exists(a => a.variance == TypeVariance.Out && a.argType.isDefined)
     }
 
@@ -784,7 +793,7 @@ object CodeGenerator:
       t.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))
 
   private def hasNothingType(t: KotlinType): Boolean =
-    t.className == "kotlin/Nothing" ||
+    t.className == KtNothing ||
     t.arguments.exists(_.argType.exists(hasNothingType))
 
   private def hasOperatorName(name: String): Boolean =
