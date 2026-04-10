@@ -4,7 +4,7 @@ milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
 stopped_at: Completed 04-detection-registry-02-PLAN.md
-last_updated: "2026-04-10T12:33:05.988Z"
+last_updated: "2026-04-10T12:36:42.152Z"
 progress:
   total_phases: 4
   completed_phases: 1
