@@ -407,7 +407,7 @@ object CompileTestHarness:
     val all = fromProperty ++ fromLoader
     all.mkString(java.io.File.pathSeparator)
 
-  private def collectClassloaderUrls(cl: ClassLoader): Set[String] =
+  private def collectClassloaderUrls(cl: ClassLoader | Null): Set[String] =
     if cl == null then Set.empty
     else
       val own: Set[String] = cl match

@@ -197,7 +197,7 @@ $ordinalBody""")
                        signature: String, superName: String, interfaces: Array[String]): Unit =
       className = name
 
-    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
       if descriptor == "Lkotlin/Metadata;" then
         val mv = MetaValues()
         metaValues = mv
@@ -205,7 +205,7 @@ $ordinalBody""")
       else null
 
     def result: Option[RawSealedClass] =
-      Option(metaValues).flatMap { mv =>
+      Option(metaValues).map(_.nn).flatMap { mv =>
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),
@@ -244,7 +244,7 @@ $ordinalBody""")
                        signature: String, superName: String, interfaces: Array[String]): Unit =
       className = name
 
-    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
       if descriptor == "Lkotlin/Metadata;" then
         val mv = MetaValues()
         metaValues = mv
@@ -252,7 +252,7 @@ $ordinalBody""")
       else null
 
     def result: Option[SubclassDetail] =
-      Option(metaValues).flatMap { mv =>
+      Option(metaValues).map(_.nn).flatMap { mv =>
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),

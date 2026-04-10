@@ -70,7 +70,7 @@ object MetadataReader:
                        signature: String, superName: String, interfaces: Array[String]): Unit =
       className = name
 
-    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
       if descriptor == "Lkotlin/Metadata;" then
         val mv = MetadataValues()
         metaValues = mv
@@ -78,15 +78,15 @@ object MetadataReader:
       else null
 
     override def visitMethod(access: Int, name: String, descriptor: String,
-                             signature: String, exceptions: Array[String]): MethodVisitor =
+                             signature: String, exceptions: Array[String]): MethodVisitor | Null =
       new MethodVisitor(Opcodes.ASM9):
-        override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+        override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
           if descriptor == "Lkotlin/Deprecated;" then
             deprecatedMethods += name
           null
 
     def result: ScanResult =
-      Option(metaValues).map { mv =>
+      Option(metaValues).map(_.nn).map { mv =>
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),
@@ -231,7 +231,7 @@ object MetadataReader:
       ScanResult(fns, props, topLevel)
 
     /** @param tpMap type parameter id → name mapping from the enclosing function */
-    private def toKotlinType(t: KmType, tpMap: Map[Int, String] = Map.empty): KotlinType =
+    private def toKotlinType(t: KmType | Null, tpMap: Map[Int, String] = Map.empty): KotlinType =
       if t == null then KotlinType("kotlin/Any")
       else
         val clsName = t.getClassifier match
