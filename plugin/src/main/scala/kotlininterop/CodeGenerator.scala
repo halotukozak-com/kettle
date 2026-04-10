@@ -307,7 +307,9 @@ object CodeGenerator:
     val needsBoxing =
       primitiveArrayReceivers.contains(fn.receiverType.className) ||
       fn.receiverType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className))) ||
-      fn.parameters.exists(p => p.paramType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))) ||
+      // Exclude function types: lambda params like (T) -> Boolean don't need JVM boxing
+      fn.parameters.exists(p => !p.paramType.isFunctionType &&
+        p.paramType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))) ||
       fn.returnType.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className))) ||
       hasJavaContainerPrimitiveBoxing(fn.returnType) ||
       fn.parameters.exists(p => hasJavaContainerPrimitiveBoxing(p.paramType))
@@ -686,10 +688,6 @@ object CodeGenerator:
     // requires a transform Function2 arg; without it the static call fails at compile time
     ("kotlin/text/StringsKt___StringsKt", "zip"),
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext"),
-    // takeIf/takeUnless on Any — these are inline functions in stdlib; StandardKt__StandardKt doesn't
-    // have them as static methods (they are only available through the inline dispatch mechanism)
-    ("kotlin/StandardKt__StandardKt", "takeIf"),
-    ("kotlin/StandardKt__StandardKt", "takeUnless"),
     // maxWith/minWith on Sequence — these don't exist in SequencesKt___SequencesJvmKt;
     // the non-null versions (maxWithOrNull/minWithOrNull) are the correct Kotlin 1.7+ API
     ("kotlin/sequences/SequencesKt___SequencesJvmKt", "maxWith"),
