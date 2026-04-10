@@ -102,7 +102,8 @@ object GeneratorMain:
     for (fileName, content) <- validatedFiles do
       writeFile(outputDir, fileName, content)
 
-    // Write compile-failures.txt if there were any failures
+    // Write compile-failures.txt if there were any failures; delete stale file if none
+    val failuresFile = File(outputDir, "compile-failures.txt")
     if compileResult.failures.nonEmpty then
       val failureReport = compileResult.failures.map { (fileName, defName, reason) =>
         val detail = reason match
@@ -112,6 +113,9 @@ object GeneratorMain:
       }.mkString("\n")
       writeFile(outputDir, "compile-failures.txt", failureReport)
       System.err.println(s"[kotlin-interop] Wrote ${compileResult.failures.size} compile failures to compile-failures.txt")
+    else if failuresFile.exists() then
+      failuresFile.delete()
+      System.err.println("[kotlin-interop] All compile failures resolved — removed stale compile-failures.txt")
 
     // ── Step 6: Data class extractors ──────────────────────
     val dataClasses = jarPaths.flatMap { jar =>
