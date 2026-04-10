@@ -192,3 +192,15 @@ class TypeMapperTest extends munit.FunSuite:
   test("maps JVM class names") {
     assertEquals(TypeMapper.jvmToScalaClass("kotlin/text/StringsKt"), "_root_.kotlin.text.StringsKt")
   }
+
+  // ── Inline class registry ─────────────────────────────────
+
+  test("resolves inline class type after registration") {
+    TypeMapper.registerInlineClasses(List(
+      InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    ))
+    assertEquals(
+      TypeMapper.toScala(KotlinType("kotlin/time/Duration")),
+      "kotlin.time.Duration"
+    )
+  }
