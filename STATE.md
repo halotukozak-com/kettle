@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-04-10T18:42:18.682Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-04-10T18:47:56.763Z"
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-10)
 
 ## Current Position
 
-Phase: 05 (wrapper-generation) — EXECUTING
-Plan: 1 of 2
+Phase: 05 (wrapper-generation) — COMPLETE
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -44,6 +44,7 @@ Plan: 1 of 2
 | Phase 04-detection-registry P01 | 4 | 2 tasks | 5 files |
 | Phase 04-detection-registry P02 | 3 | 2 tasks | 5 files |
 | Phase 05 P01 | 116 | 1 tasks | 3 files |
+| Phase 05 P02 | 218 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -61,6 +62,8 @@ Key decisions for v1.1:
 - [Phase 04-detection-registry]: Duration Scala name stays kotlin.time.Duration in Phase 4 (same as replace('/','.')); registry critical in Phase 5 when switching to opaque wrapper type
 - [Phase 04-detection-registry]: GeneratorMain Step 1.5 registration gated on inlineClasses.nonEmpty to avoid overhead when no inline classes detected
 - [Phase 05]: WrapperGenerator uses string interpolation (not scalameta AST) for opaque type content, matching SealedClassGenerator pattern; renderTypeAliasFallback comment avoids the word 'opaque' to allow test-assertion-based fallback detection
+- [Phase 05]: validateWithWrappers short-circuits to single-pass validate when either input map is empty — zero overhead when no inline classes
+- [Phase 05]: Two-pass classpath extension: compile wrappers to tmpWrappersOut, then pass effectiveCp+pathSeparator+tmpWrappersOut to extension compiler args
 
 ### Pending Todos
 
@@ -69,10 +72,9 @@ None.
 ### Blockers/Concerns
 
 - Phase 6 (CodeGenerator): Scalameta backtick quoting for `Term.Name("method-impl")` containing a hyphen is unverified — needs spike during planning.
-- Phase 5 (CompileTestHarness): Whether wrapper types and extension files need two-pass compilation — resolve during Phase 5 planning.
 
 ## Session Continuity
 
-Last session: 2026-04-10T18:42:18.680Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-04-10T18:47:56.761Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None
