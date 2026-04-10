@@ -92,10 +92,9 @@ object CompileTestHarness:
               // ── Per-file failure analysis ──────────────────────────────
               // Group errors by source file path
               val errorsByFile: Map[String, List[Diagnostic]] = errors.toList
-                .groupBy { d =>
+                .groupBy: d =>
                   if d.position().isPresent then d.position().get().source().path()
                   else ""
-                }
                 .filter(_._1.nonEmpty)
 
               var cleanedFiles = files
@@ -201,10 +200,9 @@ object CompileTestHarness:
             if wrapperErrors.nonEmpty then
               // Group errors by source file
               val errorsByFile: Map[String, List[Diagnostic]] = wrapperErrors.toList
-                .groupBy { d =>
+                .groupBy: d =>
                   if d.position().isPresent then d.position().get().source().path()
                   else ""
-                }
                 .filter(_._1.nonEmpty)
 
               for (absPath, fileDiagnostics) <- errorsByFile do
@@ -297,10 +295,9 @@ object CompileTestHarness:
               case None =>
                 // ── Per-file failure analysis for extension files ────────────
                 val errorsByFile: Map[String, List[Diagnostic]] = extErrors.toList
-                  .groupBy { d =>
+                  .groupBy: d =>
                     if d.position().isPresent then d.position().get().source().path()
                     else ""
-                  }
                   .filter(_._1.nonEmpty)
 
                 var cleanedExtFiles = extensionFiles
@@ -347,17 +344,16 @@ object CompileTestHarness:
     diagnostics: List[Diagnostic],
   ): (String, List[(String, String, SkipReason)]) =
 
-    val errorLines: Set[Int] = diagnostics.flatMap { d =>
-      Option.when(d.position().isPresent)(d.position().get().startLine())
-    }.toSet
+    val errorLines: Set[Int] = diagnostics
+      .flatMap: d =>
+        Option.when(d.position().isPresent)(d.position().get().startLine())
+      .toSet
 
     // Parse with scalameta
     content.parse[Source] match
       case Parsed.Error(_, _, _) =>
         // Cannot parse — return original content, log generic failure
-        val failures = diagnostics.map { d =>
-          (fileName, "<unparseable>", SkipReason.CompileTestFailure(d.message()))
-        }
+        val failures = diagnostics.map(d => (fileName, "<unparseable>", SkipReason.CompileTestFailure(d.message())))
         (content, failures)
 
       case Parsed.Success(tree) =>
@@ -365,17 +361,14 @@ object CompileTestHarness:
         val allDefs: List[Defn.Def] = collectDefs(tree)
 
         // Find defs whose range covers an error line (0-based)
-        val failingDefs = allDefs.filter { d =>
+        val failingDefs = allDefs.filter: d =>
           val startLine = d.pos.startLine // 0-based in scalameta
           val endLine = d.pos.endLine
           errorLines.exists(el => el >= startLine && el <= endLine)
-        }
 
         if failingDefs.isEmpty then
           // Errors exist but we cannot attribute them to specific defs
-          val failures = diagnostics.map { d =>
-            (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message()))
-          }
+          val failures = diagnostics.map(d => (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message())))
           (content, failures)
         else
           // Build a set of character ranges to delete
@@ -390,15 +383,16 @@ object CompileTestHarness:
             cursor = end
           if cursor < content.length then sb.append(content, cursor, content.length)
 
-          val failures = failingDefs.zip(diagnostics).map { (defn, diag) =>
-            (fileName, defn.name.value, SkipReason.CompileTestFailure(diag.message()))
-          }
+          val failures = failingDefs
+            .zip(diagnostics)
+            .map: (defn, diag) =>
+              (fileName, defn.name.value, SkipReason.CompileTestFailure(diag.message()))
           // Also record any extra diagnostics not paired with a def
           val extraFailures =
             if diagnostics.size > failingDefs.size then
-              diagnostics.drop(failingDefs.size).map { d =>
-                (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message()))
-              }
+              diagnostics
+                .drop(failingDefs.size)
+                .map(d => (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message())))
             else Nil
 
           // Clean up: remove empty extension blocks left behind after def removal.

@@ -32,7 +32,7 @@ object BytecodeVerifier:
   )
 
   def collectStaticMethods(jarPath: String): Set[StaticMethod] =
-    val methods = mutable.Set[StaticMethod]()
+    val methods = mutable.Set.empty[StaticMethod]
     val jar = new JarFile(jarPath)
     try
       val entries = jar.entries()
