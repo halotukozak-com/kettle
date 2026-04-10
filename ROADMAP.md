@@ -22,7 +22,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 
 **Milestone Goal:** Generate correct Scala extension methods for Kotlin inline class receivers and parameters — mapping inline classes to opaque type wrappers with zero compilation errors maintained across all existing jars.
 
-- [ ] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer
+- [x] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer (completed 2026-04-10)
 - [ ] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods
 - [ ] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests
 - [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
@@ -82,7 +82,7 @@ Plans:
 | 1. Type Safety | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
-| 4. Detection + Registry | 1/2 | In Progress|  | - |
+| 4. Detection + Registry | 2/2 | Complete   | 2026-04-10 | - |
 | 5. Wrapper Generation | v1.1 | 0/? | Not started | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
