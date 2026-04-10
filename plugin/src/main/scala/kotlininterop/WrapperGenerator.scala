@@ -22,11 +22,13 @@ object WrapperGenerator:
   def renderTypeAliasFallback(ic: InlineClassInfo): String =
     val (scalaPackage, simpleName) = packageAndName(ic)
     val underlyingScala = TypeMapper.toScala(ic.underlyingType.copy(isNullable = false))
+    val tpDecl = if ic.typeParams.nonEmpty then s"[${ic.typeParams.mkString(", ")}]" else ""
     s"""|// Auto-generated type alias fallback for $scalaPackage.$simpleName
         |// (wrapper compilation failed - using type alias for named type preservation)
+        |// Note: extensions referencing $simpleName in return position are removed by compile-test.
         |package $scalaPackage
         |
-        |type $simpleName = $underlyingScala
+        |type $simpleName$tpDecl = $underlyingScala
         |""".stripMargin
 
   /** Compute the output file name for an inline class wrapper.
