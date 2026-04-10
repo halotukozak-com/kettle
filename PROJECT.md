@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions. Currently requires manual whitelisting of receiver types. This milestone makes the generator universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration.
+A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions. Universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration. Generates 1325 methods across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io with zero compilation errors.
 
 ## Core Value
 
@@ -12,39 +12,30 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Validated
 
-- Generates extension methods from Kotlin @Metadata (existing)
-- BytecodeVerifier validates JVM signatures match metadata (existing)
-- InlineDecompiler handles 5 bytecode patterns (existing)
-- TypeMapper maps Kotlin types to Scala types (existing)
-- 526 tests passing, 779 methods generated (existing)
-- sbt plugin with publishLocal workflow (existing)
-- Runtime, arrow, datetime companion modules (existing)
+- Generates extension methods from Kotlin @Metadata — v0 (existing)
+- BytecodeVerifier validates JVM signatures match metadata — v0 (existing)
+- InlineDecompiler handles 5 bytecode patterns — v0 (existing)
+- TypeMapper maps Kotlin types to Scala types — v0 (existing)
+- sbt plugin with publishLocal workflow — v0 (existing)
+- Runtime, arrow, datetime companion modules — v0 (existing)
+- Dynamic unbound type parameter detection (replaces manual genericTypes set) — v1.0
+- Boxed type mapping for primitive array receivers and generic positions — v1.0
+- JVM overload resolution for array static methods — v1.0
+- Comparator param support (deprecated/new overloads) — v1.0
+- Inline decompiler: skip broken patterns gracefully ($-named classes hardened) — v1.0
+- Remove allowedReceivers whitelist — any receiver type accepted if safe — v1.0
+- Post-generation compile-test validation (safety net via Scala 3 Driver API) — v1.0
+- Skip report with categorized counts printed to stderr — v1.0
+- problematicReceivers emptied — unsigned arrays validated safe by compile-test — v1.0
+- Zero compilation errors across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io — v1.0
+- 1325 generated methods (up from 779 baseline, +70%) — v1.0
+- takeIf/takeUnless generated via ConditionalSelf inline body pattern — v1.0
+- Nested boxing detection (recursive hasJavaContainerPrimitiveBoxing) — v1.0
+- 526 integration tests + 62 plugin tests passing — v1.0
 
 ### Active
 
-None — v1 milestone complete.
-
-### Validated (Phase 3: Universal Coverage)
-
-- [x] Zero compilation errors with kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
-- [x] 1325 generated methods (up from 779 baseline — 70% increase)
-- [x] takeIf/takeUnless generated via ConditionalSelf inline body pattern
-- [x] Nested boxing detection fixed (recursive hasJavaContainerPrimitiveBoxing)
-
-### Validated (Phase 2: Validation + Architecture)
-
-- [x] Remove allowedReceivers whitelist — support any receiver type
-- [x] Post-generation compile-test validation (safety net via Scala 3 Driver API)
-- [x] Skip report with categorized counts printed to stderr
-- [x] problematicReceivers emptied — unsigned arrays validated safe by compile-test
-
-### Validated (Phase 1: Type Safety)
-
-- [x] Dynamic unbound type parameter detection (replace manual genericTypes set)
-- [x] Boxed type mapping for primitive array receivers and generic positions
-- [x] JVM overload resolution for array static methods
-- [x] Comparator param support (handle deprecated/new overloads)
-- [x] Inline decompiler: skip broken patterns gracefully ($-named classes hardened)
+(None — planning next milestone)
 
 ### Out of Scope
 
@@ -53,38 +44,34 @@ None — v1 milestone complete.
 - kotlinx-serialization — requires Kotlin compiler plugin
 - Maven Central publishing — separate milestone
 - Inline class support (kotlin.Result, kotlin.time.Duration) — JVM-erased, no public API
+- Inline decompiler chained call support (+400 methods) — v2 candidate
+- Inline decompiler comparison conditional support (+150 methods) — v2 candidate
 
 ## Context
 
-The generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → CodeGenerator (scalameta).
+**Current state (post v1.0):** 10,973 LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → CodeGenerator (scalameta) → CompileTestHarness.
 
-Current filtering approach uses `allowedReceivers` whitelist (~40 types) which blocks all unknown receivers. Removing it exposes several categories of compilation failures:
-1. Raw generic receivers without type args (AtomicReference without [T])
-2. Primitive type boxing in generic positions (List[Boolean] vs List[java.lang.Boolean])
-3. JVM overload resolution (ArraysKt has per-primitive-type overloads)
-4. Inline decompiler generating wrong bodies for some receiver types
-5. Unresolvable type parameters from Kotlin inner/lambda classes
-
-The `hasUnboundTypeParams` dynamic check was prototyped and catches most raw generic issues. `TypeMapper.toScalaTypeBoxed` exists but isn't wired in. A compile-test safety net would catch anything the heuristics miss.
+The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries) and replaced it with dynamic heuristics + compile-test safety net. The generator now handles any receiver type automatically. Key subsystems added: `hasUnboundTypeParams` dynamic check, `toScalaTypeBoxed` for JVM boxing, `CompileTestHarness` via Scala 3 Driver API, `SkipReason` categorized tracking.
 
 ## Constraints
 
-- **Scala 3 compiler**: Some generated patterns cause compiler ICE (internal crash), not just errors
+- **Scala 3 compiler**: Some generated patterns cause compiler ICE (internal crash), not just errors — compile-test catches these
 - **JVM type erasure**: Generics always boxed on JVM, Scala primitives unboxed
 - **Kotlin metadata**: Extension functions on inline classes have mangled names
-- **Backward compatibility**: Existing 526 tests must keep passing
-- **sbt plugin**: Generator runs as forked JVM process, compile-test needs same setup
+- **sbt plugin**: Generator runs as forked JVM process, compile-test needs same classpath setup
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Heuristics + compile-test | Heuristics alone can't catch all edge cases; compile-test is the safety net | Done (Phase 2) |
-| Skip instead of error | Zero compilation errors is the invariant; better to skip a method than break the build | Confirmed (Phase 1) |
-| No allowedReceivers whitelist | Manual lists don't scale; every new jar needs manual updates | Done (Phase 2) |
-| Keep problematicReceivers for truly broken types | Unsigned arrays have no JVM primitive backing; kotlin/Array removed in Phase 1 | Reduced to 4 entries |
-| Dynamic detection replaces static lists | genericTypes and isLikelyGenericClass replaced by hasUnboundTypeParams | Done (Phase 1) |
-| SkipReason categorized tracking | Every skip has an enum reason for Phase 2 reporting | Done (Phase 1) |
+| Heuristics + compile-test | Heuristics alone can't catch all edge cases; compile-test is the safety net | ✓ Good — v1.0 |
+| Skip instead of error | Zero compilation errors is the invariant; better to skip a method than break the build | ✓ Good — v1.0 |
+| No allowedReceivers whitelist | Manual lists don't scale; every new jar needs manual updates | ✓ Good — v1.0 |
+| problematicReceivers emptied | Unsigned arrays validated safe via compile-test; kotlin/Array removed in Phase 1 | ✓ Good — v1.0 |
+| Dynamic detection replaces static lists | genericTypes and isLikelyGenericClass replaced by hasUnboundTypeParams | ✓ Good — v1.0 |
+| SkipReason categorized tracking | Every skip has an enum reason for reporting | ✓ Good — v1.0 |
+| ASM for deprecated detection | JvmExtensionsKt.getAnnotations not supported for KmFunction | ✓ Good — v1.0 |
+| ConditionalSelf body pattern | takeIf/takeUnless inline body decompiled instead of calling private static | ✓ Good — v1.0 |
 
 ---
-*Last updated: 2026-04-10 after Phase 3 completion — v1 milestone complete*
+*Last updated: 2026-04-10 after v1.0 milestone completion*
