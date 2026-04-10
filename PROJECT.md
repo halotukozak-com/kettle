@@ -22,7 +22,14 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-- [ ] Zero compilation errors with kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+None — v1 milestone complete.
+
+### Validated (Phase 3: Universal Coverage)
+
+- [x] Zero compilation errors with kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+- [x] 1325 generated methods (up from 779 baseline — 70% increase)
+- [x] takeIf/takeUnless generated via ConditionalSelf inline body pattern
+- [x] Nested boxing detection fixed (recursive hasJavaContainerPrimitiveBoxing)
 
 ### Validated (Phase 2: Validation + Architecture)
 
@@ -80,4 +87,4 @@ The `hasUnboundTypeParams` dynamic check was prototyped and catches most raw gen
 | SkipReason categorized tracking | Every skip has an enum reason for Phase 2 reporting | Done (Phase 1) |
 
 ---
-*Last updated: 2026-04-09 after Phase 2 completion*
+*Last updated: 2026-04-10 after Phase 3 completion — v1 milestone complete*
