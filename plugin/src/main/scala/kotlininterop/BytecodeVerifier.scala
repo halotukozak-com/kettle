@@ -207,7 +207,7 @@ object BytecodeVerifier:
       className = name
 
     override def visitMethod(access: Int, name: String, descriptor: String,
-                             signature: String, exceptions: Array[String]): MethodVisitor =
+                             signature: String, exceptions: Array[String]): MethodVisitor | Null =
       if (access & Opcodes.ACC_STATIC) != 0 && (access & Opcodes.ACC_PUBLIC) != 0 then
         val argTypes = Type.getArgumentTypes(descriptor)
         val retType = Type.getReturnType(descriptor).getInternalName

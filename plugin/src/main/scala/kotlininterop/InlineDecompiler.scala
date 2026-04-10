@@ -196,7 +196,7 @@ object InlineDecompiler:
       className = name
 
     override def visitMethod(access: Int, name: String, descriptor: String,
-                             signature: String, exceptions: Array[String]): MethodVisitor =
+                             signature: String, exceptions: Array[String]): MethodVisitor | Null =
       if (access & Opcodes.ACC_PRIVATE) != 0 && (access & Opcodes.ACC_STATIC) != 0 then
         val paramCount = AsmType.getArgumentTypes(descriptor).length
         InlineBodyVisitor(className, name, paramCount, results)

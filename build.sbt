@@ -9,6 +9,7 @@ lazy val plugin = project
   .in(file("plugin"))
   .settings(
     name := "kettle-generator",
+    scalacOptions += "-Yexplicit-nulls",
     // Published as Java artifact (no _3 suffix) so sbt plugin (Scala 2.12) can resolve it
     crossPaths := false,
     // Publish the fat jar as the main artifact

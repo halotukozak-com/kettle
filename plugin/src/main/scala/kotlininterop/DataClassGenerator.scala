@@ -144,7 +144,7 @@ object DataClassGenerator:
                        signature: String, superName: String, interfaces: Array[String]): Unit =
       className = name
 
-    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
+    override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
       if descriptor == "Lkotlin/Metadata;" then
         val mv = MetaValues()
         metaValues = mv
@@ -152,7 +152,7 @@ object DataClassGenerator:
       else null
 
     def result: List[DataClassInfo] =
-      Option(metaValues).map { mv =>
+      Option(metaValues).map(_.nn).map { mv =>
         try
           val header = KotlinClassHeader(
             if mv.k == 0 then null else Integer.valueOf(mv.k),
@@ -207,7 +207,7 @@ object DataClassGenerator:
         catch case NonFatal(_) => Nil
       }.getOrElse(Nil)
 
-    private def toKotlinType(t: KmType, tpMap: Map[Int, String]): KotlinType =
+    private def toKotlinType(t: KmType | Null, tpMap: Map[Int, String]): KotlinType =
       if t == null then KotlinType("kotlin/Any")
       else
         val clsName = t.getClassifier match
