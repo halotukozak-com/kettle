@@ -7,8 +7,8 @@
 
 ### Detection
 
-- [ ] **DET-01**: MetadataReader scans `k=1` (Class) entries and detects inline classes via `Attributes.isValue`
-- [ ] **DET-02**: Inline class registry maps Kotlin class name → underlying JVM type + property name
+- [x] **DET-01**: MetadataReader scans `k=1` (Class) entries and detects inline classes via `Attributes.isValue`
+- [x] **DET-02**: Inline class registry maps Kotlin class name → underlying JVM type + property name
 
 ### Representation
 
@@ -57,8 +57,8 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DET-01 | Phase 4 | Pending |
-| DET-02 | Phase 4 | Pending |
+| DET-01 | Phase 4 | Complete |
+| DET-02 | Phase 4 | Complete |
 | VER-01 | Phase 4 | Pending |
 | VER-02 | Phase 4 | Pending |
 | REP-01 | Phase 5 | Pending |
