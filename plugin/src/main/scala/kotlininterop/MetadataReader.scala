@@ -13,7 +13,7 @@ case class ScanResult(
   functions: List[KotlinExtensionFunction],
   properties: List[KotlinExtensionProperty],
   topLevelFunctions: List[KotlinTopLevelFunction] = Nil,
-  inlineClasses: List[InlineClassInfo] = Nil
+  inlineClasses: List[InlineClassInfo] = Nil,
 )
 
 object MetadataReader:
@@ -66,8 +66,14 @@ object MetadataReader:
     // method names that carry @kotlin.Deprecated annotation at the JVM level
     private val deprecatedMethods = mutable.Set[String]()
 
-    override def visit(version: Int, access: Int, name: String,
-                       signature: String, superName: String, interfaces: Array[String]): Unit =
+    override def visit(
+      version: Int,
+      access: Int,
+      name: String,
+      signature: String,
+      superName: String,
+      interfaces: Array[String],
+    ): Unit =
       className = name
 
     override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
@@ -77,26 +83,31 @@ object MetadataReader:
         mv
       else null
 
-    override def visitMethod(access: Int, name: String, descriptor: String,
-                             signature: String, exceptions: Array[String]): MethodVisitor =
+    override def visitMethod(access: Int, name: String, descriptor: String, signature: String, exceptions: Array[String])
+      : MethodVisitor =
       new MethodVisitor(Opcodes.ASM9):
         override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor =
-          if descriptor == "Lkotlin/Deprecated;" then
-            deprecatedMethods += name
+          if descriptor == "Lkotlin/Deprecated;" then deprecatedMethods += name
           null
 
     def result: ScanResult =
-      Option(metaValues).map { mv =>
-        try
-          val header = KotlinClassHeader(
-            if mv.k == 0 then null else Integer.valueOf(mv.k),
-            mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
-            if mv.xi == 0 then null else Integer.valueOf(mv.xi)
-          )
-          val metadata = KotlinClassMetadata.readLenient(header)
-          extractAll(metadata)
-        catch case NonFatal(_) => ScanResult(Nil, Nil)
-      }.getOrElse(ScanResult(Nil, Nil))
+      Option(metaValues)
+        .map { mv =>
+          try
+            val header = KotlinClassHeader(
+              if mv.k == 0 then null else Integer.valueOf(mv.k),
+              mv.mv,
+              mv.d1,
+              mv.d2,
+              mv.xs,
+              mv.pn,
+              if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+            )
+            val metadata = KotlinClassMetadata.readLenient(header)
+            extractAll(metadata)
+          catch case NonFatal(_) => ScanResult(Nil, Nil)
+        }
+        .getOrElse(ScanResult(Nil, Nil))
 
     private def extractAll(metadata: KotlinClassMetadata): ScanResult =
       metadata match
@@ -112,12 +123,19 @@ object MetadataReader:
             val underlyingType = kmClass.getInlineClassUnderlyingType()
             val underlyingPropName = kmClass.getInlineClassUnderlyingPropertyName()
             if underlyingType != null && underlyingPropName != null then
-              ScanResult(Nil, Nil, Nil, List(InlineClassInfo(
-                className = className,
-                underlyingPropertyName = underlyingPropName,
-                underlyingType = toKotlinType(underlyingType, tpMap),
-                typeParams = tpNames
-              )))
+              ScanResult(
+                Nil,
+                Nil,
+                Nil,
+                List(
+                  InlineClassInfo(
+                    className = className,
+                    underlyingPropertyName = underlyingPropName,
+                    underlyingType = toKotlinType(underlyingType, tpMap),
+                    typeParams = tpNames,
+                  ),
+                ),
+              )
             else ScanResult(Nil, Nil)
           else ScanResult(Nil, Nil)
         case _ => ScanResult(Nil, Nil)
@@ -133,39 +151,42 @@ object MetadataReader:
           val tpMap = fn.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
           val typeParams = fn.getTypeParameters.asScala.toList.map { tp =>
             KotlinTypeParam(
-              tp.getId, tp.getName,
+              tp.getId,
+              tp.getName,
               tp.getVariance match
-                case KmVariance.IN  => TypeVariance.In
+                case KmVariance.IN => TypeVariance.In
                 case KmVariance.OUT => TypeVariance.Out
-                case _              => TypeVariance.Invariant
+                case _ => TypeVariance.Invariant
               ,
               tp.getUpperBounds.asScala.toList.map(toKotlinType(_, tpMap)),
-              isReified = Attributes.isReified(tp)
+              isReified = Attributes.isReified(tp),
             )
           }
           val isDeprecated = deprecatedMethods.contains(fn.getName)
-          Some(KotlinExtensionFunction(
-            name = fn.getName,
-            receiverType = toKotlinType(receiver, tpMap),
-            returnType = toKotlinType(fn.getReturnType, tpMap),
-            parameters = fn.getValueParameters.asScala.toList.map { vp =>
-              val varargElem = Option(vp.getVarargElementType).map(toKotlinType(_, tpMap))
-              KotlinParam(
-                vp.getName,
-                toKotlinType(vp.getType, tpMap),
-                Attributes.getDeclaresDefaultValue(vp),
-                isVararg = varargElem.isDefined,
-                varargElementType = varargElem
-              )
-            },
-            containingClass = cls,
-            facadeClass = facade,
-            isOperator = Attributes.isOperator(fn),
-            isInfix = Attributes.isInfix(fn),
-            isInline = Attributes.isInline(fn),
-            typeParameters = typeParams,
-            isDeprecated = isDeprecated
-          ))
+          Some(
+            KotlinExtensionFunction(
+              name = fn.getName,
+              receiverType = toKotlinType(receiver, tpMap),
+              returnType = toKotlinType(fn.getReturnType, tpMap),
+              parameters = fn.getValueParameters.asScala.toList.map { vp =>
+                val varargElem = Option(vp.getVarargElementType).map(toKotlinType(_, tpMap))
+                KotlinParam(
+                  vp.getName,
+                  toKotlinType(vp.getType, tpMap),
+                  Attributes.getDeclaresDefaultValue(vp),
+                  isVararg = varargElem.isDefined,
+                  varargElementType = varargElem,
+                )
+              },
+              containingClass = cls,
+              facadeClass = facade,
+              isOperator = Attributes.isOperator(fn),
+              isInfix = Attributes.isInfix(fn),
+              isInline = Attributes.isInline(fn),
+              typeParameters = typeParams,
+              isDeprecated = isDeprecated,
+            ),
+          )
         else None
       }
 
@@ -181,32 +202,35 @@ object MetadataReader:
               toKotlinType(vp.getType, tpMap),
               Attributes.getDeclaresDefaultValue(vp),
               isVararg = varargElem.isDefined,
-              varargElementType = varargElem
+              varargElementType = varargElem,
             )
           }
           // Only keep functions that have at least one function-type parameter
           if params.exists(_.paramType.isFunctionType) then
             val typeParams = fn.getTypeParameters.asScala.toList.map { tp =>
               KotlinTypeParam(
-                tp.getId, tp.getName,
+                tp.getId,
+                tp.getName,
                 tp.getVariance match
-                  case KmVariance.IN  => TypeVariance.In
+                  case KmVariance.IN => TypeVariance.In
                   case KmVariance.OUT => TypeVariance.Out
-                  case _              => TypeVariance.Invariant
+                  case _ => TypeVariance.Invariant
                 ,
                 tp.getUpperBounds.asScala.toList.map(toKotlinType(_, tpMap)),
-                isReified = Attributes.isReified(tp)
+                isReified = Attributes.isReified(tp),
               )
             }
-            Some(KotlinTopLevelFunction(
-              name = fn.getName,
-              returnType = toKotlinType(fn.getReturnType, tpMap),
-              parameters = params,
-              containingClass = cls,
-              facadeClass = facade,
-              isInline = true,
-              typeParameters = typeParams
-            ))
+            Some(
+              KotlinTopLevelFunction(
+                name = fn.getName,
+                returnType = toKotlinType(fn.getReturnType, tpMap),
+                parameters = params,
+                containingClass = cls,
+                facadeClass = facade,
+                isInline = true,
+                typeParameters = typeParams,
+              ),
+            )
           else None
         else None
       }
@@ -217,14 +241,16 @@ object MetadataReader:
           val receiver = prop.getReceiverParameterType
           if receiver != null then
             val tpMap = prop.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
-            Some(KotlinExtensionProperty(
-              name = prop.getName,
-              receiverType = toKotlinType(receiver, tpMap),
-              returnType = toKotlinType(prop.getReturnType, tpMap),
-              isVar = Attributes.isVar(prop),
-              containingClass = cls,
-              facadeClass = facade
-            ))
+            Some(
+              KotlinExtensionProperty(
+                name = prop.getName,
+                receiverType = toKotlinType(receiver, tpMap),
+                returnType = toKotlinType(prop.getReturnType, tpMap),
+                isVar = Attributes.isVar(prop),
+                containingClass = cls,
+                facadeClass = facade,
+              ),
+            )
           else None
         }
 
@@ -235,27 +261,30 @@ object MetadataReader:
       if t == null then KotlinType("kotlin/Any")
       else
         val clsName = t.getClassifier match
-          case c: KmClassifier.Class          => c.getName
-          case ta: KmClassifier.TypeAlias     => ta.getName
+          case c: KmClassifier.Class => c.getName
+          case ta: KmClassifier.TypeAlias => ta.getName
           case tp: KmClassifier.TypeParameter =>
             // Map type parameter id to its name, prefixed with __TP__ to distinguish
             tpMap.get(tp.getId).map("__TP__" + _).getOrElse("kotlin/Any")
 
         val args = t.getArguments.asScala.toList.map { proj =>
           val variance = proj.getVariance match
-            case null                 => TypeVariance.Invariant
+            case null => TypeVariance.Invariant
             case KmVariance.INVARIANT => TypeVariance.Invariant
-            case KmVariance.IN        => TypeVariance.In
-            case KmVariance.OUT       => TypeVariance.Out
+            case KmVariance.IN => TypeVariance.In
+            case KmVariance.OUT => TypeVariance.Out
           KotlinTypeArg(
             argType = Option(proj.getType).map(toKotlinType(_, tpMap)),
-            variance = variance
+            variance = variance,
           )
         }
-        val isExtFun = try
-          JvmExtensionsKt.getAnnotations(t).asScala
-            .exists(_.getClassName == "kotlin/ExtensionFunctionType")
-        catch case NonFatal(_) => false
+        val isExtFun =
+          try
+            JvmExtensionsKt
+              .getAnnotations(t)
+              .asScala
+              .exists(_.getClassName == "kotlin/ExtensionFunctionType")
+          catch case NonFatal(_) => false
 
         KotlinType(clsName, args, isNullable = Attributes.isNullable(t), isExtensionFunctionType = isExtFun)
 
@@ -270,18 +299,18 @@ object MetadataReader:
 
     override def visit(name: String, value: Any): Unit =
       name match
-        case "k"  => k = value.asInstanceOf[Int]
+        case "k" => k = value.asInstanceOf[Int]
         case "xi" => xi = value.asInstanceOf[Int]
         case "xs" => xs = value.asInstanceOf[String]
         case "pn" => pn = value.asInstanceOf[String]
         case "mv" => mv = value.asInstanceOf[Array[Int]]
-        case _    =>
+        case _ =>
 
     override def visitArray(name: String): AnnotationVisitor =
       name match
         case "d1" => StringArrayCollector(arr => d1 = arr)
         case "d2" => StringArrayCollector(arr => d2 = arr)
-        case _    => IgnoreVisitor()
+        case _ => IgnoreVisitor()
 
   private class StringArrayCollector(cb: Array[String] => Unit) extends AnnotationVisitor(Opcodes.ASM9):
     private val buf = mutable.ArrayBuffer[String]()

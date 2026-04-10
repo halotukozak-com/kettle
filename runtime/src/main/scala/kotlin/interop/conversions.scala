@@ -4,7 +4,7 @@ import scala.annotation.targetName
 import scala.language.implicitConversions
 import scala.jdk.CollectionConverters.*
 
-object conversions {
+object conversions:
 
   // ── Pair ↔ Tuple2 ───────────────────────────────────────
 
@@ -100,52 +100,37 @@ object conversions {
 
   // ── Extension methods ──────────────────────────────────
 
-  extension [A, B](p: kotlin.Pair[A, B])
-    def toScala: (A, B) = (p.getFirst, p.getSecond)
+  extension [A, B](p: kotlin.Pair[A, B]) def toScala: (A, B) = (p.getFirst, p.getSecond)
 
-  extension [A, B](t: (A, B))
-    def toKotlin: kotlin.Pair[A, B] = kotlin.Pair(t._1, t._2)
+  extension [A, B](t: (A, B)) def toKotlin: kotlin.Pair[A, B] = kotlin.Pair(t._1, t._2)
 
-  extension [A, B, C](t: kotlin.Triple[A, B, C])
-    def toScala: (A, B, C) = (t.getFirst, t.getSecond, t.getThird)
+  extension [A, B, C](t: kotlin.Triple[A, B, C]) def toScala: (A, B, C) = (t.getFirst, t.getSecond, t.getThird)
 
-  extension [A, B, C](t: (A, B, C))
-    def toKotlin: kotlin.Triple[A, B, C] = kotlin.Triple(t._1, t._2, t._3)
+  extension [A, B, C](t: (A, B, C)) def toKotlin: kotlin.Triple[A, B, C] = kotlin.Triple(t._1, t._2, t._3)
 
-  extension [A, R](f: A => R)
-    def toKotlin: kotlin.jvm.functions.Function1[A, R] = (a: A) => f(a)
+  extension [A, R](f: A => R) def toKotlin: kotlin.jvm.functions.Function1[A, R] = (a: A) => f(a)
 
-  extension [A, R](f: kotlin.jvm.functions.Function1[A, R])
-    def toScala: A => R = a => f.invoke(a)
+  extension [A, R](f: kotlin.jvm.functions.Function1[A, R]) def toScala: A => R = a => f.invoke(a)
 
   extension [T](seq: kotlin.sequences.Sequence[T])
     def toScalaIterator: Iterator[T] = seq.iterator().asScala
     def toScalaList: List[T] = seq.iterator().asScala.toList
 
-  extension (r: kotlin.ranges.IntRange)
-    def toScala: Range = r.getStart.intValue to r.getEndInclusive.intValue
+  extension (r: kotlin.ranges.IntRange) def toScala: Range = r.getStart.intValue to r.getEndInclusive.intValue
 
-  extension (r: Range)
-    def toKotlinRange: kotlin.ranges.IntRange = kotlin.ranges.IntRange(r.start, r.last)
+  extension (r: Range) def toKotlinRange: kotlin.ranges.IntRange = kotlin.ranges.IntRange(r.start, r.last)
 
   extension (r: kotlin.ranges.LongRange)
     def toScala: scala.collection.immutable.NumericRange[Long] = r.getStart.longValue to r.getEndInclusive.longValue
 
-  extension [T](kLazy: kotlin.Lazy[T])
-    def value: T = kLazy.getValue
+  extension [T](kLazy: kotlin.Lazy[T]) def value: T = kLazy.getValue
 
-  extension [K, V](entry: java.util.Map.Entry[K, V])
-    def toScala: (K, V) = (entry.getKey, entry.getValue)
+  extension [K, V](entry: java.util.Map.Entry[K, V]) def toScala: (K, V) = (entry.getKey, entry.getValue)
 
   // ── Kotlin collections .toScala ────────────────────────
 
-  extension [T](list: java.util.List[T])
-    def toScala: List[T] = list.asScala.toList
+  extension [T](list: java.util.List[T]) def toScala: List[T] = list.asScala.toList
 
-  extension [T](set: java.util.Set[T])
-    def toScala: Set[T] = set.asScala.toSet
+  extension [T](set: java.util.Set[T]) def toScala: Set[T] = set.asScala.toSet
 
-  extension [K, V](map: java.util.Map[K, V])
-    def toScala: Map[K, V] = map.asScala.toMap
-
-}
+  extension [K, V](map: java.util.Map[K, V]) def toScala: Map[K, V] = map.asScala.toMap

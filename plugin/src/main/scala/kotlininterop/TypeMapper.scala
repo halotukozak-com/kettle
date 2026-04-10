@@ -6,23 +6,28 @@ import scala.collection.mutable
 object TypeMapper:
 
   private val kotlinPrimitives = Set(
-    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
-    "kotlin/Float", "kotlin/Double", "kotlin/Boolean", "kotlin/Char",
+    "kotlin/Int",
+    "kotlin/Long",
+    "kotlin/Short",
+    "kotlin/Byte",
+    "kotlin/Float",
+    "kotlin/Double",
+    "kotlin/Boolean",
+    "kotlin/Char",
   )
 
   private val NullType: Type = Type.Name("Null")
 
   private def boxedType(name: String): Type = parseFqn(name match
-    case "kotlin/Int"     => "java.lang.Integer"
-    case "kotlin/Long"    => "java.lang.Long"
-    case "kotlin/Short"   => "java.lang.Short"
-    case "kotlin/Byte"    => "java.lang.Byte"
-    case "kotlin/Float"   => "java.lang.Float"
-    case "kotlin/Double"  => "java.lang.Double"
+    case "kotlin/Int" => "java.lang.Integer"
+    case "kotlin/Long" => "java.lang.Long"
+    case "kotlin/Short" => "java.lang.Short"
+    case "kotlin/Byte" => "java.lang.Byte"
+    case "kotlin/Float" => "java.lang.Float"
+    case "kotlin/Double" => "java.lang.Double"
     case "kotlin/Boolean" => "java.lang.Boolean"
-    case "kotlin/Char"    => "java.lang.Character"
-    case _                => "Any"
-  )
+    case "kotlin/Char" => "java.lang.Character"
+    case _ => "Any")
 
   /** Map a Kotlin type to a scalameta Type tree */
   def toScalaType(kt: KotlinType): Type =
@@ -39,9 +44,11 @@ object TypeMapper:
       Type.ApplyInfix(nullableBase, Type.Name("|"), NullType)
     else base
 
-  /** Map a Kotlin type with primitives boxed in generic positions.
-    * Use this for return types and params of array extension methods
-    * where JVM uses boxed types (e.g. List<Integer> not List<int>). */
+  /**
+   * Map a Kotlin type with primitives boxed in generic positions.
+   * Use this for return types and params of array extension methods
+   * where JVM uses boxed types (e.g. List<Integer> not List<int>).
+   */
   def toScalaTypeBoxed(kt: KotlinType): Type =
     val base =
       if kt.isFunctionType then mapFunctionType(kt)
@@ -63,13 +70,13 @@ object TypeMapper:
       case None => "?".parse[Type].get
       case Some(t) =>
         // Box primitives when they appear as type arguments (JVM erasure)
-        val mapped = if kotlinPrimitives.contains(t.className) && !t.isFunctionType then
-          boxedType(t.className)
-        else toScalaTypeBoxed(t) // recurse for nested generics
+        val mapped =
+          if kotlinPrimitives.contains(t.className) && !t.isFunctionType then boxedType(t.className)
+          else toScalaTypeBoxed(t) // recurse for nested generics
         arg.variance match
           case TypeVariance.Invariant => mapped
-          case TypeVariance.Out       => s"? <: ${mapped.syntax}".parse[Type].get
-          case TypeVariance.In        => s"? >: ${mapped.syntax}".parse[Type].get
+          case TypeVariance.Out => s"? <: ${mapped.syntax}".parse[Type].get
+          case TypeVariance.In => s"? >: ${mapped.syntax}".parse[Type].get
 
   /** String convenience */
   def toScala(kt: KotlinType): String = toScalaType(kt).syntax
@@ -79,58 +86,57 @@ object TypeMapper:
   private val inlineClassScalaNames: mutable.Map[String, String] = mutable.Map.empty
 
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
-    for ic <- classes do
-      inlineClassScalaNames(ic.className) = ic.className.replace('/', '.')
+    for ic <- classes do inlineClassScalaNames(ic.className) = ic.className.replace('/', '.')
 
   private val classNameMap: Map[String, String] = Map(
-    "kotlin/String"                      -> "String",
-    "kotlin/Int"                         -> "Int",
-    "kotlin/Long"                        -> "Long",
-    "kotlin/Short"                       -> "Short",
-    "kotlin/Byte"                        -> "Byte",
-    "kotlin/Float"                       -> "Float",
-    "kotlin/Double"                      -> "Double",
-    "kotlin/Boolean"                     -> "Boolean",
-    "kotlin/Char"                        -> "Char",
-    "kotlin/Any"                         -> "Any",
-    "kotlin/Unit"                        -> "scala.Unit",
-    "kotlin/Nothing"                     -> "Nothing",
-    "kotlin/CharSequence"                -> "CharSequence",
-    "kotlin/Number"                      -> "Number",
-    "kotlin/Comparable"                  -> "Comparable",
-    "kotlin/CharArray"                   -> "Array[Char]",
-    "kotlin/IntArray"                    -> "Array[Int]",
-    "kotlin/LongArray"                   -> "Array[Long]",
-    "kotlin/ByteArray"                   -> "Array[Byte]",
-    "kotlin/ShortArray"                  -> "Array[Short]",
-    "kotlin/FloatArray"                  -> "Array[Float]",
-    "kotlin/DoubleArray"                 -> "Array[Double]",
-    "kotlin/BooleanArray"                -> "Array[Boolean]",
-    "kotlin/Array"                       -> "Array",
-    "kotlin/collections/List"            -> "java.util.List",
-    "kotlin/collections/MutableList"     -> "java.util.List",
-    "kotlin/collections/Set"             -> "java.util.Set",
-    "kotlin/collections/MutableSet"      -> "java.util.Set",
-    "kotlin/collections/Map"             -> "java.util.Map",
-    "kotlin/collections/MutableMap"      -> "java.util.Map",
-    "kotlin/collections/Iterable"        -> "java.lang.Iterable",
+    "kotlin/String" -> "String",
+    "kotlin/Int" -> "Int",
+    "kotlin/Long" -> "Long",
+    "kotlin/Short" -> "Short",
+    "kotlin/Byte" -> "Byte",
+    "kotlin/Float" -> "Float",
+    "kotlin/Double" -> "Double",
+    "kotlin/Boolean" -> "Boolean",
+    "kotlin/Char" -> "Char",
+    "kotlin/Any" -> "Any",
+    "kotlin/Unit" -> "scala.Unit",
+    "kotlin/Nothing" -> "Nothing",
+    "kotlin/CharSequence" -> "CharSequence",
+    "kotlin/Number" -> "Number",
+    "kotlin/Comparable" -> "Comparable",
+    "kotlin/CharArray" -> "Array[Char]",
+    "kotlin/IntArray" -> "Array[Int]",
+    "kotlin/LongArray" -> "Array[Long]",
+    "kotlin/ByteArray" -> "Array[Byte]",
+    "kotlin/ShortArray" -> "Array[Short]",
+    "kotlin/FloatArray" -> "Array[Float]",
+    "kotlin/DoubleArray" -> "Array[Double]",
+    "kotlin/BooleanArray" -> "Array[Boolean]",
+    "kotlin/Array" -> "Array",
+    "kotlin/collections/List" -> "java.util.List",
+    "kotlin/collections/MutableList" -> "java.util.List",
+    "kotlin/collections/Set" -> "java.util.Set",
+    "kotlin/collections/MutableSet" -> "java.util.Set",
+    "kotlin/collections/Map" -> "java.util.Map",
+    "kotlin/collections/MutableMap" -> "java.util.Map",
+    "kotlin/collections/Iterable" -> "java.lang.Iterable",
     "kotlin/collections/MutableIterable" -> "java.lang.Iterable",
-    "kotlin/collections/Collection"      -> "java.util.Collection",
+    "kotlin/collections/Collection" -> "java.util.Collection",
     "kotlin/collections/MutableCollection" -> "java.util.Collection",
-    "kotlin/collections/Iterator"        -> "java.util.Iterator",
-    "kotlin/collections/Map.Entry"       -> "java.util.Map.Entry",
-    "kotlin/text/Regex"                  -> "kotlin.text.Regex",
-    "kotlin/Pair"                        -> "kotlin.Pair",
-    "kotlin/sequences/Sequence"          -> "kotlin.sequences.Sequence",
-    "kotlin/ranges/IntRange"             -> "kotlin.ranges.IntRange",
-    "kotlin/text/MatchResult"            -> "kotlin.text.MatchResult",
+    "kotlin/collections/Iterator" -> "java.util.Iterator",
+    "kotlin/collections/Map.Entry" -> "java.util.Map.Entry",
+    "kotlin/text/Regex" -> "kotlin.text.Regex",
+    "kotlin/Pair" -> "kotlin.Pair",
+    "kotlin/sequences/Sequence" -> "kotlin.sequences.Sequence",
+    "kotlin/ranges/IntRange" -> "kotlin.ranges.IntRange",
+    "kotlin/text/MatchResult" -> "kotlin.text.MatchResult",
   )
 
   private def mapClassName(name: String): Type =
-    if name.startsWith("__TP__") then
-      Type.Name(name.stripPrefix("__TP__")) // type parameter: T, R, etc.
+    if name.startsWith("__TP__") then Type.Name(name.stripPrefix("__TP__")) // type parameter: T, R, etc.
     else
-      val mapped = inlineClassScalaNames.get(name)
+      val mapped = inlineClassScalaNames
+        .get(name)
         .orElse(classNameMap.get(name))
         .getOrElse(name.replace('/', '.'))
       parseFqn(mapped)
@@ -148,8 +154,8 @@ object TypeMapper:
         val mapped = toScalaType(t)
         arg.variance match
           case TypeVariance.Invariant => mapped
-          case TypeVariance.Out       => s"? <: ${mapped.syntax}".parse[Type].get
-          case TypeVariance.In        => s"? >: ${mapped.syntax}".parse[Type].get
+          case TypeVariance.Out => s"? <: ${mapped.syntax}".parse[Type].get
+          case TypeVariance.In => s"? >: ${mapped.syntax}".parse[Type].get
 
   // ── Function types ─────────────────────────────────────────
 
@@ -159,12 +165,9 @@ object TypeMapper:
 
     if kt.isExtensionFunctionType then
       val receiver = kt.receiverType.map(toScalaType).getOrElse(Type.Name("Any"))
-      if paramTypes.isEmpty then
-        Type.ContextFunction(Type.FuncParamClause(List(receiver)), retType)
-      else
-        Type.Function(Type.FuncParamClause(receiver :: paramTypes), retType)
-    else
-      Type.Function(Type.FuncParamClause(paramTypes), retType)
+      if paramTypes.isEmpty then Type.ContextFunction(Type.FuncParamClause(List(receiver)), retType)
+      else Type.Function(Type.FuncParamClause(receiver :: paramTypes), retType)
+    else Type.Function(Type.FuncParamClause(paramTypes), retType)
 
   // ── Legacy string helper ───────────────────────────────────
 

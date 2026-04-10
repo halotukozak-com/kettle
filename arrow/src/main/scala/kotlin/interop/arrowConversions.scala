@@ -3,7 +3,7 @@ package kotlin.interop
 import scala.annotation.targetName
 import scala.language.implicitConversions
 
-object arrowConversions {
+object arrowConversions:
 
   // ── Arrow Either ↔ Scala Either ────────────────────────
 
@@ -52,5 +52,3 @@ object arrowConversions {
     def toArrow: arrow.core.Option[A] = o match
       case scala.Some(v) => arrow.core.Option.fromNullable(v)
       case scala.None => arrow.core.Option.fromNullable(null.asInstanceOf[A])
-
-}
