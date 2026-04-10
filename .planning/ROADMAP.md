@@ -40,8 +40,8 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
   4. TypeMapper resolves inline class types via the registry rather than returning an unmapped fallback
 **Plans**: 2 plans
 Plans:
-- [ ] 04-01-PLAN.md — Detection infrastructure (InlineClassInfo model, MetadataReader k=1 scanning, SkipReason variant)
-- [ ] 04-02-PLAN.md — Registry wiring (TypeMapper + BytecodeVerifier registration, GeneratorMain pipeline)
+- [x] 04-01-PLAN.md — Detection infrastructure (InlineClassInfo model, MetadataReader k=1 scanning, SkipReason variant)
+- [x] 04-02-PLAN.md — Registry wiring (TypeMapper + BytecodeVerifier registration, GeneratorMain pipeline)
 
 ### Phase 5: Wrapper Generation
 **Goal**: Generated output contains Scala opaque type wrappers for all detected inline classes, with factory and unwrap methods, usable as extension method receiver types
@@ -52,7 +52,10 @@ Plans:
   2. The wrapper object exposes an `apply` factory and a `rawValue` unwrap method
   3. The generated wrappers compile cleanly as a standalone unit (no references to undefined types)
   4. CompileTestHarness successfully compiles wrapper files before extension files that reference them
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 05-01-PLAN.md — WrapperGenerator with opaque type generation, SkipReason.WrapperCompileFailed, unit tests
+- [ ] 05-02-PLAN.md — CompileTestHarness two-pass compilation, GeneratorMain pipeline wiring
 
 ### Phase 6: Extension Generation
 **Goal**: Extension methods on inline class receivers are generated with correct `-impl` static dispatch call bodies; hash-mangled operator names are cleanly skipped; runtime tests confirm actual method dispatch
@@ -82,7 +85,7 @@ Plans:
 | 1. Type Safety | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 2. Validation + Architecture | v1.0 | 2/2 | Complete | 2026-04-09 |
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
-| 4. Detection + Registry | 2/2 | Complete   | 2026-04-10 | - |
-| 5. Wrapper Generation | v1.1 | 0/? | Not started | - |
+| 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
+| 5. Wrapper Generation | v1.1 | 0/2 | Not started | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
