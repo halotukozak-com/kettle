@@ -45,6 +45,13 @@ object GeneratorMain:
       BytecodeVerifier.registerInlineClasses(inlineClasses)
     System.err.println(s"  Inline classes: ${inlineClasses.size} detected")
 
+    // ── Step 1.7: Generate wrapper files ────────────────────
+    val wrapperFiles: Map[String, String] = if inlineClasses.nonEmpty then
+      WrapperGenerator.generate(inlineClasses)
+    else Map.empty
+    if wrapperFiles.nonEmpty then
+      System.err.println(s"  Wrapper files: ${wrapperFiles.size} opaque type wrappers generated")
+
     // ── Step 2: Verify bytecode ──────────────────────────────
     val staticMethods = jarPaths.flatMap { jar =>
       System.err.println(s"  Verifying bytecode: ${File(jar).getName}")
@@ -99,7 +106,10 @@ object GeneratorMain:
 
     // ── Step 5b: Compile-test validation ────────────────────
     val cp = System.getProperty("java.class.path")
-    val compileResult = CompileTestHarness.validate(files, cp)
+    val compileResult = if wrapperFiles.nonEmpty then
+      CompileTestHarness.validateWithWrappers(wrapperFiles, files, cp, inlineClasses)
+    else
+      CompileTestHarness.validate(files, cp)
     compileResult.warning.foreach(w => System.err.println(s"[kotlin-interop] $w"))
     val validatedFiles = compileResult.cleanedFiles
 
