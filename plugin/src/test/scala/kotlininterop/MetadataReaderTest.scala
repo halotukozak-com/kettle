@@ -36,9 +36,8 @@ class MetadataReaderTest extends munit.FunSuite:
 
   test("identifies extension function type parameters (receivers)") {
     val extensions = MetadataReader.scanJar(kotlinStdlibJar)
-    val withReceivers = extensions.filter { ext =>
+    val withReceivers = extensions.filter: ext =>
       ext.parameters.exists(_.paramType.isExtensionFunctionType)
-    }
     assert(withReceivers.nonEmpty, s"Should find functions with receiver lambdas")
   }
 

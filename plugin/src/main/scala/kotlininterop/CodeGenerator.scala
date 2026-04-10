@@ -509,9 +509,8 @@ object CodeGenerator:
 
       bodyOpt.map { body =>
         val params = fn.parameters
-          .map { p =>
+          .map: p =>
             s"${p.name}: ${TypeMapper.toScala(p.paramType)}"
-          }
           .mkString(", ")
         val paramClause = if params.isEmpty then "" else s"($params)"
 

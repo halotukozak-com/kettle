@@ -74,9 +74,8 @@ object GeneratorMain:
           Map.empty
     }.toMap
     val inlineCount = extensions.count(_.isInline)
-    val decompiledCount = extensions.count { ext =>
+    val decompiledCount = extensions.count: ext =>
       ext.isInline && inlineBodies.contains((ext.containingClass, ext.name, ext.parameters.size + 1))
-    }
     System.err.println(s"  Inline: $inlineCount functions, $decompiledCount decompiled")
 
     // ── Step 4: Filter to verified ───────────────────────────
@@ -88,9 +87,8 @@ object GeneratorMain:
       }
     }
     // Also include reified inline functions — they get ClassTag-based bodies in CodeGenerator
-    val verifiedReified = extensions.filter { ext =>
+    val verifiedReified = extensions.filter: ext =>
       ext.isInline && ext.typeParameters.exists(_.isReified) && !verifiedInline.contains(ext)
-    }
     val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified
     val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
     System.err.println(s"  Verified: ${verified.size} functions (${verifiedInline.size} from decompiled inline), ${verifiedProps.size} properties")
