@@ -3,6 +3,7 @@ package kotlininterop
 import org.objectweb.asm.*
 import java.util.jar.JarFile
 import scala.collection.mutable
+import scala.util.control.NonFatal
 
 object BytecodeVerifier:
 
@@ -45,7 +46,7 @@ object BytecodeVerifier:
               val collector = StaticMethodCollector(methods)
               reader.accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
             finally is.close()
-          catch case _: Exception => ()
+          catch case NonFatal(_) => ()
     finally jar.close()
     methods.toSet
 
@@ -129,7 +130,7 @@ object BytecodeVerifier:
 
   /** Check ALL parameter types match (not just receiver) - catches erasure mismatches */
   private def allParamTypesMatch(ext: KotlinExtensionFunction, method: StaticMethod): Boolean =
-    if method.paramTypes.size != ext.parameters.size + 1 then return false
+    method.paramTypes.size == ext.parameters.size + 1 &&
     // Check each parameter (skip receiver at index 0)
     ext.parameters.zip(method.paramTypes.drop(1)).forall { (param, jvmType) =>
       val expected = kotlinTypeToJvm(param.paramType.className)
@@ -148,10 +149,10 @@ object BytecodeVerifier:
 
   private def isBoxedMatch(expected: String, actual: String): Boolean =
     val boxedPairs = Map(
-      "I" -> "java/lang/Integer", "J" -> "java/lang/Long",
-      "S" -> "java/lang/Short", "B" -> "java/lang/Byte",
-      "F" -> "java/lang/Float", "D" -> "java/lang/Double",
-      "Z" -> "java/lang/Boolean", "C" -> "java/lang/Character"
+      ("I", "java/lang/Integer"), ("J", "java/lang/Long"),
+      ("S", "java/lang/Short"), ("B", "java/lang/Byte"),
+      ("F", "java/lang/Float"), ("D", "java/lang/Double"),
+      ("Z", "java/lang/Boolean"), ("C", "java/lang/Character")
     )
     boxedPairs.get(expected).contains(actual) || boxedPairs.get(actual).contains(expected)
 

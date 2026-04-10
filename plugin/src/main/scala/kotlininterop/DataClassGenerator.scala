@@ -6,6 +6,7 @@ import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 import scala.meta.*
+import scala.util.control.NonFatal
 import kotlin.metadata.*
 import kotlin.metadata.jvm.*
 
@@ -39,7 +40,7 @@ object DataClassGenerator:
             val is = jar.getInputStream(entry)
             try results ++= readClass(is)
             finally is.close()
-          catch case _: Exception => ()
+          catch case NonFatal(_) => ()
       results.toList
     finally jar.close()
 
@@ -81,7 +82,7 @@ object DataClassGenerator:
       val duplicateNames = factoryNames.groupBy(identity).filter(_._2.size > 1).keySet
 
       val extractors = classes.map(generateExtractor(_, duplicateNames)).mkString("\n\n")
-      fileName -> s"$header${pkgDecl}$extractors\n"
+      (fileName, s"$header${pkgDecl}$extractors\n")
     }
 
   private def generateExtractor(dc: DataClassInfo, conflictingNames: Set[String] = Set.empty): String =
@@ -151,60 +152,60 @@ object DataClassGenerator:
       else null
 
     def result: List[DataClassInfo] =
-      val mv = metaValues
-      if mv == null then return Nil
-      try
-        val header = KotlinClassHeader(
-          if mv.k == 0 then null else Integer.valueOf(mv.k),
-          mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
-          if mv.xi == 0 then null else Integer.valueOf(mv.xi)
-        )
-        val metadata = KotlinClassMetadata.readLenient(header)
-        metadata match
-          case cls: KotlinClassMetadata.Class =>
-            val kmClass = cls.getKmClass
-            if Attributes.isData(kmClass) && Attributes.getVisibility(kmClass) == Visibility.PUBLIC then
-              val tpMap = kmClass.getTypeParameters.asScala.map(tp => tp.getId -> tp.getName).toMap
-              val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
-              val primaryCtor = kmClass.getConstructors.asScala.headOption
+      Option(metaValues).map { mv =>
+        try
+          val header = KotlinClassHeader(
+            if mv.k == 0 then null else Integer.valueOf(mv.k),
+            mv.mv, mv.d1, mv.d2, mv.xs, mv.pn,
+            if mv.xi == 0 then null else Integer.valueOf(mv.xi)
+          )
+          val metadata = KotlinClassMetadata.readLenient(header)
+          metadata match
+            case cls: KotlinClassMetadata.Class =>
+              val kmClass = cls.getKmClass
+              if Attributes.isData(kmClass) && Attributes.getVisibility(kmClass) == Visibility.PUBLIC then
+                val tpMap = kmClass.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
+                val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
+                val primaryCtor = kmClass.getConstructors.asScala.headOption
 
-              // Check supertypes for sealed parent with Nothing type params
-              val sealedParent = kmClass.getSupertypes.asScala.toList
-                .filter(st => st.getClassifier.isInstanceOf[KmClassifier.Class])
-                .flatMap { st =>
-                  val parentName = st.getClassifier.asInstanceOf[KmClassifier.Class].getName
-                  val parentArgs = st.getArguments.asScala.toList
-                  if parentArgs.nonEmpty && parentArgs.exists { arg =>
-                    Option(arg.getType).exists { t =>
-                      t.getClassifier match
-                        case c: KmClassifier.Class => c.getName == "kotlin/Nothing"
-                        case _ => false
-                    }
-                  } then
-                    val mappedArgs = parentArgs.map { arg =>
-                      Option(arg.getType).flatMap { t =>
+                // Check supertypes for sealed parent with Nothing type params
+                val sealedParent = kmClass.getSupertypes.asScala.toList
+                  .filter(st => st.getClassifier.isInstanceOf[KmClassifier.Class])
+                  .flatMap { st =>
+                    val parentName = st.getClassifier.asInstanceOf[KmClassifier.Class].getName
+                    val parentArgs = st.getArguments.asScala.toList
+                    if parentArgs.nonEmpty && parentArgs.exists { arg =>
+                      Option(arg.getType).exists { t =>
                         t.getClassifier match
-                          case c: KmClassifier.Class =>
-                            if c.getName == "kotlin/Nothing" then Some("Nothing")
-                            else None
-                          case tp: KmClassifier.TypeParameter =>
-                            tpMap.get(tp.getId)
-                          case _ => None
-                      }.getOrElse("Any")
-                    }
-                    Some(SealedParentInfo(parentName, mappedArgs, parentArgs.size))
-                  else None
-                }.headOption
+                          case c: KmClassifier.Class => c.getName == "kotlin/Nothing"
+                          case _ => false
+                      }
+                    } then
+                      val mappedArgs = parentArgs.map { arg =>
+                        Option(arg.getType).flatMap { t =>
+                          t.getClassifier match
+                            case c: KmClassifier.Class =>
+                              if c.getName == "kotlin/Nothing" then Some("Nothing")
+                              else None
+                            case tp: KmClassifier.TypeParameter =>
+                              tpMap.get(tp.getId)
+                            case _ => None
+                        }.getOrElse("Any")
+                      }
+                      Some(SealedParentInfo(parentName, mappedArgs, parentArgs.size))
+                    else None
+                  }.headOption
 
-              primaryCtor.toList.map { ctor =>
-                val params = ctor.getValueParameters.asScala.toList.map { vp =>
-                  (vp.getName, toKotlinType(vp.getType, tpMap))
+                primaryCtor.toList.map { ctor =>
+                  val params = ctor.getValueParameters.asScala.toList.map { vp =>
+                    (vp.getName, toKotlinType(vp.getType, tpMap))
+                  }
+                  DataClassInfo(className, tpNames, params, sealedParent)
                 }
-                DataClassInfo(className, tpNames, params, sealedParent)
-              }
-            else Nil
-          case _ => Nil
-      catch case _: Exception => Nil
+              else Nil
+            case _ => Nil
+        catch case NonFatal(_) => Nil
+      }.getOrElse(Nil)
 
     private def toKotlinType(t: KmType, tpMap: Map[Int, String]): KotlinType =
       if t == null then KotlinType("kotlin/Any")

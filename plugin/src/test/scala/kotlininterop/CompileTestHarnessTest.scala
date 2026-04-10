@@ -65,13 +65,12 @@ class CompileTestHarnessTest extends FunSuite:
       "Bad.scala" -> "package test\nobject Bad { def x: Int = \"broken\" }"
     )
     System.setProperty("kettle.compileTest", "false")
-    try {
-      val cp = System.getProperty("java.class.path")
-      val result = CompileTestHarness.validate(files, cp)
-      assertEquals(result.cleanedFiles, files)
-      assertEquals(result.failures, Nil)
-      assertEquals(result.warning, None)
-    } finally {
-      System.clearProperty("kettle.compileTest")
-    }
+    val result =
+      try
+        val cp = System.getProperty("java.class.path")
+        CompileTestHarness.validate(files, cp)
+      finally System.clearProperty("kettle.compileTest")
+    assertEquals(result.cleanedFiles, files)
+    assertEquals(result.failures, Nil)
+    assertEquals(result.warning, None)
   }
