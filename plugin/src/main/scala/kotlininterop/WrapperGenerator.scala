@@ -1,24 +1,27 @@
 package kotlininterop
 
-/** Generates Scala 3 opaque type wrapper files from InlineClassInfo data.
-  *
-  * Output contract: generate returns Map[String, String] (fileName -> content),
-  * following the same contract as SealedClassGenerator.generate.
-  */
+/**
+ * Generates Scala 3 opaque type wrapper files from InlineClassInfo data.
+ *
+ * Output contract: generate returns Map[String, String] (fileName -> content),
+ * following the same contract as SealedClassGenerator.generate.
+ */
 object WrapperGenerator:
 
-  /** Generate opaque type wrapper files for detected inline classes.
-    * Returns Map[String, String] of (fileName -> content), following the
-    * SealedClassGenerator.generate output contract.
-    */
+  /**
+   * Generate opaque type wrapper files for detected inline classes.
+   * Returns Map[String, String] of (fileName -> content), following the
+   * SealedClassGenerator.generate output contract.
+   */
   def generate(inlineClasses: List[InlineClassInfo]): Map[String, String] =
     inlineClasses.map { ic =>
       fileNameFor(ic) -> renderWrapper(ic)
     }.toMap
 
-  /** Generate type alias fallback content for when wrapper compilation fails.
-    * Preserves the FQN so extension methods still compile with a named type.
-    */
+  /**
+   * Generate type alias fallback content for when wrapper compilation fails.
+   * Preserves the FQN so extension methods still compile with a named type.
+   */
   def renderTypeAliasFallback(ic: InlineClassInfo): String =
     val (scalaPackage, simpleName) = packageAndName(ic)
     val underlyingScala = TypeMapper.toScala(ic.underlyingType.copy(isNullable = false))
@@ -31,9 +34,10 @@ object WrapperGenerator:
         |type $simpleName$tpDecl = $underlyingScala
         |""".stripMargin
 
-  /** Compute the output file name for an inline class wrapper.
-    * Convention: package_ClassName_wrapper.scala (mirrors _extensions, _mirrors patterns).
-    */
+  /**
+   * Compute the output file name for an inline class wrapper.
+   * Convention: package_ClassName_wrapper.scala (mirrors _extensions, _mirrors patterns).
+   */
   def fileNameFor(ic: InlineClassInfo): String =
     ic.className.replace('/', '_') + "_wrapper.scala"
 
@@ -42,7 +46,7 @@ object WrapperGenerator:
     val underlyingScala = TypeMapper.toScala(ic.underlyingType.copy(isNullable = false))
     val propName = ic.underlyingPropertyName
 
-    val header  = s"// Auto-generated opaque type wrapper for Kotlin inline class $scalaPackage.$simpleName\n"
+    val header = s"// Auto-generated opaque type wrapper for Kotlin inline class $scalaPackage.$simpleName\n"
     val pkgDecl = s"package $scalaPackage\n\n"
     val body =
       s"""opaque type $simpleName = $underlyingScala
@@ -57,5 +61,5 @@ object $simpleName:
   private def packageAndName(ic: InlineClassInfo): (String, String) =
     val parts = ic.className.replace('/', '.').split('.')
     val scalaPackage = parts.dropRight(1).mkString(".")
-    val simpleName   = parts.last
+    val simpleName = parts.last
     (scalaPackage, simpleName)

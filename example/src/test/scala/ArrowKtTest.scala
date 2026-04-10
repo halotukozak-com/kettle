@@ -64,10 +64,9 @@ class ArrowKtTest extends munit.FunSuite:
   test("Either.onRight side effect") {
     var sideEffect = ""
     val right = Either.Right[Int](42)
-    val action = (n: Any) => {
+    val action = (n: Any) =>
       sideEffect = s"got: $n"
       kotlin.Unit.INSTANCE
-    }
     right.onRight(action)
     assertEquals(sideEffect, "got: 42")
   }
@@ -164,7 +163,6 @@ class ArrowKtTest extends munit.FunSuite:
   }
 
   // ── Raise DSL (clean API via kotlin.interop.raise) ──────────
-
 
   test("either builder Right path") {
     val result = either[String, Int] {

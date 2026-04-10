@@ -29,9 +29,10 @@ object GeneratorMain:
     val scanResults = jarPaths.map { jar =>
       System.err.println(s"  Reading metadata: ${File(jar).getName}")
       try MetadataReader.scanJarFull(jar)
-      catch case NonFatal(e) =>
-        System.err.println(s"    Error: ${e.getMessage}")
-        ScanResult(Nil, Nil)
+      catch
+        case NonFatal(e) =>
+          System.err.println(s"    Error: ${e.getMessage}")
+          ScanResult(Nil, Nil)
     }
     val extensions = scanResults.flatMap(_.functions)
     val properties = scanResults.flatMap(_.properties)
@@ -46,9 +47,9 @@ object GeneratorMain:
     System.err.println(s"  Inline classes: ${inlineClasses.size} detected")
 
     // ── Step 1.7: Generate wrapper files ────────────────────
-    val wrapperFiles: Map[String, String] = if inlineClasses.nonEmpty then
-      WrapperGenerator.generate(inlineClasses)
-    else Map.empty
+    val wrapperFiles: Map[String, String] =
+      if inlineClasses.nonEmpty then WrapperGenerator.generate(inlineClasses)
+      else Map.empty
     if wrapperFiles.nonEmpty then
       System.err.println(s"  Wrapper files: ${wrapperFiles.size} opaque type wrappers generated")
 
@@ -56,9 +57,10 @@ object GeneratorMain:
     val staticMethods = jarPaths.flatMap { jar =>
       System.err.println(s"  Verifying bytecode: ${File(jar).getName}")
       try BytecodeVerifier.collectStaticMethods(jar)
-      catch case NonFatal(e) =>
-        System.err.println(s"    Error: ${e.getMessage}")
-        Set.empty
+      catch
+        case NonFatal(e) =>
+          System.err.println(s"    Error: ${e.getMessage}")
+          Set.empty
     }.toSet
     System.err.println(s"  Bytecode: ${staticMethods.size} public static methods found")
 
@@ -66,9 +68,10 @@ object GeneratorMain:
     val inlineBodies = jarPaths.flatMap { jar =>
       System.err.println(s"  Decompiling inline bodies: ${File(jar).getName}")
       try InlineDecompiler.decompileJar(jar)
-      catch case NonFatal(e) =>
-        System.err.println(s"    Error: ${e.getMessage}")
-        Map.empty
+      catch
+        case NonFatal(e) =>
+          System.err.println(s"    Error: ${e.getMessage}")
+          Map.empty
     }.toMap
     val inlineCount = extensions.count(_.isInline)
     val decompiledCount = extensions.count { ext =>
@@ -86,8 +89,7 @@ object GeneratorMain:
     }
     // Also include reified inline functions — they get ClassTag-based bodies in CodeGenerator
     val verifiedReified = extensions.filter { ext =>
-      ext.isInline && ext.typeParameters.exists(_.isReified) &&
-      !verifiedInline.contains(ext)
+      ext.isInline && ext.typeParameters.exists(_.isReified) && !verifiedInline.contains(ext)
     }
     val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified
     val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
@@ -106,10 +108,9 @@ object GeneratorMain:
 
     // ── Step 5b: Compile-test validation ────────────────────
     val cp = System.getProperty("java.class.path")
-    val compileResult = if wrapperFiles.nonEmpty then
-      CompileTestHarness.validateWithWrappers(wrapperFiles, files, cp, inlineClasses)
-    else
-      CompileTestHarness.validate(files, cp)
+    val compileResult =
+      if wrapperFiles.nonEmpty then CompileTestHarness.validateWithWrappers(wrapperFiles, files, cp, inlineClasses)
+      else CompileTestHarness.validate(files, cp)
     compileResult.warning.foreach(w => System.err.println(s"[kotlin-interop] $w"))
     val validatedFiles = compileResult.cleanedFiles
 
@@ -117,20 +118,23 @@ object GeneratorMain:
     val compileTestSkips: List[SkipReason] = compileResult.failures.map(_._3)
 
     outputDir.mkdirs()
-    for (fileName, content) <- validatedFiles do
-      writeFile(outputDir, fileName, content)
+    for (fileName, content) <- validatedFiles do writeFile(outputDir, fileName, content)
 
     // Write compile-failures.txt if there were any failures; delete stale file if none
     val failuresFile = File(outputDir, "compile-failures.txt")
     if compileResult.failures.nonEmpty then
-      val failureReport = compileResult.failures.map { (fileName, defName, reason) =>
-        val detail = reason match
-          case SkipReason.CompileTestFailure(d) => d
-          case r => r.toString
-        s"$fileName: $defName — $detail"
-      }.mkString("\n")
+      val failureReport = compileResult.failures
+        .map { (fileName, defName, reason) =>
+          val detail = reason match
+            case SkipReason.CompileTestFailure(d) => d
+            case r => r.toString
+          s"$fileName: $defName — $detail"
+        }
+        .mkString("\n")
       writeFile(outputDir, "compile-failures.txt", failureReport)
-      System.err.println(s"[kotlin-interop] Wrote ${compileResult.failures.size} compile failures to compile-failures.txt")
+      System.err.println(
+        s"[kotlin-interop] Wrote ${compileResult.failures.size} compile failures to compile-failures.txt",
+      )
     else if failuresFile.exists() then
       failuresFile.delete()
       System.err.println("[kotlin-interop] All compile failures resolved — removed stale compile-failures.txt")
@@ -143,9 +147,10 @@ object GeneratorMain:
     val verifiedDataClasses = DataClassGenerator.verifyDataClasses(dataClasses, staticMethods)
     if verifiedDataClasses.nonEmpty then
       val extractorFiles = DataClassGenerator.generate(verifiedDataClasses)
-      System.err.println(s"Generated ${extractorFiles.size} data class extractor files (${dataClasses.size} data classes)")
-      for (fileName, content) <- extractorFiles do
-        writeFile(outputDir, fileName, content)
+      System.err.println(
+        s"Generated ${extractorFiles.size} data class extractor files (${dataClasses.size} data classes)",
+      )
+      for (fileName, content) <- extractorFiles do writeFile(outputDir, fileName, content)
 
     // ── Step 7: Sealed class mirrors ──────────────────────────
     val sealedClasses = jarPaths.flatMap { jar =>
@@ -155,17 +160,16 @@ object GeneratorMain:
     if sealedClasses.nonEmpty then
       val mirrorFiles = SealedClassGenerator.generate(sealedClasses)
       System.err.println(s"Generated ${mirrorFiles.size} mirror files (${sealedClasses.size} sealed classes)")
-      for (fileName, content) <- mirrorFiles do
-        writeFile(outputDir, fileName, content)
+      for (fileName, content) <- mirrorFiles do writeFile(outputDir, fileName, content)
 
     // ── Step 8: Auto-import convenience file ───────────────────
     // Export only the most commonly used packages to avoid name clashes
     val coreExports = List(
-      "kotlin._ktInterop",         // scope functions (let, also, run, apply, takeIf, takeUnless)
-      "kotlin.text._ktInterop",    // String extensions
+      "kotlin._ktInterop", // scope functions (let, also, run, apply, takeIf, takeUnless)
+      "kotlin.text._ktInterop", // String extensions
       "kotlin.collections._ktInterop", // Collection extensions
-      "kotlin.ranges._ktInterop",  // Range builders (downTo, until)
-      "kotlin.io._ktInterop",      // File/IO extensions
+      "kotlin.ranges._ktInterop", // Range builders (downTo, until)
+      "kotlin.io._ktInterop", // File/IO extensions
     )
     val reexports = coreExports.map(pkg => s"  export $pkg.*").mkString("\n")
     val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions
@@ -179,8 +183,7 @@ $reexports
 
     // ── Skip report ──────────────────────────────────────────
     val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ compileTestSkips
-    formatSkipReport(allSkips).foreach(msg =>
-      System.err.println(s"[kotlin-interop] $msg"))
+    formatSkipReport(allSkips).foreach(msg => System.err.println(s"[kotlin-interop] $msg"))
 
     // ── Write cache ──────────────────────────────────────────
     writeFile(outputDir, ".kotlin-interop-cache", currentHash)
@@ -190,7 +193,9 @@ $reexports
     else
       val counts = skips
         .groupBy(_.getClass.getSimpleName.stripSuffix("$"))
-        .view.mapValues(_.size).toMap
+        .view
+        .mapValues(_.size)
+        .toMap
       val total = counts.values.sum
       val detail = counts.toList.sortBy(-_._2).map((k, v) => s"$k: $v").mkString(", ")
       Some(s"Skipped $total methods: $detail")

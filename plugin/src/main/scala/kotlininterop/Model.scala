@@ -6,7 +6,7 @@ case class KotlinTypeParam(
   name: String,
   variance: TypeVariance = TypeVariance.Invariant,
   upperBounds: List[KotlinType] = Nil, // e.g. Comparable<T>
-  isReified: Boolean = false
+  isReified: Boolean = false,
 )
 
 case class KotlinExtensionFunction(
@@ -20,7 +20,7 @@ case class KotlinExtensionFunction(
   isInfix: Boolean = false,
   isInline: Boolean = false,
   typeParameters: List[KotlinTypeParam] = Nil,
-  isDeprecated: Boolean = false   // populated by MetadataReader from kotlin/Deprecated annotation
+  isDeprecated: Boolean = false, // populated by MetadataReader from kotlin/Deprecated annotation
 ):
   def targetClass: String = facadeClass.getOrElse(containingClass)
 
@@ -29,14 +29,14 @@ case class KotlinParam(
   paramType: KotlinType,
   hasDefault: Boolean = false,
   isVararg: Boolean = false,
-  varargElementType: Option[KotlinType] = None // e.g. Char for char... vararg
+  varargElementType: Option[KotlinType] = None, // e.g. Char for char... vararg
 )
 
 case class KotlinType(
-  className: String,       // e.g. "kotlin/String"
+  className: String, // e.g. "kotlin/String"
   arguments: List[KotlinTypeArg] = Nil,
   isNullable: Boolean = false,
-  isExtensionFunctionType: Boolean = false // T.() -> R  =>  T ?=> R
+  isExtensionFunctionType: Boolean = false, // T.() -> R  =>  T ?=> R
 ):
   /** For extension function types like T.() -> R, the receiver type is the first argument */
   def receiverType: Option[KotlinType] =
@@ -66,7 +66,7 @@ case class KotlinTopLevelFunction(
   containingClass: String,
   facadeClass: Option[String],
   isInline: Boolean = false,
-  typeParameters: List[KotlinTypeParam] = Nil
+  typeParameters: List[KotlinTypeParam] = Nil,
 ):
   def targetClass: String = facadeClass.getOrElse(containingClass)
 
@@ -74,23 +74,23 @@ case class KotlinExtensionProperty(
   name: String,
   receiverType: KotlinType,
   returnType: KotlinType,
-  isVar: Boolean,               // val vs var
+  isVar: Boolean, // val vs var
   containingClass: String,
-  facadeClass: Option[String]
+  facadeClass: Option[String],
 ):
   def targetClass: String = containingClass
 
 case class KotlinTypeArg(
   argType: Option[KotlinType], // None for star projection
-  variance: TypeVariance = TypeVariance.Invariant
+  variance: TypeVariance = TypeVariance.Invariant,
 )
 
 enum TypeVariance:
   case Invariant, In, Out
 
 case class InlineClassInfo(
-  className: String,              // JVM name: "kotlin/time/Duration"
+  className: String, // JVM name: "kotlin/time/Duration"
   underlyingPropertyName: String, // "rawValue"
-  underlyingType: KotlinType,     // KotlinType("kotlin/Long")
-  typeParams: List[String] = Nil  // empty for non-generic inline classes
+  underlyingType: KotlinType, // KotlinType("kotlin/Long")
+  typeParams: List[String] = Nil, // empty for non-generic inline classes
 )

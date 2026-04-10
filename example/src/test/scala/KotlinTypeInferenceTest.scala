@@ -6,9 +6,11 @@ import arrow.core.{given, *}
 import arrow.core.raise.*
 import scala.jdk.CollectionConverters.*
 
-/** Tests that type inference works correctly across Kotlin interop boundaries.
-  * Each test deliberately omits explicit type annotations to verify the compiler
-  * infers the right types. */
+/**
+ * Tests that type inference works correctly across Kotlin interop boundaries.
+ * Each test deliberately omits explicit type annotations to verify the compiler
+ * infers the right types.
+ */
 class KotlinTypeInferenceTest extends munit.FunSuite:
 
   // ── Scope functions infer receiver and return types ─────
@@ -66,9 +68,9 @@ class KotlinTypeInferenceTest extends munit.FunSuite:
 
   test("let → also → let chain infers correctly") {
     val result = "  hello  "
-      .let(_.trim)        // String
-      .also(_ => ())      // String (preserves)
-      .let(_.length)      // Int
+      .let(_.trim) // String
+      .also(_ => ()) // String (preserves)
+      .let(_.length) // Int
     val _: Int = result
     assertEquals(result, 5)
   }

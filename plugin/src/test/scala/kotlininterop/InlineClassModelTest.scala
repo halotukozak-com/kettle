@@ -7,7 +7,7 @@ class InlineClassModelTest extends munit.FunSuite:
       className = "kotlin/time/Duration",
       underlyingPropertyName = "rawValue",
       underlyingType = KotlinType("kotlin/Long"),
-      typeParams = Nil
+      typeParams = Nil,
     )
     assertEquals(info.className, "kotlin/time/Duration")
     assertEquals(info.underlyingPropertyName, "rawValue")
@@ -27,7 +27,8 @@ class InlineClassModelTest extends munit.FunSuite:
   }
 
   test("SkipReason.InlineClassMangledMethod constructs without error") {
-    val reason: SkipReason.InlineClassMangledMethod = SkipReason.InlineClassMangledMethod("kotlin/time/Duration", "plus-LRDsOJo")
+    val reason: SkipReason.InlineClassMangledMethod =
+      SkipReason.InlineClassMangledMethod("kotlin/time/Duration", "plus-LRDsOJo")
     assertEquals(reason.className, "kotlin/time/Duration")
     assertEquals(reason.methodName, "plus-LRDsOJo")
   }

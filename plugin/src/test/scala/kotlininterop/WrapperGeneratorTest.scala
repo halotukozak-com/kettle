@@ -5,7 +5,7 @@ import munit.FunSuite
 class WrapperGeneratorTest extends FunSuite:
 
   val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
-  val uintInfo     = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+  val uintInfo = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
 
   // Test 1: generate returns one entry per InlineClassInfo
   test("generate returns one file entry per InlineClassInfo") {
@@ -58,8 +58,8 @@ class WrapperGeneratorTest extends FunSuite:
 
   // Test 7: generated wrapper compiles via CompileTestHarness
   test("generated Duration wrapper compiles without errors") {
-    val result    = WrapperGenerator.generate(List(durationInfo))
-    val cp        = System.getProperty("java.class.path")
-    val harness   = CompileTestHarness.validate(result, cp)
+    val result = WrapperGenerator.generate(List(durationInfo))
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
   }
