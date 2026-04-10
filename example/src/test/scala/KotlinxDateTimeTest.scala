@@ -1,7 +1,5 @@
-/**
- * Integration test: kotlinx-datetime external library.
- * Verifies the generator works with non-stdlib Kotlin jars on classpath.
- */
+/** Integration test: kotlinx-datetime external library.
+  * Verifies the generator works with non-stdlib Kotlin jars on classpath. */
 class KotlinxDateTimeTest extends munit.FunSuite:
 
   test("kotlinx-datetime Instant from Clock.System") {

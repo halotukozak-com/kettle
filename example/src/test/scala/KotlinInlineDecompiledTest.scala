@@ -90,7 +90,7 @@ class KotlinInlineDecompiledTest extends munit.FunSuite:
   // ── Int/Long bit operations (decompiled from inline) ───────
 
   test("Int.countOneBits decompiled to Integer.bitCount") {
-    assertEquals(0xff.countOneBits(), 8)
+    assertEquals(0xFF.countOneBits(), 8)
     assertEquals(0.countOneBits(), 0)
     assertEquals(1.countOneBits(), 1)
   }
@@ -112,7 +112,7 @@ class KotlinInlineDecompiledTest extends munit.FunSuite:
 
   test("Long.countOneBits") {
     import kotlin._ktInterop.*
-    assertEquals(0xffL.countOneBits(), 8)
+    assertEquals(0xFFL.countOneBits(), 8)
   }
 
   test("Long.rotateLeft") {

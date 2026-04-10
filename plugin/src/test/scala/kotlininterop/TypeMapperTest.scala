@@ -15,75 +15,62 @@ class TypeMapperTest extends munit.FunSuite:
   test("maps nullable reference types") {
     assertEquals(
       TypeMapper.toScala(KotlinType("kotlin/String", isNullable = true)),
-      "String | Null",
+      "String | Null"
     )
   }
 
   test("maps nullable primitives to boxed Java types") {
     assertEquals(
       TypeMapper.toScala(KotlinType("kotlin/Int", isNullable = true)),
-      "java.lang.Integer | Null",
+      "java.lang.Integer | Null"
     )
     assertEquals(
       TypeMapper.toScala(KotlinType("kotlin/Boolean", isNullable = true)),
-      "java.lang.Boolean | Null",
+      "java.lang.Boolean | Null"
     )
     assertEquals(
       TypeMapper.toScala(KotlinType("kotlin/Double", isNullable = true)),
-      "java.lang.Double | Null",
+      "java.lang.Double | Null"
     )
   }
 
   test("maps generic types with arguments") {
     val listOfString = KotlinType(
       "kotlin/collections/List",
-      List(KotlinTypeArg(Some(KotlinType("kotlin/String")))),
+      List(KotlinTypeArg(Some(KotlinType("kotlin/String"))))
     )
     assertEquals(TypeMapper.toScala(listOfString), "java.util.List[String]")
   }
 
   test("maps plain function type () -> R") {
-    val fn = KotlinType(
-      "kotlin/Function0",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))), // return type
-      ),
-    )
+    val fn = KotlinType("kotlin/Function0", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/String"))) // return type
+    ))
     assertEquals(TypeMapper.toScala(fn), "() => String")
   }
 
   test("maps function type (A) -> R") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/Int"))), // param
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))), // return
-      ),
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/Int"))),    // param
+      KotlinTypeArg(Some(KotlinType("kotlin/String")))  // return
+    ))
     assertEquals(TypeMapper.toScala(fn), "Int => String")
   }
 
   test("maps function type (A, B) -> R") {
-    val fn = KotlinType(
-      "kotlin/Function2",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Boolean"))),
-      ),
-    )
+    val fn = KotlinType("kotlin/Function2", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/String"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/Boolean")))
+    ))
     assertEquals(TypeMapper.toScala(fn), "(Int, String) => Boolean")
   }
 
   test("maps extension function type T.() -> R to T ?=> R") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))), // receiver
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))), // return
-      ),
-      isExtensionFunctionType = true,
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))), // receiver
+      KotlinTypeArg(Some(KotlinType("kotlin/Unit")))                // return
+    ), isExtensionFunctionType = true)
     assertEquals(TypeMapper.toScala(fn), "kotlin.text.StringBuilder ?=> scala.Unit")
   }
 
@@ -91,15 +78,11 @@ class TypeMapperTest extends munit.FunSuite:
 
   test("maps extension function type T.(A) -> R with extra params") {
     // T.(A) -> R has 3 type args: [T, A, R] with isExtensionFunctionType
-    val fn = KotlinType(
-      "kotlin/Function2",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))), // receiver T
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))), // param A
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))), // return R
-      ),
-      isExtensionFunctionType = true,
-    )
+    val fn = KotlinType("kotlin/Function2", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))), // receiver T
+      KotlinTypeArg(Some(KotlinType("kotlin/String"))),             // param A
+      KotlinTypeArg(Some(KotlinType("kotlin/Unit")))                // return R
+    ), isExtensionFunctionType = true)
     val result = TypeMapper.toScala(fn)
     // With receiver + extra params, falls back to tuple function
     assert(result.contains("StringBuilder"), s"Should contain StringBuilder, got: $result")
@@ -109,39 +92,29 @@ class TypeMapperTest extends munit.FunSuite:
   }
 
   test("maps nullable function type") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))),
-      ),
-      isNullable = true,
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/String")))
+    ), isNullable = true)
     val result = TypeMapper.toScala(fn)
     assert(result.contains("Null"), s"Should be nullable, got: $result")
     assert(result.contains("=>"), s"Should contain =>, got: $result")
   }
 
   test("maps function type with nullable param") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/String", isNullable = true))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))),
-      ),
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/String", isNullable = true))),
+      KotlinTypeArg(Some(KotlinType("kotlin/Unit")))
+    ))
     val result = TypeMapper.toScala(fn)
     assert(result.contains("String | Null"), s"Param should be nullable, got: $result")
   }
 
   test("maps function type with nullable return") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Int", isNullable = true))),
-      ),
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/String"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/Int", isNullable = true)))
+    ))
     val result = TypeMapper.toScala(fn)
     assert(result.contains("java.lang.Integer | Null"), s"Return should be boxed nullable, got: $result")
   }
@@ -159,37 +132,28 @@ class TypeMapperTest extends munit.FunSuite:
   }
 
   test("toScalaType returns Type.Function for lambdas") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/String"))),
-      ),
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/Int"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/String")))
+    ))
     val t = TypeMapper.toScalaType(fn)
     assert(t.isInstanceOf[scala.meta.Type.Function], s"Should be Type.Function, got: ${t.getClass}")
   }
 
   test("toScalaType returns Type.ContextFunction for receiver lambdas") {
-    val fn = KotlinType(
-      "kotlin/Function1",
-      List(
-        KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))),
-        KotlinTypeArg(Some(KotlinType("kotlin/Unit"))),
-      ),
-      isExtensionFunctionType = true,
-    )
+    val fn = KotlinType("kotlin/Function1", List(
+      KotlinTypeArg(Some(KotlinType("kotlin/text/StringBuilder"))),
+      KotlinTypeArg(Some(KotlinType("kotlin/Unit")))
+    ), isExtensionFunctionType = true)
     val t = TypeMapper.toScalaType(fn)
     assert(t.isInstanceOf[scala.meta.Type.ContextFunction], s"Should be Type.ContextFunction, got: ${t.getClass}")
   }
 
   test("toScalaType returns Type.Apply for generics") {
-    val t = TypeMapper.toScalaType(
-      KotlinType(
-        "kotlin/collections/List",
-        List(KotlinTypeArg(Some(KotlinType("kotlin/String")))),
-      ),
-    )
+    val t = TypeMapper.toScalaType(KotlinType(
+      "kotlin/collections/List",
+      List(KotlinTypeArg(Some(KotlinType("kotlin/String"))))
+    ))
     assert(t.isInstanceOf[scala.meta.Type.Apply], s"Should be Type.Apply, got: ${t.getClass}")
   }
 
@@ -199,7 +163,7 @@ class TypeMapperTest extends munit.FunSuite:
     // TYPE-03: List[Int] in JVM must be List[java.lang.Integer]
     val listOfInt = KotlinType(
       "kotlin/collections/List",
-      List(KotlinTypeArg(Some(KotlinType("kotlin/Int")))),
+      List(KotlinTypeArg(Some(KotlinType("kotlin/Int"))))
     )
     val result = TypeMapper.toScalaBoxed(listOfInt)
     assert(result.contains("java.lang.Integer"), s"Should box Int to java.lang.Integer, got: $result")
@@ -217,7 +181,7 @@ class TypeMapperTest extends munit.FunSuite:
   test("toScalaTypeBoxed boxes Long in nested generic position") {
     val listOfLong = KotlinType(
       "kotlin/collections/List",
-      List(KotlinTypeArg(Some(KotlinType("kotlin/Long")))),
+      List(KotlinTypeArg(Some(KotlinType("kotlin/Long"))))
     )
     val result = TypeMapper.toScalaBoxed(listOfLong)
     assert(result.contains("java.lang.Long"), s"Should box Long to java.lang.Long, got: $result")
@@ -232,13 +196,11 @@ class TypeMapperTest extends munit.FunSuite:
   // ── Inline class registry ─────────────────────────────────
 
   test("resolves inline class type after registration") {
-    TypeMapper.registerInlineClasses(
-      List(
-        InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long")),
-      ),
-    )
+    TypeMapper.registerInlineClasses(List(
+      InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    ))
     assertEquals(
       TypeMapper.toScala(KotlinType("kotlin/time/Duration")),
-      "kotlin.time.Duration",
+      "kotlin.time.Duration"
     )
   }

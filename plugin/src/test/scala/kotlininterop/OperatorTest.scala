@@ -4,30 +4,22 @@ class OperatorTest extends munit.FunSuite:
 
   test("operatorMap covers all standard Kotlin operators") {
     // Verify the mapping exists for all standard operator names
-    val standardOps =
-      List("plus", "minus", "times", "div", "rem", "unaryPlus", "unaryMinus", "not", "get", "set", "invoke", "contains")
+    val standardOps = List("plus", "minus", "times", "div", "rem",
+      "unaryPlus", "unaryMinus", "not", "get", "set", "invoke", "contains")
     for op <- standardOps do
       val ext = KotlinExtensionFunction(
-        name = op,
-        receiverType = KotlinType("kotlin/Any"),
-        returnType = KotlinType("kotlin/Any"),
+        name = op, receiverType = KotlinType("kotlin/Any"), returnType = KotlinType("kotlin/Any"),
         parameters = List(KotlinParam("other", KotlinType("kotlin/Any"))),
-        containingClass = "test/TestKt",
-        facadeClass = None,
-        isOperator = true,
+        containingClass = "test/TestKt", facadeClass = None, isOperator = true
       )
       assert(ext.isOperator, s"$op should be marked as operator")
   }
 
   test("buildMethodDefs generates operator alias for operator functions") {
     val ext = KotlinExtensionFunction(
-      name = "plus",
-      receiverType = KotlinType("kotlin/String"),
-      returnType = KotlinType("kotlin/String"),
+      name = "plus", receiverType = KotlinType("kotlin/String"), returnType = KotlinType("kotlin/String"),
       parameters = List(KotlinParam("other", KotlinType("kotlin/String"))),
-      containingClass = "kotlin/text/StringsKt",
-      facadeClass = None,
-      isOperator = true,
+      containingClass = "kotlin/text/StringsKt", facadeClass = None, isOperator = true
     )
     val code = CodeGenerator.generateFiles(List(ext))
     if code.nonEmpty then
@@ -39,13 +31,9 @@ class OperatorTest extends munit.FunSuite:
 
   test("non-operator functions don't get aliases") {
     val ext = KotlinExtensionFunction(
-      name = "plus",
-      receiverType = KotlinType("kotlin/String"),
-      returnType = KotlinType("kotlin/String"),
+      name = "plus", receiverType = KotlinType("kotlin/String"), returnType = KotlinType("kotlin/String"),
       parameters = List(KotlinParam("other", KotlinType("kotlin/String"))),
-      containingClass = "kotlin/text/StringsKt",
-      facadeClass = None,
-      isOperator = false,
+      containingClass = "kotlin/text/StringsKt", facadeClass = None, isOperator = false
     )
     val code = CodeGenerator.generateFiles(List(ext))
     if code.nonEmpty then
@@ -71,7 +59,9 @@ class OperatorTest extends munit.FunSuite:
     assert(inlineFns.nonEmpty, "Should find inline functions")
     assert(nonInlineFns.nonEmpty, "Should find non-inline functions")
     // Most Kotlin stdlib operators on BigDecimal are inline
-    val bigDecimalOps = inlineFns.filter(f => f.receiverType.className == "java/math/BigDecimal" && f.isOperator)
+    val bigDecimalOps = inlineFns.filter(f =>
+      f.receiverType.className == "java/math/BigDecimal" && f.isOperator
+    )
     assert(bigDecimalOps.nonEmpty, "BigDecimal operators should be inline")
   }
 
@@ -83,3 +73,5 @@ class OperatorTest extends munit.FunSuite:
     // 'downTo' and 'until' are infix on Int
     assert(infixFns.exists(_.name == "downTo"), "Should find 'downTo' infix")
   }
+
+
