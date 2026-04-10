@@ -188,7 +188,11 @@ object CompileTestHarness:
             }
           else Nil
 
-          (sb.toString, failures ++ extraFailures)
+          // Clean up: remove empty extension blocks left behind after def removal.
+          // An empty extension block looks like:   extension (...) {\n  \n}  or  extension (...) {}
+          val cleaned = removeEmptyExtensionBlocks(sb.toString)
+
+          (cleaned, failures ++ extraFailures)
 
   /** Build an effective classpath by merging the passed classpath with any additional jars
     * accessible via the current classloader chain. This handles the sbt test environment
@@ -216,14 +220,60 @@ object CompileTestHarness:
             case NonFatal(_) => Set.empty
       own ++ collectClassloaderUrls(cl.getParent)
 
-  /** Recursively collect all Defn.Def nodes from a scalameta tree. */
+  /** Remove extension blocks that became empty after def removal.
+    * Matches patterns like `  extension ... {\n  \n  }` or `  extension ... {}`
+    * with optional whitespace-only body. Uses a regex that handles both generic
+    * and non-generic extension headers.
+    */
+  private def removeEmptyExtensionBlocks(content: String): String =
+    // Match:  extension <optional type params> (self: ...) {<whitespace-only body>}
+    // The block starts at the beginning of a line (optional spaces), spans to the closing }
+    val emptyBlock = """(?m)^\s*extension\s+(?:\[[^\]]*\]\s*)?\([^)]*\)\s*\{\s*\}\s*$""".r
+    // Also match multi-line empty blocks:  extension ... {\n   \n  }
+    // We use a two-pass approach: first collapse whitespace-only block bodies
+    val lines = content.split("\n", -1)
+    val result = scala.collection.mutable.ListBuffer[String]()
+    var i = 0
+    while i < lines.length do
+      val line = lines(i)
+      // Detect extension block opening line
+      if line.trim.startsWith("extension ") && line.trim.endsWith("{") then
+        // Peek ahead: collect lines until the matching closing brace
+        // Simple heuristic: find the next line that is just "  }" or "}"
+        var j = i + 1
+        var allWhitespace = true
+        while j < lines.length && !(lines(j).trim == "}") do
+          if lines(j).trim.nonEmpty then allWhitespace = false
+          j += 1
+        if allWhitespace && j < lines.length && lines(j).trim == "}" then
+          // Skip the entire empty block (lines i through j inclusive)
+          i = j + 1
+        else
+          result += line
+          i += 1
+      else
+        result += line
+        i += 1
+    result.mkString("\n")
+
+  /** Recursively collect Defn.Def nodes from a scalameta tree.
+    * Does NOT recurse into anonymous class bodies (Term.NewAnonymous),
+    * because those contain inner `def invoke` methods that are implementation details of
+    * lambda adapters and should never be independently removed by the harness.
+    * Removing an inner `def invoke` would leave the outer def body syntactically broken.
+    */
   private def collectDefs(tree: Tree): List[Defn.Def] =
     val buf = scala.collection.mutable.ListBuffer[Defn.Def]()
     def recurse(t: Tree): Unit =
       t match
-        case d: Defn.Def => buf += d
+        case _: Term.NewAnonymous =>
+          // Stop recursion at anonymous class boundaries
+          ()
+        case d: Defn.Def =>
+          buf += d
+          d.children.foreach(recurse)
         case _ =>
-      t.children.foreach(recurse)
+          t.children.foreach(recurse)
     recurse(tree)
     buf.toList
 
