@@ -87,3 +87,10 @@ case class KotlinTypeArg(
 
 enum TypeVariance:
   case Invariant, In, Out
+
+case class InlineClassInfo(
+  className: String,              // JVM name: "kotlin/time/Duration"
+  underlyingPropertyName: String, // "rawValue"
+  underlyingType: KotlinType,     // KotlinType("kotlin/Long")
+  typeParams: List[String] = Nil  // empty for non-generic inline classes
+)

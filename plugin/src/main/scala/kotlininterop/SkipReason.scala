@@ -18,3 +18,4 @@ enum SkipReason:
   case OperatorName(methodName: String)
   case ObjectMethod(methodName: String)
   case CompileTestFailure(detail: String)
+  case InlineClassMangledMethod(className: String, methodName: String)
