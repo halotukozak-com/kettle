@@ -24,6 +24,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 
 - [x] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer (completed 2026-04-10)
 - [x] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods (completed 2026-04-10)
+- [ ] **Phase 05.1: Code Quality (Review Notes)** - scalafmt, optional braces, hardcoded names, explicit nulls, Arrow, arity >5, sequence to runtime
 - [ ] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests
 - [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
 
@@ -70,7 +71,13 @@ Plans:
   5. `missingJvmClassMethods` set is empty (all methods verified or skipped with reason)
   6. Function arity >5 supported in generateTopLevelDelegation
   7. `generateSequenceForComprehension` and similar live in runtime module or read from external template
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 05.1-01-PLAN.md — scalafmt plugin, full reformat, optional braces, RN-12/RN-13 verification
+- [ ] 05.1-02-PLAN.md — Sequence for-comprehension to runtime, FunctionN dynamic wrapper (arity >5)
+- [ ] 05.1-03-PLAN.md — Arrow fold() simplification, IJ hints, named tuples
+- [ ] 05.1-04-PLAN.md — missingJvmClassMethods SkipReason migration, hardcoded names audit
+- [ ] 05.1-05-PLAN.md — Enable -Yexplicit-nulls compiler flag, fix Java API boundaries
 
 ### Phase 6: Extension Generation
 **Goal**: Extension methods on inline class receivers are generated with correct `-impl` static dispatch call bodies; hash-mangled operator names are cleanly skipped; runtime tests confirm actual method dispatch
@@ -102,5 +109,6 @@ Plans:
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
 | 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5. Wrapper Generation | 2/2 | Complete   | 2026-04-10 | - |
+| 05.1. Code Quality | v1.1 | 0/5 | Planned | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
