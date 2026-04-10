@@ -14,9 +14,9 @@ object WrapperGenerator:
    * SealedClassGenerator.generate output contract.
    */
   def generate(inlineClasses: List[InlineClassInfo]): Map[String, String] =
-    inlineClasses.map { ic =>
+    inlineClasses.map: ic =>
       fileNameFor(ic) -> renderWrapper(ic)
-    }.toMap
+    .toMap
 
   /**
    * Generate type alias fallback content for when wrapper compilation fails.

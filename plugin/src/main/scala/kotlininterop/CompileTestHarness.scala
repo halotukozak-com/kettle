@@ -347,9 +347,9 @@ object CompileTestHarness:
     diagnostics: List[Diagnostic],
   ): (String, List[(String, String, SkipReason)]) =
 
-    val errorLines: Set[Int] = diagnostics.flatMap { d =>
+    val errorLines: Set[Int] = diagnostics.flatMap: d =>
       Option.when(d.position().isPresent)(d.position().get().startLine())
-    }.toSet
+    .toSet
 
     // Parse with scalameta
     content.parse[Source] match
@@ -390,15 +390,13 @@ object CompileTestHarness:
             cursor = end
           if cursor < content.length then sb.append(content, cursor, content.length)
 
-          val failures = failingDefs.zip(diagnostics).map { (defn, diag) =>
+          val failures = failingDefs.zip(diagnostics).map: (defn, diag) =>
             (fileName, defn.name.value, SkipReason.CompileTestFailure(diag.message()))
-          }
           // Also record any extra diagnostics not paired with a def
           val extraFailures =
             if diagnostics.size > failingDefs.size then
-              diagnostics.drop(failingDefs.size).map { d =>
+              diagnostics.drop(failingDefs.size).map: d =>
                 (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message()))
-              }
             else Nil
 
           // Clean up: remove empty extension blocks left behind after def removal.

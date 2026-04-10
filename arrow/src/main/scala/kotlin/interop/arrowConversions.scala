@@ -20,8 +20,7 @@ object arrowConversions:
   // ── Arrow Option ↔ Scala Option ────────────────────────
 
   @targetName("arrowOptionToScala")
-  given [A] => Conversion[arrow.core.Option[A], scala.Option[A]] = o =>
-    o.fold(() => scala.None, a => scala.Some(a))
+  given [A] => Conversion[arrow.core.Option[A], scala.Option[A]] = o => o.fold(() => scala.None, a => scala.Some(a))
 
   @targetName("scalaOptionToArrow")
   given [A] => Conversion[scala.Option[A], arrow.core.Option[A]] = {
