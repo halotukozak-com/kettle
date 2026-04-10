@@ -122,6 +122,207 @@ object CompileTestHarness:
         deleteDirRecursive(tmpSrcDir)
         deleteDirRecursive(tmpOutDir)
 
+  /** Two-pass compilation: wrapper files compiled first, their class output added to classpath
+    * for pass 2 extension file compilation. If a wrapper file fails compilation, substitutes
+    * a type alias fallback and records a WrapperCompileFailed skip reason.
+    *
+    * - If `kettle.compileTest` is `"false"`, returns original merged files unchanged.
+    * - If `wrapperFiles` is empty, runs a single pass on `extensionFiles` only.
+    * - If `extensionFiles` is empty, runs a single pass on `wrapperFiles` only.
+    *
+    * @param wrapperFiles   Map of (fileName -> content) for opaque type wrapper files.
+    * @param extensionFiles Map of (fileName -> content) produced by CodeGenerator.
+    * @param classpath      The `-classpath` value to pass to the compiler.
+    * @param inlineClasses  InlineClassInfo list; used to find the fallback content for a failing wrapper.
+    */
+  def validateWithWrappers(
+    wrapperFiles: Map[String, String],
+    extensionFiles: Map[String, String],
+    classpath: String,
+    inlineClasses: List[InlineClassInfo] = Nil,
+  ): CompileTestResult =
+    // ── Disable check ──────────────────────────────────────────
+    if System.getProperty("kettle.compileTest", "true") == "false" then
+      CompileTestResult(wrapperFiles ++ extensionFiles, Nil, None)
+    // ── Short-circuit: no wrapper files ────────────────────────
+    else if wrapperFiles.isEmpty then
+      validate(extensionFiles, classpath)
+    // ── Short-circuit: no extension files ──────────────────────
+    else if extensionFiles.isEmpty then
+      validate(wrapperFiles, classpath)
+    else
+      val tmpWrappersSrc = Files.createTempDirectory("kettle-compile-wrappers-src")
+      val tmpWrappersOut = Files.createTempDirectory("kettle-compile-wrappers-out")
+      val tmpExtSrc      = Files.createTempDirectory("kettle-compile-ext-src")
+      val tmpExtOut      = Files.createTempDirectory("kettle-compile-ext-out")
+      try
+        val effectiveCp = buildEffectiveClasspath(classpath)
+
+        // ── Pass 1: compile wrapper files ──────────────────────
+        val wrapperSourceFiles = wrapperFiles.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
+          val path = tmpWrappersSrc.resolve(name)
+          Files.createDirectories(path.getParent)
+          Files.writeString(path, content)
+          path
+        }
+
+        val wrapperErrors = scala.collection.mutable.ListBuffer[Diagnostic]()
+        val wrapperReporter = new SimpleReporter:
+          def report(d: Diagnostic): Unit =
+            if d.level() == Diagnostic.ERROR then wrapperErrors += d
+
+        val wrapperArgs = Array(
+          "-classpath", effectiveCp,
+          "-d", tmpWrappersOut.toString,
+        ) ++ wrapperSourceFiles.map(_.toString)
+
+        val wrapperInfraFailure =
+          try
+            new Driver().process(wrapperArgs, wrapperReporter, null)
+            None
+          catch
+            case t: Throwable =>
+              Some(s"compile-test infrastructure failure: ${t.getMessage}; skipping validation")
+
+        wrapperInfraFailure match
+          case Some(warning) =>
+            // ICE in pass 1 — return merged files with warning
+            CompileTestResult(wrapperFiles ++ extensionFiles, Nil, Some(warning))
+
+          case None =>
+            // ── Handle wrapper compile errors (fallback substitution) ────
+            val wrapperFailures = scala.collection.mutable.ListBuffer[(String, String, SkipReason)]()
+            var currentWrapperFiles = wrapperFiles
+
+            if wrapperErrors.nonEmpty then
+              // Group errors by source file
+              val errorsByFile: Map[String, List[Diagnostic]] = wrapperErrors
+                .toList
+                .groupBy { d =>
+                  if d.position().isPresent then d.position().get().source().path()
+                  else ""
+                }
+                .filter(_._1.nonEmpty)
+
+              for (absPath, fileDiagnostics) <- errorsByFile do
+                val relName = wrapperFiles.keys.find(k =>
+                  absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar))
+                ).orElse {
+                  val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
+                  wrapperFiles.keys.find(k => k.endsWith(base))
+                }
+                relName match
+                  case None => // Cannot map back — skip
+                  case Some(wrapperFileName) =>
+                    // Find the matching InlineClassInfo for this wrapper file
+                    val matchingIc = inlineClasses.find(ic => WrapperGenerator.fileNameFor(ic) == wrapperFileName)
+                    matchingIc match
+                      case None =>
+                        // No matching IC — record generic failure, keep original
+                        val errorMsg = fileDiagnostics.map(_.message()).mkString("; ")
+                        wrapperFailures += ((wrapperFileName, "<unknown>", SkipReason.WrapperCompileFailed("<unknown>", errorMsg)))
+                      case Some(ic) =>
+                        val errorMsg = fileDiagnostics.map(_.message()).mkString("; ")
+                        wrapperFailures += ((wrapperFileName, ic.className, SkipReason.WrapperCompileFailed(ic.className, errorMsg)))
+                        // Substitute type alias fallback content
+                        currentWrapperFiles = currentWrapperFiles.updated(wrapperFileName, WrapperGenerator.renderTypeAliasFallback(ic))
+
+              // Re-write substituted wrapper files and recompile
+              val rewrittenFiles = currentWrapperFiles.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
+                val path = tmpWrappersSrc.resolve(name)
+                Files.createDirectories(path.getParent)
+                Files.writeString(path, content)
+                path
+              }
+              if rewrittenFiles.nonEmpty then
+                val dummyReporter = new SimpleReporter:
+                  def report(d: Diagnostic): Unit = ()
+                val recompileArgs = Array(
+                  "-classpath", effectiveCp,
+                  "-d", tmpWrappersOut.toString,
+                ) ++ rewrittenFiles.map(_.toString)
+                try new Driver().process(recompileArgs, dummyReporter, null)
+                catch case NonFatal(_) => ()
+
+            // ── Pass 2: compile extension files with wrappers on classpath ──
+            val extSourceFiles = extensionFiles.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
+              val path = tmpExtSrc.resolve(name)
+              Files.createDirectories(path.getParent)
+              Files.writeString(path, content)
+              path
+            }
+
+            val extErrors = scala.collection.mutable.ListBuffer[Diagnostic]()
+            val extReporter = new SimpleReporter:
+              def report(d: Diagnostic): Unit =
+                if d.level() == Diagnostic.ERROR then extErrors += d
+
+            val extCp = effectiveCp + java.io.File.pathSeparator + tmpWrappersOut.toString
+            val extArgs = Array(
+              "-classpath", extCp,
+              "-d", tmpExtOut.toString,
+            ) ++ extSourceFiles.map(_.toString)
+
+            val extInfraFailure =
+              try
+                new Driver().process(extArgs, extReporter, null)
+                None
+              catch
+                case t: Throwable =>
+                  Some(s"compile-test infrastructure failure (pass 2): ${t.getMessage}; skipping validation")
+
+            extInfraFailure match
+              case Some(warning) =>
+                // ICE in pass 2 — return current wrapper files + original extension files with warning
+                CompileTestResult(
+                  currentWrapperFiles ++ extensionFiles,
+                  wrapperFailures.toList,
+                  Some(warning),
+                )
+
+              case None if extErrors.isEmpty =>
+                // Both passes succeeded
+                CompileTestResult(currentWrapperFiles ++ extensionFiles, wrapperFailures.toList, None)
+
+              case None =>
+                // ── Per-file failure analysis for extension files ────────────
+                val errorsByFile: Map[String, List[Diagnostic]] = extErrors
+                  .toList
+                  .groupBy { d =>
+                    if d.position().isPresent then d.position().get().source().path()
+                    else ""
+                  }
+                  .filter(_._1.nonEmpty)
+
+                var cleanedExtFiles = extensionFiles
+                val extFailures = scala.collection.mutable.ListBuffer[(String, String, SkipReason)]()
+
+                for (absPath, fileDiagnostics) <- errorsByFile do
+                  val relName = extensionFiles.keys.find(k =>
+                    absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar))
+                  ).orElse {
+                    val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
+                    extensionFiles.keys.find(k => k.endsWith(base))
+                  }
+                  relName match
+                    case None => // Cannot map back — skip
+                    case Some(fileName) =>
+                      val content = extensionFiles(fileName)
+                      val (cleaned, failures) = removeFailingDefs(fileName, content, fileDiagnostics)
+                      cleanedExtFiles = cleanedExtFiles.updated(fileName, cleaned)
+                      extFailures ++= failures
+
+                CompileTestResult(
+                  currentWrapperFiles ++ cleanedExtFiles,
+                  wrapperFailures.toList ++ extFailures.toList,
+                  None,
+                )
+      finally
+        deleteDirRecursive(tmpWrappersSrc)
+        deleteDirRecursive(tmpWrappersOut)
+        deleteDirRecursive(tmpExtSrc)
+        deleteDirRecursive(tmpExtOut)
+
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   /** Remove defs that triggered compile errors from the source content.
