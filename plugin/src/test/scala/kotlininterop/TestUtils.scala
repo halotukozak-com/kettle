@@ -9,8 +9,7 @@ object TestUtils:
       .filter(p => new File(p).exists())
 
     // Try java.class.path
-    val fromClasspath = System
-      .getProperty("java.class.path", "")
+    val fromClasspath = System.getProperty("java.class.path", "")
       .split(File.pathSeparator)
       .find(p => p.contains("kotlin-stdlib") && p.endsWith(".jar") && !p.contains("metadata"))
       .filter(p => new File(p).exists())
@@ -31,14 +30,10 @@ object TestUtils:
     import scala.jdk.CollectionConverters.*
     val files = java.nio.file.Files.walk(dir.toPath)
     try
-      files
-        .iterator()
-        .asScala
+      files.iterator().asScala
         .map(_.toFile)
-        .find(f =>
-          f.getName.startsWith("kotlin-stdlib-2") && f.getName.endsWith(".jar") && !f.getName.contains("metadata") &&
-            !f.getName.contains("sources") && !f.getName.contains("javadoc"),
-        )
+        .find(f => f.getName.startsWith("kotlin-stdlib-2") && f.getName.endsWith(".jar")
+          && !f.getName.contains("metadata") && !f.getName.contains("sources") && !f.getName.contains("javadoc"))
         .map(_.getAbsolutePath)
         .getOrElse(sys.error(s"kotlin-stdlib jar not found under $dir"))
     finally files.close()

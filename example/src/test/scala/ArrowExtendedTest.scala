@@ -35,7 +35,7 @@ class ArrowExtendedTest extends munit.FunSuite:
 
   // ── Arrow collection extensions ────────────────────────────
 
-  private def jList[T](items: T*): java.util.List[T] = java.util.ArrayList(java.util.List.of(items*))
+  private def jList[T](items: T*): java.util.List[T] = java.util.ArrayList(java.util.List.of(items *))
 
   test("Iterable.firstOrNone") {
     val some = jList(1, 2, 3).firstOrNone()

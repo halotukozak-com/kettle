@@ -25,7 +25,7 @@ class BytecodeVerifierTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt__IndentKt",
-      facadeClass = Some("kotlin/text/StringsKt"),
+      facadeClass = Some("kotlin/text/StringsKt")
     )
 
     val nonExisting = KotlinExtensionFunction(
@@ -34,7 +34,7 @@ class BytecodeVerifierTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/text/StringsKt__IndentKt",
-      facadeClass = None,
+      facadeClass = None
     )
 
     val verified = BytecodeVerifier.verify(List(existing, nonExisting), methods)
@@ -46,11 +46,9 @@ class BytecodeVerifierTest extends munit.FunSuite:
 
   test("verify accepts Duration receiver after registerInlineClasses") {
     // Register Duration as inline class with underlying Long -> JVM "J"
-    BytecodeVerifier.registerInlineClasses(
-      List(
-        InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long")),
-      ),
-    )
+    BytecodeVerifier.registerInlineClasses(List(
+      InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    ))
 
     val ext = KotlinExtensionFunction(
       name = "toIsoString",
@@ -58,7 +56,7 @@ class BytecodeVerifierTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/String"),
       parameters = Nil,
       containingClass = "kotlin/time/DurationKt",
-      facadeClass = None,
+      facadeClass = None
     )
 
     // Static method: toIsoString(long) -> String (receiver is JVM long for inline class)
@@ -67,9 +65,9 @@ class BytecodeVerifierTest extends munit.FunSuite:
         className = "kotlin/time/DurationKt",
         methodName = "toIsoString",
         paramCount = 1,
-        paramTypes = List("J"), // long = Duration's underlying JVM type
-        returnType = "java/lang/String",
-      ),
+        paramTypes = List("J"),        // long = Duration's underlying JVM type
+        returnType = "java/lang/String"
+      )
     )
 
     val verified = BytecodeVerifier.verify(List(ext), statics)

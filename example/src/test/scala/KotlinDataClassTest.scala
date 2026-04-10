@@ -50,13 +50,9 @@ class KotlinDataClassTest extends munit.FunSuite:
     val list = new java.util.ArrayList[Int]()
     list.add(10); list.add(20); list.add(30)
 
-    val diffs = (list: java.lang.Iterable[Int])
-      .zipWithNext()
-      .asScala
-      .map { case kotlin.Pair_extract(a, b) =>
-        b - a
-      }
-      .toList
+    val diffs = (list: java.lang.Iterable[Int]).zipWithNext().asScala.map {
+      case kotlin.Pair_extract(a, b) => b - a
+    }.toList
     assertEquals(diffs, List(10, 10))
   }
 

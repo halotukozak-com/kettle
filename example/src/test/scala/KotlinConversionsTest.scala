@@ -55,8 +55,7 @@ class KotlinConversionsTest extends munit.FunSuite:
   }
 
   test("Kotlin Function1 → Scala Function1") {
-    val kotlinFn = new kotlin.jvm.functions.Function1[Int, Int]:
-      def invoke(x: Int): Int = x * 2
+    val kotlinFn = new kotlin.jvm.functions.Function1[Int, Int] { def invoke(x: Int): Int = x * 2 }
     val scalaFn: Int => Int = kotlinFn
     assertEquals(scalaFn(21), 42)
   }
@@ -140,9 +139,10 @@ class KotlinConversionsTest extends munit.FunSuite:
 
   test("Kotlin Lazy.value extension") {
     // Create a Kotlin Lazy using the thread-safe factory
-    val kLazy: kotlin.Lazy[String] = new kotlin.Lazy[String]:
+    val kLazy: kotlin.Lazy[String] = new kotlin.Lazy[String] {
       def getValue: String = "computed"
       def isInitialized: Boolean = true
+    }
     assertEquals(kLazy.value, "computed")
   }
 
