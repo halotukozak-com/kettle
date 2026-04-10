@@ -24,7 +24,6 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 
 - [x] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer (completed 2026-04-10)
 - [x] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods (completed 2026-04-10)
-- [ ] **Phase 05.1: Code Quality (Review Notes)** - scalafmt, optional braces, hardcoded names, explicit nulls, Arrow, arity >5, sequence to runtime
 - [ ] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests
 - [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
 
@@ -58,27 +57,6 @@ Plans:
 - [ ] 05-01-PLAN.md — WrapperGenerator with opaque type generation, SkipReason.WrapperCompileFailed, unit tests
 - [ ] 05-02-PLAN.md — CompileTestHarness two-pass compilation, GeneratorMain pipeline wiring
 
-### Phase 05.1: Code Quality (Review Notes) (INSERTED)
-
-**Goal**: Address all remaining code review notes — scalafmt reformat, optional braces syntax, eliminate hardcoded names, move embedded Kotlin strings to resource files, enable explicit nulls, simplify Arrow conversions, resolve IJ hints, use named tuples, support function arity >5, move generateSequenceForComprehension to runtime module. Defer skip-reason-empty and TASTy generation to future milestones.
-**Depends on**: Phase 5
-**Requirements**: RN-01, RN-02, RN-03, RN-04, RN-05, RN-06, RN-07, RN-08, RN-09, RN-10, RN-11, RN-12, RN-13
-**Success Criteria** (what must be TRUE):
-  1. `sbt scalafmtCheckAll` passes with no formatting violations
-  2. Optional braces syntax used for map/flatMap/filter/etc throughout codebase
-  3. No hardcoded type/class names in CodeGenerator/TypeMapper — all derived from registry or config
-  4. Embedded Kotlin code strings moved to resource files loaded at runtime
-  5. `missingJvmClassMethods` set is empty (all methods verified or skipped with reason)
-  6. Function arity >5 supported in generateTopLevelDelegation
-  7. `generateSequenceForComprehension` and similar live in runtime module or read from external template
-**Plans**: 5 plans
-Plans:
-- [ ] 05.1-01-PLAN.md — scalafmt plugin, full reformat, optional braces, RN-12/RN-13 verification
-- [ ] 05.1-02-PLAN.md — Sequence for-comprehension to runtime, FunctionN dynamic wrapper (arity >5)
-- [ ] 05.1-03-PLAN.md — Arrow fold() simplification, IJ hints, named tuples
-- [ ] 05.1-04-PLAN.md — missingJvmClassMethods SkipReason migration, hardcoded names audit
-- [ ] 05.1-05-PLAN.md — Enable -Yexplicit-nulls compiler flag, fix Java API boundaries
-
 ### Phase 6: Extension Generation
 **Goal**: Extension methods on inline class receivers are generated with correct `-impl` static dispatch call bodies; hash-mangled operator names are cleanly skipped; runtime tests confirm actual method dispatch
 **Depends on**: Phase 5
@@ -109,6 +87,5 @@ Plans:
 | 3. Universal Coverage | v1.0 | 2/2 | Complete | 2026-04-10 |
 | 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5. Wrapper Generation | 2/2 | Complete   | 2026-04-10 | - |
-| 05.1. Code Quality | v1.1 | 0/5 | Planned | - |
 | 6. Extension Generation | v1.1 | 0/? | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
