@@ -49,9 +49,11 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ## Context
 
-**Current state (post v1.0):** 10,973 LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → CodeGenerator (scalameta) → CompileTestHarness.
+**Current state (post Phase 4):** 10,973+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → CodeGenerator (scalameta) → CompileTestHarness. Inline class detection and registry complete — MetadataReader scans k=1 Class entries, InlineClassInfo registry populated, TypeMapper and BytecodeVerifier accept inline class receivers.
 
 The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries) and replaced it with dynamic heuristics + compile-test safety net. The generator now handles any receiver type automatically. Key subsystems added: `hasUnboundTypeParams` dynamic check, `toScalaTypeBoxed` for JVM boxing, `CompileTestHarness` via Scala 3 Driver API, `SkipReason` categorized tracking.
+
+Phase 4 complete — inline class detection infrastructure in place. Pipeline detects Duration + unsigned types, registry maps inline classes to underlying JVM types, BytecodeVerifier/TypeMapper wired. 71 tests passing.
 
 ## Constraints
 
@@ -72,6 +74,8 @@ The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries)
 | SkipReason categorized tracking | Every skip has an enum reason for reporting | ✓ Good — v1.0 |
 | ASM for deprecated detection | JvmExtensionsKt.getAnnotations not supported for KmFunction | ✓ Good — v1.0 |
 | ConditionalSelf body pattern | takeIf/takeUnless inline body decompiled instead of calling private static | ✓ Good — v1.0 |
+| Parallel registries (not unified) | BytecodeVerifier and TypeMapper each own their inline class maps; avoids coupling risk | ✓ Good — v1.1 P4 |
+| Opaque types, not AnyVal | Kotlin inline classes map to Scala 3 opaque types; AnyVal causes JVM class identity conflicts | Decision — v1.1 P4 |
 
 ## Current Milestone: v1.1 Inline Classes
 
@@ -84,4 +88,4 @@ The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries)
 - Generate extension methods that use inline class types
 
 ---
-*Last updated: 2026-04-10 after v1.1 milestone start*
+*Last updated: 2026-04-10 after Phase 4 (Detection + Registry) complete*
