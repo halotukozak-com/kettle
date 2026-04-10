@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
-status: defining_requirements
-stopped_at: Milestone v1.1 started
+status: ready_to_plan
+stopped_at: Roadmap created — Phase 4 ready to plan
 last_updated: "2026-04-10T10:00:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -19,20 +19,43 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Defining requirements for v1.1 Inline Classes
+**Current focus:** Phase 4 — Detection + Registry
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-04-10 — Milestone v1.1 started
+Phase: 4 of 7 (Detection + Registry)
+Plan: — (not yet planned)
+Status: Ready to plan
+Last activity: 2026-04-10 — Roadmap created for v1.1 Inline Classes (4 phases, 12 requirements)
+
+Progress: [░░░░░░░░░░] 0%
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0 (v1.1)
+- Average duration: — (v1.0 baseline: ~20 min/plan)
+- Total execution time: —
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+*Updated after each plan completion*
 
 ## Accumulated Context
 
 ### Decisions
 
 Full decision log in PROJECT.md Key Decisions table.
+Key decisions for v1.1:
+
+- Opaque types over AnyVal: `opaque type Duration = Long` — AnyVal causes JVM class identity conflict with Kotlin's boxed wrapper. Irreversible API decision.
+- Start with Duration, defer Result: `kotlin.Result<T>` has generic inline class behavior requiring special handling; tackle after Duration infrastructure is proven.
+- Read mangled names from JvmExtensionsKt.getSignature: Never reconstruct hash — algorithm changed in Kotlin 1.4.30 and is not public API.
+- Runtime tests mandatory: CompileTestHarness cannot catch wrong dispatch names; runtime integration test required for each inline class.
 
 ### Pending Todos
 
@@ -40,10 +63,11 @@ None.
 
 ### Blockers/Concerns
 
-None.
+- Phase 6 (CodeGenerator): Scalameta backtick quoting for `Term.Name("method-impl")` containing a hyphen is unverified — needs spike during planning.
+- Phase 5 (CompileTestHarness): Whether wrapper types and extension files need two-pass compilation — resolve during Phase 5 planning.
 
 ## Session Continuity
 
 Last session: 2026-04-10
-Stopped at: Milestone v1.1 started
+Stopped at: Roadmap created — ready to plan Phase 4
 Resume file: None
