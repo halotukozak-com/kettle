@@ -26,7 +26,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods (completed 2026-04-10)
 - [ ] **Phase 5.1: Code Quality Review** - Scalafmt baseline, Arrow fold simplification, Sequence runtime move, FunctionN dynamic arity, embed-string removal (in progress)
 - [x] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests (completed 2026-04-11)
-- [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
+- [x] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression (completed 2026-04-11)
 
 ## Phase Details
 
@@ -82,8 +82,8 @@ Plans:
   4. The skip report shows categorized counts for `InlineClassMangledMethod` across all four jars
 **Plans**: 2 plans
 Plans:
-- [ ] 07-01-PLAN.md — Duration + unsigned types runtime test coverage (COV-01, COV-02)
-- [ ] 07-02-PLAN.md — Skip report integration test + full regression gate (COV-03)
+- [x] 07-01-PLAN.md — Duration + unsigned types runtime test coverage (COV-01, COV-02)
+- [x] 07-02-PLAN.md — Skip report integration test + full regression gate (COV-03)
 
 ## Progress
 
@@ -96,4 +96,4 @@ Plans:
 | 5. Wrapper Generation | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5.1. Code Quality Review | v1.1 | 2/5 | In Progress | - |
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
-| 7. Coverage + Validation | 1/2 | In Progress|  | - |
+| 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
