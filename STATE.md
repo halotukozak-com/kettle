@@ -1,9 +1,9 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.1
-milestone_name: Inline Classes
-status: unknown
-stopped_at: Completed 07-coverage-validation-02-PLAN.md
+milestone: v2.0
+milestone_name: Extended Coverage
+status: active
+stopped_at: Milestone v2.0 started — defining requirements
 last_updated: "2026-04-11T19:13:44.521Z"
 progress:
   total_phases: 4
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 07 — coverage-validation
+**Current focus:** Milestone v2.0 — defining requirements
 
 ## Current Position
 
-Phase: 07 (coverage-validation) — COMPLETE
-Plan: 2 of 2
+Phase: Not started (defining requirements)
+Plan: —
 
 ## Performance Metrics
 

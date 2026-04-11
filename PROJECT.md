@@ -44,11 +44,13 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-(None — next milestone requirements TBD)
+- [ ] `kotlin.Result<T>` generic inline class support — wraps `Any?`, needs type parameter threading
+- [ ] Inline decompiler chained call support — +400 methods currently skipped
+- [ ] Inline decompiler comparison conditional support — +150 methods currently skipped
 
 ### Out of Scope
 
-- `kotlin.Result<T>` support — generic inline class wrapping `Any?`, needs type parameter threading (v2 candidate)
+- `kotlin.Result<T>` support — MOVED TO ACTIVE for v2.0
 - Suspend function support — requires Continuation bridge, major architecture
 - kotlinx-coroutines Flow interop — depends on suspend functions
 - kotlinx-serialization — requires Kotlin compiler plugin
@@ -91,10 +93,19 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | Relay pattern for conflicting classes | kotlin.time.Duration.class encoding breaks Scala 3 compiler; relay via kotlin.interop avoids scan | ✓ Good — v1.1 |
 | Explicit nulls enabled | `-Yexplicit-nulls` compiler flag catches null safety issues at compile time | ✓ Good — v1.1 |
 
+## Current Milestone: v2.0 Extended Coverage
+
+**Goal:** Generate 550+ additional methods by supporting kotlin.Result<T> generic inline class, chained call decompilation, and comparison conditional decompilation.
+
+**Target features:**
+- `kotlin.Result<T>` generic inline class with type parameter threading
+- Inline decompiler: chained call patterns (method1().method2().method3()) — +400 methods
+- Inline decompiler: comparison conditional patterns (if x > y then ... else ...) — +150 methods
+
 ## Completed Milestones
 
 - **v1.0 Universal Generator** — 3 phases, 6 plans (shipped 2026-04-10)
 - **v1.1 Inline Classes** — 5 phases, 14 plans (shipped 2026-04-11)
 
 ---
-*Last updated: 2026-04-11 after v1.1 Inline Classes milestone complete*
+*Last updated: 2026-04-11 after v2.0 milestone start*
