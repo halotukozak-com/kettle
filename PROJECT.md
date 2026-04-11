@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions. Universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration. Generates 1325 methods across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io with zero compilation errors.
+A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions, including inline class receivers. Universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration. Generates 1325+ methods across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io with zero compilation errors.
 
 ## Core Value
 
@@ -32,34 +32,43 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - takeIf/takeUnless generated via ConditionalSelf inline body pattern — v1.0
 - Nested boxing detection (recursive hasJavaContainerPrimitiveBoxing) — v1.0
 - 526 integration tests + 62 plugin tests passing — v1.0
+- Inline class detection via Attributes.isValue on k=1 Class entries — v1.1
+- Opaque type wrappers with inline factory/unwrap (Duration, UInt, ULong, UByte, UShort) — v1.1
+- Two-pass CompileTestHarness (wrappers before extensions) — v1.1
+- Extension methods on inline class receivers with `-impl` static dispatch — v1.1
+- Hash-mangled operator methods categorized as InlineClassMangledMethod — v1.1
+- Relay pattern for conflicting stdlib classes (Duration, unsigned types) — v1.1
+- Runtime Duration.toIsoString dispatch validated end-to-end — v1.1
+- Zero compilation errors maintained across all 4 jars after inline class changes — v1.1
+- Code quality: scalafmt, explicit nulls, optional braces, Arrow fold, dynamic FunctionN, MissingFacadeMethod SkipReason — v1.1
 
 ### Active
 
-- [ ] Inline class support (kotlin.time.Duration, kotlin.Result, etc.) — handle like Scala AnyVal
+(None — next milestone requirements TBD)
 
 ### Out of Scope
 
+- `kotlin.Result<T>` support — generic inline class wrapping `Any?`, needs type parameter threading (v2 candidate)
 - Suspend function support — requires Continuation bridge, major architecture
 - kotlinx-coroutines Flow interop — depends on suspend functions
 - kotlinx-serialization — requires Kotlin compiler plugin
 - Maven Central publishing — separate milestone
-- Inline class support (kotlin.Result, kotlin.time.Duration) — JVM-erased, no public API
 - Inline decompiler chained call support (+400 methods) — v2 candidate
 - Inline decompiler comparison conditional support (+150 methods) — v2 candidate
+- Skip reason empty (all methods generated, none skipped) — v3 candidate
+- TASTy generation instead of Scala source code — v3 candidate
 
 ## Context
 
-**Current state (post Phase 6):** 12,000+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class extension generation: MetadataReader reads member functions with JVM names, CodeGenerator generates `-impl` dispatch bodies with `_root_` prefix and `rawValue` unwrapping, hash-mangled operators skipped cleanly. Relay pattern for conflicting stdlib classes. 93 plugin tests + runtime Duration tests passing.
-
-The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries) and replaced it with dynamic heuristics + compile-test safety net. Phase 5.1 applied comprehensive code quality improvements (scalafmt, explicit nulls, Arrow fold, named constants, dynamic FunctionN).
-
-Phase 6 complete — extension methods on inline class receivers generated with correct `-impl` static dispatch. Hash-mangled operators skipped. Runtime Duration.toIsoString test proves actual JVM dispatch.
+**Current state (post v1.1):** 12,000+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class support: detection, opaque type wrappers, `-impl` dispatch, relay pattern. 95 plugin tests + 538 example integration tests passing. Zero compilation errors across 4 jars.
 
 ## Constraints
 
-- **Scala 3 compiler**: Some generated patterns cause compiler ICE (internal crash), not just errors — compile-test catches these
+- **Scala 3 compiler**: Some generated patterns cause compiler ICE (internal crash) — compile-test catches these
+- **Scala 3 classfile encoding**: kotlin.time.Duration.class triggers fatal compiler error when scanned — relay pattern required
 - **JVM type erasure**: Generics always boxed on JVM, Scala primitives unboxed
-- **Kotlin metadata**: Extension functions on inline classes have mangled names
+- **Kotlin metadata**: Extension functions on inline classes have mangled names; member functions have `-impl` suffix
+- **Kotlin FunctionN**: Incompatible with Scala lambdas via reflection — limits relay toComponents testing
 - **sbt plugin**: Generator runs as forked JVM process, compile-test needs same classpath setup
 
 ## Key Decisions
@@ -74,22 +83,18 @@ Phase 6 complete — extension methods on inline class receivers generated with 
 | SkipReason categorized tracking | Every skip has an enum reason for reporting | ✓ Good — v1.0 |
 | ASM for deprecated detection | JvmExtensionsKt.getAnnotations not supported for KmFunction | ✓ Good — v1.0 |
 | ConditionalSelf body pattern | takeIf/takeUnless inline body decompiled instead of calling private static | ✓ Good — v1.0 |
-| Parallel registries (not unified) | BytecodeVerifier and TypeMapper each own their inline class maps; avoids coupling risk | ✓ Good — v1.1 P4 |
-| Opaque types, not AnyVal | Kotlin inline classes map to Scala 3 opaque types; AnyVal causes JVM class identity conflicts | Decision — v1.1 P4 |
-| Two-pass compile-test | Wrapper files compiled first, output on classpath for extension files | ✓ Good — v1.1 P5 |
-| Type alias fallback | If opaque type wrapper fails to compile, substitute `type X = Underlying` | ✓ Good — v1.1 P5 |
-| _root_ prefix for -impl dispatch | Bypasses Scala opaque type companion to reach Java static methods | ✓ Good — v1.1 P6 |
-| Relay pattern for conflicting classes | kotlin.time.Duration.class encoding breaks Scala 3 compiler; relay via kotlin.interop avoids scan | ✓ Good — v1.1 P6 |
+| Parallel registries (not unified) | BytecodeVerifier and TypeMapper each own their inline class maps; avoids coupling risk | ✓ Good — v1.1 |
+| Opaque types, not AnyVal | Kotlin inline classes map to Scala 3 opaque types; AnyVal causes JVM class identity conflicts | ✓ Good — v1.1 |
+| Two-pass compile-test | Wrapper files compiled first, output on classpath for extension files | ✓ Good — v1.1 |
+| Type alias fallback | If opaque type wrapper fails to compile, substitute `type X = Underlying` | ✓ Good — v1.1 |
+| _root_ prefix for -impl dispatch | Bypasses Scala opaque type companion to reach Java static methods | ✓ Good — v1.1 |
+| Relay pattern for conflicting classes | kotlin.time.Duration.class encoding breaks Scala 3 compiler; relay via kotlin.interop avoids scan | ✓ Good — v1.1 |
+| Explicit nulls enabled | `-Yexplicit-nulls` compiler flag catches null safety issues at compile time | ✓ Good — v1.1 |
 
-## Current Milestone: v1.1 Inline Classes
+## Completed Milestones
 
-**Goal:** Generate Scala extensions for Kotlin inline class receivers and parameters, mapping inline classes to AnyVal-style wrappers.
-
-**Target features:**
-- Detect inline classes from Kotlin metadata
-- Generate AnyVal wrapper types in Scala
-- Handle JVM name mangling for inline class methods
-- Generate extension methods that use inline class types
+- **v1.0 Universal Generator** — 3 phases, 6 plans (shipped 2026-04-10)
+- **v1.1 Inline Classes** — 5 phases, 14 plans (shipped 2026-04-11)
 
 ---
-*Last updated: 2026-04-11 after Phase 6 (Extension Generation) complete*
+*Last updated: 2026-04-11 after v1.1 Inline Classes milestone complete*
