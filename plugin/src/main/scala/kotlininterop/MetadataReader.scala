@@ -124,19 +124,40 @@ object MetadataReader:
             val underlyingType = kmClass.getInlineClassUnderlyingType()
             val underlyingPropName = kmClass.getInlineClassUnderlyingPropertyName()
             if underlyingType != null && underlyingPropName != null then
-              ScanResult(
-                Nil,
-                Nil,
-                Nil,
-                List(
-                  InlineClassInfo(
-                    className = className,
-                    underlyingPropertyName = underlyingPropName,
-                    underlyingType = toKotlinType(underlyingType, tpMap),
-                    typeParams = tpNames,
-                  ),
-                ),
+              val inlineInfo = InlineClassInfo(
+                className = className,
+                underlyingPropertyName = underlyingPropName,
+                underlyingType = toKotlinType(underlyingType, tpMap),
+                typeParams = tpNames,
               )
+
+              // Protocol methods already provided by the opaque type wrapper — exclude them
+              val inlineClassProtocolMethods = Set(
+                "toString-impl", "hashCode-impl", "equals-impl", "compareTo-impl",
+                "constructor-impl", "box-impl", "unbox-impl", "equals-impl0",
+              )
+
+              val memberFns = kmClass.getFunctions.asScala.toList
+                .filter(fn => Attributes.getVisibility(fn) == Visibility.PUBLIC)
+                .flatMap { fn =>
+                  val jvmSig: Option[String] =
+                    try Option(JvmExtensionsKt.getSignature(fn)).map(_.nn.getName.nn)
+                    catch case NonFatal(_) => None
+                  jvmSig.filterNot(inlineClassProtocolMethods.contains).map { jvmName =>
+                    KotlinExtensionFunction(
+                      name = jvmName,
+                      receiverType = KotlinType(className),
+                      returnType = toKotlinType(fn.getReturnType, tpMap),
+                      parameters = fn.getValueParameters.asScala.toList.map { vp =>
+                        KotlinParam(vp.getName, toKotlinType(vp.getType, tpMap), Attributes.getDeclaresDefaultValue(vp))
+                      },
+                      containingClass = className,
+                      facadeClass = None,
+                    )
+                  }
+                }
+
+              ScanResult(memberFns, Nil, Nil, List(inlineInfo))
             else ScanResult(Nil, Nil)
           else ScanResult(Nil, Nil)
         case _ => ScanResult(Nil, Nil)
