@@ -24,6 +24,7 @@ object BytecodeVerifier:
         case "kotlin/Float" => "F"
         case "kotlin/Boolean" => "Z"
         case "kotlin/Char" => "C"
+        case other if other.startsWith("__TP__") => "java/lang/Object" // type params erase to Object
         case other => other
       inlineClassJvmTypes(ic.className) = jvmDesc
 

@@ -39,6 +39,13 @@ object WrapperGenerator:
   @volatile var conflictingRelayObjectNames: List[String] = Nil
 
   /**
+   * Map from JVM class name to the underlying property name for inline classes with opaque wrappers.
+   * E.g. "kotlin/Result" -> "value", "kotlin/UByte" -> "data"
+   * Consumed by CodeGenerator (Plan 02) to replace any hardcoded property names.
+   */
+  @volatile var inlineClassPropNames: Map[String, String] = Map.empty
+
+  /**
    * Generate opaque type wrapper files for detected inline classes.
    * Returns Map[String, String] of (fileName -> content), following the
    * SealedClassGenerator.generate output contract.
@@ -79,6 +86,11 @@ object WrapperGenerator:
       .filterNot(ic => conflictingClasses.contains(ic.className))
       .map(_.className)
       .toSet
+    // Record underlying property names for all inline classes (consumed by CodeGenerator)
+    inlineClassPropNames = inlineClasses
+      .map: ic =>
+        ic.className -> ic.underlyingPropertyName
+      .toMap
     // Record proxy object names for conflicting classes (used by CodeGenerator for -impl dispatch)
     conflictingClassProxyObjects = inlineClasses
       .filter(ic => conflictingClasses.contains(ic.className))
@@ -280,6 +292,10 @@ $extBlock"""
       !className.startsWith("kotlin/ranges/") && !className.startsWith("kotlin/math/") &&
       !className.startsWith("kotlin/reflect/") && !className.startsWith("kotlin/internal/")
     if !isKotlinStdlib then return false
+    // Result uses opaque type + companion directly — its classfile does not trigger the Scala 3
+    // fatal scan issue that Duration and unsigned types do. Route it to renderWrapper instead.
+    val nonConflictingKotlinClasses = Set("kotlin/Result")
+    if nonConflictingKotlinClasses.contains(className) then return false
     // Verify the class actually exists on the classpath (not just hypothetically conflicting)
     val javaName = className.replace('/', '.')
     try
@@ -390,6 +406,14 @@ $proxies
     val propName = ic.underlyingPropertyName
     val fqJvmClass = ic.className.replace('/', '.') // e.g. "kotlin.time.Duration"
 
+    // Generic type parameter support: for inline classes like Result<T>, thread the type param
+    // through the opaque type declaration, factory, and extension.
+    val tpDecl = if ic.typeParams.nonEmpty then ic.typeParams.mkString("[", ", ", "]") else ""
+    // For generic inline classes, the underlying type uses the type param (e.g. T | Null for Result<T>)
+    val underlyingWithTp =
+      if ic.typeParams.nonEmpty then TypeMapper.toScala(ic.underlyingType)
+      else underlyingScala
+
     val header = s"// Auto-generated opaque type wrapper for Kotlin inline class $scalaPackage.$simpleName\n"
     val pkgDecl = s"package $scalaPackage\n\n"
 
@@ -398,6 +422,7 @@ $proxies
     //   _root_.kotlin.time.Duration.`isFinite-impl`(self.rawValue)
     // through the Scala companion object, avoiding the Kotlin Java class name shadowing
     // issue that occurs during sbt single-pass source compilation.
+    // setAccessible(true) is called before invoke to handle @InlineOnly (ACC_PRIVATE) methods.
     val proxyBlock: String =
       if implFns.isEmpty then ""
       else
@@ -405,9 +430,12 @@ $proxies
           .map: fn =>
             val jvmName = fn.name // e.g. "isFinite-impl"
             val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
-            // Parameter list: rawValue (underlying type) + explicit parameters
+            // For generic wrappers, each proxy method is individually type-parameterized.
+            val methodTpDecl = if ic.typeParams.nonEmpty then tpDecl else ""
+            val receiverType = if ic.typeParams.nonEmpty then underlyingWithTp else underlyingScala
+            // Parameter list: propName (underlying type) + explicit parameters
             val paramParts = scala.collection.mutable.ListBuffer.empty[String]
-            paramParts += s"$propName: $underlyingScala"
+            paramParts += s"$propName: $receiverType"
             for p <- fn.parameters do
               val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
               paramParts += s"${p.name}: $pScala"
@@ -419,10 +447,11 @@ $proxies
             val argsInvoke = argParts.mkString(", ")
             // Total JVM parameter count (receiver rawValue + explicit params)
             val totalJvmParams = 1 + fn.parameters.size
+            // setAccessible(true) handles @InlineOnly (ACC_PRIVATE) methods like getOrNull-impl
             val invokeCall =
-              s"""_implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
+              s"""{ val _m = _implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get; _m.setAccessible(true); _m.invoke(null, $argsInvoke) }"""
             val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
-            s"""  def `$jvmName`($paramsDecl): $returnScala =
+            s"""  def `$jvmName`$methodTpDecl($paramsDecl): $returnScala =
     $cast"""
           .mkString("\n")
         s"""  private lazy val _implClass: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
@@ -430,11 +459,11 @@ $proxies
 """
 
     val body =
-      s"""opaque type $simpleName = $underlyingScala
+      s"""opaque type $simpleName$tpDecl = $underlyingWithTp
 object $simpleName:
-  inline def apply($propName: $underlyingScala): $simpleName = $propName
-  extension (self: $simpleName)
-    inline def $propName: $underlyingScala = self
+  inline def apply$tpDecl($propName: $underlyingWithTp): $simpleName$tpDecl = $propName
+  extension $tpDecl(self: $simpleName$tpDecl)
+    inline def $propName: $underlyingWithTp = self
     def toString: String = self.toString
 $proxyBlock"""
     s"$header$pkgDecl$body"

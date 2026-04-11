@@ -73,3 +73,86 @@ class WrapperGeneratorTest extends FunSuite:
     val harness = CompileTestHarness.validate(result, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
   }
+
+  // Tests for kotlin/Result support (generic inline class)
+  val resultInfo = InlineClassInfo(
+    "kotlin/Result",
+    "value",
+    KotlinType("__TP__T", isNullable = true),
+    typeParams = List("T"),
+  )
+
+  // Test 8: kotlin/Result bypasses conflict detection and gets opaque type
+  test("kotlin/Result is not treated as conflicting — gets opaque type wrapper") {
+    val result = WrapperGenerator.generate(List(resultInfo))
+    val content = result.values.head
+    assert(content.contains("opaque type Result[T]"), s"Expected opaque type Result[T], got:\n$content")
+    assert(!content.contains("type Result = "), s"Should NOT have type alias for Result, got:\n$content")
+    // After generate, classesWithOpaqueWrapper must contain kotlin/Result
+    assert(
+      WrapperGenerator.classesWithOpaqueWrapper.contains("kotlin/Result"),
+      s"classesWithOpaqueWrapper should contain kotlin/Result, got: ${WrapperGenerator.classesWithOpaqueWrapper}",
+    )
+  }
+
+  // Test 9: generate populates inlineClassPropNames registry
+  test("generate populates inlineClassPropNames with underlying property name") {
+    WrapperGenerator.generate(List(resultInfo, durationInfo))
+    assertEquals(
+      WrapperGenerator.inlineClassPropNames.get("kotlin/Result"),
+      Some("value"),
+      "Expected kotlin/Result -> value in inlineClassPropNames",
+    )
+    assertEquals(
+      WrapperGenerator.inlineClassPropNames.get("kotlin/time/Duration"),
+      Some("rawValue"),
+      "Expected kotlin/time/Duration -> rawValue in inlineClassPropNames",
+    )
+  }
+
+  // Test 10: generated Result wrapper contains correct generic opaque type structure
+  test("Result wrapper contains opaque type Result[T] = T | Null with typed factory and extension") {
+    val result = WrapperGenerator.generate(List(resultInfo))
+    val content = result.values.head
+    assert(content.contains("opaque type Result[T]"), s"Missing opaque type Result[T], got:\n$content")
+    // Nullable underlying type: T | Null
+    assert(
+      content.contains("T | Null"),
+      s"Expected T | Null as underlying type, got:\n$content",
+    )
+    // Typed factory
+    assert(
+      content.contains("inline def apply[T]"),
+      s"Missing typed factory apply[T], got:\n$content",
+    )
+    // Typed extension
+    assert(
+      content.contains("extension [T]"),
+      s"Missing typed extension [T], got:\n$content",
+    )
+  }
+
+  // Test 11: proxy methods contain setAccessible(true)
+  test("proxy methods in renderWrapper use setAccessible(true) before invoke") {
+    val implFns = List(
+      KotlinExtensionFunction(
+        name = "isSuccess-impl",
+        receiverType = KotlinType("kotlin/Result"),
+        returnType = KotlinType("kotlin/Boolean"),
+        parameters = Nil,
+        containingClass = "kotlin/Result",
+        facadeClass = None,
+      ),
+    )
+    val result = WrapperGenerator.generate(List(resultInfo), Map("kotlin/Result" -> implFns))
+    val content = result.values.head
+    assert(content.contains("setAccessible(true)"), s"Expected setAccessible(true) in proxy, got:\n$content")
+  }
+
+  // Test 12: generated Result wrapper compiles via CompileTestHarness
+  test("generated Result[T] wrapper compiles without errors") {
+    val result = WrapperGenerator.generate(List(resultInfo))
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
+    assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
+  }
