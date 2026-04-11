@@ -115,6 +115,15 @@ object CodeGenerator:
           Option.when(isInternalOrUnsupported(ext))(SkipReason.InternalOrUnsupported(ext.containingClass)),
         ),
       )
+      // Skip hash-mangled inline class methods (e.g. plus-LRDsOJo) — before verify
+      // Only skip member functions (containingClass == receiverType.className distinguishes from regular extensions)
+      .pipe(trackFilter(_) { ext =>
+        if ext.name.contains("-") && !ext.name.endsWith("-impl") then
+          if ext.containingClass == ext.receiverType.className then
+            Some(SkipReason.InlineClassMangledMethod(ext.containingClass, ext.name))
+          else None
+        else None
+      })
       .pipe(trackFilter(_)(ext => Option.when(!isSimpleType(ext))(SkipReason.UnboundTypeParam(ext.name))))
       .pipe(trackFilter(_)(ext => Option.when(hasOperatorName(ext.name))(SkipReason.OperatorName(ext.name))))
       // Filter $-named containingClass — lambda/inner classes must never be static call targets
@@ -370,6 +379,39 @@ object CodeGenerator:
   /** Build a `def methodName(params): ReturnType = Target.method(self, args)` */
   private def buildMethodDef(fn: KotlinExtensionFunction, nameOverride: Option[String]): Defn.Def =
     val targetClassName = fn.containingClass.split('/').last
+
+    // Detect -impl methods: inline class member functions dispatching to static -impl JVM methods
+    val isImplMethod = fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className
+
+    if isImplMethod then
+      // Generate -impl static dispatch body with _root_ prefix to avoid opaque type name collision.
+      // Within `package kotlin.time`, `Duration` resolves to the Scala opaque type companion.
+      // `_root_.kotlin.time.Duration` bypasses this and resolves to the JVM class directly.
+      val scalaMethodName = termName(nameOverride.getOrElse(fn.name.stripSuffix("-impl")))
+      val fqClass = fn.containingClass.replace('/', '.') // e.g. "kotlin.time.Duration"
+      val jvmName = fn.name // e.g. "toIsoString-impl"
+      val returnType = TypeMapper.toScalaType(fn.returnType)
+
+      // Build args: self.rawValue first (unwrap inline class receiver), then each param.
+      // If a param type is also an inline class, unwrap it with .rawValue too.
+      val argParts = mutable.ListBuffer.empty[String]
+      argParts += "self.rawValue"
+      for p <- fn.parameters do
+        if TypeMapper.isInlineClass(p.paramType.className) then argParts += s"${p.name}.rawValue"
+        else argParts += p.name
+      val argsStr = argParts.mkString(", ")
+
+      val bodyStr = s"_root_.$fqClass.`$jvmName`($argsStr)"
+      val body: Term = bodyStr.parse[Term].getOrElse(Term.Name("???"))
+
+      val params: List[Term.Param] = fn.parameters.map { p =>
+        val pName = termName(p.name)
+        val pType = TypeMapper.toScalaType(p.paramType)
+        Term.Param(Nil, pName, Some(pType), None)
+      }
+      defDef(scalaMethodName, params, returnType, body)
+    else {
+
     val methodName = termName(nameOverride.getOrElse(fn.name))
     // Use boxed types in generic positions when primitive types appear as type arguments anywhere.
     // toScalaTypeBoxed only boxes type *arguments* (not the top-level type itself), so it is safe
@@ -435,6 +477,7 @@ object CodeGenerator:
     val needsInline = fn.isInline && fn.parameters.exists(_.paramType.isExtensionFunctionType)
     val mods = if needsInline then List(Mod.Inline()) else Nil
     defDef(methodName, params, returnType, body, mods)
+    } // end else (non -impl branch)
 
   /** Generate adapter for a function-type parameter: wraps Scala function/context function into Kotlin Function1 */
   private def adaptFunctionArg(p: KotlinParam): Term =
