@@ -25,7 +25,10 @@ class WrapperGeneratorTest extends FunSuite:
     assert(content.contains("type Duration = Long"), s"Missing type alias, got:\n$content")
     assert(!content.contains("opaque type Duration"), s"Should NOT have opaque type (conflicting class), got:\n$content")
     // Factory MUST NOT have explicit return type annotation (would trigger classfile lookup)
-    assert(content.contains("inline def Duration(rawValue: Long) = rawValue"), s"Missing factory function, got:\n$content")
+    assert(
+      content.contains("inline def Duration(rawValue: Long) = rawValue"),
+      s"Missing factory function, got:\n$content",
+    )
   }
 
   // Test 3: UInt wrapper content

@@ -111,11 +111,13 @@ class MetadataReaderTest extends munit.FunSuite:
   test("scanJarFull extracts Duration member functions with JVM names") {
     val result = MetadataReader.scanJarFull(kotlinStdlibJar)
     val durationFns = result.functions.filter(_.containingClass == "kotlin/time/Duration")
-    assert(durationFns.nonEmpty, s"Should find Duration member functions, found none in ${result.functions.size} total functions")
+    assert(
+      durationFns.nonEmpty,
+      s"Should find Duration member functions, found none in ${result.functions.size} total functions",
+    )
     val toIsoString = result.functions.find(f =>
-      f.name == "toIsoString-impl" &&
-      f.receiverType.className == "kotlin/time/Duration" &&
-      f.containingClass == "kotlin/time/Duration"
+      f.name == "toIsoString-impl" && f.receiverType.className == "kotlin/time/Duration" &&
+        f.containingClass == "kotlin/time/Duration",
     )
     assert(toIsoString.isDefined, s"Should find toIsoString-impl on Duration, Duration fns: ${durationFns.map(_.name)}")
     assertEquals(toIsoString.get.facadeClass, None)
@@ -124,12 +126,20 @@ class MetadataReaderTest extends munit.FunSuite:
   test("scanJarFull excludes protocol methods from inline class member extraction") {
     val result = MetadataReader.scanJarFull(kotlinStdlibJar)
     val protocolMethods = Set(
-      "toString-impl", "hashCode-impl", "equals-impl", "compareTo-impl",
-      "constructor-impl", "box-impl", "unbox-impl", "equals-impl0"
+      "toString-impl",
+      "hashCode-impl",
+      "equals-impl",
+      "compareTo-impl",
+      "constructor-impl",
+      "box-impl",
+      "unbox-impl",
+      "equals-impl0",
     )
     val durationFns = result.functions.filter(_.containingClass == "kotlin/time/Duration")
-    assert(durationFns.forall(f => !protocolMethods.contains(f.name)),
-      s"Should exclude protocol methods, found: ${durationFns.filter(f => protocolMethods.contains(f.name)).map(_.name)}")
+    assert(
+      durationFns.forall(f => !protocolMethods.contains(f.name)),
+      s"Should exclude protocol methods, found: ${durationFns.filter(f => protocolMethods.contains(f.name)).map(_.name)}",
+    )
   }
 
   test("scanJarFull includes hash-mangled Duration methods (filtering deferred to CodeGenerator)") {
