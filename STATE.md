@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Phase 6 context gathered
-last_updated: "2026-04-11T09:05:05.671Z"
+stopped_at: Completed 06-extension-generation-01-PLAN.md
+last_updated: "2026-04-11T09:35:37.617Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 05 — wrapper-generation
+**Current focus:** Phase 06 — extension-generation
 
 ## Current Position
 
-Phase: 05.1 (code-quality-review-notes) — in progress
-Plan: 4 of 5
+Phase: 06 (extension-generation) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -49,6 +49,7 @@ Plan: 4 of 5
 | Phase 05.1 P02 | 120 | 1 tasks | 5 files |
 | Phase 05.1 P04 | 15 | 2 tasks | 4 files |
 | Phase 05.1 P05 | 5 | 1 tasks | 7 files |
+| Phase 06-extension-generation P01 | 273 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,7 @@ Key decisions for v1.1:
 - [Phase 05.1 P04]: missingJvmClassMethods converted to Map[(String,String),String] — each of 13 entries carries a documented reason; produces MissingFacadeMethod/MissingFacadeClass SkipReasons instead of InternalOrUnsupported("MissingJvmClass(...)")
 - [Phase 05.1 P04]: Named constants (KtComparable, KtNothing, KtArray, KtFunctionPrefix, KtReflectPrefix) extracted for Kotlin class name strings used in CodeGenerator/BytecodeVerifier business logic — eliminates RN-03 ad-hoc literal violations
 - [Phase 05.1-05]: ASM override return types annotated as T | Null; Option(metaValues).map(_.nn) pattern for safe unwrap; toKotlinType parameters typed KmType | Null; ClassLoader.getParent() boundary typed ClassLoader | Null
+- [Phase 06-extension-generation]: JvmExtensionsKt.getSignature(fn).nn.getName.nn extracts JVM method names from KmFunction; isImplMethod guards both endsWith(-impl) and containingClass==receiverType.className; _root_ prefix bypasses Scala opaque type companion for static dispatch
 
 ### Pending Todos
 
@@ -86,6 +88,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T09:05:05.669Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-extension-generation/06-CONTEXT.md
+Last session: 2026-04-11T09:35:37.615Z
+Stopped at: Completed 06-extension-generation-01-PLAN.md
+Resume file: None
