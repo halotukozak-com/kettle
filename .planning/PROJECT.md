@@ -49,11 +49,11 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ## Context
 
-**Current state (post Phase 4):** 10,973+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → CodeGenerator (scalameta) → CompileTestHarness. Inline class detection and registry complete — MetadataReader scans k=1 Class entries, InlineClassInfo registry populated, TypeMapper and BytecodeVerifier accept inline class receivers.
+**Current state (post Phase 6):** 12,000+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class extension generation: MetadataReader reads member functions with JVM names, CodeGenerator generates `-impl` dispatch bodies with `_root_` prefix and `rawValue` unwrapping, hash-mangled operators skipped cleanly. Relay pattern for conflicting stdlib classes. 93 plugin tests + runtime Duration tests passing.
 
-The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries) and replaced it with dynamic heuristics + compile-test safety net. The generator now handles any receiver type automatically. Key subsystems added: `hasUnboundTypeParams` dynamic check, `toScalaTypeBoxed` for JVM boxing, `CompileTestHarness` via Scala 3 Driver API, `SkipReason` categorized tracking.
+The v1.0 milestone removed the `allowedReceivers` whitelist (~40 manual entries) and replaced it with dynamic heuristics + compile-test safety net. Phase 5.1 applied comprehensive code quality improvements (scalafmt, explicit nulls, Arrow fold, named constants, dynamic FunctionN).
 
-Phase 4 complete — inline class detection infrastructure in place. Pipeline detects Duration + unsigned types, registry maps inline classes to underlying JVM types, BytecodeVerifier/TypeMapper wired. 71 tests passing.
+Phase 6 complete — extension methods on inline class receivers generated with correct `-impl` static dispatch. Hash-mangled operators skipped. Runtime Duration.toIsoString test proves actual JVM dispatch.
 
 ## Constraints
 
@@ -76,6 +76,10 @@ Phase 4 complete — inline class detection infrastructure in place. Pipeline de
 | ConditionalSelf body pattern | takeIf/takeUnless inline body decompiled instead of calling private static | ✓ Good — v1.0 |
 | Parallel registries (not unified) | BytecodeVerifier and TypeMapper each own their inline class maps; avoids coupling risk | ✓ Good — v1.1 P4 |
 | Opaque types, not AnyVal | Kotlin inline classes map to Scala 3 opaque types; AnyVal causes JVM class identity conflicts | Decision — v1.1 P4 |
+| Two-pass compile-test | Wrapper files compiled first, output on classpath for extension files | ✓ Good — v1.1 P5 |
+| Type alias fallback | If opaque type wrapper fails to compile, substitute `type X = Underlying` | ✓ Good — v1.1 P5 |
+| _root_ prefix for -impl dispatch | Bypasses Scala opaque type companion to reach Java static methods | ✓ Good — v1.1 P6 |
+| Relay pattern for conflicting classes | kotlin.time.Duration.class encoding breaks Scala 3 compiler; relay via kotlin.interop avoids scan | ✓ Good — v1.1 P6 |
 
 ## Current Milestone: v1.1 Inline Classes
 
@@ -88,4 +92,4 @@ Phase 4 complete — inline class detection infrastructure in place. Pipeline de
 - Generate extension methods that use inline class types
 
 ---
-*Last updated: 2026-04-10 after Phase 4 (Detection + Registry) complete*
+*Last updated: 2026-04-11 after Phase 6 (Extension Generation) complete*
