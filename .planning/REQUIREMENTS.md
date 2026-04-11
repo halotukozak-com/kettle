@@ -54,25 +54,25 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RES-01 | TBD | Pending |
-| RES-02 | TBD | Pending |
-| RES-03 | TBD | Pending |
-| RES-04 | TBD | Pending |
-| CHAIN-01 | TBD | Pending |
-| CHAIN-02 | TBD | Pending |
-| CHAIN-03 | TBD | Pending |
-| CHAIN-04 | TBD | Pending |
-| COMP-01 | TBD | Pending |
-| COMP-02 | TBD | Pending |
-| COMP-03 | TBD | Pending |
-| COMP-04 | TBD | Pending |
-| REG-01 | TBD | Pending |
-| REG-02 | TBD | Pending |
+| RES-01 | Phase 8 | Pending |
+| RES-02 | Phase 8 | Pending |
+| RES-03 | Phase 8 | Pending |
+| RES-04 | Phase 8 | Pending |
+| CHAIN-01 | Phase 9 | Pending |
+| CHAIN-02 | Phase 9 | Pending |
+| CHAIN-03 | Phase 9 | Pending |
+| CHAIN-04 | Phase 9 | Pending |
+| COMP-01 | Phase 10 | Pending |
+| COMP-02 | Phase 10 | Pending |
+| COMP-03 | Phase 10 | Pending |
+| COMP-04 | Phase 10 | Pending |
+| REG-01 | Phase 10 | Pending |
+| REG-02 | Phase 10 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 14 total
-- Mapped to phases: 0
-- Unmapped: 14
+- Mapped to phases: 14
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-11*
