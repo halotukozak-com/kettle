@@ -80,7 +80,10 @@ Plans:
   2. UInt, ULong, UByte, and UShort extension methods generate without compilation errors
   3. Running the generator against kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io produces zero compilation errors (same gate as v1.0)
   4. The skip report shows categorized counts for `InlineClassMangledMethod` across all four jars
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 07-01-PLAN.md — Duration + unsigned types runtime test coverage (COV-01, COV-02)
+- [ ] 07-02-PLAN.md — Skip report integration test + full regression gate (COV-03)
 
 ## Progress
 
@@ -93,4 +96,4 @@ Plans:
 | 5. Wrapper Generation | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5.1. Code Quality Review | v1.1 | 2/5 | In Progress | - |
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
-| 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
+| 7. Coverage + Validation | v1.1 | 0/2 | Not started | - |
