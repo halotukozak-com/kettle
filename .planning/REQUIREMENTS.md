@@ -28,8 +28,8 @@
 
 ### Coverage
 
-- [ ] **COV-01**: `kotlin.time.Duration` extensions generate and pass runtime tests
-- [ ] **COV-02**: Unsigned types (UInt, ULong, UByte, UShort) extensions generate correctly
+- [x] **COV-01**: `kotlin.time.Duration` extensions generate and pass runtime tests
+- [x] **COV-02**: Unsigned types (UInt, ULong, UByte, UShort) extensions generate correctly
 - [ ] **COV-03**: Zero compilation errors maintained across all 4 existing jars after changes
 
 ## v2 Requirements
@@ -66,8 +66,8 @@
 | GEN-01 | Phase 6 | Complete |
 | GEN-02 | Phase 6 | Complete |
 | GEN-03 | Phase 6 | Complete |
-| COV-01 | Phase 7 | Pending |
-| COV-02 | Phase 7 | Pending |
+| COV-01 | Phase 7 | Complete |
+| COV-02 | Phase 7 | Complete |
 | COV-03 | Phase 7 | Pending |
 
 **Coverage:**
