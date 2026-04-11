@@ -88,6 +88,8 @@ object TypeMapper:
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
     for ic <- classes do inlineClassScalaNames(ic.className) = ic.className.replace('/', '.')
 
+  def isInlineClass(className: String): Boolean = inlineClassScalaNames.contains(className)
+
   private val classNameMap: Map[String, String] = Map(
     "kotlin/String" -> "String",
     "kotlin/Int" -> "Int",

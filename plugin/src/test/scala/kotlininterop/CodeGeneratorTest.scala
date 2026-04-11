@@ -381,3 +381,60 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"generateSequenceForComprehension should be removed from CodeGenerator — extensions live in the runtime module",
     )
   }
+
+  // ── Phase 6: Inline class member function generation ──────────
+
+  test("skips hash-mangled inline class methods with InlineClassMangledMethod (Phase 6)") {
+    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
+    val mangledFn = KotlinExtensionFunction(
+      name = "plus-LRDsOJo",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/time/Duration"),
+      parameters = List(KotlinParam("other", KotlinType("kotlin/time/Duration"))),
+      containingClass = "kotlin/time/Duration",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFiles(List(mangledFn))
+    val skipped = CodeGenerator.lastSkippedMethods
+    assert(
+      skipped.exists((_, r) => r.isInstanceOf[SkipReason.InlineClassMangledMethod]),
+      s"Should track InlineClassMangledMethod skip reason, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("generates -impl body for inline class member function (Phase 6)") {
+    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
+    val fn = KotlinExtensionFunction(
+      name = "toIsoString-impl",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/time/Duration",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFiles(List(fn))
+    assert(code.nonEmpty, s"Should generate at least one file, got empty map")
+    val content = code.values.head
+    assert(content.contains("_root_.kotlin.time.Duration"), s"Should use _root_ prefix, got:\n$content")
+    assert(content.contains("self.rawValue"), s"Should unwrap receiver with rawValue, got:\n$content")
+    assert(content.contains("toIsoString-impl"), s"Should contain JVM name in body, got:\n$content")
+    assert(content.contains("def toIsoString"), s"Should strip -impl from Scala method name, got:\n$content")
+    assert(!content.contains("def toIsoString-impl"), s"User should NOT see -impl in def name, got:\n$content")
+  }
+
+  test("generates -impl body with parameters for inline class member function (Phase 6)") {
+    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
+    val fn = KotlinExtensionFunction(
+      name = "toDouble-impl",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/Double"),
+      parameters = List(KotlinParam("unit", KotlinType("kotlin/time/DurationUnit"))),
+      containingClass = "kotlin/time/Duration",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFiles(List(fn))
+    assert(code.nonEmpty, s"Should generate at least one file")
+    val content = code.values.head
+    assert(content.contains("self.rawValue"), s"Should unwrap receiver, got:\n$content")
+    assert(content.contains("unit"), s"Should pass unit param, got:\n$content")
+  }
