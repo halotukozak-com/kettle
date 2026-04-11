@@ -49,7 +49,10 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
   2. Extension methods on `Result<T>` receivers in the generated output carry the `[T]` type parameter and dispatch to the correct `-impl` static method
   3. A runtime integration test calls `Result.getOrNull` and `Result.isSuccess` via the generated Scala extensions without reflection errors
   4. No new compilation errors are introduced in the existing four-jar run
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 08-01-PLAN.md — Scala 3.8.3 update + WrapperGenerator generic type support
+- [ ] 08-02-PLAN.md — MetadataReader/CodeGenerator type threading + runtime Result test
 
 ### Phase 9: Chained Call Decompilation
 **Goal**: Users see 300+ additional generated extension methods because the inline decompiler now recognizes and emits correct Scala bodies for chained invoke bytecode patterns
@@ -85,6 +88,6 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 | 5.1. Code Quality Review | v1.1 | 5/5 | Complete | 2026-04-11 |
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
-| 8. Result<T> Support | v2.0 | 0/? | Not started | - |
+| 8. Result<T> Support | v2.0 | 0/2 | Planned | - |
 | 9. Chained Call Decompilation | v2.0 | 0/? | Not started | - |
 | 10. Comparison Conditional + Regression | v2.0 | 0/? | Not started | - |
