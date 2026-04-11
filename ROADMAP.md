@@ -96,4 +96,4 @@ Plans:
 | 5. Wrapper Generation | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5.1. Code Quality Review | v1.1 | 2/5 | In Progress | - |
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
-| 7. Coverage + Validation | v1.1 | 0/2 | Not started | - |
+| 7. Coverage + Validation | 1/2 | In Progress|  | - |

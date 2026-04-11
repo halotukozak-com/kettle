@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 06-extension-generation-02-PLAN.md
-last_updated: "2026-04-11T11:31:44.036Z"
+stopped_at: Completed 07-coverage-validation-01-PLAN.md
+last_updated: "2026-04-11T12:37:50.091Z"
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 8
+  completed_plans: 7
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-10)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 06 — extension-generation
+**Current focus:** Phase 07 — coverage-validation
 
 ## Current Position
 
-Phase: 06 (extension-generation) — COMPLETE
-Plan: 2 of 2
+Phase: 07 (coverage-validation) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Plan: 2 of 2
 | Phase 05.1 P05 | 5 | 1 tasks | 7 files |
 | Phase 06-extension-generation P01 | 273 | 2 tasks | 5 files |
 | Phase 06-extension-generation P02 | 120 | 1 task | 7 files |
+| Phase 07-coverage-validation P01 | 5 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Key decisions for v1.1:
 - [Phase 06-extension-generation P02]: kotlin.time import in test code is impossible — Scala compiler fatally scans kotlin/time/*.class when any source references kotlin.time; solution is relay files in kotlin.interop using Class.forName string literals only
 - [Phase 06-extension-generation P02]: Relay pattern for conflicting inline classes: generate extension methods on underlying type (Long) in package kotlin.interop with embedded reflection, export via kotlin.interop.all; relay safety filter excludes DurationUnit params, unbound type params, kotlin root-package types
 - [Phase 06-extension-generation P02]: Kotlin Duration raw encoding = nanoseconds * 2 (not nanoseconds); 1 hour = 7_200_000_000_000L; relay methods must use parentheses (def foo(): T not def foo: T) for Kotlin-style call sites
+- [Phase 07-coverage-validation]: toComponents relay always dispatches to Function5 JVM overload (getDeclaredMethods.find by param count, not type); Kotlin FunctionN incompatible with Scala lambdas — toComponents untestable via relay
+- [Phase 07-coverage-validation]: Unsigned relay dot-call unreachable: method name collision with Scala built-ins + private JVM methods without setAccessible(true); COV-02 met via relay import safety tests instead
 
 ### Pending Todos
 
@@ -92,6 +95,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T11:24:48Z
-Stopped at: Completed 06-extension-generation-02-PLAN.md
+Last session: 2026-04-11T12:37:50.089Z
+Stopped at: Completed 07-coverage-validation-01-PLAN.md
 Resume file: None
