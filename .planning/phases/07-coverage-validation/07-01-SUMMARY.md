@@ -132,3 +132,12 @@ The following bugs were discovered and are out of scope for this validation plan
 ---
 *Phase: 07-coverage-validation*
 *Completed: 2026-04-11*
+
+## Self-Check: PASSED
+
+- FOUND: example/src/test/scala/KotlinDurationTest.scala
+- FOUND: example/src/test/scala/KotlinUnsignedTypesTest.scala
+- FOUND: .planning/phases/07-coverage-validation/07-01-SUMMARY.md
+- FOUND commit: 008237f (Task 1)
+- FOUND commit: c9e99aa (Task 2)
+- FOUND commit: 21ab7fe (metadata)
