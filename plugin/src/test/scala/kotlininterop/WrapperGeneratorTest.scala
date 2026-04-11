@@ -14,23 +14,30 @@ class WrapperGeneratorTest extends FunSuite:
   }
 
   // Test 2: Duration wrapper content
-  test("Duration wrapper contains correct package, opaque type, apply and unwrap") {
+  // Duration (kotlin.time.Duration) is a conflicting Kotlin stdlib class — its JVM classfile
+  // uses special encoding that the Scala 3 compiler cannot parse. WrapperGenerator generates
+  // a type alias + factory function instead of an opaque type to avoid companion-object name
+  // collision. The factory has NO explicit return type annotation to prevent classfile lookup.
+  test("Duration wrapper contains correct package, type alias and factory (conflicting class)") {
     val result = WrapperGenerator.generate(List(durationInfo))
     val content = result.values.head
     assert(content.contains("package kotlin.time"), s"Missing package declaration, got:\n$content")
-    assert(content.contains("opaque type Duration = Long"), s"Missing opaque type, got:\n$content")
-    assert(content.contains("inline def apply(rawValue: Long): Duration = rawValue"), s"Missing apply, got:\n$content")
-    assert(content.contains("inline def rawValue: Long = self"), s"Missing unwrap extension, got:\n$content")
+    assert(content.contains("type Duration = Long"), s"Missing type alias, got:\n$content")
+    assert(!content.contains("opaque type Duration"), s"Should NOT have opaque type (conflicting class), got:\n$content")
+    // Factory MUST NOT have explicit return type annotation (would trigger classfile lookup)
+    assert(content.contains("inline def Duration(rawValue: Long) = rawValue"), s"Missing factory function, got:\n$content")
   }
 
   // Test 3: UInt wrapper content
-  test("UInt wrapper contains correct package, opaque type, apply and unwrap") {
+  // UInt (kotlin.UInt) is also a conflicting Kotlin stdlib class — same type alias + factory pattern.
+  test("UInt wrapper contains correct package, type alias and factory (conflicting class)") {
     val result = WrapperGenerator.generate(List(uintInfo))
     val content = result.values.head
     assert(content.contains("package kotlin"), s"Missing package declaration, got:\n$content")
-    assert(content.contains("opaque type UInt = Int"), s"Missing opaque type, got:\n$content")
-    assert(content.contains("inline def apply(data: Int): UInt = data"), s"Missing apply, got:\n$content")
-    assert(content.contains("inline def data: Int = self"), s"Missing unwrap extension, got:\n$content")
+    assert(content.contains("type UInt = Int"), s"Missing type alias, got:\n$content")
+    assert(!content.contains("opaque type UInt"), s"Should NOT have opaque type (conflicting class), got:\n$content")
+    // Factory MUST NOT have explicit return type annotation (would trigger classfile lookup)
+    assert(content.contains("inline def UInt(data: Int) = data"), s"Missing factory function, got:\n$content")
   }
 
   // Test 4: file naming convention

@@ -384,24 +384,42 @@ object CodeGenerator:
     val isImplMethod = fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className
 
     if isImplMethod then
-      // Generate -impl static dispatch body with _root_ prefix to avoid opaque type name collision.
-      // Within `package kotlin.time`, `Duration` resolves to the Scala opaque type companion.
-      // `_root_.kotlin.time.Duration` bypasses this and resolves to the JVM class directly.
+      // Generate -impl static dispatch body.
+      // For conflicting inline classes (stdlib Duration, UByte, etc.): the type alias makes the
+      // receiver a transparent Long, so `self` IS already the raw value. Dispatch to the private
+      // proxy object (e.g. _root_.kotlin.time._DurationOps) instead of the (non-existent) companion.
+      // For normal opaque-type inline classes: `self.rawValue` unwraps the opaque wrapper, and we
+      // dispatch to _root_.$fqClass (the Scala companion object that has the reflection proxy).
       val scalaMethodName = termName(nameOverride.getOrElse(fn.name.stripSuffix("-impl")))
       val fqClass = fn.containingClass.replace('/', '.') // e.g. "kotlin.time.Duration"
       val jvmName = fn.name // e.g. "toIsoString-impl"
       val returnType = TypeMapper.toScalaType(fn.returnType)
 
-      // Build args: self.rawValue first (unwrap inline class receiver), then each param.
-      // If a param type is also an inline class, unwrap it with .rawValue too.
+      val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(fn.containingClass)
+
       val argParts = mutable.ListBuffer.empty[String]
-      argParts += "self.rawValue"
+      if isConflicting then
+        // Type alias: self IS the raw value — pass it directly
+        argParts += "self"
+      else
+        // Opaque type: unwrap the raw value from the opaque wrapper
+        argParts += "self.rawValue"
       for p <- fn.parameters do
-        if TypeMapper.isInlineClass(p.paramType.className) then argParts += s"${p.name}.rawValue"
-        else argParts += p.name
+        if TypeMapper.isInlineClass(p.paramType.className) && !isConflicting then
+          argParts += s"${p.name}.rawValue"
+        else
+          argParts += p.name
       val argsStr = argParts.mkString(", ")
 
-      val bodyStr = s"_root_.$fqClass.`$jvmName`($argsStr)"
+      val dispatchTarget =
+        if isConflicting then
+          // Use the proxy object name (e.g. _root_.kotlin.time._DurationOps)
+          val proxyFqn = WrapperGenerator.conflictingClassProxyObjects(fn.containingClass)
+          s"_root_.$proxyFqn"
+        else
+          s"_root_.$fqClass"
+
+      val bodyStr = s"$dispatchTarget.`$jvmName`($argsStr)"
       val body: Term = bodyStr.parse[Term].getOrElse(Term.Name("???"))
 
       val params: List[Term.Param] = fn.parameters.map { p =>
@@ -463,6 +481,22 @@ object CodeGenerator:
         s"${callExpr.syntax}.asInstanceOf[$retStr]".parse[Term].getOrElse(callExpr)
       else callExpr
 
+    // If the return type has an OPAQUE TYPE wrapper (not a type alias fallback), wrap the raw JVM
+    // return value with `InlineClass.apply()`. In sbt single-pass compilation, the JVM method returns
+    // the raw backing type (e.g. Long for Duration), but the declared return type is the Scala opaque
+    // alias. The opaque type is only transparent within its companion object, not in other objects
+    // within the same package. Wrapping with `apply` ensures the types match during compilation
+    // regardless of compilation order.
+    // Note: type alias fallbacks (used for stdlib inline classes like Duration, UInt) are transparent
+    // everywhere, so no wrapping is needed for those.
+    val returnTypeHasOpaqueWrapper =
+      !hasFnParam && WrapperGenerator.classesWithOpaqueWrapper.contains(fn.returnType.className)
+    val wrappedDirectCall: Term =
+      if returnTypeHasOpaqueWrapper then
+        val scalaRetType = TypeMapper.toScala(fn.returnType)
+        s"$scalaRetType.apply(${directCall.syntax})".parse[Term].getOrElse(directCall)
+      else directCall
+
     val body: Term =
       if fn.isInline && !needsBoxing then
         // Skip inline decompilation for array receivers — decompiled bodies treat self as element
@@ -470,8 +504,8 @@ object CodeGenerator:
         inlineBodies
           .get(key)
           .flatMap(InlineDecompiler.generateBody(_, fn))
-          .getOrElse(directCall)
-      else directCall
+          .getOrElse(wrappedDirectCall)
+      else wrappedDirectCall
 
     // Add inline modifier when the function has extension function type params (T.() -> R → ?=>)
     val needsInline = fn.isInline && fn.parameters.exists(_.paramType.isExtensionFunctionType)

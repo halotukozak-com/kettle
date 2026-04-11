@@ -252,8 +252,41 @@ object CompileTestHarness:
                 try new Driver().process(recompileArgs, dummyReporter, null)
                 catch case NonFatal(_) => ()
 
+            // ── Pre-filter: strip extensions referencing failed wrapper types ───
+            // Failed wrapper types use type alias fallbacks. In sbt single-pass compilation,
+            // certain combinations of type alias fallback + generic type params cause ICE or
+            // type mismatch errors that the two-pass harness does not trigger. We proactively
+            // remove extension methods that reference known-failed types to avoid these issues.
+            //
+            // Conflicting Kotlin stdlib classes (UByte, UInt, UByteArray, etc.) also need pre-filtering:
+            // their type alias wrappers compile fine in the two-pass harness (pass 1 succeeds), but
+            // in sbt single-pass compilation the Kotlin stdlib classfile is on the classpath and causes
+            // "Cyclic reference" errors when extension code references these types by name. We add
+            // conflicting class names to the pre-filter set to strip such extensions proactively.
+            val failedTypeNames: Set[String] =
+              (wrapperFailures.toList.collect:
+                case (_, className, _: SkipReason.WrapperCompileFailed) if className != "<unknown>" =>
+                  className.replace('/', '.')  // e.g. "arrow.core.NonEmptyList"
+              ).toSet ++
+              // Kotlin root-package conflicting classes (e.g. kotlin.UByte, kotlin.UInt, kotlin.UByteArray)
+              // cause "Cyclic reference" in sbt single-pass when referenced in extension type annotations,
+              // because the Scala compiler tries to load both the type alias and the Kotlin classfile.
+              // Classes in sub-packages (e.g. kotlin.time.Duration) do NOT have this issue.
+              WrapperGenerator.conflictingClassProxyObjects.keys
+                .filter(cn => cn.startsWith("kotlin/") && !cn.startsWith("kotlin/time/") &&
+                  !cn.startsWith("kotlin/ranges/") && cn.count(_ == '/') == 1)
+                .map(_.replace('/', '.'))  // e.g. "kotlin.UByteArray"
+                .toSet
+
+            val preFilteredExtFiles =
+              if failedTypeNames.isEmpty then extensionFiles
+              else
+                extensionFiles.map: (fileName, content) =>
+                  val (filtered, _) = stripExtensionsReferencingTypes(fileName, content, failedTypeNames)
+                  (fileName, filtered)
+
             // ── Pass 2: compile extension files with wrappers on classpath ──
-            val extSourceFiles = extensionFiles.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
+            val extSourceFiles = preFilteredExtFiles.toList.filter(_._1.endsWith(".scala")).map { (name, content) =>
               val path = tmpExtSrc.resolve(name)
               Files.createDirectories(path.getParent)
               Files.writeString(path, content)
@@ -283,16 +316,16 @@ object CompileTestHarness:
 
             extInfraFailure match
               case Some(warning) =>
-                // ICE in pass 2 — return current wrapper files + original extension files with warning
+                // ICE in pass 2 — return current wrapper files + pre-filtered extension files with warning
                 CompileTestResult(
-                  currentWrapperFiles ++ extensionFiles,
+                  currentWrapperFiles ++ preFilteredExtFiles,
                   wrapperFailures.toList,
                   Some(warning),
                 )
 
               case None if extErrors.isEmpty =>
                 // Both passes succeeded
-                CompileTestResult(currentWrapperFiles ++ extensionFiles, wrapperFailures.toList, None)
+                CompileTestResult(currentWrapperFiles ++ preFilteredExtFiles, wrapperFailures.toList, None)
 
               case None =>
                 // ── Per-file failure analysis for extension files ────────────
@@ -303,20 +336,20 @@ object CompileTestHarness:
                   }
                   .filter(_._1.nonEmpty)
 
-                var cleanedExtFiles = extensionFiles
+                var cleanedExtFiles = preFilteredExtFiles
                 val extFailures = scala.collection.mutable.ListBuffer.empty[(String, String, SkipReason)]
 
                 for (absPath, fileDiagnostics) <- errorsByFile do
-                  val relName = extensionFiles.keys
+                  val relName = preFilteredExtFiles.keys
                     .find(k => absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar)))
                     .orElse {
                       val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
-                      extensionFiles.keys.find(k => k.endsWith(base))
+                      preFilteredExtFiles.keys.find(k => k.endsWith(base))
                     }
                   relName match
                     case None => // Cannot map back — skip
                     case Some(fileName) =>
-                      val content = extensionFiles(fileName)
+                      val content = preFilteredExtFiles(fileName)
                       val (cleaned, failures) = removeFailingDefs(fileName, content, fileDiagnostics)
                       cleanedExtFiles = cleanedExtFiles.updated(fileName, cleaned)
                       extFailures ++= failures
@@ -333,6 +366,51 @@ object CompileTestHarness:
         deleteDirRecursive(tmpExtOut)
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /**
+   * Strip extension blocks and individual defs from generated Scala source that reference
+   * any of the given fully-qualified type names (dot-separated). This is used before pass 2
+   * compilation to remove extensions that rely on wrapper types that failed compilation,
+   * avoiding ICE and type mismatch errors in sbt single-pass compilation.
+   *
+   * For each extension block in the object, if ANY def inside it references a failed type,
+   * only that def is removed. If the entire receiver type matches a failed type, the whole
+   * extension block is removed. After removal, empty extension blocks are cleaned up.
+   *
+   * @param failedTypeNames Set of dot-separated type names, e.g. "arrow.core.NonEmptyList"
+   * @return (filteredContent, list of removed def names)
+   */
+  private[kotlininterop] def stripExtensionsReferencingTypes(
+    fileName: String,
+    content: String,
+    failedTypeNames: Set[String],
+  ): (String, List[String]) =
+    if failedTypeNames.isEmpty then return (content, Nil)
+
+    content.parse[Source] match
+      case Parsed.Error(_, _, _) =>
+        (content, Nil)
+      case Parsed.Success(tree) =>
+        // Find all Defn.Def nodes whose source text contains any of the failed type names
+        val allDefs = collectDefs(tree)
+        val failingDefs = allDefs.filter { d =>
+          val defSource = content.slice(d.pos.start, d.pos.end)
+          failedTypeNames.exists(typeName => defSource.contains(typeName))
+        }
+
+        if failingDefs.isEmpty then (content, Nil)
+        else
+          val rangesToRemove = failingDefs.map(d => (d.pos.start, d.pos.end))
+          val sb = new java.lang.StringBuilder
+          var cursor = 0
+          val sorted = rangesToRemove.sortBy(_._1)
+          for (start, end) <- sorted do
+            if start > cursor then sb.append(content, cursor, start)
+            cursor = end
+          if cursor < content.length then sb.append(content, cursor, content.length)
+          val cleaned = removeEmptyExtensionBlocks(sb.toString)
+          val removedNames = failingDefs.map(_.name.value)
+          (cleaned, removedNames)
 
   /**
    * Remove defs that triggered compile errors from the source content.
