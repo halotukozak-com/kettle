@@ -403,7 +403,20 @@ class CodeGeneratorTest extends munit.FunSuite:
   }
 
   test("generates -impl body for inline class member function (Phase 6)") {
-    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
+    // kotlin.time.Duration is a conflicting class: uses type alias + _DurationOps proxy dispatch.
+    // WrapperGenerator must be called first to populate conflictingClassProxyObjects.
+    val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    WrapperGenerator.generate(List(durationInfo), Map(
+      "kotlin/time/Duration" -> List(KotlinExtensionFunction(
+        name = "toIsoString-impl",
+        receiverType = KotlinType("kotlin/time/Duration"),
+        returnType = KotlinType("kotlin/String"),
+        parameters = Nil,
+        containingClass = "kotlin/time/Duration",
+        facadeClass = None,
+      ))
+    ))
+    TypeMapper.registerInlineClasses(List(durationInfo))
     val fn = KotlinExtensionFunction(
       name = "toIsoString-impl",
       receiverType = KotlinType("kotlin/time/Duration"),
@@ -415,16 +428,19 @@ class CodeGeneratorTest extends munit.FunSuite:
     val code = CodeGenerator.generateFiles(List(fn))
     assert(code.nonEmpty, s"Should generate at least one file, got empty map")
     val content = code.values.head
-    assert(content.contains("_root_.kotlin.time.Duration"), s"Should use _root_ prefix, got:\n$content")
-    assert(content.contains("self.rawValue"), s"Should unwrap receiver with rawValue, got:\n$content")
+    // Conflicting class: dispatches to _DurationOps proxy object, NOT the companion
+    assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to _DurationOps proxy, got:\n$content")
+    // Conflicting class uses type alias (transparent Long), so `self` is the raw value — no .rawValue needed
+    assert(!content.contains("self.rawValue"), s"Conflicting class should pass self directly (type alias), got:\n$content")
     assert(content.contains("toIsoString-impl"), s"Should contain JVM name in body, got:\n$content")
     assert(content.contains("def toIsoString"), s"Should strip -impl from Scala method name, got:\n$content")
     assert(!content.contains("def toIsoString-impl"), s"User should NOT see -impl in def name, got:\n$content")
   }
 
   test("generates -impl body with parameters for inline class member function (Phase 6)") {
-    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
-    val fn = KotlinExtensionFunction(
+    // kotlin.time.Duration is a conflicting class: `self` is the raw Long (type alias), passed directly.
+    val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
+    val toDoubleImpl = KotlinExtensionFunction(
       name = "toDouble-impl",
       receiverType = KotlinType("kotlin/time/Duration"),
       returnType = KotlinType("kotlin/Double"),
@@ -432,9 +448,13 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/time/Duration",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(fn))
+    WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(toDoubleImpl)))
+    TypeMapper.registerInlineClasses(List(durationInfo))
+    val code = CodeGenerator.generateFiles(List(toDoubleImpl))
     assert(code.nonEmpty, s"Should generate at least one file")
     val content = code.values.head
-    assert(content.contains("self.rawValue"), s"Should unwrap receiver, got:\n$content")
+    // Conflicting class: self IS the raw value (type alias), no .rawValue unwrapping needed
+    assert(!content.contains("self.rawValue"), s"Conflicting class should pass self directly, got:\n$content")
     assert(content.contains("unit"), s"Should pass unit param, got:\n$content")
+    assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to proxy object, got:\n$content")
   }

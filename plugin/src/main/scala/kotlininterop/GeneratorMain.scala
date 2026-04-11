@@ -47,8 +47,18 @@ object GeneratorMain:
     System.err.println(s"  Inline classes: ${inlineClasses.size} detected")
 
     // ── Step 1.7: Generate wrapper files ────────────────────
+    // Collect inline class member functions (-impl suffix, containingClass == receiverType.className)
+    // so WrapperGenerator can add reflection-based proxy methods to the companion object.
+    // These proxies allow extension bodies to reference `Duration.isFinite-impl(rawValue)` through
+    // the Scala companion without the Java class name shadowing issue in sbt single-pass compilation.
+    val implMethodsByClass: Map[String, List[KotlinExtensionFunction]] =
+      if inlineClasses.nonEmpty then
+        extensions
+          .filter(fn => fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className)
+          .groupBy(_.containingClass)
+      else Map.empty
     val wrapperFiles: Map[String, String] =
-      if inlineClasses.nonEmpty then WrapperGenerator.generate(inlineClasses)
+      if inlineClasses.nonEmpty then WrapperGenerator.generate(inlineClasses, implMethodsByClass)
       else Map.empty
     if wrapperFiles.nonEmpty then
       System.err.println(s"  Wrapper files: ${wrapperFiles.size} opaque type wrappers generated")
@@ -160,6 +170,18 @@ object GeneratorMain:
       System.err.println(s"Generated ${mirrorFiles.size} mirror files (${sealedClasses.size} sealed classes)")
       for (fileName, content) <- mirrorFiles do writeFile(outputDir, fileName, content)
 
+    // ── Step 7b: Conflicting class relay files ─────────────────
+    // Generate test-safe relay files in package kotlin.interop for conflicting inline classes
+    // (e.g. kotlin.time.Duration). These define extension methods on the underlying type (Long)
+    // using embedded reflection, with NO source-level reference to the conflicting package.
+    val relayFiles: Map[String, String] =
+      if WrapperGenerator.conflictingClassProxyObjects.nonEmpty then
+        WrapperGenerator.generateConflictingRelays(implMethodsByClass)
+      else Map.empty
+    if relayFiles.nonEmpty then
+      System.err.println(s"  Relay files: ${relayFiles.size} conflicting class relay file(s) generated")
+      for (fileName, content) <- relayFiles do writeFile(outputDir, fileName, content)
+
     // ── Step 8: Auto-import convenience file ───────────────────
     // Export only the most commonly used packages to avoid name clashes
     val coreExports = List(
@@ -169,7 +191,10 @@ object GeneratorMain:
       "kotlin.ranges._ktInterop", // Range builders (downTo, until)
       "kotlin.io._ktInterop", // File/IO extensions
     )
-    val reexports = coreExports.map(pkg => s"  export $pkg.*").mkString("\n")
+    // Add relay object exports for conflicting inline classes (e.g. kotlin.interop._durationInterop)
+    val relayExports = WrapperGenerator.conflictingRelayObjectNames
+    val allExports = coreExports ++ relayExports
+    val reexports = allExports.map(pkg => s"  export $pkg.*").mkString("\n")
     val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions
 package kotlin.interop
 
