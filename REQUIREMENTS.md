@@ -7,8 +7,8 @@
 
 ### Result<T> Generic Inline Class
 
-- [ ] **RES-01**: MetadataReader detects `kotlin.Result<T>` as an inline class with generic type parameter `T`
-- [ ] **RES-02**: WrapperGenerator produces `opaque type Result[T] = T | Null` wrapper with factory and unwrap methods
+- [x] **RES-01**: MetadataReader detects `kotlin.Result<T>` as an inline class with generic type parameter `T`
+- [x] **RES-02**: WrapperGenerator produces `opaque type Result[T] = T | Null` wrapper with factory and unwrap methods
 - [ ] **RES-03**: Extension methods on Result receivers correctly thread the type parameter `T` through the dispatch body
 - [ ] **RES-04**: Runtime integration test validates Result.getOrNull and Result.isSuccess dispatch
 
@@ -54,8 +54,8 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RES-01 | Phase 8 | Pending |
-| RES-02 | Phase 8 | Pending |
+| RES-01 | Phase 8 | Complete |
+| RES-02 | Phase 8 | Complete |
 | RES-03 | Phase 8 | Pending |
 | RES-04 | Phase 8 | Pending |
 | CHAIN-01 | Phase 9 | Pending |
