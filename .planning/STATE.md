@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
-status: unknown
-stopped_at: Phase 8 context gathered
-last_updated: "2026-04-11T21:23:09.859Z"
+status: executing
+stopped_at: "08-01 complete — WrapperGenerator generic type support + Scala 3.8.3"
+last_updated: "2026-04-11T21:56:05Z"
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 2
+  completed_plans: 1
 ---
 
 # Project State
@@ -19,28 +19,26 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-11)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Milestone v2.0 — Phase 8: Result<T> Support
+**Current focus:** Phase 08 — result-t-support
 
 ## Current Position
 
-Phase: 8 — Result<T> Support (not started)
-Plan: —
-
-Progress: `[ ] [ ] [ ]` — 0/3 phases complete
+Phase: 08 (result-t-support) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed (v2.0): 0
-- Average duration: — (v1.1 baseline: ~20 min/plan)
-- Total execution time: —
+- Total plans completed (v2.0): 1
+- Average duration: ~35 min/plan (v1.1 baseline: ~20 min/plan)
+- Total execution time: ~35 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 08-result-t-support | 1/2 | ~35 min | ~35 min |
 
 *Updated after each plan completion*
 
@@ -49,6 +47,13 @@ Progress: `[ ] [ ] [ ]` — 0/3 phases complete
 ### Decisions
 
 Full decision log in PROJECT.md Key Decisions table.
+
+Key decisions from 08-01 execution:
+
+- Scala 3.8.3 Dotty Driver classpath fix: filter sbt-launch.jar and zinc jars from buildEffectiveClasspath to prevent Scala 2.12 ScalaSignature conflicts. Symptom: "No RuntimeVisibleAnnotations in classfile with ScalaSignature attribute: scala.Predef" causing two-pass compilation failures.
+- kotlin/Result conflict bypass: added nonConflictingKotlinClasses = Set("kotlin/Result") whitelist in hasConflictingKotlinClassfile; Result's classfile is safe for opaque type generation unlike Duration/unsigned types.
+- Generic inline class wrapper: InlineClassInfo.typeParams drives tpDecl=[T] through opaque type declaration, factory apply[T], and extension [T]; underlying __TP__T with isNullable=true produces T | Null via TypeMapper.toScala.
+- setAccessible(true) applied uniformly to all proxy method reflective invocations in renderWrapper; required for @InlineOnly (ACC_PRIVATE) methods like getOrNull-impl, no-op on public methods.
 
 Key decisions carried forward from v1.1 relevant to v2.0:
 
@@ -71,6 +76,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T21:23:09.857Z
-Stopped at: Phase 8 context gathered
+Last session: 2026-04-11T21:56:05Z
+Stopped at: Completed 08-01-PLAN.md
 Resume file: .planning/phases/08-result-t-support/08-CONTEXT.md
