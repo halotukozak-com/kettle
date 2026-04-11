@@ -9,7 +9,7 @@ object arrowConversions:
 
   @targetName("arrowEitherToScala")
   given [A, B] => Conversion[arrow.core.Either[A, B], scala.Either[A, B]] = e =>
-    e.fold(a => scala.Left(a), b => scala.Right(b))
+    e.fold[scala.Either[A, B]](a => scala.Left(a), b => scala.Right(b))
 
   @targetName("scalaEitherToArrow")
   given [A, B] => Conversion[scala.Either[A, B], arrow.core.Either[A, B]] = {
@@ -20,7 +20,8 @@ object arrowConversions:
   // ── Arrow Option ↔ Scala Option ────────────────────────
 
   @targetName("arrowOptionToScala")
-  given [A] => Conversion[arrow.core.Option[A], scala.Option[A]] = o => o.fold(() => scala.None, a => scala.Some(a))
+  given [A] => Conversion[arrow.core.Option[A], scala.Option[A]] = o =>
+    o.fold[scala.Option[A]](() => scala.None, a => scala.Some(a))
 
   @targetName("scalaOptionToArrow")
   given [A] => Conversion[scala.Option[A], arrow.core.Option[A]] = {
@@ -32,7 +33,7 @@ object arrowConversions:
 
   extension [A, B](e: arrow.core.Either[A, B])
     def toScalaEither: scala.Either[A, B] =
-      e.fold(a => scala.Left(a), b => scala.Right(b))
+      e.fold[scala.Either[A, B]](a => scala.Left(a), b => scala.Right(b))
 
   extension [A, B](e: scala.Either[A, B])
     def toArrow: arrow.core.Either[A, B] = e match
@@ -41,7 +42,7 @@ object arrowConversions:
 
   extension [A](o: arrow.core.Option[A])
     def toScalaOption: scala.Option[A] =
-      o.fold(() => scala.None, a => scala.Some(a))
+      o.fold[scala.Option[A]](() => scala.None, a => scala.Some(a))
 
   extension [A](o: scala.Option[A])
     def toArrow: arrow.core.Option[A] = o match

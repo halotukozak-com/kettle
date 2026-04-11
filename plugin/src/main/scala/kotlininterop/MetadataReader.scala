@@ -133,8 +133,14 @@ object MetadataReader:
 
               // Protocol methods already provided by the opaque type wrapper — exclude them
               val inlineClassProtocolMethods = Set(
-                "toString-impl", "hashCode-impl", "equals-impl", "compareTo-impl",
-                "constructor-impl", "box-impl", "unbox-impl", "equals-impl0",
+                "toString-impl",
+                "hashCode-impl",
+                "equals-impl",
+                "compareTo-impl",
+                "constructor-impl",
+                "box-impl",
+                "unbox-impl",
+                "equals-impl0",
               )
 
               val memberFns = kmClass.getFunctions.asScala.toList
