@@ -150,3 +150,30 @@ class MetadataReaderTest extends munit.FunSuite:
     val mangledFns = durationFns.filter(f => f.name.contains("-") && !f.name.endsWith("-impl"))
     assert(mangledFns.nonEmpty, s"Should find hash-mangled Duration methods (e.g. plus-LRDsOJo), found none; all Duration fns: ${durationFns.map(_.name)}")
   }
+
+  test("kotlin/Result inline class has typeParams = List(T)") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val resultInfo = result.inlineClasses.find(_.className == "kotlin/Result")
+    assert(
+      resultInfo.isDefined,
+      s"Should find kotlin/Result inline class, found: ${result.inlineClasses.map(_.className)}",
+    )
+    assertEquals(resultInfo.get.typeParams, List("T"))
+  }
+
+  test("kotlin/Result member functions have receiverType.arguments with __TP__T") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val resultFns = result.functions.filter(_.containingClass == "kotlin/Result")
+    assert(resultFns.nonEmpty, s"Should find kotlin/Result member functions")
+    // Pick any -impl member function (isSuccess-impl may or may not be present depending on stdlib version)
+    val implFn = resultFns.find(_.name.endsWith("-impl"))
+    assert(implFn.isDefined, s"Should find at least one -impl member fn, found: ${resultFns.map(_.name)}")
+    val recvArgs = implFn.get.receiverType.arguments
+    assert(
+      recvArgs.nonEmpty,
+      s"receiverType.arguments should be non-empty for kotlin/Result member functions (fn: ${implFn.get.name})",
+    )
+    val tpArg = recvArgs.headOption.flatMap(_.argType)
+    assert(tpArg.isDefined, "First receiver type arg should have an argType")
+    assertEquals(tpArg.get.className, "__TP__T")
+  }

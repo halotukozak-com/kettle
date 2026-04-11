@@ -152,7 +152,11 @@ object MetadataReader:
                   jvmSig.filterNot(inlineClassProtocolMethods.contains).map { jvmName =>
                     KotlinExtensionFunction(
                       name = jvmName,
-                      receiverType = KotlinType(className),
+                      receiverType = KotlinType(
+                        className,
+                        arguments = tpNames.map: name =>
+                          KotlinTypeArg(Some(KotlinType("__TP__" + name))),
+                      ),
                       returnType = toKotlinType(fn.getReturnType, tpMap),
                       parameters = fn.getValueParameters.asScala.toList.map { vp =>
                         KotlinParam(vp.getName, toKotlinType(vp.getType, tpMap), Attributes.getDeclaresDefaultValue(vp))
