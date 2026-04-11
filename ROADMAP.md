@@ -66,7 +66,10 @@ Plans:
   1. A generated extension method on `Duration` calls `DurationKt.methodName-impl(self.rawValue, args...)` — verified by inspecting generated source
   2. Hash-mangled methods (e.g. `plus-LRDsOJo`) appear in the skip report under `InlineClassMangledMethod` rather than generating broken code
   3. A runtime integration test (not just compile-test) calls at least one Duration extension method and asserts a correct return value
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 06-01-PLAN.md — MetadataReader member function extraction, CodeGenerator -impl body generation, hash-mangled skip filter
+- [ ] 06-02-PLAN.md — Runtime integration test for Duration extension method dispatch
 
 ### Phase 7: Coverage + Validation
 **Goal**: Duration extensions work end-to-end in the runtime test, unsigned type extensions generate correctly, and zero compilation errors are maintained across all four existing jars
@@ -89,5 +92,5 @@ Plans:
 | 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5. Wrapper Generation | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5.1. Code Quality Review | v1.1 | 2/5 | In Progress | - |
-| 6. Extension Generation | v1.1 | 0/? | Not started | - |
+| 6. Extension Generation | v1.1 | 0/2 | Not started | - |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |
