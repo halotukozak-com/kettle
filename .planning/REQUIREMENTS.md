@@ -1,0 +1,78 @@
+# Requirements: Kettle
+
+**Defined:** 2026-04-11
+**Core Value:** Generator NEVER produces code that doesn't compile
+
+## v2.0 Requirements
+
+### Result<T> Generic Inline Class
+
+- [ ] **RES-01**: MetadataReader detects `kotlin.Result<T>` as an inline class with generic type parameter `T`
+- [ ] **RES-02**: WrapperGenerator produces `opaque type Result[T] = T | Null` wrapper with factory and unwrap methods
+- [ ] **RES-03**: Extension methods on Result receivers correctly thread the type parameter `T` through the dispatch body
+- [ ] **RES-04**: Runtime integration test validates Result.getOrNull and Result.isSuccess dispatch
+
+### Chained Call Decompilation
+
+- [ ] **CHAIN-01**: InlineDecompiler recognizes chained invoke patterns (method1().method2().method3()) in bytecode
+- [ ] **CHAIN-02**: CodeGenerator produces correct Scala bodies for chained call inline functions
+- [ ] **CHAIN-03**: Generated chained call methods compile cleanly via CompileTestHarness
+- [ ] **CHAIN-04**: Method count increases by 300+ from chained call decompilation (from current ~1325 baseline)
+
+### Comparison Conditional Decompilation
+
+- [ ] **COMP-01**: InlineDecompiler recognizes comparison conditional patterns (if/else with numeric comparisons) in bytecode
+- [ ] **COMP-02**: CodeGenerator produces correct Scala bodies for comparison conditional inline functions
+- [ ] **COMP-03**: Generated comparison conditional methods compile cleanly via CompileTestHarness
+- [ ] **COMP-04**: Method count increases by 100+ from comparison conditional decompilation
+
+### Regression
+
+- [ ] **REG-01**: Zero compilation errors maintained across all 4 existing jars after v2.0 changes
+- [ ] **REG-02**: All existing tests (95 plugin + 538 example) continue passing
+
+## Future Requirements
+
+### v3.0
+
+- **TASTY-01**: Generate TASTy bytecode instead of Scala source code
+- **ZERO-01**: Incrementally eliminate all skip reasons until skip report is empty
+- **SUSPEND-01**: Suspend function support with Continuation bridge
+- **PUBLISH-01**: Maven Central publishing pipeline
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Suspend functions | Requires Continuation bridge architecture — v3 candidate |
+| kotlinx-coroutines Flow | Depends on suspend functions |
+| kotlinx-serialization | Requires Kotlin compiler plugin |
+| Maven Central publishing | Separate milestone |
+| TASTy generation | Full code generator rewrite — v3 candidate |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| RES-01 | TBD | Pending |
+| RES-02 | TBD | Pending |
+| RES-03 | TBD | Pending |
+| RES-04 | TBD | Pending |
+| CHAIN-01 | TBD | Pending |
+| CHAIN-02 | TBD | Pending |
+| CHAIN-03 | TBD | Pending |
+| CHAIN-04 | TBD | Pending |
+| COMP-01 | TBD | Pending |
+| COMP-02 | TBD | Pending |
+| COMP-03 | TBD | Pending |
+| COMP-04 | TBD | Pending |
+| REG-01 | TBD | Pending |
+| REG-02 | TBD | Pending |
+
+**Coverage:**
+- v2.0 requirements: 14 total
+- Mapped to phases: 0
+- Unmapped: 14
+
+---
+*Requirements defined: 2026-04-11*
