@@ -60,17 +60,20 @@ object WrapperGenerator:
     // and fails with "class file broken (version 52.0)". To avoid this, we detect such conflicts
     // at generation time by trying to load the class via the current classloader and checking if
     // reflection raises an error. If the classfile is unreadable, we use a type alias fallback instead.
-    val conflictingClasses: Set[String] = inlineClasses.filter: ic =>
-      hasConflictingKotlinClassfile(ic.className)
-    .map(_.className).toSet
+    val conflictingClasses: Set[String] = inlineClasses
+      .filter: ic =>
+        hasConflictingKotlinClassfile(ic.className)
+      .map(_.className)
+      .toSet
 
-    val result = inlineClasses.map: ic =>
-      val content =
-        if conflictingClasses.contains(ic.className) then
-          renderConflictingWrapper(ic, implMethods.getOrElse(ic.className, Nil))
-        else renderWrapper(ic, implMethods.getOrElse(ic.className, Nil))
-      fileNameFor(ic) -> content
-    .toMap
+    val result = inlineClasses
+      .map: ic =>
+        val content =
+          if conflictingClasses.contains(ic.className) then
+            renderConflictingWrapper(ic, implMethods.getOrElse(ic.className, Nil))
+          else renderWrapper(ic, implMethods.getOrElse(ic.className, Nil))
+        fileNameFor(ic) -> content
+      .toMap
     // Record which classes got opaque wrappers (not fallbacks) for CodeGenerator
     classesWithOpaqueWrapper = inlineClasses
       .filterNot(ic => conflictingClasses.contains(ic.className))
@@ -153,17 +156,15 @@ object WrapperGenerator:
    */
   private def isSafeTypeForRelay(t: KotlinType): Boolean =
     if t.isFunctionType then
-      t.functionParamTypes.forall(isSafeTypeForRelay) &&
-        t.functionReturnType.forall(isSafeTypeForRelay) &&
-        t.receiverType.forall(isSafeTypeForRelay)
+      t.functionParamTypes.forall(isSafeTypeForRelay) && t.functionReturnType.forall(isSafeTypeForRelay) &&
+      t.receiverType.forall(isSafeTypeForRelay)
     else if t.className.startsWith("__TP__") then false // unbound type param (generic class member)
     else if conflictingClassProxyObjects.contains(t.className) then false // conflicting class ref
     else if t.className.startsWith("kotlin/") then safeKotlinTypesForRelay.contains(t.className)
     else t.arguments.flatMap(_.argType).forall(isSafeTypeForRelay)
 
   private def isSafeForRelay(fn: KotlinExtensionFunction): Boolean =
-    isSafeTypeForRelay(fn.returnType) &&
-      fn.parameters.forall(p => isSafeTypeForRelay(p.paramType))
+    isSafeTypeForRelay(fn.returnType) && fn.parameters.forall(p => isSafeTypeForRelay(p.paramType))
 
   private def renderConflictingRelay(
     className: String,
@@ -179,55 +180,57 @@ object WrapperGenerator:
 
     // implFns are pre-filtered by generateConflictingRelays to only include methods
     // whose parameter and return types do not reference conflicting classes.
-    val proxies = implFns.map: fn =>
-      val jvmName = fn.name // e.g. "isNegative-impl"
-      val scalaName = fn.name.stripSuffix("-impl") // e.g. "isNegative"
-      val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
-      val paramParts = scala.collection.mutable.ListBuffer.empty[String]
-      paramParts += s"rawValue: $underlyingType"
-      for p <- fn.parameters do
-        val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
-        paramParts += s"${p.name}: $pScala"
-      val paramsDecl = paramParts.mkString(", ")
-      // Determine the underlying JVM type name for boxing: look up from the conflictingClassUnderlyingTypes map
-      // and map Scala type name back to a Kotlin class name for primBoxed.
-      // Default to "kotlin/Long" (Duration's backing type) as a safe fallback.
-      val underlyingKotlinType = underlyingType match
-        case "Int"    => "kotlin/Int"
-        case "Long"   => "kotlin/Long"
-        case "Short"  => "kotlin/Short"
-        case "Byte"   => "kotlin/Byte"
-        case "Float"  => "kotlin/Float"
-        case "Double" => "kotlin/Double"
-        case "Boolean" => "kotlin/Boolean"
-        case "Char"   => "kotlin/Char"
-        case _        => "kotlin/Long" // fallback: AnyRef-like, no boxing needed
-      val argParts = scala.collection.mutable.ListBuffer.empty[String]
-      argParts += primBoxed("rawValue", underlyingKotlinType)
-      for p <- fn.parameters do
-        argParts += primBoxed(p.name, p.paramType.className)
-      val argsInvoke = argParts.mkString(", ")
-      val totalJvmParams = 1 + fn.parameters.size
-      val invokeCall = s"""_cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
-      val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
-      // Relay helper proxy method
-      val proxyMethod = s"  def `$jvmName`($paramsDecl): $returnScala =\n    $cast"
-      // Extension dispatch method
-      val extArgParts = scala.collection.mutable.ListBuffer.empty[String]
-      extArgParts += "self"
-      for p <- fn.parameters do extArgParts += p.name
-      val extArgsStr = extArgParts.mkString(", ")
-      val extParamDecls = fn.parameters.map: p =>
-        val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
-        s"${p.name}: $pScala"
-      .mkString(", ")
-      // Always emit () for the extension method parameter list, even if empty.
-      // Zero-paren extension methods (def foo: T) can't be called with foo() in Scala 3.
-      // Using def foo(): T ensures callers can write x.foo() which is the Kotlin idiom.
-      val extParamsStr = s"($extParamDecls)"
-      val extMethod = s"    def $scalaName$extParamsStr: $returnScala = $relayHelperName.`$jvmName`($extArgsStr)"
-      (proxyMethod, extMethod)
-    .unzip
+    val proxies = implFns
+      .map: fn =>
+        val jvmName = fn.name // e.g. "isNegative-impl"
+        val scalaName = fn.name.stripSuffix("-impl") // e.g. "isNegative"
+        val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
+        val paramParts = scala.collection.mutable.ListBuffer.empty[String]
+        paramParts += s"rawValue: $underlyingType"
+        for p <- fn.parameters do
+          val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
+          paramParts += s"${p.name}: $pScala"
+        val paramsDecl = paramParts.mkString(", ")
+        // Determine the underlying JVM type name for boxing: look up from the conflictingClassUnderlyingTypes map
+        // and map Scala type name back to a Kotlin class name for primBoxed.
+        // Default to "kotlin/Long" (Duration's backing type) as a safe fallback.
+        val underlyingKotlinType = underlyingType match
+          case "Int" => "kotlin/Int"
+          case "Long" => "kotlin/Long"
+          case "Short" => "kotlin/Short"
+          case "Byte" => "kotlin/Byte"
+          case "Float" => "kotlin/Float"
+          case "Double" => "kotlin/Double"
+          case "Boolean" => "kotlin/Boolean"
+          case "Char" => "kotlin/Char"
+          case _ => "kotlin/Long" // fallback: AnyRef-like, no boxing needed
+        val argParts = scala.collection.mutable.ListBuffer.empty[String]
+        argParts += primBoxed("rawValue", underlyingKotlinType)
+        for p <- fn.parameters do argParts += primBoxed(p.name, p.paramType.className)
+        val argsInvoke = argParts.mkString(", ")
+        val totalJvmParams = 1 + fn.parameters.size
+        val invokeCall =
+          s"""_cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
+        val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
+        // Relay helper proxy method
+        val proxyMethod = s"  def `$jvmName`($paramsDecl): $returnScala =\n    $cast"
+        // Extension dispatch method
+        val extArgParts = scala.collection.mutable.ListBuffer.empty[String]
+        extArgParts += "self"
+        for p <- fn.parameters do extArgParts += p.name
+        val extArgsStr = extArgParts.mkString(", ")
+        val extParamDecls = fn.parameters
+          .map: p =>
+            val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
+            s"${p.name}: $pScala"
+          .mkString(", ")
+        // Always emit () for the extension method parameter list, even if empty.
+        // Zero-paren extension methods (def foo: T) can't be called with foo() in Scala 3.
+        // Using def foo(): T ensures callers can write x.foo() which is the Kotlin idiom.
+        val extParamsStr = s"($extParamDecls)"
+        val extMethod = s"    def $scalaName$extParamsStr: $returnScala = $relayHelperName.`$jvmName`($extArgsStr)"
+        (proxyMethod, extMethod)
+      .unzip
 
     val proxyBlock =
       s"""private object $relayHelperName:
@@ -245,7 +248,10 @@ ${proxies._2.mkString("\n")}
     val content =
       s"""// Auto-generated: $simpleName extension relay (test-safe, no $fqJvmClass package reference)
 // Extension methods on $underlyingType allow test code to call $simpleName methods without importing
-// the ${fqJvmClass.substring(0, fqJvmClass.lastIndexOf('.'))} package (which triggers loading the broken Kotlin stdlib classfile).
+// the ${fqJvmClass.substring(
+          0,
+          fqJvmClass.lastIndexOf('.'),
+        )} package (which triggers loading the broken Kotlin stdlib classfile).
 package kotlin.interop
 
 $proxyBlock
@@ -305,7 +311,8 @@ $extBlock"""
     val proxyObjName = s"_${simpleName}Ops"
 
     val header = s"// Auto-generated wrapper (type alias + factory) for Kotlin inline class $scalaPackage.$simpleName\n"
-    val pkgDecl = s"// Uses type alias + top-level factory to avoid Scala compiler conflict with kotlin stdlib classfile.\npackage $scalaPackage\n\n"
+    val pkgDecl =
+      s"// Uses type alias + top-level factory to avoid Scala compiler conflict with kotlin stdlib classfile.\npackage $scalaPackage\n\n"
 
     // Type alias: transparent everywhere (no opaque restriction)
     val typeAlias = s"type $simpleName = $underlyingScala\n\n"
@@ -323,29 +330,30 @@ $extBlock"""
     val proxyBlock: String =
       if implFns.isEmpty then ""
       else
-        val proxies = implFns.map: fn =>
-          val jvmName = fn.name // e.g. "isFinite-impl"
-          val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
-          // Parameter list: rawValue (underlying type) + explicit parameters.
-          // For conflicting classes, the receiver IS the raw value (type alias = transparent),
-          // so we name the first param `rawValue` directly.
-          val paramParts = scala.collection.mutable.ListBuffer.empty[String]
-          paramParts += s"rawValue: $underlyingScala"
-          for p <- fn.parameters do
-            val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
-            paramParts += s"${p.name}: $pScala"
-          val paramsDecl = paramParts.mkString(", ")
-          val argParts = scala.collection.mutable.ListBuffer.empty[String]
-          argParts += primBoxed("rawValue", ic.underlyingType.className)
-          for p <- fn.parameters do
-            argParts += primBoxed(p.name, p.paramType.className)
-          val argsInvoke = argParts.mkString(", ")
-          val totalJvmParams = 1 + fn.parameters.size
-          val invokeCall = s"""_implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
-          val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
-          s"""  def `$jvmName`($paramsDecl): $returnScala =
+        val proxies = implFns
+          .map: fn =>
+            val jvmName = fn.name // e.g. "isFinite-impl"
+            val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
+            // Parameter list: rawValue (underlying type) + explicit parameters.
+            // For conflicting classes, the receiver IS the raw value (type alias = transparent),
+            // so we name the first param `rawValue` directly.
+            val paramParts = scala.collection.mutable.ListBuffer.empty[String]
+            paramParts += s"rawValue: $underlyingScala"
+            for p <- fn.parameters do
+              val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
+              paramParts += s"${p.name}: $pScala"
+            val paramsDecl = paramParts.mkString(", ")
+            val argParts = scala.collection.mutable.ListBuffer.empty[String]
+            argParts += primBoxed("rawValue", ic.underlyingType.className)
+            for p <- fn.parameters do argParts += primBoxed(p.name, p.paramType.className)
+            val argsInvoke = argParts.mkString(", ")
+            val totalJvmParams = 1 + fn.parameters.size
+            val invokeCall =
+              s"""_implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
+            val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
+            s"""  def `$jvmName`($paramsDecl): $returnScala =
     $cast"""
-        .mkString("\n")
+          .mkString("\n")
         s"""private object $proxyObjName:
   private lazy val _implClass: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
 $proxies
@@ -393,29 +401,30 @@ $proxies
     val proxyBlock: String =
       if implFns.isEmpty then ""
       else
-        val proxies = implFns.map: fn =>
-          val jvmName = fn.name // e.g. "isFinite-impl"
-          val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
-          // Parameter list: rawValue (underlying type) + explicit parameters
-          val paramParts = scala.collection.mutable.ListBuffer.empty[String]
-          paramParts += s"$propName: $underlyingScala"
-          for p <- fn.parameters do
-            val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
-            paramParts += s"${p.name}: $pScala"
-          val paramsDecl = paramParts.mkString(", ")
-          // Boxed argument list for Method.invoke (primitives must be boxed to AnyRef)
-          val argParts = scala.collection.mutable.ListBuffer.empty[String]
-          argParts += primBoxed(propName, ic.underlyingType.className)
-          for p <- fn.parameters do
-            argParts += primBoxed(p.name, p.paramType.className)
-          val argsInvoke = argParts.mkString(", ")
-          // Total JVM parameter count (receiver rawValue + explicit params)
-          val totalJvmParams = 1 + fn.parameters.size
-          val invokeCall = s"""_implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
-          val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
-          s"""  def `$jvmName`($paramsDecl): $returnScala =
+        val proxies = implFns
+          .map: fn =>
+            val jvmName = fn.name // e.g. "isFinite-impl"
+            val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
+            // Parameter list: rawValue (underlying type) + explicit parameters
+            val paramParts = scala.collection.mutable.ListBuffer.empty[String]
+            paramParts += s"$propName: $underlyingScala"
+            for p <- fn.parameters do
+              val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
+              paramParts += s"${p.name}: $pScala"
+            val paramsDecl = paramParts.mkString(", ")
+            // Boxed argument list for Method.invoke (primitives must be boxed to AnyRef)
+            val argParts = scala.collection.mutable.ListBuffer.empty[String]
+            argParts += primBoxed(propName, ic.underlyingType.className)
+            for p <- fn.parameters do argParts += primBoxed(p.name, p.paramType.className)
+            val argsInvoke = argParts.mkString(", ")
+            // Total JVM parameter count (receiver rawValue + explicit params)
+            val totalJvmParams = 1 + fn.parameters.size
+            val invokeCall =
+              s"""_implClass.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
+            val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
+            s"""  def `$jvmName`($paramsDecl): $returnScala =
     $cast"""
-        .mkString("\n")
+          .mkString("\n")
         s"""  private lazy val _implClass: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
 $proxies
 """
@@ -432,22 +441,22 @@ $proxyBlock"""
 
   /** Box a primitive value to AnyRef for java.lang.reflect.Method.invoke. */
   private def primBoxed(name: String, className: String): String = className match
-    case "kotlin/Long" | "kotlin/Int" | "kotlin/Short" | "kotlin/Byte" |
-         "kotlin/Float" | "kotlin/Double" | "kotlin/Boolean" | "kotlin/Char" =>
+    case "kotlin/Long" | "kotlin/Int" | "kotlin/Short" | "kotlin/Byte" | "kotlin/Float" | "kotlin/Double" |
+        "kotlin/Boolean" | "kotlin/Char" =>
       s"$name.asInstanceOf[AnyRef]"
     case _ => name
 
   /** Wrap a Method.invoke call with the correct unboxing cast for the return type. */
   private def castInvoke(returnClassName: String, scalaType: String, invoke: String): String =
     returnClassName match
-      case "kotlin/Long"    => s"$invoke.asInstanceOf[java.lang.Long].longValue()"
-      case "kotlin/Int"     => s"$invoke.asInstanceOf[java.lang.Integer].intValue()"
-      case "kotlin/Double"  => s"$invoke.asInstanceOf[java.lang.Double].doubleValue()"
-      case "kotlin/Float"   => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
+      case "kotlin/Long" => s"$invoke.asInstanceOf[java.lang.Long].longValue()"
+      case "kotlin/Int" => s"$invoke.asInstanceOf[java.lang.Integer].intValue()"
+      case "kotlin/Double" => s"$invoke.asInstanceOf[java.lang.Double].doubleValue()"
+      case "kotlin/Float" => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
       case "kotlin/Boolean" => s"$invoke.asInstanceOf[java.lang.Boolean].booleanValue()"
-      case "kotlin/Short"   => s"$invoke.asInstanceOf[java.lang.Short].shortValue()"
-      case "kotlin/Byte"    => s"$invoke.asInstanceOf[java.lang.Byte].byteValue()"
-      case _                => s"$invoke.asInstanceOf[$scalaType]"
+      case "kotlin/Short" => s"$invoke.asInstanceOf[java.lang.Short].shortValue()"
+      case "kotlin/Byte" => s"$invoke.asInstanceOf[java.lang.Byte].byteValue()"
+      case _ => s"$invoke.asInstanceOf[$scalaType]"
 
   private def packageAndName(ic: InlineClassInfo): (String, String) =
     val parts = ic.className.replace('/', '.').split('.')

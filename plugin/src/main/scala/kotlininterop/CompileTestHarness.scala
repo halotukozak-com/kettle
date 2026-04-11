@@ -264,19 +264,22 @@ object CompileTestHarness:
             // "Cyclic reference" errors when extension code references these types by name. We add
             // conflicting class names to the pre-filter set to strip such extensions proactively.
             val failedTypeNames: Set[String] =
-              (wrapperFailures.toList.collect:
-                case (_, className, _: SkipReason.WrapperCompileFailed) if className != "<unknown>" =>
-                  className.replace('/', '.')  // e.g. "arrow.core.NonEmptyList"
-              ).toSet ++
-              // Kotlin root-package conflicting classes (e.g. kotlin.UByte, kotlin.UInt, kotlin.UByteArray)
-              // cause "Cyclic reference" in sbt single-pass when referenced in extension type annotations,
-              // because the Scala compiler tries to load both the type alias and the Kotlin classfile.
-              // Classes in sub-packages (e.g. kotlin.time.Duration) do NOT have this issue.
-              WrapperGenerator.conflictingClassProxyObjects.keys
-                .filter(cn => cn.startsWith("kotlin/") && !cn.startsWith("kotlin/time/") &&
-                  !cn.startsWith("kotlin/ranges/") && cn.count(_ == '/') == 1)
-                .map(_.replace('/', '.'))  // e.g. "kotlin.UByteArray"
-                .toSet
+              wrapperFailures.toList
+                .collect:
+                  case (_, className, _: SkipReason.WrapperCompileFailed) if className != "<unknown>" =>
+                    className.replace('/', '.') // e.g. "arrow.core.NonEmptyList"
+                .toSet ++
+                // Kotlin root-package conflicting classes (e.g. kotlin.UByte, kotlin.UInt, kotlin.UByteArray)
+                // cause "Cyclic reference" in sbt single-pass when referenced in extension type annotations,
+                // because the Scala compiler tries to load both the type alias and the Kotlin classfile.
+                // Classes in sub-packages (e.g. kotlin.time.Duration) do NOT have this issue.
+                WrapperGenerator.conflictingClassProxyObjects.keys
+                  .filter(cn =>
+                    cn.startsWith("kotlin/") && !cn.startsWith("kotlin/time/") && !cn.startsWith("kotlin/ranges/") &&
+                      cn.count(_ == '/') == 1,
+                  )
+                  .map(_.replace('/', '.')) // e.g. "kotlin.UByteArray"
+                  .toSet
 
             val preFilteredExtFiles =
               if failedTypeNames.isEmpty then extensionFiles
@@ -425,9 +428,10 @@ object CompileTestHarness:
     diagnostics: List[Diagnostic],
   ): (String, List[(String, String, SkipReason)]) =
 
-    val errorLines: Set[Int] = diagnostics.flatMap: d =>
-      Option.when(d.position().isPresent)(d.position().get().startLine())
-    .toSet
+    val errorLines: Set[Int] = diagnostics
+      .flatMap: d =>
+        Option.when(d.position().isPresent)(d.position().get().startLine())
+      .toSet
 
     // Parse with scalameta
     content.parse[Source] match
@@ -468,13 +472,17 @@ object CompileTestHarness:
             cursor = end
           if cursor < content.length then sb.append(content, cursor, content.length)
 
-          val failures = failingDefs.zip(diagnostics).map: (defn, diag) =>
-            (fileName, defn.name.value, SkipReason.CompileTestFailure(diag.message()))
+          val failures = failingDefs
+            .zip(diagnostics)
+            .map: (defn, diag) =>
+              (fileName, defn.name.value, SkipReason.CompileTestFailure(diag.message()))
           // Also record any extra diagnostics not paired with a def
           val extraFailures =
             if diagnostics.size > failingDefs.size then
-              diagnostics.drop(failingDefs.size).map: d =>
-                (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message()))
+              diagnostics
+                .drop(failingDefs.size)
+                .map: d =>
+                  (fileName, "<unknown>", SkipReason.CompileTestFailure(d.message()))
             else Nil
 
           // Clean up: remove empty extension blocks left behind after def removal.
