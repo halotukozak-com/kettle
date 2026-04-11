@@ -497,10 +497,23 @@ object CompileTestHarness:
    * where scala3-library is loaded through the classloader hierarchy rather than via
    * `java.class.path`. In the production forked process, both are the same.
    */
+  /**
+   * Jar name patterns that must NOT be included in the classpath passed to the Scala 3 Driver.
+   * These jars contain Scala 2.12 or sbt-internal classes that conflict with Scala 3 classfile
+   * reading, causing "No RuntimeVisibleAnnotations in classfile with ScalaSignature" errors.
+   */
+  private val classpathExcludePatterns: Set[String] = Set(
+    "sbt-launch.jar", // Scala 2.12 sbt launcher — conflicts with scala3-library
+    "compiler-interface", // sbt zinc interface — Scala 2.12, not needed by Dotty Driver
+    "util-interface", // sbt util interface — not needed by Dotty Driver
+    "test-interface", // sbt test interface — not needed by Dotty Driver
+  )
+
   private def buildEffectiveClasspath(explicitCp: String): String =
     val fromProperty = explicitCp.split(java.io.File.pathSeparatorChar).toSet.filter(_.nonEmpty)
     val fromLoader = collectClassloaderUrls(Thread.currentThread().getContextClassLoader)
-    val all = fromProperty ++ fromLoader
+    val all = (fromProperty ++ fromLoader).filter: entry =>
+      !classpathExcludePatterns.exists(pat => entry.contains(pat))
     all.mkString(java.io.File.pathSeparator)
 
   private def collectClassloaderUrls(cl: ClassLoader | Null): Set[String] =

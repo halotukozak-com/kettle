@@ -406,16 +406,21 @@ class CodeGeneratorTest extends munit.FunSuite:
     // kotlin.time.Duration is a conflicting class: uses type alias + _DurationOps proxy dispatch.
     // WrapperGenerator must be called first to populate conflictingClassProxyObjects.
     val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
-    WrapperGenerator.generate(List(durationInfo), Map(
-      "kotlin/time/Duration" -> List(KotlinExtensionFunction(
-        name = "toIsoString-impl",
-        receiverType = KotlinType("kotlin/time/Duration"),
-        returnType = KotlinType("kotlin/String"),
-        parameters = Nil,
-        containingClass = "kotlin/time/Duration",
-        facadeClass = None,
-      ))
-    ))
+    WrapperGenerator.generate(
+      List(durationInfo),
+      Map(
+        "kotlin/time/Duration" -> List(
+          KotlinExtensionFunction(
+            name = "toIsoString-impl",
+            receiverType = KotlinType("kotlin/time/Duration"),
+            returnType = KotlinType("kotlin/String"),
+            parameters = Nil,
+            containingClass = "kotlin/time/Duration",
+            facadeClass = None,
+          ),
+        ),
+      ),
+    )
     TypeMapper.registerInlineClasses(List(durationInfo))
     val fn = KotlinExtensionFunction(
       name = "toIsoString-impl",
@@ -431,7 +436,10 @@ class CodeGeneratorTest extends munit.FunSuite:
     // Conflicting class: dispatches to _DurationOps proxy object, NOT the companion
     assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to _DurationOps proxy, got:\n$content")
     // Conflicting class uses type alias (transparent Long), so `self` is the raw value — no .rawValue needed
-    assert(!content.contains("self.rawValue"), s"Conflicting class should pass self directly (type alias), got:\n$content")
+    assert(
+      !content.contains("self.rawValue"),
+      s"Conflicting class should pass self directly (type alias), got:\n$content",
+    )
     assert(content.contains("toIsoString-impl"), s"Should contain JVM name in body, got:\n$content")
     assert(content.contains("def toIsoString"), s"Should strip -impl from Scala method name, got:\n$content")
     assert(!content.contains("def toIsoString-impl"), s"User should NOT see -impl in def name, got:\n$content")

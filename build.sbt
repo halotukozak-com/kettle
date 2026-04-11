@@ -1,4 +1,4 @@
-val scala3Version = "3.6.4"
+val scala3Version = "3.8.3"
 val kotlinVersion = "2.1.20"
 
 ThisBuild / version := "0.1.0-SNAPSHOT"
