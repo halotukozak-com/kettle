@@ -466,3 +466,34 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(content.contains("unit"), s"Should pass unit param, got:\n$content")
     assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to proxy object, got:\n$content")
   }
+
+  test("inlineClassPropNames registry used for opaque-type inline class propName lookup (RES-03)") {
+    // Simulate what WrapperGenerator.generate() populates for kotlin/Result
+    WrapperGenerator.inlineClassPropNames = WrapperGenerator.inlineClassPropNames + ("kotlin/Result" -> "value")
+    val resultInfo = InlineClassInfo(
+      className = "kotlin/Result",
+      underlyingPropertyName = "value",
+      underlyingType = KotlinType("kotlin/Any", isNullable = true),
+      typeParams = List("T"),
+    )
+    TypeMapper.registerInlineClasses(List(resultInfo))
+    val fn = KotlinExtensionFunction(
+      name = "isSuccess-impl",
+      receiverType = KotlinType(
+        "kotlin/Result",
+        arguments = List(KotlinTypeArg(Some(KotlinType("__TP__T")))),
+      ),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/Result",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFiles(List(fn))
+    assert(code.nonEmpty, s"Should generate at least one file for kotlin/Result isSuccess-impl")
+    val content = code.values.mkString
+    assert(
+      content.contains("self.value"),
+      s"Should unwrap using self.value (from propName registry), not self.rawValue, got:\n$content",
+    )
+    assert(!content.contains("self.rawValue"), s"Should NOT use self.rawValue for kotlin/Result, got:\n$content")
+  }

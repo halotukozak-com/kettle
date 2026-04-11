@@ -402,10 +402,13 @@ object CodeGenerator:
         // Type alias: self IS the raw value — pass it directly
         argParts += "self"
       else
-        // Opaque type: unwrap the raw value from the opaque wrapper
-        argParts += "self.rawValue"
+        // Opaque type: unwrap the raw value from the opaque wrapper using per-class property name
+        val propName = WrapperGenerator.inlineClassPropNames.getOrElse(fn.containingClass, "rawValue")
+        argParts += s"self.$propName"
       for p <- fn.parameters do
-        if TypeMapper.isInlineClass(p.paramType.className) && !isConflicting then argParts += s"${p.name}.rawValue"
+        if TypeMapper.isInlineClass(p.paramType.className) && !isConflicting then
+          val pPropName = WrapperGenerator.inlineClassPropNames.getOrElse(p.paramType.className, "rawValue")
+          argParts += s"${p.name}.$pPropName"
         else argParts += p.name
       val argsStr = argParts.mkString(", ")
 
