@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 07-coverage-validation-01-PLAN.md
-last_updated: "2026-04-11T12:37:50.091Z"
+stopped_at: Completed 07-coverage-validation-02-PLAN.md
+last_updated: "2026-04-11T12:38:00.000Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-10)
 
 ## Current Position
 
-Phase: 07 (coverage-validation) — EXECUTING
-Plan: 1 of 2
+Phase: 07 (coverage-validation) — COMPLETE
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -52,6 +52,7 @@ Plan: 1 of 2
 | Phase 06-extension-generation P01 | 273 | 2 tasks | 5 files |
 | Phase 06-extension-generation P02 | 120 | 1 task | 7 files |
 | Phase 07-coverage-validation P01 | 5 | 2 tasks | 2 files |
+| Phase 07-coverage-validation P02 | 6 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,7 @@ Key decisions for v1.1:
 - [Phase 06-extension-generation P02]: Kotlin Duration raw encoding = nanoseconds * 2 (not nanoseconds); 1 hour = 7_200_000_000_000L; relay methods must use parentheses (def foo(): T not def foo: T) for Kotlin-style call sites
 - [Phase 07-coverage-validation]: toComponents relay always dispatches to Function5 JVM overload (getDeclaredMethods.find by param count, not type); Kotlin FunctionN incompatible with Scala lambdas — toComponents untestable via relay
 - [Phase 07-coverage-validation]: Unsigned relay dot-call unreachable: method name collision with Scala built-ins + private JVM methods without setAccessible(true); COV-02 met via relay import safety tests instead
+- [Phase 07-coverage-validation P02]: Integration test uses > 0 assertion (not exact count) for InlineClassMangledMethod — avoids brittleness across Kotlin versions; Duration and unsigned types both produce mangled method entries
 
 ### Pending Todos
 
@@ -95,6 +97,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T12:37:50.089Z
-Stopped at: Completed 07-coverage-validation-01-PLAN.md
+Last session: 2026-04-11T12:38:00Z
+Stopped at: Completed 07-coverage-validation-02-PLAN.md
 Resume file: None
