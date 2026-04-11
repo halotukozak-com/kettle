@@ -25,7 +25,7 @@ See: `.planning/milestones/v1.0-ROADMAP.md` for full details.
 - [x] **Phase 4: Detection + Registry** - Scan k=1 Class entries, build inline class registry, fix verification layer (completed 2026-04-10)
 - [x] **Phase 5: Wrapper Generation** - Generate Scala opaque type wrappers with companion factory methods (completed 2026-04-10)
 - [ ] **Phase 5.1: Code Quality Review** - Scalafmt baseline, Arrow fold simplification, Sequence runtime move, FunctionN dynamic arity, embed-string removal (in progress)
-- [ ] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests
+- [x] **Phase 6: Extension Generation** - Generate -impl static call bodies, skip mangled names, add runtime tests (completed 2026-04-11)
 - [ ] **Phase 7: Coverage + Validation** - Validate Duration, unsigned types, maintain zero regression
 
 ## Phase Details
@@ -68,8 +68,8 @@ Plans:
   3. A runtime integration test (not just compile-test) calls at least one Duration extension method and asserts a correct return value
 **Plans**: 2 plans
 Plans:
-- [ ] 06-01-PLAN.md — MetadataReader member function extraction, CodeGenerator -impl body generation, hash-mangled skip filter
-- [ ] 06-02-PLAN.md — Runtime integration test for Duration extension method dispatch
+- [x] 06-01-PLAN.md — MetadataReader member function extraction, CodeGenerator -impl body generation, hash-mangled skip filter
+- [x] 06-02-PLAN.md — Runtime integration test for Duration extension method dispatch
 
 ### Phase 7: Coverage + Validation
 **Goal**: Duration extensions work end-to-end in the runtime test, unsigned type extensions generate correctly, and zero compilation errors are maintained across all four existing jars
@@ -92,5 +92,5 @@ Plans:
 | 4. Detection + Registry | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5. Wrapper Generation | v1.1 | 2/2 | Complete | 2026-04-10 |
 | 5.1. Code Quality Review | v1.1 | 2/5 | In Progress | - |
-| 6. Extension Generation | 1/2 | In Progress|  | - |
+| 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 7. Coverage + Validation | v1.1 | 0/? | Not started | - |

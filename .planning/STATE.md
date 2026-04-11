@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Inline Classes
 status: unknown
-stopped_at: Completed 06-extension-generation-01-PLAN.md
-last_updated: "2026-04-11T09:35:37.617Z"
+stopped_at: Completed 06-extension-generation-02-PLAN.md
+last_updated: "2026-04-11T11:24:48Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-10)
 
 ## Current Position
 
-Phase: 06 (extension-generation) — EXECUTING
-Plan: 1 of 2
+Phase: 06 (extension-generation) — COMPLETE
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -50,6 +50,7 @@ Plan: 1 of 2
 | Phase 05.1 P04 | 15 | 2 tasks | 4 files |
 | Phase 05.1 P05 | 5 | 1 tasks | 7 files |
 | Phase 06-extension-generation P01 | 273 | 2 tasks | 5 files |
+| Phase 06-extension-generation P02 | 120 | 1 task | 7 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,9 @@ Key decisions for v1.1:
 - [Phase 05.1 P04]: Named constants (KtComparable, KtNothing, KtArray, KtFunctionPrefix, KtReflectPrefix) extracted for Kotlin class name strings used in CodeGenerator/BytecodeVerifier business logic — eliminates RN-03 ad-hoc literal violations
 - [Phase 05.1-05]: ASM override return types annotated as T | Null; Option(metaValues).map(_.nn) pattern for safe unwrap; toKotlinType parameters typed KmType | Null; ClassLoader.getParent() boundary typed ClassLoader | Null
 - [Phase 06-extension-generation]: JvmExtensionsKt.getSignature(fn).nn.getName.nn extracts JVM method names from KmFunction; isImplMethod guards both endsWith(-impl) and containingClass==receiverType.className; _root_ prefix bypasses Scala opaque type companion for static dispatch
+- [Phase 06-extension-generation P02]: kotlin.time import in test code is impossible — Scala compiler fatally scans kotlin/time/*.class when any source references kotlin.time; solution is relay files in kotlin.interop using Class.forName string literals only
+- [Phase 06-extension-generation P02]: Relay pattern for conflicting inline classes: generate extension methods on underlying type (Long) in package kotlin.interop with embedded reflection, export via kotlin.interop.all; relay safety filter excludes DurationUnit params, unbound type params, kotlin root-package types
+- [Phase 06-extension-generation P02]: Kotlin Duration raw encoding = nanoseconds * 2 (not nanoseconds); 1 hour = 7_200_000_000_000L; relay methods must use parentheses (def foo(): T not def foo: T) for Kotlin-style call sites
 
 ### Pending Todos
 
@@ -88,6 +92,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T09:35:37.615Z
-Stopped at: Completed 06-extension-generation-01-PLAN.md
+Last session: 2026-04-11T11:24:48Z
+Stopped at: Completed 06-extension-generation-02-PLAN.md
 Resume file: None

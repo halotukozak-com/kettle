@@ -24,7 +24,7 @@
 
 - [x] **GEN-01**: Extension methods on inline class receivers generate correct `-impl` static call bodies
 - [x] **GEN-02**: Hash-mangled operator methods skipped with `SkipReason.InlineClassMangledMethod`
-- [ ] **GEN-03**: Runtime integration tests validate actual method dispatch (not just compilation)
+- [x] **GEN-03**: Runtime integration tests validate actual method dispatch (not just compilation)
 
 ### Coverage
 
@@ -65,7 +65,7 @@
 | REP-02 | Phase 5 | Complete |
 | GEN-01 | Phase 6 | Complete |
 | GEN-02 | Phase 6 | Complete |
-| GEN-03 | Phase 6 | Pending |
+| GEN-03 | Phase 6 | Complete |
 | COV-01 | Phase 7 | Pending |
 | COV-02 | Phase 7 | Pending |
 | COV-03 | Phase 7 | Pending |
