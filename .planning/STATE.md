@@ -4,10 +4,10 @@ milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
 stopped_at: Completed 09-chained-call-decompilation-02-PLAN.md
-last_updated: "2026-04-12T08:54:25Z"
+last_updated: "2026-04-12T09:01:01.695Z"
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
   completed_plans: 4
 ---
