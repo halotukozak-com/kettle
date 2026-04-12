@@ -167,7 +167,36 @@ object MetadataReader:
                   }
                 }
 
-              ScanResult(memberFns, Nil, Nil, List(inlineInfo))
+              // Also extract property getters from value class members.
+              // Kotlin value class properties (e.g. Result.isSuccess) are backed by static
+              // -impl methods (e.g. isSuccess-impl). The getter signature is the JVM name
+              // of the backing static method. No receiver parameter — the receiver is passed
+              // as the first argument (same pattern as member functions above).
+              val memberProps = kmClass.getProperties.asScala.toList
+                .filter(prop => Attributes.getVisibility(prop) == Visibility.PUBLIC)
+                .flatMap { prop =>
+                  val getterSig: Option[String] =
+                    try
+                      Option(JvmExtensionsKt.getGetterSignature(prop))
+                        .map(_.nn.getName.nn)
+                    catch case NonFatal(_) => None
+                  getterSig.filterNot(inlineClassProtocolMethods.contains).map { jvmName =>
+                    KotlinExtensionFunction(
+                      name = jvmName,
+                      receiverType = KotlinType(
+                        className,
+                        arguments = tpNames.map: name =>
+                          KotlinTypeArg(Some(KotlinType("__TP__" + name))),
+                      ),
+                      returnType = toKotlinType(prop.getReturnType, tpMap),
+                      parameters = Nil,
+                      containingClass = className,
+                      facadeClass = None,
+                    )
+                  }
+                }
+
+              ScanResult(memberFns ++ memberProps, Nil, Nil, List(inlineInfo))
             else ScanResult(Nil, Nil)
           else ScanResult(Nil, Nil)
         case _ => ScanResult(Nil, Nil)

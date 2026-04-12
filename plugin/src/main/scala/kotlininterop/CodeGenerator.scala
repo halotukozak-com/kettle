@@ -306,9 +306,16 @@ object CodeGenerator:
       }
     }.distinct
 
+    // When the receiver has type parameter arguments (e.g. kotlin.Result[T]), append them to
+    // receiverScala so the extension block reads `extension [T](self: kotlin.Result[T])` rather
+    // than the raw `extension [T](self: kotlin.Result)` (which fails with "Missing type parameter").
+    val receiverWithTp =
+      if receiverTpNames.nonEmpty then s"$receiverScala[${receiverTpNames.mkString(", ")}]"
+      else receiverScala
+
     val simpleBlock =
       if simpleDefs.isEmpty && propDefs.isEmpty then ""
-      else buildExtensionGroupSyntax(receiverTpNames, receiverScala, propDefs ++ simpleDefs)
+      else buildExtensionGroupSyntax(receiverTpNames, receiverWithTp, propDefs ++ simpleDefs)
 
     val (reifiedFns, normalGenericFns) = dedup(genericFns).partition(_.typeParameters.exists(_.isReified))
 
@@ -402,13 +409,15 @@ object CodeGenerator:
         // Type alias: self IS the raw value — pass it directly
         argParts += "self"
       else
-        // Opaque type: unwrap the raw value from the opaque wrapper using per-class property name
-        val propName = WrapperGenerator.inlineClassPropNames.getOrElse(fn.containingClass, "rawValue")
-        argParts += s"self.$propName"
+        // Opaque type: unwrap via asInstanceOf[AnyRef].
+        // self.propName would require an extension method lookup in a separate compilation unit
+        // which fails when the Kotlin classfile (e.g. kotlin.Result) shadows the Scala companion.
+        // asInstanceOf[AnyRef] is always safe: opaque type erases to its underlying type on JVM.
+        argParts += "self.asInstanceOf[AnyRef]"
       for p <- fn.parameters do
         if TypeMapper.isInlineClass(p.paramType.className) && !isConflicting then
-          val pPropName = WrapperGenerator.inlineClassPropNames.getOrElse(p.paramType.className, "rawValue")
-          argParts += s"${p.name}.$pPropName"
+          // Parameter of opaque type: unwrap the same way
+          argParts += s"${p.name}.asInstanceOf[AnyRef]"
         else argParts += p.name
       val argsStr = argParts.mkString(", ")
 

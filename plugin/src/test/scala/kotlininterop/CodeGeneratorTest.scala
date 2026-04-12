@@ -467,8 +467,10 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to proxy object, got:\n$content")
   }
 
-  test("inlineClassPropNames registry used for opaque-type inline class propName lookup (RES-03)") {
-    // Simulate what WrapperGenerator.generate() populates for kotlin/Result
+  test("non-conflicting opaque-type inline class uses asInstanceOf[AnyRef] for dispatch (RES-03)") {
+    // For opaque type inline classes (non-conflicting), the dispatch body uses
+    // self.asInstanceOf[AnyRef] to unwrap the opaque wrapper without relying on
+    // an extension method lookup that fails when Kotlin classfiles shadow the Scala companion.
     WrapperGenerator.inlineClassPropNames = WrapperGenerator.inlineClassPropNames + ("kotlin/Result" -> "value")
     val resultInfo = InlineClassInfo(
       className = "kotlin/Result",
@@ -492,8 +494,12 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(code.nonEmpty, s"Should generate at least one file for kotlin/Result isSuccess-impl")
     val content = code.values.mkString
     assert(
-      content.contains("self.value"),
-      s"Should unwrap using self.value (from propName registry), not self.rawValue, got:\n$content",
+      content.contains("self.asInstanceOf[AnyRef]"),
+      s"Should unwrap using self.asInstanceOf[AnyRef] for opaque type dispatch, got:\n$content",
     )
     assert(!content.contains("self.rawValue"), s"Should NOT use self.rawValue for kotlin/Result, got:\n$content")
+    assert(
+      !content.contains("self.value"),
+      s"Should NOT use self.value (extension lookup fails cross-unit), got:\n$content",
+    )
   }

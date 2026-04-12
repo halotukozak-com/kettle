@@ -86,8 +86,9 @@ class KotlinTypeInferenceTest extends munit.FunSuite:
   // ── Generic extension method type inference ────────────
 
   test("zip infers pair type") {
-    val a = java.util.List.of(1, 2)
-    val b = java.util.List.of("a", "b")
+    import kotlin.collections._ktInterop.*
+    val a: java.lang.Iterable[Int] = java.util.List.of(1, 2)
+    val b: java.lang.Iterable[String] = java.util.List.of("a", "b")
     val zipped = a.zip(b)
     val pair = zipped.get(0)
     val _: kotlin.Pair[?, ?] = pair
