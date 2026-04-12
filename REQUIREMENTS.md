@@ -9,8 +9,8 @@
 
 - [x] **RES-01**: MetadataReader detects `kotlin.Result<T>` as an inline class with generic type parameter `T`
 - [x] **RES-02**: WrapperGenerator produces `opaque type Result[T] = T | Null` wrapper with factory and unwrap methods
-- [ ] **RES-03**: Extension methods on Result receivers correctly thread the type parameter `T` through the dispatch body
-- [ ] **RES-04**: Runtime integration test validates Result.getOrNull and Result.isSuccess dispatch
+- [x] **RES-03**: Extension methods on Result receivers correctly thread the type parameter `T` through the dispatch body
+- [x] **RES-04**: Runtime integration test validates Result.getOrNull and Result.isSuccess dispatch
 
 ### Chained Call Decompilation
 
@@ -56,8 +56,8 @@
 |-------------|-------|--------|
 | RES-01 | Phase 8 | Complete |
 | RES-02 | Phase 8 | Complete |
-| RES-03 | Phase 8 | Pending |
-| RES-04 | Phase 8 | Pending |
+| RES-03 | Phase 8 | Complete |
+| RES-04 | Phase 8 | Complete |
 | CHAIN-01 | Phase 9 | Pending |
 | CHAIN-02 | Phase 9 | Pending |
 | CHAIN-03 | Phase 9 | Pending |

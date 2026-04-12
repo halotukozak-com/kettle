@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
 status: executing
-stopped_at: "08-01 complete — WrapperGenerator generic type support + Scala 3.8.3"
-last_updated: "2026-04-11T21:56:05Z"
+stopped_at: "08-02 complete — kotlin.Result[T] all 4 proxy methods generated + KotlinResultTest"
+last_updated: "2026-04-12T10:20:00Z"
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-04-11)
 ## Current Position
 
 Phase: 08 (result-t-support) — EXECUTING
-Plan: 2 of 2
+Plan: 2 of 2 (COMPLETE)
 
 ## Performance Metrics
 
@@ -38,7 +38,7 @@ Plan: 2 of 2
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 08-result-t-support | 1/2 | ~35 min | ~35 min |
+| 08-result-t-support | 2/2 | ~155 min | ~78 min |
 
 *Updated after each plan completion*
 
@@ -47,6 +47,13 @@ Plan: 2 of 2
 ### Decisions
 
 Full decision log in PROJECT.md Key Decisions table.
+
+Key decisions from 08-02 execution:
+
+- asInstanceOf[AnyRef] for inline class receiver unwrap in generated extensions: self.propName requires extension method lookup in a separate compilation unit which fails when the Kotlin classfile shadows the Scala companion. asInstanceOf[AnyRef] is always safe because opaque types erase to underlying on JVM.
+- KotlinResultTest uses Java reflection (getDeclaredMethod + setAccessible) to call hyphenated JVM method names: Scala encodes hyphens as $minus in backtick-quoted identifiers, so kotlin.Result.`isSuccess-impl` generates isSuccess$minusimpl in bytecode, not the actual JVM method name.
+- BytecodeVerifier private static -impl collection: targeted to non-conflicting inline classes only via WrapperGenerator.conflictingClassProxyObjects, avoiding relay method conflicts for UShort/UInt/UByte/ULong.
+- WrapperGenerator selective [T] emission: proxy methods only get [T] when they actually reference the type parameter, preventing ambiguous overload errors with Kotlin classfile public methods.
 
 Key decisions from 08-01 execution:
 
@@ -76,6 +83,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-11T21:56:05Z
-Stopped at: Completed 08-01-PLAN.md
-Resume file: .planning/phases/08-result-t-support/08-CONTEXT.md
+Last session: 2026-04-12T10:20:00Z
+Stopped at: Completed 08-02-PLAN.md
+Resume file: .planning/phases/08-result-t-support/08-02-SUMMARY.md
