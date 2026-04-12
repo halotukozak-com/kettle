@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
-stopped_at: Phase 9 context gathered
-last_updated: "2026-04-12T08:27:25.951Z"
+stopped_at: Completed 09-chained-call-decompilation-01-PLAN.md
+last_updated: "2026-04-12T08:51:36.492Z"
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 4
+  completed_plans: 3
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-11)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 08 — result-t-support
+**Current focus:** Phase 09 — chained-call-decompilation
 
 ## Current Position
 
-Phase: 08 (result-t-support) — EXECUTING
-Plan: 2 of 2 (COMPLETE)
+Phase: 09 (chained-call-decompilation) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -41,6 +41,7 @@ Plan: 2 of 2 (COMPLETE)
 | 08-result-t-support | 2/2 | ~155 min | ~78 min |
 
 *Updated after each plan completion*
+| Phase 09-chained-call-decompilation P01 | 4 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -70,6 +71,9 @@ Key decisions carried forward from v1.1 relevant to v2.0:
 - Relay pattern not needed for Result: `kotlin.result.Result` classfile does not trigger the Scala 3 fatal scan issue (only `kotlin.time.Duration` and unsigned types do). Direct generation should work.
 - Chained call patterns in bytecode: INVOKEINTERFACE/INVOKEVIRTUAL calls chained without intermediate stores — InlineDecompiler must track operand stack depth through the chain.
 - Comparison conditional patterns in bytecode: IF_ICMPLT / IF_ICMPGT / IF_ICMPLE / IF_ICMPGE opcodes preceding INVOKEVIRTUAL or INVOKESTATIC — InlineDecompiler must emit `if ... then ... else ...` Scala syntax.
+- [Phase 09-chained-call-decompilation]: Per-link extraArgs tracking via pendingExtraArgs ListBuffer that resets on each non-lambda visitMethodInsn
+- [Phase 09-chained-call-decompilation]: buildChainString returns None when paramQueue exhausted: ambiguous chains fall through; chain length capped at 3 for Phase 9
+- [Phase 09-chained-call-decompilation]: Separate buildTopLevelChainString: top-level functions have no self receiver so first static link consumes argCount params
 
 ### Pending Todos
 
@@ -83,6 +87,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-12T08:27:25.949Z
-Stopped at: Phase 9 context gathered
-Resume file: .planning/phases/09-chained-call-decompilation/09-CONTEXT.md
+Last session: 2026-04-12T08:51:36.490Z
+Stopped at: Completed 09-chained-call-decompilation-01-PLAN.md
+Resume file: None

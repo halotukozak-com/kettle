@@ -14,8 +14,8 @@
 
 ### Chained Call Decompilation
 
-- [ ] **CHAIN-01**: InlineDecompiler recognizes chained invoke patterns (method1().method2().method3()) in bytecode
-- [ ] **CHAIN-02**: CodeGenerator produces correct Scala bodies for chained call inline functions
+- [x] **CHAIN-01**: InlineDecompiler recognizes chained invoke patterns (method1().method2().method3()) in bytecode
+- [x] **CHAIN-02**: CodeGenerator produces correct Scala bodies for chained call inline functions
 - [ ] **CHAIN-03**: Generated chained call methods compile cleanly via CompileTestHarness
 - [ ] **CHAIN-04**: Method count increases by 300+ from chained call decompilation (from current ~1325 baseline)
 
@@ -58,8 +58,8 @@
 | RES-02 | Phase 8 | Complete |
 | RES-03 | Phase 8 | Complete |
 | RES-04 | Phase 8 | Complete |
-| CHAIN-01 | Phase 9 | Pending |
-| CHAIN-02 | Phase 9 | Pending |
+| CHAIN-01 | Phase 9 | Complete |
+| CHAIN-02 | Phase 9 | Complete |
 | CHAIN-03 | Phase 9 | Pending |
 | CHAIN-04 | Phase 9 | Pending |
 | COMP-01 | Phase 10 | Pending |
