@@ -96,4 +96,4 @@ Plans:
 | 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 10. Comparison Conditional + Regression | 2/2 | Complete   | 2026-04-12 | - |
+| 10. Comparison Conditional + Regression | 2/2 | Complete    | 2026-04-12 | - |
