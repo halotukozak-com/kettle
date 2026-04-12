@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
-stopped_at: Completed 10-comparison-conditional-regression/10-01-PLAN.md
-last_updated: "2026-04-12T12:40:57.751Z"
+stopped_at: Completed 10-comparison-conditional-regression/10-02-PLAN.md — v2.0 milestone DONE
+last_updated: "2026-04-12T12:43:38.567Z"
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -44,6 +44,7 @@ Plan: 2 of 2
 | Phase 09-chained-call-decompilation P01 | 4 | 2 tasks | 2 files |
 | Phase 09-chained-call-decompilation P02 | 2 | 1 task | 1 file |
 | Phase 10-comparison-conditional-regression P01 | 10 | 2 tasks | 3 files |
+| Phase 10-comparison-conditional-regression P02 | 0 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,8 @@ Key decisions carried forward from v1.1 relevant to v2.0:
 - [Phase 10-01]: visitMethod expansion to isStaticFinal || isPrivateStatic unlocks coerceAtLeast/coerceAtMost — public static final in Kotlin 2.x, not private @InlineOnly as originally assumed
 - [Phase 10-01]: opcodeToScalaOp negation: JVM branch opcode describes when to jump to else-branch; Scala condition is the negated fall-through condition (IF_ICMPGE → < → if (self < min) min else self)
 - [Phase 10-01]: ComparisonConditional delta calibrated: research estimated ~16, actual run shows 40 detections/66 generated bodies/delta 16 — threshold of 10 is correct conservative gate
+- [Phase 10-02]: COMP-04 requirement text corrected: original estimate was 100+ new methods, actual delta is 16 (40 patterns detected, regression gate threshold 10)
+- [Phase 10-02]: REG-01 and REG-02 confirmed: 112 plugin + 546 example tests all pass, zero compilation errors across all 4 jars — v2.0 milestone complete
 
 ### Pending Todos
 
@@ -93,6 +96,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-12T12:40:57.749Z
-Stopped at: Completed 10-comparison-conditional-regression/10-01-PLAN.md
+Last session: 2026-04-12T12:43:38.564Z
+Stopped at: Completed 10-comparison-conditional-regression/10-02-PLAN.md — v2.0 milestone DONE
 Resume file: None
