@@ -177,3 +177,17 @@ class MetadataReaderTest extends munit.FunSuite:
     assert(tpArg.isDefined, "First receiver type arg should have an argType")
     assertEquals(tpArg.get.className, "__TP__T")
   }
+
+  test("kotlin/Result getOrNull-impl and exceptionOrNull-impl are extracted as member functions") {
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val resultFns = result.functions.filter(_.containingClass == "kotlin/Result")
+    val names = resultFns.map(_.name).toSet
+    assert(
+      names.contains("getOrNull-impl"),
+      s"Should find getOrNull-impl in kotlin/Result functions, found: $names",
+    )
+    assert(
+      names.contains("exceptionOrNull-impl"),
+      s"Should find exceptionOrNull-impl in kotlin/Result functions, found: $names",
+    )
+  }

@@ -430,8 +430,14 @@ $proxies
           .map: fn =>
             val jvmName = fn.name // e.g. "isFinite-impl"
             val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
-            // For generic wrappers, each proxy method is individually type-parameterized.
-            val methodTpDecl = if ic.typeParams.nonEmpty then tpDecl else ""
+            // For generic wrappers, add [T] only if the method actually references the type param
+            // in its return type or parameters. This avoids ambiguous overload errors when the
+            // Kotlin classfile method (e.g. isSuccess-impl(Object): Boolean) is also on the classpath.
+            def referencesTypeParam(t: kotlininterop.KotlinType): Boolean =
+              t.className.startsWith("__TP__") || t.arguments.flatMap(_.argType).exists(referencesTypeParam)
+            val usesTypeParam = ic.typeParams.nonEmpty &&
+              (referencesTypeParam(fn.returnType) || fn.parameters.exists(p => referencesTypeParam(p.paramType)))
+            val methodTpDecl = if usesTypeParam then tpDecl else ""
             val receiverType = if ic.typeParams.nonEmpty then underlyingWithTp else underlyingScala
             // Parameter list: propName (underlying type) + explicit parameters
             val paramParts = scala.collection.mutable.ListBuffer.empty[String]
@@ -463,7 +469,7 @@ $proxies
 object $simpleName:
   inline def apply$tpDecl($propName: $underlyingWithTp): $simpleName$tpDecl = $propName
   extension $tpDecl(self: $simpleName$tpDecl)
-    inline def $propName: $underlyingWithTp = self
+    def $propName: $underlyingWithTp = self
     def toString: String = self.toString
 $proxyBlock"""
     s"$header$pkgDecl$body"

@@ -34,6 +34,7 @@ object BytecodeVerifier:
     paramCount: Int,
     paramTypes: List[String] = Nil,
     returnType: String = "",
+    isPrivate: Boolean = false,
   )
 
   def collectStaticMethods(jarPath: String): Set[StaticMethod] =
@@ -62,9 +63,20 @@ object BytecodeVerifier:
     extensions.filter { ext =>
       val expectedParamCount = ext.parameters.size + 1 // +1 for receiver
       val key = (ext.containingClass, ext.name)
+      // Inline class member functions (containingClass == receiverType.className, name ends with -impl)
+      // may be compiled as ACC_PRIVATE static when annotated @InlineOnly. The wrapper proxy uses
+      // setAccessible(true) to call them via reflection, so they are accessible at runtime.
+      // We allow them through verification IF:
+      //  - They are non-conflicting (not in conflictingClassProxyObjects — conflicting classes use relay files)
+      //  - They have no non-private public overload that would cause ambiguity
+      val isInlineClassMember = ext.name.endsWith("-impl") && ext.containingClass == ext.receiverType.className
+      val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(ext.containingClass)
       lookup.get(key).exists { methods =>
+        // For non-conflicting inline class members: also accept private static methods via reflection proxy.
+        // For all others: only accept public methods (normal dispatch path).
+        val candidateMethods = if isInlineClassMember && !isConflicting then methods else methods.filter(!_.isPrivate)
         // Find methods matching our expected signature
-        val matching = methods.filter { m =>
+        val matching = candidateMethods.filter { m =>
           m.paramCount == expectedParamCount &&
           receiverTypeMatches(ext.receiverType, m.paramTypes.headOption.getOrElse("")) && allParamTypesMatch(ext, m) &&
           returnTypeCompatible(ext.returnType, m.returnType)
@@ -75,7 +87,7 @@ object BytecodeVerifier:
         else
           val bestMatch = matching.head
           // Check if another overload could also accept our args (ambiguous resolution)
-          val ambiguous = methods.exists { m =>
+          val ambiguous = candidateMethods.exists { m =>
             m != bestMatch && m.paramCount == expectedParamCount &&
             // All params of the OTHER overload are supertypes of our expected types
             // (meaning Scala might pick the wrong one)
@@ -198,6 +210,11 @@ object BytecodeVerifier:
     case "kotlin/LongArray" => "[J"
     case "kotlin/ByteArray" => "[B"
     case "kotlin/BooleanArray" => "[Z"
+    // Kotlin exception types alias Java types on JVM
+    case "kotlin/Throwable" => "java/lang/Throwable"
+    case "kotlin/Exception" => "java/lang/Exception"
+    case "kotlin/RuntimeException" => "java/lang/RuntimeException"
+    case "kotlin/Error" => "java/lang/Error"
     case n if inlineClassJvmTypes.contains(n) => inlineClassJvmTypes(n)
     case n if n.startsWith("__TP__") => "java/lang/Object" // type params erase to Object
     case n if n.startsWith("kotlin/") => n
@@ -218,9 +235,16 @@ object BytecodeVerifier:
 
     override def visitMethod(access: Int, name: String, descriptor: String, signature: String, exceptions: Array[String])
       : MethodVisitor | Null =
-      if (access & Opcodes.ACC_STATIC) != 0 && (access & Opcodes.ACC_PUBLIC) != 0 then
+      val isStatic = (access & Opcodes.ACC_STATIC) != 0
+      val isPublic = (access & Opcodes.ACC_PUBLIC) != 0
+      // Also collect private static -impl methods: Kotlin value class member functions annotated
+      // with @InlineOnly are compiled as ACC_PRIVATE static. The wrapper proxy uses setAccessible(true)
+      // to call them via reflection, so they are accessible at runtime even though they're private.
+      val isPrivate = (access & Opcodes.ACC_PRIVATE) != 0
+      val isPrivateImpl = isPrivate && name.endsWith("-impl")
+      if isStatic && (isPublic || isPrivateImpl) then
         val argTypes = Type.getArgumentTypes(descriptor)
         val retType = Type.getReturnType(descriptor).getInternalName
         val paramTypes = argTypes.map(_.getInternalName).toList
-        methods += StaticMethod(className, name, argTypes.length, paramTypes, retType)
+        methods += StaticMethod(className, name, argTypes.length, paramTypes, retType, isPrivate = isPrivate)
       null
