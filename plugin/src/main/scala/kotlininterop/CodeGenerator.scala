@@ -697,7 +697,104 @@ object CodeGenerator:
               s"${fp.name}(using ${rp.name})".parse[Term].getOrElse(Term.Name(fp.name))
             else Term.Apply(Term.Name(fp.name), Term.ArgClause(List(Term.Name(rp.name))))
           Term.Block(List(invokeExpr, Term.Name(rp.name)))
+      case InlineDecompiler.BodyPattern.ChainedCall(links) =>
+        generateTopLevelChainedCall(links, fn)
       case _ => None
+
+  /**
+   * Generate a chained call body for a top-level function (no `self` receiver — all args from fn.parameters).
+   *
+   * For top-level functions the first link's args come entirely from fn.parameters (not from `self`).
+   * Uses the same buildChainString helper as InlineDecompiler, but with a top-level-adapted param queue.
+   *
+   * For a static first link with argCount N: consumes N params from the queue.
+   * For subsequent static links: prev result is the first arg, remaining N-1 from queue.
+   * Only handles chains up to length 3 (same limit as extension function chains).
+   */
+  private def generateTopLevelChainedCall(links: List[InlineDecompiler.ChainLink], fn: KotlinTopLevelFunction): Option[Term] =
+    if links.size > 3 then return None
+    val paramNames = fn.parameters.map(_.name)
+    buildTopLevelChainString(links, paramNames).flatMap(_.parse[Term].toOption)
+
+  private def buildTopLevelChainString(links: List[InlineDecompiler.ChainLink], paramQueue0: List[String]): Option[String] =
+    if links.size > 3 then return None
+
+    var paramQueue = paramQueue0
+    var exprSoFar = ""
+    var ok = true
+
+    links.zipWithIndex.foreach: (link, idx) =>
+      if ok then
+        val fqOwner = link.owner.replace('/', '.')
+        val extraStrs = link.extraArgs.map(a => renderTopLevelExtraArg(a, link.name))
+
+        if idx == 0 then
+          if link.isStatic then
+            // Static first link for top-level: all argCount args come from paramQueue (no self)
+            val needed = link.argCount - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = consumed ++ extraStrs
+              if allArgs.isEmpty then exprSoFar = s"$fqOwner.${link.name}"
+              else exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+          else
+            // Virtual first link for top-level: first param is receiver
+            if paramQueue.isEmpty then ok = false
+            else
+              val receiver = paramQueue.head
+              paramQueue = paramQueue.tail
+              val needed = link.argCount - link.extraArgs.size
+              if needed < 0 || needed > paramQueue.size then
+                ok = false
+              else
+                val consumed = paramQueue.take(needed)
+                paramQueue = paramQueue.drop(needed)
+                val allArgs = consumed ++ extraStrs
+                if allArgs.isEmpty then exprSoFar = s"$receiver.${link.name}"
+                else exprSoFar = s"$receiver.${link.name}(${allArgs.mkString(", ")})"
+        else
+          if link.isStatic then
+            // Static subsequent: prev result is first arg, remaining from paramQueue
+            val needed = link.argCount - 1 - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = (exprSoFar :: consumed) ++ extraStrs
+              exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+          else
+            // Virtual subsequent: prev result is receiver
+            val needed = link.argCount - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = consumed ++ extraStrs
+              if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
+              else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
+
+    if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
+
+  private def renderTopLevelExtraArg(arg: InlineDecompiler.ExtraArg, linkName: String): String =
+    arg match
+      case InlineDecompiler.StaticFieldArg(owner, name, _) => s"${owner.replace('/', '.')}.$name"
+      case InlineDecompiler.IntConstArg(v) =>
+        if linkName == "append" then s"'${escapeCharForChain(v.toChar)}'"
+        else v.toString
+      case InlineDecompiler.StringConstArg(v) => s""""$v""""
+
+  private def escapeCharForChain(c: Char): String = c match
+    case '\n' => "\\n"
+    case '\t' => "\\t"
+    case '\r' => "\\r"
+    case '\'' => "\\'"
+    case '\\' => "\\\\"
+    case other => other.toString
 
   /**
    * Generate a JVM delegation body for top-level functions whose bytecode can't be decompiled.
