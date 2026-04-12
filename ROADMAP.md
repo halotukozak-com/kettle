@@ -77,7 +77,7 @@ Plans:
   3. Total generated method count increases by at least 100 compared to the pre-Phase-10 baseline
   4. All 95 plugin tests and 538 example integration tests pass without modification
   5. Zero compilation errors across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io after all v2.0 changes
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 Plans:
 - [ ] 10-01-PLAN.md — ComparisonConditional BodyPattern + detection + body generation + integration test
 - [ ] 10-02-PLAN.md — Full milestone regression gate (sbt test across all subprojects)
@@ -96,4 +96,4 @@ Plans:
 | 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 10. Comparison Conditional + Regression | v2.0 | 0/2 | Not started | - |
+| 10. Comparison Conditional + Regression | 1/2 | In Progress|  | - |

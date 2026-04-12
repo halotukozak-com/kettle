@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
-stopped_at: Phase 10 context gathered
-last_updated: "2026-04-12T09:02:21.254Z"
+stopped_at: Completed 10-comparison-conditional-regression/10-01-PLAN.md
+last_updated: "2026-04-12T12:40:57.751Z"
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -43,6 +43,7 @@ Plan: 2 of 2
 *Updated after each plan completion*
 | Phase 09-chained-call-decompilation P01 | 4 | 2 tasks | 2 files |
 | Phase 09-chained-call-decompilation P02 | 2 | 1 task | 1 file |
+| Phase 10-comparison-conditional-regression P01 | 10 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,9 @@ Key decisions carried forward from v1.1 relevant to v2.0:
 - [Phase 09-chained-call-decompilation]: buildChainString returns None when paramQueue exhausted: ambiguous chains fall through; chain length capped at 3 for Phase 9
 - [Phase 09-chained-call-decompilation]: Separate buildTopLevelChainString: top-level functions have no self receiver so first static link consumes argCount params
 - [Phase 09-02]: ChainedCall delta threshold 200->50: actual kotlin-stdlib yields 73 delta (96 ChainedCalls detected, not all are inline extension functions). 50 calibrated to real data as regression gate.
+- [Phase 10-01]: visitMethod expansion to isStaticFinal || isPrivateStatic unlocks coerceAtLeast/coerceAtMost — public static final in Kotlin 2.x, not private @InlineOnly as originally assumed
+- [Phase 10-01]: opcodeToScalaOp negation: JVM branch opcode describes when to jump to else-branch; Scala condition is the negated fall-through condition (IF_ICMPGE → < → if (self < min) min else self)
+- [Phase 10-01]: ComparisonConditional delta calibrated: research estimated ~16, actual run shows 40 detections/66 generated bodies/delta 16 — threshold of 10 is correct conservative gate
 
 ### Pending Todos
 
@@ -89,6 +93,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-12T09:02:21.252Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-comparison-conditional-regression/10-CONTEXT.md
+Last session: 2026-04-12T12:40:57.749Z
+Stopped at: Completed 10-comparison-conditional-regression/10-01-PLAN.md
+Resume file: None

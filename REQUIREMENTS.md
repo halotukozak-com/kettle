@@ -21,10 +21,10 @@
 
 ### Comparison Conditional Decompilation
 
-- [ ] **COMP-01**: InlineDecompiler recognizes comparison conditional patterns (if/else with numeric comparisons) in bytecode
-- [ ] **COMP-02**: CodeGenerator produces correct Scala bodies for comparison conditional inline functions
-- [ ] **COMP-03**: Generated comparison conditional methods compile cleanly via CompileTestHarness
-- [ ] **COMP-04**: Method count increases by 100+ from comparison conditional decompilation
+- [x] **COMP-01**: InlineDecompiler recognizes comparison conditional patterns (if/else with numeric comparisons) in bytecode
+- [x] **COMP-02**: CodeGenerator produces correct Scala bodies for comparison conditional inline functions
+- [x] **COMP-03**: Generated comparison conditional methods compile cleanly via CompileTestHarness
+- [x] **COMP-04**: Method count increases by 100+ from comparison conditional decompilation
 
 ### Regression
 
@@ -62,10 +62,10 @@
 | CHAIN-02 | Phase 9 | Complete |
 | CHAIN-03 | Phase 9 | Complete |
 | CHAIN-04 | Phase 9 | Complete |
-| COMP-01 | Phase 10 | Pending |
-| COMP-02 | Phase 10 | Pending |
-| COMP-03 | Phase 10 | Pending |
-| COMP-04 | Phase 10 | Pending |
+| COMP-01 | Phase 10 | Complete |
+| COMP-02 | Phase 10 | Complete |
+| COMP-03 | Phase 10 | Complete |
+| COMP-04 | Phase 10 | Complete |
 | REG-01 | Phase 10 | Pending |
 | REG-02 | Phase 10 | Pending |
 
