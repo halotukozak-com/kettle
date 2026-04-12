@@ -100,6 +100,7 @@ object InlineDecompiler:
       case BodyPattern.ConditionalSelf(negated) => generateConditional(fn, negated)
       case BodyPattern.Constructor(className, _) => generateConstructor(className, fn)
       case BodyPattern.FieldAccess(fieldName) => Some(Term.Select(Term.Name("self"), Term.Name(fieldName)))
+      case BodyPattern.ChainedCall(links) => generateChainedCall(links, fn)
 
   /** Generate `block(self)` or `{ block(self); self }` for lambda-invoking inline functions */
   private def generateLambdaInvoke(fn: KotlinExtensionFunction, returnSelf: Boolean): Option[Term] =
@@ -215,6 +216,103 @@ object InlineDecompiler:
           if args.isEmpty then Some(Term.Select(self, Term.Name(body.methodName)))
           else Some(Term.Apply(Term.Select(self, Term.Name(body.methodName)), Term.ArgClause(args)))
       }
+
+  /**
+   * Render one ExtraArg value for a specific link context.
+   * IntConstArg on an `append` link is emitted as a Char literal (BIPUSH 10 = '\n').
+   */
+  private def renderExtraArg(arg: ExtraArg, linkName: String): String =
+    arg match
+      case StaticFieldArg(owner, name, _) => s"${owner.replace('/', '.')}.$name"
+      case IntConstArg(v) =>
+        if linkName == "append" then s"'${escapeChar(v.toChar)}'"
+        else v.toString
+      case StringConstArg(v) => s""""$v""""
+
+  private def escapeChar(c: Char): String = c match
+    case '\n' => "\\n"
+    case '\t' => "\\t"
+    case '\r' => "\\r"
+    case '\'' => "\\'"
+    case '\\' => "\\\\"
+    case other => other.toString
+
+  /**
+   * Build the chained call expression string from ordered links and a param name queue.
+   *
+   * Argument assignment heuristic:
+   *   - Link 0 static: receiver is `self` (first arg), remaining argCount-1 come from paramQueue
+   *   - Link 0 virtual/interface: receiver is `self` (implicit), argCount explicit args from paramQueue
+   *   - Subsequent static: first arg is the previous expression (result), remaining from paramQueue
+   *   - Subsequent virtual argCount=0: `.methodName`, no paramQueue consumed
+   *   - Subsequent virtual argCount>0: argCount explicit args from paramQueue
+   *
+   * Link extraArgs are appended after paramQueue args for each link.
+   * Returns None for chains longer than 3 links or when paramQueue is exhausted before all links
+   * are satisfied.
+   */
+  private def buildChainString(links: List[ChainLink], paramQueue0: List[String]): Option[String] =
+    if links.size > 3 then return None
+
+    var paramQueue = paramQueue0
+    var exprSoFar = ""
+    var ok = true
+
+    links.zipWithIndex.foreach: (link, idx) =>
+      if ok then
+        val fqOwner = link.owner.replace('/', '.')
+        val extraStrs = link.extraArgs.map(a => renderExtraArg(a, link.name))
+
+        if idx == 0 then
+          if link.isStatic then
+            // Static first link: (self, p1, p2, ...extraArgs)
+            val needed = link.argCount - 1 - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = ("self" :: consumed) ++ extraStrs
+              exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+          else
+            // Virtual/interface first link: self is implicit receiver, argCount explicit args
+            val needed = link.argCount - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = consumed ++ extraStrs
+              if allArgs.isEmpty then exprSoFar = s"self.${link.name}"
+              else exprSoFar = s"self.${link.name}(${allArgs.mkString(", ")})"
+        else
+          if link.isStatic then
+            // Static subsequent link: (prevExpr, p1, ...extraArgs) — prev result is first arg
+            val needed = link.argCount - 1 - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = (exprSoFar :: consumed) ++ extraStrs
+              exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+          else
+            // Virtual/interface subsequent link: prev result is receiver
+            val needed = link.argCount - link.extraArgs.size
+            if needed < 0 || needed > paramQueue.size then
+              ok = false
+            else
+              val consumed = paramQueue.take(needed)
+              paramQueue = paramQueue.drop(needed)
+              val allArgs = consumed ++ extraStrs
+              if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
+              else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
+
+    if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
+
+  /** Generate a chained call body for a Kotlin extension function. */
+  private def generateChainedCall(links: List[ChainLink], fn: KotlinExtensionFunction): Option[Term] =
+    buildChainString(links, fn.parameters.map(_.name)).flatMap(_.parse[Term].toOption)
 
   private class InlineMethodCollector(
     results: mutable.Map[(String, String, Int), BodyPattern],
