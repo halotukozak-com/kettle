@@ -35,7 +35,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 ### v2.0 Extended Coverage (Phases 8-10)
 
 - [x] **Phase 8: Result<T> Support** — Generic inline class with type parameter threading
-- [ ] **Phase 9: Chained Call Decompilation** — Recognize and emit chained invoke bytecode patterns
+- [x] **Phase 9: Chained Call Decompilation** — Recognize and emit chained invoke bytecode patterns
 - [ ] **Phase 10: Comparison Conditional + Regression** — Emit comparison conditional patterns, validate full milestone
 
 ## Phase Details
@@ -62,10 +62,10 @@ Plans:
   1. Inline functions whose bytecode consists of chained method invocations (method1().method2()) are no longer silently skipped — they appear in generated output
   2. Generated Scala bodies for chained call patterns compile cleanly through CompileTestHarness with zero new failures
   3. Total generated method count increases by at least 300 compared to the pre-Phase-9 baseline
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans executed
 Plans:
-- [ ] 09-01-PLAN.md — ChainLink visitor + ChainedCall detection + body generation
-- [ ] 09-02-PLAN.md — Integration test asserting method count increase and compile validation
+- [x] 09-01-PLAN.md — ChainLink visitor + ChainedCall detection + body generation
+- [x] 09-02-PLAN.md — Integration test asserting method count increase and compile validation
 
 ### Phase 10: Comparison Conditional + Regression
 **Goal**: Users see 100+ further generated methods from comparison conditional decompilation, and the full milestone closes with zero regressions against the v1.1 baseline
@@ -92,5 +92,5 @@ Plans:
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 9. Chained Call Decompilation | 1/2 | In Progress|  | - |
+| 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 0/? | Not started | - |
