@@ -711,12 +711,14 @@ object CodeGenerator:
    * For subsequent static links: prev result is the first arg, remaining N-1 from queue.
    * Only handles chains up to length 3 (same limit as extension function chains).
    */
-  private def generateTopLevelChainedCall(links: List[InlineDecompiler.ChainLink], fn: KotlinTopLevelFunction): Option[Term] =
+  private def generateTopLevelChainedCall(links: List[InlineDecompiler.ChainLink], fn: KotlinTopLevelFunction)
+    : Option[Term] =
     if links.size > 3 then return None
     val paramNames = fn.parameters.map(_.name)
     buildTopLevelChainString(links, paramNames).flatMap(_.parse[Term].toOption)
 
-  private def buildTopLevelChainString(links: List[InlineDecompiler.ChainLink], paramQueue0: List[String]): Option[String] =
+  private def buildTopLevelChainString(links: List[InlineDecompiler.ChainLink], paramQueue0: List[String])
+    : Option[String] =
     if links.size > 3 then return None
 
     var paramQueue = paramQueue0
@@ -732,8 +734,7 @@ object CodeGenerator:
           if link.isStatic then
             // Static first link for top-level: all argCount args come from paramQueue (no self)
             val needed = link.argCount - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
+            if needed < 0 || needed > paramQueue.size then ok = false
             else
               val consumed = paramQueue.take(needed)
               paramQueue = paramQueue.drop(needed)
@@ -747,36 +748,32 @@ object CodeGenerator:
               val receiver = paramQueue.head
               paramQueue = paramQueue.tail
               val needed = link.argCount - link.extraArgs.size
-              if needed < 0 || needed > paramQueue.size then
-                ok = false
+              if needed < 0 || needed > paramQueue.size then ok = false
               else
                 val consumed = paramQueue.take(needed)
                 paramQueue = paramQueue.drop(needed)
                 val allArgs = consumed ++ extraStrs
                 if allArgs.isEmpty then exprSoFar = s"$receiver.${link.name}"
                 else exprSoFar = s"$receiver.${link.name}(${allArgs.mkString(", ")})"
-        else
-          if link.isStatic then
-            // Static subsequent: prev result is first arg, remaining from paramQueue
-            val needed = link.argCount - 1 - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
-            else
-              val consumed = paramQueue.take(needed)
-              paramQueue = paramQueue.drop(needed)
-              val allArgs = (exprSoFar :: consumed) ++ extraStrs
-              exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+        else if link.isStatic then
+          // Static subsequent: prev result is first arg, remaining from paramQueue
+          val needed = link.argCount - 1 - link.extraArgs.size
+          if needed < 0 || needed > paramQueue.size then ok = false
           else
-            // Virtual subsequent: prev result is receiver
-            val needed = link.argCount - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
-            else
-              val consumed = paramQueue.take(needed)
-              paramQueue = paramQueue.drop(needed)
-              val allArgs = consumed ++ extraStrs
-              if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
-              else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
+            val consumed = paramQueue.take(needed)
+            paramQueue = paramQueue.drop(needed)
+            val allArgs = (exprSoFar :: consumed) ++ extraStrs
+            exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+        else
+          // Virtual subsequent: prev result is receiver
+          val needed = link.argCount - link.extraArgs.size
+          if needed < 0 || needed > paramQueue.size then ok = false
+          else
+            val consumed = paramQueue.take(needed)
+            paramQueue = paramQueue.drop(needed)
+            val allArgs = consumed ++ extraStrs
+            if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
+            else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
 
     if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
 

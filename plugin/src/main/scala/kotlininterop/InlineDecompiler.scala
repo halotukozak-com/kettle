@@ -51,6 +51,9 @@ object InlineDecompiler:
     /** Chained calls: call1(self[+args]).call2([+args]).call3([+args]) */
     case ChainedCall(links: List[ChainLink])
 
+    /** Binary comparison if/else: if (self OP param) expr1 else expr2 */
+    case ComparisonConditional(opcode: Int, thenIsParam: Boolean)
+
   // Legacy alias for backward compatibility
   type DecompiledBody = BodyPattern.Delegation
 
@@ -101,6 +104,8 @@ object InlineDecompiler:
       case BodyPattern.Constructor(className, _) => generateConstructor(className, fn)
       case BodyPattern.FieldAccess(fieldName) => Some(Term.Select(Term.Name("self"), Term.Name(fieldName)))
       case BodyPattern.ChainedCall(links) => generateChainedCall(links, fn)
+      case BodyPattern.ComparisonConditional(opcode, thenIsParam) =>
+        generateComparisonConditional(opcode, thenIsParam, fn)
 
   /** Generate `block(self)` or `{ block(self); self }` for lambda-invoking inline functions */
   private def generateLambdaInvoke(fn: KotlinExtensionFunction, returnSelf: Boolean): Option[Term] =
@@ -267,8 +272,7 @@ object InlineDecompiler:
           if link.isStatic then
             // Static first link: (self, p1, p2, ...extraArgs)
             val needed = link.argCount - 1 - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
+            if needed < 0 || needed > paramQueue.size then ok = false
             else
               val consumed = paramQueue.take(needed)
               paramQueue = paramQueue.drop(needed)
@@ -277,42 +281,64 @@ object InlineDecompiler:
           else
             // Virtual/interface first link: self is implicit receiver, argCount explicit args
             val needed = link.argCount - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
+            if needed < 0 || needed > paramQueue.size then ok = false
             else
               val consumed = paramQueue.take(needed)
               paramQueue = paramQueue.drop(needed)
               val allArgs = consumed ++ extraStrs
               if allArgs.isEmpty then exprSoFar = s"self.${link.name}"
               else exprSoFar = s"self.${link.name}(${allArgs.mkString(", ")})"
-        else
-          if link.isStatic then
-            // Static subsequent link: (prevExpr, p1, ...extraArgs) — prev result is first arg
-            val needed = link.argCount - 1 - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
-            else
-              val consumed = paramQueue.take(needed)
-              paramQueue = paramQueue.drop(needed)
-              val allArgs = (exprSoFar :: consumed) ++ extraStrs
-              exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+        else if link.isStatic then
+          // Static subsequent link: (prevExpr, p1, ...extraArgs) — prev result is first arg
+          val needed = link.argCount - 1 - link.extraArgs.size
+          if needed < 0 || needed > paramQueue.size then ok = false
           else
-            // Virtual/interface subsequent link: prev result is receiver
-            val needed = link.argCount - link.extraArgs.size
-            if needed < 0 || needed > paramQueue.size then
-              ok = false
-            else
-              val consumed = paramQueue.take(needed)
-              paramQueue = paramQueue.drop(needed)
-              val allArgs = consumed ++ extraStrs
-              if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
-              else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
+            val consumed = paramQueue.take(needed)
+            paramQueue = paramQueue.drop(needed)
+            val allArgs = (exprSoFar :: consumed) ++ extraStrs
+            exprSoFar = s"$fqOwner.${link.name}(${allArgs.mkString(", ")})"
+        else
+          // Virtual/interface subsequent link: prev result is receiver
+          val needed = link.argCount - link.extraArgs.size
+          if needed < 0 || needed > paramQueue.size then ok = false
+          else
+            val consumed = paramQueue.take(needed)
+            paramQueue = paramQueue.drop(needed)
+            val allArgs = consumed ++ extraStrs
+            if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
+            else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
 
     if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
 
   /** Generate a chained call body for a Kotlin extension function. */
   private def generateChainedCall(links: List[ChainLink], fn: KotlinExtensionFunction): Option[Term] =
     buildChainString(links, fn.parameters.map(_.name)).flatMap(_.parse[Term].toOption)
+
+  private def generateComparisonConditional(
+    opcode: Int,
+    thenIsParam: Boolean,
+    fn: KotlinExtensionFunction,
+  ): Option[Term] =
+    if fn.parameters.size != 1 then return None
+    val paramName = fn.parameters.head.name
+    val op = opcodeToScalaOp(opcode)
+    val condStr =
+      if thenIsParam then s"if (self $op $paramName) $paramName else self"
+      else s"if (self $op $paramName) self else $paramName"
+    condStr.parse[Term].toOption
+
+  private def opcodeToScalaOp(opcode: Int): String = opcode match
+    case Opcodes.IF_ICMPLT => ">="
+    case Opcodes.IF_ICMPGT => "<="
+    case Opcodes.IF_ICMPLE => ">"
+    case Opcodes.IF_ICMPGE => "<"
+    case Opcodes.IF_ICMPEQ => "!="
+    case Opcodes.IF_ICMPNE => "=="
+    case Opcodes.IFGE => "<"
+    case Opcodes.IFLE => ">"
+    case Opcodes.IFLT => ">="
+    case Opcodes.IFGT => "<="
+    case _ => "<"
 
   private class InlineMethodCollector(
     results: mutable.Map[(String, String, Int), BodyPattern],
@@ -331,7 +357,9 @@ object InlineDecompiler:
 
     override def visitMethod(access: Int, name: String, descriptor: String, signature: String, exceptions: Array[String])
       : MethodVisitor | Null =
-      if (access & Opcodes.ACC_PRIVATE) != 0 && (access & Opcodes.ACC_STATIC) != 0 then
+      val isStaticFinal = (access & Opcodes.ACC_STATIC) != 0 && (access & Opcodes.ACC_FINAL) != 0
+      val isPrivateStatic = (access & Opcodes.ACC_PRIVATE) != 0 && (access & Opcodes.ACC_STATIC) != 0
+      if isStaticFinal || isPrivateStatic then
         val paramCount = AsmType.getArgumentTypes(descriptor).length
         InlineBodyVisitor(className, name, paramCount, results)
       else null
@@ -374,7 +402,14 @@ object InlineDecompiler:
         invokeIsInterface = isInterface
         invokeParamCount = AsmType.getArgumentTypes(descriptor).length
         if !isLambda then
-          chainLinks += ChainLink(owner, name, opcode == Opcodes.INVOKESTATIC, isInterface, invokeParamCount, pendingExtraArgs.toList)
+          chainLinks += ChainLink(
+            owner,
+            name,
+            opcode == Opcodes.INVOKESTATIC,
+            isInterface,
+            invokeParamCount,
+            pendingExtraArgs.toList,
+          )
           pendingExtraArgs.clear()
 
     private var fieldAccessName: String = ""
@@ -397,9 +432,15 @@ object InlineDecompiler:
         newClassName = tp
 
     private var conditionalJumpOpcode: Int = -1 // ifeq/ifne only, not goto
+    private var comparisonJumpOpcode: Int = -1
+    private var hasTypeCmp: Boolean = false
     override def visitJumpInsn(opcode: Int, label: Label): Unit =
       hasJumps = true
       if opcode == Opcodes.IFEQ || opcode == Opcodes.IFNE then conditionalJumpOpcode = opcode
+      val isIfIcmp = opcode >= Opcodes.IF_ICMPEQ && opcode <= Opcodes.IF_ICMPLE
+      val isSingleBranch = opcode == Opcodes.IFGE || opcode == Opcodes.IFLE || opcode == Opcodes.IFLT ||
+        opcode == Opcodes.IFGT
+      if isIfIcmp || isSingleBranch then comparisonJumpOpcode = opcode
 
     private var lastInsn: Int = -1
 
@@ -413,6 +454,9 @@ object InlineDecompiler:
       if opcode >= Opcodes.IRETURN && opcode <= Opcodes.RETURN then hasReturn = true
       else if opcode != Opcodes.POP && opcode != Opcodes.DUP then
         returnsSelf = false // something between aload_0 and return
+      if opcode == Opcodes.LCMP || opcode == Opcodes.FCMPG || opcode == Opcodes.FCMPL || opcode == Opcodes.DCMPG ||
+        opcode == Opcodes.DCMPL
+      then hasTypeCmp = true
       lastInsn = opcode
 
     override def visitIntInsn(opcode: Int, operand: Int): Unit =
@@ -430,7 +474,7 @@ object InlineDecompiler:
         case _ => ()
 
     override def visitEnd(): Unit =
-      if invokeCount >= 1 && hasReturn && invokeOwner.nonEmpty then
+      if hasReturn && (invokeCount >= 1 && invokeOwner.nonEmpty || invokeCount == 0 && hasJumps) then
         val key = (className, methodName, paramCount)
         val isLambdaInvoke =
           (invokeCount == 1 && invokeIsInterface &&
@@ -440,6 +484,16 @@ object InlineDecompiler:
 
         // Detect body pattern from bytecode shape
         val detected: Option[BodyPattern] = Seq(
+          // Pure numeric comparison (IF_ICMP*, no invoke, no constructor)
+          (
+            invokeCount == 0 && comparisonJumpOpcode != -1 && !hasNew && !hasLambdaInvoke && hasReturn,
+            () => BodyPattern.ComparisonConditional(comparisonJumpOpcode, thenIsParam = true),
+          ),
+          // compareTo + single-operand branch (Comparable T)
+          (
+            invokeCount == 1 && comparisonJumpOpcode != -1 && !hasNew && !isLambdaInvoke && invokeName == "compareTo",
+            () => BodyPattern.ComparisonConditional(comparisonJumpOpcode, thenIsParam = true),
+          ),
           // takeIf / takeUnless: invoke → if/else → self/null
           // ifeq = takeIf (jump if false → return null), ifne = takeUnless (jump if true → return null)
           (isLambdaInvoke && hasJumps, () => BodyPattern.ConditionalSelf(negated = conditionalJumpOpcode == Opcodes.IFNE)),
