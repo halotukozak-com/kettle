@@ -48,6 +48,9 @@ object InlineDecompiler:
     /** Field access: `self.field` - property getter inlined as GETFIELD */
     case FieldAccess(fieldName: String)
 
+    /** Chained calls: call1(self[+args]).call2([+args]).call3([+args]) */
+    case ChainedCall(links: List[ChainLink])
+
   // Legacy alias for backward compatibility
   type DecompiledBody = BodyPattern.Delegation
 
@@ -55,6 +58,15 @@ object InlineDecompiler:
   case class StaticFieldArg(owner: String, name: String, descriptor: String) extends ExtraArg
   case class IntConstArg(value: Int) extends ExtraArg
   case class StringConstArg(value: String) extends ExtraArg
+
+  final case class ChainLink(
+    owner: String,
+    name: String,
+    isStatic: Boolean,
+    isInterface: Boolean,
+    argCount: Int,
+    extraArgs: List[ExtraArg],
+  )
 
   /**
    * Scan a jar and decompile all inline function bodies.
@@ -247,6 +259,8 @@ object InlineDecompiler:
     private var hasPop = false
     private var returnsSelf = false
     private var hasLambdaInvoke = false // tracks if ANY invoke was a lambda call
+    private val chainLinks = mutable.ListBuffer.empty[ChainLink]
+    private val pendingExtraArgs = mutable.ListBuffer.empty[ExtraArg]
 
     override def visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean)
       : Unit =
@@ -261,12 +275,17 @@ object InlineDecompiler:
         invokeStatic = opcode == Opcodes.INVOKESTATIC
         invokeIsInterface = isInterface
         invokeParamCount = AsmType.getArgumentTypes(descriptor).length
+        if !isLambda then
+          chainLinks += ChainLink(owner, name, opcode == Opcodes.INVOKESTATIC, isInterface, invokeParamCount, pendingExtraArgs.toList)
+          pendingExtraArgs.clear()
 
     private var fieldAccessName: String = ""
     private var hasFieldAccess: Boolean = false
 
     override def visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String): Unit =
-      if opcode == Opcodes.GETSTATIC then extraArgs += StaticFieldArg(owner, name, descriptor)
+      if opcode == Opcodes.GETSTATIC then
+        extraArgs += StaticFieldArg(owner, name, descriptor)
+        pendingExtraArgs += StaticFieldArg(owner, name, descriptor)
       else if opcode == Opcodes.GETFIELD then
         hasFieldAccess = true
         fieldAccessName = name
@@ -299,13 +318,17 @@ object InlineDecompiler:
       lastInsn = opcode
 
     override def visitIntInsn(opcode: Int, operand: Int): Unit =
-      if opcode == Opcodes.BIPUSH || opcode == Opcodes.SIPUSH then extraArgs += IntConstArg(operand)
+      if opcode == Opcodes.BIPUSH || opcode == Opcodes.SIPUSH then
+        extraArgs += IntConstArg(operand)
+        pendingExtraArgs += IntConstArg(operand)
 
     override def visitLdcInsn(value: Any): Unit =
       // Skip string constants used for null checks
       value match
         case _: String => () // these are null-check messages, skip
-        case v: Int => extraArgs += IntConstArg(v)
+        case v: Int =>
+          extraArgs += IntConstArg(v)
+          pendingExtraArgs += IntConstArg(v)
         case _ => ()
 
     override def visitEnd(): Unit =
@@ -342,6 +365,12 @@ object InlineDecompiler:
             !isLambdaInvoke && invokeCount == 1 && !invokeName.startsWith("<") && !invokeName.contains("-") &&
               !invokeName.contains("$") && !hasJumps && !hasNew,
             () => BodyPattern.Delegation(invokeOwner, invokeName, invokeStatic, extraArgs.toList, invokeParamCount),
+          ),
+          // Chained calls: multiple invokes without intermediate stores, no jumps, no constructors
+          (
+            !isLambdaInvoke && invokeCount >= 2 && chainLinks.size >= 2 && !hasJumps && !hasNew &&
+              chainLinks.forall(l => !l.name.startsWith("<") && !l.name.contains("-") && !l.name.contains("$")),
+            () => BodyPattern.ChainedCall(chainLinks.toList),
           ),
         ).collectFirst { case (true, mkPattern) => mkPattern() }
 
