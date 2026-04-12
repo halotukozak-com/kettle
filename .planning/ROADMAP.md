@@ -34,7 +34,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 ### v2.0 Extended Coverage (Phases 8-10)
 
-- [ ] **Phase 8: Result<T> Support** — Generic inline class with type parameter threading
+- [x] **Phase 8: Result<T> Support** — Generic inline class with type parameter threading
 - [ ] **Phase 9: Chained Call Decompilation** — Recognize and emit chained invoke bytecode patterns
 - [ ] **Phase 10: Comparison Conditional + Regression** — Emit comparison conditional patterns, validate full milestone
 
@@ -52,7 +52,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Plans:** 2 plans
 Plans:
 - [x] 08-01-PLAN.md — Scala 3.8.3 update + WrapperGenerator generic type support
-- [ ] 08-02-PLAN.md — MetadataReader/CodeGenerator type threading + runtime Result test
+- [x] 08-02-PLAN.md — MetadataReader/CodeGenerator type threading + runtime Result test
 
 ### Phase 9: Chained Call Decompilation
 **Goal**: Users see 300+ additional generated extension methods because the inline decompiler now recognizes and emits correct Scala bodies for chained invoke bytecode patterns
@@ -88,6 +88,6 @@ Plans:
 | 5.1. Code Quality Review | v1.1 | 5/5 | Complete | 2026-04-11 |
 | 6. Extension Generation | v1.1 | 2/2 | Complete | 2026-04-11 |
 | 7. Coverage + Validation | v1.1 | 2/2 | Complete | 2026-04-11 |
-| 8. Result<T> Support | v2.0 | 1/2 | Executing | - |
+| 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 0/? | Not started | - |
 | 10. Comparison Conditional + Regression | v2.0 | 0/? | Not started | - |
