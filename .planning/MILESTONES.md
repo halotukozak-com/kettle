@@ -1,5 +1,26 @@
 # Milestones
 
+## v2.0 Extended Coverage (Shipped: 2026-04-12)
+
+**Phases completed:** 3 phases, 6 plans
+**Timeline:** 1 day (2026-04-12)
+**Tests:** 112 plugin + 546 example = 658 total
+
+**Key accomplishments:**
+
+- `kotlin.Result<T>` generic inline class: opaque type `Result[T] = Any | Null`, 4 proxy methods, 8 runtime tests
+- Scala upgraded 3.6.4 → 3.8.3 with Dotty Driver classpath fix
+- Chained call decompilation: 96 patterns detected, 73 new verified-inline methods (+5.5% method count)
+- Comparison conditional decompilation: 40 patterns detected, 16 new verified-inline methods
+- WrapperGenerator generic type support: type parameter threading, inlineClassPropNames registry, setAccessible
+- Full regression gate: 658 tests, zero compilation errors across all 4 jars
+
+**Known limitations:**
+- CHAIN-04 actual yield was 73 methods (not 300+ projected) — research overestimated overload factor
+- COMP-04 actual yield was 16 methods (not 100+ projected) — coerce methods are fewer than estimated
+
+---
+
 ## v1.1 Inline Classes (Shipped: 2026-04-11)
 
 **Phases completed:** 5 phases (4 + 5.1 code quality), 14 plans
@@ -17,6 +38,7 @@
 - Runtime validation: Duration.toIsoString dispatch proved end-to-end, zero compilation errors across all 4 jars maintained
 
 **Known limitations:**
+
 - toComponents lambda: Kotlin FunctionN incompatible with Scala lambdas via reflection
 - Unsigned type relay dispatch: method name collisions with Scala built-ins (Int.toInt)
 - Named tuples: blocked by Scala 3.6.4 field access limitation

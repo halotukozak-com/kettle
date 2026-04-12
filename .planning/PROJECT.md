@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions, including inline class receivers. Universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration. Generates 1325+ methods across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io with zero compilation errors.
+A Scala 3 code generator that reads Kotlin jars and auto-generates idiomatic Scala extension methods for all Kotlin extension functions, including inline class receivers and generic inline classes like `Result<T>`. Supports chained call and comparison conditional inline decompilation. Universal — any Kotlin jar in, correct Scala extensions out, zero manual configuration. Generates 1400+ methods across kotlin-stdlib, arrow-core, kotlinx-datetime, and kotlinx-io with zero compilation errors.
 
 ## Core Value
 
@@ -42,27 +42,31 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Zero compilation errors maintained across all 4 jars after inline class changes — v1.1
 - Code quality: scalafmt, explicit nulls, optional braces, Arrow fold, dynamic FunctionN, MissingFacadeMethod SkipReason — v1.1
 
+- `kotlin.Result<T>` generic inline class with type parameter threading — v2.0
+- Chained call decompilation: 96 patterns, +73 verified-inline methods — v2.0
+- Comparison conditional decompilation: 40 patterns, +16 verified-inline methods — v2.0
+- Scala upgraded 3.6.4 → 3.8.3 — v2.0
+- 658 total tests (112 plugin + 546 example) — v2.0
+
 ### Active
 
-- [ ] `kotlin.Result<T>` generic inline class support — wraps `Any?`, needs type parameter threading
-- [ ] Inline decompiler chained call support — +400 methods currently skipped
-- [ ] Inline decompiler comparison conditional support — +150 methods currently skipped
+(None — next milestone requirements TBD)
 
 ### Out of Scope
 
-- `kotlin.Result<T>` support — MOVED TO ACTIVE for v2.0
+- `kotlin.Result<T>` support — COMPLETED in v2.0
 - Suspend function support — requires Continuation bridge, major architecture
 - kotlinx-coroutines Flow interop — depends on suspend functions
 - kotlinx-serialization — requires Kotlin compiler plugin
 - Maven Central publishing — separate milestone
-- Inline decompiler chained call support (+400 methods) — v2 candidate
-- Inline decompiler comparison conditional support (+150 methods) — v2 candidate
+- Inline decompiler chained call support — COMPLETED in v2.0
+- Inline decompiler comparison conditional support — COMPLETED in v2.0
 - Skip reason empty (all methods generated, none skipped) — v3 candidate
 - TASTy generation instead of Scala source code — v3 candidate
 
 ## Context
 
-**Current state (post v1.1):** 12,000+ LOC Scala. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class support: detection, opaque type wrappers, `-impl` dispatch, relay pattern. 95 plugin tests + 538 example integration tests passing. Zero compilation errors across 4 jars.
+**Current state (post v2.0):** 13,000+ LOC Scala 3.8.3. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler (Delegation, ChainedCall, ComparisonConditional, ConditionalSelf, Constructor, FieldAccess) → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class support including generic `Result<T>`. 112 plugin tests + 546 example integration tests = 658 total. Zero compilation errors across 4 jars.
 
 ## Constraints
 
@@ -91,21 +95,17 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | Type alias fallback | If opaque type wrapper fails to compile, substitute `type X = Underlying` | ✓ Good — v1.1 |
 | _root_ prefix for -impl dispatch | Bypasses Scala opaque type companion to reach Java static methods | ✓ Good — v1.1 |
 | Relay pattern for conflicting classes | kotlin.time.Duration.class encoding breaks Scala 3 compiler; relay via kotlin.interop avoids scan | ✓ Good — v1.1 |
+| Generic opaque types for Result<T> | `opaque type Result[T] = Any | Null` with type-threaded extensions | ✓ Good — v2.0 |
+| ChainLink per-invoke extraArgs | Each link in chained call tracks its own extra arguments (e.g. appendLine bipush 10) | ✓ Good — v2.0 |
+| ComparisonConditional opcode negation | JVM branch = else path, Scala condition uses negated operator | ✓ Good — v2.0 |
+| Scala 3.8.3 Dotty classpath fix | Filter sbt infrastructure jars from embedded Dotty Driver classpath | ✓ Good — v2.0 |
 | Explicit nulls enabled | `-Yexplicit-nulls` compiler flag catches null safety issues at compile time | ✓ Good — v1.1 |
-
-## Current Milestone: v2.0 Extended Coverage
-
-**Goal:** Generate 550+ additional methods by supporting kotlin.Result<T> generic inline class, chained call decompilation, and comparison conditional decompilation.
-
-**Target features:**
-- `kotlin.Result<T>` generic inline class with type parameter threading
-- Inline decompiler: chained call patterns (method1().method2().method3()) — +400 methods
-- Inline decompiler: comparison conditional patterns (if x > y then ... else ...) — +150 methods
 
 ## Completed Milestones
 
 - **v1.0 Universal Generator** — 3 phases, 6 plans (shipped 2026-04-10)
 - **v1.1 Inline Classes** — 5 phases, 14 plans (shipped 2026-04-11)
+- **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-11 after v2.0 milestone start*
+*Last updated: 2026-04-12 after v2.0 Extended Coverage milestone complete*

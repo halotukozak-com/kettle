@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
 stopped_at: Completed 10-comparison-conditional-regression/10-02-PLAN.md — v2.0 milestone DONE
-last_updated: "2026-04-12T12:44:16.478Z"
+last_updated: "2026-04-12T12:44:46.819Z"
 progress:
   total_phases: 3
   completed_phases: 3
