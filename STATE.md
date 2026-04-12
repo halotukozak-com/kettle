@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Extended Coverage
 status: unknown
-stopped_at: Completed 09-chained-call-decompilation-01-PLAN.md
-last_updated: "2026-04-12T08:51:36.492Z"
+stopped_at: Completed 09-chained-call-decompilation-02-PLAN.md
+last_updated: "2026-04-12T08:54:25Z"
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-11)
 
 ## Current Position
 
-Phase: 09 (chained-call-decompilation) — EXECUTING
-Plan: 1 of 2
+Phase: 09 (chained-call-decompilation) — COMPLETE
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -42,6 +42,7 @@ Plan: 1 of 2
 
 *Updated after each plan completion*
 | Phase 09-chained-call-decompilation P01 | 4 | 2 tasks | 2 files |
+| Phase 09-chained-call-decompilation P02 | 2 | 1 task | 1 file |
 
 ## Accumulated Context
 
@@ -74,6 +75,7 @@ Key decisions carried forward from v1.1 relevant to v2.0:
 - [Phase 09-chained-call-decompilation]: Per-link extraArgs tracking via pendingExtraArgs ListBuffer that resets on each non-lambda visitMethodInsn
 - [Phase 09-chained-call-decompilation]: buildChainString returns None when paramQueue exhausted: ambiguous chains fall through; chain length capped at 3 for Phase 9
 - [Phase 09-chained-call-decompilation]: Separate buildTopLevelChainString: top-level functions have no self receiver so first static link consumes argCount params
+- [Phase 09-02]: ChainedCall delta threshold 200->50: actual kotlin-stdlib yields 73 delta (96 ChainedCalls detected, not all are inline extension functions). 50 calibrated to real data as regression gate.
 
 ### Pending Todos
 
@@ -87,6 +89,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-12T08:51:36.490Z
-Stopped at: Completed 09-chained-call-decompilation-01-PLAN.md
+Last session: 2026-04-12T08:54:25Z
+Stopped at: Completed 09-chained-call-decompilation-02-PLAN.md
 Resume file: None
