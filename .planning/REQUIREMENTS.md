@@ -86,20 +86,41 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01, FOUND-02, FOUND-03 | — | Pending |
-| ANNO-01, ANNO-02, ANNO-03 | — | Pending |
-| NULL-01, NULL-02, NULL-03 | — | Pending |
-| OPER-01, OPER-02 | — | Pending |
-| BOX-01, BOX-02, BOX-03 | — | Pending |
-| FAC-01, FAC-02, FAC-03, FAC-04 | — | Pending |
-| DET-01, DET-02, DET-03 | — | Pending |
-| MANG-01, MANG-02, MANG-03, MANG-04, MANG-05 | — | Pending |
-| GATE-01, GATE-02, GATE-03 | — | Pending |
+| FOUND-01 | Phase 11 | Pending |
+| FOUND-02 | Phase 11 | Pending |
+| FOUND-03 | Phase 11 | Pending |
+| ANNO-01 | Phase 11 | Pending |
+| ANNO-02 | Phase 11 | Pending |
+| ANNO-03 | Phase 11 | Pending |
+| NULL-01 | Phase 11 | Pending |
+| NULL-02 | Phase 11 | Pending |
+| NULL-03 | Phase 11 | Pending |
+| OPER-01 | Phase 11 | Pending |
+| OPER-02 | Phase 11 | Pending |
+| BOX-01 | Phase 12 | Pending |
+| BOX-02 | Phase 12 | Pending |
+| BOX-03 | Phase 12 | Pending |
+| FAC-01 | Phase 13 | Pending |
+| FAC-02 | Phase 13 | Pending |
+| FAC-03 | Phase 13 | Pending |
+| FAC-04 | Phase 13 | Pending |
+| DET-01 | Phase 13 | Pending |
+| DET-02 | Phase 13 | Pending |
+| DET-03 | Phase 13 | Pending |
+| MANG-01 | Phase 14 | Pending |
+| MANG-02 | Phase 14 | Pending |
+| MANG-03 | Phase 14 | Pending |
+| MANG-04 | Phase 14 | Pending |
+| MANG-05 | Phase 14 | Pending |
+| GATE-01 | Phase 15 | Pending |
+| GATE-02 | Phase 15 | Pending |
+| GATE-03 | Phase 15 | Pending |
 
 **Coverage:**
-- v2.1 requirements: 27 total
-- Mapped to phases: 0 (filled by roadmapper)
-- Unmapped: 27
+- v2.1 requirements: 29 total (note: REQUIREMENTS.md header said 27; actual count is 29 — FOUND×3 + ANNO×3 + NULL×3 + OPER×2 + BOX×3 + FAC×4 + DET×3 + MANG×5 + GATE×3)
+- Mapped to phases: 29
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-13*
+*Traceability updated: 2026-04-13 (roadmap v2.1)*

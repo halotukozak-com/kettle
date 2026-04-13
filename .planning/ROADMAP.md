@@ -5,6 +5,7 @@
 - ✅ **v1.0 Universal Generator** — Phases 1-3 (shipped 2026-04-10)
 - ✅ **v1.1 Inline Classes** — Phases 4-7 + 5.1 (shipped 2026-04-11)
 - ✅ **v2.0 Extended Coverage** — Phases 8-10 (shipped 2026-04-12)
+- 🔵 **v2.1 Skip Reasons → Zero** — Phases 11-15 (active)
 
 ## Phases
 
@@ -43,6 +44,70 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 
 </details>
 
+**v2.1 Skip Reasons → Zero (Phases 11-15):**
+
+- [ ] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation
+- [ ] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes
+- [ ] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection
+- [ ] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension
+- [ ] **Phase 15: Success Gate** — zero avoidable skips confirmed, inherent skips documented, method count validated
+
+## Phase Details
+
+### Phase 11: Foundation
+**Goal**: The filter chain is hardened against false positives, and three independent skip categories (DeprecatedOverload, NullableReceiver, OperatorName/componentN) are converted to generated methods — eliminating ~163 avoidable skips.
+**Depends on**: Phase 10 (v2.0 complete)
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, ANNO-01, ANNO-02, ANNO-03, NULL-01, NULL-02, NULL-03, OPER-01, OPER-02
+**Success Criteria** (what must be TRUE):
+  1. Skip report shows a `ScalaBuiltinShadow` category with non-zero count for Int-family receiver collisions (e.g. `toInt` on AnyVal-mapped receivers), and zero false positives on unrelated methods (e.g. `toString` on non-String receivers)
+  2. Kotlin `@Deprecated` methods appear in generated output as Scala extension methods annotated `@deprecated(message, since)` — verified by searching generated source for at least one known deprecated stdlib method
+  3. DeprecatedOverload count in skip report = 0 (down from ~41)
+  4. No-arg extension methods on nullable receivers appear as `extension (self: ReceiverType | Null)` blocks in generated source — verified for at least one known nullable receiver
+  5. NullableReceiver skip count = 0 for no-arg methods (~42 eliminated); `componentN` methods (Pair/Triple) appear in generated output; OperatorName skip count drops from ~77 toward 0 for component-related entries
+**Plans**: TBD
+
+### Phase 12: Type System Boxing
+**Goal**: BoxingMismatch and ComparatorParam skips are eliminated by fixing the root cause in TypeMapper's `javaGenericContainers` set — no compilation errors are introduced and all existing tests continue to pass.
+**Depends on**: Phase 11
+**Requirements**: BOX-01, BOX-02, BOX-03
+**Success Criteria** (what must be TRUE):
+  1. BoxingMismatch skip count = 0 (down from ~4); `ClosedFloatingPointRange` and `OpenEndRange` extension methods appear in generated output
+  2. ComparatorParam skip count = 0 (down from ~40); methods with `java.util.Comparator` parameters appear in generated output with correct boxed type signatures
+  3. All 658 existing tests pass with zero compilation errors — no previously-stable method signatures have changed
+**Plans**: TBD
+
+### Phase 13: Facade Closure + Detection Wiring
+**Goal**: MissingFacadeMethod avoidable count is reduced from ~46 to fewer than 5 via targeted JVM name mappings and inherent-skip reclassification; OverloadConflict and PrimitiveArrayAmbiguity detectors are wired so skip report shows accurate non-zero counts.
+**Depends on**: Phase 12
+**Requirements**: FAC-01, FAC-02, FAC-03, FAC-04, DET-01, DET-02, DET-03
+**Success Criteria** (what must be TRUE):
+  1. `find` and `findLast` extension methods appear in generated output (MissingFacadeMethod count drops by ~18)
+  2. `maxWith` and `minWith` extension methods appear in generated output using `*OrNull` JVM variants (~4 additional methods)
+  3. MissingFacadeMethod avoidable count in skip report is < 5 (down from ~46); confirmed-absent entries appear under an inherent skip category
+  4. Skip report shows non-zero counts for OverloadConflict and PrimitiveArrayAmbiguity (detectors wired and emitting; true scope now visible before Phase 14 generates 238 new methods)
+**Plans**: TBD
+
+### Phase 14: InlineClassMangledMethod Proxy
+**Goal**: All hash-mangled operator methods on inline classes (UInt, ULong, UShort, UByte, Duration and related families) generate as Scala extension methods via runtime reflection proxy — InlineClassMangledMethod skip count drops from ~238 to 0.
+**Depends on**: Phase 13
+**Requirements**: MANG-01, MANG-02, MANG-03, MANG-04, MANG-05
+**Success Criteria** (what must be TRUE):
+  1. Hash-mangled operator names (e.g. `plus-LRDsOJo`, `minus-LRDsOJo`) appear in WrapperGenerator proxy blocks alongside `-impl` proxies — verified in generated source for at least UInt and Duration families
+  2. Runtime integration tests assert correct return values for at least 3 mangled operators per inline class family (UInt, ULong, UShort, UByte, Duration) — not just compile-time presence
+  3. InlineClassMangledMethod skip count = 0 (or limited to documented inherent cases); reflection lookup uses literal JVM method names (not Scala `$minus`-encoded form) and `1 + fn.parameters.size` arity offset
+  4. All generated mangled-operator methods pass compile-test with zero new compilation errors
+**Plans**: TBD
+
+### Phase 15: Success Gate
+**Goal**: Total avoidable skip count across all 4 jars = 0; every remaining skip is explicitly categorized as inherent with documented reason; generated method count meets or exceeds 1850.
+**Depends on**: Phase 14
+**Requirements**: GATE-01, GATE-02, GATE-03
+**Success Criteria** (what must be TRUE):
+  1. Skip report shows zero avoidable skips across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io — all remaining skips appear under documented inherent categories (RawGeneric, NothingType, ObjectMethod, LambdaInnerClass, UnboundTypeParam, InternalOrUnsupported, CompileTestFailure)
+  2. All 658+ existing tests pass; zero compilation errors across all 4 jars; no previously-generated methods have regressed
+  3. Generated method count ≥ 1850 (verifiable from plugin stdout or test count)
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -58,3 +123,8 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
+| 11. Foundation | v2.1 | 0/? | Not started | - |
+| 12. Type System Boxing | v2.1 | 0/? | Not started | - |
+| 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
+| 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
+| 15. Success Gate | v2.1 | 0/? | Not started | - |
