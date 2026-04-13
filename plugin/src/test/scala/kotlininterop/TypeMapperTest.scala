@@ -229,6 +229,44 @@ class TypeMapperTest extends munit.FunSuite:
     assertEquals(TypeMapper.jvmToScalaClass("kotlin/text/StringsKt"), "_root_.kotlin.text.StringsKt")
   }
 
+  // ── toScalaNullable: nullable receiver rendering (NULL-01) ──
+
+  test("toScalaNullable renders String as String | Null") {
+    assertEquals(
+      TypeMapper.toScalaNullable(KotlinType("kotlin/String")),
+      "String | Null",
+    )
+  }
+
+  test("toScalaNullable renders Int as java.lang.Integer | Null (boxed)") {
+    assertEquals(
+      TypeMapper.toScalaNullable(KotlinType("kotlin/Int")),
+      "java.lang.Integer | Null",
+    )
+  }
+
+  test("toScalaNullable renders Long as java.lang.Long | Null (boxed)") {
+    assertEquals(
+      TypeMapper.toScalaNullable(KotlinType("kotlin/Long")),
+      "java.lang.Long | Null",
+    )
+  }
+
+  test("toScalaNullable renders custom type as fqn | Null") {
+    assertEquals(
+      TypeMapper.toScalaNullable(KotlinType("kotlin/text/StringBuilder")),
+      "kotlin.text.StringBuilder | Null",
+    )
+  }
+
+  test("toScalaNullable renders nullable KotlinType the same as non-nullable (isNullable flag ignored)") {
+    // toScalaNullable always renders T | Null regardless of the isNullable flag
+    assertEquals(
+      TypeMapper.toScalaNullable(KotlinType("kotlin/String", isNullable = true)),
+      "String | Null",
+    )
+  }
+
   // ── Inline class registry ─────────────────────────────────
 
   test("resolves inline class type after registration") {
