@@ -80,6 +80,12 @@ object CodeGenerator:
 
   // ── Public API ─────────────────────────────────────────────
 
+  /** Default deprecation message when Kotlin @Deprecated has no message field.
+   * The `since` field is intentionally empty: we don't know the Kotlin lib version that
+   * introduced the deprecation; better honest than wrong.
+   */
+  private val DefaultDeprecationMessage = "Deprecated in Kotlin"
+
   /** Decompiled inline function bodies, set by GeneratorMain */
   @volatile var inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty
 
@@ -206,12 +212,8 @@ object CodeGenerator:
       ))
       // Skip methods from problematic JVM-only classes that don't expose the static method
       .pipe(trackFilter(_)(ext => missingJvmClassReason(ext)))
-      // Skip deprecated overloads when a non-deprecated alternative exists (OVER-03)
-      .pipe(
-        trackFilter(_)(ext =>
-          Option.when(isDeprecatedWithAlternative(ext, extensions))(SkipReason.DeprecatedOverload(ext.name)),
-        ),
-      )
+      // Note: deprecated methods are NO LONGER skipped — they generate with @deprecated annotation
+      // (see buildMethodDef). The isDeprecatedWithAlternative filter has been removed.
 
     lastSkippedMethods = skippedMethods.toList
 
@@ -444,7 +446,14 @@ object CodeGenerator:
         val pType = TypeMapper.toScalaType(p.paramType)
         Term.Param(Nil, pName, Some(pType), None)
       }
-      defDef(scalaMethodName, params, returnType, body)
+      val implMods: List[Mod] =
+        if fn.isDeprecated then
+          val msg = fn.deprecationMessage.getOrElse(DefaultDeprecationMessage)
+          val escaped = msg.replace("\"", "\\\"")
+          val deprecatedMod = s"""@deprecated("$escaped", "")""".parse[Mod].get
+          List(deprecatedMod)
+        else Nil
+      defDef(scalaMethodName, params, returnType, body, implMods)
     else
 
       val methodName = termName(nameOverride.getOrElse(fn.name))
@@ -526,7 +535,14 @@ object CodeGenerator:
 
       // Add inline modifier when the function has extension function type params (T.() -> R → ?=>)
       val needsInline = fn.isInline && fn.parameters.exists(_.paramType.isExtensionFunctionType)
-      val mods = if needsInline then List(Mod.Inline()) else Nil
+      val baseMods = if needsInline then List(Mod.Inline()) else Nil
+      val mods =
+        if fn.isDeprecated then
+          val msg = fn.deprecationMessage.getOrElse(DefaultDeprecationMessage)
+          val escaped = msg.replace("\"", "\\\"")
+          val deprecatedMod = s"""@deprecated("$escaped", "")""".parse[Mod].get
+          deprecatedMod :: baseMods
+        else baseMods
       defDef(methodName, params, returnType, body, mods)
       // end else (non -impl branch)
 
@@ -960,12 +976,6 @@ object CodeGenerator:
       "java.util.stream.Collector",
     )
     rawTypes.contains(scalaType)
-
-  /** Skip deprecated overloads when a non-deprecated alternative with the same name/receiver exists (OVER-03). */
-  private def isDeprecatedWithAlternative(ext: KotlinExtensionFunction, all: List[KotlinExtensionFunction]): Boolean =
-    ext.isDeprecated && all.exists(other =>
-      other.name == ext.name && other.receiverType.className == ext.receiverType.className && !other.isDeprecated,
-    )
 
   /**
    * JVM-only containingClass + method combos where the static delegate doesn't actually expose the method.
