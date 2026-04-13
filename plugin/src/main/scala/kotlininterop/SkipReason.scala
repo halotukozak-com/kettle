@@ -25,3 +25,41 @@ enum SkipReason:
   case MissingFacadeMethod(containingClass: String, methodName: String, reason: String)
   case MissingFacadeClass(containingClass: String, reason: String)
   case ScalaBuiltinShadow(receiverClass: String, methodName: String)
+
+  /** True if this skip reason represents something we can fix (target: 0). */
+  def isAvoidable: Boolean = this match
+    case _: BoxingMismatch           => true
+    case _: ComparatorParam          => true
+    case _: PrimitiveArrayAmbiguity  => true
+    case _: OverloadConflict         => true
+    case _: MissingFacadeMethod      => true
+    case _: MissingFacadeClass       => true
+    case _: InlineClassMangledMethod => true
+    case _: DeprecatedOverload       => true
+    case _: NullableReceiver         => true
+    case _: OperatorName             => true
+    case _ => false // RawGeneric, NothingType, ObjectMethod, LambdaInnerClass,
+                    // UnboundTypeParam, InternalOrUnsupported, CompileTestFailure,
+                    // WrapperCompileFailed, ScalaBuiltinShadow are inherent
+
+  /** A short representative name for display in per-category examples. */
+  def exampleName: String = this match
+    case ScalaBuiltinShadow(_, m)         => m
+    case InlineClassMangledMethod(_, m)   => m
+    case MissingFacadeMethod(_, m, _)     => m
+    case MissingFacadeClass(c, _)         => c.split('/').last
+    case WrapperCompileFailed(c, _)       => c.split('/').last
+    case BoxingMismatch(d)                => d.split('/').last
+    case InternalOrUnsupported(d)         => d
+    case CompileTestFailure(d)            => d.take(40)
+    case RawGeneric(r)                    => r.split('/').last
+    case UnboundTypeParam(m)              => m
+    case LambdaInnerClass(c)              => c.split('/').last
+    case OverloadConflict(m)              => m
+    case DeprecatedOverload(m)            => m
+    case ComparatorParam(m)               => m
+    case PrimitiveArrayAmbiguity(m)       => m
+    case NullableReceiver(m)              => m
+    case NothingType(m)                   => m
+    case OperatorName(m)                  => m
+    case ObjectMethod(m)                  => m
