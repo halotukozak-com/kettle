@@ -7,9 +7,9 @@
 
 ### Foundation (gating)
 
-- [ ] **FOUND-01**: New `SkipReason.ScalaBuiltinShadow(receiverClass, methodName)` enum case exists, keyed on `(receiverScalaType, methodName)` pairs (not name-only)
-- [ ] **FOUND-02**: ScalaBuiltinShadow detection wired in CodeGenerator filter chain before any new-method generation
-- [ ] **FOUND-03**: Skip report distinguishes "avoidable" vs "inherent" categories in stderr output
+- [x] **FOUND-01**: New `SkipReason.ScalaBuiltinShadow(receiverClass, methodName)` enum case exists, keyed on `(receiverScalaType, methodName)` pairs (not name-only)
+- [x] **FOUND-02**: ScalaBuiltinShadow detection wired in CodeGenerator filter chain before any new-method generation
+- [x] **FOUND-03**: Skip report distinguishes "avoidable" vs "inherent" categories in stderr output
 
 ### Annotation-Based Generation
 
@@ -86,9 +86,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | Phase 11 | Pending |
-| FOUND-02 | Phase 11 | Pending |
-| FOUND-03 | Phase 11 | Pending |
+| FOUND-01 | Phase 11 | Complete |
+| FOUND-02 | Phase 11 | Complete |
+| FOUND-03 | Phase 11 | Complete |
 | ANNO-01 | Phase 11 | Pending |
 | ANNO-02 | Phase 11 | Pending |
 | ANNO-03 | Phase 11 | Pending |

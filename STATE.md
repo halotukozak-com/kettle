@@ -2,15 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Phase 11 context gathered
-last_updated: "2026-04-13T10:21:05.656Z"
-last_activity: 2026-04-13 — Roadmap created
+status: unknown
+stopped_at: "Completed 11-01-PLAN.md"
+last_updated: "2026-04-13T15:07:30Z"
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 4
+  completed_plans: 1
 ---
 
 # Project State
@@ -20,20 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-13)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v2.1 — eliminate avoidable skip reasons, drive skip count toward zero
+**Current focus:** Phase 11 — foundation
 
 ## Current Position
 
-Phase: 11 (Foundation) — not started
-Plan: —
-Status: Roadmap complete; awaiting first plan
-Last activity: 2026-04-13 — Roadmap created
-
-```
-[Phase 11] [ ] [ ] [ ] [ ]
-  11    12    13    14    15
-0/5 phases complete
-```
+Phase: 11 (foundation) — EXECUTING
+Plan: 2 of 4
 
 ## Performance Metrics
 
@@ -49,6 +40,12 @@ Last activity: 2026-04-13 — Roadmap created
 ### Decisions
 
 Full decision log in PROJECT.md Key Decisions table. Carrying forward all v2.0 decisions.
+
+v2.1 Plan 11-01 decisions (2026-04-13):
+- ScalaBuiltinShadow is inherent (not avoidable): fundamental Kotlin-Scala name collision
+- Shadow set conservative start: AnyVal numeric conversions only (49 pairs); expand when CompileTestFailure surfaces new collisions
+- V2_0_BASELINE = 496 hardcoded in GeneratorMain; tracks avoidable skip reduction through Phase 15
+- isAvoidable + exampleName placed on SkipReason enum for cohesion; all future cases must implement both
 
 Key v2.1 scoping decisions (locked in questioning):
 
@@ -77,6 +74,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-13T10:21:05.654Z
-Stopped at: Phase 11 context gathered
-Resume file: .planning/phases/11-foundation/11-CONTEXT.md
+Last session: 2026-04-13T15:07:30Z
+Stopped at: Completed 11-01-PLAN.md
+Resume file: .planning/phases/11-foundation/11-02-PLAN.md
