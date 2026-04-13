@@ -191,3 +191,38 @@ class MetadataReaderTest extends munit.FunSuite:
       s"Should find exceptionOrNull-impl in kotlin/Result functions, found: $names",
     )
   }
+
+  test("KotlinExtensionFunction.deprecationMessage defaults to None") {
+    val ext = KotlinExtensionFunction(
+      name = "testFn",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    assertEquals(ext.deprecationMessage, None)
+  }
+
+  test("MetadataReader captures deprecation message for deprecated stdlib methods") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val deprecatedExts = extensions.filter(_.isDeprecated)
+    assert(deprecatedExts.nonEmpty, "Should find deprecated extensions in stdlib")
+    // At least one deprecated function should have a non-empty deprecationMessage
+    val withMessage = deprecatedExts.filter(e => e.deprecationMessage.isDefined && e.deprecationMessage.exists(_.nonEmpty))
+    assert(
+      withMessage.nonEmpty,
+      s"Expected at least one deprecated ext with non-empty deprecationMessage; deprecated exts: ${deprecatedExts.take(5).map(e => s"${e.name}(${e.deprecationMessage})")}"
+    )
+  }
+
+  test("deprecationMessage contains non-empty string for deprecated stdlib methods") {
+    val extensions = MetadataReader.scanJar(kotlinStdlibJar)
+    val deprecatedWithMsg = extensions.filter(e => e.isDeprecated && e.deprecationMessage.isDefined)
+    assert(
+      deprecatedWithMsg.nonEmpty,
+      "Should find at least one deprecated extension with a defined deprecationMessage"
+    )
+    val messages = deprecatedWithMsg.flatMap(_.deprecationMessage)
+    assert(messages.forall(_.nonEmpty), s"All defined deprecationMessages should be non-empty, got: $messages")
+  }
