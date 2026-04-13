@@ -693,3 +693,137 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"DeprecatedOverload should not appear in skip reasons after filter removal, got: $deprecatedOverloadSkips",
     )
   }
+
+  // ── Phase 11-04: componentN narrowing ────────────────────────
+
+  test("componentN methods are not skipped by OperatorName (OPER-01)") {
+    val comp1 = KotlinExtensionFunction(
+      name = "component1",
+      receiverType = KotlinType(
+        "kotlin/Pair",
+        arguments = List(
+          KotlinTypeArg(Some(KotlinType("__TP__A"))),
+          KotlinTypeArg(Some(KotlinType("__TP__B"))),
+        ),
+      ),
+      returnType = KotlinType("__TP__A"),
+      parameters = Nil,
+      containingClass = "kotlin/TuplesKt",
+      facadeClass = None,
+      isOperator = true,
+    )
+    val code = CodeGenerator.generateFilesFull(List(comp1), Nil)
+    val content = code.values.mkString
+    assert(content.contains("component1"), s"component1 should appear in generated output, got:\n$content")
+    val skipped = CodeGenerator.lastSkippedMethods
+    val operatorNameSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
+    val comp1Skips = operatorNameSkips.filter(_._1.name == "component1")
+    assert(
+      comp1Skips.isEmpty,
+      s"component1 should NOT be in OperatorName skip reasons, got: $comp1Skips",
+    )
+  }
+
+  test("component2 is not skipped by OperatorName (OPER-01)") {
+    val comp2 = KotlinExtensionFunction(
+      name = "component2",
+      receiverType = KotlinType(
+        "kotlin/Pair",
+        arguments = List(
+          KotlinTypeArg(Some(KotlinType("__TP__A"))),
+          KotlinTypeArg(Some(KotlinType("__TP__B"))),
+        ),
+      ),
+      returnType = KotlinType("__TP__B"),
+      parameters = Nil,
+      containingClass = "kotlin/TuplesKt",
+      facadeClass = None,
+      isOperator = true,
+    )
+    CodeGenerator.generateFilesFull(List(comp2), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val comp2Skips = skipped.filter(_._1.name == "component2").filter(_._2.isInstanceOf[SkipReason.OperatorName])
+    assert(
+      comp2Skips.isEmpty,
+      s"component2 should NOT be in OperatorName skip reasons, got: $comp2Skips",
+    )
+  }
+
+  test("get- names still skipped by OperatorName (OPER-02)") {
+    val getMangledFn = KotlinExtensionFunction(
+      name = "get-LRDsOJo",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(getMangledFn), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
+    assert(
+      operatorSkips.exists(_._1.name == "get-LRDsOJo"),
+      s"get-LRDsOJo should be in OperatorName skip reasons, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("set- names still skipped by OperatorName (OPER-02)") {
+    val setMangledFn = KotlinExtensionFunction(
+      name = "set-WZ4Q5Ns",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/Unit"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(setMangledFn), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
+    assert(
+      operatorSkips.exists(_._1.name == "set-WZ4Q5Ns"),
+      s"set-WZ4Q5Ns should be in OperatorName skip reasons, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("dollar-containing names still skipped by OperatorName (OPER-02)") {
+    val lambdaFn = KotlinExtensionFunction(
+      name = "lambda$foo$1",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/Unit"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(lambdaFn), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
+    assert(
+      operatorSkips.exists(_._1.name == "lambda$foo$1"),
+      s"lambda$$foo$$1 should be in OperatorName skip reasons, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("componentN generates standard static delegate body (OPER-01)") {
+    val comp1 = KotlinExtensionFunction(
+      name = "component1",
+      receiverType = KotlinType(
+        "kotlin/Pair",
+        arguments = List(
+          KotlinTypeArg(Some(KotlinType("__TP__A"))),
+          KotlinTypeArg(Some(KotlinType("__TP__B"))),
+        ),
+      ),
+      returnType = KotlinType("__TP__A"),
+      parameters = Nil,
+      containingClass = "kotlin/TuplesKt",
+      facadeClass = None,
+      isOperator = true,
+    )
+    val code = CodeGenerator.generateFilesFull(List(comp1), Nil)
+    val content = code.values.mkString
+    assert(content.contains("def component1"), s"Should contain def component1, got:\n$content")
+    assert(
+      content.contains("TuplesKt.component1(self)") || content.contains("component1(self)"),
+      s"Should contain static delegate call, got:\n$content",
+    )
+  }
