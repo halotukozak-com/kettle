@@ -64,7 +64,13 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
   3. DeprecatedOverload count in skip report = 0 (down from ~41)
   4. No-arg extension methods on nullable receivers appear as `extension (self: ReceiverType | Null)` blocks in generated source — verified for at least one known nullable receiver
   5. NullableReceiver skip count = 0 for no-arg methods (~42 eliminated); `componentN` methods (Pair/Triple) appear in generated output; OperatorName skip count drops from ~77 toward 0 for component-related entries
-**Plans**: TBD
+**Plans:** 4 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — ScalaBuiltinShadow SkipReason + filter wiring + two-section skip report
+- [ ] 11-02-PLAN.md — DeprecatedOverload generation with @deprecated annotation
+- [ ] 11-03-PLAN.md — NullableReceiver no-arg generation with T | Null extension blocks
+- [ ] 11-04-PLAN.md — componentN generation via narrowed hasOperatorName predicate
 
 ### Phase 12: Type System Boxing
 **Goal**: BoxingMismatch and ComparatorParam skips are eliminated by fixing the root cause in TypeMapper's `javaGenericContainers` set — no compilation errors are introduced and all existing tests continue to pass.
@@ -123,7 +129,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 11. Foundation | v2.1 | 0/? | Not started | - |
+| 11. Foundation | v2.1 | 0/4 | Not started | - |
 | 12. Type System Boxing | v2.1 | 0/? | Not started | - |
 | 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
