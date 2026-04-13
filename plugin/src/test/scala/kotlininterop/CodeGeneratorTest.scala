@@ -827,3 +827,125 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"Should contain static delegate call, got:\n$content",
     )
   }
+
+  // ── Phase 11-03: NullableReceiver no-arg generation (NULL-01..03) ──
+
+  test("nullable no-arg extension generates in nullable extension block (NULL-01)") {
+    val ext = KotlinExtensionFunction(
+      name = "isNullOrEmpty",
+      receiverType = KotlinType("kotlin/String", isNullable = true),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val content = code.values.mkString
+    assert(
+      content.contains("extension (self: String | Null)"),
+      s"Should generate nullable extension block, got:\n$content",
+    )
+    assert(content.contains("isNullOrEmpty"), s"Should contain isNullOrEmpty, got:\n$content")
+  }
+
+  test("nullable no-arg is NOT skipped as NullableReceiver (NULL-01)") {
+    val ext = KotlinExtensionFunction(
+      name = "isNullOrEmpty",
+      receiverType = KotlinType("kotlin/String", isNullable = true),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(ext), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val nullableReceiverSkips = skipped.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
+    val isNullOrEmptySkip = nullableReceiverSkips.filter(_._1.name == "isNullOrEmpty")
+    assert(
+      isNullOrEmptySkip.isEmpty,
+      s"isNullOrEmpty (no-arg nullable) should NOT be skipped as NullableReceiver, got: $isNullOrEmptySkip",
+    )
+  }
+
+  test("nullable no-arg body delegates to static method with self as first arg (NULL-02)") {
+    val ext = KotlinExtensionFunction(
+      name = "isNullOrEmpty",
+      receiverType = KotlinType("kotlin/String", isNullable = true),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val content = code.values.mkString
+    assert(
+      content.contains("StringsKt.isNullOrEmpty(self)"),
+      s"Should delegate to static method with self, got:\n$content",
+    )
+  }
+
+  test("nullable receiver with args (parameters.nonEmpty) still skipped as NullableReceiver") {
+    val ext = KotlinExtensionFunction(
+      name = "startsWith",
+      receiverType = KotlinType("kotlin/String", isNullable = true),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = List(KotlinParam("prefix", KotlinType("kotlin/String"))),
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(ext), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val nullableReceiverSkips = skipped.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
+    assert(
+      nullableReceiverSkips.exists(_._1.name == "startsWith"),
+      s"startsWith (nullable with args) should be skipped as NullableReceiver, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("non-nullable and nullable same receiver get separate blocks (NULL-03)") {
+    val nullableExt = KotlinExtensionFunction(
+      name = "isNullOrEmpty",
+      receiverType = KotlinType("kotlin/String", isNullable = true),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+    )
+    val nonNullableExt = KotlinExtensionFunction(
+      name = "trimIndent",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt__IndentKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFilesFull(List(nullableExt, nonNullableExt), Nil)
+    val content = code.values.mkString
+    assert(
+      content.contains("extension (self: String)"),
+      s"Should contain non-nullable extension block, got:\n$content",
+    )
+    assert(
+      content.contains("extension (self: String | Null)"),
+      s"Should contain nullable extension block, got:\n$content",
+    )
+    assert(content.contains("isNullOrEmpty"), s"Should contain isNullOrEmpty, got:\n$content")
+    assert(content.contains("trimIndent"), s"Should contain trimIndent, got:\n$content")
+  }
+
+  test("nullable primitive receiver boxes to java.lang.Integer | Null (NULL-01 primitives)") {
+    val ext = KotlinExtensionFunction(
+      name = "someExtOnNullableInt",
+      receiverType = KotlinType("kotlin/Int", isNullable = true),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/SomeKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val content = code.values.mkString
+    assert(
+      content.contains("extension (self: java.lang.Integer | Null)"),
+      s"Should box Int to java.lang.Integer in nullable extension block, got:\n$content",
+    )
+  }
