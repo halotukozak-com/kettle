@@ -563,3 +563,122 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"Should NOT use self.value (extension lookup fails cross-unit), got:\n$content",
     )
   }
+
+  // ── Phase 11-02: @deprecated annotation emission + DeprecatedOverload filter removal ──
+
+  test("deprecated method generates with @deprecated annotation") {
+    val ext = KotlinExtensionFunction(
+      name = "capitalize",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = true,
+      deprecationMessage = Some("Use newMethod instead"),
+    )
+    val code = CodeGenerator.generateFiles(List(ext))
+    val content = code.values.mkString
+    assert(
+      content.contains("""@deprecated("Use newMethod instead", "")"""),
+      s"Should contain @deprecated annotation with message, got:\n$content",
+    )
+  }
+
+  test("deprecated method with no message uses default Deprecated in Kotlin") {
+    val ext = KotlinExtensionFunction(
+      name = "capitalize",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = true,
+      deprecationMessage = None,
+    )
+    val code = CodeGenerator.generateFiles(List(ext))
+    val content = code.values.mkString
+    assert(
+      content.contains("""@deprecated("Deprecated in Kotlin", "")"""),
+      s"Should contain @deprecated with default message, got:\n$content",
+    )
+  }
+
+  test("non-deprecated method has no @deprecated annotation") {
+    val ext = KotlinExtensionFunction(
+      name = "trimIndent",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt__IndentKt",
+      facadeClass = None,
+      isDeprecated = false,
+    )
+    val code = CodeGenerator.generateFiles(List(ext))
+    val content = code.values.mkString
+    assert(
+      !content.contains("@deprecated"),
+      s"Non-deprecated method should not have @deprecated annotation, got:\n$content",
+    )
+  }
+
+  test("deprecated method with non-deprecated alternative still generates (not filtered)") {
+    val deprecated = KotlinExtensionFunction(
+      name = "capitalize",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = true,
+      deprecationMessage = Some("Use replaceFirstChar instead"),
+    )
+    val nonDeprecated = KotlinExtensionFunction(
+      name = "replaceFirstChar",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = List(KotlinParam("transform", KotlinType("kotlin/Function1"))),
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = false,
+    )
+    val code = CodeGenerator.generateFiles(List(deprecated, nonDeprecated))
+    val content = code.values.mkString
+    assert(
+      content.contains("capitalize"),
+      s"Deprecated method should appear in generated output (not filtered), got:\n$content",
+    )
+    assert(
+      content.contains("""@deprecated("Use replaceFirstChar instead", "")"""),
+      s"Deprecated method should have @deprecated annotation, got:\n$content",
+    )
+  }
+
+  test("DeprecatedOverload no longer in skip reasons") {
+    val deprecated = KotlinExtensionFunction(
+      name = "capitalize",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = true,
+      deprecationMessage = Some("Use replaceFirstChar instead"),
+    )
+    val nonDeprecated = KotlinExtensionFunction(
+      name = "capitalize",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = List(KotlinParam("transform", KotlinType("kotlin/Function1"))),
+      containingClass = "kotlin/text/StringsKt",
+      facadeClass = None,
+      isDeprecated = false,
+    )
+    CodeGenerator.generateFilesFull(List(deprecated, nonDeprecated), Nil)
+    val skipped = CodeGenerator.lastSkippedMethods
+    val deprecatedOverloadSkips = skipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
+    assert(
+      deprecatedOverloadSkips.isEmpty,
+      s"DeprecatedOverload should not appear in skip reasons after filter removal, got: $deprecatedOverloadSkips",
+    )
+  }
