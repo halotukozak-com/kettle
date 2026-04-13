@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-04-13T15:18:10.556Z"
+stopped_at: Completed 11-04-PLAN.md
+last_updated: "2026-04-13T15:26:25.030Z"
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-13)
 
 ## Current Position
 
-Phase: 11 (foundation) — EXECUTING
-Plan: 2 of 4
+Phase: 11 (foundation) — COMPLETE
+Plan: 4 of 4
 
 ## Performance Metrics
 
@@ -35,6 +35,7 @@ Plan: 2 of 4
 | Total tests | 658 | 658+ |
 | Compilation errors | 0 | 0 |
 | Phase 11 P02 | 7min | 2 tasks | 5 files |
+| Phase 11 P04 | 7min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -60,6 +61,8 @@ Key v2.1 scoping decisions (locked in questioning):
 - Phase ordering is data-dependency constrained: ScalaBuiltinShadow must exist before NullableReceiver and InlineClassMangledMethod; boxing fixes before Facade audit; OverloadConflict wiring before InlineClassMangledMethod generation
 - [Phase 11]: deprecatedMethods changed from Set[String] to Map[String, String] in MetadataReader — key=JVM method name, value=@Deprecated message string
 - [Phase 11]: isDeprecatedWithAlternative filter removed from CodeGenerator — deprecated methods now generate with @deprecated annotation instead of being skipped
+- [Phase 11]: hasOperatorName predicate loses name.startsWith('component') clause — componentN methods now generate as regular extension methods
+- [Phase 11]: renderPackageFile hasParameterizedReceiver guard: Pair[A,B].component1 allowed through raw-type filter since buildExtensionBlock handles receiver type args
 
 ### Phase Dependency Chain
 
@@ -78,6 +81,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-13T15:18:10.554Z
-Stopped at: Completed 11-02-PLAN.md
+Last session: 2026-04-13T15:26:25.028Z
+Stopped at: Completed 11-04-PLAN.md
 Resume file: None
