@@ -1,0 +1,105 @@
+# Requirements: Kettle
+
+**Defined:** 2026-04-13
+**Core Value:** Generator NEVER produces code that doesn't compile — and now: every skipped method either generates correctly OR is in a small documented inherent-skip set.
+
+## v2.1 Requirements
+
+### Foundation (gating)
+
+- [ ] **FOUND-01**: New `SkipReason.ScalaBuiltinShadow(receiverClass, methodName)` enum case exists, keyed on `(receiverScalaType, methodName)` pairs (not name-only)
+- [ ] **FOUND-02**: ScalaBuiltinShadow detection wired in CodeGenerator filter chain before any new-method generation
+- [ ] **FOUND-03**: Skip report distinguishes "avoidable" vs "inherent" categories in stderr output
+
+### Annotation-Based Generation
+
+- [ ] **ANNO-01**: Methods marked `@Deprecated` in Kotlin generate as Scala extension methods with `@deprecated(message, since)` annotation (not skipped)
+- [ ] **ANNO-02**: `KotlinExtensionFunction.deprecationMessage: Option[String]` populated by MetadataReader from ASM `AnnotationVisitor.visit("message")`
+- [ ] **ANNO-03**: DeprecatedOverload SkipReason removed from CodeGenerator filter chain — count drops from ~41 to 0
+
+### Nullable Receivers
+
+- [ ] **NULL-01**: No-arg extension methods on nullable receivers generate as `extension (self: ReceiverType | Null)` blocks
+- [ ] **NULL-02**: New `TypeMapper.toScalaNullable` helper renders `T | Null` receiver types
+- [ ] **NULL-03**: NullableReceiver SkipReason count drops from ~42 to 0 for no-arg methods
+
+### Operator + ComponentN
+
+- [ ] **OPER-01**: `componentN` destructuring methods generate (e.g., `Pair.component1`, `Triple.component2`) — narrow `hasOperatorName` predicate to no longer block them
+- [ ] **OPER-02**: OperatorName SkipReason count drops from ~77 (component-related) toward 0; remaining cases are inherent (e.g., `get-impl`/`set-impl` already covered by InlineClassMangledMethod)
+
+### Type System Boxing
+
+- [ ] **BOX-01**: `ClosedFloatingPointRange` and `OpenEndRange` added to `javaGenericContainers`; BoxingMismatch skip count drops from ~4 to 0
+- [ ] **BOX-02**: `java/util/Comparator` added to `javaGenericContainers`; ComparatorParam skip count drops from ~40 to 0
+- [ ] **BOX-03**: All 658 existing tests still pass; no signature regressions on previously-stable methods
+
+### Facade Closure
+
+- [ ] **FAC-01**: `find` / `findLast` methods get JVM name mapping → MissingFacadeMethod count drops by ~18
+- [ ] **FAC-02**: `maxWith` / `minWith` reclassified to use `*OrNull` variants → ~4 additional methods generated
+- [ ] **FAC-03**: Confirmed-absent facade entries (deprecated-and-removed; ~20 methods) reclassified as inherent (new SkipReason.MissingFacadeInherent or moved to existing inherent category)
+- [ ] **FAC-04**: MissingFacadeMethod avoidable count drops from ~46 to <5
+
+### Detection Wiring
+
+- [ ] **DET-01**: `OverloadConflict` SkipReason emitted from `dedup` step in CodeGenerator (currently declared but never produced)
+- [ ] **DET-02**: `PrimitiveArrayAmbiguity` SkipReason emitted from BytecodeVerifier ambiguity check (currently declared but never produced)
+- [ ] **DET-03**: Skip report shows true non-zero counts for both before any elimination work targets them
+
+### Hash-Mangled Operator Methods
+
+- [ ] **MANG-01**: `GeneratorMain.implMethodsByClass` predicate widened to include hash-mangled non-`-impl` names (e.g. `plus-LRDsOJo`) when `containingClass == receiverType.className`
+- [ ] **MANG-02**: WrapperGenerator emits proxy methods for mangled operators alongside `-impl` proxies, using `getDeclaredMethods.find(_.getName == jvmName)` reflection pattern
+- [ ] **MANG-03**: Reflection lookup uses literal JVM method name (not Scala-encoded `$minus` form) and arity `1 + fn.parameters.size`
+- [ ] **MANG-04**: Runtime integration test asserts actual return values for at least 3 mangled operators per inline class family (UInt, ULong, UShort, UByte, Duration)
+- [ ] **MANG-05**: InlineClassMangledMethod SkipReason count drops from ~238 to 0 (or to remaining inherent cases with documented reason)
+
+### Success Gate
+
+- [ ] **GATE-01**: Total avoidable skips across all 4 jars = 0 (or documented as inherent)
+- [ ] **GATE-02**: All 658+ existing tests pass; zero compilation errors across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+- [ ] **GATE-03**: Generated method count ≥ 1850 (current ~1400 + ~450 from eliminated skips)
+
+## v3 Requirements
+
+### Stretch / Future
+
+- **STRETCH-01**: `MissingFacadeMethod` Function2 bridge for `zip` / `zipWithNext` (~2 skips)
+- **STRETCH-02**: TASTy generation instead of Scala source code (PROJECT.md candidate)
+- **STRETCH-03**: Suspend function support (Continuation bridge architecture)
+- **STRETCH-04**: kotlinx-coroutines Flow interop
+- **STRETCH-05**: Maven Central publishing
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Stub bodies (`???`) for skip suppression | Anti-feature — violates core invariant; fake count reduction |
+| `kotlin-reflect` jar on classpath | Bloat; existing `java.lang.reflect` covers all needs |
+| Rename-on-collision for ObjectMethod (toString/hashCode/equals) | User decision: stays inherent skip; renaming pollutes API |
+| Compile-test failure retry with workarounds | User decision: accept genuine compile failures as inherent |
+| Inherent skip elimination (RawGeneric, NothingType, ObjectMethod, LambdaInnerClass, UnboundTypeParam, InternalOrUnsupported, CompileTestFailure, WrapperCompileFailed) | These have hard JVM/language constraints; documented as accepted |
+| kotlinx-serialization | Requires Kotlin compiler plugin |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FOUND-01, FOUND-02, FOUND-03 | — | Pending |
+| ANNO-01, ANNO-02, ANNO-03 | — | Pending |
+| NULL-01, NULL-02, NULL-03 | — | Pending |
+| OPER-01, OPER-02 | — | Pending |
+| BOX-01, BOX-02, BOX-03 | — | Pending |
+| FAC-01, FAC-02, FAC-03, FAC-04 | — | Pending |
+| DET-01, DET-02, DET-03 | — | Pending |
+| MANG-01, MANG-02, MANG-03, MANG-04, MANG-05 | — | Pending |
+| GATE-01, GATE-02, GATE-03 | — | Pending |
+
+**Coverage:**
+- v2.1 requirements: 27 total
+- Mapped to phases: 0 (filled by roadmapper)
+- Unmapped: 27
+
+---
+*Requirements defined: 2026-04-13*
