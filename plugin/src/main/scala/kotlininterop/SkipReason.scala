@@ -24,3 +24,4 @@ enum SkipReason:
   case WrapperCompileFailed(className: String, detail: String)
   case MissingFacadeMethod(containingClass: String, methodName: String, reason: String)
   case MissingFacadeClass(containingClass: String, reason: String)
+  case ScalaBuiltinShadow(receiverClass: String, methodName: String)

@@ -115,6 +115,14 @@ object CodeGenerator:
           Option.when(isInternalOrUnsupported(ext))(SkipReason.InternalOrUnsupported(ext.containingClass)),
         ),
       )
+      // Skip methods that shadow Scala built-ins (e.g. Int.toInt, Long.toLong)
+      // Must run BEFORE InlineClassMangledMethod so shadowing dominates attribution
+      .pipe(trackFilter(_) { ext =>
+        val receiverScala = TypeMapper.toScala(KotlinType(ext.receiverType.className))
+        Option.when(ScalaBuiltins.isScalaBuiltinShadow(receiverScala, ext.name))(
+          SkipReason.ScalaBuiltinShadow(ext.receiverType.className, ext.name),
+        )
+      })
       // Skip hash-mangled inline class methods (e.g. plus-LRDsOJo) — before verify
       // Only skip member functions (containingClass == receiverType.className distinguishes from regular extensions)
       .pipe(trackFilter(_) { ext =>
