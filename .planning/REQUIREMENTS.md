@@ -25,8 +25,8 @@
 
 ### Operator + ComponentN
 
-- [ ] **OPER-01**: `componentN` destructuring methods generate (e.g., `Pair.component1`, `Triple.component2`) — narrow `hasOperatorName` predicate to no longer block them
-- [ ] **OPER-02**: OperatorName SkipReason count drops from ~77 (component-related) toward 0; remaining cases are inherent (e.g., `get-impl`/`set-impl` already covered by InlineClassMangledMethod)
+- [x] **OPER-01**: `componentN` destructuring methods generate (e.g., `Pair.component1`, `Triple.component2`) — narrow `hasOperatorName` predicate to no longer block them
+- [x] **OPER-02**: OperatorName SkipReason count drops from ~77 (component-related) toward 0; remaining cases are inherent (e.g., `get-impl`/`set-impl` already covered by InlineClassMangledMethod)
 
 ### Type System Boxing
 
@@ -95,8 +95,8 @@
 | NULL-01 | Phase 11 | Pending |
 | NULL-02 | Phase 11 | Pending |
 | NULL-03 | Phase 11 | Pending |
-| OPER-01 | Phase 11 | Pending |
-| OPER-02 | Phase 11 | Pending |
+| OPER-01 | Phase 11 | Complete |
+| OPER-02 | Phase 11 | Complete |
 | BOX-01 | Phase 12 | Pending |
 | BOX-02 | Phase 12 | Pending |
 | BOX-03 | Phase 12 | Pending |
