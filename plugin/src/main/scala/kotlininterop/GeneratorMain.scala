@@ -211,17 +211,40 @@ $reexports
     // ── Write cache ──────────────────────────────────────────
     writeFile(outputDir, ".kotlin-interop-cache", currentHash)
 
+  private val V2_0_BASELINE = 496
+
   private[kotlininterop] def formatSkipReport(skips: List[SkipReason]): Option[String] =
     if skips.isEmpty then None
     else
-      val counts = skips
-        .groupBy(_.getClass.getSimpleName.stripSuffix("$"))
-        .view
-        .mapValues(_.size)
-        .toMap
-      val total = counts.values.sum
-      val detail = counts.toList.sortBy(-_._2).map((k, v) => s"$k: $v").mkString(", ")
-      Some(s"Skipped $total methods: $detail")
+      val (avoidable, inherent) = skips.partition(_.isAvoidable)
+
+      def formatSection(reasons: List[SkipReason]): String =
+        reasons
+          .groupBy(_.getClass.getSimpleName.stripSuffix("$"))
+          .toList
+          .sortBy(-_._2.size)
+          .map: (category, items) =>
+            val examples = items.map(_.exampleName).distinct.take(3).mkString(", ")
+            s"  $category: ${items.size} — examples: $examples"
+          .mkString("\n")
+
+      val sb = StringBuilder()
+      if avoidable.nonEmpty then
+        sb.append("━━━ AVOIDABLE SKIPS (target: 0) ━━━\n")
+        sb.append(formatSection(avoidable))
+        sb.append("\n")
+      if inherent.nonEmpty then
+        sb.append("━━━ INHERENT SKIPS (documented) ━━━\n")
+        sb.append(formatSection(inherent))
+        sb.append("\n")
+
+      val avoidableCount = avoidable.size
+      val reduction =
+        if V2_0_BASELINE > 0 then
+          ((V2_0_BASELINE - avoidableCount).toDouble / V2_0_BASELINE * 100).toInt
+        else 0
+      sb.append(s"━━━ Avoidable skips: $avoidableCount / Baseline (v2.0): $V2_0_BASELINE / Reduction: $reduction% ━━━")
+      Some(sb.toString)
 
   private def writeFile(dir: File, name: String, content: String): Unit =
     val file = File(dir, name)
