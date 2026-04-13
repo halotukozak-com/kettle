@@ -64,7 +64,8 @@ object MetadataReader:
     private var className: String = ""
     private var metaValues: MetadataValues | Null = null
     // method names that carry @kotlin.Deprecated annotation at the JVM level
-    private val deprecatedMethods = mutable.Set.empty[String]
+    // Key = JVM method name, Value = verbatim @Deprecated.message (or "Deprecated in Kotlin" as fallback)
+    private val deprecatedMethods = mutable.Map.empty[String, String]
 
     override def visit(
       version: Int,
@@ -87,8 +88,18 @@ object MetadataReader:
       : MethodVisitor | Null =
       new MethodVisitor(Opcodes.ASM9):
         override def visitAnnotation(descriptor: String, visible: Boolean): AnnotationVisitor | Null =
-          if descriptor == "Lkotlin/Deprecated;" then deprecatedMethods += name
-          null
+          if descriptor == "Lkotlin/Deprecated;" then
+            new AnnotationVisitor(Opcodes.ASM9):
+              private var message: String = "Deprecated in Kotlin"
+              // The inner `name` parameter is the annotation field name (e.g. "message")
+              // The outer `name` (JVM method name) is captured via closure
+              override def visit(name: String, value: Any): Unit =
+                if name == "message" && value != null then
+                  val msg = value.toString.trim
+                  if msg.nonEmpty then message = msg
+              override def visitEnd(): Unit =
+                deprecatedMethods += (name -> message)
+          else null
 
     def result: ScanResult =
       Option(metaValues)
@@ -224,6 +235,7 @@ object MetadataReader:
             )
           }
           val isDeprecated = deprecatedMethods.contains(fn.getName)
+          val deprecationMessage = deprecatedMethods.get(fn.getName)
           Some(
             KotlinExtensionFunction(
               name = fn.getName,
@@ -246,6 +258,7 @@ object MetadataReader:
               isInline = Attributes.isInline(fn),
               typeParameters = typeParams,
               isDeprecated = isDeprecated,
+              deprecationMessage = deprecationMessage,
             ),
           )
         else None

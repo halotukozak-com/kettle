@@ -21,6 +21,7 @@ case class KotlinExtensionFunction(
   isInline: Boolean = false,
   typeParameters: List[KotlinTypeParam] = Nil,
   isDeprecated: Boolean = false, // populated by MetadataReader from kotlin/Deprecated annotation
+  deprecationMessage: Option[String] = None, // verbatim @Deprecated.message; "Deprecated in Kotlin" when absent
 ):
   def targetClass: String = facadeClass.getOrElse(containingClass)
 
