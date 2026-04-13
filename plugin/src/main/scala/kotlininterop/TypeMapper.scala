@@ -78,6 +78,19 @@ object TypeMapper:
           case TypeVariance.Out => s"? <: ${mapped.syntax}".parse[Type].get
           case TypeVariance.In => s"? >: ${mapped.syntax}".parse[Type].get
 
+  /**
+   * Render a Kotlin type as "T | Null" for nullable receiver extension blocks.
+   * Uses the base (non-nullable) Scala type with "| Null" appended.
+   * Primitives are boxed (Int -> java.lang.Integer | Null) since JVM nullable primitives
+   * are always boxed.
+   * The isNullable flag on kt is ignored — the caller decides when to use nullable rendering.
+   */
+  def toScalaNullable(kt: KotlinType): String =
+    val baseType =
+      if kotlinPrimitives.contains(kt.className) then boxedType(kt.className).syntax
+      else mapClassName(kt.className).syntax
+    s"$baseType | Null"
+
   /** String convenience */
   def toScala(kt: KotlinType): String = toScalaType(kt).syntax
 

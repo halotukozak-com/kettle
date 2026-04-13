@@ -177,10 +177,11 @@ object CodeGenerator:
           ),
         ),
       )
-      // Skip methods where nullable receiver causes type mismatch
+      // Skip methods where nullable receiver has arguments (out of scope for v2.1)
+      // No-arg nullable methods now generate via nullable extension blocks (NULL-01..03)
       .pipe(
         trackFilter(_)(ext =>
-          Option.when(ext.receiverType.isNullable && ext.parameters.isEmpty)(SkipReason.NullableReceiver(ext.name)),
+          Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)(SkipReason.NullableReceiver(ext.name)),
         ),
       )
       // Skip methods with unbound type parameters (receiver is raw generic without type args)
@@ -257,7 +258,14 @@ object CodeGenerator:
     properties: List[KotlinExtensionProperty],
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
   ): String =
-    val fnsByReceiver = extensions.groupBy(_.receiverType.className)
+    // Separate nullable no-arg receiver functions — they get their own extension blocks
+    // with T | Null receiver type. Methods with args on nullable receivers are already
+    // filtered out upstream (NullableReceiver skip), so this partition only separates
+    // no-arg nullable extensions from all others.
+    val (nullableFns, nonNullableFns) = extensions.partition: fn =>
+      fn.receiverType.isNullable && fn.parameters.isEmpty
+
+    val fnsByReceiver = nonNullableFns.groupBy(_.receiverType.className)
     val propsByReceiver = properties.groupBy(_.receiverType.className)
     val allReceivers = (fnsByReceiver.keySet ++ propsByReceiver.keySet).toList.sorted
 
@@ -286,7 +294,19 @@ object CodeGenerator:
         else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps))
     }
 
-    val body = extensionBlocks.mkString("\n\n")
+    // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
+    val nullableBlocks = nullableFns
+      .groupBy(fn => TypeMapper.toScalaNullable(fn.receiverType))
+      .toList.sortBy(_._1)
+      .flatMap: (nullableReceiver, fns) =>
+        val dedupedFns = dedup(fns)
+        if dedupedFns.isEmpty then None
+        else
+          val defs = dedupedFns.flatMap(buildMethodDefs)
+          if defs.isEmpty then None
+          else Some(buildExtensionGroupSyntax(Nil, nullableReceiver, defs))
+
+    val body = (extensionBlocks ++ nullableBlocks).mkString("\n\n")
 
     // Generate top-level inline functions (with, repeat, either, etc.)
     val topLevelDefs = topLevelFns.flatMap(buildTopLevelDef)
