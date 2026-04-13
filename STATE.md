@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: "Completed 11-01-PLAN.md"
-last_updated: "2026-04-13T15:07:30Z"
+stopped_at: Completed 11-02-PLAN.md
+last_updated: "2026-04-13T15:18:10.556Z"
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -34,6 +34,7 @@ Plan: 2 of 4
 | Avoidable skips | ~496 | 0 |
 | Total tests | 658 | 658+ |
 | Compilation errors | 0 | 0 |
+| Phase 11 P02 | 7min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -42,6 +43,7 @@ Plan: 2 of 4
 Full decision log in PROJECT.md Key Decisions table. Carrying forward all v2.0 decisions.
 
 v2.1 Plan 11-01 decisions (2026-04-13):
+
 - ScalaBuiltinShadow is inherent (not avoidable): fundamental Kotlin-Scala name collision
 - Shadow set conservative start: AnyVal numeric conversions only (49 pairs); expand when CompileTestFailure surfaces new collisions
 - V2_0_BASELINE = 496 hardcoded in GeneratorMain; tracks avoidable skip reduction through Phase 15
@@ -56,6 +58,8 @@ Key v2.1 scoping decisions (locked in questioning):
 - Compile failures: do NOT retry with workarounds — accept genuine compile failures as inherent skips
 - Success metric: zero AVOIDABLE skips. Every remaining skip falls into a small enumerated inherent-skip set
 - Phase ordering is data-dependency constrained: ScalaBuiltinShadow must exist before NullableReceiver and InlineClassMangledMethod; boxing fixes before Facade audit; OverloadConflict wiring before InlineClassMangledMethod generation
+- [Phase 11]: deprecatedMethods changed from Set[String] to Map[String, String] in MetadataReader — key=JVM method name, value=@Deprecated message string
+- [Phase 11]: isDeprecatedWithAlternative filter removed from CodeGenerator — deprecated methods now generate with @deprecated annotation instead of being skipped
 
 ### Phase Dependency Chain
 
@@ -74,6 +78,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-13T15:07:30Z
-Stopped at: Completed 11-01-PLAN.md
-Resume file: .planning/phases/11-foundation/11-02-PLAN.md
+Last session: 2026-04-13T15:18:10.554Z
+Stopped at: Completed 11-02-PLAN.md
+Resume file: None

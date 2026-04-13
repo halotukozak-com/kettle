@@ -13,9 +13,9 @@
 
 ### Annotation-Based Generation
 
-- [ ] **ANNO-01**: Methods marked `@Deprecated` in Kotlin generate as Scala extension methods with `@deprecated(message, since)` annotation (not skipped)
-- [ ] **ANNO-02**: `KotlinExtensionFunction.deprecationMessage: Option[String]` populated by MetadataReader from ASM `AnnotationVisitor.visit("message")`
-- [ ] **ANNO-03**: DeprecatedOverload SkipReason removed from CodeGenerator filter chain — count drops from ~41 to 0
+- [x] **ANNO-01**: Methods marked `@Deprecated` in Kotlin generate as Scala extension methods with `@deprecated(message, since)` annotation (not skipped)
+- [x] **ANNO-02**: `KotlinExtensionFunction.deprecationMessage: Option[String]` populated by MetadataReader from ASM `AnnotationVisitor.visit("message")`
+- [x] **ANNO-03**: DeprecatedOverload SkipReason removed from CodeGenerator filter chain — count drops from ~41 to 0
 
 ### Nullable Receivers
 
@@ -89,9 +89,9 @@
 | FOUND-01 | Phase 11 | Complete |
 | FOUND-02 | Phase 11 | Complete |
 | FOUND-03 | Phase 11 | Complete |
-| ANNO-01 | Phase 11 | Pending |
-| ANNO-02 | Phase 11 | Pending |
-| ANNO-03 | Phase 11 | Pending |
+| ANNO-01 | Phase 11 | Complete |
+| ANNO-02 | Phase 11 | Complete |
+| ANNO-03 | Phase 11 | Complete |
 | NULL-01 | Phase 11 | Pending |
 | NULL-02 | Phase 11 | Pending |
 | NULL-03 | Phase 11 | Pending |
