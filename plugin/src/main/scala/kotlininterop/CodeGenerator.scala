@@ -276,8 +276,11 @@ object CodeGenerator:
       if fns.isEmpty && props.isEmpty then None
       else
         val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
-        // Simple fns need non-raw receiver; generic fns always ok (they provide type params)
-        val filteredSimple = if isRawScalaType(receiverScala) then Nil else simpleFns
+        // Simple fns need non-raw receiver; generic fns always ok (they provide type params).
+        // Exception: fns on parameterized receivers (e.g. Pair[A, B]) carry receiver type args
+        // that buildExtensionBlock will use to construct the [A, B] clause — allow them through.
+        val hasParameterizedReceiver = simpleFns.exists(_.receiverType.arguments.nonEmpty)
+        val filteredSimple = if isRawScalaType(receiverScala) && !hasParameterizedReceiver then Nil else simpleFns
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
         else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps))
@@ -1159,7 +1162,7 @@ object CodeGenerator:
     t.className == KtNothing || t.arguments.exists(_.argType.exists(hasNothingType))
 
   private def hasOperatorName(name: String): Boolean =
-    name.startsWith("component") || name.startsWith("get-") || name.startsWith("set-") || name.contains("$")
+    name.startsWith("get-") || name.startsWith("set-") || name.contains("$")
 
   private def dedupProps(props: List[KotlinExtensionProperty]): List[KotlinExtensionProperty] =
     val seen = mutable.Set.empty[String]
