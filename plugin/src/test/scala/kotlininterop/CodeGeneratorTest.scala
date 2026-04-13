@@ -467,6 +467,66 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to proxy object, got:\n$content")
   }
 
+  // ── Phase 11: ScalaBuiltinShadow filter ──────────────────────
+
+  test("ScalaBuiltinShadow skips toInt on Int receiver") {
+    val ext = KotlinExtensionFunction(
+      name = "toInt",
+      receiverType = KotlinType("kotlin/Int"),
+      returnType = KotlinType("kotlin/Int"),
+      parameters = Nil,
+      containingClass = "kotlin/SomeKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFiles(List(ext))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
+    assert(
+      shadowSkips.nonEmpty,
+      s"Expected ScalaBuiltinShadow skip for Int.toInt, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  test("ScalaBuiltinShadow does not skip toInt on StringBuilder") {
+    val ext = KotlinExtensionFunction(
+      name = "toInt",
+      receiverType = KotlinType("kotlin/text/StringBuilder"),
+      returnType = KotlinType("kotlin/Int"),
+      parameters = Nil,
+      containingClass = "kotlin/text/StringBuilderKt",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFiles(List(ext))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
+    assert(
+      shadowSkips.isEmpty,
+      s"ScalaBuiltinShadow should NOT apply to StringBuilder.toInt, got: $shadowSkips",
+    )
+  }
+
+  test("ScalaBuiltinShadow filter precedes InlineClassMangledMethod — toInt on Int is caught as shadow not mangled") {
+    // An extension on kotlin/Int with name "toInt" — matches ScalaBuiltinShadow.
+    // Also containingClass == receiverType.className ("kotlin/Int"), but name has no dash so
+    // InlineClassMangledMethod would NOT match. We verify ScalaBuiltinShadow is triggered.
+    val ext = KotlinExtensionFunction(
+      name = "toInt",
+      receiverType = KotlinType("kotlin/Int"),
+      returnType = KotlinType("kotlin/Int"),
+      parameters = Nil,
+      containingClass = "kotlin/Int",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFiles(List(ext))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
+    val mangledSkips = skipped.filter((fn, r) =>
+      r.isInstanceOf[SkipReason.InlineClassMangledMethod] && fn.name == "toInt",
+    )
+    assert(shadowSkips.nonEmpty, s"Expected ScalaBuiltinShadow skip, got: ${skipped.map(_._2)}")
+    assert(mangledSkips.isEmpty, s"Should NOT be caught as InlineClassMangledMethod, got: $mangledSkips")
+  }
+
   test("non-conflicting opaque-type inline class uses asInstanceOf[AnyRef] for dispatch (RES-03)") {
     // For opaque type inline classes (non-conflicting), the dispatch body uses
     // self.asInstanceOf[AnyRef] to unwrap the opaque wrapper without relying on
