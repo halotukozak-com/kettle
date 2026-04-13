@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 11-04-PLAN.md
-last_updated: "2026-04-13T15:26:25.030Z"
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-04-13T15:33:02.529Z"
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -36,6 +36,7 @@ Plan: 4 of 4
 | Compilation errors | 0 | 0 |
 | Phase 11 P02 | 7min | 2 tasks | 5 files |
 | Phase 11 P04 | 7min | 1 tasks | 2 files |
+| Phase 11 P03 | 4min | 1 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,8 @@ Key v2.1 scoping decisions (locked in questioning):
 - [Phase 11]: isDeprecatedWithAlternative filter removed from CodeGenerator — deprecated methods now generate with @deprecated annotation instead of being skipped
 - [Phase 11]: hasOperatorName predicate loses name.startsWith('component') clause — componentN methods now generate as regular extension methods
 - [Phase 11]: renderPackageFile hasParameterizedReceiver guard: Pair[A,B].component1 allowed through raw-type filter since buildExtensionBlock handles receiver type args
+- [Phase 11]: Generate-both strategy for nullable vs non-nullable extensions: separate blocks coexist, Scala 3 overload resolution handles dispatch without ambiguity; no NullableShadowsNonNullable SkipReason needed
+- [Phase 11]: NullableReceiver filter inverted: parameters.isEmpty changed to parameters.nonEmpty — no-arg nullable methods generate in T | Null blocks; args-on-nullable deferred to v3
 
 ### Phase Dependency Chain
 
@@ -81,6 +84,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-13T15:26:25.028Z
-Stopped at: Completed 11-04-PLAN.md
+Last session: 2026-04-13T15:33:02.528Z
+Stopped at: Completed 11-03-PLAN.md
 Resume file: None

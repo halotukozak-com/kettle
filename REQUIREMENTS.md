@@ -19,9 +19,9 @@
 
 ### Nullable Receivers
 
-- [ ] **NULL-01**: No-arg extension methods on nullable receivers generate as `extension (self: ReceiverType | Null)` blocks
-- [ ] **NULL-02**: New `TypeMapper.toScalaNullable` helper renders `T | Null` receiver types
-- [ ] **NULL-03**: NullableReceiver SkipReason count drops from ~42 to 0 for no-arg methods
+- [x] **NULL-01**: No-arg extension methods on nullable receivers generate as `extension (self: ReceiverType | Null)` blocks
+- [x] **NULL-02**: New `TypeMapper.toScalaNullable` helper renders `T | Null` receiver types
+- [x] **NULL-03**: NullableReceiver SkipReason count drops from ~42 to 0 for no-arg methods
 
 ### Operator + ComponentN
 
@@ -92,9 +92,9 @@
 | ANNO-01 | Phase 11 | Complete |
 | ANNO-02 | Phase 11 | Complete |
 | ANNO-03 | Phase 11 | Complete |
-| NULL-01 | Phase 11 | Pending |
-| NULL-02 | Phase 11 | Pending |
-| NULL-03 | Phase 11 | Pending |
+| NULL-01 | Phase 11 | Complete |
+| NULL-02 | Phase 11 | Complete |
+| NULL-03 | Phase 11 | Complete |
 | OPER-01 | Phase 11 | Complete |
 | OPER-02 | Phase 11 | Complete |
 | BOX-01 | Phase 12 | Pending |

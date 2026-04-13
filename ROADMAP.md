@@ -46,7 +46,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 
 **v2.1 Skip Reasons → Zero (Phases 11-15):**
 
-- [ ] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation
+- [x] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation (completed 2026-04-13)
 - [ ] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes
 - [ ] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection
 - [ ] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension
@@ -64,7 +64,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
   3. DeprecatedOverload count in skip report = 0 (down from ~41)
   4. No-arg extension methods on nullable receivers appear as `extension (self: ReceiverType | Null)` blocks in generated source — verified for at least one known nullable receiver
   5. NullableReceiver skip count = 0 for no-arg methods (~42 eliminated); `componentN` methods (Pair/Triple) appear in generated output; OperatorName skip count drops from ~77 toward 0 for component-related entries
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 11-01-PLAN.md — ScalaBuiltinShadow SkipReason + filter wiring + two-section skip report
@@ -129,7 +129,7 @@ Plans:
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 11. Foundation | 3/4 | In Progress|  | - |
+| 11. Foundation | 4/4 | Complete   | 2026-04-13 | - |
 | 12. Type System Boxing | v2.1 | 0/? | Not started | - |
 | 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
