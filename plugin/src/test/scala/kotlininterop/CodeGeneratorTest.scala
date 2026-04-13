@@ -129,7 +129,10 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(code.isEmpty, s"Lambda/inner class containingClass should produce no output, got: $code")
   }
 
-  test("deprecated overload is skipped when non-deprecated alternative exists") {
+  test("deprecated overload generates with @deprecated annotation (not skipped) — Phase 11-02") {
+    // Previously this was "deprecated overload is skipped when non-deprecated alternative exists".
+    // Phase 11-02 removes the isDeprecatedWithAlternative filter: deprecated methods now generate
+    // with @deprecated annotation rather than being dropped from output.
     val deprecated = KotlinExtensionFunction(
       name = "maxOrNull",
       receiverType = KotlinType("kotlin/collections/Iterable", List(KotlinTypeArg(Some(KotlinType("__TP__T"))))),
@@ -145,6 +148,7 @@ class CodeGeneratorTest extends munit.FunSuite:
         ),
       ),
       isDeprecated = true,
+      deprecationMessage = Some("Use maxOrNull (non-deprecated) instead"),
     )
     val nonDeprecated = KotlinExtensionFunction(
       name = "maxOrNull",
@@ -163,12 +167,19 @@ class CodeGeneratorTest extends munit.FunSuite:
       isDeprecated = false,
     )
     val code = CodeGenerator.generateFiles(List(deprecated, nonDeprecated))
-    // Should generate output (non-deprecated version passes through)
-    assert(code.nonEmpty, "Should generate output for non-deprecated overload")
-    // The deprecated overload should be tracked
+    assert(code.nonEmpty, "Should generate output")
+    // Deprecated overload is NO LONGER skipped — it generates with @deprecated annotation
     val skipped = CodeGenerator.lastSkippedMethods
     val deprecatedSkips = skipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
-    assert(deprecatedSkips.nonEmpty, s"Should have tracked DeprecatedOverload skip reason, got: ${skipped.map(_._2)}")
+    assert(
+      deprecatedSkips.isEmpty,
+      s"DeprecatedOverload filter was removed in Phase 11-02 — no deprecated overload should be skipped, got: $deprecatedSkips",
+    )
+    val content = code.values.mkString
+    assert(
+      content.contains("@deprecated"),
+      s"Deprecated overload should generate with @deprecated annotation, got:\n$content",
+    )
   }
 
   test("deprecated method with no alternative is NOT skipped") {
