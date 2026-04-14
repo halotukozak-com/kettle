@@ -48,6 +48,13 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Scala upgraded 3.6.4 → 3.8.3 — v2.0
 - 658 total tests (112 plugin + 546 example) — v2.0
 
+- ScalaBuiltinShadow SkipReason + filter wired before InlineClassMangledMethod — v2.1
+- Two-section skip report (avoidable/inherent) with v2.0 baseline comparison — v2.1
+- @deprecated annotation emission for Kotlin @Deprecated methods (DeprecatedOverload eliminated) — v2.1
+- Nullable no-arg receiver extensions generate as `extension (self: T | Null)` blocks — v2.1
+- componentN destructuring methods generate (hasOperatorName narrowed) — v2.1
+- 143 plugin tests passing — v2.1
+
 ### Active
 
 - [ ] **v2.1 Skip Reasons → Zero**: Eliminate all avoidable skip reasons; every skipped method either generates or is in a small documented inherent-skip set
@@ -109,6 +116,9 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | ComparisonConditional opcode negation | JVM branch = else path, Scala condition uses negated operator | ✓ Good — v2.0 |
 | Scala 3.8.3 Dotty classpath fix | Filter sbt infrastructure jars from embedded Dotty Driver classpath | ✓ Good — v2.0 |
 | Explicit nulls enabled | `-Yexplicit-nulls` compiler flag catches null safety issues at compile time | ✓ Good — v1.1 |
+| ScalaBuiltinShadow hardcoded set | (receiverScalaType, methodName) pairs; AnyVal numeric + Object collisions; silent inherent skip | ✓ Good — v2.1 |
+| Generate deprecated, not skip | @deprecated annotation emission replaces DeprecatedOverload filter; all Kotlin levels generate | ✓ Good — v2.1 |
+| Nullable extension via T or Null | Direct delegate, trust JVM null safety; no Scala-side guard; generate-both strategy (no ambiguity) | ✓ Good — v2.1 |
 
 ## Completed Milestones
 
@@ -117,4 +127,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-13 — v2.1 Skip Reasons → Zero milestone started*
+*Last updated: 2026-04-14 after Phase 11 Foundation complete*
