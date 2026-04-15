@@ -13,6 +13,9 @@ object BytecodeVerifier:
 
   private val inlineClassJvmTypes: mutable.Map[String, String] = mutable.Map.empty
 
+  /** Ambiguous skip reasons collected during the last verify call. Available for skip reporting. */
+  @volatile var lastAmbiguousSkips: List[(KotlinExtensionFunction, SkipReason)] = Nil
+
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
     for ic <- classes do
       val jvmDesc = ic.underlyingType.className match
@@ -56,11 +59,19 @@ object BytecodeVerifier:
     finally jar.close()
     methods.toSet
 
+  /** Primitive array Kotlin class names: these receivers generate PrimitiveArrayAmbiguity on conflict */
+  private val primitiveArrayClassNames = Set(
+    "kotlin/IntArray", "kotlin/LongArray", "kotlin/ByteArray",
+    "kotlin/ShortArray", "kotlin/FloatArray", "kotlin/DoubleArray",
+    "kotlin/CharArray", "kotlin/BooleanArray",
+  )
+
   /** Filter extensions to those whose JVM static method signatures match */
   def verify(extensions: List[KotlinExtensionFunction], staticMethods: Set[StaticMethod])
     : List[KotlinExtensionFunction] =
+    val ambiguousSkips = mutable.ListBuffer.empty[(KotlinExtensionFunction, SkipReason)]
     val lookup = staticMethods.groupBy(m => (m.className, m.methodName))
-    extensions.filter { ext =>
+    val result = extensions.filter { ext =>
       val expectedParamCount = ext.parameters.size + 1 // +1 for receiver
       val key = (ext.containingClass, ext.name)
       // Inline class member functions (containingClass == receiverType.className, name ends with -impl)
@@ -95,9 +106,18 @@ object BytecodeVerifier:
               other == ours || isSupertype(other, ours)
             }
           }
-          !ambiguous
+          if ambiguous then
+            val reason =
+              if primitiveArrayClassNames.contains(ext.receiverType.className) then
+                SkipReason.PrimitiveArrayAmbiguity(ext.name)
+              else SkipReason.OverloadConflict(ext.name)
+            ambiguousSkips += ((ext, reason))
+            false
+          else true
       }
     }
+    lastAmbiguousSkips = ambiguousSkips.toList
+    result
 
   /** Check if `sup` is a JVM supertype that could cause ambiguous overload resolution */
   private def isSupertype(sup: String, sub: String): Boolean =

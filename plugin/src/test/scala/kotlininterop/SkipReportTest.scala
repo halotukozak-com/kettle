@@ -81,7 +81,7 @@ class SkipReportTest extends FunSuite:
       SkipReason.OperatorName("method"),
       SkipReason.MissingFacadeMethod("cls", "method", "reason"),
       SkipReason.MissingFacadeClass("cls", "reason"),
-      SkipReason.PrimitiveArrayAmbiguity("method"),
+      // PrimitiveArrayAmbiguity moved to inherent in Phase 13-02 (DET-02: isAvoidable=false)
       SkipReason.OverloadConflict("method"),
     )
     avoidables.foreach: r =>
@@ -99,9 +99,11 @@ class SkipReportTest extends FunSuite:
       SkipReason.CompileTestFailure("detail"),
       SkipReason.WrapperCompileFailed("cls", "detail"),
       SkipReason.ScalaBuiltinShadow("cls", "method"),
-      // FAC-04: new inherent cases added in Phase 13
+      // FAC-04: new inherent cases added in Phase 13-01
       SkipReason.DeprecatedRemoved("cls", "m", "1.7", None),
       SkipReason.FacadeReplacedByOrNull("cls", "m", "mOrNull"),
+      // DET-02: PrimitiveArrayAmbiguity is inherent (array primitive-boxing ambiguity cannot be resolved)
+      SkipReason.PrimitiveArrayAmbiguity("method"),
     )
     inherents.foreach: r =>
       assert(!r.isAvoidable, s"Expected isAvoidable=false for ${r.getClass.getSimpleName}")

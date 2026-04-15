@@ -205,7 +205,9 @@ $reexports
     writeFile(outputDir, "kotlin_interop_all.scala", autoImport)
 
     // ── Skip report ──────────────────────────────────────────
-    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ compileTestSkips
+    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++
+      BytecodeVerifier.lastAmbiguousSkips.map(_._2) ++
+      compileTestSkips
     formatSkipReport(allSkips).foreach(msg => System.err.println(s"[kotlin-interop] $msg"))
 
     // ── Write cache ──────────────────────────────────────────

@@ -35,7 +35,7 @@ enum SkipReason:
   def isAvoidable: Boolean = this match
     case _: BoxingMismatch           => true
     case _: ComparatorParam          => true
-    case _: PrimitiveArrayAmbiguity  => true
+    case _: PrimitiveArrayAmbiguity  => false
     case _: OverloadConflict         => true
     case _: MissingFacadeMethod      => true
     case _: MissingFacadeClass       => true
