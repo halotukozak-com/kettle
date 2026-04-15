@@ -36,10 +36,10 @@
 
 ### Facade Closure
 
-- [ ] **FAC-01**: `find` / `findLast` methods get JVM name mapping → MissingFacadeMethod count drops by ~18
-- [ ] **FAC-02**: `maxWith` / `minWith` reclassified to use `*OrNull` variants → ~4 additional methods generated
-- [ ] **FAC-03**: Confirmed-absent facade entries (deprecated-and-removed; ~20 methods) reclassified as inherent (new SkipReason.MissingFacadeInherent or moved to existing inherent category)
-- [ ] **FAC-04**: MissingFacadeMethod avoidable count drops from ~46 to <5
+- [x] **FAC-01**: `find` / `findLast` methods get JVM name mapping → MissingFacadeMethod count drops by ~18
+- [x] **FAC-02**: `maxWith` / `minWith` reclassified to use `*OrNull` variants → ~4 additional methods generated
+- [x] **FAC-03**: Confirmed-absent facade entries (deprecated-and-removed; ~20 methods) reclassified as inherent (new SkipReason.MissingFacadeInherent or moved to existing inherent category)
+- [x] **FAC-04**: MissingFacadeMethod avoidable count drops from ~46 to <5
 
 ### Detection Wiring
 
@@ -100,10 +100,10 @@
 | BOX-01 | Phase 12 | Complete |
 | BOX-02 | Phase 12 | Complete |
 | BOX-03 | Phase 12 | Complete |
-| FAC-01 | Phase 13 | Pending |
-| FAC-02 | Phase 13 | Pending |
-| FAC-03 | Phase 13 | Pending |
-| FAC-04 | Phase 13 | Pending |
+| FAC-01 | Phase 13 | Complete |
+| FAC-02 | Phase 13 | Complete |
+| FAC-03 | Phase 13 | Complete |
+| FAC-04 | Phase 13 | Complete |
 | DET-01 | Phase 13 | Pending |
 | DET-02 | Phase 13 | Pending |
 | DET-03 | Phase 13 | Pending |
