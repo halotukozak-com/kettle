@@ -989,3 +989,89 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"Should box Int to java.lang.Integer in nullable extension block, got:\n$content",
     )
   }
+
+  // ── Phase 13 (FAC-01 through FAC-04): Facade closure tests ──────────────────
+
+  /** Shared full-pipeline scan result (lazy to avoid rebuilding per test). */
+  private lazy val phase13ScanResult: ScanResult =
+    val jar = TestUtils.kotlinStdlibJar
+    val result = MetadataReader.scanJarFull(jar)
+    TypeMapper.registerInlineClasses(result.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(result.inlineClasses)
+    CodeGenerator.generateFilesFull(result.functions, result.properties, result.topLevelFunctions)
+    result
+
+  private def phase13Skipped: List[(KotlinExtensionFunction, SkipReason)] =
+    phase13ScanResult // force computation
+    CodeGenerator.lastSkippedMethods
+
+  test("FAC-01: find on arrays not skipped as MissingFacadeMethod") {
+    val findMissingSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] && fn.name == "find"
+    assert(
+      findMissingSkips.isEmpty,
+      s"find should no longer be a MissingFacadeMethod skip, got: $findMissingSkips",
+    )
+  }
+
+  test("FAC-01: findLast on arrays not skipped as MissingFacadeMethod") {
+    val findLastMissingSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] && fn.name == "findLast"
+    assert(
+      findLastMissingSkips.isEmpty,
+      s"findLast should no longer be a MissingFacadeMethod skip, got: $findLastMissingSkips",
+    )
+  }
+
+  test("FAC-01: find/findLast array entries are absent from MissingFacadeMethod skips in full pipeline") {
+    // After removing find/findLast from missingJvmClassMethods, these methods either generate
+    // successfully (via adaptFunctionArg) or are filtered by BytecodeVerifier for other reasons —
+    // but they must NOT produce a MissingFacadeMethod skip.
+    val findOrFindLastMissingSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] &&
+        (fn.name == "find" || fn.name == "findLast") &&
+        fn.containingClass.contains("ArraysKt")
+    assert(
+      findOrFindLastMissingSkips.isEmpty,
+      s"find/findLast on arrays must not be MissingFacadeMethod, got: $findOrFindLastMissingSkips",
+    )
+  }
+
+  test("FAC-02: CollectionsJvmKt maxWith classified as FacadeReplacedByOrNull not MissingFacadeMethod") {
+    val maxWithSkips = phase13Skipped.collect:
+      case (fn, r: SkipReason.FacadeReplacedByOrNull)
+          if fn.containingClass.contains("CollectionsJvmKt") && fn.name == "maxWith" =>
+        r
+    val maxWithMissingSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] &&
+        fn.containingClass.contains("CollectionsJvmKt") &&
+        fn.name == "maxWith"
+    assert(
+      maxWithMissingSkips.isEmpty,
+      s"CollectionsJvmKt maxWith must NOT be MissingFacadeMethod, got: $maxWithMissingSkips",
+    )
+    assert(
+      maxWithSkips.nonEmpty,
+      s"CollectionsJvmKt maxWith should be classified as FacadeReplacedByOrNull, but skips are: " +
+        phase13Skipped.filter((fn, _) => fn.name == "maxWith").map((fn, r) => s"${fn.containingClass}/${fn.name} -> ${r.getClass.getSimpleName}").mkString(", "),
+    )
+  }
+
+  test("FAC-02: CollectionsJvmKt minWith classified as FacadeReplacedByOrNull not MissingFacadeMethod") {
+    val minWithMissingSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] &&
+        fn.containingClass.contains("CollectionsJvmKt") &&
+        fn.name == "minWith"
+    val minWithFacadeSkips = phase13Skipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.FacadeReplacedByOrNull] &&
+        fn.containingClass.contains("CollectionsJvmKt") &&
+        fn.name == "minWith"
+    assert(
+      minWithMissingSkips.isEmpty,
+      s"CollectionsJvmKt minWith must NOT be MissingFacadeMethod, got: $minWithMissingSkips",
+    )
+    assert(
+      minWithFacadeSkips.nonEmpty,
+      s"CollectionsJvmKt minWith should be FacadeReplacedByOrNull",
+    )
+  }

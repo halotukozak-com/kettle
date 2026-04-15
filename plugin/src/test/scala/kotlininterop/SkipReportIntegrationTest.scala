@@ -51,3 +51,82 @@ class SkipReportIntegrationTest extends munit.FunSuite:
       s"Skip report headline should contain 'Baseline (v2.0): 496', got: ${report.getOrElse("None")}",
     )
   }
+
+  // ── Phase 13 (FAC-01 through FAC-04): Facade closure integration tests ──────
+
+  /** Shared pipeline result — computed once per test suite run. */
+  private lazy val fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)] =
+    val jar = TestUtils.kotlinStdlibJar
+    val scanResult = MetadataReader.scanJarFull(jar)
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions)
+    CodeGenerator.lastSkippedMethods
+
+  test("FAC-01: MissingFacadeMethod count for find/findLast drops to 0") {
+    val findSkips = fullPipelineSkipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] && (fn.name == "find" || fn.name == "findLast")
+    assertEquals(
+      findSkips.size,
+      0,
+      s"Expected 0 MissingFacadeMethod skips for find/findLast, got: $findSkips",
+    )
+  }
+
+  test("FAC-03: DeprecatedRemoved entries appear in real skip report") {
+    val drSkips = fullPipelineSkipped.collect:
+      case (_, r: SkipReason.DeprecatedRemoved) => r
+    assert(
+      drSkips.size >= 2,
+      s"Expected at least 2 DeprecatedRemoved skips (max, min, maxWithOrNull, minWithOrNull), got ${drSkips.size}: $drSkips",
+    )
+    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2)).getOrElse(fail("Expected report"))
+    assert(
+      report.contains("DeprecatedRemoved"),
+      s"Skip report should contain DeprecatedRemoved, got: $report",
+    )
+    val inherentIdx = report.indexOf("INHERENT SKIPS")
+    val drIdx = report.indexOf("DeprecatedRemoved")
+    assert(drIdx > inherentIdx, s"DeprecatedRemoved must appear in INHERENT section, got:\n$report")
+  }
+
+  test("FAC-02: FacadeReplacedByOrNull entries appear in skip report with replacement hint") {
+    val frSkips = fullPipelineSkipped.collect:
+      case (_, r: SkipReason.FacadeReplacedByOrNull) => r
+    assert(
+      frSkips.nonEmpty,
+      s"Expected at least one FacadeReplacedByOrNull skip, got: $frSkips",
+    )
+    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2)).getOrElse(fail("Expected report"))
+    assert(
+      report.contains("FacadeReplacedByOrNull"),
+      s"Skip report should contain FacadeReplacedByOrNull, got: $report",
+    )
+  }
+
+  test("FAC-04: MissingFacadeMethod avoidable count < 5 after facade closure") {
+    val avoidableMissingFacade = fullPipelineSkipped.count: (_, r) =>
+      r.isInstanceOf[SkipReason.MissingFacadeMethod] && r.isAvoidable
+    assert(
+      avoidableMissingFacade < 5,
+      s"Expected fewer than 5 avoidable MissingFacadeMethod skips after facade closure, got $avoidableMissingFacade: " +
+        fullPipelineSkipped
+          .collect { case (fn, r: SkipReason.MissingFacadeMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}" }
+          .mkString(", "),
+    )
+  }
+
+  test("FAC-03: missingJvmClassReason consults deprecatedRemovedMethods before missingJvmClassMethods") {
+    // ArraysJvmKt "max" is in deprecatedRemovedMethods — must produce DeprecatedRemoved not MissingFacadeMethod
+    val maxSkips = fullPipelineSkipped.filter: (fn, _) =>
+      fn.name == "max" && fn.containingClass == "kotlin/collections/ArraysKt___ArraysJvmKt"
+    assert(
+      maxSkips.nonEmpty,
+      "Expected to see 'max' in ArraysJvmKt skips",
+    )
+    maxSkips.foreach: (fn, r) =>
+      assert(
+        r.isInstanceOf[SkipReason.DeprecatedRemoved],
+        s"max on ArraysJvmKt should be DeprecatedRemoved, got: ${r.getClass.getSimpleName}",
+      )
+  }

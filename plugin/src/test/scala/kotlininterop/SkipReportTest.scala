@@ -99,7 +99,86 @@ class SkipReportTest extends FunSuite:
       SkipReason.CompileTestFailure("detail"),
       SkipReason.WrapperCompileFailed("cls", "detail"),
       SkipReason.ScalaBuiltinShadow("cls", "method"),
+      // FAC-04: new inherent cases added in Phase 13
+      SkipReason.DeprecatedRemoved("cls", "m", "1.7", None),
+      SkipReason.FacadeReplacedByOrNull("cls", "m", "mOrNull"),
     )
     inherents.foreach: r =>
       assert(!r.isAvoidable, s"Expected isAvoidable=false for ${r.getClass.getSimpleName}")
+  }
+
+  // --- FAC-03: DeprecatedRemoved tests ---
+
+  test("FAC-03: DeprecatedRemoved enum has correct fields") {
+    val r: SkipReason.DeprecatedRemoved = SkipReason.DeprecatedRemoved(
+      "kotlin/collections/ArraysKt___ArraysJvmKt",
+      "max",
+      "Kotlin 1.7",
+      Some("maxOrNull"),
+    )
+    assertEquals(r.containingClass, "kotlin/collections/ArraysKt___ArraysJvmKt")
+    assertEquals(r.methodName, "max")
+    assertEquals(r.sinceVersion, "Kotlin 1.7")
+    assertEquals(r.replacement, Some("maxOrNull"))
+  }
+
+  test("FAC-03: DeprecatedRemoved.isAvoidable returns false") {
+    assert(!SkipReason.DeprecatedRemoved("c", "m", "1.7", None).isAvoidable)
+  }
+
+  test("FAC-03: DeprecatedRemoved.exampleName shows since version and replacement hint") {
+    assertEquals(
+      SkipReason.DeprecatedRemoved("c", "max", "Kotlin 1.7", Some("maxOrNull")).exampleName,
+      "max (Kotlin 1.7 -> maxOrNull)",
+    )
+    assertEquals(
+      SkipReason.DeprecatedRemoved("c", "maxWithOrNull", "Kotlin 1.7", None).exampleName,
+      "maxWithOrNull (Kotlin 1.7)",
+    )
+  }
+
+  test("FAC-03: DeprecatedRemoved appears in INHERENT section of skip report") {
+    val skips = List(
+      SkipReason.DeprecatedRemoved("kotlin/collections/ArraysKt___ArraysJvmKt", "max", "Kotlin 1.7", Some("maxOrNull")),
+      SkipReason.MissingFacadeMethod("kotlin/io/ByteStreamsKt", "inputStream", "inline method"),
+    )
+    val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
+    assert(report.contains("DeprecatedRemoved"), s"Report should contain DeprecatedRemoved, got:\n$report")
+    val inherentIdx = report.indexOf("INHERENT SKIPS")
+    val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
+    val drIdx = report.indexOf("DeprecatedRemoved")
+    assert(inherentIdx >= 0, s"Report should have INHERENT SKIPS section, got:\n$report")
+    assert(drIdx > inherentIdx, s"DeprecatedRemoved should appear after INHERENT SKIPS heading, got:\n$report")
+    if avoidableIdx >= 0 then
+      assert(drIdx > avoidableIdx, s"DeprecatedRemoved must not be in AVOIDABLE section, got:\n$report")
+  }
+
+  // --- FAC-02: FacadeReplacedByOrNull tests ---
+
+  test("FAC-02: FacadeReplacedByOrNull.isAvoidable returns false") {
+    assert(!SkipReason.FacadeReplacedByOrNull("c", "maxWith", "maxWithOrNull").isAvoidable)
+  }
+
+  test("FAC-02: FacadeReplacedByOrNull.exampleName shows replacement") {
+    assertEquals(
+      SkipReason.FacadeReplacedByOrNull("c", "maxWith", "maxWithOrNull").exampleName,
+      "maxWith -> maxWithOrNull",
+    )
+  }
+
+  test("FAC-02: FacadeReplacedByOrNull appears in INHERENT section of skip report") {
+    val skips = List(
+      SkipReason.FacadeReplacedByOrNull(
+        "kotlin/collections/CollectionsKt___CollectionsJvmKt",
+        "maxWith",
+        "maxWithOrNull",
+      ),
+      SkipReason.MissingFacadeMethod("kotlin/io/ByteStreamsKt", "inputStream", "inline method"),
+    )
+    val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
+    assert(report.contains("FacadeReplacedByOrNull"), s"Report should contain FacadeReplacedByOrNull, got:\n$report")
+    val inherentIdx = report.indexOf("INHERENT SKIPS")
+    val frIdx = report.indexOf("FacadeReplacedByOrNull")
+    assert(inherentIdx >= 0, s"Report should have INHERENT SKIPS section, got:\n$report")
+    assert(frIdx > inherentIdx, s"FacadeReplacedByOrNull should appear after INHERENT SKIPS heading, got:\n$report")
   }
