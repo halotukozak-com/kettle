@@ -56,6 +56,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - 143 plugin tests passing — v2.1
 - BoxingMismatch + ComparatorParam skip categories eliminated via javaGenericContainers additions (ClosedFloatingPointRange, OpenEndRange, java/util/Comparator) — v2.1
 - Dead hasReturnTypeBoxingIssue helper removed; 145 plugin tests passing — v2.1
+- Facade closure: DeprecatedRemoved + FacadeReplacedByOrNull inherent SkipReasons; find/findLast generate; maxWith/minWith reclassified or generated per facade probe — v2.1
+- Detection wiring: OverloadConflict emitted from dedup; PrimitiveArrayAmbiguity emitted from BytecodeVerifier; 176 plugin tests passing — v2.1
 
 ### Active
 
@@ -121,6 +123,9 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | ScalaBuiltinShadow hardcoded set | (receiverScalaType, methodName) pairs; AnyVal numeric + Object collisions; silent inherent skip | ✓ Good — v2.1 |
 | Generate deprecated, not skip | @deprecated annotation emission replaces DeprecatedOverload filter; all Kotlin levels generate | ✓ Good — v2.1 |
 | Nullable extension via T or Null | Direct delegate, trust JVM null safety; no Scala-side guard; generate-both strategy (no ambiguity) | ✓ Good — v2.1 |
+| Probe-and-branch for facade coverage | Runtime `Class.forName` + `getDeclaredMethod` probe decides whether to generate wrapper or classify as inherent | ✓ Good — v2.1 |
+| Four-level priority chain in missingJvmClassReason | skipContainingClasses → deprecatedRemovedMethods → facadeReplacedByOrNull → missingJvmClassMethods | ✓ Good — v2.1 |
+| Discriminating OverloadConflict vs PrimitiveArrayAmbiguity | Primitive array receivers emit PrimitiveArrayAmbiguity (inherent); other receivers emit OverloadConflict (avoidable) | ✓ Good — v2.1 |
 
 ## Completed Milestones
 
@@ -129,4 +134,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-15 after Phase 12 Type System Boxing complete*
+*Last updated: 2026-04-15 after Phase 13 Facade Closure + Detection Wiring complete*
