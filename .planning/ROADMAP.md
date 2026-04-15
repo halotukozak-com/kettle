@@ -80,7 +80,10 @@ Plans:
   1. BoxingMismatch skip count = 0 (down from ~4); `ClosedFloatingPointRange` and `OpenEndRange` extension methods appear in generated output
   2. ComparatorParam skip count = 0 (down from ~40); methods with `java.util.Comparator` parameters appear in generated output with correct boxed type signatures
   3. All 658 existing tests pass with zero compilation errors — no previously-stable method signatures have changed
-**Plans**: TBD
+**Plans:** 1 plan
+
+Plans:
+- [ ] 12-01-PLAN.md — Extend javaGenericContainers + remove BoxingMismatch/ComparatorParam dead filters (TDD)
 
 ### Phase 13: Facade Closure + Detection Wiring
 **Goal**: MissingFacadeMethod avoidable count is reduced from ~46 to fewer than 5 via targeted JVM name mappings and inherent-skip reclassification; OverloadConflict and PrimitiveArrayAmbiguity detectors are wired so skip report shows accurate non-zero counts.
@@ -130,7 +133,7 @@ Plans:
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
-| 12. Type System Boxing | v2.1 | 0/? | Not started | - |
+| 12. Type System Boxing | v2.1 | 0/1 | Planning complete | - |
 | 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |
