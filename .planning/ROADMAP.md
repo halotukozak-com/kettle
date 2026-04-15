@@ -94,7 +94,11 @@ Plans:
   2. `maxWith` and `minWith` extension methods appear in generated output using `*OrNull` JVM variants (~4 additional methods)
   3. MissingFacadeMethod avoidable count in skip report is < 5 (down from ~46); confirmed-absent entries appear under an inherent skip category
   4. Skip report shows non-zero counts for OverloadConflict and PrimitiveArrayAmbiguity (detectors wired and emitting; true scope now visible before Phase 14 generates 238 new methods)
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Facade closure: DeprecatedRemoved + FacadeReplacedByOrNull SkipReason cases, deprecatedRemovedMethods map extraction, find/findLast unblocked
+- [ ] 13-02-PLAN.md — Detection wiring: OverloadConflict emission from dedup, PrimitiveArrayAmbiguity from BytecodeVerifier, skip report integration
 
 ### Phase 14: InlineClassMangledMethod Proxy
 **Goal**: All hash-mangled operator methods on inline classes (UInt, ULong, UShort, UByte, Duration and related families) generate as Scala extension methods via runtime reflection proxy — InlineClassMangledMethod skip count drops from ~238 to 0.
@@ -134,6 +138,6 @@ Plans:
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
-| 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
+| 13. Facade Closure + Detection Wiring | v2.1 | 0/2 | Not started | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |
