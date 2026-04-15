@@ -47,7 +47,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 **v2.1 Skip Reasons → Zero (Phases 11-15):**
 
 - [x] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation (completed 2026-04-13)
-- [ ] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes
+- [x] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes (completed 2026-04-15)
 - [ ] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection
 - [ ] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension
 - [ ] **Phase 15: Success Gate** — zero avoidable skips confirmed, inherent skips documented, method count validated
@@ -80,7 +80,7 @@ Plans:
   1. BoxingMismatch skip count = 0 (down from ~4); `ClosedFloatingPointRange` and `OpenEndRange` extension methods appear in generated output
   2. ComparatorParam skip count = 0 (down from ~40); methods with `java.util.Comparator` parameters appear in generated output with correct boxed type signatures
   3. All 658 existing tests pass with zero compilation errors — no previously-stable method signatures have changed
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
 - [ ] 12-01-PLAN.md — Extend javaGenericContainers + remove BoxingMismatch/ComparatorParam dead filters (TDD)
@@ -133,7 +133,7 @@ Plans:
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
-| 12. Type System Boxing | v2.1 | 0/1 | Planning complete | - |
+| 12. Type System Boxing | 1/1 | Complete   | 2026-04-15 | - |
 | 13. Facade Closure + Detection Wiring | v2.1 | 0/? | Not started | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |

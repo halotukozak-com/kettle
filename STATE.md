@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Phase 12 context gathered (skipped discussion)
-last_updated: "2026-04-15T08:41:27.895Z"
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-04-15T08:53:56.766Z"
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  completed_phases: 2
+  total_plans: 5
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-13)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 11 — foundation
+**Current focus:** Phase 12 — type-system-boxing
 
 ## Current Position
 
-Phase: 11 (foundation) — COMPLETE
-Plan: 4 of 4
+Phase: 12 (type-system-boxing) — EXECUTING
+Plan: 1 of 1
 
 ## Performance Metrics
 
@@ -37,6 +37,7 @@ Plan: 4 of 4
 | Phase 11 P02 | 7min | 2 tasks | 5 files |
 | Phase 11 P04 | 7min | 1 tasks | 2 files |
 | Phase 11 P03 | 4min | 1 tasks | 4 files |
+| Phase 12-type-system-boxing P01 | 3 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -66,6 +67,7 @@ Key v2.1 scoping decisions (locked in questioning):
 - [Phase 11]: renderPackageFile hasParameterizedReceiver guard: Pair[A,B].component1 allowed through raw-type filter since buildExtensionBlock handles receiver type args
 - [Phase 11]: Generate-both strategy for nullable vs non-nullable extensions: separate blocks coexist, Scala 3 overload resolution handles dispatch without ambiguity; no NullableShadowsNonNullable SkipReason needed
 - [Phase 11]: NullableReceiver filter inverted: parameters.isEmpty changed to parameters.nonEmpty — no-arg nullable methods generate in T | Null blocks; args-on-nullable deferred to v3
+- [Phase 12-01]: Add ClosedFloatingPointRange, OpenEndRange, Comparator to javaGenericContainers; remove dead BoxingMismatch + ComparatorParam filters and hasReturnTypeBoxingIssue helper; preserve SkipReason enum cases for Phase 13
 
 ### Phase Dependency Chain
 
@@ -84,6 +86,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-15T08:41:27.893Z
-Stopped at: Phase 12 context gathered (skipped discussion)
-Resume file: .planning/phases/12-type-system-boxing/12-CONTEXT.md
+Last session: 2026-04-15T08:53:56.764Z
+Stopped at: Completed 12-01-PLAN.md
+Resume file: None
