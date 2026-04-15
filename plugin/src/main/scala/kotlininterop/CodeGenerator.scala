@@ -150,25 +150,6 @@ object CodeGenerator:
       // Comparable upper bounds are mapped to <: Comparable[T] bounds in generated code
       // Skip 1-param compareTo (already inherited from Comparable interface)
       .filter(ext => !(ext.name == "compareTo" && ext.parameters.size == 1))
-      // Comparator parameter methods: with expanded needsBoxing, these should generally work.
-      // Only skip Comparator methods that have more than one overload on the same receiver
-      // (ambiguity at JVM level). A blanket skip is no longer applied.
-      // Skip array methods where per-primitive overloads cannot be disambiguated.
-      // The expanded needsBoxing handles many of these; remaining ones are skipped specifically.
-      .pipe(
-        trackFilter(_)(ext =>
-          Option.when(
-            primitiveArrayReceivers.contains(ext.receiverType.className) &&
-              Set("maxWith", "minWith", "sortedWith", "sortWith").contains(ext.name),
-          )(SkipReason.ComparatorParam(ext.name)),
-        ),
-      )
-      // Skip methods returning ClosedFloatingPointRange/OpenEndRange with primitives (boxing mismatch)
-      .pipe(
-        trackFilter(_)(ext =>
-          Option.when(hasReturnTypeBoxingIssue(ext.returnType))(SkipReason.BoxingMismatch(ext.returnType.className)),
-        ),
-      )
       // Skip methods with Nothing type args (JVM erasure mismatch)
       .pipe(
         trackFilter(_)(ext =>
@@ -1091,6 +1072,8 @@ object CodeGenerator:
     "java/util/LinkedHashMap",
     "java/util/SortedMap",
     "java/util/NavigableMap",
+    // Comparator<Int> at JVM level is Comparator<Integer> (boxed)
+    "java/util/Comparator",
     "java/util/stream/Stream",
     "java/util/stream/DoubleStream",
     "java/util/stream/IntStream",
@@ -1116,6 +1099,9 @@ object CodeGenerator:
     "kotlin/collections/IndexedValue",
     // ClosedRange<Int> at JVM level is ClosedRange<Integer> (boxed)
     "kotlin/ranges/ClosedRange",
+    // Floating-point ranges (boxing: ClosedFloatingPointRange<Double> uses java.lang.Double at JVM level)
+    "kotlin/ranges/ClosedFloatingPointRange",
+    "kotlin/ranges/OpenEndRange",
   )
 
   /**
@@ -1167,16 +1153,6 @@ object CodeGenerator:
       self ++ t.arguments.flatMap(_.argType.toList.flatMap(collectTpRefs))
     val refs = collectTpRefs(p.returnType)
     (refs -- receiverTpNames).nonEmpty
-
-  /** Generic return types with primitive type args have boxing mismatches on JVM */
-  private def hasReturnTypeBoxingIssue(t: KotlinType): Boolean =
-    val problematicReturnTypes = Set(
-      "kotlin/ranges/ClosedFloatingPointRange",
-      "kotlin/ranges/OpenEndRange",
-      "kotlin/ranges/ClosedRange",
-    )
-    problematicReturnTypes.contains(t.className) &&
-    t.arguments.exists(_.argType.exists(a => kotlinPrimitiveSet.contains(a.className)))
 
   private def hasNothingType(t: KotlinType): Boolean =
     t.className == KtNothing || t.arguments.exists(_.argType.exists(hasNothingType))
