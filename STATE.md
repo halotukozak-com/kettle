@@ -1,14 +1,14 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: unknown
-stopped_at: Phase 13 context gathered
-last_updated: "2026-04-15T09:08:16.940Z"
+milestone: v2.1
+milestone_name: facade-closure-detection-wiring
+status: in_progress
+stopped_at: Completed phase 13 plan 01
+last_updated: "2026-04-15T09:48:27Z"
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 5
+  total_plans: 7
   completed_plans: 5
 ---
 
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-13)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 12 — type-system-boxing
+**Current focus:** Phase 13 — facade-closure-detection-wiring
 
 ## Current Position
 
-Phase: 12 (type-system-boxing) — EXECUTING
-Plan: 1 of 1
+Phase: 13 (facade-closure-detection-wiring) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -38,6 +38,7 @@ Plan: 1 of 1
 | Phase 11 P04 | 7min | 1 tasks | 2 files |
 | Phase 11 P03 | 4min | 1 tasks | 4 files |
 | Phase 12-type-system-boxing P01 | 3 | 2 tasks | 2 files |
+| Phase 13-facade-closure P01 | 10 min | 2 tasks | 5 files | 17 new tests |
 
 ## Accumulated Context
 
@@ -68,6 +69,7 @@ Key v2.1 scoping decisions (locked in questioning):
 - [Phase 11]: Generate-both strategy for nullable vs non-nullable extensions: separate blocks coexist, Scala 3 overload resolution handles dispatch without ambiguity; no NullableShadowsNonNullable SkipReason needed
 - [Phase 11]: NullableReceiver filter inverted: parameters.isEmpty changed to parameters.nonEmpty — no-arg nullable methods generate in T | Null blocks; args-on-nullable deferred to v3
 - [Phase 12-01]: Add ClosedFloatingPointRange, OpenEndRange, Comparator to javaGenericContainers; remove dead BoxingMismatch + ComparatorParam filters and hasReturnTypeBoxingIssue helper; preserve SkipReason enum cases for Phase 13
+- [Phase 13-01]: DeprecatedRemoved + FacadeReplacedByOrNull are inherent (isAvoidable=false); Sequences maxWith/minWith had JVM statics in 2.2.10 — removed from missingJvmClassMethods directly; Collections maxWith/minWith → FacadeReplacedByOrNull; ArraysJvmKt max/min → DeprecatedRemoved (since Kotlin 1.7); find/findLast removed from skip list (generate via adaptFunctionArg)
 
 ### Phase Dependency Chain
 
@@ -86,6 +88,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-15T09:08:16.938Z
-Stopped at: Phase 13 context gathered
-Resume file: .planning/phases/13-facade-closure-detection-wiring/13-CONTEXT.md
+Last session: 2026-04-15T09:48:27Z
+Stopped at: Completed phase 13 plan 01 (13-01-PLAN.md)
+Resume file: .planning/phases/13-facade-closure-detection-wiring/13-02-PLAN.md
