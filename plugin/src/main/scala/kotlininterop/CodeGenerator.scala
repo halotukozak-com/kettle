@@ -982,10 +982,47 @@ object CodeGenerator:
     rawTypes.contains(scalaType)
 
   /**
+   * Metadata for a deprecated-and-removed JVM method.
+   * Used in `deprecatedRemovedMethods` to classify methods that were deprecated in a Kotlin
+   * version and subsequently removed from the JVM facade.
+   */
+  private case class DeprecatedRemovalInfo(since: String, replacement: Option[String])
+
+  /**
+   * Methods deprecated in a Kotlin release whose JVM static was removed from the facade.
+   * These are classified as inherent SkipReason.DeprecatedRemoved (isAvoidable = false).
+   * Key: (containingClass, methodName).
+   */
+  private val deprecatedRemovedMethods: Map[(String, String), DeprecatedRemovalInfo] = Map(
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") ->
+      DeprecatedRemovalInfo("Kotlin 1.7", Some("maxOrNull")),
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") ->
+      DeprecatedRemovalInfo("Kotlin 1.7", Some("minOrNull")),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") ->
+      DeprecatedRemovalInfo("Kotlin 1.7", None),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") ->
+      DeprecatedRemovalInfo("Kotlin 1.7", None),
+  )
+
+  /**
+   * Methods that were replaced by an *OrNull variant but that *OrNull variant is also absent from the facade.
+   * These are classified as inherent SkipReason.FacadeReplacedByOrNull (isAvoidable = false).
+   * Key: (containingClass, methodName) → orNull replacement name.
+   */
+  private val facadeReplacedByOrNull: Map[(String, String), String] = Map(
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWith") -> "maxWithOrNull",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWith") -> "minWithOrNull",
+  )
+
+  /**
    * JVM-only containingClass + method combos where the static delegate doesn't actually expose the method.
    * These are typically inline functions that got deferred to a multi-file facade that is missing that method,
    * or methods that were moved between JVM-variant classes.
    * Key: (containingClass, methodName) → reason string explaining why the method is missing.
+   * Note: find/findLast on arrays are NOT listed here — they generate normally via adaptFunctionArg.
+   * Note: Sequences maxWith/minWith are NOT listed here — they pass through BytecodeVerifier directly.
+   * Note: max/min on ArraysJvmKt and maxWith/minWith on CollectionsJvmKt are in deprecatedRemovedMethods
+   *       or facadeReplacedByOrNull above.
    */
   private val missingJvmClassMethods: Map[(String, String), String] = Map(
     ("kotlin/io/ByteStreamsKt", "inputStream") -> "inline but ByteStreamsKt facade has no inputStream static",
@@ -993,24 +1030,6 @@ object CodeGenerator:
       "metadata exposes 1-param version but JVM method requires Function2 arg",
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
       "metadata exposes 0-param version but JVM method requires Function2 arg",
-    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "maxWith") ->
-      "not present in SequencesJvmKt; use maxWithOrNull (Kotlin 1.7+ API)",
-    ("kotlin/sequences/SequencesKt___SequencesJvmKt", "minWith") ->
-      "not present in SequencesJvmKt; use minWithOrNull (Kotlin 1.7+ API)",
-    ("kotlin/collections/ArraysKt___ArraysKt", "find") ->
-      "not present in ArraysKt under this name; JVM method uses Kotlin predicate function type",
-    ("kotlin/collections/ArraysKt___ArraysKt", "findLast") ->
-      "not present in ArraysKt under this name; JVM method uses Kotlin predicate function type",
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") ->
-      "deprecated in Kotlin 1.7; ArraysJvmKt facade no longer exposes as extension function delegate",
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") ->
-      "deprecated in Kotlin 1.7; ArraysJvmKt facade no longer exposes as extension function delegate",
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") -> "not present in CollectionsJvmKt",
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") -> "not present in CollectionsJvmKt",
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWith") ->
-      "replaced by maxWithOrNull in Kotlin 1.7+; not present in CollectionsJvmKt",
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWith") ->
-      "replaced by minWithOrNull in Kotlin 1.7+; not present in CollectionsJvmKt",
   )
 
   /**
@@ -1028,6 +1047,18 @@ object CodeGenerator:
     skipContainingClasses
       .get(ext.containingClass)
       .map(reason => SkipReason.MissingFacadeClass(ext.containingClass, reason))
+      .orElse(
+        deprecatedRemovedMethods
+          .get((ext.containingClass, ext.name))
+          .map(info =>
+            SkipReason.DeprecatedRemoved(ext.containingClass, ext.name, info.since, info.replacement),
+          ),
+      )
+      .orElse(
+        facadeReplacedByOrNull
+          .get((ext.containingClass, ext.name))
+          .map(replacement => SkipReason.FacadeReplacedByOrNull(ext.containingClass, ext.name, replacement)),
+      )
       .orElse(
         missingJvmClassMethods
           .get((ext.containingClass, ext.name))
