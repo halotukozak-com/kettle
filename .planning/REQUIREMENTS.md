@@ -30,9 +30,9 @@
 
 ### Type System Boxing
 
-- [ ] **BOX-01**: `ClosedFloatingPointRange` and `OpenEndRange` added to `javaGenericContainers`; BoxingMismatch skip count drops from ~4 to 0
-- [ ] **BOX-02**: `java/util/Comparator` added to `javaGenericContainers`; ComparatorParam skip count drops from ~40 to 0
-- [ ] **BOX-03**: All 658 existing tests still pass; no signature regressions on previously-stable methods
+- [x] **BOX-01**: `ClosedFloatingPointRange` and `OpenEndRange` added to `javaGenericContainers`; BoxingMismatch skip count drops from ~4 to 0
+- [x] **BOX-02**: `java/util/Comparator` added to `javaGenericContainers`; ComparatorParam skip count drops from ~40 to 0
+- [x] **BOX-03**: All 658 existing tests still pass; no signature regressions on previously-stable methods
 
 ### Facade Closure
 
@@ -97,9 +97,9 @@
 | NULL-03 | Phase 11 | Complete |
 | OPER-01 | Phase 11 | Complete |
 | OPER-02 | Phase 11 | Complete |
-| BOX-01 | Phase 12 | Pending |
-| BOX-02 | Phase 12 | Pending |
-| BOX-03 | Phase 12 | Pending |
+| BOX-01 | Phase 12 | Complete |
+| BOX-02 | Phase 12 | Complete |
+| BOX-03 | Phase 12 | Complete |
 | FAC-01 | Phase 13 | Pending |
 | FAC-02 | Phase 13 | Pending |
 | FAC-03 | Phase 13 | Pending |
