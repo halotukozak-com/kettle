@@ -48,7 +48,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 
 - [x] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation (completed 2026-04-13)
 - [x] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes (completed 2026-04-15)
-- [ ] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection
+- [x] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection (completed 2026-04-15)
 - [ ] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension
 - [ ] **Phase 15: Success Gate** — zero avoidable skips confirmed, inherent skips documented, method count validated
 
@@ -94,7 +94,7 @@ Plans:
   2. `maxWith` and `minWith` extension methods appear in generated output using `*OrNull` JVM variants (~4 additional methods)
   3. MissingFacadeMethod avoidable count in skip report is < 5 (down from ~46); confirmed-absent entries appear under an inherent skip category
   4. Skip report shows non-zero counts for OverloadConflict and PrimitiveArrayAmbiguity (detectors wired and emitting; true scope now visible before Phase 14 generates 238 new methods)
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [ ] 13-01-PLAN.md — Facade closure: DeprecatedRemoved + FacadeReplacedByOrNull SkipReason cases, deprecatedRemovedMethods map extraction, find/findLast unblocked
@@ -138,6 +138,6 @@ Plans:
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
-| 13. Facade Closure + Detection Wiring | 1/2 | In Progress|  | - |
+| 13. Facade Closure + Detection Wiring | 2/2 | Complete   | 2026-04-15 | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |

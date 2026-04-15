@@ -43,9 +43,9 @@
 
 ### Detection Wiring
 
-- [ ] **DET-01**: `OverloadConflict` SkipReason emitted from `dedup` step in CodeGenerator (currently declared but never produced)
-- [ ] **DET-02**: `PrimitiveArrayAmbiguity` SkipReason emitted from BytecodeVerifier ambiguity check (currently declared but never produced)
-- [ ] **DET-03**: Skip report shows true non-zero counts for both before any elimination work targets them
+- [x] **DET-01**: `OverloadConflict` SkipReason emitted from `dedup` step in CodeGenerator (currently declared but never produced)
+- [x] **DET-02**: `PrimitiveArrayAmbiguity` SkipReason emitted from BytecodeVerifier ambiguity check (currently declared but never produced)
+- [x] **DET-03**: Skip report shows true non-zero counts for both before any elimination work targets them
 
 ### Hash-Mangled Operator Methods
 
@@ -104,9 +104,9 @@
 | FAC-02 | Phase 13 | Complete |
 | FAC-03 | Phase 13 | Complete |
 | FAC-04 | Phase 13 | Complete |
-| DET-01 | Phase 13 | Pending |
-| DET-02 | Phase 13 | Pending |
-| DET-03 | Phase 13 | Pending |
+| DET-01 | Phase 13 | Complete |
+| DET-02 | Phase 13 | Complete |
+| DET-03 | Phase 13 | Complete |
 | MANG-01 | Phase 14 | Pending |
 | MANG-02 | Phase 14 | Pending |
 | MANG-03 | Phase 14 | Pending |
