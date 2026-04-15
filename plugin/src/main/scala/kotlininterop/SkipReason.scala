@@ -25,6 +25,11 @@ enum SkipReason:
   case MissingFacadeMethod(containingClass: String, methodName: String, reason: String)
   case MissingFacadeClass(containingClass: String, reason: String)
   case ScalaBuiltinShadow(receiverClass: String, methodName: String)
+  /** Method was removed from the JVM facade because it was deprecated in an older Kotlin version.
+   * The replacement (if any) is a different method name (e.g. max → maxOrNull). */
+  case DeprecatedRemoved(containingClass: String, methodName: String, sinceVersion: String, replacement: Option[String])
+  /** Method was replaced by an *OrNull variant, but that *OrNull variant is also absent from the facade. */
+  case FacadeReplacedByOrNull(containingClass: String, methodName: String, replacement: String)
 
   /** True if this skip reason represents something we can fix (target: 0). */
   def isAvoidable: Boolean = this match
@@ -38,6 +43,8 @@ enum SkipReason:
     case _: DeprecatedOverload       => true
     case _: NullableReceiver         => true
     case _: OperatorName             => true
+    case _: DeprecatedRemoved        => false
+    case _: FacadeReplacedByOrNull   => false
     case _ => false // RawGeneric, NothingType, ObjectMethod, LambdaInnerClass,
                     // UnboundTypeParam, InternalOrUnsupported, CompileTestFailure,
                     // WrapperCompileFailed, ScalaBuiltinShadow are inherent
@@ -63,3 +70,7 @@ enum SkipReason:
     case NothingType(m)                   => m
     case OperatorName(m)                  => m
     case ObjectMethod(m)                  => m
+    case DeprecatedRemoved(_, m, since, repl) =>
+      val hint = repl.map(r => s" -> $r").getOrElse("")
+      s"$m ($since$hint)"
+    case FacadeReplacedByOrNull(_, m, r)  => s"$m -> $r"
