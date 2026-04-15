@@ -138,6 +138,6 @@ Plans:
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
-| 13. Facade Closure + Detection Wiring | 2/2 | Complete   | 2026-04-15 | - |
+| 13. Facade Closure + Detection Wiring | 2/2 | Complete    | 2026-04-15 | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |
