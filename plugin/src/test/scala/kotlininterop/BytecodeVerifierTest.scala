@@ -76,3 +76,88 @@ class BytecodeVerifierTest extends munit.FunSuite:
     assertEquals(verified.size, 1, "Duration extension should pass verification after inline class registration")
     assertEquals(verified.head.name, "toIsoString")
   }
+
+  // ── DET-02: PrimitiveArrayAmbiguity / OverloadConflict emission from verify ──
+
+  // Build a KotlinExtensionFunction for testing verify ambiguity
+  private def bvExtFn(name: String, receiver: String, paramType: String, cls: String): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = name,
+      receiverType = KotlinType(receiver),
+      returnType = KotlinType("kotlin/Unit"),
+      parameters = List(KotlinParam("x", KotlinType(paramType))),
+      containingClass = cls,
+      facadeClass = None,
+    )
+
+  // Two static methods that trigger ambiguity: one exact + one with Object supertypes
+  private def twoAmbiguousStatics(
+    methodName: String, cls: String, receiverJvm: String, paramJvm: String,
+  ): Set[BytecodeVerifier.StaticMethod] = Set(
+    BytecodeVerifier.StaticMethod(cls, methodName, 2, List(receiverJvm, paramJvm), "V"),
+    BytecodeVerifier.StaticMethod(cls, methodName, 2, List("java/lang/Object", "java/lang/Object"), "V"),
+  )
+
+  test("DET-02: verify emits PrimitiveArrayAmbiguity for IntArray receiver ambiguity") {
+    val cls = "test/DET02PrimKt"
+    val ext = bvExtFn("sortInts", "kotlin/IntArray", "kotlin/Int", cls)
+    val statics = twoAmbiguousStatics("sortInts", cls, "[I", "I")
+    val result = BytecodeVerifier.verify(List(ext), statics)
+    assertEquals(result.size, 0, s"Ambiguous IntArray function should be filtered out, got: $result")
+    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(skips.size, 1, s"Expected 1 ambiguous skip, got: $skips")
+    assert(
+      skips.head._2.isInstanceOf[SkipReason.PrimitiveArrayAmbiguity],
+      s"Expected PrimitiveArrayAmbiguity for kotlin/IntArray receiver, got: ${skips.head._2}",
+    )
+    assertEquals(
+      skips.head._2.asInstanceOf[SkipReason.PrimitiveArrayAmbiguity].methodName,
+      "sortInts",
+    )
+  }
+
+  test("DET-02: verify emits OverloadConflict for non-primitive-array receiver ambiguity") {
+    val cls = "test/DET02StringKt"
+    val ext = bvExtFn("joinTo", "kotlin/String", "kotlin/Int", cls)
+    val statics = twoAmbiguousStatics("joinTo", cls, "java/lang/String", "I")
+    val result = BytecodeVerifier.verify(List(ext), statics)
+    assertEquals(result.size, 0, s"Ambiguous String function should be filtered out, got: $result")
+    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(skips.size, 1, s"Expected 1 ambiguous skip, got: $skips")
+    assert(
+      skips.head._2.isInstanceOf[SkipReason.OverloadConflict],
+      s"Expected OverloadConflict for kotlin/String receiver (not primitive array), got: ${skips.head._2}",
+    )
+  }
+
+  test("DET-02: verify emits nothing when exactly one match and no ambiguity") {
+    val cls = "test/DET02NoAmbKt"
+    val ext = bvExtFn("uniqueMethod", "kotlin/String", "kotlin/Int", cls)
+    val statics = Set(
+      BytecodeVerifier.StaticMethod(cls, "uniqueMethod", 2, List("java/lang/String", "I"), "V"),
+    )
+    val result = BytecodeVerifier.verify(List(ext), statics)
+    assertEquals(result.size, 1, s"Non-ambiguous function should pass through, got: $result")
+    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(skips.size, 0, s"Expected no ambiguous skips when no ambiguity, got: $skips")
+  }
+
+  test("DET-02: lastAmbiguousSkips buffer accumulates correctly across multiple ambiguous functions") {
+    val cls = "test/DET02MultiKt"
+    val ext1 = bvExtFn("methodAlpha", "kotlin/String", "kotlin/Int", cls)
+    val ext2 = bvExtFn("methodBeta", "kotlin/String", "kotlin/Int", cls)
+    val statics = Set(
+      BytecodeVerifier.StaticMethod(cls, "methodAlpha", 2, List("java/lang/String", "I"), "V"),
+      BytecodeVerifier.StaticMethod(cls, "methodAlpha", 2, List("java/lang/Object", "java/lang/Object"), "V"),
+      BytecodeVerifier.StaticMethod(cls, "methodBeta", 2, List("java/lang/String", "I"), "V"),
+      BytecodeVerifier.StaticMethod(cls, "methodBeta", 2, List("java/lang/Object", "java/lang/Object"), "V"),
+    )
+    val result = BytecodeVerifier.verify(List(ext1, ext2), statics)
+    assertEquals(result.size, 0, s"Both ambiguous functions should be filtered out, got: $result")
+    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(
+      skips.size,
+      2,
+      s"Expected 2 accumulated ambiguous skips (one per function), got: $skips",
+    )
+  }
