@@ -252,8 +252,8 @@ class CodeGeneratorTest extends munit.FunSuite:
     assert(code.nonEmpty, s"Should generate output for sortedWith on Iterable")
   }
 
-  test("primitive array Comparator methods (maxWith/minWith/sortedWith/sortWith) are cleanly skipped (OVER-01)") {
-    // These specific methods have per-primitive overloads that cause ambiguity
+  test("primitive array Comparator methods generate with boxed types after javaGenericContainers fix (BOX-02b)") {
+    // After adding java/util/Comparator to javaGenericContainers, maxWith on IntArray should generate
     val maxWith = KotlinExtensionFunction(
       name = "maxWith",
       receiverType = KotlinType("kotlin/IntArray"),
@@ -264,13 +264,53 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/collections/ArraysKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFiles(List(maxWith))
+    val code = CodeGenerator.generateFiles(List(maxWith))
     val skipped = CodeGenerator.lastSkippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     assert(
-      comparatorSkips.nonEmpty,
-      s"maxWith on IntArray should be skipped with ComparatorParam, got: ${skipped.map(_._2)}",
+      comparatorSkips.isEmpty,
+      s"maxWith on IntArray should generate (ComparatorParam filter removed), got: ${skipped.map(_._2)}",
     )
+    assert(code.nonEmpty || skipped.exists(!_._2.isInstanceOf[SkipReason.ComparatorParam]), "Should not be ComparatorParam-skipped")
+  }
+
+  test("rangeTo on Float generates with boxed ClosedFloatingPointRange (BOX-01)") {
+    val rangeTo = KotlinExtensionFunction(
+      name = "rangeTo",
+      receiverType = KotlinType("kotlin/Float"),
+      returnType = KotlinType(
+        "kotlin/ranges/ClosedFloatingPointRange",
+        List(KotlinTypeArg(Some(KotlinType("kotlin/Float")))),
+      ),
+      parameters = List(
+        KotlinParam("other", KotlinType("kotlin/Float")),
+      ),
+      containingClass = "kotlin/ranges/RangesKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFiles(List(rangeTo))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val boxingSkips = skipped.filter(_._2.isInstanceOf[SkipReason.BoxingMismatch])
+    assert(boxingSkips.isEmpty, s"rangeTo on Float should generate, not be skipped as BoxingMismatch. Skipped: ${skipped.map(_._2)}")
+    assert(code.nonEmpty, "Should generate output for rangeTo on Float")
+  }
+
+  test("maxWith on IntArray generates with boxed Comparator param (BOX-02)") {
+    val maxWith = KotlinExtensionFunction(
+      name = "maxWith",
+      receiverType = KotlinType("kotlin/IntArray"),
+      returnType = KotlinType("kotlin/Int", isNullable = true),
+      parameters = List(
+        KotlinParam("comparator", KotlinType("java/util/Comparator", List(KotlinTypeArg(Some(KotlinType("kotlin/Int")))))),
+      ),
+      containingClass = "kotlin/collections/ArraysKt",
+      facadeClass = None,
+    )
+    val code = CodeGenerator.generateFiles(List(maxWith))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
+    assert(comparatorSkips.isEmpty, s"maxWith on IntArray should generate with boxed Comparator, not be skipped. Skipped: ${skipped.map(_._2)}")
+    assert(code.nonEmpty, "Should generate output for maxWith on IntArray")
   }
 
   test("needsBoxing uses boxed types for List[Int] params (TYPE-03)") {
