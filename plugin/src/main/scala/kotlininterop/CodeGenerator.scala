@@ -197,8 +197,6 @@ object CodeGenerator:
       // Note: deprecated methods are NO LONGER skipped — they generate with @deprecated annotation
       // (see buildMethodDef). The isDeprecatedWithAlternative filter has been removed.
 
-    lastSkippedMethods = skippedMethods.toList
-
     val allowedProps = properties
       .filter(p => !p.receiverType.className.contains("internal"))
       .filter(p => !p.returnType.className.contains("internal"))
@@ -220,13 +218,16 @@ object CodeGenerator:
     val topLevelByPackage = dedupedTopLevel.groupBy(fn => pkgOf(fn.containingClass))
     val allPackages = fnsByPackage.keySet ++ propsByPackage.keySet ++ topLevelByPackage.keySet
 
-    allPackages.map { pkg =>
+    val result = allPackages.map { pkg =>
       val fileName = pkg.replace('/', '_') + "_extensions.scala"
       val fns = fnsByPackage.getOrElse(pkg, Nil)
       val props = propsByPackage.getOrElse(pkg, Nil)
       val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
-      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel))
+      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods))
     }.toMap
+    // Capture skips AFTER renderPackageFile so dedup-emitted OverloadConflicts are included
+    lastSkippedMethods = skippedMethods.toList
+    result
 
   def generate(extensions: List[KotlinExtensionFunction]): String =
     generateFiles(extensions).values.mkString("\n\n")
@@ -238,6 +239,7 @@ object CodeGenerator:
     extensions: List[KotlinExtensionFunction],
     properties: List[KotlinExtensionProperty],
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
+    skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
   ): String =
     // Separate nullable no-arg receiver functions — they get their own extension blocks
     // with T | Null receiver type. Methods with args on nullable receivers are already
@@ -260,7 +262,7 @@ object CodeGenerator:
     val allScalaReceivers = (mergedFnsByScalaReceiver.keySet ++ mergedPropsByScalaReceiver.keySet).toList.sorted
 
     val extensionBlocks = allScalaReceivers.flatMap { receiverScala =>
-      val fns = dedup(mergedFnsByScalaReceiver.getOrElse(receiverScala, Nil))
+      val fns = dedup(mergedFnsByScalaReceiver.getOrElse(receiverScala, Nil), skippedMethods)
       val props = dedupProps(mergedPropsByScalaReceiver.getOrElse(receiverScala, Nil))
       if fns.isEmpty && props.isEmpty then None
       else
@@ -272,7 +274,7 @@ object CodeGenerator:
         val filteredSimple = if isRawScalaType(receiverScala) && !hasParameterizedReceiver then Nil else simpleFns
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
-        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps))
+        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods))
     }
 
     // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
@@ -280,7 +282,7 @@ object CodeGenerator:
       .groupBy(fn => TypeMapper.toScalaNullable(fn.receiverType))
       .toList.sortBy(_._1)
       .flatMap: (nullableReceiver, fns) =>
-        val dedupedFns = dedup(fns)
+        val dedupedFns = dedup(fns, skippedMethods)
         if dedupedFns.isEmpty then None
         else
           val defs = dedupedFns.flatMap(buildMethodDefs)
@@ -308,6 +310,7 @@ object CodeGenerator:
     receiverScala: String,
     fns: List[KotlinExtensionFunction],
     props: List[KotlinExtensionProperty],
+    skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
   ): String =
     val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
     val propDefs = props.map(buildPropertyDef)
@@ -331,7 +334,7 @@ object CodeGenerator:
       if simpleDefs.isEmpty && propDefs.isEmpty then ""
       else buildExtensionGroupSyntax(receiverTpNames, receiverWithTp, propDefs ++ simpleDefs)
 
-    val (reifiedFns, normalGenericFns) = dedup(genericFns).partition(_.typeParameters.exists(_.isReified))
+    val (reifiedFns, normalGenericFns) = dedup(genericFns, skippedMethods).partition(_.typeParameters.exists(_.isReified))
 
     val genericBlocks = normalGenericFns.flatMap { fn =>
       val defs = buildMethodDefs(fn)
@@ -1201,13 +1204,17 @@ object CodeGenerator:
       }
       .sortBy(_.name)
 
-  private def dedup(fns: List[KotlinExtensionFunction]): List[KotlinExtensionFunction] =
+  private def dedup(
+    fns: List[KotlinExtensionFunction],
+    skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)],
+  ): List[KotlinExtensionFunction] =
     val seen = mutable.Set.empty[String]
     fns
-      .filter { fn =>
+      .filter: fn =>
         val key = fn.name + "(" + fn.parameters.map(_.paramType.className).mkString(",") + ")"
-        if seen.contains(key) then false
+        if seen.contains(key) then
+          skippedMethods += ((fn, SkipReason.OverloadConflict(fn.name)))
+          false
         else
           seen += key; true
-      }
       .sortBy(fn => (fn.name, fn.parameters.size))
