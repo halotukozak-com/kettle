@@ -1075,3 +1075,91 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"CollectionsJvmKt minWith should be FacadeReplacedByOrNull",
     )
   }
+
+  // ── DET-01: OverloadConflict emission from dedup ─────────────
+
+  // Helper: create a simple extension function that passes all early filters.
+  // Uses a unique name to avoid clashing across test runs in a single JVM.
+  private def simpleExt(name: String, paramType: String, cls: String = "test/DetFakeKt", id: String = ""): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = name,
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/Unit"),
+      parameters = if paramType.isEmpty then Nil else List(KotlinParam("x", KotlinType(paramType))),
+      containingClass = cls,
+      facadeClass = None,
+    )
+
+  test("DET-01: dedup with 2 same-signature functions emits exactly 1 OverloadConflict") {
+    // Two functions with identical dedup key (name + param types) but different containingClass
+    val fn1 = simpleExt("testDupA", "kotlin/Int", cls = "test/DetFakeKtA")
+    val fn2 = simpleExt("testDupA", "kotlin/Int", cls = "test/DetFakeKtA")
+    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
+    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+      case (_, r: SkipReason.OverloadConflict) => r
+    assertEquals(
+      conflicts.size,
+      1,
+      s"Expected exactly 1 OverloadConflict for 2 same-signature functions, got: $conflicts",
+    )
+    assertEquals(conflicts.head.methodName, "testDupA")
+  }
+
+  test("DET-01: dedup with 3 same-signature functions emits exactly 2 OverloadConflicts (n-1)") {
+    val fn1 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
+    val fn2 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
+    val fn3 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
+    CodeGenerator.generateFilesFull(List(fn1, fn2, fn3), Nil)
+    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+      case (_, r: SkipReason.OverloadConflict) if r.methodName == "testDupB" => r
+    assertEquals(
+      conflicts.size,
+      2,
+      s"Expected 2 OverloadConflicts for 3 same-signature functions (n-1), got: $conflicts",
+    )
+  }
+
+  test("DET-01: dedup with no duplicates emits no OverloadConflict") {
+    val fn1 = simpleExt("testUniqueC1", "kotlin/Int", cls = "test/DetFakeKtC")
+    val fn2 = simpleExt("testUniqueC2", "kotlin/Int", cls = "test/DetFakeKtC") // different name
+    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
+    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+      case (fn, r: SkipReason.OverloadConflict) if fn.name.startsWith("testUniqueC") => r
+    assertEquals(
+      conflicts.size,
+      0,
+      s"Expected 0 OverloadConflicts when no duplicate signatures, got: $conflicts",
+    )
+  }
+
+  test("DET-01: dedup first-seen policy — dropped function is the second one (not the first)") {
+    // fn1 is the first seen, fn2 should be dropped
+    // We distinguish them by return type (both same dedup key: name + param types)
+    val fn1 = KotlinExtensionFunction(
+      name = "testFirstSeen",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/Unit"),    // first = Unit
+      parameters = List(KotlinParam("x", KotlinType("kotlin/Int"))),
+      containingClass = "test/DetFakeKtD",
+      facadeClass = None,
+    )
+    val fn2 = KotlinExtensionFunction(
+      name = "testFirstSeen",
+      receiverType = KotlinType("kotlin/String"),
+      returnType = KotlinType("kotlin/Boolean"),  // second = Boolean
+      parameters = List(KotlinParam("x", KotlinType("kotlin/Int"))),
+      containingClass = "test/DetFakeKtD",
+      facadeClass = None,
+    )
+    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
+    val conflictEntries = CodeGenerator.lastSkippedMethods.filter:
+      (fn, r) => r.isInstanceOf[SkipReason.OverloadConflict] && fn.name == "testFirstSeen"
+    assertEquals(conflictEntries.size, 1, s"Expected exactly 1 OverloadConflict, got: $conflictEntries")
+    // The DROPPED function (second one) should be in the skip list — it has returnType Boolean
+    val droppedFn = conflictEntries.head._1
+    assertEquals(
+      droppedFn.returnType.className,
+      "kotlin/Boolean",
+      s"The dropped function should be the second (fn2) with returnType Boolean, got: ${droppedFn.returnType.className}",
+    )
+  }

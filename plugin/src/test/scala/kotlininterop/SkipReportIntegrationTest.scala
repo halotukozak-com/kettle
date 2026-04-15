@@ -130,3 +130,43 @@ class SkipReportIntegrationTest extends munit.FunSuite:
         s"max on ArraysJvmKt should be DeprecatedRemoved, got: ${r.getClass.getSimpleName}",
       )
   }
+
+  // ── DET-01 / DET-02 / DET-03 integration tests ──────────────────────────────
+
+  test("DET-01: OverloadConflict entries appear in real skip report when run against kotlin-stdlib") {
+    // kotlin-stdlib has known duplicate-signature functions that dedup drops
+    // After wiring, lastSkippedMethods should include OverloadConflict entries
+    val overloadSkips = fullPipelineSkipped.collect:
+      case (_, r: SkipReason.OverloadConflict) => r
+    assert(
+      overloadSkips.nonEmpty,
+      s"Expected OverloadConflict entries in lastSkippedMethods after dedup wiring. " +
+        s"Got ${fullPipelineSkipped.size} total skips; categories: " +
+        fullPipelineSkipped.map(_._2.getClass.getSimpleName).distinct.sorted.mkString(", "),
+    )
+  }
+
+  test("DET-02/03: full pipeline skip report includes OverloadConflict (and PrimitiveArrayAmbiguity if present)") {
+    // Re-run verify to populate BytecodeVerifier.lastAmbiguousSkips, then combine into allSkips
+    val jar = TestUtils.kotlinStdlibJar
+    val scanResult = MetadataReader.scanJarFull(jar)
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    val statics = BytecodeVerifier.collectStaticMethods(jar)
+    BytecodeVerifier.verify(scanResult.functions.filterNot(_.isInline), statics)
+    val ambiguousSkips = BytecodeVerifier.lastAmbiguousSkips
+    val allSkips = fullPipelineSkipped.map(_._2) ++ ambiguousSkips.map(_._2)
+    val report = GeneratorMain.formatSkipReport(allSkips).getOrElse(fail("Expected non-empty report"))
+    // OverloadConflict must appear (dedup and/or BytecodeVerifier emits some)
+    assert(
+      report.contains("OverloadConflict"),
+      s"Full pipeline skip report should contain OverloadConflict, got:\n$report",
+    )
+    // PrimitiveArrayAmbiguity: check only if BytecodeVerifier found any
+    val primAmbiguityCount = ambiguousSkips.count(_._2.isInstanceOf[SkipReason.PrimitiveArrayAmbiguity])
+    if primAmbiguityCount > 0 then
+      assert(
+        report.contains("PrimitiveArrayAmbiguity"),
+        s"Report should contain PrimitiveArrayAmbiguity since $primAmbiguityCount were found, got:\n$report",
+      )
+  }
