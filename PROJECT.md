@@ -54,6 +54,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Nullable no-arg receiver extensions generate as `extension (self: T | Null)` blocks — v2.1
 - componentN destructuring methods generate (hasOperatorName narrowed) — v2.1
 - 143 plugin tests passing — v2.1
+- BoxingMismatch + ComparatorParam skip categories eliminated via javaGenericContainers additions (ClosedFloatingPointRange, OpenEndRange, java/util/Comparator) — v2.1
+- Dead hasReturnTypeBoxingIssue helper removed; 145 plugin tests passing — v2.1
 
 ### Active
 
@@ -127,4 +129,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-14 after Phase 11 Foundation complete*
+*Last updated: 2026-04-15 after Phase 12 Type System Boxing complete*
