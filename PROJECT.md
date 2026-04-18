@@ -58,6 +58,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Dead hasReturnTypeBoxingIssue helper removed; 145 plugin tests passing — v2.1
 - Facade closure: DeprecatedRemoved + FacadeReplacedByOrNull inherent SkipReasons; find/findLast generate; maxWith/minWith reclassified or generated per facade probe — v2.1
 - Detection wiring: OverloadConflict emitted from dedup; PrimitiveArrayAmbiguity emitted from BytecodeVerifier; 176 plugin tests passing — v2.1
+- Hash-mangled operator proxies: predicate widened, reflection dispatch via setAccessible(true), Scala operator symbols (+, -, *, /, %), unary operators, Ordering[T] givens; 238 InlineClassMangledMethod skips eliminated — v2.1
+- 192 plugin + 578 example = 770 tests passing — v2.1
 
 ### Active
 
@@ -126,6 +128,9 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | Probe-and-branch for facade coverage | Runtime `Class.forName` + `getDeclaredMethod` probe decides whether to generate wrapper or classify as inherent | ✓ Good — v2.1 |
 | Four-level priority chain in missingJvmClassReason | skipContainingClasses → deprecatedRemovedMethods → facadeReplacedByOrNull → missingJvmClassMethods | ✓ Good — v2.1 |
 | Discriminating OverloadConflict vs PrimitiveArrayAmbiguity | Primitive array receivers emit PrimitiveArrayAmbiguity (inherent); other receivers emit OverloadConflict (avoidable) | ✓ Good — v2.1 |
+| Hash-mangled operators via setAccessible reflection | Kotlin inline class operators are private static final on JVM; setAccessible(true) required on all relay proxies | ✓ Good — v2.1 |
+| Named + Scala-symbol operator generation | plus + `+`, minus + `-`, times + `*`, etc. Scala callers get idiomatic syntax without losing Kotlin names | ✓ Good — v2.1 |
+| Ordering[T] given from compareTo | Emit `given Ordering[T]` at package level when mangled compareTo exists; free `<`, `>`, `<=`, `>=` via Ordering.Implicits | ✓ Good — v2.1 |
 
 ## Completed Milestones
 
@@ -134,4 +139,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-15 after Phase 13 Facade Closure + Detection Wiring complete*
+*Last updated: 2026-04-18 after Phase 14 InlineClassMangledMethod Proxy complete*
