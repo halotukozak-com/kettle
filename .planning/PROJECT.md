@@ -60,6 +60,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Detection wiring: OverloadConflict emitted from dedup; PrimitiveArrayAmbiguity emitted from BytecodeVerifier; 176 plugin tests passing — v2.1
 - Hash-mangled operator proxies: predicate widened, reflection dispatch via setAccessible(true), Scala operator symbols (+, -, *, /, %), unary operators, Ordering[T] givens; 238 InlineClassMangledMethod skips eliminated — v2.1
 - 192 plugin + 578 example = 770 tests passing — v2.1
+- v2.1 milestone success gate: MilestoneGateTest runs against all 4 jars (production scope); 198 plugin + 578 example = 776 tests; 1940 generated methods; 91% avoidable skip reduction (496 → 44 live, ~16 inherent-documented; 28 OverloadConflict structural reclassified) — v2.1
+- OverloadConflict reclassified as inherent: 28/28 cases structural (same signature across Kotlin facade classes, no metadata disambiguation possible) — v2.1
 
 ### Active
 
@@ -131,6 +133,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 | Hash-mangled operators via setAccessible reflection | Kotlin inline class operators are private static final on JVM; setAccessible(true) required on all relay proxies | ✓ Good — v2.1 |
 | Named + Scala-symbol operator generation | plus + `+`, minus + `-`, times + `*`, etc. Scala callers get idiomatic syntax without losing Kotlin names | ✓ Good — v2.1 |
 | Ordering[T] given from compareTo | Emit `given Ordering[T]` at package level when mangled compareTo exists; free `<`, `>`, `<=`, `>=` via Ordering.Implicits | ✓ Good — v2.1 |
+| OverloadConflict is inherent, not avoidable | Same JVM signature in multiple Kotlin facade classes is structural; first-seen policy is correct; no metadata disambiguation available | ✓ Good — v2.1 |
+| Milestone gate runs against 4 jars | MilestoneGateTest scans kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io merged; matches production reality | ✓ Good — v2.1 |
 
 ## Completed Milestones
 
