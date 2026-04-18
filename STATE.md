@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-stopped_at: Phase 14 context gathered
-last_updated: "2026-04-15T15:02:39.725Z"
+status: complete
+stopped_at: Completed 14-01-PLAN.md
+last_updated: "2026-04-18T14:58:00Z"
 progress:
   total_phases: 5
-  completed_phases: 3
-  total_plans: 7
-  completed_plans: 7
+  completed_phases: 4
+  total_plans: 8
+  completed_plans: 8
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-13)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 13 — facade-closure-detection-wiring
+**Current focus:** Phase 14 — inlineclassmangledmethod-proxy (COMPLETED)
 
 ## Current Position
 
-Phase: 13 (facade-closure-detection-wiring) — EXECUTING
-Plan: 2 of 2
+Phase: 14 (inlineclassmangledmethod-proxy) — COMPLETE
+Plan: 1 of 1 (done)
 
 ## Performance Metrics
 
@@ -40,6 +40,7 @@ Plan: 2 of 2
 | Phase 12-type-system-boxing P01 | 3 | 2 tasks | 2 files |
 | Phase 13-facade-closure P01 | 10 min | 2 tasks | 5 files | 17 new tests |
 | Phase 13-facade-closure-detection-wiring P02 | 8 minutes | 2 tasks | 8 files |
+| Phase 14-inlineclassmangledmethod-proxy P01 | ~3 hours | 2 tasks | 7 files | 32 new tests |
 
 ## Accumulated Context
 
@@ -74,6 +75,12 @@ Key v2.1 scoping decisions (locked in questioning):
 - [Phase 13-02]: dedup buffer threaded through renderPackageFile + buildExtensionBlock; lastSkippedMethods snapshot moved after renderPackageFile
 - [Phase 13-02]: PrimitiveArrayAmbiguity isAvoidable=false (inherent: JVM primitive/boxed collision cannot be resolved); OverloadConflict stays avoidable
 - [Phase 13-02]: BytecodeVerifier.lastAmbiguousSkips volatile var follows same pattern as CodeGenerator.lastSkippedMethods
+- [Phase 14-01]: setAccessible(true) required in relay reflection calls — Kotlin inline class operators are private static final on JVM
+- [Phase 14-01]: Mangled operator relays only for unique underlying scalar types (Int, Byte, Short) — ULong+Duration share Long causing export conflict; they retain -impl-only relays
+- [Phase 14-01]: Excluded conflicting method names (floorDiv, rotateLeft, etc.) already exported by kotlin._ktInterop.* for primitive receivers
+- [Phase 14-01]: UShort/UByte operator ambiguity: Scala 3 widens Byte/Short to Int for extension receiver matching; explicit _uShortInterop.method(a)(b) call bypasses ambiguity
+- [Phase 14-01]: Star-projection receiver rendering fix: Collection<*> was emitting raw java.util.Collection (no [?]); fix uses TypeMapper.toScala on full receiver type when star projections present
+- [Phase 14-01]: kotlin/String.Companion added to unsupportedReceiverTypes — kotlin.String is not addressable as Scala 3 type identifier
 
 ### Phase Dependency Chain
 
@@ -92,6 +99,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-15T15:02:39.722Z
-Stopped at: Phase 14 context gathered
-Resume file: .planning/phases/14-inlineclassmangledmethod-proxy/14-CONTEXT.md
+Last session: 2026-04-18T14:58:00Z
+Stopped at: Completed 14-01-PLAN.md — InlineClassMangledMethod avoidable count = 0; 32 runtime tests passing
+Resume file: .planning/phases/14-inlineclassmangledmethod-proxy/14-01-SUMMARY.md
