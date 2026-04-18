@@ -122,7 +122,10 @@ Plans:
   1. Skip report shows zero avoidable skips across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io — all remaining skips appear under documented inherent categories (RawGeneric, NothingType, ObjectMethod, LambdaInnerClass, UnboundTypeParam, InternalOrUnsupported, CompileTestFailure)
   2. All 658+ existing tests pass; zero compilation errors across all 4 jars; no previously-generated methods have regressed
   3. Generated method count ≥ 1850 (verifiable from plugin stdout or test count)
-**Plans**: TBD
+**Plans:** 1/1 plans
+
+Plans:
+- [ ] 15-01-PLAN.md — Milestone success gate: MilestoneGateTest + v2.1-STATS.md archive
 
 ## Progress
 
@@ -143,4 +146,4 @@ Plans:
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
 | 13. Facade Closure + Detection Wiring | 2/2 | Complete    | 2026-04-15 | - |
 | 14. InlineClassMangledMethod Proxy | v2.1 | Complete    | 2026-04-18 | - |
-| 15. Success Gate | v2.1 | 0/? | Not started | - |
+| 15. Success Gate | v2.1 | 0/1 | Planned      | - |
