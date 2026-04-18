@@ -82,7 +82,7 @@ class SkipReportTest extends FunSuite:
       SkipReason.MissingFacadeMethod("cls", "method", "reason"),
       SkipReason.MissingFacadeClass("cls", "reason"),
       // PrimitiveArrayAmbiguity moved to inherent in Phase 13-02 (DET-02: isAvoidable=false)
-      SkipReason.OverloadConflict("method"),
+      // OverloadConflict moved to inherent in Phase 15-02 (structural by JVM facade shape — 100% of 28 prod cases)
     )
     avoidables.foreach: r =>
       assert(r.isAvoidable, s"Expected isAvoidable=true for ${r.getClass.getSimpleName}")
@@ -104,6 +104,8 @@ class SkipReportTest extends FunSuite:
       SkipReason.FacadeReplacedByOrNull("cls", "m", "mOrNull"),
       // DET-02: PrimitiveArrayAmbiguity is inherent (array primitive-boxing ambiguity cannot be resolved)
       SkipReason.PrimitiveArrayAmbiguity("method"),
+      // Phase 15-02: OverloadConflict reclassified as inherent (structural by JVM facade shape — 100% of 28 prod cases)
+      SkipReason.OverloadConflict("method"),
     )
     inherents.foreach: r =>
       assert(!r.isAvoidable, s"Expected isAvoidable=false for ${r.getClass.getSimpleName}")
@@ -187,26 +189,28 @@ class SkipReportTest extends FunSuite:
 
   // ── DET-03: OverloadConflict + PrimitiveArrayAmbiguity in skip report ──
 
-  test("DET-03: OverloadConflict appears in AVOIDABLE section of skip report") {
+  // Phase 15-02: OverloadConflict reclassified as inherent (structural by JVM facade shape).
+  // Updated assertions: OverloadConflict now appears in INHERENT section, not AVOIDABLE.
+  test("DET-03: OverloadConflict appears in INHERENT section of skip report (reclassified Phase 15-02)") {
     val skips = List(
       SkipReason.OverloadConflict("method1"),
-      SkipReason.NothingType("nothingMethod"), // inherent, ensures INHERENT section exists
+      SkipReason.NothingType("nothingMethod"), // also inherent, ensures INHERENT section exists
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
     assert(report.contains("OverloadConflict"), s"Report should contain OverloadConflict, got:\n$report")
-    val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
     val inherentIdx = report.indexOf("INHERENT SKIPS")
     val ocIdx = report.indexOf("OverloadConflict")
-    assert(avoidableIdx >= 0, s"Report should have AVOIDABLE SKIPS section, got:\n$report")
-    assert(ocIdx > avoidableIdx, s"OverloadConflict should appear after AVOIDABLE SKIPS heading, got:\n$report")
-    if inherentIdx >= 0 then
-      assert(ocIdx < inherentIdx, s"OverloadConflict should appear before INHERENT SKIPS heading, got:\n$report")
+    assert(inherentIdx >= 0, s"Report should have INHERENT SKIPS section, got:\n$report")
+    // OverloadConflict must appear AFTER the INHERENT SKIPS heading (isAvoidable=false since Phase 15-02)
+    assert(ocIdx > inherentIdx, s"OverloadConflict should appear after INHERENT SKIPS heading, got:\n$report")
+    // No AVOIDABLE SKIPS section should exist when all skips are inherent
+    assert(!report.contains("AVOIDABLE SKIPS"), s"No avoidable skips present; AVOIDABLE section should be absent, got:\n$report")
   }
 
   test("DET-03: PrimitiveArrayAmbiguity appears in INHERENT section of skip report") {
     val skips = List(
       SkipReason.PrimitiveArrayAmbiguity("sortWith"),
-      SkipReason.OverloadConflict("method1"), // avoidable, ensures AVOIDABLE section exists
+      SkipReason.OverloadConflict("method1"), // also inherent — both appear in INHERENT section
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
     assert(report.contains("PrimitiveArrayAmbiguity"), s"Report should contain PrimitiveArrayAmbiguity, got:\n$report")

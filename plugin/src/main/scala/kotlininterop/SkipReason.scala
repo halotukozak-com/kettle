@@ -9,6 +9,14 @@ enum SkipReason:
   case RawGeneric(receiverClass: String)
   case UnboundTypeParam(methodName: String)
   case LambdaInnerClass(containingClass: String)
+  /** Same (name, paramTypes) key appears in multiple Kotlin containingClasses or as multiple return-type overloads
+   * within one containingClass, all mapping to the same Scala receiver type. No metadata-driven disambiguation
+   * is available (neither side is @Deprecated, no FacadeReplacedByOrNull path, no -impl leak). The JVM/Scala
+   * type system cannot represent these as distinct signatures.
+   *
+   * Reclassified as inherent in Phase 15-02 after investigating all 28 production cases:
+   * 100% structural, 0 actually-avoidable. See .planning/phases/15-success-gate/15-02-OverloadConflict-INVESTIGATION.md
+   */
   case OverloadConflict(methodName: String)
   case DeprecatedOverload(methodName: String)
   case ComparatorParam(methodName: String)
@@ -36,12 +44,14 @@ enum SkipReason:
     case _: BoxingMismatch           => true
     case _: ComparatorParam          => true
     case _: PrimitiveArrayAmbiguity  => false
-    case _: OverloadConflict         => true
+    case _: OverloadConflict         => false // Phase 15-02: structural by JVM facade shape — see investigation artifact
     case _: MissingFacadeMethod      => true
     case _: MissingFacadeClass       => true
     case _: InlineClassMangledMethod => true
     case _: DeprecatedOverload       => true
-    case _: NullableReceiver         => true
+    case _: NullableReceiver         => true // with-args cases are deferred per CONTEXT.md; they stay in AVOIDABLE
+                                              // to preserve visibility into the deferred gap — do NOT silently
+                                              // reclassify to inherent without user revisiting the v3 deferral
     case _: OperatorName             => true
     case _: DeprecatedRemoved        => false
     case _: FacadeReplacedByOrNull   => false
