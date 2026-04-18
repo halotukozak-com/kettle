@@ -14,7 +14,17 @@ case class ScanResult(
   properties: List[KotlinExtensionProperty],
   topLevelFunctions: List[KotlinTopLevelFunction] = Nil,
   inlineClasses: List[InlineClassInfo] = Nil,
-)
+):
+  /** Merge another ScanResult into this one (used for multi-jar pipelines). */
+  def merge(other: ScanResult): ScanResult = ScanResult(
+    functions ++ other.functions,
+    properties ++ other.properties,
+    topLevelFunctions ++ other.topLevelFunctions,
+    inlineClasses ++ other.inlineClasses,
+  )
+
+object ScanResult:
+  val empty: ScanResult = ScanResult(Nil, Nil, Nil, Nil)
 
 object MetadataReader:
 
