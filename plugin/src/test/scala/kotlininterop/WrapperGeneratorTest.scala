@@ -156,3 +156,140 @@ class WrapperGeneratorTest extends FunSuite:
     val harness = CompileTestHarness.validate(result, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
   }
+
+  // ── Phase 14: mangled operator proxy tests ─────────────────────────────────
+
+  // Helper: synthetic mangled function fixture
+  private def mkMangledFn(
+    name: String,
+    containingClass: String,
+    paramTypes: List[KotlinType] = Nil,
+    returnType: KotlinType = KotlinType("kotlin/Int"),
+    isOperator: Boolean = true,
+  ): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = name,
+      receiverType = KotlinType(containingClass),
+      returnType = returnType,
+      parameters = paramTypes.zipWithIndex.map: (t, i) =>
+        KotlinParam(s"p$i", t),
+      containingClass = containingClass,
+      facadeClass = None,
+      isOperator = isOperator,
+    )
+
+  // T1a: renderConflictingWrapper with a mangled plus fixture emits backtick-quoted JVM name
+  test("mangled operators: renderConflictingWrapper emits backtick-quoted JVM name for plus-LRDsOJo") {
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    WrapperGenerator.generate(List(icUInt)) // populate conflictingClassProxyObjects etc.
+    val mangledFn = mkMangledFn(
+      name = "plus-LRDsOJo",
+      containingClass = "kotlin/UInt",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    assert(
+      content.contains("`plus-LRDsOJo`"),
+      s"Expected backtick-quoted JVM name `plus-LRDsOJo` in proxy block, got:\n$content",
+    )
+    // Must NOT use $minus encoding
+    assert(
+      !content.contains("plus$minusLRDsOJo"),
+      s"Proxy must NOT use $$minus encoding (Pitfall 2), got:\n$content",
+    )
+  }
+
+  // T1b: arity offset — getParameterCount == 2 for a 1-param mangled function
+  test("mangled operators: proxy uses getParameterCount == 2 for 1-param mangled function (arity offset)") {
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    val mangledFn = mkMangledFn(
+      name = "plus-LRDsOJo",
+      containingClass = "kotlin/UInt",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    assert(
+      content.contains("getParameterCount == 2"),
+      s"Expected getParameterCount == 2 (1 receiver + 1 param = 2), got:\n$content",
+    )
+  }
+
+  // T1c: literal JVM name string in reflection lookup (hyphen preserved, NOT $minus)
+  test("mangled operators: reflection lookup uses literal string \"plus-LRDsOJo\" with hyphen") {
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    val mangledFn = mkMangledFn(
+      name = "plus-LRDsOJo",
+      containingClass = "kotlin/UInt",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    assert(
+      content.contains("\"plus-LRDsOJo\""),
+      s"Expected literal string \"plus-LRDsOJo\" in reflection lookup (Pitfall 2), got:\n$content",
+    )
+  }
+
+  // T1d: compareTo mangled fixture emits exactly one proxy def
+  test("mangled operators: compareTo-7apg3OU fixture emits exactly one proxy def with backticked name") {
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    val compareToFn = mkMangledFn(
+      name = "compareTo-7apg3OU",
+      containingClass = "kotlin/UInt",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(compareToFn))).values.head
+    assert(
+      content.contains("`compareTo-7apg3OU`"),
+      s"Expected backtick-quoted `compareTo-7apg3OU` in proxy, got:\n$content",
+    )
+    // Should appear exactly once as def (no duplicate)
+    val defCount = "`compareTo-7apg3OU`".r.findAllIn(content).length
+    assert(defCount == 1, s"Expected exactly 1 occurrence of `compareTo-7apg3OU`, got $defCount in:\n$content")
+  }
+
+  // T1e: renderWrapper (non-conflicting path) with mangled function
+  test("mangled operators: renderWrapper (opaque type path) emits backtick-quoted proxy for mangled method") {
+    val resultInfo2 = InlineClassInfo("kotlin/Result", "value", KotlinType("kotlin/Any", isNullable = true), typeParams = List("T"))
+    val mangledFn = mkMangledFn(
+      name = "isOk-XYZ123",
+      containingClass = "kotlin/Result",
+      paramTypes = Nil,
+      returnType = KotlinType("kotlin/Boolean"),
+    )
+    val content = WrapperGenerator.generate(List(resultInfo2), Map("kotlin/Result" -> List(mangledFn))).values.head
+    assert(
+      content.contains("`isOk-XYZ123`"),
+      s"Expected backtick-quoted `isOk-XYZ123` in renderWrapper proxy, got:\n$content",
+    )
+  }
+
+  // T1f: mixed -impl + mangled non-impl — both proxies emitted in same block
+  test("mangled operators: mixed -impl and mangled non-impl functions both appear in proxy block") {
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    val implFn = mkMangledFn(
+      name = "toInt-impl",
+      containingClass = "kotlin/UInt",
+      paramTypes = Nil,
+      returnType = KotlinType("kotlin/Int"),
+      isOperator = false,
+    )
+    val mangledFn = mkMangledFn(
+      name = "plus-LRDsOJo",
+      containingClass = "kotlin/UInt",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(implFn, mangledFn))).values.head
+    assert(
+      content.contains("`toInt-impl`"),
+      s"Expected `toInt-impl` in proxy block, got:\n$content",
+    )
+    assert(
+      content.contains("`plus-LRDsOJo`"),
+      s"Expected `plus-LRDsOJo` in proxy block alongside -impl, got:\n$content",
+    )
+  }
