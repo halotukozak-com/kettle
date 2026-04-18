@@ -109,7 +109,10 @@ Plans:
   2. Runtime integration tests assert correct return values for at least 3 mangled operators per inline class family (UInt, ULong, UShort, UByte, Duration) — not just compile-time presence
   3. InlineClassMangledMethod skip count = 0 (or limited to documented inherent cases); reflection lookup uses literal JVM method names (not Scala `$minus`-encoded form) and `1 + fn.parameters.size` arity offset
   4. All generated mangled-operator methods pass compile-test with zero new compilation errors
-**Plans**: TBD
+**Plans:** 1 plan
+
+Plans:
+- [ ] 14-01-PLAN.md — InlineClassMangledMethod proxy generation: widen GeneratorMain predicate, extend WrapperGenerator proxies for mangled non-impl methods, emit Scala operator symbols + Ordering givens, remove dead filter (TDD, atomic landing)
 
 ### Phase 15: Success Gate
 **Goal**: Total avoidable skip count across all 4 jars = 0; every remaining skip is explicitly categorized as inherent with documented reason; generated method count meets or exceeds 1850.
@@ -139,5 +142,5 @@ Plans:
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
 | 13. Facade Closure + Detection Wiring | 2/2 | Complete    | 2026-04-15 | - |
-| 14. InlineClassMangledMethod Proxy | v2.1 | 0/? | Not started | - |
+| 14. InlineClassMangledMethod Proxy | v2.1 | 0/1 | Planned | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |
