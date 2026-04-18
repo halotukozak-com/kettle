@@ -121,20 +121,84 @@ object WrapperGenerator:
   def generateConflictingRelays(
     implMethodsByClass: Map[String, List[KotlinExtensionFunction]],
   ): Map[String, String] =
+    // Method names already exported by kotlin._ktInterop.* for each underlying type.
+    // Adding relay methods with these names would create export conflicts in kotlin_interop_all.
+    // Arithmetic operators (plus, minus, times, div, rem, compareTo, and, or, xor, inv, shl, shr)
+    // are NOT in this set — they don't conflict with the main kotlin extension file.
+    val knownConflictingMethodNames: Set[String] = Set(
+      "floorDiv", "floorMod", "mod",
+      "rotateLeft", "rotateRight",
+      "toBigDecimal", "toBigInteger",
+      "countLeadingZeroBits", "countOneBits", "countTrailingZeroBits",
+      "takeHighestOneBit", "takeLowestOneBit",
+    )
+    // Underlying types where adding relay operators is safe (unique, scalar, no cross-relay conflicts).
+    // Long is excluded: shared by Duration and ULong. Array types are excluded (conflict with collections).
+    val safeRelayOperatorUnderlyingTypes = Set("Int", "Byte", "Short")
+    val underlyingTypeCount = conflictingClassProxyObjects.keys
+      .flatMap(cn => conflictingClassUnderlyingTypes.get(cn))
+      .groupBy(identity)
+      .view.mapValues(_.size)
+      .toMap
+
     val pairs: List[(String, String)] = conflictingClassProxyObjects.keys.toList.flatMap: className =>
-      val implFns = implMethodsByClass.getOrElse(className, Nil)
-      val safeFns = implFns.filter(isSafeForRelay)
+      val allFns = implMethodsByClass.getOrElse(className, Nil)
+      // -impl methods: passed through isSafeForRelay (parameter/return types must be non-conflicting)
+      val safeFns = allFns.filter(fn => fn.name.endsWith("-impl")).filter(isSafeForRelay)
+      // Hash-mangled non-impl methods: add to relay for classes with unique scalar underlying types,
+      // excluding names that conflict with kotlin._ktInterop.* exports.
+      val underlyingType = conflictingClassUnderlyingTypes.getOrElse(className, "")
+      val isUnderlyingUnique = underlyingTypeCount.getOrElse(underlyingType, 0) == 1
+      val mangledFns =
+        if isUnderlyingUnique && safeRelayOperatorUnderlyingTypes.contains(underlyingType) then
+          allFns
+            .filter(fn => fn.name.contains("-") && !fn.name.endsWith("-impl"))
+            .filter(fn => !knownConflictingMethodNames.contains(stripMangleSuffix(fn.name)))
+            .filter(isMangledSafeForRelay)
+        else Nil
       // Don't generate relay if no safe methods, OR if class name contains $ (lambda/inner class)
-      if safeFns.isEmpty || className.contains("$") then None
+      if (safeFns.isEmpty && mangledFns.isEmpty) || className.contains("$") then None
       else
         val simpleName = className.replace('/', '.').split('.').last
-        Some(renderConflictingRelay(className, simpleName, safeFns))
+        Some(renderConflictingRelay(className, simpleName, safeFns, mangledFns))
     // pairs: List[(fileKey, content)]
     conflictingRelayObjectNames = pairs.flatMap: (fileKey, _) =>
       // fileKey: kotlin_interop_duration_relay.scala → base: duration → objFqn: kotlin.interop._durationInterop
       val base = fileKey.stripPrefix("kotlin_interop_").stripSuffix("_relay.scala")
       if base.nonEmpty then Some(s"kotlin.interop._${base}Interop") else None
     pairs.toMap
+
+  /**
+   * Strip the hash-mangled suffix from a method name, leaving the base operator name.
+   * E.g. "plus-WZ4Q5Ns" -> "plus", "compareTo-7apg3OU" -> "compareTo", "toByte-impl" -> "toByte-impl" (no change).
+   */
+  private def stripMangleSuffix(name: String): String =
+    val i = name.indexOf('-')
+    if i > 0 && !name.endsWith("-impl") then name.substring(0, i) else name
+
+  /**
+   * Resolve a KotlinType to its relay-safe Scala type string.
+   * Conflicting inline classes are replaced with their underlying primitive type.
+   * E.g. kotlin/UInt -> "Int", kotlin/time/Duration -> "Long", kotlin/String -> "String".
+   */
+  private def resolveTypeForRelay(t: KotlinType): String =
+    conflictingClassUnderlyingTypes.get(t.className) match
+      case Some(underlying) => underlying
+      case None => TypeMapper.toScala(t.copy(isNullable = false))
+
+  /**
+   * Check if a mangled non-impl method is safe to emit in a relay file using underlying type substitution.
+   * The method must have no unbound type parameters and no complex/unsupported types.
+   * Conflicting class types are ALLOWED (they will be substituted with underlying types).
+   */
+  private def isMangledSafeForRelay(fn: KotlinExtensionFunction): Boolean =
+    def isResolvedSafe(t: KotlinType): Boolean =
+      if t.className.startsWith("__TP__") then false // unbound type param
+      else if conflictingClassProxyObjects.contains(t.className) then true // will be substituted
+      else if t.isFunctionType then false // skip function types for simplicity
+      else if t.className.startsWith("kotlin/") then safeKotlinTypesForRelay.contains(t.className)
+      else t.arguments.flatMap(_.argType).forall(isResolvedSafe)
+    isResolvedSafe(fn.returnType) && fn.parameters.forall(p => isResolvedSafe(p.paramType))
 
   // Kotlin primitive and universal types that are safe to reference in relay file signatures
   // (they either map to standard JVM types or are well-known Scala types).
@@ -182,6 +246,7 @@ object WrapperGenerator:
     className: String,
     simpleName: String,
     implFns: List[KotlinExtensionFunction],
+    mangledFns: List[KotlinExtensionFunction] = Nil,
   ): (String, String) =
     val fqJvmClass = className.replace('/', '.') // e.g. "kotlin.time.Duration"
     val underlyingType = conflictingClassUnderlyingTypes.getOrElse(className, "Long")
@@ -190,9 +255,21 @@ object WrapperGenerator:
     val relayHelperName = s"_${simpleName}Relay"
     val fileKey = s"kotlin_interop_${lowerName}_relay.scala"
 
-    // implFns are pre-filtered by generateConflictingRelays to only include methods
+    // Determine underlying kotlin type for primBoxed calls (receiver boxing)
+    val underlyingKotlinType = underlyingType match
+      case "Int" => "kotlin/Int"
+      case "Long" => "kotlin/Long"
+      case "Short" => "kotlin/Short"
+      case "Byte" => "kotlin/Byte"
+      case "Float" => "kotlin/Float"
+      case "Double" => "kotlin/Double"
+      case "Boolean" => "kotlin/Boolean"
+      case "Char" => "kotlin/Char"
+      case _ => "kotlin/Long" // fallback: AnyRef-like, no boxing needed
+
+    // implFns are pre-filtered by generateConflictingRelays to only include -impl methods
     // whose parameter and return types do not reference conflicting classes.
-    val proxies = implFns
+    val implProxies = implFns
       .map: fn =>
         val jvmName = fn.name // e.g. "isNegative-impl"
         val scalaName = fn.name.stripSuffix("-impl") // e.g. "isNegative"
@@ -203,30 +280,16 @@ object WrapperGenerator:
           val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
           paramParts += s"${p.name}: $pScala"
         val paramsDecl = paramParts.mkString(", ")
-        // Determine the underlying JVM type name for boxing: look up from the conflictingClassUnderlyingTypes map
-        // and map Scala type name back to a Kotlin class name for primBoxed.
-        // Default to "kotlin/Long" (Duration's backing type) as a safe fallback.
-        val underlyingKotlinType = underlyingType match
-          case "Int" => "kotlin/Int"
-          case "Long" => "kotlin/Long"
-          case "Short" => "kotlin/Short"
-          case "Byte" => "kotlin/Byte"
-          case "Float" => "kotlin/Float"
-          case "Double" => "kotlin/Double"
-          case "Boolean" => "kotlin/Boolean"
-          case "Char" => "kotlin/Char"
-          case _ => "kotlin/Long" // fallback: AnyRef-like, no boxing needed
         val argParts = scala.collection.mutable.ListBuffer.empty[String]
         argParts += primBoxed("rawValue", underlyingKotlinType)
         for p <- fn.parameters do argParts += primBoxed(p.name, p.paramType.className)
         val argsInvoke = argParts.mkString(", ")
         val totalJvmParams = 1 + fn.parameters.size
+        // setAccessible(true) is required: Kotlin inline class members are private static on JVM.
         val invokeCall =
-          s"""_cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get.invoke(null, $argsInvoke)"""
+          s"""{ val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get; _m.setAccessible(true); _m.invoke(null, $argsInvoke) }"""
         val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
-        // Relay helper proxy method
         val proxyMethod = s"  def `$jvmName`($paramsDecl): $returnScala =\n    $cast"
-        // Extension dispatch method
         val extArgParts = scala.collection.mutable.ListBuffer.empty[String]
         extArgParts += "self"
         for p <- fn.parameters do extArgParts += p.name
@@ -244,16 +307,69 @@ object WrapperGenerator:
         (proxyMethod, extMethod)
       .unzip
 
+    // Mangled non-impl methods: hash-mangled operators (e.g. plus-WZ4Q5Ns, compareTo-7apg3OU).
+    // Conflicting class type parameters are replaced with their underlying Scala primitive types.
+    // Only emit named Scala method (e.g. "plus") — symbolic aliases ("+") conflict with Int/Long built-ins.
+    // Dedup: if multiple mangled variants map to the same stripped name + param types, keep first.
+    val seenMangledSig = scala.collection.mutable.Set.empty[String]
+    val mangledProxies = mangledFns
+      .flatMap: fn =>
+        val jvmName = fn.name // e.g. "plus-WZ4Q5Ns"
+        val strippedName = stripMangleSuffix(jvmName) // e.g. "plus"
+        val returnScala = resolveTypeForRelay(fn.returnType)
+        val paramParts = scala.collection.mutable.ListBuffer.empty[String]
+        paramParts += s"rawValue: $underlyingType"
+        for p <- fn.parameters do
+          val pScala = resolveTypeForRelay(p.paramType)
+          paramParts += s"${p.name}: $pScala"
+        val paramsDecl = paramParts.mkString(", ")
+        // Dedup: skip if we've already emitted a method with this (strippedName, paramDecl) signature
+        val dedupKey = s"$strippedName($paramsDecl): $returnScala"
+        if seenMangledSig.contains(dedupKey) then None
+        else
+          seenMangledSig += dedupKey
+          val argParts = scala.collection.mutable.ListBuffer.empty[String]
+          // Receiver: primBoxed with the receiver's underlying kotlin type
+          argParts += primBoxed("rawValue", underlyingKotlinType)
+          // Parameters: primBoxed handles conflicting class names (kotlin/UInt, etc.) already
+          for p <- fn.parameters do argParts += primBoxed(p.name, p.paramType.className)
+          val argsInvoke = argParts.mkString(", ")
+          val totalJvmParams = 1 + fn.parameters.size
+          // setAccessible(true) is required: Kotlin inline class operators are private static on JVM.
+          val invokeCall =
+            s"""{ val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == $totalJvmParams).get; _m.setAccessible(true); _m.invoke(null, $argsInvoke) }"""
+          // castInvoke handles conflicting class names directly (kotlin/UInt, kotlin/ULong, etc.)
+          // passing fn.returnType.className works even when it's a conflicting class name.
+          val cast = castInvoke(fn.returnType.className, returnScala, invokeCall)
+          val proxyMethod = s"  def `$jvmName`($paramsDecl): $returnScala =\n    $cast"
+          val extArgParts = scala.collection.mutable.ListBuffer.empty[String]
+          extArgParts += "self"
+          for p <- fn.parameters do extArgParts += p.name
+          val extArgsStr = extArgParts.mkString(", ")
+          val extParamDecls = fn.parameters
+            .map: p =>
+              val pScala = resolveTypeForRelay(p.paramType)
+              s"${p.name}: $pScala"
+            .mkString(", ")
+          val extParamsStr = s"($extParamDecls)"
+          // Named method only — symbolic aliases (+, -, etc.) conflict with Int/Long built-ins
+          val extMethod = s"    def $strippedName$extParamsStr: $returnScala = $relayHelperName.`$jvmName`($extArgsStr)"
+          Some((proxyMethod, extMethod))
+      .unzip
+
+    val allProxyMethods = implProxies._1 ++ mangledProxies._1
+    val allExtMethods = implProxies._2 ++ mangledProxies._2
+
     val proxyBlock =
       s"""private object $relayHelperName:
   private lazy val _cls: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
-${proxies._1.mkString("\n")}
+${allProxyMethods.mkString("\n")}
 """
 
     val extBlock =
       s"""object $relayObjName:
   extension (self: $underlyingType) {
-${proxies._2.mkString("\n")}
+${allExtMethods.mkString("\n")}
   }
 """
 
@@ -474,23 +590,39 @@ object $simpleName:
 $proxyBlock"""
     s"$header$pkgDecl$body"
 
-  /** Box a primitive value to AnyRef for java.lang.reflect.Method.invoke. */
+  /** Box a primitive value to AnyRef for java.lang.reflect.Method.invoke.
+   *  Kotlin stdlib inline classes (UInt, ULong, UByte, UShort, Duration) are type aliases
+   *  for their underlying primitives and must be boxed the same way as those primitives.
+   */
   private def primBoxed(name: String, className: String): String = className match
     case "kotlin/Long" | "kotlin/Int" | "kotlin/Short" | "kotlin/Byte" | "kotlin/Float" | "kotlin/Double" |
         "kotlin/Boolean" | "kotlin/Char" =>
       s"$name.asInstanceOf[AnyRef]"
+    // Inline classes whose underlying type is a primitive: box as their underlying primitive type.
+    // These are conflicting stdlib classes (type aliases) — the Scala value IS the underlying primitive.
+    case "kotlin/UInt"         => s"$name.asInstanceOf[AnyRef]"  // UInt = Int
+    case "kotlin/ULong"        => s"$name.asInstanceOf[AnyRef]"  // ULong = Long
+    case "kotlin/UByte"        => s"$name.asInstanceOf[AnyRef]"  // UByte = Byte
+    case "kotlin/UShort"       => s"$name.asInstanceOf[AnyRef]"  // UShort = Short
+    case "kotlin/time/Duration" => s"$name.asInstanceOf[AnyRef]" // Duration = Long
     case _ => name
 
-  /** Wrap a Method.invoke call with the correct unboxing cast for the return type. */
+  /** Wrap a Method.invoke call with the correct unboxing cast for the return type.
+   *  Inline class families return their underlying primitive — unbox accordingly.
+   */
   private def castInvoke(returnClassName: String, scalaType: String, invoke: String): String =
     returnClassName match
-      case "kotlin/Long" => s"$invoke.asInstanceOf[java.lang.Long].longValue()"
-      case "kotlin/Int" => s"$invoke.asInstanceOf[java.lang.Integer].intValue()"
+      case "kotlin/Long" | "kotlin/time/Duration" | "kotlin/ULong" =>
+        s"$invoke.asInstanceOf[java.lang.Long].longValue()"
+      case "kotlin/Int" | "kotlin/UInt" =>
+        s"$invoke.asInstanceOf[java.lang.Integer].intValue()"
       case "kotlin/Double" => s"$invoke.asInstanceOf[java.lang.Double].doubleValue()"
-      case "kotlin/Float" => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
+      case "kotlin/Float"  => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
       case "kotlin/Boolean" => s"$invoke.asInstanceOf[java.lang.Boolean].booleanValue()"
-      case "kotlin/Short" => s"$invoke.asInstanceOf[java.lang.Short].shortValue()"
-      case "kotlin/Byte" => s"$invoke.asInstanceOf[java.lang.Byte].byteValue()"
+      case "kotlin/Short" | "kotlin/UShort" =>
+        s"$invoke.asInstanceOf[java.lang.Short].shortValue()"
+      case "kotlin/Byte" | "kotlin/UByte" =>
+        s"$invoke.asInstanceOf[java.lang.Byte].byteValue()"
       case _ => s"$invoke.asInstanceOf[$scalaType]"
 
   private def packageAndName(ic: InlineClassInfo): (String, String) =
