@@ -49,7 +49,7 @@ See: `.planning/milestones/v2.0-ROADMAP.md` for full details.
 - [x] **Phase 11: Foundation** — ScalaBuiltinShadow wiring + DeprecatedOverload / NullableReceiver / OperatorName generation (completed 2026-04-13)
 - [x] **Phase 12: Type System Boxing** — BoxingMismatch and ComparatorParam root-cause fixes (completed 2026-04-15)
 - [x] **Phase 13: Facade Closure + Detection Wiring** — MissingFacadeMethod audit and OverloadConflict / PrimitiveArrayAmbiguity detection (completed 2026-04-15)
-- [ ] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension
+- [x] **Phase 14: InlineClassMangledMethod Proxy** — hash-mangled operator generation via reflection proxy extension (completed 2026-04-18)
 - [ ] **Phase 15: Success Gate** — zero avoidable skips confirmed, inherent skips documented, method count validated
 
 ## Phase Details
@@ -109,7 +109,7 @@ Plans:
   2. Runtime integration tests assert correct return values for at least 3 mangled operators per inline class family (UInt, ULong, UShort, UByte, Duration) — not just compile-time presence
   3. InlineClassMangledMethod skip count = 0 (or limited to documented inherent cases); reflection lookup uses literal JVM method names (not Scala `$minus`-encoded form) and `1 + fn.parameters.size` arity offset
   4. All generated mangled-operator methods pass compile-test with zero new compilation errors
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
 - [ ] 14-01-PLAN.md — InlineClassMangledMethod proxy generation: widen GeneratorMain predicate, extend WrapperGenerator proxies for mangled non-impl methods, emit Scala operator symbols + Ordering givens, remove dead filter (TDD, atomic landing)
@@ -142,5 +142,5 @@ Plans:
 | 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
 | 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
 | 13. Facade Closure + Detection Wiring | 2/2 | Complete    | 2026-04-15 | - |
-| 14. InlineClassMangledMethod Proxy | v2.1 | 0/1 | Planned | - |
+| 14. InlineClassMangledMethod Proxy | v2.1 | Complete    | 2026-04-18 | - |
 | 15. Success Gate | v2.1 | 0/? | Not started | - |
