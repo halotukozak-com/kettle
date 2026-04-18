@@ -74,13 +74,14 @@ object BytecodeVerifier:
     val result = extensions.filter { ext =>
       val expectedParamCount = ext.parameters.size + 1 // +1 for receiver
       val key = (ext.containingClass, ext.name)
-      // Inline class member functions (containingClass == receiverType.className, name ends with -impl)
-      // may be compiled as ACC_PRIVATE static when annotated @InlineOnly. The wrapper proxy uses
-      // setAccessible(true) to call them via reflection, so they are accessible at runtime.
+      // Inline class member functions may be compiled as ACC_PRIVATE static when annotated @InlineOnly.
+      // This includes both -impl suffix methods and hash-mangled operator methods (e.g. plus-WZ4Q5Ns).
+      // The wrapper proxy uses setAccessible(true) to call them via reflection, so they are accessible
+      // at runtime even though they're private.
       // We allow them through verification IF:
       //  - They are non-conflicting (not in conflictingClassProxyObjects — conflicting classes use relay files)
       //  - They have no non-private public overload that would cause ambiguity
-      val isInlineClassMember = ext.name.endsWith("-impl") && ext.containingClass == ext.receiverType.className
+      val isInlineClassMember = ext.containingClass == ext.receiverType.className && ext.name.contains("-")
       val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(ext.containingClass)
       lookup.get(key).exists { methods =>
         // For non-conflicting inline class members: also accept private static methods via reflection proxy.
@@ -262,7 +263,12 @@ object BytecodeVerifier:
       // to call them via reflection, so they are accessible at runtime even though they're private.
       val isPrivate = (access & Opcodes.ACC_PRIVATE) != 0
       val isPrivateImpl = isPrivate && name.endsWith("-impl")
-      if isStatic && (isPublic || isPrivateImpl) then
+      // Also collect private static hash-mangled methods (e.g. plus-WZ4Q5Ns, minus-7apg3OU):
+      // Kotlin inline class operators are compiled as ACC_PRIVATE static with hash-mangled JVM names.
+      // The WrapperGenerator proxy uses getDeclaredMethod + setAccessible(true) to call them via
+      // reflection, so they are accessible at runtime even though they're private.
+      val isPrivateMangled = isPrivate && name.contains("-") && !name.endsWith("-impl")
+      if isStatic && (isPublic || isPrivateImpl || isPrivateMangled) then
         val argTypes = Type.getArgumentTypes(descriptor)
         val retType = Type.getReturnType(descriptor).getInternalName
         val paramTypes = argTypes.map(_.getInternalName).toList

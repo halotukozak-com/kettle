@@ -435,21 +435,25 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // ── Phase 6: Inline class member function generation ──────────
 
-  test("skips hash-mangled inline class methods with InlineClassMangledMethod (Phase 6)") {
-    TypeMapper.registerInlineClasses(List(InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))))
-    val mangledFn = KotlinExtensionFunction(
-      name = "plus-LRDsOJo",
-      receiverType = KotlinType("kotlin/time/Duration"),
-      returnType = KotlinType("kotlin/time/Duration"),
-      parameters = List(KotlinParam("other", KotlinType("kotlin/time/Duration"))),
-      containingClass = "kotlin/time/Duration",
+  test("Phase 14: mangled inline class methods on UNKNOWN receivers still skip as InlineClassMangledMethod (orphan case)") {
+    // Phase 14 removed the blanket InlineClassMangledMethod skip for known inline class receivers.
+    // Only ORPHAN cases (receiver not a known inline class) still skip.
+    // Simulate an orphan: use a receiver class that WrapperGenerator has NOT been called with.
+    // Note: WrapperGenerator volatile vars are shared across tests. We use a class not in any registered set.
+    val orphanFn = KotlinExtensionFunction(
+      name = "someOp-ORPHAN12",
+      receiverType = KotlinType("some/ThirdPartyInlineClass"),
+      returnType = KotlinType("some/ThirdPartyInlineClass"),
+      parameters = Nil,
+      containingClass = "some/ThirdPartyInlineClass",
       facadeClass = None,
+      isOperator = true,
     )
-    CodeGenerator.generateFiles(List(mangledFn))
+    CodeGenerator.generateFiles(List(orphanFn))
     val skipped = CodeGenerator.lastSkippedMethods
     assert(
       skipped.exists((_, r) => r.isInstanceOf[SkipReason.InlineClassMangledMethod]),
-      s"Should track InlineClassMangledMethod skip reason, got: ${skipped.map(_._2)}",
+      s"Phase 14: orphan mangled method should still skip as InlineClassMangledMethod, got: ${skipped.map(_._2)}",
     )
   }
 

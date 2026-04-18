@@ -12,22 +12,18 @@ class SkipReportIntegrationTest extends munit.FunSuite:
   }
 
   test("full pipeline skip report contains AVOIDABLE SKIPS section for kotlin-stdlib") {
-    val jar = TestUtils.kotlinStdlibJar
-    val scanResult = MetadataReader.scanJarFull(jar)
-    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
-    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
-    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions)
-    val skipped = CodeGenerator.lastSkippedMethods
-    val mangledSkips = skipped.filter(_._2.isInstanceOf[SkipReason.InlineClassMangledMethod])
-    assert(
-      mangledSkips.nonEmpty,
-      s"Expected InlineClassMangledMethod entries in skip report, got categories: ${skipped.map(_._2.getClass.getSimpleName).distinct.sorted.mkString(", ")}",
+    // Phase 14: InlineClassMangledMethod no longer appears in avoidable skips.
+    // Uses fullPipelineSkipped (which runs WrapperGenerator before CodeGenerator) so that
+    // conflictingClassProxyObjects is populated — required for InlineClassMangledMethod classification.
+    val skipped = fullPipelineSkipped
+    // Phase 14: InlineClassMangledMethod avoidable skips are eliminated — verify 0 avoidable ones
+    val avoidableMangledSkips = skipped.filter: (_, r) =>
+      r.isInstanceOf[SkipReason.InlineClassMangledMethod] && r.isAvoidable
+    assertEquals(
+      avoidableMangledSkips.size, 0,
+      s"Phase 14: Expected 0 avoidable InlineClassMangledMethod skips, got ${avoidableMangledSkips.size}",
     )
     val report = GeneratorMain.formatSkipReport(skipped.map(_._2))
-    assert(
-      report.exists(_.contains("InlineClassMangledMethod")),
-      s"Skip report should mention InlineClassMangledMethod, got: ${report.getOrElse("None")}",
-    )
     assert(
       report.exists(_.contains("AVOIDABLE SKIPS")),
       s"Skip report should contain AVOIDABLE SKIPS section, got: ${report.getOrElse("None")}",
@@ -39,12 +35,8 @@ class SkipReportIntegrationTest extends munit.FunSuite:
   }
 
   test("skip report headline shows baseline comparison") {
-    val jar = TestUtils.kotlinStdlibJar
-    val scanResult = MetadataReader.scanJarFull(jar)
-    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
-    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
-    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions)
-    val skipped = CodeGenerator.lastSkippedMethods
+    // Uses fullPipelineSkipped (WrapperGenerator + CodeGenerator) for consistent skip counts.
+    val skipped = fullPipelineSkipped
     val report = GeneratorMain.formatSkipReport(skipped.map(_._2))
     assert(
       report.exists(_.contains("Baseline (v2.0): 496")),
@@ -54,12 +46,23 @@ class SkipReportIntegrationTest extends munit.FunSuite:
 
   // ── Phase 13 (FAC-01 through FAC-04): Facade closure integration tests ──────
 
-  /** Shared pipeline result — computed once per test suite run. */
+  /** Shared pipeline result — computed once per test suite run.
+   *  Mirrors the GeneratorMain pipeline order: WrapperGenerator must run before CodeGenerator
+   *  so that conflictingClassProxyObjects is populated for the orphan-case filter.
+   */
   private lazy val fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)] =
     val jar = TestUtils.kotlinStdlibJar
     val scanResult = MetadataReader.scanJarFull(jar)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    // Phase 14: run WrapperGenerator with widened predicate (all hyphen-containing member functions)
+    val implMethodsByClass =
+      if scanResult.inlineClasses.nonEmpty then
+        scanResult.functions
+          .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
+          .groupBy(_.containingClass)
+      else Map.empty[String, List[KotlinExtensionFunction]]
+    WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
     CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions)
     CodeGenerator.lastSkippedMethods
 

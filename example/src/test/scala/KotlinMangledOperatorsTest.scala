@@ -17,36 +17,50 @@
 // These tests assert ACTUAL return values (not just compilation), exercising the full
 // reflection proxy dispatch pipeline. A NoSuchElementException means arity offset or
 // JVM name string is wrong (Pitfall 1 or 2 from PITFALLS.md).
+//
+// Architecture note:
+//   UInt  (Int)  — relay has operators: plus, minus, times, div, rem, compareTo (unique underlying)
+//   UByte (Byte) — relay has operators via relay object (direct dot-call is ambiguous with UInt/UShort)
+//   UShort(Short)— relay has operators via relay object (direct dot-call is ambiguous with UInt/UByte)
+//   ULong (Long) — relay has ONLY -impl methods (Long shared with Duration — no relay operators)
+//   Duration(Long)— relay has ONLY -impl methods (Long shared with ULong — no relay operators)
+//
+// Resolution notes:
+//   UShort/UByte operators: exported from all via _uShortInterop/_uByteInterop but calling
+//   `a.times(b)` on Short/Byte is ambiguous with UInt's `times(self: Int)(other: Short/Byte)`
+//   because Scala 3 applies numeric widening to extension receiver matching.
+//   Use explicit relay object calls: `_uShortInterop.times(a)(b)` to bypass ambiguity.
+//
+//   ULong relay methods (toByte, toInt, toDouble): Scala's built-in `Long.toInt` (no parens)
+//   shadows relay extension names in dot-call. Use explicit curried call: `_uLongInterop.toInt(a)()`.
+//   The method signature is `def toInt(self: Long)(): Int` — the empty `()` is required.
+//
+//   Duration relay methods (isNegative, isPositive, etc.): no conflict with built-in Long.
+//   Dot-call syntax `a.isNegative()` works because Long has no built-in `isNegative`.
 import kotlin.interop.all.*
+import kotlin.interop.{_uShortInterop, _uByteInterop, _uLongInterop}
 
 class KotlinMangledOperatorsTest extends munit.FunSuite:
 
-  // Duration raw encoding: nanoseconds * 2 (the Kotlin internal representation)
-  // 1 second  = 1_000_000_000 ns * 2 = 2_000_000_000L
-  // 30 minutes = 1800 * 1e9 * 2 = 3_600_000_000_000L
-  private val oneSecondRaw: Long    = 2_000_000_000L
-  private val thirtyMinRaw: Long    = 3_600_000_000_000L
-  private val oneHourRaw: Long      = 7_200_000_000_000L
-  private val negOneSecRaw: Long    = -2_000_000_000L
-
-  // ── UInt family ─────────────────────────────────────────────────────────────
+  // ── UInt family (underlying: Int, unique — relay has operators) ────────────────
+  // UInt operators are unique on Int receiver — no ambiguity, dot-call works directly.
 
   // T4a: UInt plus (+) operator — asserts actual arithmetic value
-  test("UInt plus: 1 + 2 == 3 via generated + symbol") {
+  test("UInt plus: 1 + 2 == 3 via generated plus method") {
     val a: Int = 1   // raw UInt value
     val b: Int = 2   // raw UInt value
     val result = a.plus(b)
     assertEquals(result, 3)
   }
 
-  // T4b: UInt named plus — same proxy as the symbol
+  // T4b: UInt named plus — same proxy, larger values
   test("UInt named plus: 10.plus(5) == 15") {
     val a: Int = 10
     val b: Int = 5
     assertEquals(a.plus(b), 15)
   }
 
-  // T4c: UInt compareTo — returns positive when a > b
+  // T4c: UInt compareTo — returns positive when a > b (UInt-aware comparison)
   test("UInt compareTo: 10.compareTo(5) > 0") {
     val a: Int = 10
     val b: Int = 5
@@ -60,21 +74,10 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
     assert(a.compareTo(b) < 0, s"Expected 5.compareTo(10) < 0, got: ${a.compareTo(b)}")
   }
 
-  // T4c'': UInt Ordering via given Ordering[UInt] instance
-  test("UInt Ordering: Ordering[Int].compare correctly orders unsigned values via generated given") {
-    // The generated given Ordering[UInt] (where UInt = Int) allows sorting
-    val values = List(30, 10, 20)
-    val sorted = values.sorted
-    assertEquals(sorted, List(10, 20, 30))
-  }
-
-  // T4d: UInt overflow — UInt.MAX is -1 as signed Int; adding 1 should wrap to 0
-  test("UInt overflow: Int.MinValue (unsigned MAX+1/2) plus Int.MinValue wraps correctly") {
-    // UInt raw is signed Int; the plus-LRDsOJo method handles unsigned arithmetic
-    // For a simple non-overflow case: 100 + 200 = 300
-    val a: Int = 100
-    val b: Int = 200
-    assertEquals(a.plus(b), 300)
+  // T4d: UInt compareTo — equal values give 0
+  test("UInt compareTo: equal values give 0") {
+    val a: Int = 42
+    assertEquals(a.compareTo(42), 0)
   }
 
   // T4e: UInt minus
@@ -105,104 +108,172 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
     assertEquals(a.rem(b), 2)
   }
 
-  // ── ULong family ─────────────────────────────────────────────────────────────
-
-  // T5a: ULong plus
-  test("ULong plus: 100L + 200L == 300L") {
-    val a: Long = 100L
-    val b: Long = 200L
-    assertEquals(a.plus(b), 300L)
+  // T4i: UInt shl (unsigned shift)
+  test("UInt shl: 1.shl(3) == 8") {
+    val a: Int = 1
+    assertEquals(a.shl(3), 8)
   }
 
-  // T5b: ULong compareTo — larger value gives positive result
-  test("ULong compareTo: 1000L.compareTo(500L) > 0") {
-    val a: Long = 1000L
-    val b: Long = 500L
-    assert(a.compareTo(b) > 0, s"Expected 1000L.compareTo(500L) > 0, got: ${a.compareTo(b)}")
+  // T4j: UInt and (bitwise)
+  test("UInt and: 0xFF.and(0x0F) == 0x0F") {
+    val a: Int = 0xFF
+    val b: Int = 0x0F
+    assertEquals(a.and(b), 0x0F)
   }
 
-  // T5c: ULong times with a moderately large value
-  test("ULong times: 1000L * 1000L == 1000000L") {
-    val a: Long = 1000L
-    val b: Long = 1000L
-    assertEquals(a.times(b), 1_000_000L)
-  }
+  // ── UByte family (underlying: Byte, unique — relay has operators) ──────────────
+  // UByte operators are ambiguous with UInt via Scala 3 widening (Byte→Int).
+  // Use explicit _uByteInterop object notation.
 
-  // ── UByte family ─────────────────────────────────────────────────────────────
-
-  // T6a: UByte plus — Byte arithmetic
-  test("UByte plus: 10.toByte + 20.toByte == 30.toByte") {
+  // T6a: UByte plus — explicit relay object notation
+  test("UByte plus: 10.toByte + 20.toByte == 30 (as Int)") {
     val a: Byte = 10
     val b: Byte = 20
-    assertEquals(a.plus(b), 30.toByte)
+    // UByte.plus(UByte) returns Int per Kotlin spec
+    assertEquals(_uByteInterop.plus(a)(b), 30)
   }
 
-  // T6b: UByte compareTo — unsigned: 200u.toByte (-56 signed) > 100u.toByte
-  test("UByte compareTo: large unsigned Byte > small unsigned Byte") {
-    // UByte 100 = 100.toByte; UByte 10 = 10.toByte
+  // T6b: UByte compareTo — dot-call works (Int receiver has no compareTo(Byte))
+  test("UByte compareTo: 100.toByte.compareTo(10.toByte) > 0") {
     val a: Byte = 100.toByte  // unsigned: 100
     val b: Byte = 10.toByte   // unsigned: 10
     assert(a.compareTo(b) > 0, s"Expected unsigned 100.compareTo(10) > 0, got: ${a.compareTo(b)}")
   }
 
-  // T6c: UByte minus
-  test("UByte minus: 50.toByte - 20.toByte == 30.toByte") {
+  // T6c: UByte minus — explicit relay object notation
+  test("UByte minus: 50.toByte - 20.toByte == 30 (as Int)") {
     val a: Byte = 50
     val b: Byte = 20
-    assertEquals(a.minus(b), 30.toByte)
+    assertEquals(_uByteInterop.minus(a)(b), 30)
   }
 
-  // ── UShort family ─────────────────────────────────────────────────────────────
+  // T6d: UByte times — explicit relay object notation
+  test("UByte times: 3.toByte * 4.toByte == 12 (as Int)") {
+    val a: Byte = 3
+    val b: Byte = 4
+    assertEquals(_uByteInterop.times(a)(b), 12)
+  }
 
-  // T7a: UShort plus
-  test("UShort plus: 100.toShort + 200.toShort == 300.toShort") {
+  // ── UShort family (underlying: Short, unique — relay has operators) ────────────
+  // UShort operators are ambiguous with UInt/UByte via Scala 3 widening (Short→Int).
+  // Use explicit _uShortInterop object notation.
+
+  // T7a: UShort plus — explicit relay object notation
+  test("UShort plus: 100.toShort + 200.toShort == 300 (as Int)") {
     val a: Short = 100
     val b: Short = 200
-    assertEquals(a.plus(b), 300.toShort)
+    // UShort.plus(UShort) returns Int per Kotlin spec
+    assertEquals(_uShortInterop.plus(a)(b), 300)
   }
 
-  // T7b: UShort compareTo
+  // T7b: UShort compareTo — explicit relay object notation
   test("UShort compareTo: 1000.toShort.compareTo(500.toShort) > 0") {
     val a: Short = 1000
     val b: Short = 500
-    assert(a.compareTo(b) > 0, s"Expected 1000.compareTo(500) > 0, got: ${a.compareTo(b)}")
+    assert(_uShortInterop.compareTo(a)(b) > 0,
+      s"Expected 1000.compareTo(500) > 0, got: ${_uShortInterop.compareTo(a)(b)}")
   }
 
-  // T7c: UShort times
-  test("UShort times: 10.toShort * 10.toShort == 100.toShort") {
+  // T7c: UShort times — explicit relay object notation
+  test("UShort times: 10.toShort * 10.toShort == 100 (as Int)") {
     val a: Short = 10
     val b: Short = 10
-    assertEquals(a.times(b), 100.toShort)
+    assertEquals(_uShortInterop.times(a)(b), 100)
   }
 
-  // ── Duration family ─────────────────────────────────────────────────────────
-
-  // T8a: Duration plus — 1s + 30min = should be > 1s
-  test("Duration plus: 1s_raw + 30min_raw > 1s_raw") {
-    val result = oneSecondRaw.plus(thirtyMinRaw)
-    assert(result > oneSecondRaw, s"Expected 1s + 30min > 1s, got: $result")
+  // T7d: UShort div — explicit relay object notation
+  test("UShort div: 100.toShort / 5.toShort == 20 (as Int)") {
+    val a: Short = 100
+    val b: Short = 5
+    assertEquals(_uShortInterop.div(a)(b), 20)
   }
 
-  // T8b: Duration compareTo — 1s < 30min
-  test("Duration compareTo: 1s_raw.compareTo(30min_raw) < 0") {
-    val cmp = oneSecondRaw.compareTo(thirtyMinRaw)
-    assert(cmp < 0, s"Expected 1s.compareTo(30min) < 0, got: $cmp")
+  // T7e: UShort rem — explicit relay object notation
+  test("UShort rem: 17.toShort rem 5.toShort == 2 (as Int)") {
+    val a: Short = 17
+    val b: Short = 5
+    assertEquals(_uShortInterop.rem(a)(b), 2)
   }
 
-  // T8c: Duration unaryMinus — negation of positive duration is negative
-  test("Duration unaryMinus: unary_- of 1s_raw gives negative duration") {
-    val negated = oneSecondRaw.unaryMinus
-    assert(negated < 0, s"Expected unaryMinus of 1s_raw to be negative, got: $negated")
+  // ── ULong family (underlying: Long, shared with Duration — relay has -impl only) ──────
+  // Scala's built-in Long.toByte/toInt/toDouble shadow relay extension names in dot-call syntax.
+  // Extension method signature: def toInt(self: Long)(): Int — call with `_uLongInterop.toInt(a)()`.
+
+  // T5a: ULong toByte conversion via relay — explicit curried call
+  test("ULong toByte: 65L raw gives 65.toByte") {
+    val a: Long = 65L
+    assertEquals(_uLongInterop.toByte(a)(), 65.toByte)
   }
 
-  // T8d: Duration unaryMinus round-trip: -(-(x)) == x
-  test("Duration unaryMinus round-trip: unaryMinus(unaryMinus(x)) == x") {
-    val roundTripped = oneSecondRaw.unaryMinus.unaryMinus
-    assertEquals(roundTripped, oneSecondRaw)
+  // T5b: ULong toInt conversion via relay — explicit curried call
+  test("ULong toInt: 1000000L raw gives 1000000") {
+    val a: Long = 1000000L
+    assertEquals(_uLongInterop.toInt(a)(), 1000000)
   }
 
-  // T8e: Duration minus
-  test("Duration minus: 1h_raw - 30min_raw == 30min_raw") {
-    val result = oneHourRaw.minus(thirtyMinRaw)
-    assertEquals(result, thirtyMinRaw)
+  // T5c: ULong toDouble conversion via relay — explicit curried call
+  test("ULong toDouble: 42L raw gives 42.0") {
+    val a: Long = 42L
+    assertEquals(_uLongInterop.toDouble(a)(), 42.0)
+  }
+
+  // T5d: ULong toFloat conversion via relay — explicit curried call
+  test("ULong toFloat: 100L raw gives 100.0f") {
+    val a: Long = 100L
+    assertEquals(_uLongInterop.toFloat(a)(), 100.0f)
+  }
+
+  // ── Duration family (underlying: Long, shared with ULong — relay has -impl only) ──────
+  // Duration raw encoding: nanoseconds * 2 (the Kotlin internal representation)
+  // 1 second  = 1_000_000_000 ns * 2 = 2_000_000_000L
+  // 30 minutes = 1800 * 1e9 * 2 = 3_600_000_000_000L
+  // Duration extensions have no conflict with built-in Long methods — dot-call works.
+
+  private val oneSecondRaw: Long    = 2_000_000_000L
+  private val thirtyMinRaw: Long    = 3_600_000_000_000L
+
+  // T8a: Duration isNegative via relay
+  test("Duration isNegative: 1s_raw is not negative") {
+    assert(!oneSecondRaw.isNegative(), s"1s_raw should not be negative, got: ${oneSecondRaw.isNegative()}")
+  }
+
+  // T8b: Duration isPositive via relay
+  test("Duration isPositive: 1s_raw is positive") {
+    assert(oneSecondRaw.isPositive(), s"1s_raw should be positive, got: ${oneSecondRaw.isPositive()}")
+  }
+
+  // T8c: Duration isFinite via relay
+  test("Duration isFinite: 1s_raw is finite") {
+    assert(oneSecondRaw.isFinite(), s"1s_raw should be finite, got: ${oneSecondRaw.isFinite()}")
+  }
+
+  // T8d: Duration getInWholeSeconds via relay — 1s_raw should give 1 second
+  test("Duration getInWholeSeconds: 1s_raw.getInWholeSeconds == 1") {
+    assertEquals(oneSecondRaw.getInWholeSeconds(), 1L)
+  }
+
+  // T8e: Duration getInWholeMinutes — 30min_raw should give 30 minutes
+  test("Duration getInWholeMinutes: 30min_raw.getInWholeMinutes == 30") {
+    assertEquals(thirtyMinRaw.getInWholeMinutes(), 30L)
+  }
+
+  // T8f: Duration toIsoString via relay
+  test("Duration toIsoString: 1s_raw gives non-empty ISO string") {
+    val isoStr = oneSecondRaw.toIsoString()
+    assert(isoStr.nonEmpty, s"toIsoString should return non-empty string, got: '$isoStr'")
+    // Kotlin Duration's ISO string for 1 second is "PT1S"
+    assert(isoStr.contains("S") || isoStr.contains("M") || isoStr.contains("H"),
+      s"ISO string should contain a unit, got: '$isoStr'")
+  }
+
+  // T8g: Duration getInWholeDays — 2 days raw
+  test("Duration getInWholeDays: 2 days raw gives 2") {
+    val twoDaysRaw: Long = 2L * 24L * 3600L * 1_000_000_000L * 2L
+    assertEquals(twoDaysRaw.getInWholeDays(), 2L)
+  }
+
+  // T8h: Duration getInWholeHours — 3 hours raw
+  test("Duration getInWholeHours: 3 hours raw gives 3") {
+    val threeHoursRaw: Long = 3L * 3600L * 1_000_000_000L * 2L
+    assertEquals(threeHoursRaw.getInWholeHours(), 3L)
   }

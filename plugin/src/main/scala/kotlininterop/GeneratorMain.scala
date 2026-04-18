@@ -54,7 +54,7 @@ object GeneratorMain:
     val implMethodsByClass: Map[String, List[KotlinExtensionFunction]] =
       if inlineClasses.nonEmpty then
         extensions
-          .filter(fn => fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className)
+          .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
           .groupBy(_.containingClass)
       else Map.empty
     val wrapperFiles: Map[String, String] =
