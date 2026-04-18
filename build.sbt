@@ -21,6 +21,11 @@ lazy val plugin = project
       "org.scala-lang" %% "scala3-compiler" % scala3Version,
       "org.scalameta" %% "munit" % "1.0.3" % Test,
       "org.jetbrains.kotlin" % "kotlin-stdlib" % kotlinVersion % Test,
+      // Added in Phase 15-02 to enable Option 1 scope alignment in MilestoneGateTest
+      // (scan all 4 production jars, matching sbt example/compile scope)
+      "io.arrow-kt" % "arrow-core-jvm" % "2.1.2" % Test,
+      "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2" % Test,
+      "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     assembly / assemblyMergeStrategy := {
