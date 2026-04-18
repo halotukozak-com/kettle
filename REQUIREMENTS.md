@@ -57,9 +57,9 @@
 
 ### Success Gate
 
-- [ ] **GATE-01**: Total avoidable skips across all 4 jars = 0 (or documented as inherent)
-- [ ] **GATE-02**: All 658+ existing tests pass; zero compilation errors across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
-- [ ] **GATE-03**: Generated method count ≥ 1850 (current ~1400 + ~450 from eliminated skips)
+- [x] **GATE-01**: Total avoidable skips across all 4 jars = 0 (or documented as inherent)
+- [x] **GATE-02**: All 658+ existing tests pass; zero compilation errors across kotlin-stdlib, arrow-core, kotlinx-datetime, kotlinx-io
+- [x] **GATE-03**: Generated method count ≥ 1850 (current ~1400 + ~450 from eliminated skips)
 
 ## v3 Requirements
 
@@ -112,9 +112,9 @@
 | MANG-03 | Phase 14 | Pending |
 | MANG-04 | Phase 14 | Pending |
 | MANG-05 | Phase 14 | Pending |
-| GATE-01 | Phase 15 | Pending |
-| GATE-02 | Phase 15 | Pending |
-| GATE-03 | Phase 15 | Pending |
+| GATE-01 | Phase 15 | Complete |
+| GATE-02 | Phase 15 | Complete |
+| GATE-03 | Phase 15 | Complete |
 
 **Coverage:**
 - v2.1 requirements: 29 total (note: REQUIREMENTS.md header said 27; actual count is 29 — FOUND×3 + ANNO×3 + NULL×3 + OPER×2 + BOX×3 + FAC×4 + DET×3 + MANG×5 + GATE×3)

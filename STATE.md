@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 14-01-PLAN.md — InlineClassMangledMethod avoidable count = 0; 32 runtime tests passing
-last_updated: "2026-04-18T13:01:35.640Z"
+stopped_at: Completed 15-01-PLAN.md — gate test installed; 385 residual avoidable skips documented; gap closure needed
+last_updated: "2026-04-18T13:17:24.886Z"
 progress:
   total_phases: 5
-  completed_phases: 4
-  total_plans: 8
-  completed_plans: 8
+  completed_phases: 5
+  total_plans: 9
+  completed_plans: 9
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-13)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 14 — inlineclassmangledmethod-proxy (COMPLETED)
+**Current focus:** Phase 15 — success-gate
 
 ## Current Position
 
-Phase: 14 (inlineclassmangledmethod-proxy) — COMPLETE
-Plan: 1 of 1 (done)
+Phase: 15 (success-gate) — EXECUTING
+Plan: 1 of 1
 
 ## Performance Metrics
 
@@ -41,6 +41,7 @@ Plan: 1 of 1 (done)
 | Phase 13-facade-closure P01 | 10 min | 2 tasks | 5 files | 17 new tests |
 | Phase 13-facade-closure-detection-wiring P02 | 8 minutes | 2 tasks | 8 files |
 | Phase 14-inlineclassmangledmethod-proxy P01 | ~3 hours | 2 tasks | 7 files | 32 new tests |
+| Phase 15-success-gate P01 | 20min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Key v2.1 scoping decisions (locked in questioning):
 - [Phase 14-01]: UShort/UByte operator ambiguity: Scala 3 widens Byte/Short to Int for extension receiver matching; explicit _uShortInterop.method(a)(b) call bypasses ambiguity
 - [Phase 14-01]: Star-projection receiver rendering fix: Collection<*> was emitting raw java.util.Collection (no [?]); fix uses TypeMapper.toScala on full receiver type when star projections present
 - [Phase 14-01]: kotlin/String.Companion added to unsupportedReceiverTypes — kotlin.String is not addressable as Scala 3 type identifier
+- [Phase 15]: Gate test written but 3/6 tests FAIL: OverloadConflict(349)+NullableReceiver(16)+OperatorName(8) are not zero; thresholds NOT adjusted per user instruction
+- [Phase 15]: kotlin.String.Companion pre-existing error RESOLVED by Phase 14 (unsupportedReceiverTypes) — example/compile now 0 Scala errors
 
 ### Phase Dependency Chain
 
@@ -99,6 +102,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-18T14:58:00Z
-Stopped at: Completed 14-01-PLAN.md — InlineClassMangledMethod avoidable count = 0; 32 runtime tests passing
-Resume file: .planning/phases/14-inlineclassmangledmethod-proxy/14-01-SUMMARY.md
+Last session: 2026-04-18T13:17:24.884Z
+Stopped at: Completed 15-01-PLAN.md — gate test installed; 385 residual avoidable skips documented; gap closure needed
+Resume file: None
