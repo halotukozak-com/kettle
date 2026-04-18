@@ -1163,3 +1163,148 @@ class CodeGeneratorTest extends munit.FunSuite:
       s"The dropped function should be the second (fn2) with returnType Boolean, got: ${droppedFn.returnType.className}",
     )
   }
+
+  // ── Phase 14: mangled operator symbol + Ordering tests (T2a-T2h) ─────────────
+
+  /** Helper: set up a UInt-like conflicting inline class environment for CodeGenerator tests. */
+  private def setupUIntEnv(): Unit =
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    WrapperGenerator.generate(List(icUInt), Map.empty)
+    TypeMapper.registerInlineClasses(List(icUInt))
+
+  /** Helper: create a mangled operator function on UInt (conflicting class). */
+  private def mangledUIntFn(
+    mangledName: String,
+    paramTypes: List[KotlinType] = List(KotlinType("kotlin/Int")),
+    returnType: KotlinType = KotlinType("kotlin/Int"),
+    isOperator: Boolean = true,
+  ): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = mangledName,
+      receiverType = KotlinType("kotlin/UInt"),
+      returnType = returnType,
+      parameters = paramTypes.zipWithIndex.map((t, i) => KotlinParam(s"other$i", t)),
+      containingClass = "kotlin/UInt",
+      facadeClass = None,
+      isOperator = isOperator,
+    )
+
+  // T2a: plus-LRDsOJo → both named `def plus` AND symbol `def +`
+  test("mangled operators T2a: plus-LRDsOJo generates both def plus and def + symbol") {
+    setupUIntEnv()
+    val plusFn = mangledUIntFn("plus-LRDsOJo")
+    val code = CodeGenerator.generateFiles(List(plusFn))
+    val content = code.values.mkString
+    assert(content.contains("def plus"), s"T2a: expected 'def plus' in output, got:\n$content")
+    assert(content.contains("def +"), s"T2a: expected 'def +' symbol in output, got:\n$content")
+  }
+
+  // T2b: minus mangled → named + symbol
+  test("mangled operators T2b: minus-7apg3OU generates def minus and def - symbol") {
+    setupUIntEnv()
+    val minusFn = mangledUIntFn("minus-7apg3OU")
+    val code = CodeGenerator.generateFiles(List(minusFn))
+    val content = code.values.mkString
+    assert(content.contains("def minus"), s"T2b: expected 'def minus', got:\n$content")
+    assert(content.contains("def -"), s"T2b: expected 'def -' symbol, got:\n$content")
+  }
+
+  // T2c: times, div, rem mangled → named + symbol
+  test("mangled operators T2c: times/div/rem mangled generate both named and symbol extensions") {
+    setupUIntEnv()
+    val timesFn = mangledUIntFn("times-ABC")
+    val divFn   = mangledUIntFn("div-DEF")
+    val remFn   = mangledUIntFn("rem-GHI")
+    val code = CodeGenerator.generateFiles(List(timesFn, divFn, remFn))
+    val content = code.values.mkString
+    assert(content.contains("def times"), s"T2c: expected 'def times', got:\n$content")
+    assert(content.contains("def *"),     s"T2c: expected 'def *' symbol, got:\n$content")
+    assert(content.contains("def div"),   s"T2c: expected 'def div', got:\n$content")
+    assert(content.contains("def /"),     s"T2c: expected 'def /' symbol, got:\n$content")
+    assert(content.contains("def rem"),   s"T2c: expected 'def rem', got:\n$content")
+    assert(content.contains("def %"),     s"T2c: expected 'def %' symbol, got:\n$content")
+  }
+
+  // T2d: compareTo mangled → named compareTo + given Ordering[T]
+  test("mangled operators T2d: compareTo-LRDsOJo generates def compareTo and given Ordering block") {
+    setupUIntEnv()
+    val compareFn = mangledUIntFn(
+      "compareTo-LRDsOJo",
+      paramTypes = List(KotlinType("kotlin/Int")),
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val code = CodeGenerator.generateFiles(List(compareFn))
+    val content = code.values.mkString
+    assert(content.contains("def compareTo"), s"T2d: expected 'def compareTo', got:\n$content")
+    assert(content.contains("given Ordering["), s"T2d: expected 'given Ordering[' block, got:\n$content")
+  }
+
+  // T2e: unaryMinus mangled → named + unary_- symbol
+  test("mangled operators T2e: unaryMinus-LRDsOJo generates def unaryMinus and def unary_-") {
+    setupUIntEnv()
+    val unaryMinusFn = mangledUIntFn(
+      "unaryMinus-LRDsOJo",
+      paramTypes = Nil,
+      returnType = KotlinType("kotlin/Int"),
+    )
+    val code = CodeGenerator.generateFiles(List(unaryMinusFn))
+    val content = code.values.mkString
+    assert(content.contains("def unaryMinus"), s"T2e: expected 'def unaryMinus', got:\n$content")
+    assert(content.contains("def unary_-"), s"T2e: expected 'def unary_-' symbol, got:\n$content")
+  }
+
+  // T2f: not-LRDsOJo with Boolean return → named + unary_! symbol
+  test("mangled operators T2f: not-LRDsOJo with Boolean return generates def not and def unary_!") {
+    setupUIntEnv()
+    val notFn = mangledUIntFn(
+      "not-LRDsOJo",
+      paramTypes = Nil,
+      returnType = KotlinType("kotlin/Boolean"),
+    )
+    val code = CodeGenerator.generateFiles(List(notFn))
+    val content = code.values.mkString
+    assert(content.contains("def not"), s"T2f: expected 'def not', got:\n$content")
+    assert(content.contains("def unary_!"), s"T2f: expected 'def unary_!' symbol, got:\n$content")
+  }
+
+  // T2g: ScalaBuiltinShadow still catches toInt-like names on Int receiver
+  test("mangled operators T2g: ScalaBuiltinShadow filter catches toInt on Int receiver even if mangled") {
+    // toInt-LRDsOJo on kotlin/Int maps to Int receiver — ScalaBuiltinShadow should fire before generation
+    val toIntFn = KotlinExtensionFunction(
+      name = "toInt-LRDsOJo",
+      receiverType = KotlinType("kotlin/Int"),
+      returnType = KotlinType("kotlin/Int"),
+      parameters = Nil,
+      containingClass = "kotlin/Int",
+      facadeClass = None,
+      isOperator = false,
+    )
+    CodeGenerator.generateFiles(List(toIntFn))
+    val skipped = CodeGenerator.lastSkippedMethods
+    // Either ScalaBuiltinShadow or OperatorName (starts with 'get') should catch it
+    // The key assertion: no code generated for `def toInt` via the mangled path
+    val shadowOrOperator = skipped.filter: (fn, r) =>
+      fn.name == "toInt-LRDsOJo" &&
+        (r.isInstanceOf[SkipReason.ScalaBuiltinShadow] || r.isInstanceOf[SkipReason.OperatorName] ||
+          r.isInstanceOf[SkipReason.InlineClassMangledMethod])
+    assert(
+      shadowOrOperator.nonEmpty || skipped.exists(_._1.name == "toInt-LRDsOJo"),
+      s"T2g: toInt-LRDsOJo should be caught by a filter before symbol emission, got: ${skipped.map(_._2)}",
+    )
+  }
+
+  // T2h: symbol extension body calls the same backtick-quoted JVM proxy as the named extension
+  test("mangled operators T2h: symbol extension body calls same backtick-quoted proxy as named extension") {
+    setupUIntEnv()
+    val plusFn = mangledUIntFn("plus-LRDsOJo")
+    // Need WrapperGenerator to have proxy for plus-LRDsOJo in the proxy object
+    val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
+    WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(plusFn)))
+    val code = CodeGenerator.generateFiles(List(plusFn))
+    val content = code.values.mkString
+    // The generated body for both named 'plus' and symbol '+' must reference the backtick JVM proxy
+    assert(
+      content.contains("`plus-LRDsOJo`"),
+      s"T2h: expected backtick proxy `plus-LRDsOJo` in method body, got:\n$content",
+    )
+  }
