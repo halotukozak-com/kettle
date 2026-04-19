@@ -459,10 +459,16 @@ $extBlock"""
 
     // Private proxy object for reflection-based -impl method dispatch.
     // The non-conflicting name (e.g. _DurationOps) avoids triggering Kotlin classfile lookup.
+    // Filter: exclude functions whose return type or parameter types cannot be safely referenced
+    // as source-level Scala types. `isSafeForRelay` checks that all referenced types are either
+    // primitive Kotlin types or non-kotlin-package types. Types like `kotlin.ranges.UIntRange`
+    // are NOT safe — they transitively reference conflicting unsigned inline classes (UInt)
+    // and cause "Cyclic reference involving class UInt" errors in the Scala compiler.
+    val safeImplFns = implFns.filter(isSafeForRelay)
     val proxyBlock: String =
-      if implFns.isEmpty then ""
+      if safeImplFns.isEmpty then ""
       else
-        val proxies = implFns
+        val proxies = safeImplFns
           .map: fn =>
             val jvmName = fn.name // e.g. "isFinite-impl"
             val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))

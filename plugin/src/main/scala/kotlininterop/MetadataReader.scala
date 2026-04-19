@@ -184,6 +184,11 @@ object MetadataReader:
                       },
                       containingClass = className,
                       facadeClass = None,
+                      isOperator = Attributes.isOperator(fn),
+                      isInfix = Attributes.isInfix(fn),
+                      isInline = Attributes.isInline(fn),
+                      isDeprecated = deprecatedMethods.contains(jvmName),
+                      deprecationMessage = deprecatedMethods.get(jvmName),
                     )
                   }
                 }
@@ -213,6 +218,8 @@ object MetadataReader:
                       parameters = Nil,
                       containingClass = className,
                       facadeClass = None,
+                      isDeprecated = deprecatedMethods.contains(jvmName),
+                      deprecationMessage = deprecatedMethods.get(jvmName),
                     )
                   }
                 }
