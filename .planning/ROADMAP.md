@@ -157,13 +157,12 @@ Plans:
   3. `CodeGenerator.generateFilesFull()` accepts `inlineBodies`, `verifiedTopLevelMethods`, and `WrapperContext` as explicit parameters and returns skipped methods alongside generated files; `lastSkippedMethods` var is deleted
   4. `Test / parallelExecution := false` is removed from `build.sbt`; `sbt "plugin/test"` with parallelism enabled passes 3 consecutive runs with identical results
   5. All 776 previously-passing tests still pass; generated method count is ≥ 1950; avoidable skip count remains ≤ 44
-**Plans**: 4 plans — (1) investigation; (2) avoidable-skip implementation; (3) DeprecatedRemoved + FacadeReplacedByOrNull emission (TDD); (4) SkipReductionTest + MilestoneGateTest threshold update
+**Plans**: 3 plans — (1) WrapperResult + migrate WrapperGenerator @volatile vars; (2) GenerationResult + VerificationResult + migrate CodeGenerator + BytecodeVerifier @volatile vars; (3) parallel execution + v2.2 milestone gate
 
 Plans:
-- [ ] 19.1-01-PLAN.md — Avoidable-skip investigation producing SKIP-INVESTIGATION.md (SKIP-01..04 investigation)
-- [ ] 19.1-02-PLAN.md — Avoidable-skip implementation: fix-in-place patches + isAvoidable flips per investigation (SKIP-01..04 implementation)
-- [ ] 19.1-03-PLAN.md — DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission, TDD RED→GREEN (SKIP-05, SKIP-06)
-- [ ] 19.1-04-PLAN.md — SkipReductionTest + MilestoneGateTest threshold tightening (SKIP-07, SKIP-08)
+- [ ] 20-01-PLAN.md — WrapperResult + migrate 5 WrapperGenerator @volatile vars (STATE-01, STATE-04 partial)
+- [ ] 20-02-PLAN.md — GenerationResult + VerificationResult + migrate CodeGenerator + BytecodeVerifier @volatile vars; 15+ test files updated (STATE-02, STATE-03, STATE-04 completion, STATE-05)
+- [ ] 20-03-PLAN.md — Remove parallelExecution := false + 3 parallel runs + v2.2 milestone gate (STATE-06, STATE-07, GATE-01..05)
 
 ## Progress
 
@@ -189,4 +188,4 @@ Plans:
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
 | 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
-| 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |
+| 20. @volatile Refactor + Success Gate | v2.2 | 0/3 | Planned | — |
