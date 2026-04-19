@@ -139,7 +139,13 @@ Plans:
   3. `SkipReason.isAvoidable` semantics updated: `DeprecatedRemoved` and `FacadeReplacedByOrNull` flip from `false` → `true` AND the emission path now handles them (so they stop appearing in the skip report entirely, not just recategorized)
   4. New `SkipReductionTest` asserts generated source for at least 1 `DeprecatedRemoved` case and 1 `FacadeReplacedByOrNull` case contains the expected `@deprecated` wrapper
   5. `sbt "plugin/test" "example/compile"` passes with no new compile errors; generated method count increases by ≥ 10 vs. the post-Phase-19 baseline
-**Plans**: TBD
+**Plans**: 4 plans — (1) investigation; (2) avoidable-skip implementation; (3) DeprecatedRemoved + FacadeReplacedByOrNull emission (TDD); (4) SkipReductionTest + MilestoneGateTest threshold update
+
+Plans:
+- [ ] 19.1-01-PLAN.md — Avoidable-skip investigation producing SKIP-INVESTIGATION.md (SKIP-01..04 investigation)
+- [ ] 19.1-02-PLAN.md — Avoidable-skip implementation: fix-in-place patches + isAvoidable flips per investigation (SKIP-01..04 implementation)
+- [ ] 19.1-03-PLAN.md — DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission, TDD RED→GREEN (SKIP-05, SKIP-06)
+- [ ] 19.1-04-PLAN.md — SkipReductionTest + MilestoneGateTest threshold tightening (SKIP-07, SKIP-08)
 
 ### Phase 20: @volatile Refactor + Success Gate
 **Goal**: All 9 shared `@volatile var` singletons replaced by explicit return values and context parameters; plugin tests run with `parallelExecution := true` and pass consistently; v2.2 milestone gate validates all capability gains
@@ -151,7 +157,13 @@ Plans:
   3. `CodeGenerator.generateFilesFull()` accepts `inlineBodies`, `verifiedTopLevelMethods`, and `WrapperContext` as explicit parameters and returns skipped methods alongside generated files; `lastSkippedMethods` var is deleted
   4. `Test / parallelExecution := false` is removed from `build.sbt`; `sbt "plugin/test"` with parallelism enabled passes 3 consecutive runs with identical results
   5. All 776 previously-passing tests still pass; generated method count is ≥ 1950; avoidable skip count remains ≤ 44
-**Plans**: TBD
+**Plans**: 4 plans — (1) investigation; (2) avoidable-skip implementation; (3) DeprecatedRemoved + FacadeReplacedByOrNull emission (TDD); (4) SkipReductionTest + MilestoneGateTest threshold update
+
+Plans:
+- [ ] 19.1-01-PLAN.md — Avoidable-skip investigation producing SKIP-INVESTIGATION.md (SKIP-01..04 investigation)
+- [ ] 19.1-02-PLAN.md — Avoidable-skip implementation: fix-in-place patches + isAvoidable flips per investigation (SKIP-01..04 implementation)
+- [ ] 19.1-03-PLAN.md — DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission, TDD RED→GREEN (SKIP-05, SKIP-06)
+- [ ] 19.1-04-PLAN.md — SkipReductionTest + MilestoneGateTest threshold tightening (SKIP-07, SKIP-08)
 
 ## Progress
 
