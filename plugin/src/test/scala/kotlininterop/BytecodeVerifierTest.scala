@@ -37,9 +37,9 @@ class BytecodeVerifierTest extends munit.FunSuite:
       facadeClass = None,
     )
 
-    val verified = BytecodeVerifier.verify(List(existing, nonExisting), methods)
-    assertEquals(verified.size, 1)
-    assertEquals(verified.head.name, "trimIndent")
+    val verifyResult = BytecodeVerifier.verify(List(existing, nonExisting), methods)
+    assertEquals(verifyResult.verified.size, 1)
+    assertEquals(verifyResult.verified.head.name, "trimIndent")
   }
 
   // ── Inline class registry ────────────────────────────────
@@ -72,9 +72,9 @@ class BytecodeVerifierTest extends munit.FunSuite:
       ),
     )
 
-    val verified = BytecodeVerifier.verify(List(ext), statics)
-    assertEquals(verified.size, 1, "Duration extension should pass verification after inline class registration")
-    assertEquals(verified.head.name, "toIsoString")
+    val verifyResult = BytecodeVerifier.verify(List(ext), statics)
+    assertEquals(verifyResult.verified.size, 1, "Duration extension should pass verification after inline class registration")
+    assertEquals(verifyResult.verified.head.name, "toIsoString")
   }
 
   // ── DET-02: PrimitiveArrayAmbiguity / OverloadConflict emission from verify ──
@@ -103,8 +103,8 @@ class BytecodeVerifierTest extends munit.FunSuite:
     val ext = bvExtFn("sortInts", "kotlin/IntArray", "kotlin/Int", cls)
     val statics = twoAmbiguousStatics("sortInts", cls, "[I", "I")
     val result = BytecodeVerifier.verify(List(ext), statics)
-    assertEquals(result.size, 0, s"Ambiguous IntArray function should be filtered out, got: $result")
-    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(result.verified.size, 0, s"Ambiguous IntArray function should be filtered out, got: ${result.verified}")
+    val skips = result.ambiguousSkips
     assertEquals(skips.size, 1, s"Expected 1 ambiguous skip, got: $skips")
     assert(
       skips.head._2.isInstanceOf[SkipReason.PrimitiveArrayAmbiguity],
@@ -121,8 +121,8 @@ class BytecodeVerifierTest extends munit.FunSuite:
     val ext = bvExtFn("joinTo", "kotlin/String", "kotlin/Int", cls)
     val statics = twoAmbiguousStatics("joinTo", cls, "java/lang/String", "I")
     val result = BytecodeVerifier.verify(List(ext), statics)
-    assertEquals(result.size, 0, s"Ambiguous String function should be filtered out, got: $result")
-    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(result.verified.size, 0, s"Ambiguous String function should be filtered out, got: ${result.verified}")
+    val skips = result.ambiguousSkips
     assertEquals(skips.size, 1, s"Expected 1 ambiguous skip, got: $skips")
     assert(
       skips.head._2.isInstanceOf[SkipReason.OverloadConflict],
@@ -137,12 +137,12 @@ class BytecodeVerifierTest extends munit.FunSuite:
       BytecodeVerifier.StaticMethod(cls, "uniqueMethod", 2, List("java/lang/String", "I"), "V"),
     )
     val result = BytecodeVerifier.verify(List(ext), statics)
-    assertEquals(result.size, 1, s"Non-ambiguous function should pass through, got: $result")
-    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(result.verified.size, 1, s"Non-ambiguous function should pass through, got: ${result.verified}")
+    val skips = result.ambiguousSkips
     assertEquals(skips.size, 0, s"Expected no ambiguous skips when no ambiguity, got: $skips")
   }
 
-  test("DET-02: lastAmbiguousSkips buffer accumulates correctly across multiple ambiguous functions") {
+  test("DET-02: ambiguousSkips accumulates correctly across multiple ambiguous functions") {
     val cls = "test/DET02MultiKt"
     val ext1 = bvExtFn("methodAlpha", "kotlin/String", "kotlin/Int", cls)
     val ext2 = bvExtFn("methodBeta", "kotlin/String", "kotlin/Int", cls)
@@ -153,8 +153,8 @@ class BytecodeVerifierTest extends munit.FunSuite:
       BytecodeVerifier.StaticMethod(cls, "methodBeta", 2, List("java/lang/Object", "java/lang/Object"), "V"),
     )
     val result = BytecodeVerifier.verify(List(ext1, ext2), statics)
-    assertEquals(result.size, 0, s"Both ambiguous functions should be filtered out, got: $result")
-    val skips = BytecodeVerifier.lastAmbiguousSkips
+    assertEquals(result.verified.size, 0, s"Both ambiguous functions should be filtered out, got: ${result.verified}")
+    val skips = result.ambiguousSkips
     assertEquals(
       skips.size,
       2,

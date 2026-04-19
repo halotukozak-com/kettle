@@ -13,8 +13,10 @@ object BytecodeVerifier:
 
   private val inlineClassJvmTypes: mutable.Map[String, String] = mutable.Map.empty
 
-  /** Ambiguous skip reasons collected during the last verify call. Available for skip reporting. */
-  @volatile var lastAmbiguousSkips: List[(KotlinExtensionFunction, SkipReason)] = Nil
+  case class VerificationResult(
+    verified: List[KotlinExtensionFunction],
+    ambiguousSkips: List[(KotlinExtensionFunction, SkipReason)],
+  )
 
   def registerInlineClasses(classes: List[InlineClassInfo]): Unit =
     for ic <- classes do
@@ -76,10 +78,10 @@ object BytecodeVerifier:
     extensions: List[KotlinExtensionFunction],
     staticMethods: Set[StaticMethod],
     conflictingClasses: Set[String] = Set.empty,
-  ): List[KotlinExtensionFunction] =
+  ): VerificationResult =
     val ambiguousSkips = mutable.ListBuffer.empty[(KotlinExtensionFunction, SkipReason)]
     val lookup = staticMethods.groupBy(m => (m.className, m.methodName))
-    val result = extensions.filter { ext =>
+    val verifiedList = extensions.filter { ext =>
       val expectedParamCount = ext.parameters.size + 1 // +1 for receiver
       val key = (ext.containingClass, ext.name)
       // Inline class member functions may be compiled as ACC_PRIVATE static when annotated @InlineOnly.
@@ -125,8 +127,7 @@ object BytecodeVerifier:
           else true
       }
     }
-    lastAmbiguousSkips = ambiguousSkips.toList
-    result
+    VerificationResult(verified = verifiedList, ambiguousSkips = ambiguousSkips.toList)
 
   /** Check if `sup` is a JVM supertype that could cause ambiguous overload resolution */
   private def isSupertype(sup: String, sub: String): Boolean =
