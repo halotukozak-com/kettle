@@ -2,27 +2,29 @@ package kotlininterop
 
 import scala.io.Source
 
-/** Tests for ULR-02..05 receiver-extension fix.
+/** Tests for ULR-02 receiver-extension fix (BRANCH D-hybrid).
  *
- *  Implementation: BRANCH D-hybrid — add kotlin/ranges/ULongProgression to
- *  CodeGenerator.problematicReceivers (line 51). This suppresses the broken extension
- *  block instead of emitting it, which removes the 3 Dotty classfile-reader errors at
- *  kotlin_ranges_extensions.scala:135/138/139.
+ *  Implementation: add kotlin/ranges/ULongProgression AND kotlin/ranges/UIntProgression
+ *  to CodeGenerator.problematicReceivers. Both types trigger Dotty compile-time cyclic
+ *  reference exceptions: ULongProgression via kotlin.ULong (@JvmInline), UIntProgression
+ *  via kotlin.UInt (@JvmInline). On a clean compile both fail. The initial fix suppressed
+ *  only ULongProgression (which unmasked UIntProgression), so both must be suppressed.
  *
- *  ULR-03 / ULR-05 SCOPE NOTE: The ≥12 new-method requirement cannot be satisfied by
- *  the problematicReceivers fix alone — that fix REMOVES the broken ULongProgression
- *  block (2 defs), it does not add methods. ULR-03/ULR-05 are DEFERRED to a follow-on
- *  plan once a safe emission path (e.g. relay via Long receiver) is identified. The
- *  deferral is documented in ULR-DECISION.md Section 5. This test suite reflects what
- *  Plan 19-02 actually achieves: zero compile errors + UIntProgression block preserved.
+ *  ULR-03 / ULR-05 SCOPE NOTE (DEFERRED): The ≥12 new-method requirement cannot be
+ *  satisfied by the problematicReceivers fix — that fix SUPPRESSES the broken blocks,
+ *  it does not add new methods. All 4 unsigned range/progression receiver blocks
+ *  (ULongProgression, UIntProgression, ULongRange, UIntRange) are either suppressed or
+ *  never generated. ULR-03/ULR-05 are DEFERRED to a follow-on plan pending a safe relay
+ *  emission path. See ULR-DECISION.md Section 5 for deferral rationale.
+ *
+ *  What Plan 19-02 achieves: 0 compile errors (was 3) via targeted suppression.
  *
  *  Tests in this file:
- *    A  [RED → GREEN] ULongProgression extension block ABSENT post-fix (block removed to fix errors)
- *    B  [RED → GREEN] UIntProgression extension block PRESENT and contains reversed + step defs (regression guard)
- *    C  [INVARIANT]   unsupportedReceiverTypes does NOT contain ULongProgression/UIntProgression/ULongRange/UIntRange
+ *    A  [RED → GREEN] ULongProgression extension block ABSENT (suppressed via problematicReceivers)
+ *    B  [RED → GREEN] UIntProgression extension block ABSENT (also suppressed — clean compile reveals same failure)
+ *    C  [INVARIANT]   unsupportedReceiverTypes does NOT contain ULongProgression/UIntProgression
  *    D  [INVARIANT]   unsigned inline class wrappers (UInt/ULong/UByte/UShort) still generate
- *    E  [RED → GREEN] kotlin_ranges_extensions.scala generates without ULongProgression triggering errors
- *                     (verified by absence of block + presence of working UIntProgression block)
+ *    E  [RED → GREEN] problematicReceivers contains both suppressed types
  */
 class ULongProgressionReceiverTest extends munit.FunSuite:
 
@@ -46,42 +48,31 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
     )
 
   // ── Test A ──────────────────────────────────────────────────────────────────────
-  // Pre-fix (RED): ULongProgression block IS present but causes compile error.
+  // Pre-fix (RED): ULongProgression block IS emitted but causes compile error.
   // Post-fix (GREEN): ULongProgression block is ABSENT (suppressed via problematicReceivers).
-  // This is the primary ULR-02 deliverable: no broken type reference emitted.
 
-  test("ULR-02: ULongProgression extension block is absent from generated output (removed to prevent Dotty classfile-reader error)"):
+  test("ULR-02: ULongProgression extension block is absent (suppressed to prevent Dotty cyclic-reference compile error)"):
     assert(
       !rangesFile.contains("extension (self: kotlin.ranges.ULongProgression)"),
-      s"ULR-02 FAILED: expected ULongProgression extension block to be ABSENT (was causing 3 compile errors via Dotty cyclic reference on ULong inline class). " +
-        s"Got block in generated content near: ${rangesFile.sliding(500).find(_.contains("ULongProgression")).getOrElse("<not found>")}",
+      s"ULR-02 FAILED: expected ULongProgression extension block to be ABSENT. " +
+        s"Dotty classfile reader fails on ULongProgression via kotlin.ULong (cyclic reference). " +
+        s"Context: ${rangesFile.sliding(500).find(_.contains("ULongProgression")).getOrElse("<not found>")}",
     )
 
   // ── Test B ──────────────────────────────────────────────────────────────────────
-  // Regression guard: UIntProgression extensions still generate correctly.
-  // Pre-fix (GREEN baseline): UIntProgression block IS present at line 127.
-  // Post-fix (must remain GREEN): block still present, with reversed and step defs.
+  // Clean-compile revealed UIntProgression ALSO fails (cyclic via kotlin.UInt).
+  // Post-fix (GREEN): UIntProgression block is also ABSENT (suppressed via problematicReceivers).
 
-  test("ULR-04 regression: UIntProgression extension block is still present and contains reversed + step"):
+  test("ULR-02: UIntProgression extension block is absent (also fails Dotty cyclic-reference — clean compile reveals UInt cyclic, same as ULong)"):
     assert(
-      rangesFile.contains("extension (self: kotlin.ranges.UIntProgression)"),
-      s"REGRESSION: UIntProgression extension block absent from generated output. " +
-        s"Generated file (first 2000 chars): ${rangesFile.take(2000)}",
-    )
-    val startIdx = rangesFile.indexOf("extension (self: kotlin.ranges.UIntProgression)")
-    // Use a larger window (1500 chars) since the block may contain many defs
-    val snippet = rangesFile.substring(startIdx, math.min(startIdx + 1500, rangesFile.length))
-    assert(
-      snippet.contains("def reversed"),
-      s"UIntProgression block missing 'def reversed'. Block snippet: $snippet",
-    )
-    assert(
-      snippet.contains("def step"),
-      s"UIntProgression block missing 'def step'. Block snippet: $snippet",
+      !rangesFile.contains("extension (self: kotlin.ranges.UIntProgression)"),
+      s"ULR-02 FAILED: expected UIntProgression extension block to be ABSENT. " +
+        s"Dotty classfile reader fails on UIntProgression via kotlin.UInt (cyclic reference) on clean compile. " +
+        s"Context: ${rangesFile.sliding(500).find(_.contains("UIntProgression")).getOrElse("<not found>")}",
     )
 
   // ── Test C ──────────────────────────────────────────────────────────────────────
-  // Hard invariant: unsupportedReceiverTypes must not contain any unsigned range/progression type.
+  // Hard invariant: unsupportedReceiverTypes must not contain unsigned range/progression types.
   // Documented 194-test regression in ULR-02 — this invariant must ALWAYS pass.
 
   test("ULR-02 invariant: unsupportedReceiverTypes does NOT contain any unsigned range/progression type"):
@@ -98,13 +89,13 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
       assert(
         !block.contains(forbidden),
         s"ULR-02 VIOLATED: unsupportedReceiverTypes contains '$forbidden'. " +
-          s"Documented 194-test regression — must use problematicReceivers / TypeMapper / emission-guard approach per ULR-DECISION.md.",
+          s"Documented 194-test regression — must use problematicReceivers per ULR-DECISION.md.",
       )
 
   // ── Test D ──────────────────────────────────────────────────────────────────────
   // Regression: unsigned inline class wrappers (UByte, UShort, UInt, ULong) still generate.
-  // These types are @JvmInline and go through WrapperGenerator — the problematicReceivers
-  // change must not affect this pipeline.
+  // These types are @JvmInline and go through WrapperGenerator — problematicReceivers
+  // affects extension RECEIVERS only, not inline class wrapper generation.
 
   test("ULR-04 regression: unsigned inline class wrappers still generate (UInt/ULong/UByte/UShort)"):
     val scan = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
@@ -127,10 +118,10 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
       )
 
   // ── Test E ──────────────────────────────────────────────────────────────────────
-  // Confirm problematicReceivers contains the ULongProgression entry (the fix is present).
-  // This catches the scenario where someone accidentally reverts the fix.
+  // Confirm both suppressed types are present in problematicReceivers.
+  // Catches accidental reversion of the fix.
 
-  test("ULR-02 fix present: problematicReceivers contains kotlin/ranges/ULongProgression"):
+  test("ULR-02 fix present: problematicReceivers contains both ULongProgression and UIntProgression"):
     val src = Source.fromFile(
       "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
       "UTF-8",
@@ -138,10 +129,12 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
     val content = try src.mkString finally src.close()
     val startIdx = content.indexOf("problematicReceivers = ")
     assert(startIdx >= 0, "Could not locate problematicReceivers definition in CodeGenerator.scala")
-    // The declaration ends at a closing ')' or end-of-line
-    val snippet = content.substring(startIdx, math.min(startIdx + 300, content.length))
+    val snippet = content.substring(startIdx, math.min(startIdx + 400, content.length))
     assert(
       snippet.contains("kotlin/ranges/ULongProgression"),
-      s"ULR-02 fix missing: expected 'kotlin/ranges/ULongProgression' in problematicReceivers. " +
-        s"Got: $snippet",
+      s"ULR-02 fix missing: 'kotlin/ranges/ULongProgression' not in problematicReceivers. Got: $snippet",
+    )
+    assert(
+      snippet.contains("kotlin/ranges/UIntProgression"),
+      s"ULR-02 fix missing: 'kotlin/ranges/UIntProgression' not in problematicReceivers. Got: $snippet",
     )
