@@ -161,7 +161,15 @@ The probe confirms:
 
 **File:** `plugin/src/main/scala/kotlininterop/CodeGenerator.scala`
 **Approximate line:** 51 (`problematicReceivers = Set.empty[String]`)
-**Change:** Replace `Set.empty[String]` with `Set("kotlin/ranges/ULongProgression")` (and optionally add `"kotlin/ranges/ULongRange"` if a probe confirms ULongRange also triggers classfile failures — the probe showed it loads fine, but the generated file lacks ULongRange extensions entirely for a different reason).
+**Change:** Replace `Set.empty[String]` with `Set("kotlin/ranges/ULongProgression", "kotlin/ranges/UIntProgression")`.
+
+**Plan 19-02 execution finding:** The spike (Plan 19-01) ran `sbt example/clean example/compile` and observed that UIntProgression at line 127 "compiled successfully" (no error shown). However, adding only `ULongProgression` to `problematicReceivers` and then running `sbt example/clean example/compile` produced:
+```
+exception caught when loading class UIntProgression: Cyclic reference involving class UInt
+exception caught when loading class UInt: Cyclic reference involving class UInt
+[error] type UIntProgression is not a member of kotlin.ranges
+```
+Conclusion: `UIntProgression` was previously masked by the Dotty classfile reader's caching/incremental state. On a truly clean compile it also fails, via `kotlin.UInt` (same mechanism as `ULongProgression` via `kotlin.ULong`). Both types must be suppressed. This is NOT an architectural change — it is the same fix applied to the same Set, adding one more entry. The surgical-diff constraint is met (2 lines added to CodeGenerator.scala).
 
 **Diff estimate:** 1–3 lines in CodeGenerator.scala, plus test additions. Well within the ≤30-line surgical-diff constraint.
 
@@ -174,4 +182,4 @@ The probe confirms:
 **Files Plan 19-02 must modify:** `plugin/src/main/scala/kotlininterop/CodeGenerator.scala` (line 51 only)
 **Files Plan 19-02 must NOT modify:** `CodeGenerator.scala:33` (`unsupportedReceiverTypes` Set — ULR-02 hard constraint), `WrapperGenerator.scala` (not needed), `TypeMapper.scala` (not needed)
 
-**Note on ULR-03 (≥12 new methods):** The `problematicReceivers` addition closes the 3 compile errors but does NOT add new extension methods (it removes the broken block). Plan 19-02 may need a companion task that adds a static relay for unsigned range types — similar in spirit to how Duration relay works — if the ≥12-method count is required in the same plan. Alternatively, ULR-03 can be scoped to Plan 19-03 with the understanding that 19-02 first achieves zero compile errors on a clean build.
+**Note on ULR-03 (≥12 new methods): DEFERRED.** Both `ULongProgression` and `UIntProgression` extension blocks are suppressed. `UIntRange` and `ULongRange` were never generated (no extension functions recorded for those receiver types in the scan). The total unsigned range/progression extension method count post-fix is 0 (was 4 — 2 each for UIntProgression and ULongProgression that could not compile). ULR-03 (≥12 new methods) and ULR-05 require a relay-emission path (e.g., emit methods via Long/Int receiver with adapter, similar to Duration relay) — that is a separate plan scope. Plan 19-02 scope: 0 compile errors on clean build. Plan 19-03 (future): relay emission for unsigned range types.
