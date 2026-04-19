@@ -9,9 +9,9 @@
 
 > Empirically resolve researcher contradiction: Stack says bug, Architecture blames MetadataReader, Pitfalls says widen guard, Features says structural. Run diagnostic BEFORE writing code.
 
-- [ ] **SYM-01**: Empirical `isOperator` flag diagnostic run against kotlin-stdlib — count how many mangled operators have `fn.isOperator = true` vs `false`
-- [ ] **SYM-02**: Decision recorded in SUMMARY.md: structural (close) OR bug (identify fix site)
-- [ ] **SYM-03**: If bug: implement fix + add test that greps generated source for `def \+` on at least one non-relay inline class
+- [x] **SYM-01**: Empirical `isOperator` flag diagnostic run against kotlin-stdlib — count how many mangled operators have `fn.isOperator = true` vs `false`
+- [x] **SYM-02**: Decision recorded in SUMMARY.md: structural (close) OR bug (identify fix site)
+- [x] **SYM-03**: If bug: implement fix + add test that greps generated source for `def \+` on at least one non-relay inline class
 
 ### Duration Scala-side UX (DUR)
 
@@ -88,9 +88,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SYM-01 | Phase 16 | Pending |
-| SYM-02 | Phase 16 | Pending |
-| SYM-03 | Phase 16 | Pending |
+| SYM-01 | Phase 16 | Complete |
+| SYM-02 | Phase 16 | Complete |
+| SYM-03 | Phase 16 | Complete |
 | DUR-01 | Phase 17 | Pending |
 | DUR-02 | Phase 17 | Pending |
 | DUR-03 | Phase 17 | Pending |
