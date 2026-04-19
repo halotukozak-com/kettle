@@ -90,7 +90,10 @@ object GeneratorMain:
     System.err.println(s"  Inline: $inlineCount functions, $decompiledCount decompiled")
 
     // ── Step 4: Filter to verified ───────────────────────────
-    val verifiedNonInline = BytecodeVerifier.verify(extensions.filterNot(_.isInline), staticMethods)
+    val verifiedNonInline = BytecodeVerifier.verify(
+      extensions.filterNot(_.isInline), staticMethods,
+      conflictingClasses = wrapperResult.conflictingClassProxyObjects.keySet,
+    )
     val verifiedInline = extensions.filter { ext =>
       ext.isInline && {
         val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
@@ -118,7 +121,11 @@ object GeneratorMain:
     // ── Step 5b: Compile-test validation ────────────────────
     val cp = System.getProperty("java.class.path")
     val compileResult =
-      if wrapperFiles.nonEmpty then CompileTestHarness.validateWithWrappers(wrapperFiles, files, cp, inlineClasses)
+      if wrapperFiles.nonEmpty then
+        CompileTestHarness.validateWithWrappers(
+          wrapperFiles, files, cp, inlineClasses,
+          conflictingClassNames = wrapperResult.conflictingClassProxyObjects.keySet,
+        )
       else CompileTestHarness.validate(files, cp)
     compileResult.warning.foreach(w => System.err.println(s"[kotlin-interop] $w"))
     val validatedFiles = compileResult.cleanedFiles
@@ -175,10 +182,11 @@ object GeneratorMain:
     // Generate test-safe relay files in package kotlin.interop for conflicting inline classes
     // (e.g. kotlin.time.Duration). These define extension methods on the underlying type (Long)
     // using embedded reflection, with NO source-level reference to the conflicting package.
-    val relayFiles: Map[String, String] =
+    val relayResult: WrapperGenerator.RelayResult =
       if wrapperResult.conflictingClassProxyObjects.nonEmpty then
-        WrapperGenerator.generateConflictingRelays(implMethodsByClass)
-      else Map.empty
+        WrapperGenerator.generateConflictingRelays(implMethodsByClass, wrapperResult)
+      else WrapperGenerator.RelayResult(Map.empty, Nil)
+    val relayFiles = relayResult.files
     if relayFiles.nonEmpty then
       System.err.println(s"  Relay files: ${relayFiles.size} conflicting class relay file(s) generated")
       for (fileName, content) <- relayFiles do writeFile(outputDir, fileName, content)
@@ -193,7 +201,7 @@ object GeneratorMain:
       "kotlin.io._ktInterop", // File/IO extensions
     )
     // Add relay object exports for conflicting inline classes (e.g. kotlin.interop._durationInterop)
-    val relayExports = WrapperGenerator.conflictingRelayObjectNames // Task-2: replace with RelayResult
+    val relayExports = relayResult.relayObjectNames
     val allExports = coreExports ++ relayExports
     val reexports = allExports.map(pkg => s"  export $pkg.*").mkString("\n")
     val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions

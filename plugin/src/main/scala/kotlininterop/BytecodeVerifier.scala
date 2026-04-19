@@ -72,8 +72,11 @@ object BytecodeVerifier:
   )
 
   /** Filter extensions to those whose JVM static method signatures match */
-  def verify(extensions: List[KotlinExtensionFunction], staticMethods: Set[StaticMethod])
-    : List[KotlinExtensionFunction] =
+  def verify(
+    extensions: List[KotlinExtensionFunction],
+    staticMethods: Set[StaticMethod],
+    conflictingClasses: Set[String] = Set.empty,
+  ): List[KotlinExtensionFunction] =
     val ambiguousSkips = mutable.ListBuffer.empty[(KotlinExtensionFunction, SkipReason)]
     val lookup = staticMethods.groupBy(m => (m.className, m.methodName))
     val result = extensions.filter { ext =>
@@ -84,10 +87,10 @@ object BytecodeVerifier:
       // The wrapper proxy uses setAccessible(true) to call them via reflection, so they are accessible
       // at runtime even though they're private.
       // We allow them through verification IF:
-      //  - They are non-conflicting (not in conflictingClassProxyObjects — conflicting classes use relay files)
+      //  - They are non-conflicting (not in conflictingClasses — conflicting classes use relay files)
       //  - They have no non-private public overload that would cause ambiguity
       val isInlineClassMember = ext.containingClass == ext.receiverType.className && ext.name.contains("-")
-      val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(ext.containingClass)
+      val isConflicting = conflictingClasses.contains(ext.containingClass)
       lookup.get(key).exists { methods =>
         // For non-conflicting inline class members: also accept private static methods via reflection proxy.
         // For all others: only accept public methods (normal dispatch path).

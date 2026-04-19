@@ -144,6 +144,7 @@ object CompileTestHarness:
     extensionFiles: Map[String, String],
     classpath: String,
     inlineClasses: List[InlineClassInfo] = Nil,
+    conflictingClassNames: Set[String] = Set.empty,
   ): CompileTestResult =
     // ── Disable check ──────────────────────────────────────────
     if System.getProperty("kettle.compileTest", "true") == "false" then
@@ -273,13 +274,12 @@ object CompileTestHarness:
                 // cause "Cyclic reference" in sbt single-pass when referenced in extension type annotations,
                 // because the Scala compiler tries to load both the type alias and the Kotlin classfile.
                 // Classes in sub-packages (e.g. kotlin.time.Duration) do NOT have this issue.
-                WrapperGenerator.conflictingClassProxyObjects.keys
+                conflictingClassNames
                   .filter(cn =>
                     cn.startsWith("kotlin/") && !cn.startsWith("kotlin/time/") && !cn.startsWith("kotlin/ranges/") &&
                       cn.count(_ == '/') == 1,
                   )
                   .map(_.replace('/', '.')) // e.g. "kotlin.UByteArray"
-                  .toSet
 
             val preFilteredExtFiles =
               if failedTypeNames.isEmpty then extensionFiles
