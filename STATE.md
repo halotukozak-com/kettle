@@ -2,15 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
-status: planning
-stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-04-19T16:05:52.504Z"
-last_activity: 2026-04-19 — Roadmap written
+status: unknown
+stopped_at: Completed 17-01-PLAN.md
+last_updated: "2026-04-19T16:33:45.360Z"
 progress:
-  total_phases: 5
-  completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
+  total_phases: 6
+  completed_phases: 2
+  total_plans: 2
+  completed_plans: 2
 ---
 
 # Project State
@@ -20,18 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v2.2 — close v2.1 gaps discovered during Ktor+Arrow validation (operator symbols, Arrow NEL, ULongProgression, test parallelization, Duration UX)
+**Current focus:** Phase 17 — duration-scala-side-ux
 
 ## Current Position
 
-Phase: 16 — Operator Symbol Verification (not started)
-Plan: —
-Status: Roadmap created; ready to plan Phase 16
-Last activity: 2026-04-19 — Roadmap written
-
-```
-Progress: [░░░░░] 0/5 phases complete
-```
+Phase: 17 (duration-scala-side-ux) — EXECUTING
+Plan: 1 of 1
 
 ## Performance Metrics
 
@@ -45,6 +38,7 @@ Progress: [░░░░░] 0/5 phases complete
 | WrapperCompileFailed | 2 (NEL, NSet) | 0 |
 | parallelExecution | false | true |
 | Phase 16-operator-symbol-verification P01 | 18 | 4 tasks | 6 files |
+| Phase 17-duration-scala-side-ux P01 | 12 | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -72,6 +66,8 @@ v2.2 roadmap decisions:
 - Duration UX implemented as hand-written runtime module additions, zero generator changes (DUR-04)
 - [Phase 16-operator-symbol-verification]: Verdict: BUG — MetadataReader lines 167-189 omit isOperator/isInfix/isInline/isDeprecated on inline class member extraction path; 0/126 mangled operators had isOperator=true pre-fix, 126/126 post-fix
 - [Phase 16-operator-symbol-verification]: Symbol aliases on relay-path types (Duration, UInt, ULong, UByte, UShort) remain suppressed at WrapperGenerator.scala:355 — structural by design; WrapperGenerator.renderConflictingWrapper now uses isSafeForRelay filter to prevent cyclically-broken proxy signatures
+- [Phase 17]: Duration.box-impl via reflection: Kotlin @JvmInline value class DurationKt.toDuration returns raw Long; asInstanceOf[Duration] compiles but throws ClassCastException at runtime; box-impl static method exists but Scala 3 classfile reader does not surface it as companion member; use reflection (mirrors _DurationRelay/_DurationOps generated pattern)
+- [Phase 17]: Duration unbox-impl and static -impl via reflection: Duration.unbox-impl() instance method not surfaced by Scala 3 classfile reader; static toLong-impl/getInWhole*-impl etc. require raw Long parameter; use reflection in tests for both unbox and -impl static calls
 
 ### Pending Todos
 
@@ -86,6 +82,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T13:24:25.032Z
-Stopped at: Completed 16-01-PLAN.md
+Last session: 2026-04-19T16:33:45.358Z
+Stopped at: Completed 17-01-PLAN.md
 Resume file: None

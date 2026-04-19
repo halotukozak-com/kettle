@@ -17,11 +17,11 @@
 
 > Zero generator changes. Hand-written extensions in `runtime/` module delegate to already-generated `toDuration(DurationUnit)`.
 
-- [ ] **DUR-01**: `Long.milliseconds` / `Long.seconds` / `Long.minutes` / `Long.hours` / `Long.days` / `Long.microseconds` / `Long.nanoseconds` extensions
-- [ ] **DUR-02**: Same 7 extensions for `Int` receiver
-- [ ] **DUR-03**: Same 7 extensions for `Double` receiver
-- [ ] **DUR-04**: Extensions live in `runtime/src/main/scala/kotlin/time/DurationSyntax.scala` (or similar), delegate to generated `toDuration(DurationUnit.X)`
-- [ ] **DUR-05**: Usage test in `runtime/src/test` asserts `500.milliseconds` returns a valid `Duration` relay value (Long underlying)
+- [x] **DUR-01**: `Long.milliseconds` / `Long.seconds` / `Long.minutes` / `Long.hours` / `Long.days` / `Long.microseconds` / `Long.nanoseconds` extensions
+- [x] **DUR-02**: Same 7 extensions for `Int` receiver
+- [x] **DUR-03**: Same 7 extensions for `Double` receiver
+- [x] **DUR-04**: Extensions live in `runtime/src/main/scala/kotlin/time/DurationSyntax.scala` (or similar), delegate to generated `toDuration(DurationUnit.X)`
+- [x] **DUR-05**: Usage test in `runtime/src/test` asserts `500.milliseconds` returns a valid `Duration` relay value (Long underlying)
 
 ### Arrow NEL/NSet Wrapper Fix (NEL)
 
@@ -104,11 +104,11 @@
 | SYM-01 | Phase 16 | Complete |
 | SYM-02 | Phase 16 | Complete |
 | SYM-03 | Phase 16 | Complete |
-| DUR-01 | Phase 17 | Pending |
-| DUR-02 | Phase 17 | Pending |
-| DUR-03 | Phase 17 | Pending |
-| DUR-04 | Phase 17 | Pending |
-| DUR-05 | Phase 17 | Pending |
+| DUR-01 | Phase 17 | Complete |
+| DUR-02 | Phase 17 | Complete |
+| DUR-03 | Phase 17 | Complete |
+| DUR-04 | Phase 17 | Complete |
+| DUR-05 | Phase 17 | Complete |
 | NEL-01 | Phase 18 | Pending |
 | NEL-02 | Phase 18 | Pending |
 | NEL-03 | Phase 18 | Pending |
