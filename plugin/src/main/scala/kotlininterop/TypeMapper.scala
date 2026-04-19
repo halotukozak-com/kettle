@@ -139,6 +139,9 @@ object TypeMapper:
     "kotlin/collections/Collection" -> "java.util.Collection",
     "kotlin/collections/MutableCollection" -> "java.util.Collection",
     "kotlin/collections/Iterator" -> "java.util.Iterator",
+    // Arrow NEL fix (NEL-01): ListIterator is a JVM fiction over java.util.ListIterator; MutableListIterator aliases the same JVM type.
+    "kotlin/collections/ListIterator" -> "java.util.ListIterator",
+    "kotlin/collections/MutableListIterator" -> "java.util.ListIterator",
     "kotlin/collections/Map.Entry" -> "java.util.Map.Entry",
     "kotlin/Throwable" -> "java.lang.Throwable",
     "kotlin/Exception" -> "java.lang.Exception",
