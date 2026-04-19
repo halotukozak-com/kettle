@@ -77,7 +77,10 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
   2. A written decision exists in the planning record: either "structural — relay receivers cannot safely carry symbols without built-in collision" (closes the gap) or "bug — isOperator not propagated in MetadataReader for mangled member functions"
   3. If the decision is "bug": a fix is implemented and a test explicitly greps generated source for `def \+` on at least one non-relay inline class receiver, passing
   4. If the decision is "structural": the decision is documented and SYM-03 is marked N/A with rationale
-**Plans**: TBD
+**Plans**: 1 plan — investigation+branching verdict
+
+Plans:
+- [ ] 16-01-PLAN.md — Operator symbol verification (diagnostic → verdict → branch: structural docs OR bug fix in MetadataReader)
 
 ### Phase 17: Duration Scala-side UX
 **Goal**: Scala callers can construct kotlin.time.Duration values using idiomatic numeric literals (`500.milliseconds`, `5.seconds`, `2.hours`) without touching the code generator
@@ -146,7 +149,7 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 | 13. Facade Closure + Detection Wiring | v2.1 | 2/2 | Complete | 2026-04-15 |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 1/1 | Complete | 2026-04-18 |
 | 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
-| 16. Operator Symbol Verification | v2.2 | 0/? | Not started | — |
+| 16. Operator Symbol Verification | v2.2 | 0/1 | Planned | — |
 | 17. Duration Scala-side UX | v2.2 | 0/? | Not started | — |
 | 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/? | Not started | — |
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
