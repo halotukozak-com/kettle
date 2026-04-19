@@ -1,0 +1,168 @@
+package kotlininterop
+
+/**
+ * Plan 19.1-02 — Avoidable skip fix-in-place verification.
+ *
+ * Tests that:
+ * 1. StringsKt___StringsJvmKt methods with real JVM statics (toSortedSet, max, maxWith, min, minWith)
+ *    are NO LONGER skipped after removing the over-broad skipContainingClasses entry.
+ * 2. StringsKt___StringsJvmKt inline-only methods (elementAt, sumOf) are classified as
+ *    MissingFacadeMethod (not MissingFacadeClass) after being moved to missingJvmClassMethods.
+ * 3. StringsKt__StringsJvmKt (single underscore — dead class) no longer appears in skipContainingClasses.
+ * 4. OverloadConflict.isAvoidable is still false (DO-NOT-REOPEN).
+ * 5. NullableReceiver, OperatorName, MissingFacadeMethod isAvoidable stays true.
+ * 6. DeprecatedRemoved, FacadeReplacedByOrNull isAvoidable stays false (plan 19.1-03 territory).
+ *
+ * See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
+ */
+class SkipReasonReductionTest extends munit.FunSuite:
+
+  // ---- helpers ----
+
+  private def extFor(name: String, containingClass: String): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = name,
+      receiverType = KotlinType("kotlin/CharSequence"),
+      returnType = KotlinType("kotlin/Any"),
+      parameters = Nil,
+      containingClass = containingClass,
+      facadeClass = None,
+    )
+
+  // ---- fix-in-place: real-static methods on StringsKt___StringsJvmKt must generate ----
+
+  test("toSortedSet on StringsKt___StringsJvmKt is no longer skipped (fix-in-place)") {
+    val ext = extFor("toSortedSet", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    assert(code.nonEmpty, "Should generate at least one file for toSortedSet")
+    val combined = code.values.mkString
+    assert(combined.contains("toSortedSet"), s"Expected toSortedSet in generated output, got:\n$combined")
+  }
+
+  test("max on StringsKt___StringsJvmKt is no longer skipped (fix-in-place)") {
+    val ext = extFor("max", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    assert(code.nonEmpty, "Should generate at least one file for max")
+    val combined = code.values.mkString
+    assert(combined.contains("def max"), s"Expected def max in generated output, got:\n$combined")
+  }
+
+  test("maxWith on StringsKt___StringsJvmKt is no longer skipped (fix-in-place)") {
+    val ext = extFor("maxWith", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    assert(code.nonEmpty, "Should generate at least one file for maxWith")
+    val combined = code.values.mkString
+    assert(combined.contains("maxWith"), s"Expected maxWith in generated output, got:\n$combined")
+  }
+
+  test("min on StringsKt___StringsJvmKt is no longer skipped (fix-in-place)") {
+    val ext = extFor("min", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    assert(code.nonEmpty, "Should generate at least one file for min")
+    val combined = code.values.mkString
+    assert(combined.contains("def min"), s"Expected def min in generated output, got:\n$combined")
+  }
+
+  test("minWith on StringsKt___StringsJvmKt is no longer skipped (fix-in-place)") {
+    val ext = extFor("minWith", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    assert(code.nonEmpty, "Should generate at least one file for minWith")
+    val combined = code.values.mkString
+    assert(combined.contains("minWith"), s"Expected minWith in generated output, got:\n$combined")
+  }
+
+  // ---- inline-only methods on StringsKt___StringsJvmKt must yield MissingFacadeMethod ----
+
+  test("elementAt on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
+    val ext = extFor("elementAt", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    // Should have generated nothing (skipped)
+    val combined = code.values.mkString
+    assert(!combined.contains("def elementAt"), s"elementAt should be skipped, got:\n$combined")
+    // Check skip classification
+    val skipped = CodeGenerator.lastSkippedMethods
+    val elementAtSkip = skipped.find(_._1.name == "elementAt")
+    assert(elementAtSkip.isDefined, "elementAt should appear in lastSkippedMethods")
+    assert(
+      elementAtSkip.get._2.isInstanceOf[SkipReason.MissingFacadeMethod],
+      s"elementAt should be MissingFacadeMethod, got: ${elementAtSkip.get._2}",
+    )
+    assert(
+      !elementAtSkip.get._2.isInstanceOf[SkipReason.MissingFacadeClass],
+      s"elementAt must NOT be MissingFacadeClass anymore: ${elementAtSkip.get._2}",
+    )
+  }
+
+  test("sumOf on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
+    val ext = extFor("sumOf", "kotlin/text/StringsKt___StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    val combined = code.values.mkString
+    assert(!combined.contains("def sumOf"), s"sumOf should be skipped, got:\n$combined")
+    val skipped = CodeGenerator.lastSkippedMethods
+    val sumOfSkip = skipped.find(_._1.name == "sumOf")
+    assert(sumOfSkip.isDefined, "sumOf should appear in lastSkippedMethods")
+    assert(
+      sumOfSkip.get._2.isInstanceOf[SkipReason.MissingFacadeMethod],
+      s"sumOf should be MissingFacadeMethod, got: ${sumOfSkip.get._2}",
+    )
+    assert(
+      !sumOfSkip.get._2.isInstanceOf[SkipReason.MissingFacadeClass],
+      s"sumOf must NOT be MissingFacadeClass anymore: ${sumOfSkip.get._2}",
+    )
+  }
+
+  // ---- dead entry: StringsKt__StringsJvmKt (single underscore) no longer blocks extension generation ----
+
+  test("single-underscore StringsKt__StringsJvmKt is no longer in skipContainingClasses (dead-code removal)") {
+    // A hypothetical method on the single-underscore class must not produce MissingFacadeClass
+    // (because the class doesn't exist in the jar — removing the entry means the pipeline
+    // simply does not encounter any extension from that class, so this is a guard that the
+    // entry won't cause a MissingFacadeClass skip if somehow encountered).
+    val ext = extFor("someMethod", "kotlin/text/StringsKt__StringsJvmKt")
+    val code = CodeGenerator.generateFiles(List(ext))
+    val skipped = CodeGenerator.lastSkippedMethods
+    val singleUnderscoreSkip = skipped.find(_._1.containingClass == "kotlin/text/StringsKt__StringsJvmKt")
+    // If skipped, it should NOT be due to MissingFacadeClass from the dead skipContainingClasses entry
+    singleUnderscoreSkip.foreach: (_, reason) =>
+      assert(
+        !reason.isInstanceOf[SkipReason.MissingFacadeClass],
+        s"StringsKt__StringsJvmKt (single underscore) must not skip via MissingFacadeClass after dead entry removal. Got: $reason",
+      )
+  }
+
+  // ---- isAvoidable invariants: DO-NOT-REOPEN + 19.1-03 territory ----
+
+  test("OverloadConflict.isAvoidable is false (DO-NOT-REOPEN)") {
+    val r: SkipReason = SkipReason.OverloadConflict("someMethod")
+    assert(!r.isAvoidable, "OverloadConflict must remain non-avoidable (Phase 15-02 classification)")
+  }
+
+  test("DeprecatedRemoved.isAvoidable is false (plan 19.1-03 territory — must not flip in 19.1-02)") {
+    val r: SkipReason = SkipReason.DeprecatedRemoved("cls", "method", "1.7", Some("methodOrNull"))
+    assert(!r.isAvoidable, "DeprecatedRemoved must remain false — plan 19.1-03 will flip this")
+  }
+
+  test("FacadeReplacedByOrNull.isAvoidable is false (plan 19.1-03 territory — must not flip in 19.1-02)") {
+    val r: SkipReason = SkipReason.FacadeReplacedByOrNull("cls", "method", "methodOrNull")
+    assert(!r.isAvoidable, "FacadeReplacedByOrNull must remain false — plan 19.1-03 will flip this")
+  }
+
+  test("NullableReceiver.isAvoidable is true (v3 defer-with-rationale: visibility preserved)") {
+    val r: SkipReason = SkipReason.NullableReceiver("contentEquals")
+    assert(r.isAvoidable, "NullableReceiver must stay avoidable (v3 scope; gap visibility preserved)")
+  }
+
+  test("OperatorName.isAvoidable is true (WrapperGenerator future work: visibility preserved)") {
+    val r: SkipReason = SkipReason.OperatorName("get-impl")
+    assert(r.isAvoidable, "OperatorName must stay avoidable (WrapperGenerator relay future work)")
+  }
+
+  test("MissingFacadeMethod.isAvoidable is true (zip/zipWithNext/inputStream are theoretically fixable)") {
+    val r: SkipReason = SkipReason.MissingFacadeMethod("kotlin/text/StringsKt___StringsKt", "zip", "reason")
+    assert(r.isAvoidable, "MissingFacadeMethod must stay avoidable (recoverable gap)")
+  }
+
+  test("MissingFacadeClass.isAvoidable is true (whole-category flip NOT applied in 19.1-02)") {
+    val r: SkipReason = SkipReason.MissingFacadeClass("someClass", "reason")
+    assert(r.isAvoidable, "MissingFacadeClass must stay avoidable (no whole-category flip per investigation)")
+  }
