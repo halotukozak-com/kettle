@@ -65,16 +65,12 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-- [ ] **v2.1 Skip Reasons → Zero**: Eliminate all avoidable skip reasons; every skipped method either generates or is in a small documented inherent-skip set
-  - Hash-mangled operators (InlineClassMangledMethod) — generate via runtime reflection or _root_-prefixed dispatch
-  - DeprecatedOverload — generate with Scala `@deprecated`
-  - NullableReceiver no-arg — generate via Option/Nullable extension
-  - OperatorName — generate Kotlin operators as Scala extensions where applicable
-  - Compile failures (BoxingMismatch) — fix root causes
-  - Facade gaps (MissingFacadeMethod / MissingFacadeClass) — close holes
-  - Overload conflicts (OverloadConflict, ComparatorParam, PrimitiveArrayAmbiguity) — resolve via disambiguation
-  - New `ScalaBuiltinShadow` SkipReason for Int.toInt-style collisions
-  - Inherent skips (RawGeneric, NothingType, ObjectMethod, LambdaInnerClass, UnboundTypeParam, InternalOrUnsupported, CompileTestFailure) — documented as accepted
+- [ ] **v2.2 Operator Symbols + Arrow Parity**: Close v2.1 gaps discovered during Ktor+Arrow validation (KtorArrowDemo)
+  - Operator symbol generation (+, -, *, /, %) — Phase 14 spec vs reality gap; actual output only has named (plus, minus)
+  - Arrow NonEmptyList + NonEmptySet wrapper fix (2 WrapperCompileFailed) — NEL is a core Arrow type
+  - ULongProgression / UIntRange receiver handling — Scala 3 classfile reader crashes
+  - Shared `@volatile var` state refactor → unblock test parallelization
+  - kotlin.time.Duration Scala-side UX — currently relay-only with Long underlying; users can't write `500.milliseconds`
 
 ### Out of Scope
 
@@ -143,4 +139,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 
 ---
-*Last updated: 2026-04-18 after Phase 14 InlineClassMangledMethod Proxy complete*
+*Last updated: 2026-04-19 — v2.2 Operator Symbols + Arrow Parity milestone started*
