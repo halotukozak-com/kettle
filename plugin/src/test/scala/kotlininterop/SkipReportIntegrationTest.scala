@@ -173,14 +173,14 @@ class SkipReportIntegrationTest extends munit.FunSuite:
   }
 
   test("DET-02/03: full pipeline skip report includes OverloadConflict (and PrimitiveArrayAmbiguity if present)") {
-    // Re-run verify to populate BytecodeVerifier.lastAmbiguousSkips, then combine into allSkips
+    // Re-run verify to capture ambiguous skips, then combine into allSkips
     val jar = TestUtils.kotlinStdlibJar
     val scanResult = MetadataReader.scanJarFull(jar)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
     val statics = BytecodeVerifier.collectStaticMethods(jar)
-    BytecodeVerifier.verify(scanResult.functions.filterNot(_.isInline), statics)
-    val ambiguousSkips = BytecodeVerifier.lastAmbiguousSkips
+    val verifyResult = BytecodeVerifier.verify(scanResult.functions.filterNot(_.isInline), statics)
+    val ambiguousSkips = verifyResult.ambiguousSkips
     val allSkips = fullPipelineSkipped.map(_._2) ++ ambiguousSkips.map(_._2)
     val report = GeneratorMain.formatSkipReport(allSkips).getOrElse(fail("Expected non-empty report"))
     // OverloadConflict must appear (dedup and/or BytecodeVerifier emits some)

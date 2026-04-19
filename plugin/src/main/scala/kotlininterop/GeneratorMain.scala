@@ -90,10 +90,11 @@ object GeneratorMain:
     System.err.println(s"  Inline: $inlineCount functions, $decompiledCount decompiled")
 
     // ── Step 4: Filter to verified ───────────────────────────
-    val verifiedNonInline = BytecodeVerifier.verify(
+    val verificationResult = BytecodeVerifier.verify(
       extensions.filterNot(_.isInline), staticMethods,
       conflictingClasses = wrapperResult.conflictingClassProxyObjects.keySet,
     )
+    val verifiedNonInline = verificationResult.verified
     val verifiedInline = extensions.filter { ext =>
       ext.isInline && {
         val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
@@ -214,7 +215,7 @@ $reexports
     writeFile(outputDir, "kotlin_interop_all.scala", autoImport)
 
     // ── Skip report ──────────────────────────────────────────
-    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ BytecodeVerifier.lastAmbiguousSkips.map(_._2) ++
+    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ verificationResult.ambiguousSkips.map(_._2) ++
       compileTestSkips
     formatSkipReport(allSkips).foreach(msg => System.err.println(s"[kotlin-interop] $msg"))
 
