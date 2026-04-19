@@ -4,12 +4,12 @@ milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
 stopped_at: Completed 19.1-04-PLAN.md (SkipReductionTest + MilestoneGateTest threshold tightening)
-last_updated: "2026-04-19T18:25:15.647Z"
+last_updated: "2026-04-19T18:36:21.550Z"
 progress:
   total_phases: 6
   completed_phases: 5
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 13
+  completed_plans: 11
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 19.1 — skip-reason-reduction
+**Current focus:** Phase 20 — volatile-refactor-and-success-gate
 
 ## Current Position
 
-Phase: 19.1 (skip-reason-reduction) — EXECUTING
-Plan: 3 of 4
+Phase: 20 (volatile-refactor-and-success-gate) — EXECUTING
+Plan: 2 of 3
 
 ## Performance Metrics
 
@@ -48,6 +48,7 @@ Plan: 3 of 4
 | Phase 19.1 P02 | 264 | 2 tasks | 4 files |
 | Phase 19.1 P03 | 11 | 2 tasks | 7 files |
 | Phase 19.1 P04 | 5 | 2 tasks | 2 files |
+| Phase 20 P01 | 55 | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,10 @@ v2.2 roadmap decisions:
 - [Phase 19.1-03]: Post-emission avoidable count ~36 (DeprecatedRemoved/FacadeReplacedByOrNull no longer in skip list; they generate)
 - [Phase 19.1]: PostPhaseAvoidableThreshold = 41 (floor 36 + 5 tolerance) — matches SkipReductionTest and MilestoneGateTest GATE-01a
 - [Phase 19.1]: GATE-03 bumped to >= 1950: v2.2 target from ROADMAP; GATE-01b MissingFacadeClass == 0 (SKIP-01 satisfied)
+- [Phase 20-01]: WrapperResult case class carries 6 fields (wrapperFiles + 5 former @volatile vars); generate() returns WrapperResult; RelayResult carries files + relayObjectNames
+- [Phase 20-01]: WrapperResult.empty default param enables backward-compat for ~25 CodeGeneratorTest tests that never call WrapperGenerator
+- [Phase 20-01]: setupUIntEnv() in CodeGeneratorTest returns WrapperResult so T2a-T2h tests can pass it to generateFilesFull
+- [Phase 20-01]: renderConflictingWrapper now accepts conflictingClasses: Set[String]; dead stateful helpers (resolveTypeForRelay, isMangledSafeForRelay, isSafeTypeForRelay, isSafeForRelay) deleted; R-suffixed variants are the canonical implementation
 
 ### Pending Todos
 
@@ -107,6 +112,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T18:24:46.992Z
-Stopped at: Completed 19.1-04-PLAN.md (SkipReductionTest + MilestoneGateTest threshold tightening)
+Last session: 2026-04-19T21:00:00Z
+Stopped at: Completed 20-01-PLAN.md (WrapperResult + all 5 @volatile vars removed from WrapperGenerator)
 Resume file: None

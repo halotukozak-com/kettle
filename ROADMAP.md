@@ -160,7 +160,7 @@ Plans:
 **Plans**: 3 plans — (1) WrapperResult + migrate WrapperGenerator @volatile vars; (2) GenerationResult + VerificationResult + migrate CodeGenerator + BytecodeVerifier @volatile vars; (3) parallel execution + v2.2 milestone gate
 
 Plans:
-- [ ] 20-01-PLAN.md — WrapperResult + migrate 5 WrapperGenerator @volatile vars (STATE-01, STATE-04 partial)
+- [x] 20-01-PLAN.md — WrapperResult + migrate 5 WrapperGenerator @volatile vars (STATE-01, STATE-04 partial)
 - [ ] 20-02-PLAN.md — GenerationResult + VerificationResult + migrate CodeGenerator + BytecodeVerifier @volatile vars; 15+ test files updated (STATE-02, STATE-03, STATE-04 completion, STATE-05)
 - [ ] 20-03-PLAN.md — Remove parallelExecution := false + 3 parallel runs + v2.2 milestone gate (STATE-06, STATE-07, GATE-01..05)
 
@@ -188,4 +188,4 @@ Plans:
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
 | 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
-| 20. @volatile Refactor + Success Gate | v2.2 | 0/3 | Planned | — |
+| 20. @volatile Refactor + Success Gate | v2.2 | 1/3 | In Progress | — |

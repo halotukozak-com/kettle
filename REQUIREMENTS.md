@@ -61,7 +61,7 @@
 
 > 9 @volatile vars across WrapperGenerator (5) + BytecodeVerifier (1) + CodeGenerator (3). Mechanical refactor to return values / context threading. Enables parallel test execution.
 
-- [ ] **STATE-01**: Introduce `WrapperResult` case class returned from `WrapperGenerator.generate()` carrying {wrapperFiles, conflictingClassProxyObjects, inlineClassPropNames, typeAliasFallback, ...}
+- [x] **STATE-01**: Introduce `WrapperResult` case class returned from `WrapperGenerator.generate()` carrying {wrapperFiles, conflictingClassProxyObjects, inlineClassPropNames, typeAliasFallback, ...}
 - [ ] **STATE-02**: Introduce `GenerationContext` threaded through `CodeGenerator.generateFilesFull` carrying {skippedMethods, wrapperResult, ambiguousSkips}
 - [ ] **STATE-03**: `BytecodeVerifier.verify` returns `VerificationResult` with ambiguous skips; no shared var
 - [ ] **STATE-04**: All 9 `@volatile var` fields removed; `private` visibility enforced until deletion for compiler-aided callsite discovery
@@ -128,7 +128,7 @@
 | SKIP-06 | Phase 19.1 | Complete |
 | SKIP-07 | Phase 19.1 | Complete |
 | SKIP-08 | Phase 19.1 | Complete |
-| STATE-01 | Phase 20 | Pending |
+| STATE-01 | Phase 20 | Complete (20-01) |
 | STATE-02 | Phase 20 | Pending |
 | STATE-03 | Phase 20 | Pending |
 | STATE-04 | Phase 20 | Pending |
