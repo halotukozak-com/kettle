@@ -62,7 +62,7 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 
 - [x] **Phase 16: Operator Symbol Verification** — Empirical investigation: does `isOperator` flag propagate correctly for mangled methods? Structural or fixable? (completed 2026-04-19)
 - [x] **Phase 17: Duration Scala-side UX** — Hand-written runtime extensions enabling `500.milliseconds` / `5.seconds` / `2.hours` syntax (completed 2026-04-19)
-- [ ] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles
+- [x] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles (completed 2026-04-19)
 - [ ] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes)
 - [ ] **Phase 19.1: Skip Reason Reduction** — Inserted mid-milestone: drive avoidable skips to 0 (MissingFacadeClass/Method, OperatorName, NullableReceiver) and promote `DeprecatedRemoved` + `FacadeReplacedByOrNull` from inherent to generated `@deprecated` redirections
 - [ ] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements
@@ -111,8 +111,8 @@ Plans:
 **Plans**: 2 plans — (1) TypeMapper classNameMap addition + tests; (2) renderWrapper usesTypeParam investigation + fix with NEL/NSet/Result[T] test coverage
 
 Plans:
-- [ ] 18-01-PLAN.md — TypeMapper classNameMap: add ListIterator + MutableListIterator → java.util.ListIterator entries + unit tests (NEL-01)
-- [ ] 18-02-PLAN.md — WrapperGenerator renderWrapper type-param scoping fix + NEL/NSet compile-harness tests + Result[T] regression guard (NEL-02..06)
+- [x] 18-01-PLAN.md — TypeMapper classNameMap: add ListIterator + MutableListIterator → java.util.ListIterator entries + unit tests (NEL-01)
+- [x] 18-02-PLAN.md — WrapperGenerator renderWrapper type-param scoping investigation + NEL/NSet compile-harness tests + Result[T] regression guard (NEL-02..06)
 
 ### Phase 19: ULong/UInt Range Receiver Extensions
 **Goal**: Extension methods on `ULongProgression`, `ULongRange`, `UIntProgression`, and `UIntRange` receivers generate successfully without triggering the Scala 3 classfile reader crash and without regressing any existing unsigned-type operator tests

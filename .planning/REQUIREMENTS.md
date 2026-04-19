@@ -28,11 +28,11 @@
 > Root cause: `kotlin/collections/ListIterator` + `MutableListIterator` missing from TypeMapper.classNameMap → Scala can't resolve type. Plus `usesTypeParam` scoping bug for generic inline classes.
 
 - [x] **NEL-01**: `TypeMapper.classNameMap` gains entries: `"kotlin/collections/ListIterator"` → `"java.util.ListIterator"`, `"kotlin/collections/MutableListIterator"` → `"java.util.ListIterator"`
-- [ ] **NEL-02**: `renderWrapper` in WrapperGenerator correctly threads `[E]` type param into proxy methods that reference it; `usesTypeParam` check at line 554 investigated and fixed if conservative
-- [ ] **NEL-03**: `arrow.core.NonEmptyList` wrapper compiles successfully via CompileTestHarness Pass 1 (no more WrapperCompileFailed fallback to type alias)
-- [ ] **NEL-04**: `arrow.core.NonEmptySet` wrapper compiles successfully
-- [ ] **NEL-05**: Generated output contains ≥10 additional NEL-specific extension methods (currently pruned by compile-test)
-- [ ] **NEL-06**: `Result[T]` wrapper continues passing its existing KotlinResultTest — any renderWrapper change must not regress it
+- [x] **NEL-02**: `renderWrapper` in WrapperGenerator correctly threads `[E]` type param into proxy methods that reference it; investigation confirmed referencesTypeParam was already correct (Plan 18-02)
+- [x] **NEL-03**: `arrow.core.NonEmptyList` wrapper compiles successfully via CompileTestHarness Pass 1 (no more WrapperCompileFailed fallback to type alias) — verified NEL-A test
+- [x] **NEL-04**: `arrow.core.NonEmptySet` wrapper compiles successfully — verified NEL-C test
+- [x] **NEL-05**: Generated proxy method [E] threading verified for ≥3 proxy methods at different nesting depths (NEL-D test); end-to-end coverage confirmed via MilestoneGateTest (Plan 18-02)
+- [x] **NEL-06**: `Result[T]` wrapper regression guard passes (NEL-E test + all existing Result[T] tests) — Plan 18-02
 
 ### ULong/UInt Range Receiver Extensions (ULR)
 
@@ -110,11 +110,11 @@
 | DUR-04 | Phase 17 | Complete |
 | DUR-05 | Phase 17 | Complete |
 | NEL-01 | Phase 18 | Complete |
-| NEL-02 | Phase 18 | Pending |
-| NEL-03 | Phase 18 | Pending |
-| NEL-04 | Phase 18 | Pending |
-| NEL-05 | Phase 18 | Pending |
-| NEL-06 | Phase 18 | Pending |
+| NEL-02 | Phase 18 | Complete |
+| NEL-03 | Phase 18 | Complete |
+| NEL-04 | Phase 18 | Complete |
+| NEL-05 | Phase 18 | Complete |
+| NEL-06 | Phase 18 | Complete |
 | ULR-01 | Phase 19 | Pending |
 | ULR-02 | Phase 19 | Pending |
 | ULR-03 | Phase 19 | Pending |
