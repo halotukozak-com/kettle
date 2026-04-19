@@ -137,14 +137,17 @@ class SkipReasonReductionTest extends munit.FunSuite:
     assert(!r.isAvoidable, "OverloadConflict must remain non-avoidable (Phase 15-02 classification)")
   }
 
-  test("DeprecatedRemoved.isAvoidable is false (plan 19.1-03 territory — must not flip in 19.1-02)") {
+  test("DeprecatedRemoved.isAvoidable is true (plan 19.1-03: emitted as @deprecated redirects — flip applied)") {
+    // Plan 19.1-03: flipped isAvoidable from false to true. Cases with a replacement are emitted as
+    // @deprecated extension methods, so they are no longer inherent skips.
     val r: SkipReason = SkipReason.DeprecatedRemoved("cls", "method", "1.7", Some("methodOrNull"))
-    assert(!r.isAvoidable, "DeprecatedRemoved must remain false — plan 19.1-03 will flip this")
+    assert(r.isAvoidable, "DeprecatedRemoved must be true after plan 19.1-03 flip")
   }
 
-  test("FacadeReplacedByOrNull.isAvoidable is false (plan 19.1-03 territory — must not flip in 19.1-02)") {
+  test("FacadeReplacedByOrNull.isAvoidable is true (plan 19.1-03: emitted as @deprecated redirects — flip applied)") {
+    // Plan 19.1-03: flipped isAvoidable from false to true. Cases are emitted as @deprecated extensions.
     val r: SkipReason = SkipReason.FacadeReplacedByOrNull("cls", "method", "methodOrNull")
-    assert(!r.isAvoidable, "FacadeReplacedByOrNull must remain false — plan 19.1-03 will flip this")
+    assert(r.isAvoidable, "FacadeReplacedByOrNull must be true after plan 19.1-03 flip")
   }
 
   test("NullableReceiver.isAvoidable is true (v3 defer-with-rationale: visibility preserved)") {

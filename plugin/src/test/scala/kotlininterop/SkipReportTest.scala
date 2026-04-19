@@ -99,10 +99,8 @@ class SkipReportTest extends FunSuite:
       SkipReason.CompileTestFailure("detail"),
       SkipReason.WrapperCompileFailed("cls", "detail"),
       SkipReason.ScalaBuiltinShadow("cls", "method"),
-      // FAC-04: new inherent cases added in Phase 13-01
-      SkipReason.DeprecatedRemoved("cls", "m", "1.7", None),
-      SkipReason.FacadeReplacedByOrNull("cls", "m", "mOrNull"),
       // DET-02: PrimitiveArrayAmbiguity is inherent (array primitive-boxing ambiguity cannot be resolved)
+      // Note: DeprecatedRemoved + FacadeReplacedByOrNull are now isAvoidable=true (plan 19.1-03: emitted as @deprecated redirects)
       SkipReason.PrimitiveArrayAmbiguity("method"),
       // Phase 15-02: OverloadConflict reclassified as inherent (structural by JVM facade shape — 100% of 28 prod cases)
       SkipReason.OverloadConflict("method"),
@@ -126,8 +124,9 @@ class SkipReportTest extends FunSuite:
     assertEquals(r.replacement, Some("maxOrNull"))
   }
 
-  test("FAC-03: DeprecatedRemoved.isAvoidable returns false") {
-    assert(!SkipReason.DeprecatedRemoved("c", "m", "1.7", None).isAvoidable)
+  test("FAC-03: DeprecatedRemoved.isAvoidable returns true (plan 19.1-03: emitted as @deprecated redirect)") {
+    // Plan 19.1-03: flipped from false to true — DeprecatedRemoved cases with a replacement are now emitted
+    assert(SkipReason.DeprecatedRemoved("c", "m", "1.7", Some("mOrNull")).isAvoidable)
   }
 
   test("FAC-03: DeprecatedRemoved.exampleName shows since version and replacement hint") {
@@ -141,26 +140,26 @@ class SkipReportTest extends FunSuite:
     )
   }
 
-  test("FAC-03: DeprecatedRemoved appears in INHERENT section of skip report") {
+  test("FAC-03: DeprecatedRemoved appears in AVOIDABLE section of skip report (plan 19.1-03: isAvoidable=true)") {
+    // Plan 19.1-03: DeprecatedRemoved is now avoidable (emitted as @deprecated redirect). It should appear
+    // in the AVOIDABLE SKIPS section when it surfaces as a skip (e.g. replacement=None edge case).
     val skips = List(
       SkipReason.DeprecatedRemoved("kotlin/collections/ArraysKt___ArraysJvmKt", "max", "Kotlin 1.7", Some("maxOrNull")),
       SkipReason.MissingFacadeMethod("kotlin/io/ByteStreamsKt", "inputStream", "inline method"),
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
     assert(report.contains("DeprecatedRemoved"), s"Report should contain DeprecatedRemoved, got:\n$report")
-    val inherentIdx = report.indexOf("INHERENT SKIPS")
     val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
     val drIdx = report.indexOf("DeprecatedRemoved")
-    assert(inherentIdx >= 0, s"Report should have INHERENT SKIPS section, got:\n$report")
-    assert(drIdx > inherentIdx, s"DeprecatedRemoved should appear after INHERENT SKIPS heading, got:\n$report")
-    if avoidableIdx >= 0 then
-      assert(drIdx > avoidableIdx, s"DeprecatedRemoved must not be in AVOIDABLE section, got:\n$report")
+    assert(avoidableIdx >= 0, s"Report should have AVOIDABLE SKIPS section (DeprecatedRemoved is now avoidable), got:\n$report")
+    assert(drIdx > avoidableIdx, s"DeprecatedRemoved should appear in AVOIDABLE section, got:\n$report")
   }
 
   // --- FAC-02: FacadeReplacedByOrNull tests ---
 
-  test("FAC-02: FacadeReplacedByOrNull.isAvoidable returns false") {
-    assert(!SkipReason.FacadeReplacedByOrNull("c", "maxWith", "maxWithOrNull").isAvoidable)
+  test("FAC-02: FacadeReplacedByOrNull.isAvoidable returns true (plan 19.1-03: emitted as @deprecated redirect)") {
+    // Plan 19.1-03: flipped from false to true — FacadeReplacedByOrNull cases are now emitted as @deprecated redirects
+    assert(SkipReason.FacadeReplacedByOrNull("c", "maxWith", "maxWithOrNull").isAvoidable)
   }
 
   test("FAC-02: FacadeReplacedByOrNull.exampleName shows replacement") {
@@ -170,7 +169,8 @@ class SkipReportTest extends FunSuite:
     )
   }
 
-  test("FAC-02: FacadeReplacedByOrNull appears in INHERENT section of skip report") {
+  test("FAC-02: FacadeReplacedByOrNull appears in AVOIDABLE section of skip report (plan 19.1-03: isAvoidable=true)") {
+    // Plan 19.1-03: FacadeReplacedByOrNull is now avoidable (emitted as @deprecated redirect).
     val skips = List(
       SkipReason.FacadeReplacedByOrNull(
         "kotlin/collections/CollectionsKt___CollectionsJvmKt",
@@ -181,10 +181,10 @@ class SkipReportTest extends FunSuite:
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
     assert(report.contains("FacadeReplacedByOrNull"), s"Report should contain FacadeReplacedByOrNull, got:\n$report")
-    val inherentIdx = report.indexOf("INHERENT SKIPS")
+    val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
     val frIdx = report.indexOf("FacadeReplacedByOrNull")
-    assert(inherentIdx >= 0, s"Report should have INHERENT SKIPS section, got:\n$report")
-    assert(frIdx > inherentIdx, s"FacadeReplacedByOrNull should appear after INHERENT SKIPS heading, got:\n$report")
+    assert(avoidableIdx >= 0, s"Report should have AVOIDABLE SKIPS section (FacadeReplacedByOrNull is now avoidable), got:\n$report")
+    assert(frIdx > avoidableIdx, s"FacadeReplacedByOrNull should appear in AVOIDABLE section, got:\n$report")
   }
 
   // ── DET-03: OverloadConflict + PrimitiveArrayAmbiguity in skip report ──

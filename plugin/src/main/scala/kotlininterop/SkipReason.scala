@@ -75,8 +75,10 @@ enum SkipReason:
     // hasOperatorName filter is correct as written; WrapperGenerator changes needed for fix.
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     case _: OperatorName => true
-    case _: DeprecatedRemoved => false  // Plan 19.1-03 flips this; DO NOT touch here
-    case _: FacadeReplacedByOrNull => false  // Plan 19.1-03 flips this; DO NOT touch here
+    // Plan 19.1-03: emitted as @deprecated extensions (not skipped) by CodeGenerator.buildMethodDefs.
+    // If emission somehow drops a case it correctly surfaces in the avoidable bucket for investigation.
+    case _: DeprecatedRemoved => true
+    case _: FacadeReplacedByOrNull => true
     case _ => false // RawGeneric, NothingType, ObjectMethod, LambdaInnerClass,
     // UnboundTypeParam, InternalOrUnsupported, CompileTestFailure,
     // WrapperCompileFailed, ScalaBuiltinShadow are inherent

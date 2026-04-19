@@ -229,8 +229,16 @@ object CodeGenerator:
         val lastIsVararg = ext.parameters.lastOption.exists(_.isVararg)
         Option.when(hasVararg && !lastIsVararg)(SkipReason.InternalOrUnsupported(s"NonLastVararg(${ext.name})")),
       ))
-      // Skip methods from problematic JVM-only classes that don't expose the static method
-      .pipe(trackFilter(_)(ext => missingJvmClassReason(ext)))
+      // Skip methods from problematic JVM-only classes that don't expose the static method.
+      // Plan 19.1-03: DeprecatedRemoved (with replacement) + FacadeReplacedByOrNull are emitted
+      // as @deprecated redirects by buildMethodDefs — do not skip them here.
+      .pipe(trackFilter(_) { ext =>
+        val willRedirect =
+          deprecatedRemovedMethods.get((ext.containingClass, ext.name)).exists(_.replacement.isDefined) ||
+          facadeReplacedByOrNull.contains((ext.containingClass, ext.name))
+        if willRedirect then None
+        else missingJvmClassReason(ext)
+      })
     // Note: deprecated methods are NO LONGER skipped — they generate with @deprecated annotation
     // (see buildMethodDef). The isDeprecatedWithAlternative filter has been removed.
 
@@ -470,35 +478,80 @@ object CodeGenerator:
    *  - If the stripped name maps to a Scala operator symbol, emit the symbol alias too
    */
   private def buildMethodDefs(fn: KotlinExtensionFunction): List[Defn.Def] =
-    val isMangledMember = fn.name.contains("-") && !fn.name.endsWith("-impl") &&
-      fn.containingClass == fn.receiverType.className
-    if isMangledMember then
-      // Mangled member function: emit named extension (user-facing stripped name)
-      val strippedName = stripMangleSuffix(fn.name)
-      val original = buildMethodDef(fn, Some(strippedName))
-      // Also emit operator symbol alias if the stripped name maps to one
-      if fn.isOperator then
-        operatorMap.get(strippedName) match
-          case Some(op) if op != strippedName =>
-            // Guard: not() → unary_! only when return type is Boolean
-            val guardOk = strippedName != "not" || fn.returnType.className == "kotlin/Boolean"
-            // Guard: inc/dec — no Scala unary equivalent; keep named only
-            val isNoAlias = strippedName == "inc" || strippedName == "dec"
-            if guardOk && !isNoAlias then
-              val alias = buildMethodDef(fn, Some(op))
-              List(original, alias)
-            else List(original)
-          case _ => List(original)
-      else List(original)
-    else
-      val original = buildMethodDef(fn)
-      if fn.isOperator then
-        operatorMap.get(fn.name) match
-          case Some(op) if op != fn.name =>
-            val alias = buildMethodDef(fn, Some(op))
-            List(original, alias)
-          case _ => List(original)
-      else List(original)
+    // Plan 19.1-03: redirect emission replaces the old skip path for DeprecatedRemoved +
+    // FacadeReplacedByOrNull cases that have a viable replacement.
+    tryEmitDeprecatedRedirect(fn) match
+      case Some(redirect) => List(redirect)
+      case None =>
+        val isMangledMember = fn.name.contains("-") && !fn.name.endsWith("-impl") &&
+          fn.containingClass == fn.receiverType.className
+        if isMangledMember then
+          // Mangled member function: emit named extension (user-facing stripped name)
+          val strippedName = stripMangleSuffix(fn.name)
+          val original = buildMethodDef(fn, Some(strippedName))
+          // Also emit operator symbol alias if the stripped name maps to one
+          if fn.isOperator then
+            operatorMap.get(strippedName) match
+              case Some(op) if op != strippedName =>
+                // Guard: not() → unary_! only when return type is Boolean
+                val guardOk = strippedName != "not" || fn.returnType.className == "kotlin/Boolean"
+                // Guard: inc/dec — no Scala unary equivalent; keep named only
+                val isNoAlias = strippedName == "inc" || strippedName == "dec"
+                if guardOk && !isNoAlias then
+                  val alias = buildMethodDef(fn, Some(op))
+                  List(original, alias)
+                else List(original)
+              case _ => List(original)
+          else List(original)
+        else
+          val original = buildMethodDef(fn)
+          if fn.isOperator then
+            operatorMap.get(fn.name) match
+              case Some(op) if op != fn.name =>
+                val alias = buildMethodDef(fn, Some(op))
+                List(original, alias)
+              case _ => List(original)
+          else List(original)
+
+  /**
+   * Plan 19.1-03: emit an @deprecated extension redirecting `fn` to its replacement.
+   * Returns None when the method is not in either redirect dictionary or when
+   * DeprecatedRemoved.replacement is None (no viable target).
+   */
+  private def tryEmitDeprecatedRedirect(fn: KotlinExtensionFunction): Option[Defn.Def] =
+    deprecatedRemovedMethods.get((fn.containingClass, fn.name)).flatMap: info =>
+      info.replacement.map: replacement =>
+        buildDeprecatedRedirectDef(
+          fn,
+          replacement,
+          s"Removed in ${info.since} — use $replacement",
+          s"since ${info.since}",
+        )
+    .orElse:
+      facadeReplacedByOrNull.get((fn.containingClass, fn.name)).map: replacement =>
+        buildDeprecatedRedirectDef(
+          fn,
+          replacement,
+          s"Replaced by $replacement in the JVM facade",
+          "",
+        )
+
+  private def buildDeprecatedRedirectDef(
+    fn: KotlinExtensionFunction,
+    replacement: String,
+    message: String,
+    since: String,
+  ): Defn.Def =
+    val args = fn.parameters.map(_.name).mkString(", ")
+    val bodyStr = if args.isEmpty then s"self.$replacement" else s"self.$replacement($args)"
+    val body = bodyStr.parse[Term].getOrElse(Term.Name("???"))
+    val escapedMsg = escapeForScalaStringLiteral(message)
+    val escapedSince = escapeForScalaStringLiteral(since)
+    val deprecatedMod = s"""@deprecated("$escapedMsg", "$escapedSince")""".parse[Mod].get
+    val params = fn.parameters.map: p =>
+      Term.Param(Nil, termName(p.name), Some(TypeMapper.toScalaType(p.paramType)), None)
+    val returnType = TypeMapper.toScalaType(fn.returnType)
+    defDef(termName(fn.name), params, returnType, body, List(deprecatedMod))
 
   private def buildMethodDef(fn: KotlinExtensionFunction): Defn.Def = buildMethodDef(fn, None)
 
@@ -1147,14 +1200,15 @@ object CodeGenerator:
 
   /**
    * Methods deprecated in a Kotlin release whose JVM static was removed from the facade.
-   * These are classified as inherent SkipReason.DeprecatedRemoved (isAvoidable = false).
+   * Only entries with a viable replacement are listed here; those emit @deprecated redirects.
    * Key: (containingClass, methodName).
+   *
+   * Plan 19.1-03: removed maxWithOrNull/minWithOrNull entries (replacement=None) — no viable target,
+   * so they fall through to missingJvmClassMethods classification instead.
    */
   private val deprecatedRemovedMethods: Map[(String, String), DeprecatedRemovalInfo] = Map(
     ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") -> DeprecatedRemovalInfo("Kotlin 1.7", Some("maxOrNull")),
     ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") -> DeprecatedRemovalInfo("Kotlin 1.7", Some("minOrNull")),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") -> DeprecatedRemovalInfo("Kotlin 1.7", None),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") -> DeprecatedRemovalInfo("Kotlin 1.7", None),
   )
 
   /**
@@ -1189,6 +1243,13 @@ object CodeGenerator:
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     ("kotlin/text/StringsKt___StringsJvmKt", "elementAt") -> "inline function; no JVM static generated",
     ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") -> "inline function (BigDecimal/BigInteger variants); no JVM static generated",
+    // Plan 19.1-03: maxWithOrNull/minWithOrNull had DeprecatedRemovalInfo(replacement=None) — no viable redirect target.
+    // Removed from deprecatedRemovedMethods; classified here as MissingFacadeMethod instead.
+    // These are removed-with-no-replacement cases; JVM facade does not contain these statics.
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") ->
+      "deprecated and removed in Kotlin 1.7 with no viable replacement; no JVM static in facade",
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") ->
+      "deprecated and removed in Kotlin 1.7 with no viable replacement; no JVM static in facade",
   )
 
   /**

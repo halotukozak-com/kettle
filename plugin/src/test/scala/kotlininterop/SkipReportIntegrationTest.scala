@@ -76,34 +76,25 @@ class SkipReportIntegrationTest extends munit.FunSuite:
     )
   }
 
-  test("FAC-03: DeprecatedRemoved entries appear in real skip report") {
+  test("FAC-03: DeprecatedRemoved emitted as @deprecated redirects (plan 19.1-03 — no longer appears in skip list)") {
+    // Plan 19.1-03: DeprecatedRemoved (with replacement) cases are now emitted as @deprecated extension methods.
+    // They should NOT appear in the skip list — they are generated, not skipped.
     val drSkips = fullPipelineSkipped.collect:
       case (_, r: SkipReason.DeprecatedRemoved) => r
     assert(
-      drSkips.size >= 2,
-      s"Expected at least 2 DeprecatedRemoved skips (max, min, maxWithOrNull, minWithOrNull), got ${drSkips.size}: $drSkips",
+      drSkips.isEmpty,
+      s"Expected 0 DeprecatedRemoved skips after plan 19.1-03 emission (max/min now generate as @deprecated); got ${drSkips.size}: $drSkips",
     )
-    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2)).getOrElse(fail("Expected report"))
-    assert(
-      report.contains("DeprecatedRemoved"),
-      s"Skip report should contain DeprecatedRemoved, got: $report",
-    )
-    val inherentIdx = report.indexOf("INHERENT SKIPS")
-    val drIdx = report.indexOf("DeprecatedRemoved")
-    assert(drIdx > inherentIdx, s"DeprecatedRemoved must appear in INHERENT section, got:\n$report")
   }
 
-  test("FAC-02: FacadeReplacedByOrNull entries appear in skip report with replacement hint") {
+  test("FAC-02: FacadeReplacedByOrNull emitted as @deprecated redirects (plan 19.1-03 — no longer in skip list)") {
+    // Plan 19.1-03: FacadeReplacedByOrNull cases are now emitted as @deprecated extensions.
+    // They should NOT appear in the skip list.
     val frSkips = fullPipelineSkipped.collect:
       case (_, r: SkipReason.FacadeReplacedByOrNull) => r
     assert(
-      frSkips.nonEmpty,
-      s"Expected at least one FacadeReplacedByOrNull skip, got: $frSkips",
-    )
-    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2)).getOrElse(fail("Expected report"))
-    assert(
-      report.contains("FacadeReplacedByOrNull"),
-      s"Skip report should contain FacadeReplacedByOrNull, got: $report",
+      frSkips.isEmpty,
+      s"Expected 0 FacadeReplacedByOrNull skips after plan 19.1-03 emission (maxWith/minWith now generate as @deprecated); got ${frSkips.size}: $frSkips",
     )
   }
 
@@ -123,19 +114,16 @@ class SkipReportIntegrationTest extends munit.FunSuite:
     )
   }
 
-  test("FAC-03: missingJvmClassReason consults deprecatedRemovedMethods before missingJvmClassMethods") {
-    // ArraysJvmKt "max" is in deprecatedRemovedMethods — must produce DeprecatedRemoved not MissingFacadeMethod
-    val maxSkips = fullPipelineSkipped.filter: (fn, _) =>
-      fn.name == "max" && fn.containingClass == "kotlin/collections/ArraysKt___ArraysJvmKt"
+  test("FAC-03: ArraysJvmKt max is not DeprecatedRemoved in skips (plan 19.1-03 — emitted as @deprecated redirect)") {
+    // Plan 19.1-03: max/min on ArraysKt___ArraysJvmKt are now emitted as @deprecated redirects to maxOrNull/minOrNull.
+    // They must NOT appear as DeprecatedRemoved skips. OverloadConflict skips for other max overloads are fine.
+    val maxDeprecatedRemovedSkips = fullPipelineSkipped.filter: (fn, r) =>
+      fn.name == "max" && fn.containingClass == "kotlin/collections/ArraysKt___ArraysJvmKt" &&
+        r.isInstanceOf[SkipReason.DeprecatedRemoved]
     assert(
-      maxSkips.nonEmpty,
-      "Expected to see 'max' in ArraysJvmKt skips",
+      maxDeprecatedRemovedSkips.isEmpty,
+      s"Expected 0 DeprecatedRemoved skips for max on ArraysKt___ArraysJvmKt (now @deprecated redirect); got: ${maxDeprecatedRemovedSkips.map((fn, r) => s"${fn.name} -> ${r.getClass.getSimpleName}").mkString(", ")}",
     )
-    maxSkips.foreach: (fn, r) =>
-      assert(
-        r.isInstanceOf[SkipReason.DeprecatedRemoved],
-        s"max on ArraysJvmKt should be DeprecatedRemoved, got: ${r.getClass.getSimpleName}",
-      )
   }
 
   // ── DET-01 / DET-02 / DET-03 integration tests ──────────────────────────────
