@@ -1,5 +1,34 @@
 # Milestones
 
+## v2.1 Skip Reasons to Zero (Shipped: 2026-04-19)
+
+**Phases completed:** 5 phases (11-15), 10 plans
+**Timeline:** 6 days (2026-04-13 → 2026-04-18)
+**Commits:** 58 | **Files changed:** 51 | **LOC delta:** +8,463 / -318
+**Tests:** 198 plugin + 578 example = 776 total (up from 714)
+
+**Key accomplishments:**
+
+- ~490 avoidable skips eliminated — 91% reduction (496 baseline → 44 live + 28 reclassified structural-inherent)
+- Generated method count: 1400 → 1940 (+38%), exceeds 1850 target
+- Hash-mangled operators fully generated via reflection proxy: UInt/ULong/UByte/UShort/Duration operator symbols (`a + b`, `compareTo`, `unary_-`); InlineClassMangledMethod count 238 → 0
+- `@deprecated` annotation emission replaces DeprecatedOverload skip (41 methods reclaimed with Scala `@deprecated`)
+- `given Ordering[T]` companion instances for inline classes with `compareTo` — free `<`,`>`,`<=`,`>=` via Scala's Ordering.Implicits
+- Nullable no-arg extensions via `extension (self: T | Null)` blocks (42 methods reclaimed)
+- `componentN` destructuring methods generate (77 methods reclaimed)
+- New SkipReasons: ScalaBuiltinShadow, DeprecatedRemoved, FacadeReplacedByOrNull (all inherent with documented reasons)
+- Two-section skip report (AVOIDABLE / INHERENT) with v2.0 baseline comparison headline
+- MilestoneGateTest as live regression guard — runs full pipeline against all 4 jars on every build
+
+**Known limitations (deferred to v3):**
+
+- NullableReceiver with-args methods — 16 skips deferred per Phase 11 CONTEXT locked decision
+- OperatorName UArray get/set — ~8 skips; architectural isolation between CodeGenerator and WrapperGenerator
+- zip/zipWithNext Function2 bridge — 2 skips; HIGH complexity
+- OverloadConflict (28 production cases): reclassified as inherent — same JVM signature across multiple Kotlin facade classes is structurally unresolvable from metadata alone
+
+---
+
 ## v2.0 Extended Coverage (Shipped: 2026-04-12)
 
 **Phases completed:** 3 phases, 6 plans
@@ -16,6 +45,7 @@
 - Full regression gate: 658 tests, zero compilation errors across all 4 jars
 
 **Known limitations:**
+
 - CHAIN-04 actual yield was 73 methods (not 300+ projected) — research overestimated overload factor
 - COMP-04 actual yield was 16 methods (not 100+ projected) — coerce methods are fewer than estimated
 
