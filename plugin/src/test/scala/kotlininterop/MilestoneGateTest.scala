@@ -56,9 +56,11 @@ class MilestoneGateTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    val files = CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
-    val skipped = CodeGenerator.lastSkippedMethods
-    (skipped, files)
+    val generationResult = CodeGenerator.generateFilesFull(
+      scanResult.functions, scanResult.properties, scanResult.topLevelFunctions,
+      wrapperResult = wrapperResult,
+    )
+    (generationResult.skippedMethods, generationResult.files)
 
   test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 41 (post-phase-19.1 floor)") {
     // Post-phase-19.1 floor: 36 (NullableReceiver:16 + OperatorName:13 + MissingFacadeMethod:7)

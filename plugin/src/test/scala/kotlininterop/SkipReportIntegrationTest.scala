@@ -63,8 +63,7 @@ class SkipReportIntegrationTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
-    CodeGenerator.lastSkippedMethods
+    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult).skippedMethods
 
   test("FAC-01: MissingFacadeMethod count for find/findLast drops to 0") {
     val findSkips = fullPipelineSkipped.filter: (fn, r) =>

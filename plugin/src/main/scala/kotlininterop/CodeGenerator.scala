@@ -117,24 +117,25 @@ object CodeGenerator:
       .replace("\r", "\\r")
       .replace("\t", "\\t")
 
-  /** Decompiled inline function bodies, set by GeneratorMain */
-  @volatile var inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty
+  case class GenerationResult(
+    files: Map[String, String],
+    skippedMethods: List[(KotlinExtensionFunction, SkipReason)],
+  )
 
-  /** Verified top-level methods (className, methodName, paramCount) — accessible public static methods */
-  @volatile var verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty
-
-  /** Skip reasons collected during the last generateFilesFull call. Available for Phase 2 reporting. */
-  @volatile var lastSkippedMethods: List[(KotlinExtensionFunction, SkipReason)] = Nil
+  object GenerationResult:
+    val empty: GenerationResult = GenerationResult(Map.empty, Nil)
 
   def generateFiles(extensions: List[KotlinExtensionFunction]): Map[String, String] =
-    generateFilesFull(extensions, Nil)
+    generateFilesFull(extensions, Nil).files
 
   def generateFilesFull(
     extensions: List[KotlinExtensionFunction],
     properties: List[KotlinExtensionProperty],
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
     wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
-  ): Map[String, String] =
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
+    verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty,
+  ): GenerationResult =
     val skippedMethods = mutable.ListBuffer.empty[(KotlinExtensionFunction, SkipReason)]
 
     /** Filter with tracked skip reason recording */
@@ -269,11 +270,10 @@ object CodeGenerator:
       val fns = fnsByPackage.getOrElse(pkg, Nil)
       val props = propsByPackage.getOrElse(pkg, Nil)
       val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
-      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods, wrapperResult))
+      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods, wrapperResult, inlineBodies, verifiedTopLevelMethods))
     }.toMap
     // Capture skips AFTER renderPackageFile so dedup-emitted OverloadConflicts are included
-    lastSkippedMethods = skippedMethods.toList
-    result
+    GenerationResult(files = result, skippedMethods = skippedMethods.toList)
 
   def generate(extensions: List[KotlinExtensionFunction]): String =
     generateFiles(extensions).values.mkString("\n\n")
@@ -287,6 +287,8 @@ object CodeGenerator:
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
     skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
     wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
+    verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty,
   ): String =
     // Separate nullable no-arg receiver functions — they get their own extension blocks
     // with T | Null receiver type. Methods with args on nullable receivers are already
@@ -321,7 +323,7 @@ object CodeGenerator:
         val filteredSimple = if isRawScalaType(receiverScala) && !hasParameterizedReceiver then Nil else simpleFns
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
-        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods, wrapperResult))
+        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods, wrapperResult, inlineBodies))
     }
 
     // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
@@ -333,14 +335,14 @@ object CodeGenerator:
         val dedupedFns = dedup(fns, skippedMethods)
         if dedupedFns.isEmpty then None
         else
-          val defs = dedupedFns.flatMap(fn => buildMethodDefs(fn, wrapperResult))
+          val defs = dedupedFns.flatMap(fn => buildMethodDefs(fn, wrapperResult, inlineBodies))
           if defs.isEmpty then None
           else Some(buildExtensionGroupSyntax(Nil, nullableReceiver, defs))
 
     val body = (extensionBlocks ++ nullableBlocks).mkString("\n\n")
 
     // Generate top-level inline functions (with, repeat, either, etc.)
-    val topLevelDefs = topLevelFns.flatMap(buildTopLevelDef)
+    val topLevelDefs = topLevelFns.flatMap(fn => buildTopLevelDef(fn, inlineBodies, verifiedTopLevelMethods))
     val topLevelBlock =
       if topLevelDefs.isEmpty then ""
       else "\n" + topLevelDefs.map(d => d.syntax).mkString("\n\n") + "\n"
@@ -380,10 +382,11 @@ object CodeGenerator:
     props: List[KotlinExtensionProperty],
     skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
     wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
   ): String =
     val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
     val propDefs = props.map(buildPropertyDef)
-    val simpleDefs = simpleFns.flatMap(fn => buildMethodDefs(fn, wrapperResult))
+    val simpleDefs = simpleFns.flatMap(fn => buildMethodDefs(fn, wrapperResult, inlineBodies))
 
     // Extract type parameters from receiver type args (e.g. Map[K, V] → [K, V])
     val receiverTpNames = fns.headOption.toList.flatMap { fn =>
@@ -414,7 +417,7 @@ object CodeGenerator:
     val (reifiedFns, normalGenericFns) = dedup(genericFns, skippedMethods).partition(_.typeParameters.exists(_.isReified))
 
     val genericBlocks = normalGenericFns.flatMap { fn =>
-      val defs = buildMethodDefs(fn, wrapperResult)
+      val defs = buildMethodDefs(fn, wrapperResult, inlineBodies)
       if defs.isEmpty then Nil
       else
         val tpNames = fn.typeParameters.map { tp =>
@@ -483,6 +486,7 @@ object CodeGenerator:
   private def buildMethodDefs(
     fn: KotlinExtensionFunction,
     wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
   ): List[Defn.Def] =
     // Plan 19.1-03: redirect emission replaces the old skip path for DeprecatedRemoved +
     // FacadeReplacedByOrNull cases that have a viable replacement.
@@ -494,7 +498,7 @@ object CodeGenerator:
         if isMangledMember then
           // Mangled member function: emit named extension (user-facing stripped name)
           val strippedName = stripMangleSuffix(fn.name)
-          val original = buildMethodDef(fn, Some(strippedName), wrapperResult)
+          val original = buildMethodDef(fn, Some(strippedName), wrapperResult, inlineBodies)
           // Also emit operator symbol alias if the stripped name maps to one
           if fn.isOperator then
             operatorMap.get(strippedName) match
@@ -504,17 +508,17 @@ object CodeGenerator:
                 // Guard: inc/dec — no Scala unary equivalent; keep named only
                 val isNoAlias = strippedName == "inc" || strippedName == "dec"
                 if guardOk && !isNoAlias then
-                  val alias = buildMethodDef(fn, Some(op), wrapperResult)
+                  val alias = buildMethodDef(fn, Some(op), wrapperResult, inlineBodies)
                   List(original, alias)
                 else List(original)
               case _ => List(original)
           else List(original)
         else
-          val original = buildMethodDef(fn, None, wrapperResult)
+          val original = buildMethodDef(fn, None, wrapperResult, inlineBodies)
           if fn.isOperator then
             operatorMap.get(fn.name) match
               case Some(op) if op != fn.name =>
-                val alias = buildMethodDef(fn, Some(op), wrapperResult)
+                val alias = buildMethodDef(fn, Some(op), wrapperResult, inlineBodies)
                 List(original, alias)
               case _ => List(original)
           else List(original)
@@ -564,6 +568,7 @@ object CodeGenerator:
     fn: KotlinExtensionFunction,
     nameOverride: Option[String] = None,
     wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
   ): Defn.Def =
     val targetClassName = fn.containingClass.split('/').last
 
@@ -863,7 +868,11 @@ object CodeGenerator:
   )
 
   /** Build an inline def for a top-level Kotlin function like `with`, `repeat`, `either`, etc. */
-  private def buildTopLevelDef(fn: KotlinTopLevelFunction): Option[Defn.Def] =
+  private def buildTopLevelDef(
+    fn: KotlinTopLevelFunction,
+    inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
+    verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty,
+  ): Option[Defn.Def] =
     // Skip functions with unsupported types (coroutines, internal types)
     val allTypes = fn.returnType :: fn.parameters.map(_.paramType)
     def collectTypes(t: KotlinType): List[String] =
@@ -877,7 +886,7 @@ object CodeGenerator:
         val key = (fn.containingClass, fn.name, fn.parameters.size)
         val patternOpt = inlineBodies.get(key)
         // Try decompiled body first, fall back to JVM delegation for complex functions
-        val bodyOpt = patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn))
+        val bodyOpt = patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn, verifiedTopLevelMethods))
         bodyOpt.flatMap { body =>
           val hasContextFn = fn.parameters.exists(_.paramType.isExtensionFunctionType)
           val modsStr = if hasContextFn then "inline " else ""
@@ -1044,7 +1053,10 @@ object CodeGenerator:
    * Wraps Scala context functions / lambdas into Kotlin Function1 and delegates to the static method.
    * Only for functions with extension function type params (context functions like either, nullable).
    */
-  private def generateTopLevelDelegation(fn: KotlinTopLevelFunction): Option[Term] =
+  private def generateTopLevelDelegation(
+    fn: KotlinTopLevelFunction,
+    verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty,
+  ): Option[Term] =
     // Only generate for functions with extension function type params (need ?=> bridge)
     val hasExtFnParam = fn.parameters.exists(_.paramType.isExtensionFunctionType)
     val verifyKey = (fn.targetClass, fn.name, fn.parameters.size)

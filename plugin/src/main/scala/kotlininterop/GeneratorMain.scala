@@ -111,12 +111,16 @@ object GeneratorMain:
     System.err.println(s"  Receiver types: $receiverTypeCount distinct types (no whitelist)")
 
     // ── Step 5: Generate ─────────────────────────────────────
-    CodeGenerator.inlineBodies = inlineBodies
     // Build set of verified top-level methods (public static, accessible)
     val verifiedTopLevel = staticMethods
       .map(m => (m.className, m.methodName, m.paramCount))
-    CodeGenerator.verifiedTopLevelMethods = verifiedTopLevel
-    val files = CodeGenerator.generateFilesFull(verified, verifiedProps, topLevelFns, wrapperResult)
+    val generationResult = CodeGenerator.generateFilesFull(
+      verified, verifiedProps, topLevelFns,
+      wrapperResult = wrapperResult,
+      inlineBodies = inlineBodies,
+      verifiedTopLevelMethods = verifiedTopLevel,
+    )
+    val files = generationResult.files
     System.err.println(s"Generated ${files.size} Scala files")
 
     // ── Step 5b: Compile-test validation ────────────────────
@@ -215,7 +219,7 @@ $reexports
     writeFile(outputDir, "kotlin_interop_all.scala", autoImport)
 
     // ── Skip report ──────────────────────────────────────────
-    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ verificationResult.ambiguousSkips.map(_._2) ++
+    val allSkips = generationResult.skippedMethods.map(_._2) ++ verificationResult.ambiguousSkips.map(_._2) ++
       compileTestSkips
     formatSkipReport(allSkips).foreach(msg => System.err.println(s"[kotlin-interop] $msg"))
 
