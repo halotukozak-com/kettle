@@ -205,8 +205,7 @@ $reexports
     writeFile(outputDir, "kotlin_interop_all.scala", autoImport)
 
     // ── Skip report ──────────────────────────────────────────
-    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++
-      BytecodeVerifier.lastAmbiguousSkips.map(_._2) ++
+    val allSkips = CodeGenerator.lastSkippedMethods.map(_._2) ++ BytecodeVerifier.lastAmbiguousSkips.map(_._2) ++
       compileTestSkips
     formatSkipReport(allSkips).foreach(msg => System.err.println(s"[kotlin-interop] $msg"))
 
@@ -242,8 +241,7 @@ $reexports
 
       val avoidableCount = avoidable.size
       val reduction =
-        if V2_0_BASELINE > 0 then
-          ((V2_0_BASELINE - avoidableCount).toDouble / V2_0_BASELINE * 100).toInt
+        if V2_0_BASELINE > 0 then ((V2_0_BASELINE - avoidableCount).toDouble / V2_0_BASELINE * 100).toInt
         else 0
       sb.append(s"━━━ Avoidable skips: $avoidableCount / Baseline (v2.0): $V2_0_BASELINE / Reduction: $reduction% ━━━")
       Some(sb.toString)

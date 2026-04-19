@@ -84,7 +84,8 @@ object CodeGenerator:
 
   // ── Public API ─────────────────────────────────────────────
 
-  /** Default deprecation message when Kotlin @Deprecated has no message field.
+  /**
+   * Default deprecation message when Kotlin @Deprecated has no message field.
    * The `since` field is intentionally empty: we don't know the Kotlin lib version that
    * introduced the deprecation; better honest than wrong.
    */
@@ -217,8 +218,8 @@ object CodeGenerator:
       ))
       // Skip methods from problematic JVM-only classes that don't expose the static method
       .pipe(trackFilter(_)(ext => missingJvmClassReason(ext)))
-      // Note: deprecated methods are NO LONGER skipped — they generate with @deprecated annotation
-      // (see buildMethodDef). The isDeprecatedWithAlternative filter has been removed.
+    // Note: deprecated methods are NO LONGER skipped — they generate with @deprecated annotation
+    // (see buildMethodDef). The isDeprecatedWithAlternative filter has been removed.
 
     val allowedProps = properties
       .filter(p => !p.receiverType.className.contains("internal"))
@@ -303,7 +304,8 @@ object CodeGenerator:
     // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
     val nullableBlocks = nullableFns
       .groupBy(fn => TypeMapper.toScalaNullable(fn.receiverType))
-      .toList.sortBy(_._1)
+      .toList
+      .sortBy(_._1)
       .flatMap: (nullableReceiver, fns) =>
         val dedupedFns = dedup(fns, skippedMethods)
         if dedupedFns.isEmpty then None
@@ -327,8 +329,7 @@ object CodeGenerator:
     val orderingGivens: String =
       val receivers = extensions
         .filter: fn =>
-          fn.name.contains("-") && !fn.name.endsWith("-impl") &&
-            fn.containingClass == fn.receiverType.className &&
+          fn.name.contains("-") && !fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className &&
             stripMangleSuffix(fn.name) == "compareTo"
         .map(fn => TypeMapper.toScala(KotlinType(fn.receiverType.className)))
         .distinct
@@ -448,7 +449,8 @@ object CodeGenerator:
     ("dec", "-"),
   )
 
-  /** Build method def(s): original name + optional operator alias.
+  /**
+   * Build method def(s): original name + optional operator alias.
    *  For hash-mangled inline class member functions (e.g. plus-LRDsOJo):
    *  - The user-facing Scala name is the stripped name (e.g. "plus")
    *  - The JVM proxy dispatch uses the FULL mangled name in backticks
@@ -552,7 +554,6 @@ object CodeGenerator:
           List(deprecatedMod)
         else Nil
       defDef(scalaMethodName, params, returnType, body, implMods)
-
     else if isMangledMember then
       // Generate mangled non-impl dispatch body (e.g. plus-LRDsOJo, compareTo-7apg3OU).
       // These are inline class member operators with hash-mangled JVM names. They are exposed
@@ -570,8 +571,7 @@ object CodeGenerator:
       if isConflicting then
         // Type alias: self IS the raw value — pass it directly
         argParts += "self"
-      else
-        argParts += "self.asInstanceOf[AnyRef]"
+      else argParts += "self.asInstanceOf[AnyRef]"
       for p <- fn.parameters do
         if TypeMapper.isInlineClass(p.paramType.className) && !isConflicting then
           argParts += s"${p.name}.asInstanceOf[AnyRef]"
@@ -602,7 +602,6 @@ object CodeGenerator:
           List(deprecatedMod)
         else Nil
       defDef(scalaMethodName, params, returnType, body, mangledMods)
-
     else
 
       val methodName = termName(nameOverride.getOrElse(fn.name))
@@ -1139,14 +1138,10 @@ object CodeGenerator:
    * Key: (containingClass, methodName).
    */
   private val deprecatedRemovedMethods: Map[(String, String), DeprecatedRemovalInfo] = Map(
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") ->
-      DeprecatedRemovalInfo("Kotlin 1.7", Some("maxOrNull")),
-    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") ->
-      DeprecatedRemovalInfo("Kotlin 1.7", Some("minOrNull")),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") ->
-      DeprecatedRemovalInfo("Kotlin 1.7", None),
-    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") ->
-      DeprecatedRemovalInfo("Kotlin 1.7", None),
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "max") -> DeprecatedRemovalInfo("Kotlin 1.7", Some("maxOrNull")),
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "min") -> DeprecatedRemovalInfo("Kotlin 1.7", Some("minOrNull")),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "maxWithOrNull") -> DeprecatedRemovalInfo("Kotlin 1.7", None),
+    ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") -> DeprecatedRemovalInfo("Kotlin 1.7", None),
   )
 
   /**
@@ -1195,9 +1190,7 @@ object CodeGenerator:
       .orElse(
         deprecatedRemovedMethods
           .get((ext.containingClass, ext.name))
-          .map(info =>
-            SkipReason.DeprecatedRemoved(ext.containingClass, ext.name, info.since, info.replacement),
-          ),
+          .map(info => SkipReason.DeprecatedRemoved(ext.containingClass, ext.name, info.since, info.replacement)),
       )
       .orElse(
         facadeReplacedByOrNull
