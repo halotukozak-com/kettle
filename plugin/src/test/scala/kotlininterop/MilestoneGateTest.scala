@@ -7,10 +7,10 @@ package kotlininterop
  * .planning/v2.1-STATS.md for rationale and production baseline numbers.
  *
  * Six focused assertions that must hold on every future build:
- *   GATE-01a: total avoidable skip count across all 4 jars < 65 (baseline ~41-52 depending on test order)
- *   GATE-01b: strict-zero categories == 0; deferred-v3 categories within tolerance
- *   GATE-03:  generated method count >= 1850
- *   GATE-02a: skip report headline shows Reduction >= 85%
+ *   GATE-01a: total avoidable skip count across all 4 jars <= 41 (post-phase-19.1 floor; see SKIP-INVESTIGATION.md)
+ *   GATE-01b: strict-zero categories == 0; deferred-v3 categories at documented floor (phase 19.1-04)
+ *   GATE-03:  generated method count >= 1950 (v2.2 target; tightened from >= 1850 in phase 19.1-04)
+ *   GATE-02a: skip report headline shows Reduction >= 90% (tightened from >= 85% in phase 19.1-04)
  *   GATE-02b: skip report format preserved (two-section invariant)
  *   GATE-03b: inherent skips non-empty (pipeline sanity guard)
  *
@@ -60,18 +60,20 @@ class MilestoneGateTest extends munit.FunSuite:
     val skipped = CodeGenerator.lastSkippedMethods
     (skipped, files)
 
-  test("GATE-01a: total avoidable skip count across 4-jar pipeline is < 65 (4-jar baseline ~41-52; buffer covers arrow deferred gap)") {
-    // Baseline: ~41 in isolation, ~52 in full suite (includes ~11 arrow InlineClassMangledMethod from classloader-order difference).
-    // All remaining avoidable skips are in deferred-v3 categories: NullableReceiver with-args,
-    // OperatorName UArray/arrow-internal, MissingFacadeClass, MissingFacadeMethod, InlineClassMangledMethod arrow.
-    // Threshold 65 provides ~25% buffer above the worst-case 52. A regression above 65 is a genuine issue.
+  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 41 (post-phase-19.1 floor)") {
+    // Post-phase-19.1 floor: 36 (NullableReceiver:16 + OperatorName:13 + MissingFacadeMethod:7)
+    //   + 5 tolerance for deferred-v3 test-order variance (NullableReceiver/InlineClassMangledMethod).
+    // MissingFacadeClass is now 0 (SKIP-01 satisfied in plan 19.1-02).
+    // DeprecatedRemoved + FacadeReplacedByOrNull are emitted (plan 19.1-03) — not in avoidable list.
+    // OverloadConflict is inherent (Phase 15-02 DO-NOT-REOPEN).
+    // See SKIP-INVESTIGATION.md "Expected post-fix avoidable count" for derivation.
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val offenders = avoidable.map: (fn, r) =>
       s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}"
     assert(
-      avoidable.size < 65,
-      s"v2.1 gate: expected < 65 avoidable skips across 4-jar pipeline (baseline ~41-52 after OverloadConflict reclassification in Phase 15-02), got ${avoidable.size}. " +
-        s"This indicates a regression. Offenders:\n${offenders.mkString("\n")}",
+      avoidable.size <= 41,
+      s"phase 19.1 gate: expected <= 41 avoidable skips post-phase-19.1 (was < 65 pre-phase; floor 36 + 5 tolerance; see SKIP-INVESTIGATION.md), got ${avoidable.size}. " +
+        s"Offenders:\n${offenders.mkString("\n")}",
     )
   }
 
@@ -120,48 +122,53 @@ class MilestoneGateTest extends munit.FunSuite:
       s"Expected 0 avoidable OverloadConflict skips after Phase 15-02 reclassification (all structural-inherent), got ${overloadConflict.size}. Offenders:\n${offendersOf(overloadConflict)}",
     )
 
-    // TOLERANCED (deferred gaps — see CONTEXT.md v3 deferrals)
+    // TOLERANCED (deferred gaps — see SKIP-INVESTIGATION.md for per-case verdicts)
     // NullableReceiver with-args: contentEquals/contentDeepEquals family — deferred to v3
-    // 4-jar baseline: ~20 (unsigned array variants add more than stdlib-only)
+    // Documented floor per SKIP-INVESTIGATION.md: 16 (10 Array inline-only + 4 UArray mangled + 2 StringsKt CharSequence)
+    // Tightened in plan 19.1-04 from < 30 to <= 16. // phase 19.1-04
     val nullableReceiver = avoidable.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
     assert(
-      nullableReceiver.size < 30,
-      s"Expected < 30 NullableReceiver avoidable skips (with-args cases deferred to v3, 4-jar baseline ~20), got ${nullableReceiver.size}. Offenders:\n${offendersOf(nullableReceiver)}",
+      nullableReceiver.size <= 16,
+      s"Expected <= 16 NullableReceiver avoidable skips (floor from SKIP-INVESTIGATION.md: contentEquals/contentDeepEquals family, all defer-v3), got ${nullableReceiver.size}. Offenders:\n${offendersOf(nullableReceiver)}",
     )
 
     // OperatorName: UArray get/set (deferred to v3) + arrow internal get-impl/set-impl
-    // 4-jar baseline: ~13 (8 UArray + 5 arrow)
+    // Documented floor per SKIP-INVESTIGATION.md: 13 (8 UArray + 5 arrow).
+    // Tightened in plan 19.1-04 from < 20 to <= 13. // phase 19.1-04
     val operatorName = avoidable.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assert(
-      operatorName.size < 20,
-      s"Expected < 20 OperatorName avoidable skips (UArray get/set deferred to v3; 4-jar baseline ~13), got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
+      operatorName.size <= 13,
+      s"Expected <= 13 OperatorName avoidable skips (floor from SKIP-INVESTIGATION.md: 8 UArray get/set + 5 arrow inline; all defer-v3 WrapperGenerator), got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
     )
 
-    // MissingFacadeMethod: StringsKt zip/zipWithNext, ByteStreamsKt.inputStream — Phase 13 closed at < 5
-    // 4-jar baseline: ~4
+    // MissingFacadeMethod: StringsKt zip/zipWithNext, ByteStreamsKt.inputStream + 3 reclassified from MissingFacadeClass (plan 19.1-02)
+    // Documented floor per 19.1-02 SUMMARY: 7 (4 original + 3 reclassified from StringsKt___StringsJvmKt)
+    // Tightened in plan 19.1-04 from < 10 to <= 9 (floor 7 + 2 tolerance). // phase 19.1-04
     val missingFacadeMethod = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeMethod])
     assert(
-      missingFacadeMethod.size < 10,
-      s"Expected < 10 avoidable MissingFacadeMethod skips (4-jar baseline ~4), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
+      missingFacadeMethod.size <= 9,
+      s"Expected <= 9 avoidable MissingFacadeMethod skips (post-19.1-02 floor 7: zip/zipWithNext/inputStream x2 + elementAt/sumOf x2; +2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
     )
 
-    // MissingFacadeClass: StringsKt___StringsJvmKt — 4-jar pipeline residual
-    // 4-jar baseline: ~8
+    // MissingFacadeClass: SKIP-01 satisfied in plan 19.1-02 — all 8 resolved (5 fixed, 3 reclassified)
+    // Tightened in plan 19.1-04 from < 20 to == 0. // phase 19.1-04
     val missingFacadeClass = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeClass])
-    assert(
-      missingFacadeClass.size < 20,
-      s"Expected < 20 avoidable MissingFacadeClass skips (4-jar baseline ~8), got ${missingFacadeClass.size}. Offenders:\n${offendersOf(missingFacadeClass)}",
+    assertEquals(
+      missingFacadeClass.size, 0,
+      s"Expected 0 avoidable MissingFacadeClass skips (SKIP-01 satisfied in plan 19.1-02: StringsKt___StringsJvmKt entry removed), got ${missingFacadeClass.size}. Offenders:\n${offendersOf(missingFacadeClass)}",
     )
   }
 
-  test("GATE-03: generated method count across 4-jar pipeline is >= 1850") {
+  test("GATE-03: generated method count across 4-jar pipeline is >= 1950 (v2.2 target)") {
+    // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
+    // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
+    // Phase 20 may raise further. // phase 19.1-04
     val totalDefs = pipelineFiles.values.map: content =>
       "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
     .sum
     assert(
-      totalDefs >= 1850,
-      s"v2.1 gate: expected >= 1850 generated extension defs across 4-jar pipeline (production baseline 1940), got $totalDefs. " +
-        s"This indicates a method-count regression. File count: ${pipelineFiles.size}.",
+      totalDefs >= 1950,
+      s"v2.2 gate: expected >= 1950 generated extension defs across 4-jar pipeline (v2.1 baseline 1940 + >= 10 from phase 19.1 DeprecatedRemoved/FacadeReplacedByOrNull emission; phase 20 may raise further). Got $totalDefs. File count: ${pipelineFiles.size}.",
     )
   }
 
@@ -175,11 +182,11 @@ class MilestoneGateTest extends munit.FunSuite:
     val reductionMatch = "Reduction: (\\d+)%".r.findFirstMatchIn(report)
     val reduction = reductionMatch.map(m => Option(m.group(1)).getOrElse("0").toInt)
       .getOrElse(fail(s"Could not extract Reduction: N% from report:\n$report"))
-    // 90% threshold in isolation; 89% in full suite (arrow InlineClassMangledMethod adds ~11 avoidable).
-    // Using >= 85% to cover both scenarios while still catching significant regressions (the 22% baseline from Plan 01).
+    // Post-phase-19.1: @deprecated redirects add ~10 methods (reducing the skipped fraction further).
+    // Tightened in plan 19.1-04 from >= 85% to >= 90% (was 22% in Plan 01; ~93-95% post-19.1). // phase 19.1-04
     assert(
-      reduction >= 85,
-      s"Expected Reduction >= 85% (4-jar baseline ~89-92% after OverloadConflict reclassification; was 22% in Plan 01), got $reduction%. Report:\n$report",
+      reduction >= 90,
+      s"Expected Reduction >= 90% (post-phase-19.1 floor; was >= 85% pre-phase; 22% in Plan 01 baseline), got $reduction%. Report:\n$report",
     )
   }
 
