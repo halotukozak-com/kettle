@@ -49,15 +49,18 @@ object CodeGenerator:
   // blocked here. Removed in Plan 02-02: compile-test (Plan 02-01) catches any real failures
   // at generation time. All 526 integration tests pass with this set empty.
   //
-  // Plan 19-02 (ULR-02): kotlin/ranges/ULongProgression added — the Scala 3 Dotty classfile
-  // reader cannot load kotlin.ranges.ULongProgression at compile time because its class
-  // hierarchy chains through kotlin.ULong (@JvmInline value class) triggering a cyclic
-  // reference exception. Suppressing the extension block here eliminates the 3 errors at
-  // kotlin_ranges_extensions.scala:135/138/139 without touching unsupportedReceiverTypes
-  // (ULR-02 hard constraint — adding there caused a 194-test regression).
+  // Plan 19-02 (ULR-02): kotlin/ranges/ULongProgression and kotlin/ranges/UIntProgression
+  // added — the Scala 3 Dotty classfile reader cannot load these types at compile time
+  // because their class hierarchies chain through kotlin.ULong / kotlin.UInt (@JvmInline
+  // value classes) triggering cyclic reference exceptions. The initial fix added only
+  // ULongProgression (which was previously masking UIntProgression's failure via cached
+  // classfile state); a clean compile exposed UIntProgression also fails identically.
+  // Suppressing these extension blocks eliminates compile errors without touching
+  // unsupportedReceiverTypes (ULR-02 hard constraint — adding there caused 194-test regression).
   // See .planning/phases/19-ulong-uint-range-receiver-extensions/ULR-DECISION.md Section 4.
   private val problematicReceivers = Set(
     "kotlin/ranges/ULongProgression",
+    "kotlin/ranges/UIntProgression",
   )
 
   // ── Named Kotlin class name constants ─────────────────────────
