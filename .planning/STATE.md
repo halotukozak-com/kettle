@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 19.1-02-PLAN.md (avoidable skip fix-in-place)
-last_updated: "2026-04-19T18:06:00.000Z"
+stopped_at: Completed 19.1-03-PLAN.md (DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission)
+last_updated: "2026-04-19T18:17:00.000Z"
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 10
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 19.1 (skip-reason-reduction) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 
 ## Performance Metrics
 
@@ -46,6 +46,7 @@ Plan: 2 of 4
 | Phase 19 P02 | 10 | 3 tasks | 4 files |
 | Phase 19.1 P01 | 577 | 2 tasks | 1 files |
 | Phase 19.1 P02 | 264 | 2 tasks | 4 files |
+| Phase 19.1 P03 | 11 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,8 @@ v2.2 roadmap decisions:
 - [Phase 19.1-02]: elementAt/sumOf reclassified from MissingFacadeClass to MissingFacadeMethod; MissingFacadeMethod floor = 7
 - [Phase 19.1-02]: No isAvoidable flips applied for any category; deferred categories stay avoidable=true for gap visibility
 - [Phase 19.1-02]: FAC-04 threshold updated to <10 to reflect reclassification; SKIP-01 requirement satisfied
+- [Phase 19.1-03]: DeprecatedRemoved + FacadeReplacedByOrNull isAvoidable flipped to true; @deprecated redirects emitted via tryEmitDeprecatedRedirect + buildDeprecatedRedirectDef; replacement=None entries (maxWithOrNull/minWithOrNull) moved to missingJvmClassMethods; SKIP-05/06 satisfied
+- [Phase 19.1-03]: Post-emission avoidable count ~36 (DeprecatedRemoved/FacadeReplacedByOrNull no longer in skip list; they generate)
 
 ### Pending Todos
 
@@ -101,6 +104,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T18:06:00.000Z
-Stopped at: Completed 19.1-02-PLAN.md (avoidable skip fix-in-place)
+Last session: 2026-04-19T18:17:00.000Z
+Stopped at: Completed 19.1-03-PLAN.md (DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission)
 Resume file: None

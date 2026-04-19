@@ -52,8 +52,8 @@
 - [x] **SKIP-02**: `MissingFacadeMethod` skips → 0. Investigate 4 cases (zip, zipWithNext, inputStream); either generate via Function2 bridge (zip cases — overlaps with STRETCH-05 deferral if genuinely impossible) or document structural block per case
 - [x] **SKIP-03**: `OperatorName` skips → 0. Investigate 4 cases (get-impl, set-impl); mangled operator leakage fix (Phase 14 complementary), or reclassify with rationale
 - [x] **SKIP-04**: `NullableReceiver` skips → 0 (or documented deferral). 2 cases (contentEquals). Current CONTEXT.md deferral stays valid, but explicit rationale written if we keep them. If implementing: handle `T?` receiver via Option sugar
-- [ ] **SKIP-05**: `DeprecatedRemoved` → generated extensions. Emit `@deprecated` method for each removed method delegating to its `replacement`. 8 cases (e.g., `max` → `maxOrNull`). Update `SkipReason.isAvoidable` for `DeprecatedRemoved` to reflect new generator behavior
-- [ ] **SKIP-06**: `FacadeReplacedByOrNull` → generated extensions. Emit delegating extension pointing at `*OrNull` variant. 2 cases (maxWith, minWith). Same enum update as SKIP-05
+- [x] **SKIP-05**: `DeprecatedRemoved` → generated extensions. Emit `@deprecated` method for each removed method delegating to its `replacement`. 8 cases (e.g., `max` → `maxOrNull`). Update `SkipReason.isAvoidable` for `DeprecatedRemoved` to reflect new generator behavior
+- [x] **SKIP-06**: `FacadeReplacedByOrNull` → generated extensions. Emit delegating extension pointing at `*OrNull` variant. 2 cases (maxWith, minWith). Same enum update as SKIP-05
 - [ ] **SKIP-07**: New test `SkipReductionTest` asserts generated output contains the new `@deprecated` methods (at least 1 for each of SKIP-05/SKIP-06) and that the avoidable skip count is 0 after the fixes above
 - [ ] **SKIP-08**: MilestoneGateTest avoidable threshold tightens from ≤44 to ≤0 (or the post-investigation minimum if any of SKIP-01..04 documents a structural block); generated method count baseline increases by ≥10 (from DeprecatedRemoved + FacadeReplacedByOrNull emission)
 
@@ -124,8 +124,8 @@
 | SKIP-02 | Phase 19.1 | Complete |
 | SKIP-03 | Phase 19.1 | Complete |
 | SKIP-04 | Phase 19.1 | Complete |
-| SKIP-05 | Phase 19.1 | Pending |
-| SKIP-06 | Phase 19.1 | Pending |
+| SKIP-05 | Phase 19.1 | Complete |
+| SKIP-06 | Phase 19.1 | Complete |
 | SKIP-07 | Phase 19.1 | Pending |
 | SKIP-08 | Phase 19.1 | Pending |
 | STATE-01 | Phase 20 | Pending |
