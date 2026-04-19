@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 19-02-PLAN.md
-last_updated: "2026-04-19T17:32:36.904Z"
+stopped_at: Completed 19.1-01-PLAN.md (SKIP-INVESTIGATION.md)
+last_updated: "2026-04-19T17:56:11.566Z"
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 10
+  completed_plans: 7
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 19 — ulong-uint-range-receiver-extensions
+**Current focus:** Phase 19.1 — skip-reason-reduction
 
 ## Current Position
 
-Phase: 19 (ulong-uint-range-receiver-extensions) — EXECUTING
-Plan: 1 of 2
+Phase: 19.1 (skip-reason-reduction) — EXECUTING
+Plan: 1 of 4
 
 ## Performance Metrics
 
@@ -44,6 +44,7 @@ Plan: 1 of 2
 | Phase 18-arrow-nel-nset-wrapper-fix P02 | 7 | 1 task | 1 file |
 | Phase 19 P01 | 24 | 4 tasks | 2 files |
 | Phase 19 P02 | 10 | 3 tasks | 4 files |
+| Phase 19.1 P01 | 577 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,8 @@ v2.2 roadmap decisions:
 - [Phase 19]: Probe finding: Class.forName succeeds for ULongProgression at runtime (8 methods); failure is purely Dotty compile-time classfile reader traversal of ULong inline-class metadata chain
 - [Phase 19]: BRANCH D-hybrid: ULongProgression AND UIntProgression added to problematicReceivers — clean compile exposed UIntProgression also fails Dotty cyclic reader via kotlin.UInt
 - [Phase 19]: ULR-03/05 DEFERRED: problematicReceivers suppresses broken blocks; relay-emission path (Long/Int surrogate) needed for ≥12 new methods in follow-on plan
+- [Phase 19.1]: 5 MissingFacadeClass cases fix-in-place: StringsKt___StringsJvmKt skipContainingClasses entry over-broad; real statics exist for toSortedSet/max/maxWith/min/minWith
+- [Phase 19.1]: Post-fix avoidable floor: 36 (41 baseline - 5 fix-in-place); MissingFacadeClass reaches 0 after fix; other categories defer to v3
 
 ### Pending Todos
 
@@ -93,6 +96,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T17:31:46.543Z
-Stopped at: Completed 19-02-PLAN.md
+Last session: 2026-04-19T17:56:11.564Z
+Stopped at: Completed 19.1-01-PLAN.md (SKIP-INVESTIGATION.md)
 Resume file: None
