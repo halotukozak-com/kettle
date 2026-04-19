@@ -72,6 +72,13 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
   - Shared `@volatile var` state refactor → unblock test parallelization
   - kotlin.time.Duration Scala-side UX — currently relay-only with Long underlying; users can't write `500.milliseconds`
 
+### Validated in v2.2 (Phase 16)
+
+- SYM-01: Diagnostic script landed (`OperatorSymbolDiagnosticTest`). Per-family isOperator count table printed. Phase 16 count: 126 mangled-operator candidates, 0→126 with isOperator=true after fix.
+- SYM-02: Verdict = **bug**. See `.planning/phases/16-operator-symbol-verification/16-VERDICT.md`. Root cause: `MetadataReader.scala` lines 167-189 omitted `isOperator`, `isInfix`, `isInline`, `isDeprecated`, `deprecationMessage` in inline class member extraction path.
+- SYM-03: Fix landed at `MetadataReader.scala:167-189` (`Attributes.isOperator/isInfix/isInline` now propagated on inline class member path). Verified by `MetadataReaderTest` unit assertion (Duration mangled operators have `isOperator=true` post-fix). Symbol emission for relay-path types (Duration, UInt, ULong, UByte, UShort) remains suppressed at WrapperGenerator.scala:355 — structural, not a bug.
+- Bonus fix: `WrapperGenerator.renderConflictingWrapper` now filters proxy methods whose return type is `isSafeForRelay`-unsafe, eliminating 12 pre-existing `kotlin.ranges.UIntRange` cyclic-reference compile errors in the generated wrapper files.
+
 ### Out of Scope
 
 - `kotlin.Result<T>` support — COMPLETED in v2.0
@@ -83,6 +90,7 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Inline decompiler comparison conditional support — COMPLETED in v2.0
 - Skip reason empty (all methods generated, none skipped) — v3 candidate
 - TASTy generation instead of Scala source code — v3 candidate
+- Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
 
 ## Context
 
