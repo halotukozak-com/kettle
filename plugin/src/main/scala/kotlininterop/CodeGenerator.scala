@@ -90,6 +90,19 @@ object CodeGenerator:
    */
   private val DefaultDeprecationMessage = "Deprecated in Kotlin"
 
+  /**
+   * Escape a Kotlin @Deprecated.message for safe embedding as a Scala string literal.
+   * Kotlin deprecation messages often contain newlines, quotes, apostrophes, and backslashes
+   * that would break scalameta's `.parse[Mod]` on the generated `@deprecated("...", "")` source.
+   * Order matters: backslash first, then quote, then whitespace escapes.
+   */
+  private def escapeForScalaStringLiteral(s: String): String =
+    s.replace("\\", "\\\\")
+      .replace("\"", "\\\"")
+      .replace("\n", "\\n")
+      .replace("\r", "\\r")
+      .replace("\t", "\\t")
+
   /** Decompiled inline function bodies, set by GeneratorMain */
   @volatile var inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty
 
@@ -534,7 +547,7 @@ object CodeGenerator:
       val implMods: List[Mod] =
         if fn.isDeprecated then
           val msg = fn.deprecationMessage.getOrElse(DefaultDeprecationMessage)
-          val escaped = msg.replace("\"", "\\\"")
+          val escaped = escapeForScalaStringLiteral(msg)
           val deprecatedMod = s"""@deprecated("$escaped", "")""".parse[Mod].get
           List(deprecatedMod)
         else Nil
@@ -584,7 +597,7 @@ object CodeGenerator:
       val mangledMods: List[Mod] =
         if fn.isDeprecated then
           val msg = fn.deprecationMessage.getOrElse(DefaultDeprecationMessage)
-          val escaped = msg.replace("\"", "\\\"")
+          val escaped = escapeForScalaStringLiteral(msg)
           val deprecatedMod = s"""@deprecated("$escaped", "")""".parse[Mod].get
           List(deprecatedMod)
         else Nil
@@ -675,7 +688,7 @@ object CodeGenerator:
       val mods =
         if fn.isDeprecated then
           val msg = fn.deprecationMessage.getOrElse(DefaultDeprecationMessage)
-          val escaped = msg.replace("\"", "\\\"")
+          val escaped = escapeForScalaStringLiteral(msg)
           val deprecatedMod = s"""@deprecated("$escaped", "")""".parse[Mod].get
           deprecatedMod :: baseMods
         else baseMods
