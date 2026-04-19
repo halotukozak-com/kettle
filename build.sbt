@@ -28,6 +28,10 @@ lazy val plugin = project
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
+    // Plugin tests share @volatile mutable state (lastSkippedMethods, lastAmbiguousSkips,
+    // conflictingClassProxyObjects) which is corrupted by parallel execution. Forcing
+    // sequential test runs until that state is refactored (v3 cleanup).
+    Test / parallelExecution := false,
     assembly / assemblyMergeStrategy := {
       case "plugin.properties" => MergeStrategy.first
       case PathList("META-INF", "services", _*) => MergeStrategy.concat
@@ -77,6 +81,10 @@ lazy val example = project
       "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2",
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0",
       "io.arrow-kt" % "arrow-core-jvm" % "2.1.2",
+      "io.ktor" % "ktor-server-core-jvm" % "3.0.3",
+      "io.ktor" % "ktor-server-netty-jvm" % "3.0.3",
+      "io.ktor" % "ktor-client-core-jvm" % "3.0.3",
+      "io.ktor" % "ktor-client-cio-jvm" % "3.0.3",
       "org.scalameta" %% "munit" % "1.0.3" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
@@ -85,9 +93,22 @@ lazy val example = project
       val outputDir = (Compile / sourceManaged).value / "kotlin-interop"
       val pluginJar = (plugin / assembly).value
       val cp = (Compile / dependencyClasspath).value.files
-      val kotlinJars = cp.filter(f =>
-        f.getName.endsWith(".jar") && (f.getName.contains("kotlin") || f.getName.contains("arrow"))
-      )
+      val kotlinJars = cp.filter { f =>
+        val n = f.getName
+        val isCandidate = n.endsWith(".jar") && (n.contains("kotlin") || n.contains("arrow"))
+        // kotlinx-coroutines and ktor are excluded — see note below. They contain suspend
+        // functions (v2.1 Out of Scope) and Sealed class Mirror types with unresolved type
+        // parameters that break Scala 3 compilation.
+        val isExcluded = n.contains("kotlinx-coroutines") || n.contains("ktor") ||
+          n.contains("kotlinx-serialization") || n.contains("kotlin-reflect")
+        isCandidate && !isExcluded
+      }
+      // Note: Ktor + kotlinx-coroutines intentionally excluded from kettle extension generation:
+      //   (1) Ktor transitively pulls kotlinx.coroutines which uses extensive suspend functions
+      //       (v2.1 Out of Scope per PROJECT.md) and Sealed class Mirror types with unresolved
+      //       type parameters (v3 SealedClassGenerator concern).
+      //   (2) Ktor's primary API surface is classes (HttpClient, embeddedServer, Application),
+      //       not extension functions — Scala can use them directly without kettle wrappers.
 
       log.info(s"[kotlin-interop] Generating extensions from ${kotlinJars.size} Kotlin jar(s)")
 
