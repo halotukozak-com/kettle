@@ -54,8 +54,8 @@
 - [x] **SKIP-04**: `NullableReceiver` skips → 0 (or documented deferral). 2 cases (contentEquals). Current CONTEXT.md deferral stays valid, but explicit rationale written if we keep them. If implementing: handle `T?` receiver via Option sugar
 - [x] **SKIP-05**: `DeprecatedRemoved` → generated extensions. Emit `@deprecated` method for each removed method delegating to its `replacement`. 8 cases (e.g., `max` → `maxOrNull`). Update `SkipReason.isAvoidable` for `DeprecatedRemoved` to reflect new generator behavior
 - [x] **SKIP-06**: `FacadeReplacedByOrNull` → generated extensions. Emit delegating extension pointing at `*OrNull` variant. 2 cases (maxWith, minWith). Same enum update as SKIP-05
-- [ ] **SKIP-07**: New test `SkipReductionTest` asserts generated output contains the new `@deprecated` methods (at least 1 for each of SKIP-05/SKIP-06) and that the avoidable skip count is 0 after the fixes above
-- [ ] **SKIP-08**: MilestoneGateTest avoidable threshold tightens from ≤44 to ≤0 (or the post-investigation minimum if any of SKIP-01..04 documents a structural block); generated method count baseline increases by ≥10 (from DeprecatedRemoved + FacadeReplacedByOrNull emission)
+- [x] **SKIP-07**: New test `SkipReductionTest` asserts generated output contains the new `@deprecated` methods (at least 1 for each of SKIP-05/SKIP-06) and that the avoidable skip count is 0 after the fixes above
+- [x] **SKIP-08**: MilestoneGateTest avoidable threshold tightens from ≤44 to ≤0 (or the post-investigation minimum if any of SKIP-01..04 documents a structural block); generated method count baseline increases by ≥10 (from DeprecatedRemoved + FacadeReplacedByOrNull emission)
 
 ### @volatile State Refactor (STATE)
 
@@ -126,8 +126,8 @@
 | SKIP-04 | Phase 19.1 | Complete |
 | SKIP-05 | Phase 19.1 | Complete |
 | SKIP-06 | Phase 19.1 | Complete |
-| SKIP-07 | Phase 19.1 | Pending |
-| SKIP-08 | Phase 19.1 | Pending |
+| SKIP-07 | Phase 19.1 | Complete |
+| SKIP-08 | Phase 19.1 | Complete |
 | STATE-01 | Phase 20 | Pending |
 | STATE-02 | Phase 20 | Pending |
 | STATE-03 | Phase 20 | Pending |

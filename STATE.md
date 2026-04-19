@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 19.1-03-PLAN.md (DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission)
-last_updated: "2026-04-19T18:17:00.000Z"
+stopped_at: Completed 19.1-04-PLAN.md (SkipReductionTest + MilestoneGateTest threshold tightening)
+last_updated: "2026-04-19T18:24:46.994Z"
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -47,6 +47,7 @@ Plan: 3 of 4
 | Phase 19.1 P01 | 577 | 2 tasks | 1 files |
 | Phase 19.1 P02 | 264 | 2 tasks | 4 files |
 | Phase 19.1 P03 | 11 | 2 tasks | 7 files |
+| Phase 19.1 P04 | 5 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,8 @@ v2.2 roadmap decisions:
 - [Phase 19.1-02]: FAC-04 threshold updated to <10 to reflect reclassification; SKIP-01 requirement satisfied
 - [Phase 19.1-03]: DeprecatedRemoved + FacadeReplacedByOrNull isAvoidable flipped to true; @deprecated redirects emitted via tryEmitDeprecatedRedirect + buildDeprecatedRedirectDef; replacement=None entries (maxWithOrNull/minWithOrNull) moved to missingJvmClassMethods; SKIP-05/06 satisfied
 - [Phase 19.1-03]: Post-emission avoidable count ~36 (DeprecatedRemoved/FacadeReplacedByOrNull no longer in skip list; they generate)
+- [Phase 19.1]: PostPhaseAvoidableThreshold = 41 (floor 36 + 5 tolerance) — matches SkipReductionTest and MilestoneGateTest GATE-01a
+- [Phase 19.1]: GATE-03 bumped to >= 1950: v2.2 target from ROADMAP; GATE-01b MissingFacadeClass == 0 (SKIP-01 satisfied)
 
 ### Pending Todos
 
@@ -104,6 +107,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T18:17:00.000Z
-Stopped at: Completed 19.1-03-PLAN.md (DeprecatedRemoved + FacadeReplacedByOrNull @deprecated emission)
+Last session: 2026-04-19T18:24:46.992Z
+Stopped at: Completed 19.1-04-PLAN.md (SkipReductionTest + MilestoneGateTest threshold tightening)
 Resume file: None
