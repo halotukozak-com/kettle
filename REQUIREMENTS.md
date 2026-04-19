@@ -38,7 +38,7 @@
 
 > 16 extensions absent (not crashed) — `kotlin.ranges.ULongProgression`, `UIntProgression`, `ULongRange`, `UIntRange` as receiver types. Fix axis: return/param type, NOT receiver (unsupportedReceiverTypes caused 194-test regression).
 
-- [ ] **ULR-01**: Investigation spike — compare TypeMapper deflection vs `hasConflictingKotlinClassfile` extension; document decision in ULR-decision.md
+- [x] **ULR-01**: Investigation spike — compare TypeMapper deflection vs `hasConflictingKotlinClassfile` extension; document decision in ULR-decision.md
 - [ ] **ULR-02**: Implement chosen approach — NEVER add to `unsupportedReceiverTypes` directly (proven regression)
 - [ ] **ULR-03**: 16 receiver-type extensions on unsigned range/progression types generate successfully in kotlin_ranges_extensions.scala
 - [ ] **ULR-04**: KotlinMangledOperatorsTest 32/32 still passes (no Phase 14 UByte/UShort/UInt/ULong cross-type regression)
@@ -115,7 +115,7 @@
 | NEL-04 | Phase 18 | Complete |
 | NEL-05 | Phase 18 | Complete |
 | NEL-06 | Phase 18 | Complete |
-| ULR-01 | Phase 19 | Pending |
+| ULR-01 | Phase 19 | Complete |
 | ULR-02 | Phase 19 | Pending |
 | ULR-03 | Phase 19 | Pending |
 | ULR-04 | Phase 19 | Pending |

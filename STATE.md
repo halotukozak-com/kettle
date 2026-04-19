@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 18-01-PLAN.md
-last_updated: "2026-04-19T16:59:34.887Z"
+stopped_at: Completed 19-01-PLAN.md
+last_updated: "2026-04-19T17:17:52.103Z"
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 18 — arrow-nel-nset-wrapper-fix
+**Current focus:** Phase 19 — ulong-uint-range-receiver-extensions
 
 ## Current Position
 
-Phase: 18 (arrow-nel-nset-wrapper-fix) — COMPLETE
-Plan: 2 of 2 (all plans complete)
+Phase: 19 (ulong-uint-range-receiver-extensions) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -42,6 +42,7 @@ Plan: 2 of 2 (all plans complete)
 | Phase 17-duration-scala-side-ux P01 | 12 | 3 tasks | 3 files |
 | Phase 18-arrow-nel-nset-wrapper-fix P01 | 2 | 2 tasks | 2 files |
 | Phase 18-arrow-nel-nset-wrapper-fix P02 | 7 | 1 task | 1 file |
+| Phase 19 P01 | 24 | 4 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,9 @@ v2.2 roadmap decisions:
 - [Phase 17]: Duration unbox-impl and static -impl via reflection: Duration.unbox-impl() instance method not surfaced by Scala 3 classfile reader; static toLong-impl/getInWhole*-impl etc. require raw Long parameter; use reflection in tests for both unbox and -impl static calls
 - [Phase 18-arrow-nel-nset-wrapper-fix]: ListIterator and MutableListIterator map to java.util.ListIterator — JVM fictions with no independent classfile; entries placed between kotlin/collections/Iterator and Map.Entry
 - [Phase 18-arrow-nel-nset-wrapper-fix P02]: referencesTypeParam recursion in WrapperGenerator was already correct — it handles nested type args via t.arguments.flatMap(_.argType); WrapperCompileFailed root cause was entirely TypeMapper gap (Plan 18-01); no behavioral change to WrapperGenerator needed
+- [Phase 19]: BRANCH D-hybrid: add kotlin/ranges/ULongProgression to CodeGenerator.problematicReceivers Set (CodeGenerator.scala:51), NOT unsupportedReceiverTypes — resolves 3 kotlin_ranges_extensions.scala:135/138/139 compile errors without regression
+- [Phase 19]: Option B rejected: hasConflictingKotlinClassfile pipeline is only for @JvmInline value classes (inlineClasses list); ULongProgression is a regular class, never enters WrapperGenerator pipeline
+- [Phase 19]: Probe finding: Class.forName succeeds for ULongProgression at runtime (8 methods); failure is purely Dotty compile-time classfile reader traversal of ULong inline-class metadata chain
 
 ### Pending Todos
 
@@ -86,6 +90,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T16:46:41.619Z
-Stopped at: Completed 18-01-PLAN.md
+Last session: 2026-04-19T17:17:52.100Z
+Stopped at: Completed 19-01-PLAN.md
 Resume file: None
