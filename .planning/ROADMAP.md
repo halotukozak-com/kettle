@@ -149,7 +149,7 @@ Plans:
 | 13. Facade Closure + Detection Wiring | v2.1 | 2/2 | Complete | 2026-04-15 |
 | 14. InlineClassMangledMethod Proxy | v2.1 | 1/1 | Complete | 2026-04-18 |
 | 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
-| 16. Operator Symbol Verification | 1/1 | Complete   | 2026-04-19 | — |
+| 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
 | 17. Duration Scala-side UX | v2.2 | 0/? | Not started | — |
 | 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/? | Not started | — |
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
