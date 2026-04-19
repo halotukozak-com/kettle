@@ -51,16 +51,32 @@ enum SkipReason:
     case _: ComparatorParam => true
     case _: PrimitiveArrayAmbiguity => false
     case _: OverloadConflict => false // Phase 15-02: structural by JVM facade shape — see investigation artifact
+    // Plan 19.1-02 defer-with-rationale: MissingFacadeMethod stays avoidable=true.
+    // Current floor: 7 cases (zip/zipWithNext need Function2 bridge per STRETCH-05 v3;
+    // inputStream is inline-only; elementAt/sumOf x2 are StringsKt___StringsJvmKt inline-only).
+    // Theoretically fixable — kept visible for future milestones.
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     case _: MissingFacadeMethod => true
+    // Plan 19.1-02 defer-with-rationale: MissingFacadeClass stays avoidable=true.
+    // Post-fix floor: 0 cases (all 8 were either fixed-in-place or reclassified to MissingFacadeMethod).
+    // Whole-category isAvoidable flip NOT applied — future cases in this category may be fixable.
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     case _: MissingFacadeClass => true
     case _: InlineClassMangledMethod => true
     case _: DeprecatedOverload => true
-    case _: NullableReceiver => true // with-args cases are deferred per CONTEXT.md; they stay in AVOIDABLE
-    // to preserve visibility into the deferred gap — do NOT silently
-    // reclassify to inherent without user revisiting the v3 deferral
+    // Plan 19.1-02 defer-with-rationale: NullableReceiver with-args deferred to v3 scope per CONTEXT.md.
+    // Current floor: 16 cases (contentEquals/contentDeepEquals array inline-only + UArray mangled name variants).
+    // Stays avoidable=true to preserve visibility of deferred gap; do NOT silently reclassify to inherent.
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
+    case _: NullableReceiver => true
+    // Plan 19.1-02 defer-with-rationale: OperatorName stays avoidable=true.
+    // Current floor: 13 cases (8 UArray get/set mangled ops need WrapperGenerator relay;
+    // 5 Arrow inline class impl methods are low-value but feasible via WrapperGenerator).
+    // hasOperatorName filter is correct as written; WrapperGenerator changes needed for fix.
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     case _: OperatorName => true
-    case _: DeprecatedRemoved => false
-    case _: FacadeReplacedByOrNull => false
+    case _: DeprecatedRemoved => false  // Plan 19.1-03 flips this; DO NOT touch here
+    case _: FacadeReplacedByOrNull => false  // Plan 19.1-03 flips this; DO NOT touch here
     case _ => false // RawGeneric, NothingType, ObjectMethod, LambdaInnerClass,
     // UnboundTypeParam, InternalOrUnsupported, CompileTestFailure,
     // WrapperCompileFailed, ScalaBuiltinShadow are inherent
