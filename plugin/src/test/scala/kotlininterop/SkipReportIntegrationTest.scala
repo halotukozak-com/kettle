@@ -107,12 +107,16 @@ class SkipReportIntegrationTest extends munit.FunSuite:
     )
   }
 
-  test("FAC-04: MissingFacadeMethod avoidable count < 5 after facade closure") {
+  test("FAC-04: MissingFacadeMethod avoidable count < 10 after facade closure") {
+    // Plan 19.1-02: threshold updated from < 5 to < 10 because 3 StringsKt___StringsJvmKt
+    // inline-only methods (elementAt, sumOf x2) were reclassified from MissingFacadeClass to
+    // MissingFacadeMethod. New expected floor: 7 (4 original + 3 reclassified).
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     val avoidableMissingFacade = fullPipelineSkipped.count: (_, r) =>
       r.isInstanceOf[SkipReason.MissingFacadeMethod] && r.isAvoidable
     assert(
-      avoidableMissingFacade < 5,
-      s"Expected fewer than 5 avoidable MissingFacadeMethod skips after facade closure, got $avoidableMissingFacade: " +
+      avoidableMissingFacade < 10,
+      s"Expected fewer than 10 avoidable MissingFacadeMethod skips after facade closure (floor: 7 after plan 19.1-02 reclassification), got $avoidableMissingFacade: " +
         fullPipelineSkipped
           .collect { case (fn, r: SkipReason.MissingFacadeMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}" }
           .mkString(", "),
