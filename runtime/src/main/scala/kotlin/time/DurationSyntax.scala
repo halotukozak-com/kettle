@@ -21,39 +21,51 @@ package kotlin.time
  * because that generated object lives in the `example` module and is not on
  * the `runtime` classpath.
  *
- * Note: at JVM level `kotlin.time.Duration` is an inline value class erased to
- * `long`. Scala 3's classfile reader surfaces the raw `Long` return type from
- * `DurationKt.toDuration`. The `asInstanceOf[kotlin.time.Duration]` cast below
- * is a zero-cost identity conversion (same bits, value-class erasure).
+ * Note: `kotlin.time.Duration` is a Kotlin `@JvmInline value class`. At JVM
+ * call sites the type erases to `long`. `DurationKt.toDuration` returns `Long`
+ * from Scala's perspective. We use `Duration.box-impl(rawLong)` via reflection
+ * to produce a properly-typed `Duration` instance — the same pattern used by
+ * the generated relay code in the `example` module.
  */
 object DurationSyntax:
 
+  // box-impl is a static method on kotlin.time.Duration that wraps a raw long
+  // into a Duration instance. Scala 3's classfile reader does not expose it as
+  // an accessible companion member, so we invoke it via reflection once.
+  private val _durationClass: java.lang.Class[?] =
+    java.lang.Class.forName("kotlin.time.Duration")
+  private val _boxImpl: java.lang.reflect.Method =
+    _durationClass.getDeclaredMethods.find(m => m.getName == "box-impl" && m.getParameterCount == 1).get
+
+  private def boxDuration(rawLong: Long): kotlin.time.Duration =
+    _boxImpl.invoke(null, rawLong.asInstanceOf[AnyRef]).asInstanceOf[kotlin.time.Duration]
+
   // ── Long receiver (DUR-01) ─────────────────────────────────────
   extension (self: Long)
-    def nanoseconds:  kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.NANOSECONDS).asInstanceOf[kotlin.time.Duration]
-    def microseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MICROSECONDS).asInstanceOf[kotlin.time.Duration]
-    def milliseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MILLISECONDS).asInstanceOf[kotlin.time.Duration]
-    def seconds:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.SECONDS).asInstanceOf[kotlin.time.Duration]
-    def minutes:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MINUTES).asInstanceOf[kotlin.time.Duration]
-    def hours:        kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.HOURS).asInstanceOf[kotlin.time.Duration]
-    def days:         kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.DAYS).asInstanceOf[kotlin.time.Duration]
+    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
+    def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
+    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
 
   // ── Int receiver (DUR-02) ──────────────────────────────────────
   extension (self: Int)
-    def nanoseconds:  kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.NANOSECONDS).asInstanceOf[kotlin.time.Duration]
-    def microseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MICROSECONDS).asInstanceOf[kotlin.time.Duration]
-    def milliseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MILLISECONDS).asInstanceOf[kotlin.time.Duration]
-    def seconds:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.SECONDS).asInstanceOf[kotlin.time.Duration]
-    def minutes:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MINUTES).asInstanceOf[kotlin.time.Duration]
-    def hours:        kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.HOURS).asInstanceOf[kotlin.time.Duration]
-    def days:         kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.DAYS).asInstanceOf[kotlin.time.Duration]
+    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
+    def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
+    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
 
   // ── Double receiver (DUR-03) ───────────────────────────────────
   extension (self: Double)
-    def nanoseconds:  kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.NANOSECONDS).asInstanceOf[kotlin.time.Duration]
-    def microseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MICROSECONDS).asInstanceOf[kotlin.time.Duration]
-    def milliseconds: kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MILLISECONDS).asInstanceOf[kotlin.time.Duration]
-    def seconds:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.SECONDS).asInstanceOf[kotlin.time.Duration]
-    def minutes:      kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.MINUTES).asInstanceOf[kotlin.time.Duration]
-    def hours:        kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.HOURS).asInstanceOf[kotlin.time.Duration]
-    def days:         kotlin.time.Duration = DurationKt.toDuration(self, DurationUnit.DAYS).asInstanceOf[kotlin.time.Duration]
+    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
+    def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
+    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
