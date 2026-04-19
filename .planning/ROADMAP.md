@@ -108,7 +108,11 @@ Plans:
   3. `arrow.core.NonEmptySet` wrapper compiles in CompileTestHarness Pass 1 — `WrapperCompileFailed` count for NonEmptySet is 0
   4. Generated output contains at least 10 additional NEL-specific extension methods that were previously pruned by the type alias fallback path
   5. `KotlinResultTest` still passes — `kotlin.Result[T]` wrapper continues to compile with zero `WrapperCompileFailed` entries (no renderWrapper regression)
-**Plans**: TBD
+**Plans**: 2 plans — (1) TypeMapper classNameMap addition + tests; (2) renderWrapper usesTypeParam investigation + fix with NEL/NSet/Result[T] test coverage
+
+Plans:
+- [ ] 18-01-PLAN.md — TypeMapper classNameMap: add ListIterator + MutableListIterator → java.util.ListIterator entries + unit tests (NEL-01)
+- [ ] 18-02-PLAN.md — WrapperGenerator renderWrapper type-param scoping fix + NEL/NSet compile-harness tests + Result[T] regression guard (NEL-02..06)
 
 ### Phase 19: ULong/UInt Range Receiver Extensions
 **Goal**: Extension methods on `ULongProgression`, `ULongRange`, `UIntProgression`, and `UIntRange` receivers generate successfully without triggering the Scala 3 classfile reader crash and without regressing any existing unsigned-type operator tests
@@ -167,6 +171,6 @@ Plans:
 | 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
 | 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
-| 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/? | Not started | — |
+| 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/2 | Planned | — |
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
 | 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |
