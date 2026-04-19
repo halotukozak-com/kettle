@@ -1041,42 +1041,25 @@ class CodeGeneratorTest extends munit.FunSuite:
     )
   }
 
-  test("FAC-02: CollectionsJvmKt maxWith classified as FacadeReplacedByOrNull not MissingFacadeMethod") {
-    val maxWithSkips = phase13Skipped.collect:
-      case (fn, r: SkipReason.FacadeReplacedByOrNull)
-          if fn.containingClass.contains("CollectionsJvmKt") && fn.name == "maxWith" =>
-        r
-    val maxWithMissingSkips = phase13Skipped.filter: (fn, r) =>
-      r.isInstanceOf[SkipReason.MissingFacadeMethod] &&
-        fn.containingClass.contains("CollectionsJvmKt") &&
-        fn.name == "maxWith"
+  test("FAC-02: CollectionsJvmKt maxWith emitted as @deprecated redirect (plan 19.1-03 — not skipped)") {
+    // Plan 19.1-03: maxWith on CollectionsKt___CollectionsJvmKt is now emitted as a @deprecated extension
+    // redirecting to maxWithOrNull. It must NOT appear in the skip list at all.
+    val maxWithAnySkips = phase13Skipped.filter: (fn, _) =>
+      fn.containingClass.contains("CollectionsJvmKt") && fn.name == "maxWith"
     assert(
-      maxWithMissingSkips.isEmpty,
-      s"CollectionsJvmKt maxWith must NOT be MissingFacadeMethod, got: $maxWithMissingSkips",
-    )
-    assert(
-      maxWithSkips.nonEmpty,
-      s"CollectionsJvmKt maxWith should be classified as FacadeReplacedByOrNull, but skips are: " +
-        phase13Skipped.filter((fn, _) => fn.name == "maxWith").map((fn, r) => s"${fn.containingClass}/${fn.name} -> ${r.getClass.getSimpleName}").mkString(", "),
+      maxWithAnySkips.isEmpty,
+      s"CollectionsJvmKt maxWith must not be skipped (emitted as @deprecated redirect in plan 19.1-03), got: $maxWithAnySkips",
     )
   }
 
-  test("FAC-02: CollectionsJvmKt minWith classified as FacadeReplacedByOrNull not MissingFacadeMethod") {
-    val minWithMissingSkips = phase13Skipped.filter: (fn, r) =>
-      r.isInstanceOf[SkipReason.MissingFacadeMethod] &&
-        fn.containingClass.contains("CollectionsJvmKt") &&
-        fn.name == "minWith"
-    val minWithFacadeSkips = phase13Skipped.filter: (fn, r) =>
-      r.isInstanceOf[SkipReason.FacadeReplacedByOrNull] &&
-        fn.containingClass.contains("CollectionsJvmKt") &&
-        fn.name == "minWith"
+  test("FAC-02: CollectionsJvmKt minWith emitted as @deprecated redirect (plan 19.1-03 — not skipped)") {
+    // Plan 19.1-03: minWith on CollectionsKt___CollectionsJvmKt is now emitted as a @deprecated extension
+    // redirecting to minWithOrNull. It must NOT appear in the skip list at all.
+    val minWithAnySkips = phase13Skipped.filter: (fn, _) =>
+      fn.containingClass.contains("CollectionsJvmKt") && fn.name == "minWith"
     assert(
-      minWithMissingSkips.isEmpty,
-      s"CollectionsJvmKt minWith must NOT be MissingFacadeMethod, got: $minWithMissingSkips",
-    )
-    assert(
-      minWithFacadeSkips.nonEmpty,
-      s"CollectionsJvmKt minWith should be FacadeReplacedByOrNull",
+      minWithAnySkips.isEmpty,
+      s"CollectionsJvmKt minWith must not be skipped (emitted as @deprecated redirect in plan 19.1-03), got: $minWithAnySkips",
     )
   }
 
