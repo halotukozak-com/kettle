@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: planning
-stopped_at: Phase 16 context gathered
-last_updated: "2026-04-19T12:49:19.447Z"
+stopped_at: Completed 16-01-PLAN.md
+last_updated: "2026-04-19T13:24:25.034Z"
 last_activity: 2026-04-19 — Roadmap written
 progress:
   total_phases: 5
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
 ---
 
 # Project State
@@ -44,6 +44,7 @@ Progress: [░░░░░] 0/5 phases complete
 | Avoidable skips | 44 | ≤ 44 |
 | WrapperCompileFailed | 2 (NEL, NSet) | 0 |
 | parallelExecution | false | true |
+| Phase 16-operator-symbol-verification P01 | 18 | 4 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -69,6 +70,8 @@ v2.2 roadmap decisions:
 - Phase 20 must follow 16-19: state refactor touches all components; doing it last avoids rebasing functional fixes
 - NEVER add ULong progression types to `unsupportedReceiverTypes` — proven 194-test regression (ULR-02)
 - Duration UX implemented as hand-written runtime module additions, zero generator changes (DUR-04)
+- [Phase 16-operator-symbol-verification]: Verdict: BUG — MetadataReader lines 167-189 omit isOperator/isInfix/isInline/isDeprecated on inline class member extraction path; 0/126 mangled operators had isOperator=true pre-fix, 126/126 post-fix
+- [Phase 16-operator-symbol-verification]: Symbol aliases on relay-path types (Duration, UInt, ULong, UByte, UShort) remain suppressed at WrapperGenerator.scala:355 — structural by design; WrapperGenerator.renderConflictingWrapper now uses isSafeForRelay filter to prevent cyclically-broken proxy signatures
 
 ### Pending Todos
 
@@ -83,6 +86,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T12:49:19.441Z
-Stopped at: Phase 16 context gathered
-Resume file: .planning/phases/16-operator-symbol-verification/16-CONTEXT.md
+Last session: 2026-04-19T13:24:25.032Z
+Stopped at: Completed 16-01-PLAN.md
+Resume file: None
