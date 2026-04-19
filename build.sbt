@@ -46,7 +46,9 @@ lazy val runtime = project
     name := "kettle-runtime",
     libraryDependencies ++= Seq(
       "org.jetbrains.kotlin" % "kotlin-stdlib" % kotlinVersion,
+      "org.scalameta" %% "munit" % "1.0.3" % Test,
     ),
+    testFrameworks += new TestFramework("munit.Framework"),
   )
 
 lazy val arrow = project
