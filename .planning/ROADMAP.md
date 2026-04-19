@@ -171,6 +171,6 @@ Plans:
 | 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
 | 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
-| 18. Arrow NEL/NSet Wrapper Fix | 1/2 | In Progress|  | — |
+| 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
 | 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |
