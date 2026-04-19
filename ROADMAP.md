@@ -188,5 +188,5 @@ Plans:
 | 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
-| 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete    | 2026-04-19 | — |
+| 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
 | 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |
