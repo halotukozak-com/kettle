@@ -64,6 +64,7 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 - [ ] **Phase 17: Duration Scala-side UX** — Hand-written runtime extensions enabling `500.milliseconds` / `5.seconds` / `2.hours` syntax
 - [ ] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles
 - [ ] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes)
+- [ ] **Phase 19.1: Skip Reason Reduction** — Inserted mid-milestone: drive avoidable skips to 0 (MissingFacadeClass/Method, OperatorName, NullableReceiver) and promote `DeprecatedRemoved` + `FacadeReplacedByOrNull` from inherent to generated `@deprecated` redirections
 - [ ] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements
 
 ## Phase Details
@@ -117,9 +118,21 @@ Plans:
   4. `sbt "plugin/test"` completes with zero new `InternalOrUnsupported` or `InlineClassMangledMethod` skip increases attributable to this change
 **Plans**: TBD
 
+### Phase 19.1: Skip Reason Reduction
+**Goal**: Avoidable skip count drops from 16 to 0 (or documented structural blockers per case), and `DeprecatedRemoved` + `FacadeReplacedByOrNull` reasons become generated `@deprecated` extensions instead of dropped methods, unlocking ~10 previously-lost methods
+**Depends on**: Phase 19 (to avoid contention on receiver emission paths with ULR fixes); independent of 17/18
+**Requirements**: SKIP-01, SKIP-02, SKIP-03, SKIP-04, SKIP-05, SKIP-06, SKIP-07, SKIP-08
+**Success Criteria** (what must be TRUE):
+  1. `AVOIDABLE SKIPS` count in the sbt-build skip summary is 0 (or each remaining non-zero bucket has a written rationale in a new `SKIP-INVESTIGATION.md`)
+  2. Generated output contains ≥ 8 new `@deprecated` methods redirecting `DeprecatedRemoved` cases (e.g., `@deprecated def max(...) = maxOrNull(...).get`), and ≥ 2 methods for `FacadeReplacedByOrNull`
+  3. `SkipReason.isAvoidable` semantics updated: `DeprecatedRemoved` and `FacadeReplacedByOrNull` flip from `false` → `true` AND the emission path now handles them (so they stop appearing in the skip report entirely, not just recategorized)
+  4. New `SkipReductionTest` asserts generated source for at least 1 `DeprecatedRemoved` case and 1 `FacadeReplacedByOrNull` case contains the expected `@deprecated` wrapper
+  5. `sbt "plugin/test" "example/compile"` passes with no new compile errors; generated method count increases by ≥ 10 vs. the post-Phase-19 baseline
+**Plans**: TBD
+
 ### Phase 20: @volatile Refactor + Success Gate
 **Goal**: All 9 shared `@volatile var` singletons replaced by explicit return values and context parameters; plugin tests run with `parallelExecution := true` and pass consistently; v2.2 milestone gate validates all capability gains
-**Depends on**: Phases 16, 17, 18, 19 (state refactor must not be rebased over in-flight functional changes; gate validates everything)
+**Depends on**: Phases 16, 17, 18, 19, 19.1 (state refactor must not be rebased over in-flight functional changes; gate validates everything including SKIP reductions)
 **Requirements**: STATE-01, STATE-02, STATE-03, STATE-04, STATE-05, STATE-06, STATE-07, GATE-01, GATE-02, GATE-03, GATE-04, GATE-05
 **Success Criteria** (what must be TRUE):
   1. `WrapperGenerator.generate()` returns a `WrapperResult` (or `WrapperContext`) carrying all 5 previously-`@volatile` maps; no `@volatile var` fields remain in `WrapperGenerator`
