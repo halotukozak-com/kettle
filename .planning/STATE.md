@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 19.1-01-PLAN.md (SKIP-INVESTIGATION.md)
-last_updated: "2026-04-19T17:56:11.566Z"
+stopped_at: Completed 19.1-02-PLAN.md (avoidable skip fix-in-place)
+last_updated: "2026-04-19T18:06:00.000Z"
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 10
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 19.1 (skip-reason-reduction) — EXECUTING
-Plan: 1 of 4
+Plan: 2 of 4
 
 ## Performance Metrics
 
@@ -45,6 +45,7 @@ Plan: 1 of 4
 | Phase 19 P01 | 24 | 4 tasks | 2 files |
 | Phase 19 P02 | 10 | 3 tasks | 4 files |
 | Phase 19.1 P01 | 577 | 2 tasks | 1 files |
+| Phase 19.1 P02 | 264 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,10 @@ v2.2 roadmap decisions:
 - [Phase 19]: ULR-03/05 DEFERRED: problematicReceivers suppresses broken blocks; relay-emission path (Long/Int surrogate) needed for ≥12 new methods in follow-on plan
 - [Phase 19.1]: 5 MissingFacadeClass cases fix-in-place: StringsKt___StringsJvmKt skipContainingClasses entry over-broad; real statics exist for toSortedSet/max/maxWith/min/minWith
 - [Phase 19.1]: Post-fix avoidable floor: 36 (41 baseline - 5 fix-in-place); MissingFacadeClass reaches 0 after fix; other categories defer to v3
+- [Phase 19.1-02]: skipContainingClasses emptied (Map.empty); individual method skips handled by missingJvmClassMethods; StringsKt___StringsJvmKt 5 real statics now generate
+- [Phase 19.1-02]: elementAt/sumOf reclassified from MissingFacadeClass to MissingFacadeMethod; MissingFacadeMethod floor = 7
+- [Phase 19.1-02]: No isAvoidable flips applied for any category; deferred categories stay avoidable=true for gap visibility
+- [Phase 19.1-02]: FAC-04 threshold updated to <10 to reflect reclassification; SKIP-01 requirement satisfied
 
 ### Pending Todos
 
@@ -96,6 +101,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T17:56:11.564Z
-Stopped at: Completed 19.1-01-PLAN.md (SKIP-INVESTIGATION.md)
+Last session: 2026-04-19T18:06:00.000Z
+Stopped at: Completed 19.1-02-PLAN.md (avoidable skip fix-in-place)
 Resume file: None
