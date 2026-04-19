@@ -93,7 +93,10 @@ Plans:
   3. The new extensions live in `runtime/` under `kotlin/time/` or `kotlin/interop/` and delegate to the already-generated `toDuration(DurationUnit.X)` — no changes to WrapperGenerator or CodeGenerator
   4. The relay file (`kotlin_interop_duration_relay.scala`) contains no new references to `kotlin.time.*` types in any annotation or type position — verified by string search
   5. `sbt "example/compile"` passes with zero errors after the runtime additions
-**Plans**: TBD
+**Plans**: 1 plan — all 21 extensions + generous munit suite in one atomic plan (runtime-only, no generator changes)
+
+Plans:
+- [ ] 17-01-PLAN.md — Duration Scala-side UX: 21 extensions (Long/Int/Double × 7 units) + munit test suite + regression gate
 
 ### Phase 18: Arrow NEL/NSet Wrapper Fix
 **Goal**: `arrow.core.NonEmptyList` and `arrow.core.NonEmptySet` produce compilable opaque type wrappers (not type alias fallbacks), unlocking the full set of their extension methods for Scala callers
@@ -163,7 +166,7 @@ Plans:
 | 14. InlineClassMangledMethod Proxy | v2.1 | 1/1 | Complete | 2026-04-18 |
 | 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
 | 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
-| 17. Duration Scala-side UX | v2.2 | 0/? | Not started | — |
+| 17. Duration Scala-side UX | v2.2 | 0/1 | Planned | — |
 | 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/? | Not started | — |
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
 | 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |
