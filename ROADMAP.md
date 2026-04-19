@@ -123,7 +123,11 @@ Plans:
   2. `kotlin_ranges_extensions.scala` contains ≥12 new extension methods on unsigned range/progression receiver types (target 16: ~6 per Progression, ~2 per Range type)
   3. `KotlinMangledOperatorsTest` still passes all 32 tests — UByte/UShort/UInt/ULong cross-type operators are not regressed
   4. `sbt "plugin/test"` completes with zero new `InternalOrUnsupported` or `InlineClassMangledMethod` skip increases attributable to this change
-**Plans**: TBD
+**Plans**: 2 plans — (1) investigation spike + ULR-DECISION.md; (2) implement chosen option with TDD RED→GREEN + 32-test regression gate
+
+Plans:
+- [ ] 19-01-PLAN.md — Investigation spike: reproduce 3 ULongProgression compile errors, classfile probe, select option A/B/C, write ULR-DECISION.md (ULR-01)
+- [ ] 19-02-PLAN.md — Implement chosen option with TDD RED→GREEN; ≥12 new receiver extensions; 32+ mangled-operator regression gate; example/compile 0 errors (ULR-02..05)
 
 ### Phase 19.1: Skip Reason Reduction
 **Goal**: Avoidable skip count drops from 16 to 0 (or documented structural blockers per case), and `DeprecatedRemoved` + `FacadeReplacedByOrNull` reasons become generated `@deprecated` extensions instead of dropped methods, unlocking ~10 previously-lost methods
