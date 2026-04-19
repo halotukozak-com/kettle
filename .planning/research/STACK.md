@@ -1,234 +1,153 @@
 # Stack Research
 
-**Domain:** Kotlin-to-Scala code generator — v2.1 Skip Reasons Zero milestone
-**Researched:** 2026-04-13
-**Confidence:** HIGH (all claims verified against live classpath via cellar or source inspection)
+**Domain:** Kotlin-to-Scala 3 code generator (Kettle v2.2 — Operator Symbols + Arrow Parity)
+**Researched:** 2026-04-18
+**Confidence:** HIGH — all findings derived directly from source inspection, generated outputs, and compile-failures.txt; no training-data speculation
 
-## Summary Verdict
+## Executive Summary
 
-No new dependencies are required. Every mechanism needed for v2.1 is achievable with the existing
-classpath: ASM 9.7.1, kotlin-metadata-jvm 2.1.20, scalameta 4.15.2, Scala 3.8.3 stdlib, and
-`java.lang.reflect`. The analysis below documents exactly which existing API covers each target
-skip category, what integration point to use, and one deliberate rejection.
+No new library dependencies are required for v2.2. Every gap identified in the milestone context is a **logic bug or missing emission path** within existing code, not a missing library capability. The existing stack (scalameta 4.15.2, Scala 3.8.3 Dotty compiler, kotlin-metadata-jvm 2.1.20, ASM 9.7.1) is sufficient for all five v2.2 problem areas.
 
----
-
-## Existing Stack (unchanged)
+## Recommended Stack
 
 ### Core Technologies
 
-| Technology | Version | Purpose | Status |
-|------------|---------|---------|--------|
-| kotlin-metadata-jvm | 2.1.20 | Read Kotlin `@Metadata` from class files — extension functions, operators, inline flags, type params | Already on classpath — covers `isOperator`, `isDeprecated` flag |
-| ASM | 9.7.1 | Bytecode visitor — reads JVM method-level annotations (e.g. `Lkotlin/Deprecated;`), static method verification | Already on classpath — covers `@kotlin.Deprecated` argument extraction |
-| scalameta | 4.15.2 | Scala 3 AST construction and `.syntax` rendering — `Defn.Def`, `Mod`, `Mod.Annot`, `Init`, `Term.Param` | Already on classpath — `Mod.Annot(Init(...))` covers `@deprecated` generation |
-| scala3-compiler | 3.8.3 | CompileTestHarness safety net; also the generated code target | Unchanged |
-| java.lang.reflect | JVM stdlib | Reflection-based dispatch for `@InlineOnly`/private static methods | Used in WrapperGenerator relay pattern — same mechanism extends to mangled operators |
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| scalameta | 4.15.2 | AST-based Scala source emission | Already in use. `Mod.Annot`, `Defn.Def`, `Term.Name` cover all operator symbol emission needs. No API gap identified. |
+| Scala 3 (Dotty) compiler | 3.8.3 | Compile-test harness + generated source target | Already at current stable. The classfile reader limitation for unsigned inline types (ULongProgression, UIntRange as return types in wrapper proxies) is a **known Dotty constraint**, not a version bug — upgrading would not fix it. |
+| kotlin-metadata-jvm | 2.1.20 | Kotlin `@Metadata` annotation parsing | Already in use. `KmClass`, `KmFunction`, `KmType` APIs fully cover all v2.2 type-param threading and operator detection needs. |
+| ASM | 9.7.1 | JVM bytecode inspection for BytecodeVerifier | Already in use. No new bytecode patterns required for v2.2. |
+| sbt-assembly | current | Fat-jar packaging for plugin distribution | Already in use. No changes. |
 
----
+### Supporting Libraries
 
-## New Capability Analysis — No New Dependencies Required
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| munit | 1.0.3 | Test framework | Already in use for plugin and example suites |
+| arrow-core-jvm | 2.1.2 | Test scope — 4-jar pipeline gate | Already in use as `% Test` since Phase 15-02 |
+| kotlinx-datetime-jvm | 0.6.2 | Test scope — 4-jar pipeline gate | Already in use as `% Test` since Phase 15-02 |
+| kotlinx-io-core-jvm | 0.6.0 | Test scope — 4-jar pipeline gate | Already in use as `% Test` since Phase 15-02 |
 
-### 1. InlineClassMangledMethod — Hash-mangled operator dispatch
+### Development Tools
 
-**What is needed:** Generate dispatch for methods like `plus-LRDsOJo` (mangled hash suffix) on
-Duration, UInt, ULong, UByte, UShort.
+| Tool | Purpose | Notes |
+|------|---------|-------|
+| scalafmt | Source formatting | Already configured (Phase 5.1). No changes needed. |
+| sbt fork/java | Generator execution | Plugin runs as forked JVM. Classpath setup unchanged. |
 
-**Existing mechanism covers it.** The relay pattern in `WrapperGenerator.renderConflictingRelay`
-already uses `java.lang.reflect.Method` to dispatch by JVM name string with parameter count
-matching. The same approach works for mangled methods:
+## Installation
 
-```scala
-_cls.getDeclaredMethods.find(m => m.getName == "plus-LRDsOJo" && m.getParameterCount == 2).get.invoke(null, rawValue.asInstanceOf[AnyRef], other.asInstanceOf[AnyRef])
-```
+No new installations required. All dependencies already declared in `build.sbt`.
 
-The mangled suffix is stable per Kotlin version (it is derived from a CRC32 of the inline class
-descriptor). The suffix is already known at code-generation time from the JVM method name returned
-by `BytecodeVerifier.collectStaticMethods`. No new library is needed; the existing
-`getDeclaredMethods.find(_.getName == jvmName)` pattern (already in WrapperGenerator lines
-225-226 and 458) is the correct approach.
+## Root Cause Analysis by Problem Area
 
-**Integration point:** Extend the InlineClassMangledMethod filter in `CodeGenerator` (line 118-126)
-to generate instead of skip, producing reflection-based dispatch bodies using the same
-`primBoxed` / `castInvoke` helpers that already exist in `WrapperGenerator`.
+This section replaces "Alternatives Considered" because v2.2 has no library choices to make — it has diagnostic findings to act on.
 
-**Confidence:** HIGH — pattern already in production for `-impl` methods.
+### Problem 1: Operator Symbol Gap (Plus/Minus/Times/Div on Duration extensions)
 
----
+**Finding (HIGH confidence — source-inspected):**
 
-### 2. DeprecatedOverload — Generate with Scala `@deprecated`
+`kotlin_time_extensions.scala` contains `def plus`, `def minus`, `def times`, `def div` but NOT `def +`, `def -`, `def *`, `def /`. These extensions on `kotlin.time.Duration` are generated by `CodeGenerator.buildMethodDefs` for the mangled-member path (non-conflicting inline classes), which does emit operator aliases via `operatorMap`. However, Duration is a **conflicting class** and its mangled methods are handled by a completely separate path in `renderConflictingWrapper` / `generateConflictingRelays` in `WrapperGenerator.scala`. That path explicitly states (line 355): `// Named method only — symbolic aliases (+, -, etc.) conflict with Int/Long built-ins`. This was a deliberate choice for the relay path (where Duration = Long, and `Long + Long` already exists), but the same logic is applied to the `renderConflictingWrapper` path (Duration in `kotlin.time` package), where the receiver type IS `kotlin.time.Duration` and operator symbols would NOT conflict with built-ins.
 
-**What is needed:** For methods with `isDeprecated = true` that have NO non-deprecated alternative
-(currently the check `isDeprecatedWithAlternative` skips only those WITH an alternative), generate
-the method with a `@deprecated` annotation instead of skipping entirely.
+**Fix scope:** `renderConflictingWrapper` in `WrapperGenerator.scala`. When `isMangledMember && fn.isOperator`, emit an additional symbol alias `def +(...)` alongside `def plus(...)` — identical to what `buildMethodDefs` does for non-conflicting inline classes. The relay path (`renderConflictingRelay`) should remain named-only because there the receiver is the raw underlying type (`Long`) and `+` would shadow `Long.+`.
 
-**Data already available in the model.** `KotlinExtensionFunction.isDeprecated` is already
-populated by `MetadataReader` via ASM's `visitAnnotation` on `Lkotlin/Deprecated;` (line 90).
-The boolean is sufficient to attach `@deprecated` to the generated def.
+**No new library needed.**
 
-**For richer messages (optional):** The `@kotlin.Deprecated` JVM annotation has three fields
-readable via ASM `AnnotationVisitor`:
-- `message` — `visit("message", value)` → String
-- `level` — `visitEnum("level", "Lkotlin/DeprecationLevel;", enumValue)` → one of `WARNING`, `ERROR`, `HIDDEN`
-- `replaceWith` — `visitAnnotation("replaceWith", "Lkotlin/ReplaceWith;")` → nested annotation with `expression` String
+### Problem 2: Arrow NonEmptyList + NonEmptySet Wrapper Compile Failure
 
-The existing `MetadataReader.MethodVisitor.visitAnnotation` already captures the presence. To
-capture the message string, the same visitor needs to return a custom `AnnotationVisitor` that
-calls `visit("message", value)`. No new library — pure ASM.
+**Finding (HIGH confidence — compile-failures.txt inspected + source traced):**
 
-**scalameta API for `@deprecated`:** `Mod.Annot` is confirmed available (cellar verified).
-Pattern to generate `@deprecated("message", "since")`:
+Both NEL and NonEmptySet fall back to type alias because their opaque type wrappers fail to compile. Two distinct errors:
 
-```scala
-val deprecatedMod: Mod = "@deprecated(\"message\", \"Kotlin\")".parse[Mod].get
-// OR via scalameta AST:
-Mod.Annot(Init(Type.Name("deprecated"), Name.Anonymous(), List(List(Lit.String("message"), Lit.String("Kotlin")))))
-```
+1. `Not found: type E` — NEL is a generic value class `NonEmptyList<E>`. The `renderWrapper` in `WrapperGenerator.scala` threads type params through the opaque type declaration and the `apply` factory. However, the companion's `-impl` proxy methods reference `E` in their parameter/return types via `TypeMapper.toScala`. If the proxy emits `def listIterator-impl(...): kotlin.collections.ListIterator[E]` but the companion block's extension clause does not scope `E`, the type is unresolved. The likely issue is that `usesTypeParam` detection (line 554 in WrapperGenerator) is conservative and strips `[T]` from some proxy methods that reference `E`, leaving `E` as a free type.
 
-The parse-from-string approach is simpler and consistent with how the codebase builds other
-complex expressions (e.g. `bodyStr.parse[Term].getOrElse(...)`). Confirmed: scalameta 4.15.2
-parses `@deprecated` as `Mod.Annot` without issue.
+2. `type ListIterator is not a member of kotlin.collections` — `TypeMapper.classNameMap` does not contain an entry for `kotlin/collections/ListIterator` or `kotlin/collections/MutableListIterator`. These map to `java.util.ListIterator` at JVM level. Without the mapping, `mapClassName` falls back to `name.replace('/', '.')` → `kotlin.collections.ListIterator`, which does not exist as a Scala-visible type. The same gap exists for `MutableListIterator`.
 
-**`defDef` already accepts `mods: List[Mod]`** — line 905. Passing `List(deprecatedMod)` adds the
-annotation to the generated def. No API change needed.
+**Fix scope:**
+- Add `"kotlin/collections/ListIterator" -> "java.util.ListIterator"` and `"kotlin/collections/MutableListIterator" -> "java.util.ListIterator"` to `TypeMapper.classNameMap`.
+- Audit `usesTypeParam` logic in `renderWrapper` to ensure all proxy methods that mention the wrapper's type parameter get `[E]` in their proxy signature.
 
-**Integration point:**
-1. Extend `MetadataReader.MethodVisitor` to capture `message` string from `Lkotlin/Deprecated;`
-2. Add optional `deprecatedMessage: Option[String]` to `KotlinExtensionFunction`
-3. In `CodeGenerator.buildMethodDef`, prepend `Mod.Annot` to mods when `fn.isDeprecated`
-4. Remove the `DeprecatedOverload` skip from the filter chain (or demote to generate-with-annotation)
+**No new library needed.**
 
-**Confidence:** HIGH — all APIs verified.
+### Problem 3: ULongProgression / UIntRange Receivers
 
----
+**Finding (HIGH confidence — source-inspected, compile-failures.txt cross-checked):**
 
-### 3. OperatorName — Generate Kotlin operators as Scala operator extensions
+The Scala 3 Dotty classfile reader cannot load `kotlin.ranges.ULongProgression`, `kotlin.ranges.UIntRange`, `kotlin.ranges.ULongRange`, etc. These classes are Kotlin stdlib inline-parameterized range types that use the same unsigned-type encoding that causes the `class file broken` error. The generated wrapper proxy methods in `kotlin_ULong_wrapper.scala` and `kotlin_UByte_wrapper.scala` reference `kotlin.ranges.ULongRange` and `kotlin.ranges.UIntRange` as return types in their proxy object methods. The compile-test harness removes the outer extension methods when they fail, but the proxy object methods may still reference these types.
 
-**What is needed:** The `hasOperatorName` filter (line 1143) currently skips methods matching
-`component*`, `get-*`, `set-*`, or containing `$`. These are distinct from Kotlin `operator`
-functions (which already generate via `buildMethodDefs` + `operatorMap`). The OperatorName skip
-reason is specifically for these name-pattern cases, not for `isOperator`-flagged functions.
+The v2.1 solution for Duration/UInt/ULong was the relay pattern (underlying-type extension in `kotlin.interop`). The same pattern applies here: the `hasConflictingKotlinClassfile` detection in `WrapperGenerator` currently only flags classes that have `-impl` methods on them (inline class members). Range/Progression types (`ULongRange`, `ULongProgression`, `UIntRange`) are not inline classes with `-impl` members — they are regular classes that happen to use unsigned type parameters, so they are not flagged.
 
-**Existing mechanism already handles the `isOperator` case.** `buildMethodDefs` (line 374) checks
-`fn.isOperator` and produces both the original name AND the Scala symbol alias via `operatorMap`.
-This is already in production (verified by OperatorTest).
+The correct fix: add `kotlin/ranges/ULongRange`, `kotlin/ranges/ULongProgression`, `kotlin/ranges/UIntRange`, `kotlin/ranges/UIntProgression`, `kotlin/ranges/UByteRange` (and analogues for UShort) to `unsupportedReceiverTypes` in `CodeGenerator.scala` OR to the skip filter so methods returning these types are dropped before wrapper emission. Cross-checking `kotlin_ranges_extensions.scala` confirms that `kotlin.ranges.IntProgression`, `kotlin.ranges.IntRange`, `kotlin.ranges.LongRange` DO appear as extension receiver types and compile correctly — only the unsigned variants fail.
 
-**The remaining OperatorName skips** are for:
-- `component1`, `component2`, etc. — destructuring operators; skip is correct since Scala destructuring
-  uses different mechanics (`unapply`, not `componentN`)
-- `get-*` / `set-*` with hyphens — these are actually hash-mangled methods, covered under
-  InlineClassMangledMethod above
-- Names containing `$` — lambda/inner class artifacts, correctly filtered
+**No new library needed. Dotty version upgrade does not fix this — it is a structural constraint of Kotlin's inline class encoding for unsigned types.**
 
-**Implication:** The `OperatorName` skip for `componentN` is inherently unavoidable (Scala lacks
-`componentN` protocol). For `get-*`/`set-*` with hyphens these are mangled — handled by category 1.
-For `$`-names these belong to `LambdaInnerClass`.
+### Problem 4: Shared @volatile var State in Object Singletons
 
-**No new library needed.** The `hasOperatorName` predicate may be narrowed to only the truly
-inherent cases (`componentN`, `$`-names), eliminating false positives.
+**Finding (HIGH confidence — source-inspected):**
 
-**Confidence:** HIGH — verified against the filter code and `operatorMap`.
+The following `@volatile var` fields on Scala `object` singletons are set once per generator run and read throughout:
 
----
+- `CodeGenerator.lastSkippedMethods` — written at end of `generateFilesFull`, read by skip report
+- `CodeGenerator.inlineBodies` — written by GeneratorMain setup, read per-method
+- `CodeGenerator.verifiedTopLevelMethods` — written by GeneratorMain setup, read per-method
+- `BytecodeVerifier.lastAmbiguousSkips` — written at end of `verify`, read by skip report
+- `BytecodeVerifier.inlineClassJvmTypes` — written by `registerInlineClasses`, read per-method
+- `WrapperGenerator.classesWithOpaqueWrapper` — written by `generate`, read by CodeGenerator
+- `WrapperGenerator.conflictingClassProxyObjects` — written by `generate`, read by CodeGenerator
+- `WrapperGenerator.conflictingClassUnderlyingTypes` — written by `generate`, read by CodeGenerator
+- `WrapperGenerator.conflictingRelayObjectNames` — written by `generateConflictingRelays`, read by GeneratorMain
+- `WrapperGenerator.inlineClassPropNames` — written by `generate`, read by CodeGenerator
+- `TypeMapper.inlineClassScalaNames` — written by `registerInlineClasses`, read per-method
 
-### 4. NullableReceiver (no-arg) — Generate via Option extension
+The `build.sbt` already documents this: `Test / parallelExecution := false`. The state coupling is cross-test (each test that calls the generator pipeline mutates the singletons) not cross-thread within one test.
 
-**What is needed:** Methods with `ext.receiverType.isNullable && ext.parameters.isEmpty` are
-currently skipped (line 169). The goal is to generate these as extension methods on `Option[T]`
-or as nullable-aware methods.
+**Fix approach (no new library):** Thread a `GeneratorContext` case class through the pipeline instead of singleton mutation. `GeneratorContext` holds all the fields currently scattered across object singletons as immutable vals, constructed once per pipeline invocation. Tests construct isolated `GeneratorContext` instances — no cross-test state sharing. This is a pure refactor with no behavior change.
 
-**Existing APIs sufficient.** `TypeMapper.toScala` already handles nullable types (maps to `T | Null`
-under explicit nulls). Generating `extension (self: T | Null)` is valid Scala 3 syntax. Scalameta
-can render `Type.Or(scalaType, Type.Name("Null"))` for the receiver type.
+**Pattern:** Replace `CodeGenerator.lastSkippedMethods = result; result` with `(skipped, files)` tuples returned from `generateFilesFull`. Replace `WrapperGenerator.generate()` side effects with a `WrapperContext` returned value that CodeGenerator receives as an explicit parameter. No new library required — this is idiomatic Scala 3 value passing.
 
-**No new library needed.** The `KotlinType.isNullable` flag is already threaded through the model.
+### Problem 5: kotlin.time.Duration Scala-side UX (500.milliseconds)
 
-**Confidence:** HIGH.
+**Finding (MEDIUM confidence — requires deeper investigation in Phase):**
 
----
+Currently `kotlin.time.Duration` extensions are on the underlying `Long` type via the relay pattern (`kotlin.interop._durationInterop`). Users write `7_200_000_000_000L.toIsoString()`. The Kotlin stdlib provides extension functions like `500.milliseconds`, `1.hours`, `30.seconds` on `Int`/`Long`/`Double` — these are in `kotlin.time.DurationUnit` / `DurationKt` scope.
 
-### 5. BoxingMismatch — Fix root causes
+Checking `kotlin_time_extensions.scala`: extensions on `Int`/`Long`/`Double` include `def toDuration(unit: kotlin.time.DurationUnit)` but NOT the convenience duration constructors (`milliseconds`, `seconds`, `hours`, `days`, `minutes`). These are Kotlin extension properties (not functions), which the current `MetadataReader` handles via `KotlinExtensionProperty` — but only if they are in the scanned jars and pass the extension-property filter.
 
-**What is needed:** `ClosedFloatingPointRange` and `OpenEndRange` return types with primitive
-receivers cause boxing mismatches. The fix is a mapping in `TypeMapper` or an additional
-`needsBoxing` case.
+**Fix scope:** Verify that `Duration.milliseconds` etc. appear in `kotlin-stdlib` metadata as extension properties on `Int`/`Long`/`Double` and that the property emission pipeline generates them. If the property scanner already handles them but they are filtered, identify the filter. If the properties use inline decompilation (they likely do — they are `@InlineOnly`), the inline decompiler must recognize the pattern. This is an investigation item, not a confirmed library gap.
 
-**Existing APIs sufficient.** This is pure TypeMapper logic — no new library.
+**No new library needed.**
 
-**Confidence:** HIGH.
+## What NOT to Use
 
----
-
-### 6. MissingFacadeMethod / MissingFacadeClass — Close gaps
-
-**What is needed:** Expand the `missingJvmClassMethods` and `skipContainingClasses` maps in
-`CodeGenerator`. Possibly add a dynamic check: verify the facade class exists on the classpath
-before generating, rather than maintaining a static list.
-
-**Dynamic approach:** `Class.forName(facadeJavaName)` at generator runtime will throw
-`ClassNotFoundException` if the facade is absent. This is pure JVM reflection, no new library.
-
-**Confidence:** HIGH.
-
----
-
-### 7. OverloadConflict / ComparatorParam / PrimitiveArrayAmbiguity — Disambiguation
-
-**What is needed:** The `BytecodeVerifier.verify` ambiguity check already detects overloads that
-would cause Scala resolution failures. The disambiguation strategy (unique type aliases, explicit
-type ascription in the body, or generated overloads with distinct names) is a CodeGenerator logic
-change.
-
-**Existing APIs sufficient.** Scalameta can render any required type ascription or rename.
-
-**Confidence:** HIGH.
-
----
-
-## What NOT to Add
-
-| Candidate | Why Rejected |
-|-----------|-------------|
-| kotlinx-metadata or separate annotation processor | `kotlin-metadata-jvm 2.1.20` already provides full KmFunction access; no annotation processor is needed because annotations are read from ASM bytecode, not source |
-| Kotlin reflection (`kotlin-reflect` jar) | Runtime overhead, JAR size increase, and incompatibility with Scala 3 opaque types. All needed data is in bytecode/metadata. Rejected in PROJECT.md key decisions |
-| Separate mangled-name lookup table | Not needed; the actual JVM mangled name is returned directly by `BytecodeVerifier.collectStaticMethods` at scan time; no external table required |
-| Java `javassist` or `byte-buddy` | ASM 9.7.1 already provides everything needed for bytecode reading; no bytecode generation is required |
-
----
-
-## Integration Points Summary
-
-| Skip Category | Existing Library Used | Integration Point |
-|---------------|-----------------------|-------------------|
-| InlineClassMangledMethod | `java.lang.reflect` (already used) | Extend relay/proxy generation in `WrapperGenerator`; use `getDeclaredMethods.find` pattern |
-| DeprecatedOverload | ASM `AnnotationVisitor.visit("message")` + scalameta `Mod.Annot` | `MetadataReader` captures message; `CodeGenerator.buildMethodDef` prepends annotation mod |
-| NullableReceiver | `TypeMapper` + scalameta `Type.Or` | Narrow filter predicate; generate `T | Null` receiver |
-| OperatorName | Already in `operatorMap` / `buildMethodDefs` | Narrow `hasOperatorName` predicate; `componentN` remains inherent skip |
-| BoxingMismatch | `TypeMapper` logic | Add mapping for `ClosedFloatingPointRange`/`OpenEndRange` |
-| MissingFacadeMethod/Class | `Class.forName` reflection | Dynamic facade existence check or expand static map |
-| OverloadConflict | `BytecodeVerifier` ambiguity check | CodeGenerator name disambiguation logic |
-
----
+| Avoid | Why | Use Instead |
+|-------|-----|-------------|
+| New Kotlin metadata library versions | kotlin-metadata-jvm 2.1.20 already at current; upgrading is a risk without benefit for v2.2 scope | Current 2.1.20 |
+| Quasiquotes or string interpolation for Scala source emission | Bypasses scalameta's type-safe AST; produces untested source fragments | scalameta `Defn.Def` / `Term.Name` API (already in use) |
+| Scala 3 macro or TASTy output | v3 candidate per PROJECT.md; not addressable without complete architecture change | Current scalameta source emission |
+| Parallel test execution | Blocked until GeneratorContext refactor completes; enabling now corrupts skip report state | `Test / parallelExecution := false` (current setting) |
+| New test framework | munit 1.0.3 is sufficient and already integrated | munit 1.0.3 |
 
 ## Version Compatibility
 
-| Package | Version | Compatibility Note |
-|---------|---------|-------------------|
-| kotlin-metadata-jvm | 2.1.20 | `Attributes.isOperator(KmFunction)` confirmed present (cellar verified). `JvmExtensionsKt.getAnnotations` exists only for `KmType` and `KmTypeParameter`, NOT `KmFunction` — ASM is the correct path for function-level annotation reading (matches existing `deprecatedMethods` pattern) |
-| ASM | 9.7.1 | `AnnotationVisitor.visitEnum` for `DeprecationLevel`, `visit` for `message` string, `visitAnnotation` for nested `ReplaceWith` — all available since ASM 5.x |
-| scalameta | 4.15.2 | `Mod.Annot`, `defDef(..., mods: List[Mod])` — confirmed available. String-parse approach (`"@deprecated(...)".parse[Mod]`) works without AST construction |
-| Scala | 3.8.3 | `@deprecated` annotation accepted on `def` inside `extension` blocks — no known issues |
-
----
+| Package | Version | Compatible With | Notes |
+|---------|---------|-----------------|-------|
+| scalameta | 4.15.2 | Scala 3.8.3 | `Mod.Annot` emission for `@deprecated` verified working in v2.1. `Term.Name("+")` for operator symbols compiles correctly — the operator alias path in `buildMethodDefs` already uses this. |
+| kotlin-metadata-jvm | 2.1.20 | kotlin-stdlib 2.1.20 | Must match kotlin-stdlib version. Both currently at 2.1.20. |
+| ASM | 9.7.1 | JVM class format 52–67 | Handles all currently used Kotlin-compiled class files. |
+| Scala 3 Dotty compiler | 3.8.3 | kotlin-stdlib 2.1.20 | ULong/UInt/Duration classfile encoding incompatibility is a fixed constraint of Dotty's classfile reader and Kotlin's unsigned inline class format. No upgrade resolves it. |
 
 ## Sources
 
-- Cellar live classpath queries — `kotlin.metadata.Attributes`, `kotlin.metadata.KmFunction`, `kotlin.metadata.jvm.JvmExtensionsKt`, `org.objectweb.asm.AnnotationVisitor`, `scala.meta.Mod` — HIGH confidence
-- Source inspection of `kotlin-metadata-jvm-2.1.20-sources.jar` `JvmExtensions.kt` — confirmed `getAnnotations` exists only for `KmType` and `KmTypeParameter`, not `KmFunction` — HIGH confidence
-- `plugin/src/main/scala/kotlininterop/MetadataReader.scala` lines 67-90 — existing ASM `@kotlin.Deprecated` detection — HIGH confidence
-- `plugin/src/main/scala/kotlininterop/WrapperGenerator.scala` lines 225-226, 458 — existing reflection dispatch pattern — HIGH confidence
-- `plugin/src/main/scala/kotlininterop/CodeGenerator.scala` lines 905-908, 374-382, 1143-1144 — `defDef` mods param, `buildMethodDefs`, `hasOperatorName` — HIGH confidence
+- `plugin/src/main/scala/kotlininterop/WrapperGenerator.scala` — source inspection (HIGH confidence): operator relay path comments at line 355; `renderConflictingWrapper` vs `buildMethodDefs` operator alias logic confirmed
+- `plugin/src/main/scala/kotlininterop/CodeGenerator.scala` — source inspection (HIGH confidence): `buildMethodDefs` operator alias emission at lines 433-486; `@volatile var` fields at lines 107-113
+- `plugin/src/main/scala/kotlininterop/TypeMapper.scala` — source inspection (HIGH confidence): `classNameMap` at lines 106-152; `kotlin/collections/ListIterator` absent from map confirmed
+- `plugin/src/main/scala/kotlininterop/BytecodeVerifier.scala` — source inspection (HIGH confidence): `@volatile var lastAmbiguousSkips` at line 17; `inlineClassJvmTypes` mutable singleton at line 14
+- `example/target/scala-3.8.3/src_managed/main/kotlin-interop/kotlin_time_extensions.scala` — generated output inspection (HIGH confidence): `def plus`/`def minus` present, `def +`/`def -` absent confirmed
+- `example/target/scala-3.8.3/src_managed/main/kotlin-interop/compile-failures.txt` — compile error log (HIGH confidence): NEL `Not found: type E` and `ListIterator` errors confirmed; ULongRange/UIntRange errors absent from file (those methods were already dropped by BytecodeVerifier before reaching compile-test)
+- `example/target/scala-3.8.3/src_managed/main/kotlin-interop/arrow_core_NonEmptyList_wrapper.scala` — fallback type alias output (HIGH confidence): `type NonEmptyList[E] = java.util.List[E]` — confirms wrapper compile failed and fell back
+- `build.sbt` — dependency manifest (HIGH confidence): confirms current versions and `parallelExecution := false` rationale
 
 ---
-*Stack research for: kettle v2.1 Skip Reasons Zero*
-*Researched: 2026-04-13*
+*Stack research for: Kettle v2.2 Operator Symbols + Arrow Parity milestone*
+*Researched: 2026-04-18*
