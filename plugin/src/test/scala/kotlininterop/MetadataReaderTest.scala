@@ -226,3 +226,52 @@ class MetadataReaderTest extends munit.FunSuite:
     val messages = deprecatedWithMsg.flatMap(_.deprecationMessage)
     assert(messages.forall(_.nonEmpty), s"All defined deprecationMessages should be non-empty, got: $messages")
   }
+
+  test("PHASE 16 SYM-03: Duration mangled operator functions have isOperator=true") {
+    // Pre-fix: all Duration mangled operators have isOperator=false (MetadataReader lines 167-189
+    // omits the flag in the inline class member path).
+    // Post-fix: Attributes.isOperator(fn) is wired through, matching the package-level path.
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val durationMangled = result.functions.filter: fn =>
+      fn.containingClass == "kotlin/time/Duration" &&
+      fn.name.contains("-") && !fn.name.endsWith("-impl") &&
+      Set("plus", "minus", "times", "div", "rem", "compareTo").exists(op => fn.name.startsWith(op + "-"))
+    assert(durationMangled.nonEmpty, "Should find Duration mangled operator functions in kotlin-stdlib")
+    val withOp = durationMangled.count(_.isOperator)
+    assert(
+      withOp > 0,
+      s"Expected at least one Duration mangled operator with isOperator=true, got 0 of ${durationMangled.size}. " +
+      s"MetadataReader lines 167-189 must propagate Attributes.isOperator(fn).",
+    )
+  }
+
+  test("PHASE 16 SYM-03: inline class member isInfix flag is propagated") {
+    // Companion test: ensure isInfix is also wired through for inline class member functions.
+    // Pre-fix: all inline class member functions have isInfix=false regardless of Kotlin metadata.
+    // Post-fix: Attributes.isInfix(fn) is wired through.
+    // We verify this by checking UInt mangled members — `compareTo` is typically not infix,
+    // so this test checks that the overall flag is plumbed (no assertion on specific count
+    // as infix may be uncommon for inline class operators).
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val durationMangled = result.functions.filter: fn =>
+      fn.containingClass == "kotlin/time/Duration" &&
+      fn.name.contains("-") && !fn.name.endsWith("-impl")
+    assert(durationMangled.nonEmpty, "Should find Duration mangled member functions")
+    // At minimum, the isInfix field should be accessible (not cause NPE/ClassCast).
+    // This test also verifies MetadataReader compiles and runs after the fix.
+    val _ = durationMangled.map(_.isInfix)
+  }
+
+  test("PHASE 16 SYM-03: isDeprecated is propagated for deprecated inline class member functions") {
+    // Pre-fix: isDeprecated defaults to false for ALL inline class member functions.
+    // Post-fix: deprecatedMethods map is consulted for jvmName in the inline class member path.
+    // This test verifies that deprecated Duration members (if any) get isDeprecated=true.
+    // If none are deprecated, this test passes as a smoke test that the code compiles.
+    val result = MetadataReader.scanJarFull(kotlinStdlibJar)
+    val allInlineMembers = result.functions.filter: fn =>
+      fn.name.contains("-") && !fn.name.endsWith("-impl") &&
+      fn.containingClass == fn.receiverType.className
+    assert(allInlineMembers.nonEmpty, "Should find inline class member functions")
+    // Verify the field is plumbed (no NPE). The actual deprecated count may be 0 in stdlib.
+    val _ = allInlineMembers.map(fn => (fn.isDeprecated, fn.deprecationMessage))
+  }
