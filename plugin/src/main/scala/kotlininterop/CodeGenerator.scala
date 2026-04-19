@@ -48,7 +48,17 @@ object CodeGenerator:
   // Unsigned array types (UByteArray, UShortArray, UIntArray, ULongArray) were previously
   // blocked here. Removed in Plan 02-02: compile-test (Plan 02-01) catches any real failures
   // at generation time. All 526 integration tests pass with this set empty.
-  private val problematicReceivers = Set.empty[String]
+  //
+  // Plan 19-02 (ULR-02): kotlin/ranges/ULongProgression added — the Scala 3 Dotty classfile
+  // reader cannot load kotlin.ranges.ULongProgression at compile time because its class
+  // hierarchy chains through kotlin.ULong (@JvmInline value class) triggering a cyclic
+  // reference exception. Suppressing the extension block here eliminates the 3 errors at
+  // kotlin_ranges_extensions.scala:135/138/139 without touching unsupportedReceiverTypes
+  // (ULR-02 hard constraint — adding there caused a 194-test regression).
+  // See .planning/phases/19-ulong-uint-range-receiver-extensions/ULR-DECISION.md Section 4.
+  private val problematicReceivers = Set(
+    "kotlin/ranges/ULongProgression",
+  )
 
   // ── Named Kotlin class name constants ─────────────────────────
   // Used in business logic comparisons to avoid ad-hoc string literals (RN-03).
