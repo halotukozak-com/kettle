@@ -57,9 +57,10 @@ object GeneratorMain:
           .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
           .groupBy(_.containingClass)
       else Map.empty
-    val wrapperFiles: Map[String, String] =
+    val wrapperResult: WrapperGenerator.WrapperResult =
       if inlineClasses.nonEmpty then WrapperGenerator.generate(inlineClasses, implMethodsByClass)
-      else Map.empty
+      else WrapperGenerator.WrapperResult.empty
+    val wrapperFiles = wrapperResult.wrapperFiles
     if wrapperFiles.nonEmpty then
       System.err.println(s"  Wrapper files: ${wrapperFiles.size} opaque type wrappers generated")
 
@@ -111,7 +112,7 @@ object GeneratorMain:
     val verifiedTopLevel = staticMethods
       .map(m => (m.className, m.methodName, m.paramCount))
     CodeGenerator.verifiedTopLevelMethods = verifiedTopLevel
-    val files = CodeGenerator.generateFilesFull(verified, verifiedProps, topLevelFns)
+    val files = CodeGenerator.generateFilesFull(verified, verifiedProps, topLevelFns, wrapperResult)
     System.err.println(s"Generated ${files.size} Scala files")
 
     // ── Step 5b: Compile-test validation ────────────────────
@@ -175,7 +176,7 @@ object GeneratorMain:
     // (e.g. kotlin.time.Duration). These define extension methods on the underlying type (Long)
     // using embedded reflection, with NO source-level reference to the conflicting package.
     val relayFiles: Map[String, String] =
-      if WrapperGenerator.conflictingClassProxyObjects.nonEmpty then
+      if wrapperResult.conflictingClassProxyObjects.nonEmpty then
         WrapperGenerator.generateConflictingRelays(implMethodsByClass)
       else Map.empty
     if relayFiles.nonEmpty then
@@ -192,7 +193,7 @@ object GeneratorMain:
       "kotlin.io._ktInterop", // File/IO extensions
     )
     // Add relay object exports for conflicting inline classes (e.g. kotlin.interop._durationInterop)
-    val relayExports = WrapperGenerator.conflictingRelayObjectNames
+    val relayExports = WrapperGenerator.conflictingRelayObjectNames // Task-2: replace with RelayResult
     val allExports = coreExports ++ relayExports
     val reexports = allExports.map(pkg => s"  export $pkg.*").mkString("\n")
     val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions

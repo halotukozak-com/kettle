@@ -461,20 +461,17 @@ class CodeGeneratorTest extends munit.FunSuite:
     // kotlin.time.Duration is a conflicting class: uses type alias + _DurationOps proxy dispatch.
     // WrapperGenerator must be called first to populate conflictingClassProxyObjects.
     val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
-    WrapperGenerator.generate(
+    val toIsoStringImpl = KotlinExtensionFunction(
+      name = "toIsoString-impl",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/String"),
+      parameters = Nil,
+      containingClass = "kotlin/time/Duration",
+      facadeClass = None,
+    )
+    val wrapperResult = WrapperGenerator.generate(
       List(durationInfo),
-      Map(
-        "kotlin/time/Duration" -> List(
-          KotlinExtensionFunction(
-            name = "toIsoString-impl",
-            receiverType = KotlinType("kotlin/time/Duration"),
-            returnType = KotlinType("kotlin/String"),
-            parameters = Nil,
-            containingClass = "kotlin/time/Duration",
-            facadeClass = None,
-          ),
-        ),
-      ),
+      Map("kotlin/time/Duration" -> List(toIsoStringImpl)),
     )
     TypeMapper.registerInlineClasses(List(durationInfo))
     val fn = KotlinExtensionFunction(
@@ -485,7 +482,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/time/Duration",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(fn))
+    val code = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wrapperResult)
     assert(code.nonEmpty, s"Should generate at least one file, got empty map")
     val content = code.values.head
     // Conflicting class: dispatches to _DurationOps proxy object, NOT the companion
@@ -511,9 +508,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/time/Duration",
       facadeClass = None,
     )
-    WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(toDoubleImpl)))
+    val wrapperResult = WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(toDoubleImpl)))
     TypeMapper.registerInlineClasses(List(durationInfo))
-    val code = CodeGenerator.generateFiles(List(toDoubleImpl))
+    val code = CodeGenerator.generateFilesFull(List(toDoubleImpl), Nil, wrapperResult = wrapperResult)
     assert(code.nonEmpty, s"Should generate at least one file")
     val content = code.values.head
     // Conflicting class: self IS the raw value (type alias), no .rawValue unwrapping needed
@@ -586,7 +583,9 @@ class CodeGeneratorTest extends munit.FunSuite:
     // For opaque type inline classes (non-conflicting), the dispatch body uses
     // self.asInstanceOf[AnyRef] to unwrap the opaque wrapper without relying on
     // an extension method lookup that fails when Kotlin classfiles shadow the Scala companion.
-    WrapperGenerator.inlineClassPropNames = WrapperGenerator.inlineClassPropNames + ("kotlin/Result" -> "value")
+    val wr = WrapperGenerator.WrapperResult.empty.copy(
+      inlineClassPropNames = Map("kotlin/Result" -> "value"),
+    )
     val resultInfo = InlineClassInfo(
       className = "kotlin/Result",
       underlyingPropertyName = "value",
@@ -605,7 +604,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/Result",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(fn))
+    val code = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wr)
     assert(code.nonEmpty, s"Should generate at least one file for kotlin/Result isSuccess-impl")
     val content = code.values.mkString
     assert(
@@ -1153,11 +1152,14 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // ── Phase 14: mangled operator symbol + Ordering tests (T2a-T2h) ─────────────
 
-  /** Helper: set up a UInt-like conflicting inline class environment for CodeGenerator tests. */
-  private def setupUIntEnv(): Unit =
+  /** Helper: set up a UInt-like conflicting inline class environment for CodeGenerator tests.
+   *  Returns the WrapperResult so callers can pass it to generateFilesFull.
+   */
+  private def setupUIntEnv(): WrapperGenerator.WrapperResult =
     val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
-    WrapperGenerator.generate(List(icUInt), Map.empty)
+    val wr = WrapperGenerator.generate(List(icUInt), Map.empty)
     TypeMapper.registerInlineClasses(List(icUInt))
+    wr
 
   /** Helper: create a mangled operator function on UInt (conflicting class). */
   private def mangledUIntFn(
@@ -1178,9 +1180,9 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2a: plus-LRDsOJo → both named `def plus` AND symbol `def +`
   test("mangled operators T2a: plus-LRDsOJo generates both def plus and def + symbol") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val plusFn = mangledUIntFn("plus-LRDsOJo")
-    val code = CodeGenerator.generateFiles(List(plusFn))
+    val code = CodeGenerator.generateFilesFull(List(plusFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def plus"), s"T2a: expected 'def plus' in output, got:\n$content")
     assert(content.contains("def +"), s"T2a: expected 'def +' symbol in output, got:\n$content")
@@ -1188,9 +1190,9 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2b: minus mangled → named + symbol
   test("mangled operators T2b: minus-7apg3OU generates def minus and def - symbol") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val minusFn = mangledUIntFn("minus-7apg3OU")
-    val code = CodeGenerator.generateFiles(List(minusFn))
+    val code = CodeGenerator.generateFilesFull(List(minusFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def minus"), s"T2b: expected 'def minus', got:\n$content")
     assert(content.contains("def -"), s"T2b: expected 'def -' symbol, got:\n$content")
@@ -1198,11 +1200,11 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2c: times, div, rem mangled → named + symbol
   test("mangled operators T2c: times/div/rem mangled generate both named and symbol extensions") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val timesFn = mangledUIntFn("times-ABC")
     val divFn   = mangledUIntFn("div-DEF")
     val remFn   = mangledUIntFn("rem-GHI")
-    val code = CodeGenerator.generateFiles(List(timesFn, divFn, remFn))
+    val code = CodeGenerator.generateFilesFull(List(timesFn, divFn, remFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def times"), s"T2c: expected 'def times', got:\n$content")
     assert(content.contains("def *"),     s"T2c: expected 'def *' symbol, got:\n$content")
@@ -1214,13 +1216,13 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2d: compareTo mangled → named compareTo + given Ordering[T]
   test("mangled operators T2d: compareTo-LRDsOJo generates def compareTo and given Ordering block") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val compareFn = mangledUIntFn(
       "compareTo-LRDsOJo",
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val code = CodeGenerator.generateFiles(List(compareFn))
+    val code = CodeGenerator.generateFilesFull(List(compareFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def compareTo"), s"T2d: expected 'def compareTo', got:\n$content")
     assert(content.contains("given Ordering["), s"T2d: expected 'given Ordering[' block, got:\n$content")
@@ -1228,13 +1230,13 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2e: unaryMinus mangled → named + unary_- symbol
   test("mangled operators T2e: unaryMinus-LRDsOJo generates def unaryMinus and def unary_-") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val unaryMinusFn = mangledUIntFn(
       "unaryMinus-LRDsOJo",
       paramTypes = Nil,
       returnType = KotlinType("kotlin/Int"),
     )
-    val code = CodeGenerator.generateFiles(List(unaryMinusFn))
+    val code = CodeGenerator.generateFilesFull(List(unaryMinusFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def unaryMinus"), s"T2e: expected 'def unaryMinus', got:\n$content")
     assert(content.contains("def unary_-"), s"T2e: expected 'def unary_-' symbol, got:\n$content")
@@ -1242,13 +1244,13 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2f: not-LRDsOJo with Boolean return → named + unary_! symbol
   test("mangled operators T2f: not-LRDsOJo with Boolean return generates def not and def unary_!") {
-    setupUIntEnv()
+    val wr = setupUIntEnv()
     val notFn = mangledUIntFn(
       "not-LRDsOJo",
       paramTypes = Nil,
       returnType = KotlinType("kotlin/Boolean"),
     )
-    val code = CodeGenerator.generateFiles(List(notFn))
+    val code = CodeGenerator.generateFilesFull(List(notFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     assert(content.contains("def not"), s"T2f: expected 'def not', got:\n$content")
     assert(content.contains("def unary_!"), s"T2f: expected 'def unary_!' symbol, got:\n$content")
@@ -1282,12 +1284,12 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // T2h: symbol extension body calls the same backtick-quoted JVM proxy as the named extension
   test("mangled operators T2h: symbol extension body calls same backtick-quoted proxy as named extension") {
-    setupUIntEnv()
     val plusFn = mangledUIntFn("plus-LRDsOJo")
     // Need WrapperGenerator to have proxy for plus-LRDsOJo in the proxy object
     val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
-    WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(plusFn)))
-    val code = CodeGenerator.generateFiles(List(plusFn))
+    val wr = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(plusFn)))
+    TypeMapper.registerInlineClasses(List(icUInt))
+    val code = CodeGenerator.generateFilesFull(List(plusFn), Nil, wrapperResult = wr)
     val content = code.values.mkString
     // The generated body for both named 'plus' and symbol '+' must reference the backtick JVM proxy
     assert(
@@ -1316,7 +1318,6 @@ class CodeGeneratorTest extends munit.FunSuite:
     // symbol aliases to avoid collision with Int/Long built-ins. Therefore no generated
     // *_extensions.scala file will gain 'def +' from this fix. SYM-03 is verified here
     // via the synthetic-function path.
-    setupUIntEnv()
     // Simulate what MetadataReader WILL return after the fix:
     // a Duration-style mangled function with isOperator=true
     val plusMangled = KotlinExtensionFunction(
@@ -1334,8 +1335,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       "data",
       KotlinType("kotlin/Int"),
     )
-    WrapperGenerator.generate(List(icFake), Map("kotlininterop/test/FakeInlineClass" -> List(plusMangled)))
-    val code = CodeGenerator.generateFiles(List(plusMangled))
+    val wr = WrapperGenerator.generate(List(icFake), Map("kotlininterop/test/FakeInlineClass" -> List(plusMangled)))
+    TypeMapper.registerInlineClasses(List(icFake))
+    val code = CodeGenerator.generateFilesFull(List(plusMangled), Nil, wrapperResult = wr)
     val content = code.values.mkString
     // Named form must be present
     assert(content.contains("def plus"), s"PHASE 16 SYM-03: expected 'def plus' in content, got:\n$content")

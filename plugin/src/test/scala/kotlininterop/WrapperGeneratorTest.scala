@@ -23,7 +23,7 @@ class WrapperGeneratorTest extends FunSuite:
   // Test 1: generate returns one entry per InlineClassInfo
   test("generate returns one file entry per InlineClassInfo") {
     val result = WrapperGenerator.generate(List(durationInfo, uintInfo))
-    assertEquals(result.size, 2)
+    assertEquals(result.wrapperFiles.size, 2)
   }
 
   // Test 2: Duration wrapper content
@@ -33,7 +33,7 @@ class WrapperGeneratorTest extends FunSuite:
   // collision. The factory has NO explicit return type annotation to prevent classfile lookup.
   test("Duration wrapper contains correct package, type alias and factory (conflicting class)") {
     val result = WrapperGenerator.generate(List(durationInfo))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("package kotlin.time"), s"Missing package declaration, got:\n$content")
     assert(content.contains("type Duration = Long"), s"Missing type alias, got:\n$content")
     assert(!content.contains("opaque type Duration"), s"Should NOT have opaque type (conflicting class), got:\n$content")
@@ -48,7 +48,7 @@ class WrapperGeneratorTest extends FunSuite:
   // UInt (kotlin.UInt) is also a conflicting Kotlin stdlib class — same type alias + factory pattern.
   test("UInt wrapper contains correct package, type alias and factory (conflicting class)") {
     val result = WrapperGenerator.generate(List(uintInfo))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("package kotlin"), s"Missing package declaration, got:\n$content")
     assert(content.contains("type UInt = Int"), s"Missing type alias, got:\n$content")
     assert(!content.contains("opaque type UInt"), s"Should NOT have opaque type (conflicting class), got:\n$content")
@@ -59,8 +59,8 @@ class WrapperGeneratorTest extends FunSuite:
   // Test 4: file naming convention
   test("file naming convention uses underscored package path with _wrapper suffix") {
     val result = WrapperGenerator.generate(List(durationInfo, uintInfo))
-    assert(result.contains("kotlin_time_Duration_wrapper.scala"), s"Missing Duration key, keys: ${result.keys}")
-    assert(result.contains("kotlin_UInt_wrapper.scala"), s"Missing UInt key, keys: ${result.keys}")
+    assert(result.wrapperFiles.contains("kotlin_time_Duration_wrapper.scala"), s"Missing Duration key, keys: ${result.wrapperFiles.keys}")
+    assert(result.wrapperFiles.contains("kotlin_UInt_wrapper.scala"), s"Missing UInt key, keys: ${result.wrapperFiles.keys}")
   }
 
   // Test 5: type alias fallback
@@ -83,7 +83,7 @@ class WrapperGeneratorTest extends FunSuite:
   test("generated Duration wrapper compiles without errors") {
     val result = WrapperGenerator.generate(List(durationInfo))
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
   }
 
@@ -98,26 +98,26 @@ class WrapperGeneratorTest extends FunSuite:
   // Test 8: kotlin/Result bypasses conflict detection and gets opaque type
   test("kotlin/Result is not treated as conflicting — gets opaque type wrapper") {
     val result = WrapperGenerator.generate(List(resultInfo))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("opaque type Result[T]"), s"Expected opaque type Result[T], got:\n$content")
     assert(!content.contains("type Result = "), s"Should NOT have type alias for Result, got:\n$content")
     // After generate, classesWithOpaqueWrapper must contain kotlin/Result
     assert(
-      WrapperGenerator.classesWithOpaqueWrapper.contains("kotlin/Result"),
-      s"classesWithOpaqueWrapper should contain kotlin/Result, got: ${WrapperGenerator.classesWithOpaqueWrapper}",
+      result.classesWithOpaqueWrapper.contains("kotlin/Result"),
+      s"classesWithOpaqueWrapper should contain kotlin/Result, got: ${result.classesWithOpaqueWrapper}",
     )
   }
 
   // Test 9: generate populates inlineClassPropNames registry
   test("generate populates inlineClassPropNames with underlying property name") {
-    WrapperGenerator.generate(List(resultInfo, durationInfo))
+    val result = WrapperGenerator.generate(List(resultInfo, durationInfo))
     assertEquals(
-      WrapperGenerator.inlineClassPropNames.get("kotlin/Result"),
+      result.inlineClassPropNames.get("kotlin/Result"),
       Some("value"),
       "Expected kotlin/Result -> value in inlineClassPropNames",
     )
     assertEquals(
-      WrapperGenerator.inlineClassPropNames.get("kotlin/time/Duration"),
+      result.inlineClassPropNames.get("kotlin/time/Duration"),
       Some("rawValue"),
       "Expected kotlin/time/Duration -> rawValue in inlineClassPropNames",
     )
@@ -126,7 +126,7 @@ class WrapperGeneratorTest extends FunSuite:
   // Test 10: generated Result wrapper contains correct generic opaque type structure
   test("Result wrapper contains opaque type Result[T] = T | Null with typed factory and extension") {
     val result = WrapperGenerator.generate(List(resultInfo))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("opaque type Result[T]"), s"Missing opaque type Result[T], got:\n$content")
     // Nullable underlying type: T | Null
     assert(
@@ -158,7 +158,7 @@ class WrapperGeneratorTest extends FunSuite:
       ),
     )
     val result = WrapperGenerator.generate(List(resultInfo), Map("kotlin/Result" -> implFns))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("setAccessible(true)"), s"Expected setAccessible(true) in proxy, got:\n$content")
   }
 
@@ -166,7 +166,7 @@ class WrapperGeneratorTest extends FunSuite:
   test("generated Result[T] wrapper compiles without errors") {
     val result = WrapperGenerator.generate(List(resultInfo))
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
   }
 
@@ -194,14 +194,14 @@ class WrapperGeneratorTest extends FunSuite:
   // T1a: renderConflictingWrapper with a mangled plus fixture emits backtick-quoted JVM name
   test("mangled operators: renderConflictingWrapper emits backtick-quoted JVM name for plus-LRDsOJo") {
     val icUInt = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
-    WrapperGenerator.generate(List(icUInt)) // populate conflictingClassProxyObjects etc.
+    WrapperGenerator.generate(List(icUInt)) // populate conflictingClassProxyObjects sidecar
     val mangledFn = mkMangledFn(
       name = "plus-LRDsOJo",
       containingClass = "kotlin/UInt",
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`plus-LRDsOJo`"),
       s"Expected backtick-quoted JVM name `plus-LRDsOJo` in proxy block, got:\n$content",
@@ -222,7 +222,7 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("getParameterCount == 2"),
       s"Expected getParameterCount == 2 (1 receiver + 1 param = 2), got:\n$content",
@@ -238,7 +238,7 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).values.head
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("\"plus-LRDsOJo\""),
       s"Expected literal string \"plus-LRDsOJo\" in reflection lookup (Pitfall 2), got:\n$content",
@@ -254,7 +254,7 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(compareToFn))).values.head
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(compareToFn))).wrapperFiles.values.head
     assert(
       content.contains("`compareTo-7apg3OU`"),
       s"Expected backtick-quoted `compareTo-7apg3OU` in proxy, got:\n$content",
@@ -273,7 +273,7 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = Nil,
       returnType = KotlinType("kotlin/Boolean"),
     )
-    val content = WrapperGenerator.generate(List(resultInfo2), Map("kotlin/Result" -> List(mangledFn))).values.head
+    val content = WrapperGenerator.generate(List(resultInfo2), Map("kotlin/Result" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`isOk-XYZ123`"),
       s"Expected backtick-quoted `isOk-XYZ123` in renderWrapper proxy, got:\n$content",
@@ -296,7 +296,7 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(implFn, mangledFn))).values.head
+    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(implFn, mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`toInt-impl`"),
       s"Expected `toInt-impl` in proxy block, got:\n$content",
@@ -321,9 +321,9 @@ class WrapperGeneratorTest extends FunSuite:
     )
     val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(getFn)))
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("opaque type NonEmptyList[E]"), s"Missing opaque type, got:\n$content")
     assert(content.contains("extension [E]"), s"Missing extension [E], got:\n$content")
     // NEL-02 marker: method-level [E] must be emitted when return type directly references E
@@ -341,7 +341,7 @@ class WrapperGeneratorTest extends FunSuite:
       facadeClass = None,
     )
     val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(toListFn)))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     // Smoking gun for NEL-02: nested List<E> return must add [E] to the proxy method
     assert(content.contains("`toList-impl`[E]"), s"Expected `toList-impl`[E] (nested-arg recursion must detect E-usage), got:\n$content")
   }
@@ -358,9 +358,9 @@ class WrapperGeneratorTest extends FunSuite:
     )
     val result = WrapperGenerator.generate(List(nsetInfo), Map("arrow/core/NonEmptySet" -> List(headFn)))
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("opaque type NonEmptySet[E]"), s"Missing opaque type, got:\n$content")
     assert(content.contains("extension [E]"), s"Missing extension [E], got:\n$content")
   }
@@ -398,14 +398,14 @@ class WrapperGeneratorTest extends FunSuite:
       List(nelInfo),
       Map("arrow/core/NonEmptyList" -> List(getFn, toListFn, containsFn)),
     )
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     // All three methods reference E — all must carry [E]
     assert(content.contains("`get-impl`[E]"), s"Expected `get-impl`[E], got:\n$content")
     assert(content.contains("`toList-impl`[E]"), s"Expected `toList-impl`[E] (nested List<E>), got:\n$content")
     assert(content.contains("`contains-impl`[E]"), s"Expected `contains-impl`[E] (E in param), got:\n$content")
     // Must compile
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Expected no compile failures for 3-proxy NEL fixture, got: ${harness.failures}")
   }
 
@@ -418,12 +418,12 @@ class WrapperGeneratorTest extends FunSuite:
       typeParams = List("T"),
     )
     val result = WrapperGenerator.generate(List(resultInfoLocal))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     assert(content.contains("opaque type Result[T]"), s"Missing opaque type Result[T], got:\n$content")
     assert(content.contains("inline def apply[T]"), s"Missing apply[T], got:\n$content")
     assert(content.contains("extension [T]"), s"Missing extension [T], got:\n$content")
     val cp = System.getProperty("java.class.path")
-    val harness = CompileTestHarness.validate(result, cp)
+    val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
     assertEquals(harness.failures, Nil, s"Result[T] regression: expected no compile failures, got: ${harness.failures}")
   }
 
@@ -438,7 +438,7 @@ class WrapperGeneratorTest extends FunSuite:
       facadeClass = None,
     )
     val result = WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(isFiniteFn)))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     // Duration is not generic — isFinite-impl must NOT have a [T] method-level type param
     assert(!content.contains("`isFinite-impl`["), s"Duration proxy must NOT have method-level type param, got:\n$content")
   }
@@ -454,7 +454,7 @@ class WrapperGeneratorTest extends FunSuite:
       facadeClass = None,
     )
     val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(sizeFn)))
-    val content = result.values.head
+    val content = result.wrapperFiles.values.head
     // size-impl returns Int — no E reference — must NOT carry [E]
     assert(!content.contains("`size-impl`["), s"size-impl must NOT have [E] when no E is referenced, got:\n$content")
   }
