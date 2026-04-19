@@ -1183,18 +1183,27 @@ object CodeGenerator:
       "metadata exposes 1-param version but JVM method requires Function2 arg",
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
       "metadata exposes 0-param version but JVM method requires Function2 arg",
+    // Plan 19.1-02 fix-in-place: elementAt and sumOf are Kotlin inline functions on StringsKt___StringsJvmKt
+    // that appear in @kotlin.Metadata d2 annotation but have no JVM static in the classfile.
+    // Moved here from skipContainingClasses (which was over-broad — 5 real statics exist in that class).
+    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
+    ("kotlin/text/StringsKt___StringsJvmKt", "elementAt") -> "inline function; no JVM static generated",
+    ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") -> "inline function (BigDecimal/BigInteger variants); no JVM static generated",
   )
 
   /**
    * Classes where ALL extensions should be skipped because the class is JVM-only and methods aren't exposed.
    * Key: containingClass → reason string.
+   *
+   * Plan 19.1-02 fix-in-place: removed two over-broad entries:
+   *   - "kotlin/text/StringsKt__StringsJvmKt" (single underscore): class does NOT exist in the
+   *     kotlin-stdlib jar (`javap` returns "Error: class not found"). Dead code entry.
+   *   - "kotlin/text/StringsKt___StringsJvmKt" (triple underscore): was over-broad — 5 methods
+   *     (toSortedSet, max, maxWith, min, minWith) have real JVM statics and can generate.
+   *     The 2 inline-only methods (elementAt, sumOf) are now listed in missingJvmClassMethods above.
+   * See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
    */
-  private val skipContainingClasses: Map[String, String] = Map(
-    "kotlin/text/StringsKt__StringsJvmKt" ->
-      "JVM-only class; static methods not exposed as extension function delegates",
-    "kotlin/text/StringsKt___StringsJvmKt" ->
-      "JVM-only class; static methods not exposed as extension function delegates",
-  )
+  private val skipContainingClasses: Map[String, String] = Map.empty
 
   private def missingJvmClassReason(ext: KotlinExtensionFunction): Option[SkipReason] =
     skipContainingClasses
