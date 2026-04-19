@@ -6,6 +6,7 @@
 - ✅ **v1.1 Inline Classes** — Phases 4-7 + 5.1 (shipped 2026-04-11)
 - ✅ **v2.0 Extended Coverage** — Phases 8-10 (shipped 2026-04-12)
 - ✅ **v2.1 Skip Reasons → Zero** — Phases 11-15 (shipped 2026-04-19)
+- 🔄 **v2.2 Operator Symbols + Arrow Parity** — Phases 16-20 (active)
 
 ## Phases
 
@@ -57,6 +58,74 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 
 </details>
 
+### v2.2 Operator Symbols + Arrow Parity (Phases 16-20)
+
+- [ ] **Phase 16: Operator Symbol Verification** — Empirical investigation: does `isOperator` flag propagate correctly for mangled methods? Structural or fixable?
+- [ ] **Phase 17: Duration Scala-side UX** — Hand-written runtime extensions enabling `500.milliseconds` / `5.seconds` / `2.hours` syntax
+- [ ] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles
+- [ ] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes)
+- [ ] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements
+
+## Phase Details
+
+### Phase 16: Operator Symbol Verification
+**Goal**: Empirically determine whether operator symbol aliases (+, -, *, /, %) are absent due to a fixable `isOperator` metadata flag bug or a structural relay constraint; either close the gap or implement the fix
+**Depends on**: Nothing (investigation-first; self-contained)
+**Requirements**: SYM-01, SYM-02, SYM-03
+**Success Criteria** (what must be TRUE):
+  1. A diagnostic has been run against kotlin-stdlib counting how many mangled operators have `fn.isOperator = true` vs `false` — the count is recorded
+  2. A written decision exists in the planning record: either "structural — relay receivers cannot safely carry symbols without built-in collision" (closes the gap) or "bug — isOperator not propagated in MetadataReader for mangled member functions"
+  3. If the decision is "bug": a fix is implemented and a test explicitly greps generated source for `def \+` on at least one non-relay inline class receiver, passing
+  4. If the decision is "structural": the decision is documented and SYM-03 is marked N/A with rationale
+**Plans**: TBD
+
+### Phase 17: Duration Scala-side UX
+**Goal**: Scala callers can construct kotlin.time.Duration values using idiomatic numeric literals (`500.milliseconds`, `5.seconds`, `2.hours`) without touching the code generator
+**Depends on**: Nothing (pure runtime module addition, no generator changes)
+**Requirements**: DUR-01, DUR-02, DUR-03, DUR-04, DUR-05
+**Success Criteria** (what must be TRUE):
+  1. `500.milliseconds`, `5L.seconds`, `2.0.hours` all compile and return a Long-backed Duration relay value — verified by a runtime test
+  2. All 7 unit extensions (nanoseconds, microseconds, milliseconds, seconds, minutes, hours, days) exist for Int, Long, and Double receivers (21 total methods)
+  3. The new extensions live in `runtime/` under `kotlin/time/` or `kotlin/interop/` and delegate to the already-generated `toDuration(DurationUnit.X)` — no changes to WrapperGenerator or CodeGenerator
+  4. The relay file (`kotlin_interop_duration_relay.scala`) contains no new references to `kotlin.time.*` types in any annotation or type position — verified by string search
+  5. `sbt "example/compile"` passes with zero errors after the runtime additions
+**Plans**: TBD
+
+### Phase 18: Arrow NEL/NSet Wrapper Fix
+**Goal**: `arrow.core.NonEmptyList` and `arrow.core.NonEmptySet` produce compilable opaque type wrappers (not type alias fallbacks), unlocking the full set of their extension methods for Scala callers
+**Depends on**: Nothing (isolated to TypeMapper + WrapperGenerator; independent of Phases 17, 19)
+**Requirements**: NEL-01, NEL-02, NEL-03, NEL-04, NEL-05, NEL-06
+**Success Criteria** (what must be TRUE):
+  1. `TypeMapper.classNameMap` contains entries mapping `kotlin/collections/ListIterator` and `kotlin/collections/MutableListIterator` to `java.util.ListIterator`
+  2. `arrow.core.NonEmptyList` wrapper compiles in CompileTestHarness Pass 1 — `WrapperCompileFailed` count for NonEmptyList is 0
+  3. `arrow.core.NonEmptySet` wrapper compiles in CompileTestHarness Pass 1 — `WrapperCompileFailed` count for NonEmptySet is 0
+  4. Generated output contains at least 10 additional NEL-specific extension methods that were previously pruned by the type alias fallback path
+  5. `KotlinResultTest` still passes — `kotlin.Result[T]` wrapper continues to compile with zero `WrapperCompileFailed` entries (no renderWrapper regression)
+**Plans**: TBD
+
+### Phase 19: ULong/UInt Range Receiver Extensions
+**Goal**: Extension methods on `ULongProgression`, `ULongRange`, `UIntProgression`, and `UIntRange` receivers generate successfully without triggering the Scala 3 classfile reader crash and without regressing any existing unsigned-type operator tests
+**Depends on**: Nothing (isolated to WrapperGenerator/TypeMapper receiver handling; independent of Phases 17-18)
+**Requirements**: ULR-01, ULR-02, ULR-03, ULR-04, ULR-05
+**Success Criteria** (what must be TRUE):
+  1. An investigation spike produces a written decision: TypeMapper deflection approach OR `hasConflictingKotlinClassfile` extension — documented in ULR-decision.md; `unsupportedReceiverTypes` is explicitly NOT used
+  2. `kotlin_ranges_extensions.scala` contains ≥12 new extension methods on unsigned range/progression receiver types (target 16: ~6 per Progression, ~2 per Range type)
+  3. `KotlinMangledOperatorsTest` still passes all 32 tests — UByte/UShort/UInt/ULong cross-type operators are not regressed
+  4. `sbt "plugin/test"` completes with zero new `InternalOrUnsupported` or `InlineClassMangledMethod` skip increases attributable to this change
+**Plans**: TBD
+
+### Phase 20: @volatile Refactor + Success Gate
+**Goal**: All 9 shared `@volatile var` singletons replaced by explicit return values and context parameters; plugin tests run with `parallelExecution := true` and pass consistently; v2.2 milestone gate validates all capability gains
+**Depends on**: Phases 16, 17, 18, 19 (state refactor must not be rebased over in-flight functional changes; gate validates everything)
+**Requirements**: STATE-01, STATE-02, STATE-03, STATE-04, STATE-05, STATE-06, STATE-07, GATE-01, GATE-02, GATE-03, GATE-04, GATE-05
+**Success Criteria** (what must be TRUE):
+  1. `WrapperGenerator.generate()` returns a `WrapperResult` (or `WrapperContext`) carrying all 5 previously-`@volatile` maps; no `@volatile var` fields remain in `WrapperGenerator`
+  2. `BytecodeVerifier.verify()` returns ambiguous skips as part of its result type; `lastAmbiguousSkips` var is deleted
+  3. `CodeGenerator.generateFilesFull()` accepts `inlineBodies`, `verifiedTopLevelMethods`, and `WrapperContext` as explicit parameters and returns skipped methods alongside generated files; `lastSkippedMethods` var is deleted
+  4. `Test / parallelExecution := false` is removed from `build.sbt`; `sbt "plugin/test"` with parallelism enabled passes 3 consecutive runs with identical results
+  5. All 776 previously-passing tests still pass; generated method count is ≥ 1950; avoidable skip count remains ≤ 44
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -72,8 +141,13 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 | 8. Result<T> Support | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 9. Chained Call Decompilation | v2.0 | 2/2 | Complete | 2026-04-12 |
 | 10. Comparison Conditional + Regression | v2.0 | 2/2 | Complete | 2026-04-12 |
-| 11. Foundation | 4/4 | Complete    | 2026-04-14 | - |
-| 12. Type System Boxing | 1/1 | Complete    | 2026-04-15 | - |
-| 13. Facade Closure + Detection Wiring | 2/2 | Complete    | 2026-04-15 | - |
-| 14. InlineClassMangledMethod Proxy | v2.1 | Complete    | 2026-04-18 | - |
-| 15. Success Gate | 2/2 | Complete    | 2026-04-18 | - |
+| 11. Foundation | v2.1 | 4/4 | Complete | 2026-04-14 |
+| 12. Type System Boxing | v2.1 | 1/1 | Complete | 2026-04-15 |
+| 13. Facade Closure + Detection Wiring | v2.1 | 2/2 | Complete | 2026-04-15 |
+| 14. InlineClassMangledMethod Proxy | v2.1 | 1/1 | Complete | 2026-04-18 |
+| 15. Success Gate | v2.1 | 2/2 | Complete | 2026-04-18 |
+| 16. Operator Symbol Verification | v2.2 | 0/? | Not started | — |
+| 17. Duration Scala-side UX | v2.2 | 0/? | Not started | — |
+| 18. Arrow NEL/NSet Wrapper Fix | v2.2 | 0/? | Not started | — |
+| 19. ULong/UInt Range Receiver Extensions | v2.2 | 0/? | Not started | — |
+| 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |

@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols and Arrow Parity
-status: defining_requirements
-stopped_at: Milestone v2.2 started — research phase
-last_updated: "2026-04-19T14:20:00.000Z"
+status: roadmap_ready
+stopped_at: Roadmap created — Phase 16 next
+last_updated: "2026-04-19T14:30:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -23,10 +23,26 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 
 ## Current Position
 
-Phase: Not started (research phase)
+Phase: 16 — Operator Symbol Verification (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-04-19 — Milestone v2.2 started
+Status: Roadmap created; ready to plan Phase 16
+Last activity: 2026-04-19 — Roadmap written
+
+```
+Progress: [░░░░░] 0/5 phases complete
+```
+
+## Performance Metrics
+
+| Metric | v2.1 Baseline | v2.2 Target |
+|--------|---------------|-------------|
+| Plugin tests | 198 | ≥ 198 |
+| Example tests | 578 | ≥ 578 |
+| Total tests | 776 | ≥ 776 |
+| Generated methods | 1940 | ≥ 1950 |
+| Avoidable skips | 44 | ≤ 44 |
+| WrapperCompileFailed | 2 (NEL, NSet) | 0 |
+| parallelExecution | false | true |
 
 ## Accumulated Context
 
@@ -46,6 +62,13 @@ Hotfix applied between v2.1 and v2.2:
 - @deprecated escape regression: `escapeForScalaStringLiteral` helper handles `\`, `"`, `\n`, `\r`, `\t` — Ktor transitive deps triggered multi-line deprecation messages
 - Plugin test parallelization disabled (`Test / parallelExecution := false`) — tech debt tracked as v2.2 scope item
 
+v2.2 roadmap decisions:
+
+- Phase ordering: SYM investigation first (16) → Duration UX (17, lowest risk) → NEL (18) → ULR (19) → STATE refactor + gate (20, must be last)
+- Phase 20 must follow 16-19: state refactor touches all components; doing it last avoids rebasing functional fixes
+- NEVER add ULong progression types to `unsupportedReceiverTypes` — proven 194-test regression (ULR-02)
+- Duration UX implemented as hand-written runtime module additions, zero generator changes (DUR-04)
+
 ### Pending Todos
 
 None.
@@ -60,5 +83,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-04-19
-Stopped at: Milestone v2.2 started — research phase
+Stopped at: Roadmap created — Phase 16 ready to plan
 Resume file: None

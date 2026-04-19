@@ -88,19 +88,42 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SYM-01 | — | Pending |
-| SYM-02 | — | Pending |
-| SYM-03 | — | Pending |
-| DUR-01..05 | — | Pending |
-| NEL-01..06 | — | Pending |
-| ULR-01..05 | — | Pending |
-| STATE-01..07 | — | Pending |
-| GATE-01..05 | — | Pending |
+| SYM-01 | Phase 16 | Pending |
+| SYM-02 | Phase 16 | Pending |
+| SYM-03 | Phase 16 | Pending |
+| DUR-01 | Phase 17 | Pending |
+| DUR-02 | Phase 17 | Pending |
+| DUR-03 | Phase 17 | Pending |
+| DUR-04 | Phase 17 | Pending |
+| DUR-05 | Phase 17 | Pending |
+| NEL-01 | Phase 18 | Pending |
+| NEL-02 | Phase 18 | Pending |
+| NEL-03 | Phase 18 | Pending |
+| NEL-04 | Phase 18 | Pending |
+| NEL-05 | Phase 18 | Pending |
+| NEL-06 | Phase 18 | Pending |
+| ULR-01 | Phase 19 | Pending |
+| ULR-02 | Phase 19 | Pending |
+| ULR-03 | Phase 19 | Pending |
+| ULR-04 | Phase 19 | Pending |
+| ULR-05 | Phase 19 | Pending |
+| STATE-01 | Phase 20 | Pending |
+| STATE-02 | Phase 20 | Pending |
+| STATE-03 | Phase 20 | Pending |
+| STATE-04 | Phase 20 | Pending |
+| STATE-05 | Phase 20 | Pending |
+| STATE-06 | Phase 20 | Pending |
+| STATE-07 | Phase 20 | Pending |
+| GATE-01 | Phase 20 | Pending |
+| GATE-02 | Phase 20 | Pending |
+| GATE-03 | Phase 20 | Pending |
+| GATE-04 | Phase 20 | Pending |
+| GATE-05 | Phase 20 | Pending |
 
 **Coverage:**
 - v2.2 requirements: 31 total
-- Mapped to phases: 0 (filled by roadmapper)
-- Unmapped: 31
+- Mapped to phases: 31
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-19*
