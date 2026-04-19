@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 17-01-PLAN.md
-last_updated: "2026-04-19T16:34:19.346Z"
+stopped_at: Completed 18-01-PLAN.md
+last_updated: "2026-04-19T16:46:41.621Z"
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 4
+  completed_plans: 3
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 17 — duration-scala-side-ux
+**Current focus:** Phase 18 — arrow-nel-nset-wrapper-fix
 
 ## Current Position
 
-Phase: 17 (duration-scala-side-ux) — EXECUTING
-Plan: 1 of 1
+Phase: 18 (arrow-nel-nset-wrapper-fix) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -39,6 +39,7 @@ Plan: 1 of 1
 | parallelExecution | false | true |
 | Phase 16-operator-symbol-verification P01 | 18 | 4 tasks | 6 files |
 | Phase 17-duration-scala-side-ux P01 | 12 | 3 tasks | 3 files |
+| Phase 18-arrow-nel-nset-wrapper-fix P01 | 2 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,7 @@ v2.2 roadmap decisions:
 - [Phase 16-operator-symbol-verification]: Symbol aliases on relay-path types (Duration, UInt, ULong, UByte, UShort) remain suppressed at WrapperGenerator.scala:355 — structural by design; WrapperGenerator.renderConflictingWrapper now uses isSafeForRelay filter to prevent cyclically-broken proxy signatures
 - [Phase 17]: Duration.box-impl via reflection: Kotlin @JvmInline value class DurationKt.toDuration returns raw Long; asInstanceOf[Duration] compiles but throws ClassCastException at runtime; box-impl static method exists but Scala 3 classfile reader does not surface it as companion member; use reflection (mirrors _DurationRelay/_DurationOps generated pattern)
 - [Phase 17]: Duration unbox-impl and static -impl via reflection: Duration.unbox-impl() instance method not surfaced by Scala 3 classfile reader; static toLong-impl/getInWhole*-impl etc. require raw Long parameter; use reflection in tests for both unbox and -impl static calls
+- [Phase 18-arrow-nel-nset-wrapper-fix]: ListIterator and MutableListIterator map to java.util.ListIterator — JVM fictions with no independent classfile; entries placed between kotlin/collections/Iterator and Map.Entry
 
 ### Pending Todos
 
@@ -82,6 +84,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T16:33:45.358Z
-Stopped at: Completed 17-01-PLAN.md
+Last session: 2026-04-19T16:46:41.619Z
+Stopped at: Completed 18-01-PLAN.md
 Resume file: None
