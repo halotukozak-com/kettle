@@ -280,3 +280,28 @@ class TypeMapperTest extends munit.FunSuite:
       "kotlin.time.Duration",
     )
   }
+
+  // ── ListIterator / MutableListIterator mappings (NEL-01) ──
+
+  test("maps kotlin/collections/ListIterator to java.util.ListIterator") {
+    assertEquals(TypeMapper.toScala(KotlinType("kotlin/collections/ListIterator")), "java.util.ListIterator")
+  }
+
+  test("maps kotlin/collections/MutableListIterator to java.util.ListIterator (alias, same as MutableList->List)") {
+    assertEquals(TypeMapper.toScala(KotlinType("kotlin/collections/MutableListIterator")), "java.util.ListIterator")
+  }
+
+  test("maps parameterized ListIterator<Int> to java.util.ListIterator[Int]") {
+    val listIterOfInt = KotlinType(
+      "kotlin/collections/ListIterator",
+      List(KotlinTypeArg(Some(KotlinType("kotlin/Int")))),
+    )
+    assertEquals(TypeMapper.toScala(listIterOfInt), "java.util.ListIterator[Int]")
+  }
+
+  test("maps nullable ListIterator to java.util.ListIterator | Null") {
+    assertEquals(
+      TypeMapper.toScala(KotlinType("kotlin/collections/ListIterator", isNullable = true)),
+      "java.util.ListIterator | Null",
+    )
+  }
