@@ -48,10 +48,10 @@
 
 > Inserted via user request after Phase 16 — the sbt post-Phase-16 clean build showed 16 avoidable + 10 mechanically-implementable skips. Reduce avoidable to 0; promote `DeprecatedRemoved` and `FacadeReplacedByOrNull` from inherent to generated via `@deprecated` redirection. Independent of Phases 17/18/19 — touches MetadataReader facade discovery + WrapperGenerator emission, not the receiver/wrapper paths above.
 
-- [ ] **SKIP-01**: `MissingFacadeClass` skips → 0. Investigate the 6 cases (StringsKt___StringsJvmKt and similar); add to facade discovery in MetadataReader or document why each is genuinely unreachable (if 0 not achievable, reclassify specific cases to a new inherent subtype with rationale)
-- [ ] **SKIP-02**: `MissingFacadeMethod` skips → 0. Investigate 4 cases (zip, zipWithNext, inputStream); either generate via Function2 bridge (zip cases — overlaps with STRETCH-05 deferral if genuinely impossible) or document structural block per case
-- [ ] **SKIP-03**: `OperatorName` skips → 0. Investigate 4 cases (get-impl, set-impl); mangled operator leakage fix (Phase 14 complementary), or reclassify with rationale
-- [ ] **SKIP-04**: `NullableReceiver` skips → 0 (or documented deferral). 2 cases (contentEquals). Current CONTEXT.md deferral stays valid, but explicit rationale written if we keep them. If implementing: handle `T?` receiver via Option sugar
+- [x] **SKIP-01**: `MissingFacadeClass` skips → 0. Investigate the 6 cases (StringsKt___StringsJvmKt and similar); add to facade discovery in MetadataReader or document why each is genuinely unreachable (if 0 not achievable, reclassify specific cases to a new inherent subtype with rationale)
+- [x] **SKIP-02**: `MissingFacadeMethod` skips → 0. Investigate 4 cases (zip, zipWithNext, inputStream); either generate via Function2 bridge (zip cases — overlaps with STRETCH-05 deferral if genuinely impossible) or document structural block per case
+- [x] **SKIP-03**: `OperatorName` skips → 0. Investigate 4 cases (get-impl, set-impl); mangled operator leakage fix (Phase 14 complementary), or reclassify with rationale
+- [x] **SKIP-04**: `NullableReceiver` skips → 0 (or documented deferral). 2 cases (contentEquals). Current CONTEXT.md deferral stays valid, but explicit rationale written if we keep them. If implementing: handle `T?` receiver via Option sugar
 - [ ] **SKIP-05**: `DeprecatedRemoved` → generated extensions. Emit `@deprecated` method for each removed method delegating to its `replacement`. 8 cases (e.g., `max` → `maxOrNull`). Update `SkipReason.isAvoidable` for `DeprecatedRemoved` to reflect new generator behavior
 - [ ] **SKIP-06**: `FacadeReplacedByOrNull` → generated extensions. Emit delegating extension pointing at `*OrNull` variant. 2 cases (maxWith, minWith). Same enum update as SKIP-05
 - [ ] **SKIP-07**: New test `SkipReductionTest` asserts generated output contains the new `@deprecated` methods (at least 1 for each of SKIP-05/SKIP-06) and that the avoidable skip count is 0 after the fixes above
@@ -120,10 +120,10 @@
 | ULR-03 | Phase 19 | Deferred — relay emission path needed; suppression proved both UInt/ULong fail Dotty classfile reader |
 | ULR-04 | Phase 19 | Complete |
 | ULR-05 | Phase 19 | Deferred with ULR-03 |
-| SKIP-01 | Phase 19.1 | Pending |
-| SKIP-02 | Phase 19.1 | Pending |
-| SKIP-03 | Phase 19.1 | Pending |
-| SKIP-04 | Phase 19.1 | Pending |
+| SKIP-01 | Phase 19.1 | Complete |
+| SKIP-02 | Phase 19.1 | Complete |
+| SKIP-03 | Phase 19.1 | Complete |
+| SKIP-04 | Phase 19.1 | Complete |
 | SKIP-05 | Phase 19.1 | Pending |
 | SKIP-06 | Phase 19.1 | Pending |
 | SKIP-07 | Phase 19.1 | Pending |
