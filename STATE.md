@@ -4,7 +4,7 @@ milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: planning
 stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-04-19T13:24:25.034Z"
+last_updated: "2026-04-19T16:05:52.504Z"
 last_activity: 2026-04-19 — Roadmap written
 progress:
   total_phases: 5
