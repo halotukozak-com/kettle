@@ -7,6 +7,19 @@ class WrapperGeneratorTest extends FunSuite:
   val durationInfo = InlineClassInfo("kotlin/time/Duration", "rawValue", KotlinType("kotlin/Long"))
   val uintInfo = InlineClassInfo("kotlin/UInt", "data", KotlinType("kotlin/Int"))
 
+  val nelInfo = InlineClassInfo(
+    "arrow/core/NonEmptyList",
+    "all",
+    KotlinType("kotlin/collections/List", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+    typeParams = List("E"),
+  )
+  val nsetInfo = InlineClassInfo(
+    "arrow/core/NonEmptySet",
+    "elements",
+    KotlinType("kotlin/collections/Set", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+    typeParams = List("E"),
+  )
+
   // Test 1: generate returns one entry per InlineClassInfo
   test("generate returns one file entry per InlineClassInfo") {
     val result = WrapperGenerator.generate(List(durationInfo, uintInfo))
@@ -292,4 +305,156 @@ class WrapperGeneratorTest extends FunSuite:
       content.contains("`plus-LRDsOJo`"),
       s"Expected `plus-LRDsOJo` in proxy block alongside -impl, got:\n$content",
     )
+  }
+
+  // ── Phase 18-02: Arrow NEL/NSet wrapper generics ───────────────────────────
+
+  // NEL-A: NonEmptyList wrapper with a direct-E-return proxy compiles and carries [E]
+  test("NEL-A: NonEmptyList wrapper compiles via CompileTestHarness") {
+    val getFn = KotlinExtensionFunction(
+      name = "get-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("__TP__E"),
+      parameters = List(KotlinParam("index", KotlinType("kotlin/Int"))),
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(getFn)))
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
+    assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
+    val content = result.values.head
+    assert(content.contains("opaque type NonEmptyList[E]"), s"Missing opaque type, got:\n$content")
+    assert(content.contains("extension [E]"), s"Missing extension [E], got:\n$content")
+    // NEL-02 marker: method-level [E] must be emitted when return type directly references E
+    assert(content.contains("`get-impl`[E]"), s"Expected `get-impl`[E] method-level type param (NEL-02), got:\n$content")
+  }
+
+  // NEL-B: proxy returning List<E> (nested type arg) must also be [E]-parameterized
+  test("NEL-B: NonEmptyList proxy returning List[E] is type-parameterized (nested-arg recursion)") {
+    val toListFn = KotlinExtensionFunction(
+      name = "toList-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("kotlin/collections/List", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      parameters = Nil,
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(toListFn)))
+    val content = result.values.head
+    // Smoking gun for NEL-02: nested List<E> return must add [E] to the proxy method
+    assert(content.contains("`toList-impl`[E]"), s"Expected `toList-impl`[E] (nested-arg recursion must detect E-usage), got:\n$content")
+  }
+
+  // NEL-C: NonEmptySet parallel — underlying Set<E>, same guarantees as NEL-A
+  test("NEL-C: NonEmptySet wrapper compiles via CompileTestHarness") {
+    val headFn = KotlinExtensionFunction(
+      name = "head-impl",
+      receiverType = KotlinType("arrow/core/NonEmptySet", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("__TP__E"),
+      parameters = Nil,
+      containingClass = "arrow/core/NonEmptySet",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(List(nsetInfo), Map("arrow/core/NonEmptySet" -> List(headFn)))
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
+    assertEquals(harness.failures, Nil, s"Expected no compile failures, got: ${harness.failures}")
+    val content = result.values.head
+    assert(content.contains("opaque type NonEmptySet[E]"), s"Missing opaque type, got:\n$content")
+    assert(content.contains("extension [E]"), s"Missing extension [E], got:\n$content")
+  }
+
+  // NEL-D: Realistic fixture — 3 proxies with E at different nesting depths all get [E]
+  test("NEL-D: Realistic NEL fixture with 3 proxy methods at different E-nesting depths (NEL-05 surrogate)") {
+    // (i) direct E return: get-impl(index: Int): E
+    val getFn = KotlinExtensionFunction(
+      name = "get-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("__TP__E"),
+      parameters = List(KotlinParam("index", KotlinType("kotlin/Int"))),
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    // (ii) nested List<E> return: toList-impl(): List<E>
+    val toListFn = KotlinExtensionFunction(
+      name = "toList-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("kotlin/collections/List", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      parameters = Nil,
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    // (iii) E in param type: contains-impl(element: E): Boolean
+    val containsFn = KotlinExtensionFunction(
+      name = "contains-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = List(KotlinParam("element", KotlinType("__TP__E"))),
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(
+      List(nelInfo),
+      Map("arrow/core/NonEmptyList" -> List(getFn, toListFn, containsFn)),
+    )
+    val content = result.values.head
+    // All three methods reference E — all must carry [E]
+    assert(content.contains("`get-impl`[E]"), s"Expected `get-impl`[E], got:\n$content")
+    assert(content.contains("`toList-impl`[E]"), s"Expected `toList-impl`[E] (nested List<E>), got:\n$content")
+    assert(content.contains("`contains-impl`[E]"), s"Expected `contains-impl`[E] (E in param), got:\n$content")
+    // Must compile
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
+    assertEquals(harness.failures, Nil, s"Expected no compile failures for 3-proxy NEL fixture, got: ${harness.failures}")
+  }
+
+  // NEL-E: Result[T] regression guard — wrapper must remain unchanged after the NEL fix
+  test("NEL-E: Result[T] wrapper regression guard — opaque type, apply[T], extension [T] all present and harness GREEN") {
+    val resultInfoLocal = InlineClassInfo(
+      "kotlin/Result",
+      "value",
+      KotlinType("__TP__T", isNullable = true),
+      typeParams = List("T"),
+    )
+    val result = WrapperGenerator.generate(List(resultInfoLocal))
+    val content = result.values.head
+    assert(content.contains("opaque type Result[T]"), s"Missing opaque type Result[T], got:\n$content")
+    assert(content.contains("inline def apply[T]"), s"Missing apply[T], got:\n$content")
+    assert(content.contains("extension [T]"), s"Missing extension [T], got:\n$content")
+    val cp = System.getProperty("java.class.path")
+    val harness = CompileTestHarness.validate(result, cp)
+    assertEquals(harness.failures, Nil, s"Result[T] regression: expected no compile failures, got: ${harness.failures}")
+  }
+
+  // NEL-F: Negative — non-generic Duration must NOT grow spurious [T] on its proxy methods
+  test("NEL-F: Non-generic Duration proxy does NOT get method-level type param (negative guard)") {
+    val isFiniteFn = KotlinExtensionFunction(
+      name = "isFinite-impl",
+      receiverType = KotlinType("kotlin/time/Duration"),
+      returnType = KotlinType("kotlin/Boolean"),
+      parameters = Nil,
+      containingClass = "kotlin/time/Duration",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(isFiniteFn)))
+    val content = result.values.head
+    // Duration is not generic — isFinite-impl must NOT have a [T] method-level type param
+    assert(!content.contains("`isFinite-impl`["), s"Duration proxy must NOT have method-level type param, got:\n$content")
+  }
+
+  // NEL-G: Negative — NEL proxy for size (returns Int) must NOT get [E] — conservative check
+  test("NEL-G: NEL proxy returning primitive Int does NOT get [E] method-level type param (negative guard)") {
+    val sizeFn = KotlinExtensionFunction(
+      name = "size-impl",
+      receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+      returnType = KotlinType("kotlin/Int"),
+      parameters = Nil,
+      containingClass = "arrow/core/NonEmptyList",
+      facadeClass = None,
+    )
+    val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(sizeFn)))
+    val content = result.values.head
+    // size-impl returns Int — no E reference — must NOT carry [E]
+    assert(!content.contains("`size-impl`["), s"size-impl must NOT have [E] when no E is referenced, got:\n$content")
   }

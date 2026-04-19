@@ -126,11 +126,18 @@ object WrapperGenerator:
     // Arithmetic operators (plus, minus, times, div, rem, compareTo, and, or, xor, inv, shl, shr)
     // are NOT in this set — they don't conflict with the main kotlin extension file.
     val knownConflictingMethodNames: Set[String] = Set(
-      "floorDiv", "floorMod", "mod",
-      "rotateLeft", "rotateRight",
-      "toBigDecimal", "toBigInteger",
-      "countLeadingZeroBits", "countOneBits", "countTrailingZeroBits",
-      "takeHighestOneBit", "takeLowestOneBit",
+      "floorDiv",
+      "floorMod",
+      "mod",
+      "rotateLeft",
+      "rotateRight",
+      "toBigDecimal",
+      "toBigInteger",
+      "countLeadingZeroBits",
+      "countOneBits",
+      "countTrailingZeroBits",
+      "takeHighestOneBit",
+      "takeLowestOneBit",
     )
     // Underlying types where adding relay operators is safe (unique, scalar, no cross-relay conflicts).
     // Long is excluded: shared by Duration and ULong. Array types are excluded (conflict with collections).
@@ -138,7 +145,8 @@ object WrapperGenerator:
     val underlyingTypeCount = conflictingClassProxyObjects.keys
       .flatMap(cn => conflictingClassUnderlyingTypes.get(cn))
       .groupBy(identity)
-      .view.mapValues(_.size)
+      .view
+      .mapValues(_.size)
       .toMap
 
     val pairs: List[(String, String)] = conflictingClassProxyObjects.keys.toList.flatMap: className =>
@@ -596,7 +604,8 @@ object $simpleName:
 $proxyBlock"""
     s"$header$pkgDecl$body"
 
-  /** Box a primitive value to AnyRef for java.lang.reflect.Method.invoke.
+  /**
+   * Box a primitive value to AnyRef for java.lang.reflect.Method.invoke.
    *  Kotlin stdlib inline classes (UInt, ULong, UByte, UShort, Duration) are type aliases
    *  for their underlying primitives and must be boxed the same way as those primitives.
    */
@@ -606,14 +615,15 @@ $proxyBlock"""
       s"$name.asInstanceOf[AnyRef]"
     // Inline classes whose underlying type is a primitive: box as their underlying primitive type.
     // These are conflicting stdlib classes (type aliases) — the Scala value IS the underlying primitive.
-    case "kotlin/UInt"         => s"$name.asInstanceOf[AnyRef]"  // UInt = Int
-    case "kotlin/ULong"        => s"$name.asInstanceOf[AnyRef]"  // ULong = Long
-    case "kotlin/UByte"        => s"$name.asInstanceOf[AnyRef]"  // UByte = Byte
-    case "kotlin/UShort"       => s"$name.asInstanceOf[AnyRef]"  // UShort = Short
+    case "kotlin/UInt" => s"$name.asInstanceOf[AnyRef]" // UInt = Int
+    case "kotlin/ULong" => s"$name.asInstanceOf[AnyRef]" // ULong = Long
+    case "kotlin/UByte" => s"$name.asInstanceOf[AnyRef]" // UByte = Byte
+    case "kotlin/UShort" => s"$name.asInstanceOf[AnyRef]" // UShort = Short
     case "kotlin/time/Duration" => s"$name.asInstanceOf[AnyRef]" // Duration = Long
     case _ => name
 
-  /** Wrap a Method.invoke call with the correct unboxing cast for the return type.
+  /**
+   * Wrap a Method.invoke call with the correct unboxing cast for the return type.
    *  Inline class families return their underlying primitive — unbox accordingly.
    */
   private def castInvoke(returnClassName: String, scalaType: String, invoke: String): String =
@@ -623,7 +633,7 @@ $proxyBlock"""
       case "kotlin/Int" | "kotlin/UInt" =>
         s"$invoke.asInstanceOf[java.lang.Integer].intValue()"
       case "kotlin/Double" => s"$invoke.asInstanceOf[java.lang.Double].doubleValue()"
-      case "kotlin/Float"  => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
+      case "kotlin/Float" => s"$invoke.asInstanceOf[java.lang.Float].floatValue()"
       case "kotlin/Boolean" => s"$invoke.asInstanceOf[java.lang.Boolean].booleanValue()"
       case "kotlin/Short" | "kotlin/UShort" =>
         s"$invoke.asInstanceOf[java.lang.Short].shortValue()"

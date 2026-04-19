@@ -12,12 +12,24 @@ object ScalaBuiltins:
 
   // Scala AnyVal numeric conversions — present on ALL numeric types
   private val anyValConversions = Set(
-    "toInt", "toLong", "toByte", "toShort", "toFloat", "toDouble", "toChar",
+    "toInt",
+    "toLong",
+    "toByte",
+    "toShort",
+    "toFloat",
+    "toDouble",
+    "toChar",
   )
 
   // Scala numeric types that have the AnyVal conversion methods
   private val scalaNumericTypes = Set(
-    "Int", "Long", "Byte", "Short", "Float", "Double", "Char",
+    "Int",
+    "Long",
+    "Byte",
+    "Short",
+    "Float",
+    "Double",
+    "Char",
   )
 
   // Object methods already handled by ObjectMethod filter — but include here for

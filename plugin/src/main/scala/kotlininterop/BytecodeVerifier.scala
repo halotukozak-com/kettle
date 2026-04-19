@@ -61,9 +61,14 @@ object BytecodeVerifier:
 
   /** Primitive array Kotlin class names: these receivers generate PrimitiveArrayAmbiguity on conflict */
   private val primitiveArrayClassNames = Set(
-    "kotlin/IntArray", "kotlin/LongArray", "kotlin/ByteArray",
-    "kotlin/ShortArray", "kotlin/FloatArray", "kotlin/DoubleArray",
-    "kotlin/CharArray", "kotlin/BooleanArray",
+    "kotlin/IntArray",
+    "kotlin/LongArray",
+    "kotlin/ByteArray",
+    "kotlin/ShortArray",
+    "kotlin/FloatArray",
+    "kotlin/DoubleArray",
+    "kotlin/CharArray",
+    "kotlin/BooleanArray",
   )
 
   /** Filter extensions to those whose JVM static method signatures match */
