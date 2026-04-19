@@ -39,10 +39,10 @@
 > 16 extensions absent (not crashed) — `kotlin.ranges.ULongProgression`, `UIntProgression`, `ULongRange`, `UIntRange` as receiver types. Fix axis: return/param type, NOT receiver (unsupportedReceiverTypes caused 194-test regression).
 
 - [x] **ULR-01**: Investigation spike — compare TypeMapper deflection vs `hasConflictingKotlinClassfile` extension; document decision in ULR-decision.md
-- [ ] **ULR-02**: Implement chosen approach — NEVER add to `unsupportedReceiverTypes` directly (proven regression)
-- [ ] **ULR-03**: 16 receiver-type extensions on unsigned range/progression types generate successfully in kotlin_ranges_extensions.scala
-- [ ] **ULR-04**: KotlinMangledOperatorsTest 32/32 still passes (no Phase 14 UByte/UShort/UInt/ULong cross-type regression)
-- [ ] **ULR-05**: Generated count increases by ≥12 methods (conservative; actual target 16)
+- [x] **ULR-02**: Implement chosen approach — NEVER add to `unsupportedReceiverTypes` directly (proven regression) — DONE: added ULongProgression+UIntProgression to `problematicReceivers` (CodeGenerator.scala:51); 0 compile errors on clean build; `unsupportedReceiverTypes` unchanged
+- [ ] **ULR-03**: ~~16 receiver-type extensions on unsigned range/progression types generate successfully~~ — DEFERRED (Plan 19-02 finding): Both ULongProgression and UIntProgression trigger Dotty cyclic-reference on clean compile. Both suppressed via `problematicReceivers`. UIntRange/ULongRange never generated (no scanned extension fns). Relay-emission path needed for follow-on plan.
+- [x] **ULR-04**: KotlinMangledOperatorsTest 32/32 still passes — DONE: 226/226 plugin tests pass including 133 mangled-operator tests; GATE-03 ≥1850 satisfied
+- [ ] **ULR-05**: ~~Generated count increases by ≥12 methods~~ — DEFERRED with ULR-03: suppression removes methods (4→0), relay emission path required
 
 ### Skip Reason Reduction (SKIP)
 
@@ -116,10 +116,10 @@
 | NEL-05 | Phase 18 | Complete |
 | NEL-06 | Phase 18 | Complete |
 | ULR-01 | Phase 19 | Complete |
-| ULR-02 | Phase 19 | Pending |
-| ULR-03 | Phase 19 | Pending |
-| ULR-04 | Phase 19 | Pending |
-| ULR-05 | Phase 19 | Pending |
+| ULR-02 | Phase 19 | Complete |
+| ULR-03 | Phase 19 | Deferred — relay emission path needed; suppression proved both UInt/ULong fail Dotty classfile reader |
+| ULR-04 | Phase 19 | Complete |
+| ULR-05 | Phase 19 | Deferred with ULR-03 |
 | SKIP-01 | Phase 19.1 | Pending |
 | SKIP-02 | Phase 19.1 | Pending |
 | SKIP-03 | Phase 19.1 | Pending |
