@@ -1,10 +1,11 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.2
-milestone_name: Operator Symbols and Arrow Parity
-status: roadmap_ready
-stopped_at: Roadmap created — Phase 16 next
-last_updated: "2026-04-19T14:30:00.000Z"
+milestone_name: Operator Symbols + Arrow Parity
+status: planning
+stopped_at: Phase 16 context gathered
+last_updated: "2026-04-19T12:49:19.447Z"
+last_activity: 2026-04-19 — Roadmap written
 progress:
   total_phases: 5
   completed_phases: 0
@@ -82,6 +83,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19
-Stopped at: Roadmap created — Phase 16 ready to plan
-Resume file: None
+Last session: 2026-04-19T12:49:19.441Z
+Stopped at: Phase 16 context gathered
+Resume file: .planning/phases/16-operator-symbol-verification/16-CONTEXT.md
