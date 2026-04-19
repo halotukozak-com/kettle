@@ -27,7 +27,7 @@
 
 > Root cause: `kotlin/collections/ListIterator` + `MutableListIterator` missing from TypeMapper.classNameMap → Scala can't resolve type. Plus `usesTypeParam` scoping bug for generic inline classes.
 
-- [ ] **NEL-01**: `TypeMapper.classNameMap` gains entries: `"kotlin/collections/ListIterator"` → `"java.util.ListIterator"`, `"kotlin/collections/MutableListIterator"` → `"java.util.ListIterator"`
+- [x] **NEL-01**: `TypeMapper.classNameMap` gains entries: `"kotlin/collections/ListIterator"` → `"java.util.ListIterator"`, `"kotlin/collections/MutableListIterator"` → `"java.util.ListIterator"`
 - [ ] **NEL-02**: `renderWrapper` in WrapperGenerator correctly threads `[E]` type param into proxy methods that reference it; `usesTypeParam` check at line 554 investigated and fixed if conservative
 - [ ] **NEL-03**: `arrow.core.NonEmptyList` wrapper compiles successfully via CompileTestHarness Pass 1 (no more WrapperCompileFailed fallback to type alias)
 - [ ] **NEL-04**: `arrow.core.NonEmptySet` wrapper compiles successfully
@@ -109,7 +109,7 @@
 | DUR-03 | Phase 17 | Complete |
 | DUR-04 | Phase 17 | Complete |
 | DUR-05 | Phase 17 | Complete |
-| NEL-01 | Phase 18 | Pending |
+| NEL-01 | Phase 18 | Complete |
 | NEL-02 | Phase 18 | Pending |
 | NEL-03 | Phase 18 | Pending |
 | NEL-04 | Phase 18 | Pending |
