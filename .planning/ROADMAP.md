@@ -63,7 +63,7 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 - [x] **Phase 16: Operator Symbol Verification** — Empirical investigation: does `isOperator` flag propagate correctly for mangled methods? Structural or fixable? (completed 2026-04-19)
 - [x] **Phase 17: Duration Scala-side UX** — Hand-written runtime extensions enabling `500.milliseconds` / `5.seconds` / `2.hours` syntax (completed 2026-04-19)
 - [x] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles (completed 2026-04-19)
-- [ ] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes)
+- [x] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes) (completed 2026-04-19)
 - [ ] **Phase 19.1: Skip Reason Reduction** — Inserted mid-milestone: drive avoidable skips to 0 (MissingFacadeClass/Method, OperatorName, NullableReceiver) and promote `DeprecatedRemoved` + `FacadeReplacedByOrNull` from inherent to generated `@deprecated` redirections
 - [ ] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements
 
@@ -176,5 +176,5 @@ Plans:
 | 16. Operator Symbol Verification | 1/1 | Complete    | 2026-04-19 | — |
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
-| 19. ULong/UInt Range Receiver Extensions | 1/2 | In Progress|  | — |
+| 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
 | 20. @volatile Refactor + Success Gate | v2.2 | 0/? | Not started | — |

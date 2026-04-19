@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 19-01-PLAN.md
-last_updated: "2026-04-19T17:17:52.103Z"
+stopped_at: Completed 19-02-PLAN.md
+last_updated: "2026-04-19T17:31:46.545Z"
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -43,6 +43,7 @@ Plan: 1 of 2
 | Phase 18-arrow-nel-nset-wrapper-fix P01 | 2 | 2 tasks | 2 files |
 | Phase 18-arrow-nel-nset-wrapper-fix P02 | 7 | 1 task | 1 file |
 | Phase 19 P01 | 24 | 4 tasks | 2 files |
+| Phase 19 P02 | 10 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ v2.2 roadmap decisions:
 - [Phase 19]: BRANCH D-hybrid: add kotlin/ranges/ULongProgression to CodeGenerator.problematicReceivers Set (CodeGenerator.scala:51), NOT unsupportedReceiverTypes — resolves 3 kotlin_ranges_extensions.scala:135/138/139 compile errors without regression
 - [Phase 19]: Option B rejected: hasConflictingKotlinClassfile pipeline is only for @JvmInline value classes (inlineClasses list); ULongProgression is a regular class, never enters WrapperGenerator pipeline
 - [Phase 19]: Probe finding: Class.forName succeeds for ULongProgression at runtime (8 methods); failure is purely Dotty compile-time classfile reader traversal of ULong inline-class metadata chain
+- [Phase 19]: BRANCH D-hybrid: ULongProgression AND UIntProgression added to problematicReceivers — clean compile exposed UIntProgression also fails Dotty cyclic reader via kotlin.UInt
+- [Phase 19]: ULR-03/05 DEFERRED: problematicReceivers suppresses broken blocks; relay-emission path (Long/Int surrogate) needed for ≥12 new methods in follow-on plan
 
 ### Pending Todos
 
@@ -90,6 +93,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-19T17:17:52.100Z
-Stopped at: Completed 19-01-PLAN.md
+Last session: 2026-04-19T17:31:46.543Z
+Stopped at: Completed 19-02-PLAN.md
 Resume file: None
