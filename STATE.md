@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
-stopped_at: Completed 18-01-PLAN.md
-last_updated: "2026-04-19T16:46:41.621Z"
+stopped_at: Completed 18-02-PLAN.md
+last_updated: "2026-04-19T16:56:00Z"
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 
 ## Current Position
 
-Phase: 18 (arrow-nel-nset-wrapper-fix) — EXECUTING
-Plan: 2 of 2
+Phase: 18 (arrow-nel-nset-wrapper-fix) — COMPLETE
+Plan: 2 of 2 (all plans complete)
 
 ## Performance Metrics
 
@@ -35,11 +35,13 @@ Plan: 2 of 2
 | Total tests | 776 | ≥ 776 |
 | Generated methods | 1940 | ≥ 1950 |
 | Avoidable skips | 44 | ≤ 44 |
-| WrapperCompileFailed | 2 (NEL, NSet) | 0 |
+| WrapperCompileFailed | 2 (NEL, NSet) | 0 (DONE — Phase 18 complete) |
+| Plugin tests | 198 | 215 (after Phase 18) |
 | parallelExecution | false | true |
 | Phase 16-operator-symbol-verification P01 | 18 | 4 tasks | 6 files |
 | Phase 17-duration-scala-side-ux P01 | 12 | 3 tasks | 3 files |
 | Phase 18-arrow-nel-nset-wrapper-fix P01 | 2 | 2 tasks | 2 files |
+| Phase 18-arrow-nel-nset-wrapper-fix P02 | 7 | 1 task | 1 file |
 
 ## Accumulated Context
 
@@ -70,6 +72,7 @@ v2.2 roadmap decisions:
 - [Phase 17]: Duration.box-impl via reflection: Kotlin @JvmInline value class DurationKt.toDuration returns raw Long; asInstanceOf[Duration] compiles but throws ClassCastException at runtime; box-impl static method exists but Scala 3 classfile reader does not surface it as companion member; use reflection (mirrors _DurationRelay/_DurationOps generated pattern)
 - [Phase 17]: Duration unbox-impl and static -impl via reflection: Duration.unbox-impl() instance method not surfaced by Scala 3 classfile reader; static toLong-impl/getInWhole*-impl etc. require raw Long parameter; use reflection in tests for both unbox and -impl static calls
 - [Phase 18-arrow-nel-nset-wrapper-fix]: ListIterator and MutableListIterator map to java.util.ListIterator — JVM fictions with no independent classfile; entries placed between kotlin/collections/Iterator and Map.Entry
+- [Phase 18-arrow-nel-nset-wrapper-fix P02]: referencesTypeParam recursion in WrapperGenerator was already correct — it handles nested type args via t.arguments.flatMap(_.argType); WrapperCompileFailed root cause was entirely TypeMapper gap (Plan 18-01); no behavioral change to WrapperGenerator needed
 
 ### Pending Todos
 
@@ -78,7 +81,6 @@ None.
 ### Blockers/Concerns
 
 - Operator symbol generation: Phase 14 spec promised +/-/*//%, actual output has named only. Root cause investigation needed — likely filter or emission path bug
-- NonEmptyList / NonEmptySet wrappers fail compile-test with "Not found: type E" + "type ListIterator is not a member of kotlin.collections" — may indicate missing type alias fallback case
 - ULongProgression: kotlin-stdlib classfile references unsigned inline class metadata that Scala 3 Dotty classfile reader cannot parse. Cannot simply add to unsupportedReceiverTypes (breaks Phase 14 UByte/UShort operators)
 - Shared `@volatile var` state (lastSkippedMethods, lastAmbiguousSkips, conflictingClassProxyObjects) couples tests — refactor to per-invocation return values
 
