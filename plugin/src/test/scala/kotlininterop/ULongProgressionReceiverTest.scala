@@ -105,7 +105,8 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
       unsignedIcs.size == 4,
       s"Expected 4 unsigned inline classes in scan, got ${unsignedIcs.size}: ${unsignedIcs.map(_.className)}",
     )
-    val wrappers = WrapperGenerator.generate(unsignedIcs, Map.empty)
+    val wrapperResult = WrapperGenerator.generate(unsignedIcs, Map.empty)
+    val wrappers = wrapperResult.wrapperFiles
     assert(wrappers.size == 4, s"Expected 4 wrapper files, got ${wrappers.size}")
     for ic <- unsignedIcs do
       val simpleName = ic.className.split('/').last

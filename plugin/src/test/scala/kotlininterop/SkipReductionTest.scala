@@ -36,8 +36,8 @@ class SkipReductionTest extends munit.FunSuite:
           .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
-    WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    val files = CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions)
+    val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
+    val files = CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
     (CodeGenerator.lastSkippedMethods, files)
 
   private def allGeneratedSource: String = pipelineFiles.values.mkString("\n\n")

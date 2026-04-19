@@ -133,6 +133,7 @@ object CodeGenerator:
     extensions: List[KotlinExtensionFunction],
     properties: List[KotlinExtensionProperty],
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
+    wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
   ): Map[String, String] =
     val skippedMethods = mutable.ListBuffer.empty[(KotlinExtensionFunction, SkipReason)]
 
@@ -199,8 +200,8 @@ object CodeGenerator:
         val isMangledMember = ext.name.contains("-") && !ext.name.endsWith("-impl") &&
           ext.containingClass == ext.receiverType.className
         if isMangledMember then
-          val isKnownInlineClass = WrapperGenerator.conflictingClassProxyObjects.contains(ext.containingClass) ||
-            WrapperGenerator.classesWithOpaqueWrapper.contains(ext.containingClass)
+          val isKnownInlineClass = wrapperResult.conflictingClassProxyObjects.contains(ext.containingClass) ||
+            wrapperResult.classesWithOpaqueWrapper.contains(ext.containingClass)
           Option.when(!isKnownInlineClass)(SkipReason.InlineClassMangledMethod(ext.containingClass, ext.name))
         else None
       })
@@ -268,7 +269,7 @@ object CodeGenerator:
       val fns = fnsByPackage.getOrElse(pkg, Nil)
       val props = propsByPackage.getOrElse(pkg, Nil)
       val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
-      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods))
+      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods, wrapperResult))
     }.toMap
     // Capture skips AFTER renderPackageFile so dedup-emitted OverloadConflicts are included
     lastSkippedMethods = skippedMethods.toList
@@ -285,6 +286,7 @@ object CodeGenerator:
     properties: List[KotlinExtensionProperty],
     topLevelFns: List[KotlinTopLevelFunction] = Nil,
     skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
+    wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
   ): String =
     // Separate nullable no-arg receiver functions — they get their own extension blocks
     // with T | Null receiver type. Methods with args on nullable receivers are already
@@ -319,7 +321,7 @@ object CodeGenerator:
         val filteredSimple = if isRawScalaType(receiverScala) && !hasParameterizedReceiver then Nil else simpleFns
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
-        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods))
+        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods, wrapperResult))
     }
 
     // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
@@ -331,7 +333,7 @@ object CodeGenerator:
         val dedupedFns = dedup(fns, skippedMethods)
         if dedupedFns.isEmpty then None
         else
-          val defs = dedupedFns.flatMap(buildMethodDefs)
+          val defs = dedupedFns.flatMap(fn => buildMethodDefs(fn, wrapperResult))
           if defs.isEmpty then None
           else Some(buildExtensionGroupSyntax(Nil, nullableReceiver, defs))
 
@@ -377,10 +379,11 @@ object CodeGenerator:
     fns: List[KotlinExtensionFunction],
     props: List[KotlinExtensionProperty],
     skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)] = mutable.ListBuffer.empty,
+    wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
   ): String =
     val (genericFns, simpleFns) = fns.partition(_.typeParameters.nonEmpty)
     val propDefs = props.map(buildPropertyDef)
-    val simpleDefs = simpleFns.flatMap(buildMethodDefs)
+    val simpleDefs = simpleFns.flatMap(fn => buildMethodDefs(fn, wrapperResult))
 
     // Extract type parameters from receiver type args (e.g. Map[K, V] → [K, V])
     val receiverTpNames = fns.headOption.toList.flatMap { fn =>
@@ -411,7 +414,7 @@ object CodeGenerator:
     val (reifiedFns, normalGenericFns) = dedup(genericFns, skippedMethods).partition(_.typeParameters.exists(_.isReified))
 
     val genericBlocks = normalGenericFns.flatMap { fn =>
-      val defs = buildMethodDefs(fn)
+      val defs = buildMethodDefs(fn, wrapperResult)
       if defs.isEmpty then Nil
       else
         val tpNames = fn.typeParameters.map { tp =>
@@ -477,7 +480,10 @@ object CodeGenerator:
    *  - The JVM proxy dispatch uses the FULL mangled name in backticks
    *  - If the stripped name maps to a Scala operator symbol, emit the symbol alias too
    */
-  private def buildMethodDefs(fn: KotlinExtensionFunction): List[Defn.Def] =
+  private def buildMethodDefs(
+    fn: KotlinExtensionFunction,
+    wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+  ): List[Defn.Def] =
     // Plan 19.1-03: redirect emission replaces the old skip path for DeprecatedRemoved +
     // FacadeReplacedByOrNull cases that have a viable replacement.
     tryEmitDeprecatedRedirect(fn) match
@@ -488,7 +494,7 @@ object CodeGenerator:
         if isMangledMember then
           // Mangled member function: emit named extension (user-facing stripped name)
           val strippedName = stripMangleSuffix(fn.name)
-          val original = buildMethodDef(fn, Some(strippedName))
+          val original = buildMethodDef(fn, Some(strippedName), wrapperResult)
           // Also emit operator symbol alias if the stripped name maps to one
           if fn.isOperator then
             operatorMap.get(strippedName) match
@@ -498,17 +504,17 @@ object CodeGenerator:
                 // Guard: inc/dec — no Scala unary equivalent; keep named only
                 val isNoAlias = strippedName == "inc" || strippedName == "dec"
                 if guardOk && !isNoAlias then
-                  val alias = buildMethodDef(fn, Some(op))
+                  val alias = buildMethodDef(fn, Some(op), wrapperResult)
                   List(original, alias)
                 else List(original)
               case _ => List(original)
           else List(original)
         else
-          val original = buildMethodDef(fn)
+          val original = buildMethodDef(fn, None, wrapperResult)
           if fn.isOperator then
             operatorMap.get(fn.name) match
               case Some(op) if op != fn.name =>
-                val alias = buildMethodDef(fn, Some(op))
+                val alias = buildMethodDef(fn, Some(op), wrapperResult)
                 List(original, alias)
               case _ => List(original)
           else List(original)
@@ -553,10 +559,12 @@ object CodeGenerator:
     val returnType = TypeMapper.toScalaType(fn.returnType)
     defDef(termName(fn.name), params, returnType, body, List(deprecatedMod))
 
-  private def buildMethodDef(fn: KotlinExtensionFunction): Defn.Def = buildMethodDef(fn, None)
-
   /** Build a `def methodName(params): ReturnType = Target.method(self, args)` */
-  private def buildMethodDef(fn: KotlinExtensionFunction, nameOverride: Option[String]): Defn.Def =
+  private def buildMethodDef(
+    fn: KotlinExtensionFunction,
+    nameOverride: Option[String] = None,
+    wrapperResult: WrapperGenerator.WrapperResult = WrapperGenerator.WrapperResult.empty,
+  ): Defn.Def =
     val targetClassName = fn.containingClass.split('/').last
 
     // Detect -impl methods: inline class member functions dispatching to static -impl JVM methods
@@ -578,7 +586,7 @@ object CodeGenerator:
       val jvmName = fn.name // e.g. "toIsoString-impl"
       val returnType = TypeMapper.toScalaType(fn.returnType)
 
-      val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(fn.containingClass)
+      val isConflicting = wrapperResult.conflictingClassProxyObjects.contains(fn.containingClass)
 
       val argParts = mutable.ListBuffer.empty[String]
       if isConflicting then
@@ -600,7 +608,7 @@ object CodeGenerator:
       val dispatchTarget =
         if isConflicting then
           // Use the proxy object name (e.g. _root_.kotlin.time._DurationOps)
-          val proxyFqn = WrapperGenerator.conflictingClassProxyObjects(fn.containingClass)
+          val proxyFqn = wrapperResult.conflictingClassProxyObjects(fn.containingClass)
           s"_root_.$proxyFqn"
         else s"_root_.$fqClass"
 
@@ -631,7 +639,7 @@ object CodeGenerator:
       val scalaMethodName = termName(nameOverride.getOrElse(strippedName))
       val jvmName = fn.name // full mangled JVM name, e.g. "plus-LRDsOJo"
       val returnType = TypeMapper.toScalaType(fn.returnType)
-      val isConflicting = WrapperGenerator.conflictingClassProxyObjects.contains(fn.containingClass)
+      val isConflicting = wrapperResult.conflictingClassProxyObjects.contains(fn.containingClass)
 
       val argParts = mutable.ListBuffer.empty[String]
       if isConflicting then
@@ -646,7 +654,7 @@ object CodeGenerator:
 
       val dispatchTarget =
         if isConflicting then
-          val proxyFqn = WrapperGenerator.conflictingClassProxyObjects(fn.containingClass)
+          val proxyFqn = wrapperResult.conflictingClassProxyObjects(fn.containingClass)
           s"_root_.$proxyFqn"
         else
           val fqClass = fn.containingClass.replace('/', '.')
@@ -730,7 +738,7 @@ object CodeGenerator:
       // Note: type alias fallbacks (used for stdlib inline classes like Duration, UInt) are transparent
       // everywhere, so no wrapping is needed for those.
       val returnTypeHasOpaqueWrapper =
-        !hasFnParam && WrapperGenerator.classesWithOpaqueWrapper.contains(fn.returnType.className)
+        !hasFnParam && wrapperResult.classesWithOpaqueWrapper.contains(fn.returnType.className)
       val wrappedDirectCall: Term =
         if returnTypeHasOpaqueWrapper then
           val scalaRetType = TypeMapper.toScala(fn.returnType)
