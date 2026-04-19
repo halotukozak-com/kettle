@@ -20,8 +20,11 @@ class DeprecatedRedirectEmissionTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    val files = CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
-    (CodeGenerator.lastSkippedMethods, files)
+    val generationResult = CodeGenerator.generateFilesFull(
+      scanResult.functions, scanResult.properties, scanResult.topLevelFunctions,
+      wrapperResult = wrapperResult,
+    )
+    (generationResult.skippedMethods, generationResult.files)
 
   private def collectionsFile: String =
     pipelineFiles.collectFirst:

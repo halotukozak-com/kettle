@@ -41,8 +41,8 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     WrapperGenerator.generate(scan.inlineClasses, implMethodsByClass)
-    val files = CodeGenerator.generateFilesFull(scan.functions, scan.properties, scan.topLevelFunctions)
-    files.getOrElse(
+    val genResult = CodeGenerator.generateFilesFull(scan.functions, scan.properties, scan.topLevelFunctions)
+    genResult.files.getOrElse(
       "kotlin_ranges_extensions.scala",
       fail("Expected kotlin_ranges_extensions.scala in generated output"),
     )

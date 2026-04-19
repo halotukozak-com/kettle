@@ -75,12 +75,12 @@ class SkipReasonReductionTest extends munit.FunSuite:
 
   test("elementAt on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
     val ext = extFor("elementAt", "kotlin/text/StringsKt___StringsJvmKt")
-    val code = CodeGenerator.generateFiles(List(ext))
+    val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
     // Should have generated nothing (skipped)
-    val combined = code.values.mkString
+    val combined = genResult.files.values.mkString
     assert(!combined.contains("def elementAt"), s"elementAt should be skipped, got:\n$combined")
     // Check skip classification
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = genResult.skippedMethods
     val elementAtSkip = skipped.find(_._1.name == "elementAt")
     assert(elementAtSkip.isDefined, "elementAt should appear in lastSkippedMethods")
     assert(
@@ -95,10 +95,10 @@ class SkipReasonReductionTest extends munit.FunSuite:
 
   test("sumOf on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
     val ext = extFor("sumOf", "kotlin/text/StringsKt___StringsJvmKt")
-    val code = CodeGenerator.generateFiles(List(ext))
-    val combined = code.values.mkString
+    val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val combined = genResult.files.values.mkString
     assert(!combined.contains("def sumOf"), s"sumOf should be skipped, got:\n$combined")
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = genResult.skippedMethods
     val sumOfSkip = skipped.find(_._1.name == "sumOf")
     assert(sumOfSkip.isDefined, "sumOf should appear in lastSkippedMethods")
     assert(
@@ -119,8 +119,8 @@ class SkipReasonReductionTest extends munit.FunSuite:
     // simply does not encounter any extension from that class, so this is a guard that the
     // entry won't cause a MissingFacadeClass skip if somehow encountered).
     val ext = extFor("someMethod", "kotlin/text/StringsKt__StringsJvmKt")
-    val code = CodeGenerator.generateFiles(List(ext))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val skipped = genResult.skippedMethods
     val singleUnderscoreSkip = skipped.find(_._1.containingClass == "kotlin/text/StringsKt__StringsJvmKt")
     // If skipped, it should NOT be due to MissingFacadeClass from the dead skipContainingClasses entry
     singleUnderscoreSkip.foreach: (_, reason) =>

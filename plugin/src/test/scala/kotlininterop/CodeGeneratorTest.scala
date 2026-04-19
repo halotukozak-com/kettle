@@ -166,16 +166,16 @@ class CodeGeneratorTest extends munit.FunSuite:
       ),
       isDeprecated = false,
     )
-    val code = CodeGenerator.generateFiles(List(deprecated, nonDeprecated))
-    assert(code.nonEmpty, "Should generate output")
+    val genResult = CodeGenerator.generateFilesFull(List(deprecated, nonDeprecated), Nil)
+    assert(genResult.files.nonEmpty, "Should generate output")
     // Deprecated overload is NO LONGER skipped — it generates with @deprecated annotation
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = genResult.skippedMethods
     val deprecatedSkips = skipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
     assert(
       deprecatedSkips.isEmpty,
       s"DeprecatedOverload filter was removed in Phase 11-02 — no deprecated overload should be skipped, got: $deprecatedSkips",
     )
-    val content = code.values.mkString
+    val content = genResult.files.values.mkString
     assert(
       content.contains("@deprecated"),
       s"Deprecated overload should generate with @deprecated annotation, got:\n$content",
@@ -216,8 +216,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFiles(List(innerClass, valid))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(innerClass, valid), Nil).skippedMethods
     val lambdaSkips = skipped.filter(_._2.isInstanceOf[SkipReason.LambdaInnerClass])
     assert(lambdaSkips.nonEmpty, s"Should track LambdaInnerClass skip reason, got: ${skipped.map(_._2)}")
   }
@@ -241,15 +240,15 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       typeParameters = List(KotlinTypeParam(0, "T")),
     )
-    val code = CodeGenerator.generateFiles(List(sortedWith))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val genResult = CodeGenerator.generateFilesFull(List(sortedWith), Nil)
+    val skipped = genResult.skippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     // For Iterable receiver (not primitive array), it should generate code — no ComparatorParam skip
     assert(
       comparatorSkips.isEmpty,
       s"Comparator on Iterable should generate, not be skipped. skipped: ${skipped.map(_._2)}",
     )
-    assert(code.nonEmpty, s"Should generate output for sortedWith on Iterable")
+    assert(genResult.files.nonEmpty, s"Should generate output for sortedWith on Iterable")
   }
 
   test("primitive array Comparator methods generate with boxed types after javaGenericContainers fix (BOX-02b)") {
@@ -264,14 +263,14 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/collections/ArraysKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(maxWith))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val genResult = CodeGenerator.generateFilesFull(List(maxWith), Nil)
+    val skipped = genResult.skippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     assert(
       comparatorSkips.isEmpty,
       s"maxWith on IntArray should generate (ComparatorParam filter removed), got: ${skipped.map(_._2)}",
     )
-    assert(code.nonEmpty || skipped.exists(!_._2.isInstanceOf[SkipReason.ComparatorParam]), "Should not be ComparatorParam-skipped")
+    assert(genResult.files.nonEmpty || skipped.exists(!_._2.isInstanceOf[SkipReason.ComparatorParam]), "Should not be ComparatorParam-skipped")
   }
 
   test("rangeTo on Float generates with boxed ClosedFloatingPointRange (BOX-01)") {
@@ -288,11 +287,11 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/ranges/RangesKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(rangeTo))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val genResult = CodeGenerator.generateFilesFull(List(rangeTo), Nil)
+    val skipped = genResult.skippedMethods
     val boxingSkips = skipped.filter(_._2.isInstanceOf[SkipReason.BoxingMismatch])
     assert(boxingSkips.isEmpty, s"rangeTo on Float should generate, not be skipped as BoxingMismatch. Skipped: ${skipped.map(_._2)}")
-    assert(code.nonEmpty, "Should generate output for rangeTo on Float")
+    assert(genResult.files.nonEmpty, "Should generate output for rangeTo on Float")
   }
 
   test("maxWith on IntArray generates with boxed Comparator param (BOX-02)") {
@@ -306,11 +305,11 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/collections/ArraysKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFiles(List(maxWith))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val genResult = CodeGenerator.generateFilesFull(List(maxWith), Nil)
+    val skipped = genResult.skippedMethods
     val comparatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     assert(comparatorSkips.isEmpty, s"maxWith on IntArray should generate with boxed Comparator, not be skipped. Skipped: ${skipped.map(_._2)}")
-    assert(code.nonEmpty, "Should generate output for maxWith on IntArray")
+    assert(genResult.files.nonEmpty, "Should generate output for maxWith on IntArray")
   }
 
   test("needsBoxing uses boxed types for List[Int] params (TYPE-03)") {
@@ -383,43 +382,39 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
     )
 
-  private def setupVerified(fn: KotlinTopLevelFunction): Unit =
+  private def verifiedSetFor(fn: KotlinTopLevelFunction): Set[(String, String, Int)] =
     val key = (fn.targetClass, fn.name, fn.parameters.size)
-    CodeGenerator.verifiedTopLevelMethods = Set(key)
+    Set(key)
 
   test("generateTopLevelDelegation with arity 6 extension fn param returns Some (RN-10)") {
     val fn = topLevelFnWithArity(6)
-    setupVerified(fn)
-    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
-    assert(result.nonEmpty, "generateFilesFull should produce output for arity 6")
-    val content = result.values.mkString
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn), verifiedTopLevelMethods = verifiedSetFor(fn))
+    assert(result.files.nonEmpty, "generateFilesFull should produce output for arity 6")
+    val content = result.files.values.mkString
     assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
   }
 
   test("generateTopLevelDelegation with arity 10 extension fn param returns Some (RN-10)") {
     val fn = topLevelFnWithArity(10)
-    setupVerified(fn)
-    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
-    assert(result.nonEmpty, "generateFilesFull should produce output for arity 10")
-    val content = result.values.mkString
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn), verifiedTopLevelMethods = verifiedSetFor(fn))
+    assert(result.files.nonEmpty, "generateFilesFull should produce output for arity 10")
+    val content = result.files.values.mkString
     assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
   }
 
   test("generateTopLevelDelegation with arity 22 extension fn param returns Some (RN-10)") {
     val fn = topLevelFnWithArity(22)
-    setupVerified(fn)
-    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
-    assert(result.nonEmpty, "generateFilesFull should produce output for arity 22")
-    val content = result.values.mkString
+    val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn), verifiedTopLevelMethods = verifiedSetFor(fn))
+    assert(result.files.nonEmpty, "generateFilesFull should produce output for arity 22")
+    val content = result.files.values.mkString
     assert(content.contains("doSomething"), s"Should contain doSomething, got:\n$content")
   }
 
   test("generateTopLevelDelegation arity 0-5 still generates output (no regression, RN-10)") {
     for arity <- 0 to 5 do
       val fn = topLevelFnWithArity(arity)
-      setupVerified(fn)
-      val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn))
-      assert(result.nonEmpty, s"generateFilesFull should produce output for arity $arity")
+      val result = CodeGenerator.generateFilesFull(Nil, Nil, List(fn), verifiedTopLevelMethods = verifiedSetFor(fn))
+      assert(result.files.nonEmpty, s"generateFilesFull should produce output for arity $arity")
   }
 
   // ── RN-11: Sequence for-comprehension moved to runtime ───────
@@ -449,8 +444,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isOperator = true,
     )
-    CodeGenerator.generateFiles(List(orphanFn))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(orphanFn), Nil).skippedMethods
     assert(
       skipped.exists((_, r) => r.isInstanceOf[SkipReason.InlineClassMangledMethod]),
       s"Phase 14: orphan mangled method should still skip as InlineClassMangledMethod, got: ${skipped.map(_._2)}",
@@ -482,9 +476,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/time/Duration",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wrapperResult)
-    assert(code.nonEmpty, s"Should generate at least one file, got empty map")
-    val content = code.values.head
+    val genResult = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wrapperResult)
+    assert(genResult.files.nonEmpty, s"Should generate at least one file, got empty map")
+    val content = genResult.files.values.head
     // Conflicting class: dispatches to _DurationOps proxy object, NOT the companion
     assert(content.contains("_root_.kotlin.time._DurationOps"), s"Should dispatch to _DurationOps proxy, got:\n$content")
     // Conflicting class uses type alias (transparent Long), so `self` is the raw value — no .rawValue needed
@@ -510,9 +504,9 @@ class CodeGeneratorTest extends munit.FunSuite:
     )
     val wrapperResult = WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(toDoubleImpl)))
     TypeMapper.registerInlineClasses(List(durationInfo))
-    val code = CodeGenerator.generateFilesFull(List(toDoubleImpl), Nil, wrapperResult = wrapperResult)
-    assert(code.nonEmpty, s"Should generate at least one file")
-    val content = code.values.head
+    val genResult = CodeGenerator.generateFilesFull(List(toDoubleImpl), Nil, wrapperResult = wrapperResult)
+    assert(genResult.files.nonEmpty, s"Should generate at least one file")
+    val content = genResult.files.values.head
     // Conflicting class: self IS the raw value (type alias), no .rawValue unwrapping needed
     assert(!content.contains("self.rawValue"), s"Conflicting class should pass self directly, got:\n$content")
     assert(content.contains("unit"), s"Should pass unit param, got:\n$content")
@@ -530,8 +524,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/SomeKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFiles(List(ext))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
     val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
     assert(
       shadowSkips.nonEmpty,
@@ -548,8 +541,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringBuilderKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFiles(List(ext))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
     val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
     assert(
       shadowSkips.isEmpty,
@@ -569,8 +561,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/Int",
       facadeClass = None,
     )
-    CodeGenerator.generateFiles(List(ext))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
     val shadowSkips = skipped.filter(_._2.isInstanceOf[SkipReason.ScalaBuiltinShadow])
     val mangledSkips = skipped.filter((fn, r) =>
       r.isInstanceOf[SkipReason.InlineClassMangledMethod] && fn.name == "toInt",
@@ -604,9 +595,9 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/Result",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wr)
-    assert(code.nonEmpty, s"Should generate at least one file for kotlin/Result isSuccess-impl")
-    val content = code.values.mkString
+    val genResult = CodeGenerator.generateFilesFull(List(fn), Nil, wrapperResult = wr)
+    assert(genResult.files.nonEmpty, s"Should generate at least one file for kotlin/Result isSuccess-impl")
+    val content = genResult.files.values.mkString
     assert(
       content.contains("self.asInstanceOf[AnyRef]"),
       s"Should unwrap using self.asInstanceOf[AnyRef] for opaque type dispatch, got:\n$content",
@@ -728,8 +719,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isDeprecated = false,
     )
-    CodeGenerator.generateFilesFull(List(deprecated, nonDeprecated), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(deprecated, nonDeprecated), Nil).skippedMethods
     val deprecatedOverloadSkips = skipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
     assert(
       deprecatedOverloadSkips.isEmpty,
@@ -755,10 +745,10 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isOperator = true,
     )
-    val code = CodeGenerator.generateFilesFull(List(comp1), Nil)
-    val content = code.values.mkString
+    val genResult = CodeGenerator.generateFilesFull(List(comp1), Nil)
+    val content = genResult.files.values.mkString
     assert(content.contains("component1"), s"component1 should appear in generated output, got:\n$content")
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = genResult.skippedMethods
     val operatorNameSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     val comp1Skips = operatorNameSkips.filter(_._1.name == "component1")
     assert(
@@ -783,8 +773,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isOperator = true,
     )
-    CodeGenerator.generateFilesFull(List(comp2), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(comp2), Nil).skippedMethods
     val comp2Skips = skipped.filter(_._1.name == "component2").filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assert(
       comp2Skips.isEmpty,
@@ -801,8 +790,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(getMangledFn), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(getMangledFn), Nil).skippedMethods
     val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assert(
       operatorSkips.exists(_._1.name == "get-LRDsOJo"),
@@ -819,8 +807,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(setMangledFn), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(setMangledFn), Nil).skippedMethods
     val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assert(
       operatorSkips.exists(_._1.name == "set-WZ4Q5Ns"),
@@ -837,8 +824,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(lambdaFn), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(lambdaFn), Nil).skippedMethods
     val operatorSkips = skipped.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assert(
       operatorSkips.exists(_._1.name == "lambda$foo$1"),
@@ -862,8 +848,8 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isOperator = true,
     )
-    val code = CodeGenerator.generateFilesFull(List(comp1), Nil)
-    val content = code.values.mkString
+    val files = CodeGenerator.generateFilesFull(List(comp1), Nil).files
+    val content = files.values.mkString
     assert(content.contains("def component1"), s"Should contain def component1, got:\n$content")
     assert(
       content.contains("TuplesKt.component1(self)") || content.contains("component1(self)"),
@@ -882,8 +868,8 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
-    val content = code.values.mkString
+    val files = CodeGenerator.generateFilesFull(List(ext), Nil).files
+    val content = files.values.mkString
     assert(
       content.contains("extension (self: String | Null)"),
       s"Should generate nullable extension block, got:\n$content",
@@ -900,8 +886,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(ext), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
     val nullableReceiverSkips = skipped.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
     val isNullOrEmptySkip = nullableReceiverSkips.filter(_._1.name == "isNullOrEmpty")
     assert(
@@ -919,8 +904,8 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
-    val content = code.values.mkString
+    val files = CodeGenerator.generateFilesFull(List(ext), Nil).files
+    val content = files.values.mkString
     assert(
       content.contains("StringsKt.isNullOrEmpty(self)"),
       s"Should delegate to static method with self, got:\n$content",
@@ -936,8 +921,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(ext), Nil)
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
     val nullableReceiverSkips = skipped.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
     assert(
       nullableReceiverSkips.exists(_._1.name == "startsWith"),
@@ -962,8 +946,8 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt__IndentKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(nullableExt, nonNullableExt), Nil)
-    val content = code.values.mkString
+    val files = CodeGenerator.generateFilesFull(List(nullableExt, nonNullableExt), Nil).files
+    val content = files.values.mkString
     assert(
       content.contains("extension (self: String)"),
       s"Should contain non-nullable extension block, got:\n$content",
@@ -985,8 +969,8 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/SomeKt",
       facadeClass = None,
     )
-    val code = CodeGenerator.generateFilesFull(List(ext), Nil)
-    val content = code.values.mkString
+    val files = CodeGenerator.generateFilesFull(List(ext), Nil).files
+    val content = files.values.mkString
     assert(
       content.contains("extension (self: java.lang.Integer | Null)"),
       s"Should box Int to java.lang.Integer in nullable extension block, got:\n$content",
@@ -995,18 +979,17 @@ class CodeGeneratorTest extends munit.FunSuite:
 
   // ── Phase 13 (FAC-01 through FAC-04): Facade closure tests ──────────────────
 
-  /** Shared full-pipeline scan result (lazy to avoid rebuilding per test). */
-  private lazy val phase13ScanResult: ScanResult =
+  /** Shared full-pipeline scan result + generation result (lazy to avoid rebuilding per test). */
+  private lazy val (phase13ScanResult: ScanResult, phase13GenerationResult: CodeGenerator.GenerationResult) =
     val jar = TestUtils.kotlinStdlibJar
     val result = MetadataReader.scanJarFull(jar)
     TypeMapper.registerInlineClasses(result.inlineClasses)
     BytecodeVerifier.registerInlineClasses(result.inlineClasses)
-    CodeGenerator.generateFilesFull(result.functions, result.properties, result.topLevelFunctions)
-    result
+    val genResult = CodeGenerator.generateFilesFull(result.functions, result.properties, result.topLevelFunctions)
+    (result, genResult)
 
   private def phase13Skipped: List[(KotlinExtensionFunction, SkipReason)] =
-    phase13ScanResult // force computation
-    CodeGenerator.lastSkippedMethods
+    phase13GenerationResult.skippedMethods
 
   test("FAC-01: find on arrays not skipped as MissingFacadeMethod") {
     val findMissingSkips = phase13Skipped.filter: (fn, r) =>
@@ -1080,8 +1063,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     // Two functions with identical dedup key (name + param types) but different containingClass
     val fn1 = simpleExt("testDupA", "kotlin/Int", cls = "test/DetFakeKtA")
     val fn2 = simpleExt("testDupA", "kotlin/Int", cls = "test/DetFakeKtA")
-    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
-    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+    val conflicts = CodeGenerator.generateFilesFull(List(fn1, fn2), Nil).skippedMethods.collect:
       case (_, r: SkipReason.OverloadConflict) => r
     assertEquals(
       conflicts.size,
@@ -1095,8 +1077,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val fn1 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
     val fn2 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
     val fn3 = simpleExt("testDupB", "kotlin/Int", cls = "test/DetFakeKtB")
-    CodeGenerator.generateFilesFull(List(fn1, fn2, fn3), Nil)
-    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+    val conflicts = CodeGenerator.generateFilesFull(List(fn1, fn2, fn3), Nil).skippedMethods.collect:
       case (_, r: SkipReason.OverloadConflict) if r.methodName == "testDupB" => r
     assertEquals(
       conflicts.size,
@@ -1108,8 +1089,7 @@ class CodeGeneratorTest extends munit.FunSuite:
   test("DET-01: dedup with no duplicates emits no OverloadConflict") {
     val fn1 = simpleExt("testUniqueC1", "kotlin/Int", cls = "test/DetFakeKtC")
     val fn2 = simpleExt("testUniqueC2", "kotlin/Int", cls = "test/DetFakeKtC") // different name
-    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
-    val conflicts = CodeGenerator.lastSkippedMethods.collect:
+    val conflicts = CodeGenerator.generateFilesFull(List(fn1, fn2), Nil).skippedMethods.collect:
       case (fn, r: SkipReason.OverloadConflict) if fn.name.startsWith("testUniqueC") => r
     assertEquals(
       conflicts.size,
@@ -1137,8 +1117,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "test/DetFakeKtD",
       facadeClass = None,
     )
-    CodeGenerator.generateFilesFull(List(fn1, fn2), Nil)
-    val conflictEntries = CodeGenerator.lastSkippedMethods.filter:
+    val conflictEntries = CodeGenerator.generateFilesFull(List(fn1, fn2), Nil).skippedMethods.filter:
       (fn, r) => r.isInstanceOf[SkipReason.OverloadConflict] && fn.name == "testFirstSeen"
     assertEquals(conflictEntries.size, 1, s"Expected exactly 1 OverloadConflict, got: $conflictEntries")
     // The DROPPED function (second one) should be in the skip list — it has returnType Boolean
@@ -1183,7 +1162,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val wr = setupUIntEnv()
     val plusFn = mangledUIntFn("plus-LRDsOJo")
     val code = CodeGenerator.generateFilesFull(List(plusFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def plus"), s"T2a: expected 'def plus' in output, got:\n$content")
     assert(content.contains("def +"), s"T2a: expected 'def +' symbol in output, got:\n$content")
   }
@@ -1193,7 +1172,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val wr = setupUIntEnv()
     val minusFn = mangledUIntFn("minus-7apg3OU")
     val code = CodeGenerator.generateFilesFull(List(minusFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def minus"), s"T2b: expected 'def minus', got:\n$content")
     assert(content.contains("def -"), s"T2b: expected 'def -' symbol, got:\n$content")
   }
@@ -1205,7 +1184,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val divFn   = mangledUIntFn("div-DEF")
     val remFn   = mangledUIntFn("rem-GHI")
     val code = CodeGenerator.generateFilesFull(List(timesFn, divFn, remFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def times"), s"T2c: expected 'def times', got:\n$content")
     assert(content.contains("def *"),     s"T2c: expected 'def *' symbol, got:\n$content")
     assert(content.contains("def div"),   s"T2c: expected 'def div', got:\n$content")
@@ -1223,7 +1202,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/Int"),
     )
     val code = CodeGenerator.generateFilesFull(List(compareFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def compareTo"), s"T2d: expected 'def compareTo', got:\n$content")
     assert(content.contains("given Ordering["), s"T2d: expected 'given Ordering[' block, got:\n$content")
   }
@@ -1237,7 +1216,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/Int"),
     )
     val code = CodeGenerator.generateFilesFull(List(unaryMinusFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def unaryMinus"), s"T2e: expected 'def unaryMinus', got:\n$content")
     assert(content.contains("def unary_-"), s"T2e: expected 'def unary_-' symbol, got:\n$content")
   }
@@ -1251,7 +1230,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       returnType = KotlinType("kotlin/Boolean"),
     )
     val code = CodeGenerator.generateFilesFull(List(notFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     assert(content.contains("def not"), s"T2f: expected 'def not', got:\n$content")
     assert(content.contains("def unary_!"), s"T2f: expected 'def unary_!' symbol, got:\n$content")
   }
@@ -1268,8 +1247,7 @@ class CodeGeneratorTest extends munit.FunSuite:
       facadeClass = None,
       isOperator = false,
     )
-    CodeGenerator.generateFiles(List(toIntFn))
-    val skipped = CodeGenerator.lastSkippedMethods
+    val skipped = CodeGenerator.generateFilesFull(List(toIntFn), Nil).skippedMethods
     // Either ScalaBuiltinShadow or OperatorName (starts with 'get') should catch it
     // The key assertion: no code generated for `def toInt` via the mangled path
     val shadowOrOperator = skipped.filter: (fn, r) =>
@@ -1290,7 +1268,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val wr = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(plusFn)))
     TypeMapper.registerInlineClasses(List(icUInt))
     val code = CodeGenerator.generateFilesFull(List(plusFn), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     // The generated body for both named 'plus' and symbol '+' must reference the backtick JVM proxy
     assert(
       content.contains("`plus-LRDsOJo`"),
@@ -1338,7 +1316,7 @@ class CodeGeneratorTest extends munit.FunSuite:
     val wr = WrapperGenerator.generate(List(icFake), Map("kotlininterop/test/FakeInlineClass" -> List(plusMangled)))
     TypeMapper.registerInlineClasses(List(icFake))
     val code = CodeGenerator.generateFilesFull(List(plusMangled), Nil, wrapperResult = wr)
-    val content = code.values.mkString
+    val content = code.files.values.mkString
     // Named form must be present
     assert(content.contains("def plus"), s"PHASE 16 SYM-03: expected 'def plus' in content, got:\n$content")
     // Symbol alias must also be present when isOperator=true
