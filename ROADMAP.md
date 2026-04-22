@@ -188,4 +188,4 @@ Plans:
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
 | 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
-| 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
+| 20. @volatile Refactor + Success Gate | v2.2 | Complete    | 2026-04-22 | 2026-04-22 |
