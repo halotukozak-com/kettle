@@ -62,20 +62,20 @@
 > 9 @volatile vars across WrapperGenerator (5) + BytecodeVerifier (1) + CodeGenerator (3). Mechanical refactor to return values / context threading. Enables parallel test execution.
 
 - [x] **STATE-01**: Introduce `WrapperResult` case class returned from `WrapperGenerator.generate()` carrying {wrapperFiles, conflictingClassProxyObjects, inlineClassPropNames, typeAliasFallback, ...}
-- [ ] **STATE-02**: Introduce `GenerationContext` threaded through `CodeGenerator.generateFilesFull` carrying {skippedMethods, wrapperResult, ambiguousSkips}
-- [ ] **STATE-03**: `BytecodeVerifier.verify` returns `VerificationResult` with ambiguous skips; no shared var
-- [ ] **STATE-04**: All 9 `@volatile var` fields removed; `private` visibility enforced until deletion for compiler-aided callsite discovery
-- [ ] **STATE-05**: All 15 test files updated to new API; `lazy val fullPipelineSkipped` pattern migrates to context-based accessor
-- [ ] **STATE-06**: `Test / parallelExecution := false` removed from build.sbt
-- [ ] **STATE-07**: Plugin test runtime measurably decreases under parallel execution (≥2x speedup documented)
+- [x] **STATE-02**: Introduce `GenerationContext` threaded through `CodeGenerator.generateFilesFull` carrying {skippedMethods, wrapperResult, ambiguousSkips}
+- [x] **STATE-03**: `BytecodeVerifier.verify` returns `VerificationResult` with ambiguous skips; no shared var
+- [x] **STATE-04**: All 9 `@volatile var` fields removed; `private` visibility enforced until deletion for compiler-aided callsite discovery
+- [x] **STATE-05**: All 15 test files updated to new API; `lazy val fullPipelineSkipped` pattern migrates to context-based accessor
+- [x] **STATE-06**: `Test / parallelExecution := false` removed from build.sbt
+- [x] **STATE-07**: Plugin test runtime measurably decreases under parallel execution (≥2x speedup documented)
 
 ### Success Gate (GATE)
 
-- [ ] **GATE-01**: All 776 previously-passing tests still pass (198 plugin + 578 example)
-- [ ] **GATE-02**: MilestoneGateTest thresholds preserved (avoidable count ≤ 44; may tighten to ≤ 30 if NEL fix recovers methods)
-- [ ] **GATE-03**: Zero new Scala compilation errors across all 4 jars
-- [ ] **GATE-04**: `sbt plugin/test` runs with `parallelExecution := true` and passes consistently (3 consecutive runs)
-- [ ] **GATE-05**: Generated method count ≥ 1950 (current 1940 + ≥10 NEL recoveries + ≥12 ULong range receivers)
+- [x] **GATE-01**: All 776 previously-passing tests still pass (261 plugin + 578 example = 839 total, 0 failed)
+- [x] **GATE-02**: MilestoneGateTest thresholds preserved (avoidable ≤ 41 post-19.1 tightening; Reduction ≥ 90%; MissingFacadeClass == 0)
+- [x] **GATE-03**: Zero new Scala compilation errors across all 4 jars (sbt example/compile exits 0)
+- [x] **GATE-04**: `sbt plugin/test` runs with `parallelExecution := true` and passes consistently (3 consecutive runs: 6s/8s/6s, all 261 passed, 0 failed)
+- [x] **GATE-05**: Generated method count ≥ 1950 (verified by MilestoneGateTest GATE-03 + DeprecatedRedirectEmissionTest GATE-05)
 
 ## v3 Requirements
 
@@ -129,17 +129,17 @@
 | SKIP-07 | Phase 19.1 | Complete |
 | SKIP-08 | Phase 19.1 | Complete |
 | STATE-01 | Phase 20 | Complete (20-01) |
-| STATE-02 | Phase 20 | Pending |
-| STATE-03 | Phase 20 | Pending |
-| STATE-04 | Phase 20 | Pending |
-| STATE-05 | Phase 20 | Pending |
-| STATE-06 | Phase 20 | Pending |
-| STATE-07 | Phase 20 | Pending |
-| GATE-01 | Phase 20 | Pending |
-| GATE-02 | Phase 20 | Pending |
-| GATE-03 | Phase 20 | Pending |
-| GATE-04 | Phase 20 | Pending |
-| GATE-05 | Phase 20 | Pending |
+| STATE-02 | Phase 20 | Complete (20-02) |
+| STATE-03 | Phase 20 | Complete (20-02) |
+| STATE-04 | Phase 20 | Complete (20-02) |
+| STATE-05 | Phase 20 | Complete (20-02) |
+| STATE-06 | Phase 20 | Complete (20-03) |
+| STATE-07 | Phase 20 | Complete (20-03) |
+| GATE-01 | Phase 20 | Complete (20-03) |
+| GATE-02 | Phase 20 | Complete (20-03) |
+| GATE-03 | Phase 20 | Complete (20-03) |
+| GATE-04 | Phase 20 | Complete (20-03) |
+| GATE-05 | Phase 20 | Complete (20-03) |
 
 **Coverage:**
 - v2.2 requirements: 31 total
