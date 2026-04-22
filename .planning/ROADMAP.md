@@ -6,7 +6,7 @@
 - ✅ **v1.1 Inline Classes** — Phases 4-7 + 5.1 (shipped 2026-04-11)
 - ✅ **v2.0 Extended Coverage** — Phases 8-10 (shipped 2026-04-12)
 - ✅ **v2.1 Skip Reasons → Zero** — Phases 11-15 (shipped 2026-04-19)
-- 🔄 **v2.2 Operator Symbols + Arrow Parity** — Phases 16-20 (active)
+- ✅ **v2.2 Operator Symbols + Arrow Parity** — Phases 16-20 (shipped 2026-04-22)
 
 ## Phases
 
@@ -65,7 +65,7 @@ See: `.planning/milestones/v2.1-ROADMAP.md` for full details.
 - [x] **Phase 18: Arrow NEL/NSet Wrapper Fix** — TypeMapper classname entries + renderWrapper type-param scoping so NonEmptyList[E] wrapper compiles (completed 2026-04-19)
 - [x] **Phase 19: ULong/UInt Range Receiver Extensions** — Investigation spike + safe implementation (TypeMapper deflection, never unsupportedReceiverTypes) (completed 2026-04-19)
 - [x] **Phase 19.1: Skip Reason Reduction** — Inserted mid-milestone: drive avoidable skips to 0 (MissingFacadeClass/Method, OperatorName, NullableReceiver) and promote `DeprecatedRemoved` + `FacadeReplacedByOrNull` from inherent to generated `@deprecated` redirections (completed 2026-04-19)
-- [ ] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements
+- [x] **Phase 20: @volatile Refactor + Success Gate** — Cross-cutting state refactor enabling parallel test execution; milestone gate validates all 31 requirements (completed 2026-04-22)
 
 ## Phase Details
 
@@ -188,4 +188,4 @@ Plans:
 | 17. Duration Scala-side UX | 1/1 | Complete    | 2026-04-19 | — |
 | 18. Arrow NEL/NSet Wrapper Fix | 1/2 | Complete    | 2026-04-19 | — |
 | 19. ULong/UInt Range Receiver Extensions | 2/2 | Complete   | 2026-04-19 | — |
-| 20. @volatile Refactor + Success Gate | v2.2 | 1/3 | In Progress | — |
+| 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
