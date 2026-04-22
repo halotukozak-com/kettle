@@ -28,10 +28,7 @@ lazy val plugin = project
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
-    // Plugin tests share @volatile mutable state (lastSkippedMethods, lastAmbiguousSkips,
-    // conflictingClassProxyObjects) which is corrupted by parallel execution. Forcing
-    // sequential test runs until that state is refactored (v3 cleanup).
-    Test / parallelExecution := false,
+    // Parallel test execution re-enabled in Phase 20 after @volatile state refactor.
     assembly / assemblyMergeStrategy := {
       case "plugin.properties" => MergeStrategy.first
       case PathList("META-INF", "services", _*) => MergeStrategy.concat
