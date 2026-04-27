@@ -60,13 +60,11 @@ object conversions:
   // The kotlin-interop runtime does not duplicate stdlib functionality.
   // Removed in Phase 21 (v2.3, requirements CONV-01, CONV-02, CONV-06).
 
-  // ── Sequence ↔ Iterator/LazyList ───────────────────────
+  // ── Sequence ↔ Iterator (KotlinScalaConversion typeclass) ─
 
-  @targetName("sequenceToIterator")
-  given [T] => Conversion[kotlin.sequences.Sequence[T], Iterator[T]] = seq => seq.iterator().asScala
-
-  @targetName("iteratorToSequence")
-  given [T] => Conversion[Iterator[T], kotlin.sequences.Sequence[T]] = it => () => it.asJava
+  given sequenceConversion[T]: KotlinScalaConversion[Iterator[T], kotlin.sequences.Sequence[T]] with
+    extension (k: kotlin.sequences.Sequence[T]) def toScala: Iterator[T] = k.iterator().asScala
+    extension (s: Iterator[T]) def toKotlin: kotlin.sequences.Sequence[T] = () => s.asJava
 
   // ── IntRange ↔ Range ───────────────────────────────────
 
@@ -95,9 +93,9 @@ object conversions:
 
   // ── Extension methods ──────────────────────────────────
 
-  extension [T](seq: kotlin.sequences.Sequence[T])
-    def toScalaIterator: Iterator[T] = seq.iterator().asScala
-    def toScalaList: List[T] = seq.iterator().asScala.toList
+  // toScalaList is asymmetric (no Iterator → List inverse) — kept as standalone sibling
+  // of the sequenceConversion typeclass instance above.
+  extension [T](seq: kotlin.sequences.Sequence[T]) def toScalaList: List[T] = seq.iterator().asScala.toList
 
   extension (r: kotlin.ranges.IntRange) def toScala: Range = r.getStart.intValue to r.getEndInclusive.intValue
 
