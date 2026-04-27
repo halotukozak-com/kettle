@@ -1,0 +1,103 @@
+# Requirements: Kettle v2.4
+
+**Defined:** 2026-04-27
+**Core Value:** Generator NEVER produces code that doesn't compile — and now: replace ~50 boilerplate sites with idiomatic Scala 3 patterns. Pure refactor, no behavior change.
+
+## v2.4 Requirements
+
+### TypeMapper classNameMap Generalization (CLEAN-CNM)
+
+> Hardcoded `kotlin/collections/X → java.util.X` enumeration replaced with package-translation rule. Auto-handles future Kotlin stdlib collection additions.
+
+- [ ] **CLEAN-CNM-01**: Add `private def deriveCollectionMapping(klass: String): Option[String]` to TypeMapper that returns `Some(...)` for `kotlin/collections/X` (strip prefix, strip `Mutable` prefix, prepend `java.util.`; `Iterable` exception → `java.lang.Iterable`) and for `kotlin/{Throwable,Exception,Error}` (→ `java.lang.X`)
+- [ ] **CLEAN-CNM-02**: `TypeMapper.toScalaType` consults `classNameMap` first, then `deriveCollectionMapping` as fallback
+- [ ] **CLEAN-CNM-03**: Remove ~16 redundant entries from `classNameMap` (kotlin/collections/* + Throwable/Exception) — only language-primitive entries (~25) remain hardcoded
+- [ ] **CLEAN-CNM-04**: New `TypeMapperCollectionRuleTest` exercises rule directly: positive cases (List, MutableSet, Iterable, Throwable), negative cases (kotlin/Int — must hit hardcoded path)
+- [ ] **CLEAN-CNM-05**: All existing TypeMapperTest cases pass byte-identical to v2.3 baseline (rule is semantically equivalent for all migrated entries)
+- [ ] **CLEAN-CNM-06**: `sbt example/clean example/compile` exits 0; generated method count unchanged vs v2.3 baseline (rule is semantically equivalent — must produce same output)
+
+### Boxing Ceremony Removal (CLEAN-BOX)
+
+> Remove `Integer.valueOf` / `asInstanceOf[java.lang.Long].longValue()` boilerplate. Scala 3 auto-boxes/unboxes for Java interop when expected type propagates.
+
+- [ ] **CLEAN-BOX-01**: Remove `Integer.valueOf(mv.k)` / `Integer.valueOf(mv.xi)` calls in `MetadataReader.scala:120,126` — bare `mv.k` / `mv.xi` auto-boxes at `KotlinClassHeader` constructor expected-type position (4 sites)
+- [ ] **CLEAN-BOX-02**: Same in `DataClassGenerator.scala:168,174` (4 sites)
+- [ ] **CLEAN-BOX-03**: SealedClassGenerator already done in pre-v2.4 cleanup (commit `e23ffd0`) — verify no remaining `Integer.valueOf` calls
+- [ ] **CLEAN-BOX-04**: Replace ~18 `.invoke(...).asInstanceOf[java.lang.Long].longValue()` patterns in `runtime/.../ulr/ULongRangeSyntax.scala` with `.invoke(...).asInstanceOf[Long]` (Scala auto-unboxes on cast). Same for `java.lang.Integer.intValue()` and `java.lang.Boolean.booleanValue()` patterns.
+- [ ] **CLEAN-BOX-05**: All existing tests pass byte-identical (no behavior change)
+
+### Resource Management (CLEAN-RES)
+
+> Replace `try/finally x.close()` with `scala.util.Using.resource`. Java try-with-resources semantics — handles suppressed close() exceptions.
+
+- [ ] **CLEAN-RES-01**: `MetadataReader.scala:53,56` — wrap `is`/`jar` in `Using.resource`
+- [ ] **CLEAN-RES-02**: `InlineDecompiler.scala:92,94` — same
+- [ ] **CLEAN-RES-03**: `BytecodeVerifier.scala:59,61` — same
+- [ ] **CLEAN-RES-04**: `DataClassGenerator.scala:42,45` — same
+- [ ] **CLEAN-RES-05**: `GeneratorMain.scala:267` — wrap PrintWriter
+- [ ] **CLEAN-RES-06**: `SealedClassGenerator.scala:44,63,87` — same
+- [ ] **CLEAN-RES-07**: `import scala.util.Using` added where needed (or `scala.util.Using.resource` qualified call site)
+- [ ] **CLEAN-RES-08**: All existing tests pass byte-identical; no test that depends on resource-leak behavior
+
+### Success Gate (GATE)
+
+- [ ] **GATE-01**: All v2.3 baseline tests pass (986); v2.4 may add ~10 unit tests for new rule (TypeMapperCollectionRuleTest)
+- [ ] **GATE-02**: MilestoneGateTest avoidable threshold ≤ 41 honored
+- [ ] **GATE-03**: Generated method count unchanged or higher vs v2.3 baseline (rule must be semantically equivalent)
+- [ ] **GATE-04**: 3 deterministic parallel `sbt plugin/test` runs (no regression of v2.2 STATE refactor)
+- [ ] **GATE-05**: Zero compile errors across all 4 jars on clean build
+
+## v3 Requirements (Deferred)
+
+### Stretch
+- **STRETCH-01**: Suspend function support (Continuation bridge)
+- **STRETCH-02**: kotlinx-serialization plugin support
+- **STRETCH-03**: Sealed Mirror types with generic type params (P, Q)
+- **STRETCH-04**: Maven Central publishing
+- **STRETCH-05**: zip/zipWithNext Function2 bridge
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| New generator features | v2.4 is pure refactor — capability increase blocked |
+| Skip reduction beyond v2.3 floor (avoidable 36) | v2.5 candidate; structural floor mostly v3 scope |
+| Adding more Kotlin stdlib classes to classNameMap | Rule should auto-handle them; if rule misclassifies, add to override map |
+| Operator symbols for relay types | Structural collision documented in v2.2 |
+| Ktor suspend routing | v3 (depends on STRETCH-01) |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| CLEAN-CNM-01 | TBD | Pending |
+| CLEAN-CNM-02 | TBD | Pending |
+| CLEAN-CNM-03 | TBD | Pending |
+| CLEAN-CNM-04 | TBD | Pending |
+| CLEAN-CNM-05 | TBD | Pending |
+| CLEAN-CNM-06 | TBD | Pending |
+| CLEAN-BOX-01 | TBD | Pending |
+| CLEAN-BOX-02 | TBD | Pending |
+| CLEAN-BOX-03 | TBD | Pending |
+| CLEAN-BOX-04 | TBD | Pending |
+| CLEAN-BOX-05 | TBD | Pending |
+| CLEAN-RES-01 | TBD | Pending |
+| CLEAN-RES-02 | TBD | Pending |
+| CLEAN-RES-03 | TBD | Pending |
+| CLEAN-RES-04 | TBD | Pending |
+| CLEAN-RES-05 | TBD | Pending |
+| CLEAN-RES-06 | TBD | Pending |
+| CLEAN-RES-07 | TBD | Pending |
+| CLEAN-RES-08 | TBD | Pending |
+| GATE-01 | TBD | Pending |
+| GATE-02 | TBD | Pending |
+| GATE-03 | TBD | Pending |
+| GATE-04 | TBD | Pending |
+| GATE-05 | TBD | Pending |
+
+**Coverage:**
+- v2.4 requirements: 24 total
+- Mapped to phases: 0 (filled by roadmap)
+
+---
+*Requirements defined: 2026-04-27*
