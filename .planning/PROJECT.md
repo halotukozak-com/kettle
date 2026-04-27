@@ -72,19 +72,16 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - SKIP-01..08: Avoidable skip count 41 → 36. `DeprecatedRemoved` + `FacadeReplacedByOrNull` `isAvoidable` flipped to `true`; `tryEmitDeprecatedRedirect` emits `@deprecated` redirects (~10 methods recovered). `MissingFacadeClass` = 0.
 - STATE-01..07, GATE-01..05: All 9 `@volatile var` removed. `WrapperResult`/`GenerationResult`/`VerificationResult` carry per-invocation state. `parallelExecution := true` enabled — 3 deterministic runs (6s/8s/6s). 839 tests, 1950+ generated methods.
 
-### Deferred to v2.3+
+### Validated in v2.3 (shipped 2026-04-27)
 
-- **ULR-03, ULR-05**: ≥12 new receiver-type extensions on `ULongProgression`/`UIntProgression`/`ULongRange`/`UIntRange` — blocked by Dotty cyclic-reference on `ULong`/`UInt` inline-class metadata. Suppression eliminates errors but cannot add methods. Relay-emission path (Long-receiver surrogate with conversion at call site) is the follow-on architectural work. See `.planning/milestones/v2.2-phases/19-*/ULR-DECISION.md`.
+- CONV-01..06: Removed 6 duplicate `Conversion[java.util.{List,Set,Map,Iterable}, ...]` givens + 3 `.toScala` extensions on java.util collections. Doc comment redirects callers to `scala.jdk.CollectionConverters.*`.
+- TYPECLASS-01..10: `trait KotlinScalaConversion[Scala, Kotlin]` with extension methods + companion-derived `Conversion[S,K]`/`Conversion[K,S]` givens. 6 conversion families migrated (Pair, Triple, Function0/1/2, Sequence, IntRange, LongRange). Unit + Map.Entry exempted with documented rationale.
+- ULR-RELAY-01..06: Hand-written runtime relay at `runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala` — 26 extension methods across 4 unsigned range/progression receiver types via Scala 3 type-alias bypass of Dotty cyclic-ref blocker. Closes v2.2 ULR-03/05 deferrals. Zero plugin source diff.
+- GATE-01..05: 986 tests (261 plugin + 578 example + 147 runtime); 3 deterministic parallel runs (7s/5s/5s); MilestoneGateTest post-19.1 thresholds preserved; 0 compile errors across 4 jars on clean build.
 
 ### Active
 
-**v2.3 Conversion Refactor + ULR Relay**
-
-Goal: Close v2.2 ULR debt + unify the runtime conversion API surface.
-
-- [ ] **CONV-01..N**: Remove the `Kotlin collections ↔ Scala collections` givens block from `runtime/src/main/scala/kotlin/interop/conversions.scala` (lines 44-66 + `.toScala` extensions 130-136). They duplicate `scala.jdk.CollectionConverters.asScala/asJava`. Migrate the ~86 example/test usages to `import scala.jdk.CollectionConverters.*`.
-- [ ] **TYPECLASS-01..N**: Introduce `trait KotlinScalaConversion[Scala, Kotlin]` with `extension (k: Kotlin) def toScala: Scala` + `extension (s: Scala) def toKotlin: Kotlin`. Companion derives `Conversion[S,K]` + `Conversion[K,S]` from a single instance so both `val x: Scala = k` and `k.toScala` call sites work from one declaration. Migrate Pair/Triple/Function/Sequence/Range from current 4-way scatter.
-- [ ] **ULR-RELAY-01..N**: Implement Long-receiver relay-emission path for `ULongProgression`/`UIntProgression`/`ULongRange`/`UIntRange` extensions. Emit as `Long`/`Int`-receiver extensions with conversion at call site. Closes v2.2 deferrals ULR-03/05. Target: ≥12 new receiver-type extensions in `kotlin_ranges_extensions.scala`.
+(open for next milestone — see `/gsd:new-milestone`)
 
 ### Out of Scope
 
@@ -101,7 +98,7 @@ Goal: Close v2.2 ULR debt + unify the runtime conversion API surface.
 
 ## Context
 
-**Current state (post v2.2):** 18,000+ LOC Scala 3.8.3 across 4 jars (plugin, runtime, arrow, datetime, example). Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Per-invocation state via `WrapperResult`/`GenerationResult`/`VerificationResult` (no shared mutables — parallel test execution enabled). 261 plugin + 578 example = 839 tests. 1950+ generated methods. Avoidable skips ≤ 41 (target 0; 36 currently — remaining are documented structural). Zero compile errors on clean build across 4 jars.
+**Current state (post v2.3):** ~19,000 LOC Scala 3.8.3 across 4 jars (plugin, runtime, arrow, datetime, example). Generator pipeline unchanged from v2.2. Runtime API surface unified via `trait KotlinScalaConversion[Scala, Kotlin]` typeclass — 6 conversion families on a single declaration each, companion-derived `Conversion` givens. ULong/UInt range receivers reachable via hand-written relay (`runtime/.../ulr/ULongRangeSyntax.scala`) bypassing Dotty cyclic-ref on inline-class metadata. 261 plugin + 578 example + 147 runtime = 986 tests. 1950+ generated methods. Avoidable skips ≤ 41 (36 currently — documented structural floor). Zero compile errors on clean build across 4 jars.
 
 ## Constraints
 
@@ -154,6 +151,7 @@ Goal: Close v2.2 ULR debt + unify the runtime conversion API surface.
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
 - **v2.1 Skip Reasons → Zero** — 5 phases, 10 plans (shipped 2026-04-19)
 - **v2.2 Operator Symbols + Arrow Parity** — 6 phases, 13 plans (shipped 2026-04-22)
+- **v2.3 Conversion Refactor + ULR Relay** — 4 phases, 6 plans (shipped 2026-04-27)
 
 ---
-*Last updated: 2026-04-22 — v2.3 Conversion Refactor + ULR Relay milestone started*
+*Last updated: 2026-04-27 — v2.3 Conversion Refactor + ULR Relay shipped*
