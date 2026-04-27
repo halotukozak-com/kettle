@@ -9,12 +9,12 @@
 
 > Remove duplicate-of-stdlib givens. Users adopt `scala.jdk.CollectionConverters.asScala/asJava` directly. Smaller runtime API surface, no behavioral change.
 
-- [ ] **CONV-01**: Remove all 6 `given Conversion[...]` entries for `java.util.{List,Set,Map,Iterable}` ↔ Scala equivalents from `runtime/src/main/scala/kotlin/interop/conversions.scala` lines 44-66
-- [ ] **CONV-02**: Remove the 3 `.toScala` extension methods on `java.util.{List,Set,Map}` from `runtime/src/main/scala/kotlin/interop/conversions.scala` lines 130-136
-- [ ] **CONV-03**: Migrate all example/test usages of removed conversions — add `import scala.jdk.CollectionConverters.*` and rewrite call sites that depended on the implicit. ~86 occurrences across 14 files per pre-removal grep.
-- [ ] **CONV-04**: `sbt example/compile` passes with zero new errors after migration
-- [ ] **CONV-05**: `sbt example/test` passes (838+ tests, no regressions vs v2.2 baseline)
-- [ ] **CONV-06**: Documentation comment in `conversions.scala` notes that callers should use `scala.jdk.CollectionConverters.*` for Java collection bridging
+- [x] **CONV-01**: Remove all 6 `given Conversion[...]` entries for `java.util.{List,Set,Map,Iterable}` ↔ Scala equivalents from `runtime/src/main/scala/kotlin/interop/conversions.scala` lines 44-66
+- [x] **CONV-02**: Remove the 3 `.toScala` extension methods on `java.util.{List,Set,Map}` from `runtime/src/main/scala/kotlin/interop/conversions.scala` lines 130-136
+- [x] **CONV-03**: Migrate all example/test usages of removed conversions — add `import scala.jdk.CollectionConverters.*` and rewrite call sites that depended on the implicit. ~86 occurrences across 14 files per pre-removal grep.
+- [x] **CONV-04**: `sbt example/compile` passes with zero new errors after migration
+- [x] **CONV-05**: `sbt example/test` passes (838+ tests, no regressions vs v2.2 baseline)
+- [x] **CONV-06**: Documentation comment in `conversions.scala` notes that callers should use `scala.jdk.CollectionConverters.*` for Java collection bridging
 
 ### Bidirectional Conversion Typeclass (TYPECLASS)
 
@@ -78,12 +78,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONV-01 | Phase 21 | Pending |
-| CONV-02 | Phase 21 | Pending |
-| CONV-03 | Phase 21 | Pending |
-| CONV-04 | Phase 21 | Pending |
-| CONV-05 | Phase 21 | Pending |
-| CONV-06 | Phase 21 | Pending |
+| CONV-01 | Phase 21 | Complete |
+| CONV-02 | Phase 21 | Complete |
+| CONV-03 | Phase 21 | Complete |
+| CONV-04 | Phase 21 | Complete |
+| CONV-05 | Phase 21 | Complete |
+| CONV-06 | Phase 21 | Complete |
 | TYPECLASS-01 | Phase 22 | Pending |
 | TYPECLASS-02 | Phase 22 | Pending |
 | TYPECLASS-03 | Phase 22 | Pending |
