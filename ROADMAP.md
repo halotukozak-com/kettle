@@ -8,6 +8,7 @@
 - ✅ **v2.1 Skip Reasons → Zero** — Phases 11-15 (shipped 2026-04-19)
 - ✅ **v2.2 Operator Symbols + Arrow Parity** — Phases 16-20 (shipped 2026-04-22)
 - ✅ **v2.3 Conversion Refactor + ULR Relay** — Phases 21-24 (shipped 2026-04-27)
+- 🔄 **v2.4 Code Quality & Cleanup** — Phases 25-28 (active)
 
 ## Phases
 
@@ -85,9 +86,63 @@ See: `.planning/milestones/v2.3-ROADMAP.md` for full details.
 
 </details>
 
+**v2.4 Code Quality & Cleanup (Phases 25-28) — ACTIVE**
+
+- [ ] **Phase 25: TypeMapper classNameMap Rule** — 1 plan
+- [ ] **Phase 26: Boxing Ceremony Removal** — 1 plan
+- [ ] **Phase 27: Using.resource Refactor** — 1 plan
+- [ ] **Phase 28: v2.4 Success Gate** — 1 plan
+
 ## Phase Details
 
-_All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`. Add next-milestone phase details here when a new milestone starts._
+_All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`._
+
+### Phase 25: TypeMapper classNameMap Rule
+**Goal**: TypeMapper derives kotlin/collections/* → java.util.* and kotlin/{Throwable,Exception,Error} → java.lang.* mappings via a package-translation function rather than hardcoded enumeration; classNameMap shrinks to ~25 language-primitive entries only
+**Depends on**: Nothing (first v2.4 phase; TypeMapper is self-contained)
+**Requirements**: CLEAN-CNM-01, CLEAN-CNM-02, CLEAN-CNM-03, CLEAN-CNM-04, CLEAN-CNM-05, CLEAN-CNM-06
+**Success Criteria** (what must be TRUE):
+  1. `grep -n "deriveCollectionMapping" plugin/src/main/scala/kotlininterop/TypeMapper.scala` returns a private def that covers kotlin/collections/* and kotlin/{Throwable,Exception,Error}
+  2. `grep -c "kotlin/collections/" plugin/src/main/scala/kotlininterop/TypeMapper.scala` returns ≤ 3 (only comment/override entries remain, not the ~16 previously hardcoded mappings)
+  3. `TypeMapperCollectionRuleTest` exercises the derive function: positive cases (kotlin/collections/List, MutableSet, Iterable, kotlin/Throwable) and negative cases (kotlin/Int must NOT match the rule) — all pass
+  4. All pre-existing TypeMapperTest cases pass byte-identical to v2.3 baseline (rule is semantically equivalent for every migrated entry)
+  5. `sbt example/clean example/compile` exits 0 and generated method count is unchanged vs v2.3 baseline
+**Plans**: TBD
+
+### Phase 26: Boxing Ceremony Removal
+**Goal**: All unnecessary `Integer.valueOf` / explicit `.longValue()` / `.intValue()` / `.booleanValue()` unboxing patterns removed from plugin metadata visitors and runtime ULR relay; Scala 3 auto-boxing/unboxing relied upon at every affected site
+**Depends on**: Phase 25 (shares plugin source; safer to refactor after TypeMapper stabilizes)
+**Requirements**: CLEAN-BOX-01, CLEAN-BOX-02, CLEAN-BOX-03, CLEAN-BOX-04, CLEAN-BOX-05
+**Success Criteria** (what must be TRUE):
+  1. `grep -rn "Integer\.valueOf\|Long\.valueOf" plugin/src/main/scala/` returns 0 results
+  2. `grep -n "asInstanceOf\[java\.lang\.Long\]\.longValue\(\)\|asInstanceOf\[java\.lang\.Integer\]\.intValue\(\)\|asInstanceOf\[java\.lang\.Boolean\]\.booleanValue\(\)" runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala` returns 0 results (replaced with bare `.asInstanceOf[Long]`, `.asInstanceOf[Int]`, `.asInstanceOf[Boolean]`)
+  3. `grep -rn "Integer\.valueOf" plugin/src/main/scala/kotlininterop/SealedClassGenerator.scala` returns 0 results (verifies pre-v2.4 commit e23ffd0 work is present and no regression)
+  4. All 986+ tests pass (`sbt test`) — no behavior change from boxing cleanup
+**Plans**: TBD
+
+### Phase 27: Using.resource Refactor
+**Goal**: All 12 `try/finally x.close()` resource-management sites in the plugin replaced with `scala.util.Using.resource`; suppressed-exception safety guaranteed at every site
+**Depends on**: Phase 25, Phase 26 (complete plugin source stabilization before structural refactor)
+**Requirements**: CLEAN-RES-01, CLEAN-RES-02, CLEAN-RES-03, CLEAN-RES-04, CLEAN-RES-05, CLEAN-RES-06, CLEAN-RES-07, CLEAN-RES-08
+**Success Criteria** (what must be TRUE):
+  1. `grep -rn "finally" plugin/src/main/scala/` returns 0 results (no remaining try/finally close patterns)
+  2. `grep -rn "Using\.resource\|scala\.util\.Using" plugin/src/main/scala/` returns ≥ 12 results (one per replaced site)
+  3. `grep -rn "import scala\.util\.Using\|import scala\.util\.\*" plugin/src/main/scala/` confirms Using is imported (not just fully qualified) in all 6 affected files, OR all call sites use qualified `scala.util.Using.resource`
+  4. `sbt plugin/compile` exits 0 with no warnings about unused imports or missing members
+  5. All 986+ tests pass (`sbt test`) — Using.resource is semantically equivalent to try/finally for the resource-close path; no behavior change
+**Plans**: TBD
+
+### Phase 28: v2.4 Success Gate
+**Goal**: All v2.4 cleanup requirements verified green; 3 deterministic parallel runs confirm no flakiness introduced; v2.4 milestone declared complete
+**Depends on**: Phase 25, Phase 26, Phase 27
+**Requirements**: GATE-01, GATE-02, GATE-03, GATE-04, GATE-05
+**Success Criteria** (what must be TRUE):
+  1. Three consecutive `sbt plugin/test` runs (with `parallelExecution := true`) each exit 0 and report the same test counts — confirms determinism preserved after all refactors
+  2. Test count ≥ 996 (986 v2.3 baseline + ≥ 10 new TypeMapperCollectionRuleTest cases) — GATE-01 satisfied
+  3. MilestoneGateTest avoidable skip count ≤ 41 — GATE-02 satisfied (pure refactor must not change skip behavior)
+  4. Generated method count reported by MilestoneGateTest is unchanged vs v2.3 baseline (≥ 1950) — GATE-03 satisfied
+  5. `sbt clean compile` across all 4 jars (plugin, runtime, arrow, datetime) exits 0 with zero compilation errors — GATE-05 satisfied
+**Plans**: TBD
 
 ## Progress
 
@@ -119,3 +174,7 @@ _All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`. Add 
 | 22. KotlinScalaConversion Typeclass | v2.3 | 2/2 | Complete | 2026-04-27 |
 | 23. ULR Relay Emission | v2.3 | 2/2 | Complete | 2026-04-27 |
 | 24. v2.3 Success Gate | v2.3 | 1/1 | Complete | 2026-04-27 |
+| 25. TypeMapper classNameMap Rule | v2.4 | 0/1 | Not started | - |
+| 26. Boxing Ceremony Removal | v2.4 | 0/1 | Not started | - |
+| 27. Using.resource Refactor | v2.4 | 0/1 | Not started | - |
+| 28. v2.4 Success Gate | v2.4 | 0/1 | Not started | - |
