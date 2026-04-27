@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Success Gate
 status: unknown
-stopped_at: Completed 22-01-PLAN.md — KotlinScalaConversion trait + Pair/Triple migration
-last_updated: "2026-04-27T15:53:31Z"
+stopped_at: Completed 22-02-PLAN.md — Phase 22 KotlinScalaConversion migration complete (8 families, 932 tests)
+last_updated: "2026-04-27T16:06:42.428Z"
 progress:
   total_phases: 4
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -37,6 +37,7 @@ Plan: 2 of 2
 | Avoidable skips | 36 | ≤ 41 (threshold unchanged) |
 | parallelExecution | true | true (must stay deterministic) |
 | Phase 21-collection-givens-removal P01 | 319 | 4 tasks | 3 files |
+| Phase 22-kotlinscalaconversion-typeclass P02 | 8 | 4 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -67,6 +68,8 @@ Carrying forward all v2.0/v2.1/v2.2 decisions.
 - `@volatile var` state eliminated in Phase 20 — no regression; all per-invocation state flows through `WrapperResult`/`GenerationResult`/`VerificationResult`
 - [Phase 21-collection-givens-removal]: Map.Entry → Tuple2 extension kept (distinct semantics; not a stdlib duplicate; Phase 22 may revisit)
 - [Phase 21-collection-givens-removal]: import scala.jdk.CollectionConverters.* retained in conversions.scala (still used by Sequence↔Iterator givens)
+- [Phase 22-kotlinscalaconversion-typeclass]: kotlin.Unit kept as standalone givens (singleton degenerate case); Map.Entry kept as standalone given+extension (asymmetric — no Tuple2→Map.Entry direction)
+- [Phase 22-kotlinscalaconversion-typeclass]: toScalaList preserved as asymmetric sibling of sequenceConversion; toKotlinRange legacy alias preserved for KotlinConversionsTest line 115 dependency
 
 ### Pending Todos
 
@@ -78,6 +81,6 @@ None at roadmap time. Phase 23 spike (ULR-RELAY-01) will surface the concrete re
 
 ## Session Continuity
 
-Last session: 2026-04-27T15:53:31Z
-Stopped at: Completed 22-01-PLAN.md — KotlinScalaConversion trait + Pair/Triple migration
+Last session: 2026-04-27T16:06:42.425Z
+Stopped at: Completed 22-02-PLAN.md — Phase 22 KotlinScalaConversion migration complete (8 families, 932 tests)
 Resume file: None
