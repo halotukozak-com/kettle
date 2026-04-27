@@ -5,6 +5,7 @@ import kotlin.interop.conversions.*
 import kotlin.interop.KotlinScalaConversion
 import kotlin.interop.KotlinScalaConversion.given
 import scala.compiletime.testing.typeChecks
+import scala.jdk.CollectionConverters.*
 
 /**
  * Phase 22 (TYPECLASS-01..04, TYPECLASS-09): Verifies the new `KotlinScalaConversion[S, K]`
@@ -166,4 +167,43 @@ class KotlinScalaConversionTest extends munit.FunSuite:
     val orig: Int => String = _.toString
     val rt: Int => String = orig.toKotlin.toScala
     assertEquals(rt(5), "5")
+  }
+
+  // ── Sequence ↔ Iterator (KotlinScalaConversion typeclass) ──
+
+  test("KotlinScalaConversion[Iterator[Int], kotlin.sequences.Sequence[Int]] resolves") {
+    val tc = summon[KotlinScalaConversion[Iterator[Int], kotlin.sequences.Sequence[Int]]]
+    assert(tc != null)
+  }
+
+  test("kotlin.sequences.Sequence[Int] implicitly converts to Iterator[Int] via typeclass-derived Conversion") {
+    val seq: kotlin.sequences.Sequence[Int] = new kotlin.sequences.Sequence[Int]:
+      def iterator(): java.util.Iterator[Int] = java.util.Arrays.asList(10, 20, 30).iterator()
+    val it: Iterator[Int] = seq
+    assertEquals(it.toList, List(10, 20, 30))
+  }
+
+  test("Iterator[String] implicitly converts to kotlin.sequences.Sequence[String] via typeclass-derived Conversion") {
+    val it = Iterator("a", "b", "c")
+    val seq: kotlin.sequences.Sequence[String] = it
+    val rt = seq.iterator().asScala.toList
+    assertEquals(rt, List("a", "b", "c"))
+  }
+
+  test("kotlin.sequences.Sequence.toScala extension via typeclass") {
+    val seq: kotlin.sequences.Sequence[Int] = new kotlin.sequences.Sequence[Int]:
+      def iterator(): java.util.Iterator[Int] = java.util.Arrays.asList(1, 2).iterator()
+    assertEquals(seq.toScala.toList, List(1, 2))
+  }
+
+  test("toScalaList convenience extension preserved (asymmetric — sibling of typeclass)") {
+    val seq: kotlin.sequences.Sequence[String] = new kotlin.sequences.Sequence[String]:
+      def iterator(): java.util.Iterator[String] = java.util.Arrays.asList("x", "y").iterator()
+    assertEquals(seq.toScalaList, List("x", "y"))
+  }
+
+  test("Iterator round-trip via Sequence typeclass extensions") {
+    val it = Iterator(1, 2, 3)
+    val rt = it.toKotlin.toScala.toList
+    assertEquals(rt, List(1, 2, 3))
   }
