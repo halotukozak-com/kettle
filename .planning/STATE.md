@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Success Gate
 status: unknown
-stopped_at: Completed 22-02-PLAN.md — Phase 22 KotlinScalaConversion migration complete (8 families, 932 tests)
-last_updated: "2026-04-27T16:07:19.911Z"
+stopped_at: "Completed 23-01-PLAN.md — ULR relay spike: chose-hand-written (Option A), type alias to ULongProgression compiles cleanly"
+last_updated: "2026-04-27T16:23:38.404Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 5
+  completed_plans: 4
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 22 — kotlinscalaconversion-typeclass
+**Current focus:** Phase 23 — ulr-relay-emission
 
 ## Current Position
 
-Phase: 22 (kotlinscalaconversion-typeclass) — EXECUTING
-Plan: 2 of 2
+Phase: 23 (ulr-relay-emission) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -38,6 +38,7 @@ Plan: 2 of 2
 | parallelExecution | true | true (must stay deterministic) |
 | Phase 21-collection-givens-removal P01 | 319 | 4 tasks | 3 files |
 | Phase 22-kotlinscalaconversion-typeclass P02 | 8 | 4 tasks | 2 files |
+| Phase 23-ulr-relay-emission P01 | 22 | 4 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -70,6 +71,7 @@ Carrying forward all v2.0/v2.1/v2.2 decisions.
 - [Phase 21-collection-givens-removal]: import scala.jdk.CollectionConverters.* retained in conversions.scala (still used by Sequence↔Iterator givens)
 - [Phase 22-kotlinscalaconversion-typeclass]: kotlin.Unit kept as standalone givens (singleton degenerate case); Map.Entry kept as standalone given+extension (asymmetric — no Tuple2→Map.Entry direction)
 - [Phase 22-kotlinscalaconversion-typeclass]: toScalaList preserved as asymmetric sibling of sequenceConversion; toKotlinRange legacy alias preserved for KotlinConversionsTest line 115 dependency
+- [Phase 23-ulr-relay-emission]: BRANCH chose-hand-written: type alias to kotlin.ranges.ULongProgression compiles in Scala 3.8.3; extension on alias also compiles; full relay feasible with zero plugin diff
 
 ### Pending Todos
 
@@ -81,6 +83,6 @@ None at roadmap time. Phase 23 spike (ULR-RELAY-01) will surface the concrete re
 
 ## Session Continuity
 
-Last session: 2026-04-27T16:06:42.425Z
-Stopped at: Completed 22-02-PLAN.md — Phase 22 KotlinScalaConversion migration complete (8 families, 932 tests)
+Last session: 2026-04-27T16:23:38.401Z
+Stopped at: Completed 23-01-PLAN.md — ULR relay spike: chose-hand-written (Option A), type alias to ULongProgression compiles cleanly
 Resume file: None

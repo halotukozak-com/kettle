@@ -151,7 +151,7 @@ Plans:
   4. `sbt "plugin/testOnly kotlininterop.KotlinMangledOperatorsTest"` passes all 32 test cases (no regression to Phase 14 UByte/UShort/UInt/ULong cross-type operator tests)
   5. `sbt example/clean example/compile` exits with 0 errors; a new `ULongRangeRelayTest` asserts at least one ULong-range-derived call site (e.g., `(1uL..10uL)` equivalent) resolves end-to-end
 
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 Plans:
 - [ ] 23-01-PLAN.md — Investigation spike: characterize prior-art (Phase 14/17), inventory ≥12 stdlib methods via cellar, test feasibility of options A/B/C/D, write ULR-RELAY-DECISION.md (ULR-RELAY-01)
@@ -206,5 +206,5 @@ Plans:
 | 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
 | 21. Collection Givens Removal | 1/1 | Complete    | 2026-04-27 | - |
 | 22. KotlinScalaConversion Typeclass | 2/2 | Complete    | 2026-04-27 | - |
-| 23. ULR Relay Emission | v2.3 | 0/2 | Not started | - |
+| 23. ULR Relay Emission | 1/2 | In Progress|  | - |
 | 24. v2.3 Success Gate | v2.3 | 0/1 | Not started | - |

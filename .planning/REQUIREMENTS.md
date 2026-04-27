@@ -35,7 +35,7 @@
 
 > v2.2 closure. Implement Long/Int-receiver relay path so unsigned range/progression receivers stay suppressed in their native form (Dotty classfile reader blocker) but extension methods are still reachable via surrogate receiver + conversion sugar.
 
-- [ ] **ULR-RELAY-01**: Investigation spike — produce `ULR-RELAY-DECISION.md` documenting the relay shape: e.g., emit `extension (self: kotlin.ranges.ULongProgression)` as `extension (self: Long)` with prefix marker, OR generate companion `kotlin.interop.ulr.ULongProgressionOps` namespace, OR alternative. Compare prior-art with Phase 14 relay pattern for inline classes (`kotlin_interop_duration_relay.scala`).
+- [x] **ULR-RELAY-01**: Investigation spike — produce `ULR-RELAY-DECISION.md` documenting the relay shape: e.g., emit `extension (self: kotlin.ranges.ULongProgression)` as `extension (self: Long)` with prefix marker, OR generate companion `kotlin.interop.ulr.ULongProgressionOps` namespace, OR alternative. Compare prior-art with Phase 14 relay pattern for inline classes (`kotlin_interop_duration_relay.scala`).
 - [ ] **ULR-RELAY-02**: Implement chosen relay path. ≤ 50 lines plugin source diff (surgical). NEVER touch `unsupportedReceiverTypes` (ULR-02 hard rule from v2.2). `problematicReceivers` may stay as-is OR shrink; document.
 - [ ] **ULR-RELAY-03**: ≥ 12 ULong/UInt-progression-or-range receiver extensions reachable from generated source after relay (target 16) — grep-verifiable in `kotlin_ranges_extensions.scala` or relay file
 - [ ] **ULR-RELAY-04**: KotlinMangledOperatorsTest 32-test family + Phase 14 UByte/UShort/UInt/ULong cross-type operator tests still 100% green
@@ -94,7 +94,7 @@
 | TYPECLASS-08 | Phase 22 | Complete |
 | TYPECLASS-09 | Phase 22 | Complete |
 | TYPECLASS-10 | Phase 22 | Complete |
-| ULR-RELAY-01 | Phase 23 | Pending |
+| ULR-RELAY-01 | Phase 23 | Complete |
 | ULR-RELAY-02 | Phase 23 | Pending |
 | ULR-RELAY-03 | Phase 23 | Pending |
 | ULR-RELAY-04 | Phase 23 | Pending |
