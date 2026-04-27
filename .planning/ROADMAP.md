@@ -126,7 +126,7 @@ Plans:
   4. All pre-existing `KotlinConversionsTest`, `KotlinConversionsExtendedTest`, and `KotlinFunctionConversionsTest` cases pass without modification
   5. `kotlin.Unit` decision is documented explicitly in SUMMARY: either a `KotlinScalaConversion` instance exists, or a code comment explains why `unitConversions` stays as standalone givens
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [ ] 22-01-PLAN.md — Introduce KotlinScalaConversion trait + companion derivations; migrate Pair + Triple atomically (TYPECLASS-01..04, TYPECLASS-09 partial)
@@ -201,6 +201,6 @@ Plans:
 | 19.1. Skip Reason Reduction | v2.2 | 4/4 | Complete | 2026-04-19 |
 | 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
 | 21. Collection Givens Removal | 1/1 | Complete    | 2026-04-27 | - |
-| 22. KotlinScalaConversion Typeclass | 1/2 | In Progress|  | - |
+| 22. KotlinScalaConversion Typeclass | 2/2 | Complete   | 2026-04-27 | - |
 | 23. ULR Relay Emission | v2.3 | 0/2 | Not started | - |
 | 24. v2.3 Success Gate | v2.3 | 0/1 | Not started | - |
