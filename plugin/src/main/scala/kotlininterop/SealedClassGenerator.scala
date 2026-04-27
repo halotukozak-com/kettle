@@ -221,41 +221,40 @@ $ordinalBody""")
         mv
       else null
 
-    def result: Option[RawSealedClass] =
-      Option(metaValues).map(_.nn).flatMap { mv =>
-        try
-          val header = KotlinClassHeader(
-            if mv.k == 0 then null else Integer.valueOf(mv.k),
-            mv.mv,
-            mv.d1,
-            mv.d2,
-            mv.xs,
-            mv.pn,
-            if mv.xi == 0 then null else Integer.valueOf(mv.xi),
-          )
-          val metadata = KotlinClassMetadata.readLenient(header)
-          metadata match
-            case cls: KotlinClassMetadata.Class =>
-              val kmClass = cls.getKmClass
-              val isPublicEnum = Attributes.getKind(kmClass) == ClassKind.ENUM_CLASS &&
-                Attributes.getVisibility(kmClass) == Visibility.PUBLIC
-              val isPublicSealed = Attributes.getModality(kmClass) == Modality.SEALED &&
-                Attributes.getVisibility(kmClass) == Visibility.PUBLIC
-              // Also detect enum classes — entries act like sealed subclasses
-              if isPublicEnum then
-                val entries = kmClass.getEnumEntries.asScala.toList
-                Option.when(entries.size >= 2) {
-                  val subs = entries.map(e => s"$className.$e")
-                  RawSealedClass(className, Nil, subs, isEnum = true)
-                }
-              else if isPublicSealed then
-                val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
-                val subs = kmClass.getSealedSubclasses.asScala.toList
-                Option.when(subs.nonEmpty)(RawSealedClass(className, tpNames, subs))
-              else None
-            case _ => None
-        catch case NonFatal(_) => None
-      }
+    def result: Option[RawSealedClass] = Option(metaValues).flatMap { mv =>
+      try
+        val header = KotlinClassHeader(
+          if mv.k == 0 then null else mv.k,
+          mv.mv,
+          mv.d1,
+          mv.d2,
+          mv.xs,
+          mv.pn,
+          if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+        )
+        val metadata = KotlinClassMetadata.readLenient(header)
+        metadata match
+          case cls: KotlinClassMetadata.Class =>
+            val kmClass = cls.getKmClass
+            val isPublicEnum = Attributes.getKind(kmClass) == ClassKind.ENUM_CLASS &&
+              Attributes.getVisibility(kmClass) == Visibility.PUBLIC
+            val isPublicSealed = Attributes.getModality(kmClass) == Modality.SEALED &&
+              Attributes.getVisibility(kmClass) == Visibility.PUBLIC
+            // Also detect enum classes — entries act like sealed subclasses
+            if isPublicEnum then
+              val entries = kmClass.getEnumEntries.asScala.toList
+              Option.when(entries.size >= 2) {
+                val subs = entries.map(e => s"$className.$e")
+                RawSealedClass(className, Nil, subs, isEnum = true)
+              }
+            else if isPublicSealed then
+              val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
+              val subs = kmClass.getSealedSubclasses.asScala.toList
+              Option.when(subs.nonEmpty)(RawSealedClass(className, tpNames, subs))
+            else None
+          case _ => None
+      catch case NonFatal(_) => None
+    }
 
   private class SubclassCollector(sealedParents: Set[String]) extends ClassVisitor(Opcodes.ASM9):
     private var className = ""
@@ -278,51 +277,50 @@ $ordinalBody""")
         mv
       else null
 
-    def result: Option[SubclassDetail] =
-      Option(metaValues).map(_.nn).flatMap { mv =>
-        try
-          val header = KotlinClassHeader(
-            if mv.k == 0 then null else Integer.valueOf(mv.k),
-            mv.mv,
-            mv.d1,
-            mv.d2,
-            mv.xs,
-            mv.pn,
-            if mv.xi == 0 then null else Integer.valueOf(mv.xi),
-          )
-          val metadata = KotlinClassMetadata.readLenient(header)
-          metadata match
-            case cls: KotlinClassMetadata.Class =>
-              val kmClass = cls.getKmClass
-              val tpMap = kmClass.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
-              val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
+    def result: Option[SubclassDetail] = Option(metaValues).flatMap { mv =>
+      try
+        val header = KotlinClassHeader(
+          if mv.k == 0 then null else Integer.valueOf(mv.k),
+          mv.mv,
+          mv.d1,
+          mv.d2,
+          mv.xs,
+          mv.pn,
+          if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+        )
+        val metadata = KotlinClassMetadata.readLenient(header)
+        metadata match
+          case cls: KotlinClassMetadata.Class =>
+            val kmClass = cls.getKmClass
+            val tpMap = kmClass.getTypeParameters.asScala.map(tp => (tp.getId, tp.getName)).toMap
+            val tpNames = kmClass.getTypeParameters.asScala.toList.map(_.getName)
 
-              // Find supertype that is a sealed parent
-              val parentSupertype = kmClass.getSupertypes.asScala.toList.find { st =>
-                st.getClassifier match
-                  case c: KmClassifier.Class => sealedParents.contains(c.getName)
-                  case _ => false
-              }
+            // Find supertype that is a sealed parent
+            val parentSupertype = kmClass.getSupertypes.asScala.toList.find { st =>
+              st.getClassifier match
+                case c: KmClassifier.Class => sealedParents.contains(c.getName)
+                case _ => false
+            }
 
-              parentSupertype.map { st =>
-                val parentArgs = st.getArguments.asScala.toList.map { arg =>
-                  Option(arg.getType)
-                    .flatMap { t =>
-                      t.getClassifier match
-                        case c: KmClassifier.Class =>
-                          if c.getName == "kotlin/Nothing" then Some("Nothing")
-                          else Some(c.getName.split('/').last)
-                        case tp: KmClassifier.TypeParameter =>
-                          tpMap.get(tp.getId)
-                        case _ => None
-                    }
-                    .getOrElse("Any")
-                }
-                SubclassDetail(className, tpNames, parentArgs)
+            parentSupertype.map { st =>
+              val parentArgs = st.getArguments.asScala.toList.map { arg =>
+                Option(arg.getType)
+                  .flatMap { t =>
+                    t.getClassifier match
+                      case c: KmClassifier.Class =>
+                        if c.getName == "kotlin/Nothing" then Some("Nothing")
+                        else Some(c.getName.split('/').last)
+                      case tp: KmClassifier.TypeParameter =>
+                        tpMap.get(tp.getId)
+                      case _ => None
+                  }
+                  .getOrElse("Any")
               }
-            case _ => None
-        catch case NonFatal(_) => None
-      }
+              SubclassDetail(className, tpNames, parentArgs)
+            }
+          case _ => None
+      catch case NonFatal(_) => None
+    }
 
   private class MetaValues extends AnnotationVisitor(Opcodes.ASM9):
     var k = 0; var mv: Array[Int] = Array.emptyIntArray
