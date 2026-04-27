@@ -16,11 +16,11 @@ object conversions:
     extension (k: kotlin.Pair[A, B]) def toScala: (A, B) = (k.getFirst, k.getSecond)
     extension (s: (A, B)) def toKotlin: kotlin.Pair[A, B] = kotlin.Pair(s._1, s._2)
 
-  // ── Triple ↔ Tuple3 ─────────────────────────────────────
+  // ── Triple ↔ Tuple3 (KotlinScalaConversion typeclass) ──
 
-  given [A, B, C] => Conversion[kotlin.Triple[A, B, C], (A, B, C)] = t => (t.getFirst, t.getSecond, t.getThird)
-
-  given [A, B, C] => Conversion[(A, B, C), kotlin.Triple[A, B, C]] = t => kotlin.Triple(t._1, t._2, t._3)
+  given tripleConversion[A, B, C]: KotlinScalaConversion[(A, B, C), kotlin.Triple[A, B, C]] with
+    extension (k: kotlin.Triple[A, B, C]) def toScala: (A, B, C) = (k.getFirst, k.getSecond, k.getThird)
+    extension (s: (A, B, C)) def toKotlin: kotlin.Triple[A, B, C] = kotlin.Triple(s._1, s._2, s._3)
 
   // ── kotlin.Unit ↔ scala.Unit ────────────────────────────
   @targetName("unitToKotlinUnit")
@@ -96,10 +96,6 @@ object conversions:
   // Arrow conversions are in the separate arrow-interop module (kotlin.interop.arrowConversions)
 
   // ── Extension methods ──────────────────────────────────
-
-  extension [A, B, C](t: kotlin.Triple[A, B, C]) def toScala: (A, B, C) = (t.getFirst, t.getSecond, t.getThird)
-
-  extension [A, B, C](t: (A, B, C)) def toKotlin: kotlin.Triple[A, B, C] = kotlin.Triple(t._1, t._2, t._3)
 
   extension [A, R](f: A => R) def toKotlin: kotlin.jvm.functions.Function1[A, R] = (a: A) => f(a)
 
