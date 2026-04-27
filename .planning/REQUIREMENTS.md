@@ -44,11 +44,11 @@
 
 ### Success Gate (GATE)
 
-- [ ] **GATE-01**: All v2.2 tests still pass (839 baseline; expect ≥ 839 + new typeclass + ULR-RELAY tests)
-- [ ] **GATE-02**: MilestoneGateTest avoidable skip threshold honored (≤ 41) — CONV/TYPECLASS work touches runtime only, no skip impact expected; ULR-RELAY may shrink `InternalOrUnsupported` count
-- [ ] **GATE-03**: Generated method count strictly increases vs v2.2 baseline (target +12 from ULR-RELAY)
-- [ ] **GATE-04**: `parallelExecution := true` plugin/test stays deterministic across 3 consecutive runs (no regression of v2.2 STATE refactor)
-- [ ] **GATE-05**: Zero compile errors across all 4 jars (runtime, arrow, datetime, example) on clean build
+- [x] **GATE-01**: All v2.2 tests still pass (839 baseline; expect ≥ 839 + new typeclass + ULR-RELAY tests)
+- [x] **GATE-02**: MilestoneGateTest avoidable skip threshold honored (≤ 41) — CONV/TYPECLASS work touches runtime only, no skip impact expected; ULR-RELAY may shrink `InternalOrUnsupported` count
+- [x] **GATE-03**: Generated method count strictly increases vs v2.2 baseline (target +12 from ULR-RELAY)
+- [x] **GATE-04**: `parallelExecution := true` plugin/test stays deterministic across 3 consecutive runs (no regression of v2.2 STATE refactor)
+- [x] **GATE-05**: Zero compile errors across all 4 jars (runtime, arrow, datetime, example) on clean build
 
 ## v3 Requirements (Deferred)
 
@@ -100,11 +100,11 @@
 | ULR-RELAY-04 | Phase 23 | Complete |
 | ULR-RELAY-05 | Phase 23 | Complete |
 | ULR-RELAY-06 | Phase 23 | Complete |
-| GATE-01 | Phase 24 | Pending |
-| GATE-02 | Phase 24 | Pending |
-| GATE-03 | Phase 24 | Pending |
-| GATE-04 | Phase 24 | Pending |
-| GATE-05 | Phase 24 | Pending |
+| GATE-01 | Phase 24 | Complete |
+| GATE-02 | Phase 24 | Complete |
+| GATE-03 | Phase 24 | Complete |
+| GATE-04 | Phase 24 | Complete |
+| GATE-05 | Phase 24 | Complete |
 
 **Coverage:**
 - v2.3 requirements: 27 total
@@ -113,4 +113,4 @@
 
 ---
 *Requirements defined: 2026-04-22*
-*Last updated: 2026-04-27 — traceability filled by v2.3 roadmap*
+*Last updated: 2026-04-27 — all 27 requirements complete (Phase 24 gates verified)*
