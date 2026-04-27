@@ -24,12 +24,12 @@
 - [x] **TYPECLASS-02**: Companion `KotlinScalaConversion` derives `given Conversion[S, K]` + `given Conversion[K, S]` from a single in-scope `KotlinScalaConversion[S, K]` instance — so one declaration drives `val x: S = k` (Scala 3 implicit Conversion) AND `k.toScala` (extension call) AND symmetric Kotlin direction
 - [x] **TYPECLASS-03**: Migrate `Pair[A,B] ↔ (A,B)` to a `KotlinScalaConversion` instance — replaces 2 givens + 2 extensions in `conversions.scala`
 - [x] **TYPECLASS-04**: Migrate `Triple[A,B,C] ↔ (A,B,C)` to `KotlinScalaConversion`
-- [ ] **TYPECLASS-05**: Migrate `Function0/1/2 ↔ () => R / A => R / (A,B) => R` to `KotlinScalaConversion` (3 instances)
-- [ ] **TYPECLASS-06**: Migrate `kotlin.sequences.Sequence[T] ↔ Iterator[T]` to `KotlinScalaConversion` (preserve the `toScalaList` convenience extension)
-- [ ] **TYPECLASS-07**: Migrate `kotlin.ranges.IntRange ↔ Range` and `kotlin.ranges.LongRange ↔ NumericRange[Long]` to `KotlinScalaConversion`
-- [ ] **TYPECLASS-08**: All existing `KotlinConversionsTest` + `KotlinConversionsExtendedTest` + `KotlinFunctionConversionsTest` cases still pass — semantic equivalence with prior implementation
+- [x] **TYPECLASS-05**: Migrate `Function0/1/2 ↔ () => R / A => R / (A,B) => R` to `KotlinScalaConversion` (3 instances)
+- [x] **TYPECLASS-06**: Migrate `kotlin.sequences.Sequence[T] ↔ Iterator[T]` to `KotlinScalaConversion` (preserve the `toScalaList` convenience extension)
+- [x] **TYPECLASS-07**: Migrate `kotlin.ranges.IntRange ↔ Range` and `kotlin.ranges.LongRange ↔ NumericRange[Long]` to `KotlinScalaConversion`
+- [x] **TYPECLASS-08**: All existing `KotlinConversionsTest` + `KotlinConversionsExtendedTest` + `KotlinFunctionConversionsTest` cases still pass — semantic equivalence with prior implementation
 - [x] **TYPECLASS-09**: New `KotlinScalaConversionTest` exercises the typeclass directly: confirm `summon[KotlinScalaConversion[(Int,Int), Pair[Integer, Integer]]]` resolves; confirm both `.toScala`/`.toKotlin` and implicit `val x: Pair[...] = (1, 2)` work from a single given declaration
-- [ ] **TYPECLASS-10**: `unitConversions` (kotlin.Unit ↔ Unit) — decide: migrate to typeclass OR keep as-is and document why (Unit is a singleton, the typeclass shape may not buy clarity). Either path acceptable, must be explicit in SUMMARY.
+- [x] **TYPECLASS-10**: `unitConversions` (kotlin.Unit ↔ Unit) — decide: migrate to typeclass OR keep as-is and document why (Unit is a singleton, the typeclass shape may not buy clarity). Either path acceptable, must be explicit in SUMMARY.
 
 ### ULong/UInt Range Relay Emission (ULR-RELAY)
 
@@ -88,12 +88,12 @@
 | TYPECLASS-02 | Phase 22 | Complete |
 | TYPECLASS-03 | Phase 22 | Complete |
 | TYPECLASS-04 | Phase 22 | Complete |
-| TYPECLASS-05 | Phase 22 | Pending |
-| TYPECLASS-06 | Phase 22 | Pending |
-| TYPECLASS-07 | Phase 22 | Pending |
-| TYPECLASS-08 | Phase 22 | Pending |
+| TYPECLASS-05 | Phase 22 | Complete |
+| TYPECLASS-06 | Phase 22 | Complete |
+| TYPECLASS-07 | Phase 22 | Complete |
+| TYPECLASS-08 | Phase 22 | Complete |
 | TYPECLASS-09 | Phase 22 | Complete |
-| TYPECLASS-10 | Phase 22 | Pending |
+| TYPECLASS-10 | Phase 22 | Complete |
 | ULR-RELAY-01 | Phase 23 | Pending |
 | ULR-RELAY-02 | Phase 23 | Pending |
 | ULR-RELAY-03 | Phase 23 | Pending |
