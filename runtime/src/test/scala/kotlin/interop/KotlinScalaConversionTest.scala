@@ -108,3 +108,62 @@ class KotlinScalaConversionTest extends munit.FunSuite:
       summon[KotlinScalaConversion[(Int, Int, Int), kotlin.Pair[Int, Int]]]
     """))
   }
+
+  // ── Function0/1/2 (KotlinScalaConversion typeclass) ────────
+
+  test("KotlinScalaConversion[() => Int, kotlin.jvm.functions.Function0[Int]] resolves") {
+    val tc = summon[KotlinScalaConversion[() => Int, kotlin.jvm.functions.Function0[Int]]]
+    assert(tc != null)
+  }
+
+  test("KotlinScalaConversion[Int => String, Function1[Int, String]] resolves") {
+    val tc = summon[KotlinScalaConversion[Int => String, kotlin.jvm.functions.Function1[Int, String]]]
+    assert(tc != null)
+  }
+
+  test("KotlinScalaConversion[(Int, Int) => Int, Function2[Int, Int, Int]] resolves") {
+    val tc = summon[KotlinScalaConversion[(Int, Int) => Int, kotlin.jvm.functions.Function2[Int, Int, Int]]]
+    assert(tc != null)
+  }
+
+  test("Scala () => R implicitly converts to Function0 via typeclass-derived Conversion") {
+    val k0: kotlin.jvm.functions.Function0[String] = () => "hi"
+    assertEquals(k0.invoke(), "hi")
+  }
+
+  test("Scala A => R implicitly converts to Function1 via typeclass-derived Conversion") {
+    val k1: kotlin.jvm.functions.Function1[Int, String] = (n: Int) => n.toString
+    assertEquals(k1.invoke(7), "7")
+  }
+
+  test("Scala (A, B) => R implicitly converts to Function2 via typeclass-derived Conversion") {
+    val k2: kotlin.jvm.functions.Function2[Int, Int, Int] = (a: Int, b: Int) => a + b
+    assertEquals(k2.invoke(3, 4), 7)
+  }
+
+  test("Function0 implicitly converts to () => R via typeclass-derived Conversion") {
+    val k = new kotlin.jvm.functions.Function0[Int]:
+      def invoke(): Int = 42
+    val s: () => Int = k
+    assertEquals(s(), 42)
+  }
+
+  test("Function1 implicitly converts to A => R via typeclass-derived Conversion") {
+    val k = new kotlin.jvm.functions.Function1[Int, String]:
+      def invoke(n: Int): String = n.toString
+    val s: Int => String = k
+    assertEquals(s(9), "9")
+  }
+
+  test("Function2 implicitly converts to (A, B) => R via typeclass-derived Conversion") {
+    val k = new kotlin.jvm.functions.Function2[Int, Int, Int]:
+      def invoke(a: Int, b: Int): Int = a + b
+    val s: (Int, Int) => Int = k
+    assertEquals(s(2, 3), 5)
+  }
+
+  test("Function1 round-trip via typeclass extensions") {
+    val orig: Int => String = _.toString
+    val rt: Int => String = orig.toKotlin.toScala
+    assertEquals(rt(5), "5")
+  }
