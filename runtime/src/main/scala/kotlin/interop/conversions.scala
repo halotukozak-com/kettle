@@ -22,7 +22,13 @@ object conversions:
     extension (k: kotlin.Triple[A, B, C]) def toScala: (A, B, C) = (k.getFirst, k.getSecond, k.getThird)
     extension (s: (A, B, C)) def toKotlin: kotlin.Triple[A, B, C] = kotlin.Triple(s._1, s._2, s._3)
 
-  // ── kotlin.Unit ↔ scala.Unit ────────────────────────────
+  // ── kotlin.Unit ↔ scala.Unit (NOT migrated to KotlinScalaConversion — see TYPECLASS-10) ──
+  //
+  // Rationale: kotlin.Unit is a singleton; its conversion is degenerate and always returns
+  // the unique inhabitant. The 4-way scatter (toScala/toKotlin/Conversion[K,S]/Conversion[S,K])
+  // a typeclass would expand to is meaningless here — no caller writes
+  // `kotlin.Unit.INSTANCE.toScala` because the conversion is unambiguous from context.
+  // Keep as standalone givens for clarity; documented exemption per Phase 22 decisions.
   @targetName("unitToKotlinUnit")
   given Conversion[kotlin.Unit, Unit] = _ => ()
 
@@ -78,8 +84,13 @@ object conversions:
     extension (k: kotlin.ranges.LongRange) def toScala: scala.collection.immutable.NumericRange[Long] = k.getStart.longValue to k.getEndInclusive.longValue
     extension (s: scala.collection.immutable.NumericRange[Long]) def toKotlin: kotlin.ranges.LongRange = kotlin.ranges.LongRange(s.start, s.last)
 
-  // ── Map.Entry → Tuple2 ────────────────────────────────
-
+  // ── Map.Entry → Tuple2 (NOT migrated to KotlinScalaConversion — see TYPECLASS-10 / 22-CONTEXT deferred) ──
+  //
+  // Rationale: java.util.Map.Entry → Tuple2 is ASYMMETRIC. There is no Tuple2 → Map.Entry
+  // direction in the JDK / Kotlin stdlib (Map.Entry is an interface obtained from a Map, not
+  // a constructible value type). KotlinScalaConversion[S, K] is bidirectional by contract;
+  // forcing this asymmetric conversion into the typeclass would require a fake reverse
+  // direction. Keep as standalone given + extension. Documented exemption per Phase 22.
   given [K, V] => Conversion[java.util.Map.Entry[K, V], (K, V)] = e => (e.getKey, e.getValue)
 
   // kotlin.Result is an inline class with mangled JVM methods — conversion not practical
