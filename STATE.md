@@ -4,7 +4,7 @@ milestone: v2.2
 milestone_name: Operator Symbols + Arrow Parity
 status: unknown
 stopped_at: Completed 20-03-PLAN.md (v2.2 milestone shipped — all 31 requirements complete or explicitly deferred to v3)
-last_updated: "2026-04-22T15:32:34.335Z"
+last_updated: "2026-04-22T15:43:07.489Z"
 progress:
   total_phases: 6
   completed_phases: 6

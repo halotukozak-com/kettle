@@ -1,5 +1,25 @@
 # Milestones
 
+## v2.2 Operator Symbols + Arrow Parity (Shipped: 2026-04-22)
+
+**Phases completed:** 6 phases (16, 17, 18, 19, 19.1, 20), 13 plans
+**Timeline:** 4 days (2026-04-19 → 2026-04-22)
+**Tests:** 261 plugin + 578 example = 839 total (up from 776)
+
+**Key accomplishments:**
+
+- Operator symbol propagation fixed in `MetadataReader` inline-class member path — 0/126 → 126/126 (100%) `isOperator=true` on mangled stdlib operators
+- Duration UX: 21 hand-written extensions (Long/Int/Double × 7 units) enabling `500.milliseconds`/`5.seconds`/`2.hours` syntax with zero generator changes
+- Arrow `NonEmptyList` + `NonEmptySet` wrappers compile via Pass 1 (TypeMapper `ListIterator`/`MutableListIterator` entries; `usesTypeParam` already correct — no WrapperGenerator changes needed)
+- `ULongProgression`/`UIntProgression` receivers suppressed via `problematicReceivers` filter — eliminates 3 Dotty cyclic-reference compile errors on clean build (ULR-03/05 deferred: relay-emission path is v2.3+ scope)
+- Avoidable skip count: 41 → 36; `DeprecatedRemoved` + `FacadeReplacedByOrNull` promoted to generated `@deprecated` redirections (~10 methods recovered); MissingFacadeClass = 0
+- All 9 `@volatile var` singletons removed; `WrapperResult`/`GenerationResult`/`VerificationResult` thread per-invocation state; `parallelExecution := true` enabled — 3 deterministic consecutive runs (6s/8s/6s)
+- Generated method count ≥ 1950; 5 GATE criteria green
+
+**Deferred:** ULR-03, ULR-05 (Dotty cyclic-ref blocker; relay-emission path follow-on scope)
+
+---
+
 ## v2.1 Skip Reasons to Zero (Shipped: 2026-04-19)
 
 **Phases completed:** 5 phases (11-15), 10 plans

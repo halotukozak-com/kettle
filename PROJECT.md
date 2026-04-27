@@ -63,21 +63,22 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - v2.1 milestone success gate: MilestoneGateTest runs against all 4 jars (production scope); 198 plugin + 578 example = 776 tests; 1940 generated methods; 91% avoidable skip reduction (496 → 44 live, ~16 inherent-documented; 28 OverloadConflict structural reclassified) — v2.1
 - OverloadConflict reclassified as inherent: 28/28 cases structural (same signature across Kotlin facade classes, no metadata disambiguation possible) — v2.1
 
+### Validated in v2.2 (shipped 2026-04-22)
+
+- SYM-01..03: Operator symbol propagation bug fix — `MetadataReader` inline-class member path now propagates `isOperator/isInfix/isInline/isDeprecated`. 0/126 → 126/126 mangled stdlib operators flag correctly.
+- DUR-01..05: Hand-written runtime extensions for Duration syntax — `runtime/src/main/scala/kotlin/time/DurationSyntax.scala`. 21 extensions (Long/Int/Double × 7 units), 40 munit tests, zero generator changes.
+- NEL-01..06: Arrow `NonEmptyList` + `NonEmptySet` wrappers compile via Pass 1. `TypeMapper.classNameMap` gains `kotlin/collections/ListIterator` + `MutableListIterator` → `java.util.ListIterator`. `usesTypeParam` recursion confirmed already correct (no WrapperGenerator change).
+- ULR-01, ULR-02, ULR-04: `ULongProgression`/`UIntProgression` suppressed via `CodeGenerator.problematicReceivers` (line 51) — eliminates 3 Dotty cyclic-reference compile errors. `unsupportedReceiverTypes` untouched (ULR-02 hard constraint honored).
+- SKIP-01..08: Avoidable skip count 41 → 36. `DeprecatedRemoved` + `FacadeReplacedByOrNull` `isAvoidable` flipped to `true`; `tryEmitDeprecatedRedirect` emits `@deprecated` redirects (~10 methods recovered). `MissingFacadeClass` = 0.
+- STATE-01..07, GATE-01..05: All 9 `@volatile var` removed. `WrapperResult`/`GenerationResult`/`VerificationResult` carry per-invocation state. `parallelExecution := true` enabled — 3 deterministic runs (6s/8s/6s). 839 tests, 1950+ generated methods.
+
+### Deferred to v2.3+
+
+- **ULR-03, ULR-05**: ≥12 new receiver-type extensions on `ULongProgression`/`UIntProgression`/`ULongRange`/`UIntRange` — blocked by Dotty cyclic-reference on `ULong`/`UInt` inline-class metadata. Suppression eliminates errors but cannot add methods. Relay-emission path (Long-receiver surrogate with conversion at call site) is the follow-on architectural work. See `.planning/milestones/v2.2-phases/19-*/ULR-DECISION.md`.
+
 ### Active
 
-- [ ] **v2.2 Operator Symbols + Arrow Parity**: Close v2.1 gaps discovered during Ktor+Arrow validation (KtorArrowDemo)
-  - Operator symbol generation (+, -, *, /, %) — Phase 14 spec vs reality gap; actual output only has named (plus, minus)
-  - Arrow NonEmptyList + NonEmptySet wrapper fix (2 WrapperCompileFailed) — NEL is a core Arrow type
-  - ULongProgression / UIntRange receiver handling — Scala 3 classfile reader crashes
-  - Shared `@volatile var` state refactor → unblock test parallelization
-  - kotlin.time.Duration Scala-side UX — currently relay-only with Long underlying; users can't write `500.milliseconds`
-
-### Validated in v2.2 (Phase 16)
-
-- SYM-01: Diagnostic script landed (`OperatorSymbolDiagnosticTest`). Per-family isOperator count table printed. Phase 16 count: 126 mangled-operator candidates, 0→126 with isOperator=true after fix.
-- SYM-02: Verdict = **bug**. See `.planning/phases/16-operator-symbol-verification/16-VERDICT.md`. Root cause: `MetadataReader.scala` lines 167-189 omitted `isOperator`, `isInfix`, `isInline`, `isDeprecated`, `deprecationMessage` in inline class member extraction path.
-- SYM-03: Fix landed at `MetadataReader.scala:167-189` (`Attributes.isOperator/isInfix/isInline` now propagated on inline class member path). Verified by `MetadataReaderTest` unit assertion (Duration mangled operators have `isOperator=true` post-fix). Symbol emission for relay-path types (Duration, UInt, ULong, UByte, UShort) remains suppressed at WrapperGenerator.scala:355 — structural, not a bug.
-- Bonus fix: `WrapperGenerator.renderConflictingWrapper` now filters proxy methods whose return type is `isSafeForRelay`-unsafe, eliminating 12 pre-existing `kotlin.ranges.UIntRange` cyclic-reference compile errors in the generated wrapper files.
+(open for next milestone — see `/gsd:new-milestone`)
 
 ### Out of Scope
 
@@ -94,7 +95,7 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ## Context
 
-**Current state (post v2.0):** 13,000+ LOC Scala 3.8.3. Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler (Delegation, ChainedCall, ComparisonConditional, ConditionalSelf, Constructor, FieldAccess) → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Full inline class support including generic `Result<T>`. 112 plugin tests + 546 example integration tests = 658 total. Zero compilation errors across 4 jars.
+**Current state (post v2.2):** 18,000+ LOC Scala 3.8.3 across 4 jars (plugin, runtime, arrow, datetime, example). Generator pipeline: MetadataReader → BytecodeVerifier → InlineDecompiler → WrapperGenerator → CodeGenerator (scalameta) → CompileTestHarness (two-pass). Per-invocation state via `WrapperResult`/`GenerationResult`/`VerificationResult` (no shared mutables — parallel test execution enabled). 261 plugin + 578 example = 839 tests. 1950+ generated methods. Avoidable skips ≤ 41 (target 0; 36 currently — remaining are documented structural). Zero compile errors on clean build across 4 jars.
 
 ## Constraints
 
@@ -145,6 +146,8 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v1.0 Universal Generator** — 3 phases, 6 plans (shipped 2026-04-10)
 - **v1.1 Inline Classes** — 5 phases, 14 plans (shipped 2026-04-11)
 - **v2.0 Extended Coverage** — 3 phases, 6 plans (shipped 2026-04-12)
+- **v2.1 Skip Reasons → Zero** — 5 phases, 10 plans (shipped 2026-04-19)
+- **v2.2 Operator Symbols + Arrow Parity** — 6 phases, 13 plans (shipped 2026-04-22)
 
 ---
-*Last updated: 2026-04-19 — v2.2 Operator Symbols + Arrow Parity milestone started*
+*Last updated: 2026-04-22 — v2.2 Operator Symbols + Arrow Parity shipped*
