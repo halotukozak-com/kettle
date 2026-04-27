@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Success Gate
 status: unknown
-stopped_at: "Completed 23-01-PLAN.md — ULR relay spike: chose-hand-written (Option A), type alias to ULongProgression compiles cleanly"
-last_updated: "2026-04-27T16:23:38.404Z"
+stopped_at: "Completed 23-02-PLAN.md — ULR relay emission: hand-written relay with 26 extension methods, 147 tests pass"
+last_updated: "2026-04-27T16:38:51.000Z"
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md
 
 ## Current Position
 
-Phase: 23 (ulr-relay-emission) — EXECUTING
-Plan: 1 of 2
+Phase: 23 (ulr-relay-emission) — COMPLETE
+Plan: 2 of 2 (all plans complete)
 
 ## Performance Metrics
 
@@ -39,6 +39,7 @@ Plan: 1 of 2
 | Phase 21-collection-givens-removal P01 | 319 | 4 tasks | 3 files |
 | Phase 22-kotlinscalaconversion-typeclass P02 | 8 | 4 tasks | 2 files |
 | Phase 23-ulr-relay-emission P01 | 22 | 4 tasks | 1 files |
+| Phase 23-ulr-relay-emission P02 | 14 | 4 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,9 @@ Carrying forward all v2.0/v2.1/v2.2 decisions.
 - [Phase 22-kotlinscalaconversion-typeclass]: kotlin.Unit kept as standalone givens (singleton degenerate case); Map.Entry kept as standalone given+extension (asymmetric — no Tuple2→Map.Entry direction)
 - [Phase 22-kotlinscalaconversion-typeclass]: toScalaList preserved as asymmetric sibling of sequenceConversion; toKotlinRange legacy alias preserved for KotlinConversionsTest line 115 dependency
 - [Phase 23-ulr-relay-emission]: BRANCH chose-hand-written: type alias to kotlin.ranges.ULongProgression compiles in Scala 3.8.3; extension on alias also compiles; full relay feasible with zero plugin diff
+- [Phase 23-02]: rawStart/rawEndInclusive/rawEndExclusive/containsRaw naming for ULongRange/UIntRange extensions — avoids shadowing inherited getStart(): kotlin.ULong member from ClosedRange<ULong>
+- [Phase 23-02]: setAccessible(true) required on URangesKt___URangesKt static methods under JDK 21 module system even though they are public static final
+- [Phase 23-02]: Two imports required in consumers: import kotlin.interop.ulr.* (type aliases, package-level) AND import kotlin.interop.ulr.ULongRangeSyntax.* (extension methods, object-level)
 
 ### Pending Todos
 
@@ -83,6 +87,6 @@ None at roadmap time. Phase 23 spike (ULR-RELAY-01) will surface the concrete re
 
 ## Session Continuity
 
-Last session: 2026-04-27T16:23:38.401Z
-Stopped at: Completed 23-01-PLAN.md — ULR relay spike: chose-hand-written (Option A), type alias to ULongProgression compiles cleanly
+Last session: 2026-04-27T16:38:51.000Z
+Stopped at: Completed 23-02-PLAN.md — ULR relay emission complete; Phase 23 complete
 Resume file: None

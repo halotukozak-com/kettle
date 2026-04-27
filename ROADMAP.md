@@ -78,7 +78,7 @@ See: `.planning/milestones/v2.2-ROADMAP.md` for full details.
 
 - [ ] **Phase 21: Collection Givens Removal** — 0/1 plans
 - [ ] **Phase 22: KotlinScalaConversion Typeclass** — 0/2 plans
-- [ ] **Phase 23: ULR Relay Emission** — 0/2 plans
+- [x] **Phase 23: ULR Relay Emission** — 2/2 plans
 - [ ] **Phase 24: v2.3 Success Gate** — 0/1 plans
 
 </details>
@@ -154,8 +154,8 @@ Plans:
 **Plans:** 1/2 plans executed
 
 Plans:
-- [ ] 23-01-PLAN.md — Investigation spike: characterize prior-art (Phase 14/17), inventory ≥12 stdlib methods via cellar, test feasibility of options A/B/C/D, write ULR-RELAY-DECISION.md (ULR-RELAY-01)
-- [ ] 23-02-PLAN.md — TDD: implement chosen relay path OR record documented deferral; surgical ≤50 line plugin diff; new ULongRangeRelayTest end-to-end (ULR-RELAY-02..06)
+- [x] 23-01-PLAN.md — Investigation spike: characterize prior-art (Phase 14/17), inventory ≥12 stdlib methods via cellar, test feasibility of options A/B/C/D, write ULR-RELAY-DECISION.md (ULR-RELAY-01)
+- [x] 23-02-PLAN.md — TDD: implement chosen relay path OR record documented deferral; surgical ≤50 line plugin diff; new ULongRangeRelayTest end-to-end (ULR-RELAY-02..06)
 
 ---
 
@@ -206,5 +206,5 @@ Plans:
 | 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
 | 21. Collection Givens Removal | 1/1 | Complete    | 2026-04-27 | - |
 | 22. KotlinScalaConversion Typeclass | 2/2 | Complete    | 2026-04-27 | - |
-| 23. ULR Relay Emission | 1/2 | In Progress|  | - |
+| 23. ULR Relay Emission | 2/2 | Complete | 2026-04-27 | - |
 | 24. v2.3 Success Gate | v2.3 | 0/1 | Not started | - |
