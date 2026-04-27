@@ -6,11 +6,15 @@ import scala.jdk.CollectionConverters.*
 
 object conversions:
 
-  // ── Pair ↔ Tuple2 ───────────────────────────────────────
+  // Re-export companion derivations so `import kotlin.interop.conversions.given` alone
+  // provides Conversion[K,S] and Conversion[S,K] for all migrated families.
+  export KotlinScalaConversion.{conversionToScala, conversionToKotlin}
 
-  given [A, B] => Conversion[kotlin.Pair[A, B], (A, B)] = p => (p.getFirst, p.getSecond)
+  // ── Pair ↔ Tuple2 (KotlinScalaConversion typeclass) ────
 
-  given [A, B] => Conversion[(A, B), kotlin.Pair[A, B]] = t => kotlin.Pair(t._1, t._2)
+  given pairConversion[A, B]: KotlinScalaConversion[(A, B), kotlin.Pair[A, B]] with
+    extension (k: kotlin.Pair[A, B]) def toScala: (A, B) = (k.getFirst, k.getSecond)
+    extension (s: (A, B)) def toKotlin: kotlin.Pair[A, B] = kotlin.Pair(s._1, s._2)
 
   // ── Triple ↔ Tuple3 ─────────────────────────────────────
 
@@ -92,10 +96,6 @@ object conversions:
   // Arrow conversions are in the separate arrow-interop module (kotlin.interop.arrowConversions)
 
   // ── Extension methods ──────────────────────────────────
-
-  extension [A, B](p: kotlin.Pair[A, B]) def toScala: (A, B) = (p.getFirst, p.getSecond)
-
-  extension [A, B](t: (A, B)) def toKotlin: kotlin.Pair[A, B] = kotlin.Pair(t._1, t._2)
 
   extension [A, B, C](t: kotlin.Triple[A, B, C]) def toScala: (A, B, C) = (t.getFirst, t.getSecond, t.getThird)
 
