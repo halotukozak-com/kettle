@@ -104,7 +104,10 @@ _v2.2 phase details archived to `.planning/milestones/v2.2-ROADMAP.md`._
   4. `sbt example/test` passes ≥ 839 tests (v2.2 baseline), no regressions
   5. `conversions.scala` contains a documentation comment directing callers to `scala.jdk.CollectionConverters.*` for Java collection bridging
 
-**Plans**: TBD
+**Plans:** 1 plan
+
+Plans:
+- [ ] 21-01-PLAN.md — RED guard + remove 6 collection givens + 3 .toScala extensions; migrate ~12 call sites in example/test (CONV-01..06)
 
 ---
 
