@@ -3,6 +3,7 @@ package kotlin.interop
 import kotlin.interop.conversions.given
 import kotlin.interop.conversions.*
 import kotlin.interop.KotlinScalaConversion
+import kotlin.interop.KotlinScalaConversion.given
 import scala.compiletime.testing.typeChecks
 
 /**
@@ -15,73 +16,73 @@ class KotlinScalaConversionTest extends munit.FunSuite:
 
   // ── Trait resolution ─────────────────────────────────────
 
-  test("KotlinScalaConversion[(Int, Int), kotlin.Pair[Integer, Integer]] resolves") {
-    val tc = summon[KotlinScalaConversion[(Int, Int), kotlin.Pair[Integer, Integer]]]
+  test("KotlinScalaConversion[(Int, Int), kotlin.Pair[Int, Int]] resolves") {
+    val tc = summon[KotlinScalaConversion[(Int, Int), kotlin.Pair[Int, Int]]]
     assert(tc != null)
   }
 
-  test("KotlinScalaConversion[(Int, String), kotlin.Pair[Integer, String]] resolves with mixed types") {
-    val tc = summon[KotlinScalaConversion[(Int, String), kotlin.Pair[Integer, String]]]
+  test("KotlinScalaConversion[(Int, String), kotlin.Pair[Int, String]] resolves with mixed types") {
+    val tc = summon[KotlinScalaConversion[(Int, String), kotlin.Pair[Int, String]]]
     assert(tc != null)
   }
 
-  test("KotlinScalaConversion[(Int, Int, Int), kotlin.Triple[Integer, Integer, Integer]] resolves") {
-    val tc = summon[KotlinScalaConversion[(Int, Int, Int), kotlin.Triple[Integer, Integer, Integer]]]
+  test("KotlinScalaConversion[(Int, Int, Int), kotlin.Triple[Int, Int, Int]] resolves") {
+    val tc = summon[KotlinScalaConversion[(Int, Int, Int), kotlin.Triple[Int, Int, Int]]]
     assert(tc != null)
   }
 
-  test("KotlinScalaConversion[(String, Int, Boolean), kotlin.Triple[String, Integer, java.lang.Boolean]] resolves with mixed types") {
-    val tc = summon[KotlinScalaConversion[(String, Int, Boolean), kotlin.Triple[String, Integer, java.lang.Boolean]]]
+  test("KotlinScalaConversion[(String, Int, Boolean), kotlin.Triple[String, Int, Boolean]] resolves with mixed types") {
+    val tc = summon[KotlinScalaConversion[(String, Int, Boolean), kotlin.Triple[String, Int, Boolean]]]
     assert(tc != null)
   }
 
   // ── Implicit Conversion derived from typeclass (Scala → Kotlin) ─────────────
 
   test("(Int, Int) implicitly converts to kotlin.Pair via companion-derived Conversion") {
-    val p: kotlin.Pair[Integer, Integer] = (1, 2)
-    assertEquals(p.getFirst.intValue, 1)
-    assertEquals(p.getSecond.intValue, 2)
+    val p: kotlin.Pair[Int, Int] = (1, 2)
+    assertEquals(p.getFirst, 1)
+    assertEquals(p.getSecond, 2)
   }
 
   test("(Int, Int, Int) implicitly converts to kotlin.Triple via companion-derived Conversion") {
-    val tr: kotlin.Triple[Integer, Integer, Integer] = (1, 2, 3)
-    assertEquals(tr.getFirst.intValue, 1)
-    assertEquals(tr.getSecond.intValue, 2)
-    assertEquals(tr.getThird.intValue, 3)
+    val tr: kotlin.Triple[Int, Int, Int] = (1, 2, 3)
+    assertEquals(tr.getFirst, 1)
+    assertEquals(tr.getSecond, 2)
+    assertEquals(tr.getThird, 3)
   }
 
   // ── Implicit Conversion derived from typeclass (Kotlin → Scala) ─────────────
 
   test("kotlin.Pair implicitly converts to (Int, Int) via companion-derived Conversion") {
-    val t: (Int, Int) = kotlin.Pair[Integer, Integer](3, 4)
+    val t: (Int, Int) = kotlin.Pair(3, 4)
     assertEquals(t, (3, 4))
   }
 
   test("kotlin.Triple implicitly converts to (Int, Int, Int) via companion-derived Conversion") {
-    val st: (Int, Int, Int) = kotlin.Triple[Integer, Integer, Integer](4, 5, 6)
+    val st: (Int, Int, Int) = kotlin.Triple(4, 5, 6)
     assertEquals(st, (4, 5, 6))
   }
 
   // ── Extension methods via typeclass ──────────────────────
 
   test("(Int, Int).toKotlin extension via typeclass") {
-    val p = (1, 2).toKotlin: kotlin.Pair[Integer, Integer]
-    assertEquals(p.getFirst.intValue, 1)
-    assertEquals(p.getSecond.intValue, 2)
+    val p = (1, 2).toKotlin
+    assertEquals(p.getFirst, 1)
+    assertEquals(p.getSecond, 2)
   }
 
   test("kotlin.Pair.toScala extension via typeclass") {
-    val t = kotlin.Pair[Integer, Integer](1, 2).toScala
+    val t = kotlin.Pair(1, 2).toScala
     assertEquals(t, (1, 2))
   }
 
   test("(Int, Int, Int).toKotlin extension via typeclass") {
-    val tr = (1, 2, 3).toKotlin: kotlin.Triple[Integer, Integer, Integer]
-    assertEquals(tr.getFirst.intValue, 1)
+    val tr = (1, 2, 3).toKotlin
+    assertEquals(tr.getFirst, 1)
   }
 
   test("kotlin.Triple.toScala extension via typeclass") {
-    val t = kotlin.Triple[Integer, Integer, Integer](1, 2, 3).toScala
+    val t = kotlin.Triple(1, 2, 3).toScala
     assertEquals(t, (1, 2, 3))
   }
 
@@ -89,13 +90,13 @@ class KotlinScalaConversionTest extends munit.FunSuite:
 
   test("(Int, Int) → kotlin.Pair → (Int, Int) round-trip stable") {
     val original = (1, 2)
-    val roundTripped = (original.toKotlin: kotlin.Pair[Integer, Integer]).toScala
+    val roundTripped = original.toKotlin.toScala
     assertEquals(roundTripped, original)
   }
 
   test("kotlin.Pair.toScala equals manual (.getFirst, .getSecond)") {
-    val p = kotlin.Pair[Integer, Integer](7, 8)
-    assertEquals(p.toScala, (p.getFirst.intValue, p.getSecond.intValue))
+    val p = kotlin.Pair(7, 8)
+    assertEquals(p.toScala, (p.getFirst, p.getSecond))
   }
 
   // ── Negative / arity mismatch ────────────────────────────
@@ -104,6 +105,6 @@ class KotlinScalaConversionTest extends munit.FunSuite:
     assert(!typeChecks("""
       import kotlin.interop.conversions.given
       import kotlin.interop.KotlinScalaConversion
-      summon[KotlinScalaConversion[(Int, Int, Int), kotlin.Pair[Integer, Integer]]]
+      summon[KotlinScalaConversion[(Int, Int, Int), kotlin.Pair[Int, Int]]]
     """))
   }
