@@ -230,7 +230,7 @@ $ordinalBody""")
           mv.d2,
           mv.xs,
           mv.pn,
-          if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+          if mv.xi == 0 then null else mv.xi,
         )
         val metadata = KotlinClassMetadata.readLenient(header)
         metadata match
@@ -280,13 +280,13 @@ $ordinalBody""")
     def result: Option[SubclassDetail] = Option(metaValues).flatMap { mv =>
       try
         val header = KotlinClassHeader(
-          if mv.k == 0 then null else Integer.valueOf(mv.k),
+          if mv.k == 0 then null else mv.k,
           mv.mv,
           mv.d1,
           mv.d2,
           mv.xs,
           mv.pn,
-          if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+          if mv.xi == 0 then null else mv.xi,
         )
         val metadata = KotlinClassMetadata.readLenient(header)
         metadata match

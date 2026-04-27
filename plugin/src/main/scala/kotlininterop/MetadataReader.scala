@@ -59,8 +59,7 @@ object MetadataReader:
     classpath
       .filter(f => f.getName.endsWith(".jar") && f.exists())
       .flatMap { jar =>
-        try scanJar(jar.getAbsolutePath)
-        catch case NonFatal(_) => Nil
+        util.Try(scanJar(jar.getAbsolutePath)).getOrElse(Nil)
       }
       .toList
 
@@ -117,13 +116,13 @@ object MetadataReader:
         .map { mv =>
           try
             val header = KotlinClassHeader(
-              if mv.k == 0 then null else Integer.valueOf(mv.k),
+              if mv.k == 0 then null else mv.k,
               mv.mv,
               mv.d1,
               mv.d2,
               mv.xs,
               mv.pn,
-              if mv.xi == 0 then null else Integer.valueOf(mv.xi),
+              if mv.xi == 0 then null else mv.xi,
             )
             val metadata = KotlinClassMetadata.readLenient(header)
             extractAll(metadata)
