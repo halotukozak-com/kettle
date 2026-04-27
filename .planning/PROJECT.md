@@ -78,7 +78,13 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-(open for next milestone — see `/gsd:new-milestone`)
+**v2.3 Conversion Refactor + ULR Relay**
+
+Goal: Close v2.2 ULR debt + unify the runtime conversion API surface.
+
+- [ ] **CONV-01..N**: Remove the `Kotlin collections ↔ Scala collections` givens block from `runtime/src/main/scala/kotlin/interop/conversions.scala` (lines 44-66 + `.toScala` extensions 130-136). They duplicate `scala.jdk.CollectionConverters.asScala/asJava`. Migrate the ~86 example/test usages to `import scala.jdk.CollectionConverters.*`.
+- [ ] **TYPECLASS-01..N**: Introduce `trait KotlinScalaConversion[Scala, Kotlin]` with `extension (k: Kotlin) def toScala: Scala` + `extension (s: Scala) def toKotlin: Kotlin`. Companion derives `Conversion[S,K]` + `Conversion[K,S]` from a single instance so both `val x: Scala = k` and `k.toScala` call sites work from one declaration. Migrate Pair/Triple/Function/Sequence/Range from current 4-way scatter.
+- [ ] **ULR-RELAY-01..N**: Implement Long-receiver relay-emission path for `ULongProgression`/`UIntProgression`/`ULongRange`/`UIntRange` extensions. Emit as `Long`/`Int`-receiver extensions with conversion at call site. Closes v2.2 deferrals ULR-03/05. Target: ≥12 new receiver-type extensions in `kotlin_ranges_extensions.scala`.
 
 ### Out of Scope
 
@@ -150,4 +156,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.2 Operator Symbols + Arrow Parity** — 6 phases, 13 plans (shipped 2026-04-22)
 
 ---
-*Last updated: 2026-04-22 — v2.2 Operator Symbols + Arrow Parity shipped*
+*Last updated: 2026-04-22 — v2.3 Conversion Refactor + ULR Relay milestone started*
