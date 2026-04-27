@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.3
 milestone_name: Success Gate
 status: unknown
-stopped_at: Completed 21-01-PLAN.md — collection givens removal done
-last_updated: "2026-04-27T15:35:11.177Z"
+stopped_at: Completed 22-01-PLAN.md — KotlinScalaConversion trait + Pair/Triple migration
+last_updated: "2026-04-27T15:53:31Z"
 progress:
   total_phases: 4
   completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
+  total_plans: 3
+  completed_plans: 2
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 21 — collection-givens-removal
+**Current focus:** Phase 22 — kotlinscalaconversion-typeclass
 
 ## Current Position
 
-Phase: 21 (collection-givens-removal) — EXECUTING
-Plan: 1 of 1
+Phase: 22 (kotlinscalaconversion-typeclass) — EXECUTING
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -43,6 +43,14 @@ Plan: 1 of 1
 ### Decisions
 
 Carrying forward all v2.0/v2.1/v2.2 decisions.
+
+**Phase 22-01 decisions (KotlinScalaConversion typeclass):**
+
+- `object conversions` exports `KotlinScalaConversion.{conversionToScala, conversionToKotlin}` so callers need only `import kotlin.interop.conversions.given` — backward compatible
+- Generic type params in typeclass instances use Scala native types (Int, Boolean) not boxed (Integer, java.lang.Boolean); autoboxing is JVM-level
+- No `@targetName` on typeclass instances — single given of KotlinScalaConversion type avoids JVM collision
+- Migration template established: remove 2 given Conversion + 2 extension blocks, add 1 `given [X]Conversion: KotlinScalaConversion[S, K] with` — 22-02 reuses this for Function*/Sequence/Range
+- kotlin.Unit and Map.Entry intentionally exempted from typeclass migration (singleton/asymmetric)
 
 **v2.3 scope decisions (locked at roadmap):**
 
@@ -70,6 +78,6 @@ None at roadmap time. Phase 23 spike (ULR-RELAY-01) will surface the concrete re
 
 ## Session Continuity
 
-Last session: 2026-04-27T15:34:39.596Z
-Stopped at: Completed 21-01-PLAN.md — collection givens removal done
+Last session: 2026-04-27T15:53:31Z
+Stopped at: Completed 22-01-PLAN.md — KotlinScalaConversion trait + Pair/Triple migration
 Resume file: None
