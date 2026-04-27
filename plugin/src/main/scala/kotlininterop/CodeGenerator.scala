@@ -237,7 +237,7 @@ object CodeGenerator:
       .pipe(trackFilter(_) { ext =>
         val willRedirect =
           deprecatedRemovedMethods.get((ext.containingClass, ext.name)).exists(_.replacement.isDefined) ||
-          facadeReplacedByOrNull.contains((ext.containingClass, ext.name))
+            facadeReplacedByOrNull.contains((ext.containingClass, ext.name))
         if willRedirect then None
         else missingJvmClassReason(ext)
       })
@@ -270,7 +270,19 @@ object CodeGenerator:
       val fns = fnsByPackage.getOrElse(pkg, Nil)
       val props = propsByPackage.getOrElse(pkg, Nil)
       val topLevel = topLevelByPackage.getOrElse(pkg, Nil)
-      (fileName, renderPackageFile(pkg.replace('/', '.'), fns, props, topLevel, skippedMethods, wrapperResult, inlineBodies, verifiedTopLevelMethods))
+      (
+        fileName,
+        renderPackageFile(
+          pkg.replace('/', '.'),
+          fns,
+          props,
+          topLevel,
+          skippedMethods,
+          wrapperResult,
+          inlineBodies,
+          verifiedTopLevelMethods,
+        ),
+      )
     }.toMap
     // Capture skips AFTER renderPackageFile so dedup-emitted OverloadConflicts are included
     GenerationResult(files = result, skippedMethods = skippedMethods.toList)
@@ -323,7 +335,17 @@ object CodeGenerator:
         val filteredSimple = if isRawScalaType(receiverScala) && !hasParameterizedReceiver then Nil else simpleFns
         val filteredProps = if isRawScalaType(receiverScala) then Nil else props
         if filteredSimple.isEmpty && genericFns.isEmpty && filteredProps.isEmpty then None
-        else Some(buildExtensionBlock(receiverScala, filteredSimple ++ genericFns, filteredProps, skippedMethods, wrapperResult, inlineBodies))
+        else
+          Some(
+            buildExtensionBlock(
+              receiverScala,
+              filteredSimple ++ genericFns,
+              filteredProps,
+              skippedMethods,
+              wrapperResult,
+              inlineBodies,
+            ),
+          )
     }
 
     // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
@@ -529,22 +551,26 @@ object CodeGenerator:
    * DeprecatedRemoved.replacement is None (no viable target).
    */
   private def tryEmitDeprecatedRedirect(fn: KotlinExtensionFunction): Option[Defn.Def] =
-    deprecatedRemovedMethods.get((fn.containingClass, fn.name)).flatMap: info =>
-      info.replacement.map: replacement =>
-        buildDeprecatedRedirectDef(
-          fn,
-          replacement,
-          s"Removed in ${info.since} — use $replacement",
-          s"since ${info.since}",
-        )
-    .orElse:
-      facadeReplacedByOrNull.get((fn.containingClass, fn.name)).map: replacement =>
-        buildDeprecatedRedirectDef(
-          fn,
-          replacement,
-          s"Replaced by $replacement in the JVM facade",
-          "",
-        )
+    deprecatedRemovedMethods
+      .get((fn.containingClass, fn.name))
+      .flatMap: info =>
+        info.replacement.map: replacement =>
+          buildDeprecatedRedirectDef(
+            fn,
+            replacement,
+            s"Removed in ${info.since} — use $replacement",
+            s"since ${info.since}",
+          )
+      .orElse:
+        facadeReplacedByOrNull
+          .get((fn.containingClass, fn.name))
+          .map: replacement =>
+            buildDeprecatedRedirectDef(
+              fn,
+              replacement,
+              s"Replaced by $replacement in the JVM facade",
+              "",
+            )
 
   private def buildDeprecatedRedirectDef(
     fn: KotlinExtensionFunction,
@@ -886,7 +912,8 @@ object CodeGenerator:
         val key = (fn.containingClass, fn.name, fn.parameters.size)
         val patternOpt = inlineBodies.get(key)
         // Try decompiled body first, fall back to JVM delegation for complex functions
-        val bodyOpt = patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn, verifiedTopLevelMethods))
+        val bodyOpt =
+          patternOpt.flatMap(generateTopLevelBody(_, fn)).orElse(generateTopLevelDelegation(fn, verifiedTopLevelMethods))
         bodyOpt.flatMap { body =>
           val hasContextFn = fn.parameters.exists(_.paramType.isExtensionFunctionType)
           val modsStr = if hasContextFn then "inline " else ""
@@ -1262,7 +1289,8 @@ object CodeGenerator:
     // Moved here from skipContainingClasses (which was over-broad — 5 real statics exist in that class).
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     ("kotlin/text/StringsKt___StringsJvmKt", "elementAt") -> "inline function; no JVM static generated",
-    ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") -> "inline function (BigDecimal/BigInteger variants); no JVM static generated",
+    ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") ->
+      "inline function (BigDecimal/BigInteger variants); no JVM static generated",
     // Plan 19.1-03: maxWithOrNull/minWithOrNull had DeprecatedRemovalInfo(replacement=None) — no viable redirect target.
     // Removed from deprecatedRemovedMethods; classified here as MissingFacadeMethod instead.
     // These are removed-with-no-replacement cases; JVM facade does not contain these statics.
