@@ -128,25 +128,9 @@ object TypeMapper:
     "kotlin/DoubleArray" -> "Array[Double]",
     "kotlin/BooleanArray" -> "Array[Boolean]",
     "kotlin/Array" -> "Array",
-    "kotlin/collections/List" -> "java.util.List",
-    "kotlin/collections/MutableList" -> "java.util.List",
-    "kotlin/collections/Set" -> "java.util.Set",
-    "kotlin/collections/MutableSet" -> "java.util.Set",
-    "kotlin/collections/Map" -> "java.util.Map",
-    "kotlin/collections/MutableMap" -> "java.util.Map",
-    "kotlin/collections/Iterable" -> "java.lang.Iterable",
-    "kotlin/collections/MutableIterable" -> "java.lang.Iterable",
-    "kotlin/collections/Collection" -> "java.util.Collection",
-    "kotlin/collections/MutableCollection" -> "java.util.Collection",
-    "kotlin/collections/Iterator" -> "java.util.Iterator",
-    // Arrow NEL fix (NEL-01): ListIterator is a JVM fiction over java.util.ListIterator; MutableListIterator aliases the same JVM type.
-    "kotlin/collections/ListIterator" -> "java.util.ListIterator",
-    "kotlin/collections/MutableListIterator" -> "java.util.ListIterator",
-    "kotlin/collections/Map.Entry" -> "java.util.Map.Entry",
-    "kotlin/Throwable" -> "java.lang.Throwable",
-    "kotlin/Exception" -> "java.lang.Exception",
+    // kotlin/collections/* and kotlin/{Throwable,Exception,Error} are handled by deriveCollectionMapping.
+    // Arrow NEL fix (NEL-01): ListIterator/MutableListIterator both derive to java.util.ListIterator via the rule.
     "kotlin/RuntimeException" -> "java.lang.RuntimeException",
-    "kotlin/Error" -> "java.lang.Error",
     "kotlin/text/Regex" -> "kotlin.text.Regex",
     "kotlin/Pair" -> "kotlin.Pair",
     "kotlin/sequences/Sequence" -> "kotlin.sequences.Sequence",
@@ -154,12 +138,40 @@ object TypeMapper:
     "kotlin/text/MatchResult" -> "kotlin.text.MatchResult",
   )
 
+  // Derives the Scala/Java type name for the known JVM-backed kotlin/collections/X types
+  // and kotlin/{Throwable,Exception,Error}.
+  // Returns None for everything else, preserving classNameMap as the primary source of truth.
+  //
+  // Rule:
+  //   kotlin/collections/X (where X is a known JVM-equivalent) →
+  //     strip prefix, strip leading "Mutable", prepend java.util.
+  //     (exception: Iterable → java.lang.Iterable, not java.util.Iterable)
+  //   kotlin/Throwable | kotlin/Exception | kotlin/Error → java.lang.X
+  //
+  // Note: only types with direct JVM equivalents are covered; others (e.g. Grouping) fall
+  // through to the default dotted-name fallback in mapClassName.
+  private val jvmCollectionNames: Set[String] = Set(
+    "List", "Set", "Map", "Iterable", "Collection", "Iterator", "ListIterator", "Map.Entry",
+  )
+
+  private def deriveCollectionMapping(klass: String): Option[String] =
+    if klass.startsWith("kotlin/collections/") then
+      val rest = klass.stripPrefix("kotlin/collections/").stripPrefix("Mutable")
+      if jvmCollectionNames.contains(rest) then
+        val pkg = if rest == "Iterable" then "java.lang" else "java.util"
+        Some(s"$pkg.$rest")
+      else None
+    else if klass == "kotlin/Throwable" || klass == "kotlin/Exception" || klass == "kotlin/Error" then
+      Some(s"java.lang.${klass.stripPrefix("kotlin/")}")
+    else None
+
   private def mapClassName(name: String): Type =
     if name.startsWith("__TP__") then Type.Name(name.stripPrefix("__TP__")) // type parameter: T, R, etc.
     else
       val mapped = inlineClassScalaNames
         .get(name)
         .orElse(classNameMap.get(name))
+        .orElse(deriveCollectionMapping(name))
         .getOrElse(name.replace('/', '.'))
       parseFqn(mapped)
 
