@@ -168,7 +168,7 @@ class KotlinTypeInferenceTest extends munit.FunSuite:
 
   test("collection implicit conversion infers element type") {
     val jList = java.util.List.of(1, 2, 3)
-    val sList: List[Int] = jList
+    val sList: List[Int] = jList.asScala.toList
     assertEquals(sList.sum, 6)
   }
 

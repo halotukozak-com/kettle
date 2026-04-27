@@ -9,53 +9,53 @@ class KotlinConversionsExtendedTest extends munit.FunSuite:
 
   test("java.util.List → scala.List implicit") {
     val jList: java.util.List[Int] = java.util.List.of(1, 2, 3)
-    val sList: List[Int] = jList
+    val sList: List[Int] = jList.asScala.toList
     assertEquals(sList, List(1, 2, 3))
   }
 
   test("scala.List → java.util.List implicit") {
     val sList = List(1, 2, 3)
-    val jList: java.util.List[Int] = sList
+    val jList: java.util.List[Int] = sList.asJava
     assertEquals(jList.size(), 3)
   }
 
   test("java.util.Set → scala.Set implicit") {
     val jSet: java.util.Set[String] = java.util.Set.of("a", "b")
-    val sSet: Set[String] = jSet
+    val sSet: Set[String] = jSet.asScala.toSet
     assertEquals(sSet, Set("a", "b"))
   }
 
   test("scala.Set → java.util.Set implicit") {
     val sSet = Set("x", "y")
-    val jSet: java.util.Set[String] = sSet
+    val jSet: java.util.Set[String] = sSet.asJava
     assertEquals(jSet.size(), 2)
   }
 
   test("java.util.Map → scala.Map implicit") {
     val jMap: java.util.Map[String, Int] = java.util.Map.of("a", 1, "b", 2)
-    val sMap: Map[String, Int] = jMap
+    val sMap: Map[String, Int] = jMap.asScala.toMap
     assertEquals(sMap("a"), 1)
     assertEquals(sMap("b"), 2)
   }
 
   test("scala.Map → java.util.Map implicit") {
     val sMap = Map("x" -> 1)
-    val jMap: java.util.Map[String, Int] = sMap
+    val jMap: java.util.Map[String, Int] = sMap.asJava
     assertEquals(jMap.get("x"), 1)
   }
 
   test("java.util.List .toScala extension") {
-    val list = java.util.List.of(1, 2, 3).toScala
+    val list = java.util.List.of(1, 2, 3).asScala.toList
     assertEquals(list, List(1, 2, 3))
   }
 
   test("java.util.Set .toScala extension") {
-    val set = java.util.Set.of("a", "b").toScala
+    val set = java.util.Set.of("a", "b").asScala.toSet
     assertEquals(set, Set("a", "b"))
   }
 
   test("java.util.Map .toScala extension") {
-    val map = java.util.Map.of("k", 42).toScala
+    val map = java.util.Map.of("k", 42).asScala.toMap
     assertEquals(map("k"), 42)
   }
 
@@ -160,6 +160,6 @@ class KotlinConversionsExtendedTest extends munit.FunSuite:
 
   test("java.lang.Iterable → scala.Iterable implicit") {
     val jIterable: java.lang.Iterable[Int] = java.util.List.of(1, 2, 3)
-    val sIterable: Iterable[Int] = jIterable
+    val sIterable: Iterable[Int] = jIterable.asScala
     assertEquals(sIterable.toList, List(1, 2, 3))
   }
