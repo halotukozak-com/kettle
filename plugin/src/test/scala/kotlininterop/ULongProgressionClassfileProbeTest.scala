@@ -2,7 +2,8 @@ package kotlininterop
 
 class ULongProgressionClassfileProbeTest extends munit.FunSuite:
 
-  /** Probe a fully-qualified JVM class name via reflection.
+  /**
+   * Probe a fully-qualified JVM class name via reflection.
    *  Returns (loadable, declaredMethodCount, errorDescription).
    *  This is a JVM-level runtime probe — distinct from the Scala 3 Dotty compile-time
    *  classfile reader. Success here means the class is present on the JVM classpath;
@@ -12,8 +13,7 @@ class ULongProgressionClassfileProbeTest extends munit.FunSuite:
     try
       val cls = Class.forName(fqn)
       (true, Some(cls.getDeclaredMethods.length), None)
-    catch
-      case t: Throwable => (false, None, Some(s"${t.getClass.getSimpleName}: ${t.getMessage}"))
+    catch case t: Throwable => (false, None, Some(s"${t.getClass.getSimpleName}: ${t.getMessage}"))
 
   // ── Test 1: Positive control — must PASS or the probe infrastructure is broken ────────────
 

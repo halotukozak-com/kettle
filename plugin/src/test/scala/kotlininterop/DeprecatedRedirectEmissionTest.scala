@@ -2,15 +2,20 @@ package kotlininterop
 
 class DeprecatedRedirectEmissionTest extends munit.FunSuite:
 
-  private lazy val (fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)], pipelineFiles: Map[String, String]) =
+  private lazy val (
+    fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)],
+    pipelineFiles: Map[String, String],
+  ) =
     val jars = List(
       TestUtils.kotlinStdlibJar,
       TestUtils.arrowCoreJar,
       TestUtils.kotlinxDatetimeJar,
       TestUtils.kotlinxIoCoreJar,
     )
-    val scanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty): (acc, r) =>
-      acc.merge(r)
+    val scanResult = jars
+      .map(MetadataReader.scanJarFull)
+      .foldLeft(ScanResult.empty): (acc, r) =>
+        acc.merge(r)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
     val implMethodsByClass =
@@ -21,15 +26,18 @@ class DeprecatedRedirectEmissionTest extends munit.FunSuite:
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
     val generationResult = CodeGenerator.generateFilesFull(
-      scanResult.functions, scanResult.properties, scanResult.topLevelFunctions,
+      scanResult.functions,
+      scanResult.properties,
+      scanResult.topLevelFunctions,
       wrapperResult = wrapperResult,
     )
     (generationResult.skippedMethods, generationResult.files)
 
   private def collectionsFile: String =
-    pipelineFiles.collectFirst:
-      case (name, content) if name.contains("kotlin_collections") => content
-    .getOrElse(fail(s"expected kotlin_collections extensions file; keys: ${pipelineFiles.keys.mkString(", ")}"))
+    pipelineFiles
+      .collectFirst:
+        case (name, content) if name.contains("kotlin_collections") => content
+      .getOrElse(fail(s"expected kotlin_collections extensions file; keys: ${pipelineFiles.keys.mkString(", ")}"))
 
   test("SKIP-05: @deprecated max emitted for ArraysKt___ArraysJvmKt (DeprecatedRemoved)"):
     val src = collectionsFile
@@ -72,9 +80,10 @@ class DeprecatedRedirectEmissionTest extends munit.FunSuite:
     )
 
   test("GATE-05 method count: generated def count >= 1950"):
-    val totalDefs = pipelineFiles.values.map: content =>
-      "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
-    .sum
+    val totalDefs = pipelineFiles.values
+      .map: content =>
+        "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
+      .sum
     assert(totalDefs >= 1950, s"expected >= 1950 defs; got $totalDefs")
 
   test("SKIP-05 edge: DeprecatedRemoved(replacement=None) does not crash emission"):

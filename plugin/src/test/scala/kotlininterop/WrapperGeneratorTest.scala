@@ -59,8 +59,14 @@ class WrapperGeneratorTest extends FunSuite:
   // Test 4: file naming convention
   test("file naming convention uses underscored package path with _wrapper suffix") {
     val result = WrapperGenerator.generate(List(durationInfo, uintInfo))
-    assert(result.wrapperFiles.contains("kotlin_time_Duration_wrapper.scala"), s"Missing Duration key, keys: ${result.wrapperFiles.keys}")
-    assert(result.wrapperFiles.contains("kotlin_UInt_wrapper.scala"), s"Missing UInt key, keys: ${result.wrapperFiles.keys}")
+    assert(
+      result.wrapperFiles.contains("kotlin_time_Duration_wrapper.scala"),
+      s"Missing Duration key, keys: ${result.wrapperFiles.keys}",
+    )
+    assert(
+      result.wrapperFiles.contains("kotlin_UInt_wrapper.scala"),
+      s"Missing UInt key, keys: ${result.wrapperFiles.keys}",
+    )
   }
 
   // Test 5: type alias fallback
@@ -201,7 +207,8 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`plus-LRDsOJo`"),
       s"Expected backtick-quoted JVM name `plus-LRDsOJo` in proxy block, got:\n$content",
@@ -222,7 +229,8 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("getParameterCount == 2"),
       s"Expected getParameterCount == 2 (1 receiver + 1 param = 2), got:\n$content",
@@ -238,7 +246,8 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("\"plus-LRDsOJo\""),
       s"Expected literal string \"plus-LRDsOJo\" in reflection lookup (Pitfall 2), got:\n$content",
@@ -254,7 +263,8 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(compareToFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(compareToFn))).wrapperFiles.values.head
     assert(
       content.contains("`compareTo-7apg3OU`"),
       s"Expected backtick-quoted `compareTo-7apg3OU` in proxy, got:\n$content",
@@ -266,14 +276,16 @@ class WrapperGeneratorTest extends FunSuite:
 
   // T1e: renderWrapper (non-conflicting path) with mangled function
   test("mangled operators: renderWrapper (opaque type path) emits backtick-quoted proxy for mangled method") {
-    val resultInfo2 = InlineClassInfo("kotlin/Result", "value", KotlinType("kotlin/Any", isNullable = true), typeParams = List("T"))
+    val resultInfo2 =
+      InlineClassInfo("kotlin/Result", "value", KotlinType("kotlin/Any", isNullable = true), typeParams = List("T"))
     val mangledFn = mkMangledFn(
       name = "isOk-XYZ123",
       containingClass = "kotlin/Result",
       paramTypes = Nil,
       returnType = KotlinType("kotlin/Boolean"),
     )
-    val content = WrapperGenerator.generate(List(resultInfo2), Map("kotlin/Result" -> List(mangledFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(resultInfo2), Map("kotlin/Result" -> List(mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`isOk-XYZ123`"),
       s"Expected backtick-quoted `isOk-XYZ123` in renderWrapper proxy, got:\n$content",
@@ -296,7 +308,8 @@ class WrapperGeneratorTest extends FunSuite:
       paramTypes = List(KotlinType("kotlin/Int")),
       returnType = KotlinType("kotlin/Int"),
     )
-    val content = WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(implFn, mangledFn))).wrapperFiles.values.head
+    val content =
+      WrapperGenerator.generate(List(icUInt), Map("kotlin/UInt" -> List(implFn, mangledFn))).wrapperFiles.values.head
     assert(
       content.contains("`toInt-impl`"),
       s"Expected `toInt-impl` in proxy block, got:\n$content",
@@ -343,7 +356,10 @@ class WrapperGeneratorTest extends FunSuite:
     val result = WrapperGenerator.generate(List(nelInfo), Map("arrow/core/NonEmptyList" -> List(toListFn)))
     val content = result.wrapperFiles.values.head
     // Smoking gun for NEL-02: nested List<E> return must add [E] to the proxy method
-    assert(content.contains("`toList-impl`[E]"), s"Expected `toList-impl`[E] (nested-arg recursion must detect E-usage), got:\n$content")
+    assert(
+      content.contains("`toList-impl`[E]"),
+      s"Expected `toList-impl`[E] (nested-arg recursion must detect E-usage), got:\n$content",
+    )
   }
 
   // NEL-C: NonEmptySet parallel — underlying Set<E>, same guarantees as NEL-A
@@ -406,7 +422,11 @@ class WrapperGeneratorTest extends FunSuite:
     // Must compile
     val cp = System.getProperty("java.class.path")
     val harness = CompileTestHarness.validate(result.wrapperFiles, cp)
-    assertEquals(harness.failures, Nil, s"Expected no compile failures for 3-proxy NEL fixture, got: ${harness.failures}")
+    assertEquals(
+      harness.failures,
+      Nil,
+      s"Expected no compile failures for 3-proxy NEL fixture, got: ${harness.failures}",
+    )
   }
 
   // NEL-E: Result[T] regression guard — wrapper must remain unchanged after the NEL fix
@@ -440,7 +460,10 @@ class WrapperGeneratorTest extends FunSuite:
     val result = WrapperGenerator.generate(List(durationInfo), Map("kotlin/time/Duration" -> List(isFiniteFn)))
     val content = result.wrapperFiles.values.head
     // Duration is not generic — isFinite-impl must NOT have a [T] method-level type param
-    assert(!content.contains("`isFinite-impl`["), s"Duration proxy must NOT have method-level type param, got:\n$content")
+    assert(
+      !content.contains("`isFinite-impl`["),
+      s"Duration proxy must NOT have method-level type param, got:\n$content",
+    )
   }
 
   // NEL-G: Negative — NEL proxy for size (returns Int) must NOT get [E] — conservative check

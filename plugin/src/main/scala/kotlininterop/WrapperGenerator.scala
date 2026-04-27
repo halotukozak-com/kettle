@@ -28,7 +28,6 @@ object WrapperGenerator:
     relayObjectNames: List[String],
   )
 
-
   /**
    * Generate opaque type wrapper files for detected inline classes.
    * Returns Map[String, String] of (fileName -> content), following the
@@ -218,8 +217,8 @@ object WrapperGenerator:
    */
   private def isSafeTypeForRelayR(t: KotlinType, wr: WrapperResult): Boolean =
     if t.isFunctionType then
-      t.functionParamTypes.forall(isSafeTypeForRelayR(_, wr)) && t.functionReturnType.forall(isSafeTypeForRelayR(_, wr)) &&
-      t.receiverType.forall(isSafeTypeForRelayR(_, wr))
+      t.functionParamTypes.forall(isSafeTypeForRelayR(_, wr)) &&
+      t.functionReturnType.forall(isSafeTypeForRelayR(_, wr)) && t.receiverType.forall(isSafeTypeForRelayR(_, wr))
     else if t.className.startsWith("__TP__") then false
     else if wr.conflictingClassProxyObjects.contains(t.className) then false
     else if t.className.startsWith("kotlin/") then safeKotlinTypesForRelay.contains(t.className)
@@ -431,7 +430,11 @@ $extBlock"""
    * CodeGenerator uses `conflictingClassProxyObjects` to dispatch -impl method calls to the
    * proxy object instead of the (non-existent) companion object.
    */
-  private def renderConflictingWrapper(ic: InlineClassInfo, implFns: List[KotlinExtensionFunction], conflictingClasses: Set[String] = Set.empty): String =
+  private def renderConflictingWrapper(
+    ic: InlineClassInfo,
+    implFns: List[KotlinExtensionFunction],
+    conflictingClasses: Set[String] = Set.empty,
+  ): String =
     val (scalaPackage, simpleName) = packageAndName(ic)
     val underlyingScala = TypeMapper.toScala(ic.underlyingType.copy(isNullable = false))
     val propName = ic.underlyingPropertyName

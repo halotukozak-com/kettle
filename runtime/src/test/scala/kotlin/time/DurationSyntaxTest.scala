@@ -2,7 +2,8 @@ package kotlin.time
 
 import kotlin.time.DurationSyntax.*
 
-/** Tests for DurationSyntax extension methods.
+/**
+ * Tests for DurationSyntax extension methods.
  *
  * In the `runtime` module, `kotlin.time.Duration` is the actual Kotlin class
  * (not a type alias for Long as in the generated `example` module code).
@@ -17,7 +18,7 @@ import kotlin.time.DurationSyntax.*
 class DurationSyntaxTest extends munit.FunSuite:
 
   // ── Reflection helpers ────────────────────────────────────────────────────
-  private val _dCls  = java.lang.Class.forName("kotlin.time.Duration")
+  private val _dCls = java.lang.Class.forName("kotlin.time.Duration")
   private val _unbox = _dCls.getDeclaredMethods.find(m => m.getName == "unbox-impl" && m.getParameterCount == 0).get
 
   // Extract the underlying raw Long from a boxed Duration.

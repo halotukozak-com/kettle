@@ -39,11 +39,10 @@ object ScalaBuiltins:
   // does not cover (AnyVal conversion methods on numeric receivers).
 
   // The shadow set: (scalaReceiverType, methodName) pairs
-  private val scalaBuiltinShadows: Set[(String, String)] =
-    for
-      receiverType <- scalaNumericTypes
-      method <- anyValConversions
-    yield (receiverType, method)
+  private val scalaBuiltinShadows: Set[(String, String)] = for
+    receiverType <- scalaNumericTypes
+    method <- anyValConversions
+  yield (receiverType, method)
 
   /**
    * Check whether a Kotlin extension function would shadow a Scala built-in.

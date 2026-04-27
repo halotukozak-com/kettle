@@ -1,6 +1,7 @@
 package kotlin.time
 
-/** Scala-side idiomatic literal syntax for kotlin.time.Duration.
+/**
+ * Scala-side idiomatic literal syntax for kotlin.time.Duration.
  *
  * Mirrors Kotlin's `500.milliseconds` / `5.seconds` / `2.hours` extension
  * properties by delegating to the kotlin-stdlib static facade
@@ -42,30 +43,30 @@ object DurationSyntax:
 
   // ── Long receiver (DUR-01) ─────────────────────────────────────
   extension (self: Long)
-    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def nanoseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
     def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
     def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
-    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
-    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
-    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
-    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
+    def seconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
 
   // ── Int receiver (DUR-02) ──────────────────────────────────────
   extension (self: Int)
-    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def nanoseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
     def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
     def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
-    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
-    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
-    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
-    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
+    def seconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
 
   // ── Double receiver (DUR-03) ───────────────────────────────────
   extension (self: Double)
-    def nanoseconds:  kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
+    def nanoseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.NANOSECONDS))
     def microseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MICROSECONDS))
     def milliseconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MILLISECONDS))
-    def seconds:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
-    def minutes:      kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
-    def hours:        kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
-    def days:         kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))
+    def seconds: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.SECONDS))
+    def minutes: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.MINUTES))
+    def hours: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.HOURS))
+    def days: kotlin.time.Duration = boxDuration(DurationKt.toDuration(self, DurationUnit.DAYS))

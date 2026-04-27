@@ -8,7 +8,7 @@ object conversions:
 
   // Re-export companion derivations so `import kotlin.interop.conversions.given` alone
   // provides Conversion[K,S] and Conversion[S,K] for all migrated families.
-  export KotlinScalaConversion.{conversionToScala, conversionToKotlin}
+  export KotlinScalaConversion.{conversionToKotlin, conversionToScala}
 
   // ── Pair ↔ Tuple2 (KotlinScalaConversion typeclass) ────
 
@@ -80,9 +80,12 @@ object conversions:
 
   // ── LongRange ↔ NumericRange[Long] (KotlinScalaConversion typeclass) ──
 
-  given longRangeConversion: KotlinScalaConversion[scala.collection.immutable.NumericRange[Long], kotlin.ranges.LongRange] with
-    extension (k: kotlin.ranges.LongRange) def toScala: scala.collection.immutable.NumericRange[Long] = k.getStart.longValue to k.getEndInclusive.longValue
-    extension (s: scala.collection.immutable.NumericRange[Long]) def toKotlin: kotlin.ranges.LongRange = kotlin.ranges.LongRange(s.start, s.last)
+  given longRangeConversion
+    : KotlinScalaConversion[scala.collection.immutable.NumericRange[Long], kotlin.ranges.LongRange] with
+    extension (k: kotlin.ranges.LongRange)
+      def toScala: scala.collection.immutable.NumericRange[Long] = k.getStart.longValue to k.getEndInclusive.longValue
+    extension (s: scala.collection.immutable.NumericRange[Long])
+      def toKotlin: kotlin.ranges.LongRange = kotlin.ranges.LongRange(s.start, s.last)
 
   // ── Map.Entry → Tuple2 (NOT migrated to KotlinScalaConversion — see TYPECLASS-10 / 22-CONTEXT deferred) ──
   //
@@ -109,4 +112,3 @@ object conversions:
   extension [T](kLazy: kotlin.Lazy[T]) def value: T = kLazy.getValue
 
   extension [K, V](entry: java.util.Map.Entry[K, V]) def toScala: (K, V) = (entry.getKey, entry.getValue)
-

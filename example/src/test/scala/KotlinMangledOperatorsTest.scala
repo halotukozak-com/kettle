@@ -38,7 +38,7 @@
 //   Duration relay methods (isNegative, isPositive, etc.): no conflict with built-in Long.
 //   Dot-call syntax `a.isNegative()` works because Long has no built-in `isNegative`.
 import kotlin.interop.all.*
-import kotlin.interop.{_uShortInterop, _uByteInterop, _uLongInterop}
+import kotlin.interop.{_uByteInterop, _uLongInterop, _uShortInterop}
 
 class KotlinMangledOperatorsTest extends munit.FunSuite:
 
@@ -47,8 +47,8 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
 
   // T4a: UInt plus (+) operator — asserts actual arithmetic value
   test("UInt plus: 1 + 2 == 3 via generated plus method") {
-    val a: Int = 1   // raw UInt value
-    val b: Int = 2   // raw UInt value
+    val a: Int = 1 // raw UInt value
+    val b: Int = 2 // raw UInt value
     val result = a.plus(b)
     assertEquals(result, 3)
   }
@@ -116,9 +116,9 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
 
   // T4j: UInt and (bitwise)
   test("UInt and: 0xFF.and(0x0F) == 0x0F") {
-    val a: Int = 0xFF
-    val b: Int = 0x0F
-    assertEquals(a.and(b), 0x0F)
+    val a: Int = 0xff
+    val b: Int = 0x0f
+    assertEquals(a.and(b), 0x0f)
   }
 
   // ── UByte family (underlying: Byte, unique — relay has operators) ──────────────
@@ -135,8 +135,8 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
 
   // T6b: UByte compareTo — dot-call works (Int receiver has no compareTo(Byte))
   test("UByte compareTo: 100.toByte.compareTo(10.toByte) > 0") {
-    val a: Byte = 100.toByte  // unsigned: 100
-    val b: Byte = 10.toByte   // unsigned: 10
+    val a: Byte = 100.toByte // unsigned: 100
+    val b: Byte = 10.toByte // unsigned: 10
     assert(a.compareTo(b) > 0, s"Expected unsigned 100.compareTo(10) > 0, got: ${a.compareTo(b)}")
   }
 
@@ -170,8 +170,10 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
   test("UShort compareTo: 1000.toShort.compareTo(500.toShort) > 0") {
     val a: Short = 1000
     val b: Short = 500
-    assert(_uShortInterop.compareTo(a)(b) > 0,
-      s"Expected 1000.compareTo(500) > 0, got: ${_uShortInterop.compareTo(a)(b)}")
+    assert(
+      _uShortInterop.compareTo(a)(b) > 0,
+      s"Expected 1000.compareTo(500) > 0, got: ${_uShortInterop.compareTo(a)(b)}",
+    )
   }
 
   // T7c: UShort times — explicit relay object notation
@@ -229,8 +231,8 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
   // 30 minutes = 1800 * 1e9 * 2 = 3_600_000_000_000L
   // Duration extensions have no conflict with built-in Long methods — dot-call works.
 
-  private val oneSecondRaw: Long    = 2_000_000_000L
-  private val thirtyMinRaw: Long    = 3_600_000_000_000L
+  private val oneSecondRaw: Long = 2_000_000_000L
+  private val thirtyMinRaw: Long = 3_600_000_000_000L
 
   // T8a: Duration isNegative via relay
   test("Duration isNegative: 1s_raw is not negative") {
@@ -262,8 +264,10 @@ class KotlinMangledOperatorsTest extends munit.FunSuite:
     val isoStr = oneSecondRaw.toIsoString()
     assert(isoStr.nonEmpty, s"toIsoString should return non-empty string, got: '$isoStr'")
     // Kotlin Duration's ISO string for 1 second is "PT1S"
-    assert(isoStr.contains("S") || isoStr.contains("M") || isoStr.contains("H"),
-      s"ISO string should contain a unit, got: '$isoStr'")
+    assert(
+      isoStr.contains("S") || isoStr.contains("M") || isoStr.contains("H"),
+      s"ISO string should contain a unit, got: '$isoStr'",
+    )
   }
 
   // T8g: Duration getInWholeDays — 2 days raw

@@ -8,7 +8,7 @@ class ComparisonConditionalIntegrationTest extends munit.FunSuite:
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
     val compCond = inlineBodies.filter:
       case (_, _: InlineDecompiler.BodyPattern.ComparisonConditional) => true
-      case _                                                           => false
+      case _ => false
     println(s"ComparisonConditional patterns detected: ${compCond.size}")
     val examples = compCond.keys.take(5).toList
     println(s"Examples: $examples")
@@ -19,9 +19,9 @@ class ComparisonConditionalIntegrationTest extends munit.FunSuite:
 
   test("ComparisonConditional bodies generate valid Scala terms"):
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
-    val scanResult   = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
-    var generated    = 0
-    var examples     = List.empty[String]
+    val scanResult = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
+    var generated = 0
+    var examples = List.empty[String]
     for ext <- scanResult.functions do
       val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
       inlineBodies.get(key) match
@@ -54,7 +54,7 @@ class ComparisonConditionalIntegrationTest extends munit.FunSuite:
 
     val inlineBodiesNoComp = inlineBodies.filter:
       case (_, _: InlineDecompiler.BodyPattern.ComparisonConditional) => false
-      case _                                                           => true
+      case _ => true
 
     val verifiedInlineNoComp = scanResult.functions.filter: ext =>
       ext.isInline &&
@@ -76,9 +76,9 @@ class ComparisonConditionalIntegrationTest extends munit.FunSuite:
 
   test("generated ComparisonConditional terms produce valid Scala syntax"):
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
-    val scanResult   = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
-    var checked      = 0
-    var malformed    = List.empty[String]
+    val scanResult = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
+    var checked = 0
+    var malformed = List.empty[String]
     for ext <- scanResult.functions do
       val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
       inlineBodies.get(key) match

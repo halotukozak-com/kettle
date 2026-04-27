@@ -6,28 +6,28 @@ import java.net.URLClassLoader
 object TestUtils:
   lazy val kotlinStdlibJar: String = resolveFromClassloader("kotlin-stdlib") {
     // Fallback: search Coursier cache for kotlin-stdlib-2.1.x (project uses 2.1.x)
-    resolveFromCoursierCache(
-      f => f.getName.startsWith("kotlin-stdlib-2.1.") && f.getName.endsWith(".jar") &&
-        !f.getName.contains("metadata") && !f.getName.contains("sources") && !f.getName.contains("jdk"),
+    resolveFromCoursierCache(f =>
+      f.getName.startsWith("kotlin-stdlib-2.1.") && f.getName.endsWith(".jar") && !f.getName.contains("metadata") &&
+        !f.getName.contains("sources") && !f.getName.contains("jdk"),
     ).getOrElse(sys.error("Cannot find kotlin-stdlib jar"))
   }
 
   /** Phase 15-02: additional jars for 4-jar production scope alignment in MilestoneGateTest. */
   lazy val arrowCoreJar: String = resolveFromClassloader("arrow-core-jvm") {
-    resolveFromCoursierCache(
-      f => f.getName.startsWith("arrow-core-jvm-") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
+    resolveFromCoursierCache(f =>
+      f.getName.startsWith("arrow-core-jvm-") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
     ).getOrElse(sys.error("Cannot find arrow-core-jvm jar"))
   }
 
   lazy val kotlinxDatetimeJar: String = resolveFromClassloader("kotlinx-datetime-jvm") {
-    resolveFromCoursierCache(
-      f => f.getName.startsWith("kotlinx-datetime-jvm-") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
+    resolveFromCoursierCache(f =>
+      f.getName.startsWith("kotlinx-datetime-jvm-") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
     ).getOrElse(sys.error("Cannot find kotlinx-datetime-jvm jar"))
   }
 
   lazy val kotlinxIoCoreJar: String = resolveFromClassloader("kotlinx-io-core-jvm-0.6") {
-    resolveFromCoursierCache(
-      f => f.getName.startsWith("kotlinx-io-core-jvm-0.6") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
+    resolveFromCoursierCache(f =>
+      f.getName.startsWith("kotlinx-io-core-jvm-0.6") && f.getName.endsWith(".jar") && !f.getName.contains("sources"),
     ).getOrElse(sys.error("Cannot find kotlinx-io-core-jvm-0.6.x jar"))
   }
 
@@ -39,11 +39,11 @@ object TestUtils:
       case other => extractUrls(other.getParent)
 
     val allUrls = extractUrls(Thread.currentThread().getContextClassLoader)
-    val found = allUrls.find(url => {
+    val found = allUrls.find { url =>
       val name = new File(url.getFile).getName
-      name.startsWith(prefix) && name.endsWith(".jar") &&
-        !name.contains("metadata") && !name.contains("sources") && !name.contains("javadoc")
-    })
+      name.startsWith(prefix) && name.endsWith(".jar") && !name.contains("metadata") && !name.contains("sources") &&
+      !name.contains("javadoc")
+    }
     found.map(_.getFile).filter(p => new File(p).exists()).getOrElse(fallback)
 
   private def resolveFromCoursierCache(predicate: File => Boolean): Option[String] =

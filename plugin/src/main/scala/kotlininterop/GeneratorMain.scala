@@ -91,7 +91,8 @@ object GeneratorMain:
 
     // ── Step 4: Filter to verified ───────────────────────────
     val verificationResult = BytecodeVerifier.verify(
-      extensions.filterNot(_.isInline), staticMethods,
+      extensions.filterNot(_.isInline),
+      staticMethods,
       conflictingClasses = wrapperResult.conflictingClassProxyObjects.keySet,
     )
     val verifiedNonInline = verificationResult.verified
@@ -115,7 +116,9 @@ object GeneratorMain:
     val verifiedTopLevel = staticMethods
       .map(m => (m.className, m.methodName, m.paramCount))
     val generationResult = CodeGenerator.generateFilesFull(
-      verified, verifiedProps, topLevelFns,
+      verified,
+      verifiedProps,
+      topLevelFns,
       wrapperResult = wrapperResult,
       inlineBodies = inlineBodies,
       verifiedTopLevelMethods = verifiedTopLevel,
@@ -128,7 +131,10 @@ object GeneratorMain:
     val compileResult =
       if wrapperFiles.nonEmpty then
         CompileTestHarness.validateWithWrappers(
-          wrapperFiles, files, cp, inlineClasses,
+          wrapperFiles,
+          files,
+          cp,
+          inlineClasses,
           conflictingClassNames = wrapperResult.conflictingClassProxyObjects.keySet,
         )
       else CompileTestHarness.validate(files, cp)

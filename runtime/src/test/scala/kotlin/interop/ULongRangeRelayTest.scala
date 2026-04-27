@@ -4,7 +4,8 @@ import munit.FunSuite
 
 import java.nio.file.{Files, Paths}
 
-/** End-to-end tests for the ULR relay implementation at
+/**
+ * End-to-end tests for the ULR relay implementation at
  *  `runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala`.
  *
  *  RED phase: fails to compile because the relay package does not exist.
@@ -25,13 +26,13 @@ class ULongRangeRelayTest extends FunSuite:
   // ── Relay file presence assertions ─────────────────────────────────────────
 
   private val relayFile = Paths.get(
-    "runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala"
+    "runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala",
   )
 
   test("relay file exists at expected path"):
     assert(
       relayFile.toFile.exists,
-      s"Expected relay file at $relayFile — create runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala"
+      s"Expected relay file at $relayFile — create runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala",
     )
 
   test("relay file contains ≥ 12 def method entries"):
@@ -62,60 +63,74 @@ class ULongRangeRelayTest extends FunSuite:
   private lazy val _ulrCls = java.lang.Class.forName("kotlin.ranges.ULongRange")
   private lazy val _uirCls = java.lang.Class.forName("kotlin.ranges.UIntRange")
 
-  /** Construct a ULongProgression(first, last, step) via the synthetic constructor:
-   *  ULongProgression(long, long, long, DefaultConstructorMarker). */
+  /**
+   * Construct a ULongProgression(first, last, step) via the synthetic constructor:
+   *  ULongProgression(long, long, long, DefaultConstructorMarker).
+   */
   private def mkULP(first: Long, last: Long, step: Long): ULongProgressionRelay =
-    val ctor = _ulpCls.getDeclaredConstructors.find: c =>
-      val ps = c.getParameterTypes
-      ps.length == 4 && ps(0) == classOf[Long] && ps(3) == _dcm
-    .getOrElse(throw new NoSuchMethodException("ULongProgression constructor not found"))
+    val ctor = _ulpCls.getDeclaredConstructors
+      .find: c =>
+        val ps = c.getParameterTypes
+        ps.length == 4 && ps(0) == classOf[Long] && ps(3) == _dcm
+      .getOrElse(throw new NoSuchMethodException("ULongProgression constructor not found"))
     ctor.setAccessible(true)
-    ctor.newInstance(
-      first.asInstanceOf[AnyRef],
-      last.asInstanceOf[AnyRef],
-      step.asInstanceOf[AnyRef],
-      null
-    ).asInstanceOf[ULongProgressionRelay]
+    ctor
+      .newInstance(
+        first.asInstanceOf[AnyRef],
+        last.asInstanceOf[AnyRef],
+        step.asInstanceOf[AnyRef],
+        null,
+      )
+      .asInstanceOf[ULongProgressionRelay]
 
   /** Construct a UIntProgression(first, last, step) via the synthetic constructor. */
   private def mkUIP(first: Int, last: Int, step: Int): UIntProgressionRelay =
-    val ctor = _uipCls.getDeclaredConstructors.find: c =>
-      val ps = c.getParameterTypes
-      ps.length == 4 && ps(0) == classOf[Int] && ps(3) == _dcm
-    .getOrElse(throw new NoSuchMethodException("UIntProgression constructor not found"))
+    val ctor = _uipCls.getDeclaredConstructors
+      .find: c =>
+        val ps = c.getParameterTypes
+        ps.length == 4 && ps(0) == classOf[Int] && ps(3) == _dcm
+      .getOrElse(throw new NoSuchMethodException("UIntProgression constructor not found"))
     ctor.setAccessible(true)
-    ctor.newInstance(
-      first.asInstanceOf[AnyRef],
-      last.asInstanceOf[AnyRef],
-      step.asInstanceOf[AnyRef],
-      null
-    ).asInstanceOf[UIntProgressionRelay]
+    ctor
+      .newInstance(
+        first.asInstanceOf[AnyRef],
+        last.asInstanceOf[AnyRef],
+        step.asInstanceOf[AnyRef],
+        null,
+      )
+      .asInstanceOf[UIntProgressionRelay]
 
   /** Construct a ULongRange(start, endInclusive) via the synthetic constructor. */
   private def mkULR(start: Long, endInclusive: Long): ULongRangeRelay =
-    val ctor = _ulrCls.getDeclaredConstructors.find: c =>
-      val ps = c.getParameterTypes
-      ps.length == 3 && ps(0) == classOf[Long] && ps(1) == classOf[Long] && ps(2) == _dcm
-    .getOrElse(throw new NoSuchMethodException("ULongRange constructor not found"))
+    val ctor = _ulrCls.getDeclaredConstructors
+      .find: c =>
+        val ps = c.getParameterTypes
+        ps.length == 3 && ps(0) == classOf[Long] && ps(1) == classOf[Long] && ps(2) == _dcm
+      .getOrElse(throw new NoSuchMethodException("ULongRange constructor not found"))
     ctor.setAccessible(true)
-    ctor.newInstance(
-      start.asInstanceOf[AnyRef],
-      endInclusive.asInstanceOf[AnyRef],
-      null
-    ).asInstanceOf[ULongRangeRelay]
+    ctor
+      .newInstance(
+        start.asInstanceOf[AnyRef],
+        endInclusive.asInstanceOf[AnyRef],
+        null,
+      )
+      .asInstanceOf[ULongRangeRelay]
 
   /** Construct a UIntRange(start, endInclusive) via the synthetic constructor. */
   private def mkUIR(start: Int, endInclusive: Int): UIntRangeRelay =
-    val ctor = _uirCls.getDeclaredConstructors.find: c =>
-      val ps = c.getParameterTypes
-      ps.length == 3 && ps(0) == classOf[Int] && ps(1) == classOf[Int] && ps(2) == _dcm
-    .getOrElse(throw new NoSuchMethodException("UIntRange constructor not found"))
+    val ctor = _uirCls.getDeclaredConstructors
+      .find: c =>
+        val ps = c.getParameterTypes
+        ps.length == 3 && ps(0) == classOf[Int] && ps(1) == classOf[Int] && ps(2) == _dcm
+      .getOrElse(throw new NoSuchMethodException("UIntRange constructor not found"))
     ctor.setAccessible(true)
-    ctor.newInstance(
-      start.asInstanceOf[AnyRef],
-      endInclusive.asInstanceOf[AnyRef],
-      null
-    ).asInstanceOf[UIntRangeRelay]
+    ctor
+      .newInstance(
+        start.asInstanceOf[AnyRef],
+        endInclusive.asInstanceOf[AnyRef],
+        null,
+      )
+      .asInstanceOf[UIntRangeRelay]
 
   // ── ULongProgression tests ──────────────────────────────────────────────────
 
@@ -357,31 +372,31 @@ class ULongRangeRelayTest extends FunSuite:
 
   test("CodeGenerator.scala unsupportedReceiverTypes does not contain ULR types"):
     val codeGenPath = Paths.get(
-      "plugin/src/main/scala/kotlininterop/CodeGenerator.scala"
+      "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
     )
     assume(codeGenPath.toFile.exists, "CodeGenerator.scala must be present")
     val content = new String(Files.readAllBytes(codeGenPath))
     // Extract the unsupportedReceiverTypes Set block (from declaration to closing paren)
     val setBlock = content.linesIterator
       .dropWhile(!_.contains("private val unsupportedReceiverTypes"))
-      .take(20)                           // at most 20 lines in the set
+      .take(20) // at most 20 lines in the set
       .takeWhile(!_.trim.startsWith(")"))
       .mkString("\n")
     assert(
       !setBlock.contains("ULongProgression"),
-      "ULongProgression must NOT be in unsupportedReceiverTypes (causes 194-test regression)"
+      "ULongProgression must NOT be in unsupportedReceiverTypes (causes 194-test regression)",
     )
     assert(
       !setBlock.contains("UIntProgression"),
-      "UIntProgression must NOT be in unsupportedReceiverTypes"
+      "UIntProgression must NOT be in unsupportedReceiverTypes",
     )
     assert(
       !setBlock.contains("ULongRange"),
-      "ULongRange must NOT be in unsupportedReceiverTypes"
+      "ULongRange must NOT be in unsupportedReceiverTypes",
     )
     assert(
       !setBlock.contains("UIntRange"),
-      "UIntRange must NOT be in unsupportedReceiverTypes"
+      "UIntRange must NOT be in unsupportedReceiverTypes",
     )
 
   test("plugin source has zero changes (relay is runtime-only)"):

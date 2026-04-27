@@ -20,7 +20,8 @@ class SkipReportIntegrationTest extends munit.FunSuite:
     val avoidableMangledSkips = skipped.filter: (_, r) =>
       r.isInstanceOf[SkipReason.InlineClassMangledMethod] && r.isAvoidable
     assertEquals(
-      avoidableMangledSkips.size, 0,
+      avoidableMangledSkips.size,
+      0,
       s"Phase 14: Expected 0 avoidable InlineClassMangledMethod skips, got ${avoidableMangledSkips.size}",
     )
     val report = GeneratorMain.formatSkipReport(skipped.map(_._2))
@@ -46,7 +47,8 @@ class SkipReportIntegrationTest extends munit.FunSuite:
 
   // ── Phase 13 (FAC-01 through FAC-04): Facade closure integration tests ──────
 
-  /** Shared pipeline result — computed once per test suite run.
+  /**
+   * Shared pipeline result — computed once per test suite run.
    *  Mirrors the GeneratorMain pipeline order: WrapperGenerator must run before CodeGenerator
    *  so that conflictingClassProxyObjects is populated for the orphan-case filter.
    */
@@ -63,7 +65,9 @@ class SkipReportIntegrationTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult).skippedMethods
+    CodeGenerator
+      .generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
+      .skippedMethods
 
   test("FAC-01: MissingFacadeMethod count for find/findLast drops to 0") {
     val findSkips = fullPipelineSkipped.filter: (fn, r) =>
@@ -108,7 +112,9 @@ class SkipReportIntegrationTest extends munit.FunSuite:
       avoidableMissingFacade < 10,
       s"Expected fewer than 10 avoidable MissingFacadeMethod skips after facade closure (floor: 7 after plan 19.1-02 reclassification), got $avoidableMissingFacade: " +
         fullPipelineSkipped
-          .collect { case (fn, r: SkipReason.MissingFacadeMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}" }
+          .collect {
+            case (fn, r: SkipReason.MissingFacadeMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}"
+          }
           .mkString(", "),
     )
   }
@@ -150,7 +156,9 @@ class SkipReportIntegrationTest extends munit.FunSuite:
       mangledSkips <= 5,
       s"Expected at most 5 avoidable InlineClassMangledMethod skips after Phase 14, got $mangledSkips: " +
         fullPipelineSkipped
-          .collect { case (fn, r: SkipReason.InlineClassMangledMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}" }
+          .collect {
+            case (fn, r: SkipReason.InlineClassMangledMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}"
+          }
           .take(20)
           .mkString(", "),
     )

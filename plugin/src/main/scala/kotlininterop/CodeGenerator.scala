@@ -411,11 +411,11 @@ object CodeGenerator:
     val simpleDefs = simpleFns.flatMap(fn => buildMethodDefs(fn, wrapperResult, inlineBodies))
 
     // Extract type parameters from receiver type args (e.g. Map[K, V] → [K, V])
-    val receiverTpNames = fns.headOption.toList.flatMap { fn =>
+    val receiverTpNames = fns.headOption.toSet.flatMap { fn =>
       fn.receiverType.arguments.flatMap(_.argType).collect {
         case t if t.className.startsWith("__TP__") => t.className.stripPrefix("__TP__")
       }
-    }.distinct
+    }
 
     // When the receiver has type parameter arguments (e.g. kotlin.Result[T]), append them to
     // receiverScala so the extension block reads `extension [T](self: kotlin.Result[T])` rather
@@ -459,7 +459,7 @@ object CodeGenerator:
    * Constructs the header by parsing a template, then fills in method bodies.
    */
   private def buildExtensionGroupSyntax(
-    typeParams: List[String],
+    typeParams: Iterable[String],
     receiverScala: String,
     defs: List[Defn.Def],
   ): String =

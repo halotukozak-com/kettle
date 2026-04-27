@@ -3,9 +3,20 @@ package kotlininterop
 class OperatorSymbolDiagnosticTest extends munit.FunSuite:
 
   private val operatorNames: Set[String] = Set(
-    "plus", "minus", "times", "div", "rem", "compareTo",
-    "unaryPlus", "unaryMinus", "inc", "dec", "not",
-    "get", "set", "invoke",
+    "plus",
+    "minus",
+    "times",
+    "div",
+    "rem",
+    "compareTo",
+    "unaryPlus",
+    "unaryMinus",
+    "inc",
+    "dec",
+    "not",
+    "get",
+    "set",
+    "invoke",
   )
 
   private def stripMangle(name: String): String =
@@ -23,8 +34,7 @@ class OperatorSymbolDiagnosticTest extends munit.FunSuite:
   test("DIAGNOSTIC: isOperator flag on mangled inline-class member operators") {
     val result = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
     val mangledMembers = result.functions.filter: fn =>
-      fn.name.contains("-") && !fn.name.endsWith("-impl") &&
-      fn.containingClass == fn.receiverType.className
+      fn.name.contains("-") && !fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className
     val operatorCandidates = mangledMembers.filter(fn => operatorNames.contains(stripMangle(fn.name)))
 
     assert(
@@ -38,12 +48,14 @@ class OperatorSymbolDiagnosticTest extends munit.FunSuite:
     println("=== OPERATOR SYMBOL DIAGNOSTIC (Phase 16 SYM-01) ===")
     println(f"${"family"}%-25s | ${"total"}%5s | ${"isOp=true"}%9s | ${"isOp=false"}%10s | sample names")
     println("-" * 100)
-    grouped.toList.sortBy(_._1).foreach: (family, fns) =>
-      val total = fns.size
-      val trueCount = fns.count(_.isOperator)
-      val falseCount = total - trueCount
-      val samples = fns.take(3).map(_.name).mkString(", ")
-      println(f"$family%-25s | $total%5d | $trueCount%9d | $falseCount%10d | $samples")
+    grouped.toList
+      .sortBy(_._1)
+      .foreach: (family, fns) =>
+        val total = fns.size
+        val trueCount = fns.count(_.isOperator)
+        val falseCount = total - trueCount
+        val samples = fns.take(3).map(_.name).mkString(", ")
+        println(f"$family%-25s | $total%5d | $trueCount%9d | $falseCount%10d | $samples")
     println("")
 
     val grandTotal = operatorCandidates.size
@@ -53,7 +65,8 @@ class OperatorSymbolDiagnosticTest extends munit.FunSuite:
 
     val hint =
       if pct < 5.0 then "VERDICT HINT: bug likely — isOperator flag not propagated for mangled inline class members"
-      else if pct > 95.0 then "VERDICT HINT: structural likely — flag is present; symbol suppression must be elsewhere (WrapperGenerator relay path)"
+      else if pct > 95.0 then
+        "VERDICT HINT: structural likely — flag is present; symbol suppression must be elsewhere (WrapperGenerator relay path)"
       else "VERDICT HINT: mixed — treat as bug per 16-CONTEXT.md"
     println(hint)
     println("=== END DIAGNOSTIC ===")
@@ -70,7 +83,7 @@ class OperatorSymbolDiagnosticTest extends munit.FunSuite:
     assert(
       withOp > 0,
       s"Positive control FAILED: zero of ${pkgPlus.size} package-level 'plus' functions have isOperator=true. " +
-      s"This indicates a broader metadata scan issue — escalate before proceeding with Phase 16 verdict.",
+        s"This indicates a broader metadata scan issue — escalate before proceeding with Phase 16 verdict.",
     )
     println(s"Positive control OK: $withOp/${pkgPlus.size} package-level 'plus' functions have isOperator=true")
   }

@@ -73,7 +73,11 @@ class BytecodeVerifierTest extends munit.FunSuite:
     )
 
     val verifyResult = BytecodeVerifier.verify(List(ext), statics)
-    assertEquals(verifyResult.verified.size, 1, "Duration extension should pass verification after inline class registration")
+    assertEquals(
+      verifyResult.verified.size,
+      1,
+      "Duration extension should pass verification after inline class registration",
+    )
     assertEquals(verifyResult.verified.head.name, "toIsoString")
   }
 
@@ -92,7 +96,10 @@ class BytecodeVerifierTest extends munit.FunSuite:
 
   // Two static methods that trigger ambiguity: one exact + one with Object supertypes
   private def twoAmbiguousStatics(
-    methodName: String, cls: String, receiverJvm: String, paramJvm: String,
+    methodName: String,
+    cls: String,
+    receiverJvm: String,
+    paramJvm: String,
   ): Set[BytecodeVerifier.StaticMethod] = Set(
     BytecodeVerifier.StaticMethod(cls, methodName, 2, List(receiverJvm, paramJvm), "V"),
     BytecodeVerifier.StaticMethod(cls, methodName, 2, List("java/lang/Object", "java/lang/Object"), "V"),
