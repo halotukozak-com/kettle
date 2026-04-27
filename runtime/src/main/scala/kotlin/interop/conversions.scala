@@ -29,21 +29,19 @@ object conversions:
   @targetName("kotlinUnitToUnit")
   given Conversion[Unit, kotlin.Unit] = _ => kotlin.Unit.INSTANCE
 
-  // ── scala.Function → kotlin.jvm.functions.Function ──────
+  // ── Function0/1/2 (KotlinScalaConversion typeclass) ────
 
-  given [R] => Conversion[() => R, kotlin.jvm.functions.Function0[R]] = f => () => f()
+  given function0Conversion[R]: KotlinScalaConversion[() => R, kotlin.jvm.functions.Function0[R]] with
+    extension (k: kotlin.jvm.functions.Function0[R]) def toScala: () => R = () => k.invoke()
+    extension (s: () => R) def toKotlin: kotlin.jvm.functions.Function0[R] = () => s()
 
-  given [A, R] => Conversion[A => R, kotlin.jvm.functions.Function1[A, R]] = f => (a: A) => f(a)
+  given function1Conversion[A, R]: KotlinScalaConversion[A => R, kotlin.jvm.functions.Function1[A, R]] with
+    extension (k: kotlin.jvm.functions.Function1[A, R]) def toScala: A => R = a => k.invoke(a)
+    extension (s: A => R) def toKotlin: kotlin.jvm.functions.Function1[A, R] = (a: A) => s(a)
 
-  given [A, B, R] => Conversion[(A, B) => R, kotlin.jvm.functions.Function2[A, B, R]] = f => (a: A, b: B) => f(a, b)
-
-  // ── kotlin.jvm.functions.Function → scala.Function ──────
-
-  given [R] => Conversion[kotlin.jvm.functions.Function0[R], () => R] = f => () => f.invoke()
-
-  given [A, R] => Conversion[kotlin.jvm.functions.Function1[A, R], A => R] = f => a => f.invoke(a)
-
-  given [A, B, R] => Conversion[kotlin.jvm.functions.Function2[A, B, R], (A, B) => R] = f => (a, b) => f.invoke(a, b)
+  given function2Conversion[A, B, R]: KotlinScalaConversion[(A, B) => R, kotlin.jvm.functions.Function2[A, B, R]] with
+    extension (k: kotlin.jvm.functions.Function2[A, B, R]) def toScala: (A, B) => R = (a, b) => k.invoke(a, b)
+    extension (s: (A, B) => R) def toKotlin: kotlin.jvm.functions.Function2[A, B, R] = (a: A, b: B) => s(a, b)
 
   // ── Kotlin collections ↔ Scala collections ─────────────
   //
@@ -96,10 +94,6 @@ object conversions:
   // Arrow conversions are in the separate arrow-interop module (kotlin.interop.arrowConversions)
 
   // ── Extension methods ──────────────────────────────────
-
-  extension [A, R](f: A => R) def toKotlin: kotlin.jvm.functions.Function1[A, R] = (a: A) => f(a)
-
-  extension [A, R](f: kotlin.jvm.functions.Function1[A, R]) def toScala: A => R = a => f.invoke(a)
 
   extension [T](seq: kotlin.sequences.Sequence[T])
     def toScalaIterator: Iterator[T] = seq.iterator().asScala
