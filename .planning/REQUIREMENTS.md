@@ -36,11 +36,11 @@
 > v2.2 closure. Implement Long/Int-receiver relay path so unsigned range/progression receivers stay suppressed in their native form (Dotty classfile reader blocker) but extension methods are still reachable via surrogate receiver + conversion sugar.
 
 - [x] **ULR-RELAY-01**: Investigation spike — produce `ULR-RELAY-DECISION.md` documenting the relay shape: e.g., emit `extension (self: kotlin.ranges.ULongProgression)` as `extension (self: Long)` with prefix marker, OR generate companion `kotlin.interop.ulr.ULongProgressionOps` namespace, OR alternative. Compare prior-art with Phase 14 relay pattern for inline classes (`kotlin_interop_duration_relay.scala`).
-- [ ] **ULR-RELAY-02**: Implement chosen relay path. ≤ 50 lines plugin source diff (surgical). NEVER touch `unsupportedReceiverTypes` (ULR-02 hard rule from v2.2). `problematicReceivers` may stay as-is OR shrink; document.
-- [ ] **ULR-RELAY-03**: ≥ 12 ULong/UInt-progression-or-range receiver extensions reachable from generated source after relay (target 16) — grep-verifiable in `kotlin_ranges_extensions.scala` or relay file
-- [ ] **ULR-RELAY-04**: KotlinMangledOperatorsTest 32-test family + Phase 14 UByte/UShort/UInt/ULong cross-type operator tests still 100% green
-- [ ] **ULR-RELAY-05**: `sbt example/clean example/compile` produces 0 errors; previously suppressed ULongProgression block reaches users via relay
-- [ ] **ULR-RELAY-06**: New `ULongRangeRelayTest` asserts a sample call site (e.g., `(1uL..10uL).asScala` or equivalent) works end-to-end
+- [x] **ULR-RELAY-02**: Implement chosen relay path. ≤ 50 lines plugin source diff (surgical). NEVER touch `unsupportedReceiverTypes` (ULR-02 hard rule from v2.2). `problematicReceivers` may stay as-is OR shrink; document. (Phase 23 — hand-written relay in `runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala`; plugin diff = 0 lines; `problematicReceivers` unchanged)
+- [x] **ULR-RELAY-03**: ≥ 12 ULong/UInt-progression-or-range receiver extensions reachable from generated source after relay (target 16) — grep-verifiable in `kotlin_ranges_extensions.scala` or relay file. (Phase 23 — 26 extension methods across 4 receiver types in `ULongRangeSyntax.scala`)
+- [x] **ULR-RELAY-04**: KotlinMangledOperatorsTest 32-test family + Phase 14 UByte/UShort/UInt/ULong cross-type operator tests still 100% green. (Phase 23 — plugin/test 261/261 pass, example/test 578/578 pass)
+- [x] **ULR-RELAY-05**: `sbt example/clean example/compile` produces 0 errors; previously suppressed ULongProgression block reaches users via relay. (Phase 23 — example/compile exits 0; relay exposes 26 methods via type-alias receiver pattern)
+- [x] **ULR-RELAY-06**: New `ULongRangeRelayTest` asserts a sample call site (e.g., `(1uL..10uL).asScala` or equivalent) works end-to-end. (Phase 23 — 147 tests in `runtime/src/test/scala/kotlin/interop/ULongRangeRelayTest.scala` pass; exercises all 4 receiver types end-to-end)
 
 ### Success Gate (GATE)
 
@@ -95,11 +95,11 @@
 | TYPECLASS-09 | Phase 22 | Complete |
 | TYPECLASS-10 | Phase 22 | Complete |
 | ULR-RELAY-01 | Phase 23 | Complete |
-| ULR-RELAY-02 | Phase 23 | Pending |
-| ULR-RELAY-03 | Phase 23 | Pending |
-| ULR-RELAY-04 | Phase 23 | Pending |
-| ULR-RELAY-05 | Phase 23 | Pending |
-| ULR-RELAY-06 | Phase 23 | Pending |
+| ULR-RELAY-02 | Phase 23 | Complete |
+| ULR-RELAY-03 | Phase 23 | Complete |
+| ULR-RELAY-04 | Phase 23 | Complete |
+| ULR-RELAY-05 | Phase 23 | Complete |
+| ULR-RELAY-06 | Phase 23 | Complete |
 | GATE-01 | Phase 24 | Pending |
 | GATE-02 | Phase 24 | Pending |
 | GATE-03 | Phase 24 | Pending |
