@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.4
-milestone_name: Code Quality & Cleanup
-status: ready
-stopped_at: Roadmap created — ready for plan-phase 25
-last_updated: "2026-04-27T00:00:00.000Z"
+milestone_name: Success Gate
+status: unknown
+stopped_at: Completed 25-typemapper-classnamemap-rule-25-01-PLAN.md
+last_updated: "2026-04-27T17:27:10.029Z"
 progress:
   total_phases: 4
-  completed_phases: 0
-  total_plans: 4
-  completed_plans: 0
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
 ---
 
 # Project State
@@ -19,14 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 25 — TypeMapper classNameMap Rule
+**Current focus:** Phase 25 — typemapper-classnamemap-rule
 
 ## Current Position
 
-Phase: 25 (typemapper-classnamemap-rule) — READY FOR PLAN-PHASE
-Plan: 0 of 1
-
-Progress: ░░░░░░░░░░░░░░░░░░░░ 0/4 phases complete
+Phase: 25 (typemapper-classnamemap-rule) — EXECUTING
+Plan: 1 of 1
 
 ## Performance Metrics
 
@@ -40,6 +38,7 @@ Progress: ░░░░░░░░░░░░░░░░░░░░ 0/4 phase
 | Avoidable skips | 36 | ≤ 41 (threshold unchanged) |
 | parallelExecution | true | true (must stay deterministic) |
 | Compile errors | 0 | 0 |
+| Phase 25-typemapper-classnamemap-rule P01 | 6 | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -65,6 +64,9 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3 decisions.
 - `@volatile var` state eliminated in Phase 20 — no regression; all per-invocation state flows through `WrapperResult`/`GenerationResult`/`VerificationResult`
 - `parallelExecution := true` enabled since v2.2 — must stay enabled and deterministic
 - No new generator features in v2.4 — pure refactor milestone; capability increase blocked
+- [Phase 25-typemapper-classnamemap-rule]: deriveCollectionMapping uses jvmCollectionNames allowlist to prevent false positives on unknown kotlin/collections/X types (e.g. Grouping has no java.util equivalent)
+- [Phase 25-typemapper-classnamemap-rule]: Use line comments not scaladoc for deriveCollectionMapping — kotlin/collections/* in /** */ terminates the comment due to /* token
+- [Phase 25-typemapper-classnamemap-rule]: kotlin/RuntimeException stays hardcoded in classNameMap; kotlin/Error covered by derive rule
 
 ### Pending Todos
 
@@ -76,6 +78,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-27 — v2.4 roadmap created
-Stopped at: Ready for plan-phase 25
+Last session: 2026-04-27T17:27:10.027Z
+Stopped at: Completed 25-typemapper-classnamemap-rule-25-01-PLAN.md
 Resume file: None

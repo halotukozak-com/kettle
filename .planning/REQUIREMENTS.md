@@ -9,12 +9,12 @@
 
 > Hardcoded `kotlin/collections/X → java.util.X` enumeration replaced with package-translation rule. Auto-handles future Kotlin stdlib collection additions.
 
-- [ ] **CLEAN-CNM-01**: Add `private def deriveCollectionMapping(klass: String): Option[String]` to TypeMapper that returns `Some(...)` for `kotlin/collections/X` (strip prefix, strip `Mutable` prefix, prepend `java.util.`; `Iterable` exception → `java.lang.Iterable`) and for `kotlin/{Throwable,Exception,Error}` (→ `java.lang.X`)
-- [ ] **CLEAN-CNM-02**: `TypeMapper.toScalaType` consults `classNameMap` first, then `deriveCollectionMapping` as fallback
-- [ ] **CLEAN-CNM-03**: Remove ~16 redundant entries from `classNameMap` (kotlin/collections/* + Throwable/Exception) — only language-primitive entries (~25) remain hardcoded
-- [ ] **CLEAN-CNM-04**: New `TypeMapperCollectionRuleTest` exercises rule directly: positive cases (List, MutableSet, Iterable, Throwable), negative cases (kotlin/Int — must hit hardcoded path)
-- [ ] **CLEAN-CNM-05**: All existing TypeMapperTest cases pass byte-identical to v2.3 baseline (rule is semantically equivalent for all migrated entries)
-- [ ] **CLEAN-CNM-06**: `sbt example/clean example/compile` exits 0; generated method count unchanged vs v2.3 baseline (rule is semantically equivalent — must produce same output)
+- [x] **CLEAN-CNM-01**: Add `private def deriveCollectionMapping(klass: String): Option[String]` to TypeMapper that returns `Some(...)` for `kotlin/collections/X` (strip prefix, strip `Mutable` prefix, prepend `java.util.`; `Iterable` exception → `java.lang.Iterable`) and for `kotlin/{Throwable,Exception,Error}` (→ `java.lang.X`)
+- [x] **CLEAN-CNM-02**: `TypeMapper.toScalaType` consults `classNameMap` first, then `deriveCollectionMapping` as fallback
+- [x] **CLEAN-CNM-03**: Remove ~16 redundant entries from `classNameMap` (kotlin/collections/* + Throwable/Exception) — only language-primitive entries (~25) remain hardcoded
+- [x] **CLEAN-CNM-04**: New `TypeMapperCollectionRuleTest` exercises rule directly: positive cases (List, MutableSet, Iterable, Throwable), negative cases (kotlin/Int — must hit hardcoded path)
+- [x] **CLEAN-CNM-05**: All existing TypeMapperTest cases pass byte-identical to v2.3 baseline (rule is semantically equivalent for all migrated entries)
+- [x] **CLEAN-CNM-06**: `sbt example/clean example/compile` exits 0; generated method count unchanged vs v2.3 baseline (rule is semantically equivalent — must produce same output)
 
 ### Boxing Ceremony Removal (CLEAN-BOX)
 
@@ -70,12 +70,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLEAN-CNM-01 | Phase 25 | Pending |
-| CLEAN-CNM-02 | Phase 25 | Pending |
-| CLEAN-CNM-03 | Phase 25 | Pending |
-| CLEAN-CNM-04 | Phase 25 | Pending |
-| CLEAN-CNM-05 | Phase 25 | Pending |
-| CLEAN-CNM-06 | Phase 25 | Pending |
+| CLEAN-CNM-01 | Phase 25 | Complete |
+| CLEAN-CNM-02 | Phase 25 | Complete |
+| CLEAN-CNM-03 | Phase 25 | Complete |
+| CLEAN-CNM-04 | Phase 25 | Complete |
+| CLEAN-CNM-05 | Phase 25 | Complete |
+| CLEAN-CNM-06 | Phase 25 | Complete |
 | CLEAN-BOX-01 | Phase 26 | Pending |
 | CLEAN-BOX-02 | Phase 26 | Pending |
 | CLEAN-BOX-03 | Phase 26 | Pending |
