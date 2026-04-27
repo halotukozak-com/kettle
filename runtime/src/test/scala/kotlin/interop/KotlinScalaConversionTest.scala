@@ -207,3 +207,48 @@ class KotlinScalaConversionTest extends munit.FunSuite:
     val rt = it.toKotlin.toScala.toList
     assertEquals(rt, List(1, 2, 3))
   }
+
+  // ── IntRange ↔ Range (KotlinScalaConversion typeclass) ────
+
+  test("KotlinScalaConversion[Range, kotlin.ranges.IntRange] resolves") {
+    val tc = summon[KotlinScalaConversion[Range, kotlin.ranges.IntRange]]
+    assert(tc != null)
+  }
+
+  test("kotlin.ranges.IntRange implicitly converts to Range via typeclass-derived Conversion") {
+    val r: Range = kotlin.ranges.IntRange(1, 5)
+    assertEquals(r.toList, List(1, 2, 3, 4, 5))
+  }
+
+  test("Range implicitly converts to kotlin.ranges.IntRange via typeclass-derived Conversion") {
+    val k: kotlin.ranges.IntRange = 3 to 8
+    assertEquals(k.getStart.intValue, 3)
+    assertEquals(k.getEndInclusive.intValue, 8)
+  }
+
+  test("kotlin.ranges.IntRange.toScala extension via typeclass") {
+    assertEquals(kotlin.ranges.IntRange(1, 5).toScala, 1 to 5)
+  }
+
+  // ── LongRange ↔ NumericRange[Long] (KotlinScalaConversion typeclass) ──
+
+  test("KotlinScalaConversion[NumericRange[Long], kotlin.ranges.LongRange] resolves") {
+    val tc = summon[KotlinScalaConversion[scala.collection.immutable.NumericRange[Long], kotlin.ranges.LongRange]]
+    assert(tc != null)
+  }
+
+  test("kotlin.ranges.LongRange implicitly converts to NumericRange[Long] via typeclass-derived Conversion") {
+    val nr: scala.collection.immutable.NumericRange[Long] = kotlin.ranges.LongRange(1L, 5L)
+    assertEquals(nr.toList, List(1L, 2L, 3L, 4L, 5L))
+  }
+
+  test("NumericRange[Long] implicitly converts to kotlin.ranges.LongRange via typeclass-derived Conversion") {
+    val lr: kotlin.ranges.LongRange = 1L to 5L
+    assertEquals(lr.getStart.longValue, 1L)
+    assertEquals(lr.getEndInclusive.longValue, 5L)
+  }
+
+  test("kotlin.ranges.LongRange.toScala extension via typeclass") {
+    val nr = kotlin.ranges.LongRange(1L, 5L).toScala
+    assertEquals(nr.toList, List(1L, 2L, 3L, 4L, 5L))
+  }

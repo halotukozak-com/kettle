@@ -66,13 +66,11 @@ object conversions:
     extension (k: kotlin.sequences.Sequence[T]) def toScala: Iterator[T] = k.iterator().asScala
     extension (s: Iterator[T]) def toKotlin: kotlin.sequences.Sequence[T] = () => s.asJava
 
-  // ── IntRange ↔ Range ───────────────────────────────────
+  // ── IntRange ↔ Range (KotlinScalaConversion typeclass) ──
 
-  @targetName("intRangeToScala")
-  given Conversion[kotlin.ranges.IntRange, Range] = r => r.getStart.intValue to r.getEndInclusive.intValue
-
-  @targetName("scalaRangeToIntRange")
-  given Conversion[Range, kotlin.ranges.IntRange] = r => kotlin.ranges.IntRange(r.start, r.last)
+  given intRangeConversion: KotlinScalaConversion[Range, kotlin.ranges.IntRange] with
+    extension (k: kotlin.ranges.IntRange) def toScala: Range = k.getStart.intValue to k.getEndInclusive.intValue
+    extension (s: Range) def toKotlin: kotlin.ranges.IntRange = kotlin.ranges.IntRange(s.start, s.last)
 
   // ── LongRange ↔ scala.collection.immutable.NumericRange[Long] ─────────────────────
 
@@ -97,8 +95,8 @@ object conversions:
   // of the sequenceConversion typeclass instance above.
   extension [T](seq: kotlin.sequences.Sequence[T]) def toScalaList: List[T] = seq.iterator().asScala.toList
 
-  extension (r: kotlin.ranges.IntRange) def toScala: Range = r.getStart.intValue to r.getEndInclusive.intValue
-
+  // Legacy alias — kept because KotlinConversionsTest line 115 uses `.toKotlinRange`.
+  // Equivalent to `.toKotlin` via the intRangeConversion typeclass.
   extension (r: Range) def toKotlinRange: kotlin.ranges.IntRange = kotlin.ranges.IntRange(r.start, r.last)
 
   extension (r: kotlin.ranges.LongRange)
