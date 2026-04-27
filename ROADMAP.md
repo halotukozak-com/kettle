@@ -104,7 +104,7 @@ _v2.2 phase details archived to `.planning/milestones/v2.2-ROADMAP.md`._
   4. `sbt example/test` passes ≥ 839 tests (v2.2 baseline), no regressions
   5. `conversions.scala` contains a documentation comment directing callers to `scala.jdk.CollectionConverters.*` for Java collection bridging
 
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
 - [ ] 21-01-PLAN.md — RED guard + remove 6 collection givens + 3 .toScala extensions; migrate ~12 call sites in example/test (CONV-01..06)
@@ -196,7 +196,7 @@ Plans:
 | 19. ULong/UInt Range Receiver Extensions | v2.2 | 2/2 | Complete | 2026-04-19 |
 | 19.1. Skip Reason Reduction | v2.2 | 4/4 | Complete | 2026-04-19 |
 | 20. @volatile Refactor + Success Gate | v2.2 | 3/3 | Complete | 2026-04-22 |
-| 21. Collection Givens Removal | v2.3 | 0/1 | Not started | - |
+| 21. Collection Givens Removal | 1/1 | Complete   | 2026-04-27 | - |
 | 22. KotlinScalaConversion Typeclass | v2.3 | 0/2 | Not started | - |
 | 23. ULR Relay Emission | v2.3 | 0/2 | Not started | - |
 | 24. v2.3 Success Gate | v2.3 | 0/1 | Not started | - |
