@@ -10,7 +10,7 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
     val chainedCalls = inlineBodies.filter:
       case (_, _: InlineDecompiler.BodyPattern.ChainedCall) => true
-      case _                                                 => false
+      case _ => false
     println(s"ChainedCall patterns detected: ${chainedCalls.size}")
     val examples = chainedCalls.keys.take(5).toList
     println(s"Examples: $examples")
@@ -20,10 +20,10 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
     )
 
   test("ChainedCall bodies generate valid Scala terms"):
-    val inlineBodies  = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
-    val scanResult    = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
-    var generated     = 0
-    var examples      = List.empty[String]
+    val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
+    val scanResult = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
+    var generated = 0
+    var examples = List.empty[String]
     for ext <- scanResult.functions do
       val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
       inlineBodies.get(key) match
@@ -42,7 +42,7 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
     )
 
   test("chained call decompilation increases verified inline count by at least 200"):
-    val scanResult   = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
+    val scanResult = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
@@ -56,7 +56,7 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
 
     val inlineBodiesNoChain = inlineBodies.filter:
       case (_, _: InlineDecompiler.BodyPattern.ChainedCall) => false
-      case _                                                  => true
+      case _ => true
 
     val verifiedInlineNoChain = scanResult.functions.filter: ext =>
       ext.isInline &&
@@ -66,7 +66,9 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
           .isDefined)
 
     val delta = verifiedInline.size - verifiedInlineNoChain.size
-    println(s"Verified inline with chains: ${verifiedInline.size}, without: ${verifiedInlineNoChain.size}, delta: $delta")
+    println(
+      s"Verified inline with chains: ${verifiedInline.size}, without: ${verifiedInlineNoChain.size}, delta: $delta",
+    )
     // Research projected 300+ but actual stdlib yields ~73 delta (96 chains detected, not all are
     // inline extension functions). Floor of 50 is a robust regression gate that validates chaining
     // genuinely increases coverage without being fragile to exact stdlib counts.
@@ -77,9 +79,9 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
 
   test("generated ChainedCall terms produce valid Scala syntax"):
     val inlineBodies = InlineDecompiler.decompileJar(TestUtils.kotlinStdlibJar)
-    val scanResult   = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
-    var checked      = 0
-    var malformed    = List.empty[String]
+    val scanResult = MetadataReader.scanJarFull(TestUtils.kotlinStdlibJar)
+    var checked = 0
+    var malformed = List.empty[String]
     for ext <- scanResult.functions do
       val key = (ext.containingClass, ext.name, ext.parameters.size + 1)
       inlineBodies.get(key) match
@@ -93,8 +95,7 @@ class ChainedCallIntegrationTest extends munit.FunSuite:
             case None => ()
         case _ => ()
     println(s"ChainedCall terms checked: $checked, malformed: ${malformed.size}")
-    if malformed.nonEmpty then
-      println(s"Malformed examples: ${malformed.take(3)}")
+    if malformed.nonEmpty then println(s"Malformed examples: ${malformed.take(3)}")
     assert(
       malformed.isEmpty,
       s"Expected all generated ChainedCall terms to re-parse cleanly, ${malformed.size} failed: ${malformed.take(3)}",

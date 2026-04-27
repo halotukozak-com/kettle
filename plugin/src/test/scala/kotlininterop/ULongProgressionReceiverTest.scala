@@ -2,7 +2,8 @@ package kotlininterop
 
 import scala.io.Source
 
-/** Tests for ULR-02 receiver-extension fix (BRANCH D-hybrid).
+/**
+ * Tests for ULR-02 receiver-extension fix (BRANCH D-hybrid).
  *
  *  Implementation: add kotlin/ranges/ULongProgression AND kotlin/ranges/UIntProgression
  *  to CodeGenerator.problematicReceivers. Both types trigger Dotty compile-time cyclic
@@ -51,7 +52,9 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
   // Pre-fix (RED): ULongProgression block IS emitted but causes compile error.
   // Post-fix (GREEN): ULongProgression block is ABSENT (suppressed via problematicReceivers).
 
-  test("ULR-02: ULongProgression extension block is absent (suppressed to prevent Dotty cyclic-reference compile error)"):
+  test(
+    "ULR-02: ULongProgression extension block is absent (suppressed to prevent Dotty cyclic-reference compile error)",
+  ):
     assert(
       !rangesFile.contains("extension (self: kotlin.ranges.ULongProgression)"),
       s"ULR-02 FAILED: expected ULongProgression extension block to be ABSENT. " +
@@ -63,7 +66,9 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
   // Clean-compile revealed UIntProgression ALSO fails (cyclic via kotlin.UInt).
   // Post-fix (GREEN): UIntProgression block is also ABSENT (suppressed via problematicReceivers).
 
-  test("ULR-02: UIntProgression extension block is absent (also fails Dotty cyclic-reference — clean compile reveals UInt cyclic, same as ULong)"):
+  test(
+    "ULR-02: UIntProgression extension block is absent (also fails Dotty cyclic-reference — clean compile reveals UInt cyclic, same as ULong)",
+  ):
     assert(
       !rangesFile.contains("extension (self: kotlin.ranges.UIntProgression)"),
       s"ULR-02 FAILED: expected UIntProgression extension block to be ABSENT. " +
@@ -80,7 +85,9 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
       "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
       "UTF-8",
     )
-    val content = try src.mkString finally src.close()
+    val content =
+      try src.mkString
+      finally src.close()
     val startIdx = content.indexOf("unsupportedReceiverTypes = Set(")
     assert(startIdx >= 0, "Could not locate unsupportedReceiverTypes definition in CodeGenerator.scala")
     val endIdx = content.indexOf(")", startIdx)
@@ -110,9 +117,11 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
     assert(wrappers.size == 4, s"Expected 4 wrapper files, got ${wrappers.size}")
     for ic <- unsignedIcs do
       val simpleName = ic.className.split('/').last
-      val key = wrappers.keys.find(_.contains(simpleName)).getOrElse(
-        fail(s"No wrapper file found for $simpleName in: ${wrappers.keys.toList.sorted}"),
-      )
+      val key = wrappers.keys
+        .find(_.contains(simpleName))
+        .getOrElse(
+          fail(s"No wrapper file found for $simpleName in: ${wrappers.keys.toList.sorted}"),
+        )
       assert(
         wrappers(key).contains(s"type $simpleName ="),
         s"Expected 'type $simpleName = ...' in wrapper for ${ic.className}. Got: ${wrappers(key).take(300)}",
@@ -127,7 +136,9 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
       "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
       "UTF-8",
     )
-    val content = try src.mkString finally src.close()
+    val content =
+      try src.mkString
+      finally src.close()
     val startIdx = content.indexOf("problematicReceivers = ")
     assert(startIdx >= 0, "Could not locate problematicReceivers definition in CodeGenerator.scala")
     val snippet = content.substring(startIdx, math.min(startIdx + 400, content.length))

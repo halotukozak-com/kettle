@@ -209,10 +209,11 @@ class MetadataReaderTest extends munit.FunSuite:
     val deprecatedExts = extensions.filter(_.isDeprecated)
     assert(deprecatedExts.nonEmpty, "Should find deprecated extensions in stdlib")
     // At least one deprecated function should have a non-empty deprecationMessage
-    val withMessage = deprecatedExts.filter(e => e.deprecationMessage.isDefined && e.deprecationMessage.exists(_.nonEmpty))
+    val withMessage =
+      deprecatedExts.filter(e => e.deprecationMessage.isDefined && e.deprecationMessage.exists(_.nonEmpty))
     assert(
       withMessage.nonEmpty,
-      s"Expected at least one deprecated ext with non-empty deprecationMessage; deprecated exts: ${deprecatedExts.take(5).map(e => s"${e.name}(${e.deprecationMessage})")}"
+      s"Expected at least one deprecated ext with non-empty deprecationMessage; deprecated exts: ${deprecatedExts.take(5).map(e => s"${e.name}(${e.deprecationMessage})")}",
     )
   }
 
@@ -221,7 +222,7 @@ class MetadataReaderTest extends munit.FunSuite:
     val deprecatedWithMsg = extensions.filter(e => e.isDeprecated && e.deprecationMessage.isDefined)
     assert(
       deprecatedWithMsg.nonEmpty,
-      "Should find at least one deprecated extension with a defined deprecationMessage"
+      "Should find at least one deprecated extension with a defined deprecationMessage",
     )
     val messages = deprecatedWithMsg.flatMap(_.deprecationMessage)
     assert(messages.forall(_.nonEmpty), s"All defined deprecationMessages should be non-empty, got: $messages")
@@ -233,15 +234,14 @@ class MetadataReaderTest extends munit.FunSuite:
     // Post-fix: Attributes.isOperator(fn) is wired through, matching the package-level path.
     val result = MetadataReader.scanJarFull(kotlinStdlibJar)
     val durationMangled = result.functions.filter: fn =>
-      fn.containingClass == "kotlin/time/Duration" &&
-      fn.name.contains("-") && !fn.name.endsWith("-impl") &&
-      Set("plus", "minus", "times", "div", "rem", "compareTo").exists(op => fn.name.startsWith(op + "-"))
+      fn.containingClass == "kotlin/time/Duration" && fn.name.contains("-") && !fn.name.endsWith("-impl") &&
+        Set("plus", "minus", "times", "div", "rem", "compareTo").exists(op => fn.name.startsWith(op + "-"))
     assert(durationMangled.nonEmpty, "Should find Duration mangled operator functions in kotlin-stdlib")
     val withOp = durationMangled.count(_.isOperator)
     assert(
       withOp > 0,
       s"Expected at least one Duration mangled operator with isOperator=true, got 0 of ${durationMangled.size}. " +
-      s"MetadataReader lines 167-189 must propagate Attributes.isOperator(fn).",
+        s"MetadataReader lines 167-189 must propagate Attributes.isOperator(fn).",
     )
   }
 
@@ -254,8 +254,7 @@ class MetadataReaderTest extends munit.FunSuite:
     // as infix may be uncommon for inline class operators).
     val result = MetadataReader.scanJarFull(kotlinStdlibJar)
     val durationMangled = result.functions.filter: fn =>
-      fn.containingClass == "kotlin/time/Duration" &&
-      fn.name.contains("-") && !fn.name.endsWith("-impl")
+      fn.containingClass == "kotlin/time/Duration" && fn.name.contains("-") && !fn.name.endsWith("-impl")
     assert(durationMangled.nonEmpty, "Should find Duration mangled member functions")
     // At minimum, the isInfix field should be accessible (not cause NPE/ClassCast).
     // This test also verifies MetadataReader compiles and runs after the fix.
@@ -269,8 +268,7 @@ class MetadataReaderTest extends munit.FunSuite:
     // If none are deprecated, this test passes as a smoke test that the code compiles.
     val result = MetadataReader.scanJarFull(kotlinStdlibJar)
     val allInlineMembers = result.functions.filter: fn =>
-      fn.name.contains("-") && !fn.name.endsWith("-impl") &&
-      fn.containingClass == fn.receiverType.className
+      fn.name.contains("-") && !fn.name.endsWith("-impl") && fn.containingClass == fn.receiverType.className
     assert(allInlineMembers.nonEmpty, "Should find inline class member functions")
     // Verify the field is plumbed (no NPE). The actual deprecated count may be 0 in stdlib.
     val _ = allInlineMembers.map(fn => (fn.isDeprecated, fn.deprecationMessage))

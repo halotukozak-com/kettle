@@ -1,6 +1,7 @@
 package kotlininterop
 
-/** Plan 19.1-04: long-lived regression guard for phase 19.1 deliverables (SKIP-07 + SKIP-08).
+/**
+ * Plan 19.1-04: long-lived regression guard for phase 19.1 deliverables (SKIP-07 + SKIP-08).
  *
  * Asserts, across the 4-jar pipeline:
  *   - DeprecatedRemoved emission: @deprecated redirects visible in generated collections source.
@@ -19,15 +20,20 @@ package kotlininterop
  */
 class SkipReductionTest extends munit.FunSuite:
 
-  private lazy val (fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)], pipelineFiles: Map[String, String]) =
+  private lazy val (
+    fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)],
+    pipelineFiles: Map[String, String],
+  ) =
     val jars = List(
       TestUtils.kotlinStdlibJar,
       TestUtils.arrowCoreJar,
       TestUtils.kotlinxDatetimeJar,
       TestUtils.kotlinxIoCoreJar,
     )
-    val scanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty): (acc, r) =>
-      acc.merge(r)
+    val scanResult = jars
+      .map(MetadataReader.scanJarFull)
+      .foldLeft(ScanResult.empty): (acc, r) =>
+        acc.merge(r)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
     val implMethodsByClass =
@@ -37,7 +43,12 @@ class SkipReductionTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
-    val genResult = CodeGenerator.generateFilesFull(scanResult.functions, scanResult.properties, scanResult.topLevelFunctions, wrapperResult)
+    val genResult = CodeGenerator.generateFilesFull(
+      scanResult.functions,
+      scanResult.properties,
+      scanResult.topLevelFunctions,
+      wrapperResult,
+    )
     (genResult.skippedMethods, genResult.files)
 
   private def allGeneratedSource: String = pipelineFiles.values.mkString("\n\n")
@@ -59,27 +70,34 @@ class SkipReductionTest extends munit.FunSuite:
   test("SKIP-07c: specific emission — max redirect present with self.maxOrNull dispatch"):
     val src = allGeneratedSource
     val hasMaxRedirect =
-      src.contains("@deprecated") &&
-      "def max\\b".r.findFirstIn(src).isDefined &&
-      "self\\.maxOrNull".r.findFirstIn(src).isDefined
+      src.contains("@deprecated") && "def max\\b".r.findFirstIn(src).isDefined &&
+        "self\\.maxOrNull".r.findFirstIn(src).isDefined
     assert(hasMaxRedirect, s"expected @deprecated def max dispatching to self.maxOrNull; preview:\n${src.take(1200)}")
 
   test("SKIP-07d: specific emission — maxWith redirect present with self.maxWithOrNull dispatch"):
     val src = allGeneratedSource
     val hasMaxWithRedirect =
-      src.contains("@deprecated") &&
-      "def maxWith\\b".r.findFirstIn(src).isDefined &&
-      "self\\.maxWithOrNull".r.findFirstIn(src).isDefined
-    assert(hasMaxWithRedirect, s"expected @deprecated def maxWith dispatching to self.maxWithOrNull; preview:\n${src.take(1200)}")
+      src.contains("@deprecated") && "def maxWith\\b".r.findFirstIn(src).isDefined &&
+        "self\\.maxWithOrNull".r.findFirstIn(src).isDefined
+    assert(
+      hasMaxWithRedirect,
+      s"expected @deprecated def maxWith dispatching to self.maxWithOrNull; preview:\n${src.take(1200)}",
+    )
 
   // SKIP-07e: zero DeprecatedRemoved offenders in skip list (all emitted)
   test("SKIP-07e: DeprecatedRemoved offenders in skip list == 0 (all converted to @deprecated emissions)"):
     val removed = fullPipelineSkipped.filter(_._2.isInstanceOf[SkipReason.DeprecatedRemoved])
-    assert(removed.isEmpty, s"expected 0 DeprecatedRemoved offenders post-emission (plan 19.1-03 closed this); got ${removed.size}:\n${removed.take(10).mkString("\n")}")
+    assert(
+      removed.isEmpty,
+      s"expected 0 DeprecatedRemoved offenders post-emission (plan 19.1-03 closed this); got ${removed.size}:\n${removed.take(10).mkString("\n")}",
+    )
 
   test("SKIP-07f: FacadeReplacedByOrNull offenders in skip list == 0 (all converted to @deprecated emissions)"):
     val replaced = fullPipelineSkipped.filter(_._2.isInstanceOf[SkipReason.FacadeReplacedByOrNull])
-    assert(replaced.isEmpty, s"expected 0 FacadeReplacedByOrNull offenders post-emission (plan 19.1-03 closed this); got ${replaced.size}:\n${replaced.take(10).mkString("\n")}")
+    assert(
+      replaced.isEmpty,
+      s"expected 0 FacadeReplacedByOrNull offenders post-emission (plan 19.1-03 closed this); got ${replaced.size}:\n${replaced.take(10).mkString("\n")}",
+    )
 
   // SKIP-08: avoidable count at honest floor
 
@@ -101,7 +119,8 @@ class SkipReductionTest extends munit.FunSuite:
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val missingFacadeClass = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeClass])
     assertEquals(
-      missingFacadeClass.size, 0,
+      missingFacadeClass.size,
+      0,
       s"expected 0 MissingFacadeClass avoidable skips (SKIP-01: StringsKt___StringsJvmKt entry removed in plan 19.1-02); got ${missingFacadeClass.size}:\n${missingFacadeClass.take(10).mkString("\n")}",
     )
 
@@ -110,15 +129,17 @@ class SkipReductionTest extends munit.FunSuite:
     val avoidableOverload = fullPipelineSkipped.filter: (_, r) =>
       r.isInstanceOf[SkipReason.OverloadConflict] && r.isAvoidable
     assertEquals(
-      avoidableOverload.size, 0,
+      avoidableOverload.size,
+      0,
       s"OverloadConflict must stay inherent (Phase 15-02 decision; all 28 cases are JVM-structural); got ${avoidableOverload.size} avoidable cases",
     )
 
   // GATE-05: method count regression guard
   test("SKIP-08d: generated method count >= 1950 (v2.2 target from ROADMAP GATE-05)"):
-    val totalDefs = pipelineFiles.values.map: content =>
-      "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
-    .sum
+    val totalDefs = pipelineFiles.values
+      .map: content =>
+        "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
+      .sum
     assert(
       totalDefs >= 1950,
       s"phase 19.1 gate: expected >= 1950 generated extension defs (v2.2 GATE-05 target; phase 19.1-03 adds @deprecated redirects above the 1940 v2.1 baseline); got $totalDefs. " +

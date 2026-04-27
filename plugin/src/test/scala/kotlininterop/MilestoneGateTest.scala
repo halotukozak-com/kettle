@@ -1,6 +1,7 @@
 package kotlininterop
 
-/** Milestone regression gate for v2.1 "Skip Reasons -> Zero".
+/**
+ * Milestone regression gate for v2.1 "Skip Reasons -> Zero".
  *
  * Scope: all 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io),
  * matching the sbt example/compile pipeline. Aligned to 4-jar scope in Phase 15-02 — see
@@ -30,7 +31,8 @@ package kotlininterop
  */
 class MilestoneGateTest extends munit.FunSuite:
 
-  /** Single pipeline run result — captured once and reused by all 6 gate tests.
+  /**
+   * Single pipeline run result — captured once and reused by all 6 gate tests.
    *  WrapperGenerator MUST run before CodeGenerator so that conflictingClassProxyObjects
    *  is populated for InlineClassMangledMethod classification.
    *
@@ -38,15 +40,20 @@ class MilestoneGateTest extends munit.FunSuite:
    *  Duplicated pipeline setup from SkipReportIntegrationTest intentionally: each suite
    *  needs its own isolated run to avoid mutable state cross-contamination.
    */
-  private lazy val (fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)], pipelineFiles: Map[String, String]) =
+  private lazy val (
+    fullPipelineSkipped: List[(KotlinExtensionFunction, SkipReason)],
+    pipelineFiles: Map[String, String],
+  ) =
     val jars = List(
       TestUtils.kotlinStdlibJar,
       TestUtils.arrowCoreJar,
       TestUtils.kotlinxDatetimeJar,
       TestUtils.kotlinxIoCoreJar,
     )
-    val scanResult: ScanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty): (acc, r) =>
-      acc.merge(r)
+    val scanResult: ScanResult = jars
+      .map(MetadataReader.scanJarFull)
+      .foldLeft(ScanResult.empty): (acc, r) =>
+        acc.merge(r)
     TypeMapper.registerInlineClasses(scanResult.inlineClasses)
     BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
     val implMethodsByClass =
@@ -57,7 +64,9 @@ class MilestoneGateTest extends munit.FunSuite:
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
     val generationResult = CodeGenerator.generateFilesFull(
-      scanResult.functions, scanResult.properties, scanResult.topLevelFunctions,
+      scanResult.functions,
+      scanResult.properties,
+      scanResult.topLevelFunctions,
       wrapperResult = wrapperResult,
     )
     (generationResult.skippedMethods, generationResult.files)
@@ -83,26 +92,30 @@ class MilestoneGateTest extends munit.FunSuite:
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
 
     def offendersOf(skips: List[(KotlinExtensionFunction, SkipReason)]): String =
-      skips.map: (fn, _) =>
-        s"    ${fn.containingClass}/${fn.name}"
-      .mkString("\n")
+      skips
+        .map: (fn, _) =>
+          s"    ${fn.containingClass}/${fn.name}"
+        .mkString("\n")
 
     // STRICT zeros (phases 11-14 closed these completely)
     val deprecatedOverload = avoidable.filter(_._2.isInstanceOf[SkipReason.DeprecatedOverload])
     assertEquals(
-      deprecatedOverload.size, 0,
+      deprecatedOverload.size,
+      0,
       s"Expected 0 DeprecatedOverload avoidable skips after Phase 11, got ${deprecatedOverload.size}. Offenders:\n${offendersOf(deprecatedOverload)}",
     )
 
     val boxingMismatch = avoidable.filter(_._2.isInstanceOf[SkipReason.BoxingMismatch])
     assertEquals(
-      boxingMismatch.size, 0,
+      boxingMismatch.size,
+      0,
       s"Expected 0 BoxingMismatch avoidable skips after Phase 12, got ${boxingMismatch.size}. Offenders:\n${offendersOf(boxingMismatch)}",
     )
 
     val comparatorParam = avoidable.filter(_._2.isInstanceOf[SkipReason.ComparatorParam])
     assertEquals(
-      comparatorParam.size, 0,
+      comparatorParam.size,
+      0,
       s"Expected 0 ComparatorParam avoidable skips after Phase 12, got ${comparatorParam.size}. Offenders:\n${offendersOf(comparatorParam)}",
     )
 
@@ -120,7 +133,8 @@ class MilestoneGateTest extends munit.FunSuite:
     // OverloadConflict: reclassified as inherent in Phase 15-02 — no avoidable OverloadConflict expected
     val overloadConflict = avoidable.filter(_._2.isInstanceOf[SkipReason.OverloadConflict])
     assertEquals(
-      overloadConflict.size, 0,
+      overloadConflict.size,
+      0,
       s"Expected 0 avoidable OverloadConflict skips after Phase 15-02 reclassification (all structural-inherent), got ${overloadConflict.size}. Offenders:\n${offendersOf(overloadConflict)}",
     )
 
@@ -156,7 +170,8 @@ class MilestoneGateTest extends munit.FunSuite:
     // Tightened in plan 19.1-04 from < 20 to == 0. // phase 19.1-04
     val missingFacadeClass = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeClass])
     assertEquals(
-      missingFacadeClass.size, 0,
+      missingFacadeClass.size,
+      0,
       s"Expected 0 avoidable MissingFacadeClass skips (SKIP-01 satisfied in plan 19.1-02: StringsKt___StringsJvmKt entry removed), got ${missingFacadeClass.size}. Offenders:\n${offendersOf(missingFacadeClass)}",
     )
   }
@@ -165,9 +180,10 @@ class MilestoneGateTest extends munit.FunSuite:
     // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
     // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
     // Phase 20 may raise further. // phase 19.1-04
-    val totalDefs = pipelineFiles.values.map: content =>
-      "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
-    .sum
+    val totalDefs = pipelineFiles.values
+      .map: content =>
+        "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
+      .sum
     assert(
       totalDefs >= 1950,
       s"v2.2 gate: expected >= 1950 generated extension defs across 4-jar pipeline (v2.1 baseline 1940 + >= 10 from phase 19.1 DeprecatedRemoved/FacadeReplacedByOrNull emission; phase 20 may raise further). Got $totalDefs. File count: ${pipelineFiles.size}.",
@@ -175,14 +191,16 @@ class MilestoneGateTest extends munit.FunSuite:
   }
 
   test("GATE-02a: skip report headline shows Reduction >= 90% vs V2_0_BASELINE = 496") {
-    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2))
+    val report = GeneratorMain
+      .formatSkipReport(fullPipelineSkipped.map(_._2))
       .getOrElse(fail("Expected non-empty skip report from 4-jar pipeline"))
     assert(
       report.contains("Baseline (v2.0): 496"),
       s"Skip report must show 'Baseline (v2.0): 496'. Got:\n$report",
     )
     val reductionMatch = "Reduction: (\\d+)%".r.findFirstMatchIn(report)
-    val reduction = reductionMatch.map(m => Option(m.group(1)).getOrElse("0").toInt)
+    val reduction = reductionMatch
+      .map(m => Option(m.group(1)).getOrElse("0").toInt)
       .getOrElse(fail(s"Could not extract Reduction: N% from report:\n$report"))
     // Post-phase-19.1: @deprecated redirects add ~10 methods (reducing the skipped fraction further).
     // Tightened in plan 19.1-04 from >= 85% to >= 90% (was 22% in Plan 01; ~93-95% post-19.1). // phase 19.1-04
@@ -194,7 +212,8 @@ class MilestoneGateTest extends munit.FunSuite:
 
   test("GATE-02b: skip report AVOIDABLE section absent or non-empty; INHERENT section always present (two-section format preserved)") {
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
-    val report = GeneratorMain.formatSkipReport(fullPipelineSkipped.map(_._2))
+    val report = GeneratorMain
+      .formatSkipReport(fullPipelineSkipped.map(_._2))
       .getOrElse(fail("Expected non-empty skip report"))
     if avoidable.isEmpty then
       assert(

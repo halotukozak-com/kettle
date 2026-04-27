@@ -151,7 +151,14 @@ object TypeMapper:
   // Note: only types with direct JVM equivalents are covered; others (e.g. Grouping) fall
   // through to the default dotted-name fallback in mapClassName.
   private val jvmCollectionNames: Set[String] = Set(
-    "List", "Set", "Map", "Iterable", "Collection", "Iterator", "ListIterator", "Map.Entry",
+    "List",
+    "Set",
+    "Map",
+    "Iterable",
+    "Collection",
+    "Iterator",
+    "ListIterator",
+    "Map.Entry",
   )
 
   private def deriveCollectionMapping(klass: String): Option[String] =

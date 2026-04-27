@@ -151,7 +151,10 @@ class SkipReportTest extends FunSuite:
     assert(report.contains("DeprecatedRemoved"), s"Report should contain DeprecatedRemoved, got:\n$report")
     val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
     val drIdx = report.indexOf("DeprecatedRemoved")
-    assert(avoidableIdx >= 0, s"Report should have AVOIDABLE SKIPS section (DeprecatedRemoved is now avoidable), got:\n$report")
+    assert(
+      avoidableIdx >= 0,
+      s"Report should have AVOIDABLE SKIPS section (DeprecatedRemoved is now avoidable), got:\n$report",
+    )
     assert(drIdx > avoidableIdx, s"DeprecatedRemoved should appear in AVOIDABLE section, got:\n$report")
   }
 
@@ -183,7 +186,10 @@ class SkipReportTest extends FunSuite:
     assert(report.contains("FacadeReplacedByOrNull"), s"Report should contain FacadeReplacedByOrNull, got:\n$report")
     val avoidableIdx = report.indexOf("AVOIDABLE SKIPS")
     val frIdx = report.indexOf("FacadeReplacedByOrNull")
-    assert(avoidableIdx >= 0, s"Report should have AVOIDABLE SKIPS section (FacadeReplacedByOrNull is now avoidable), got:\n$report")
+    assert(
+      avoidableIdx >= 0,
+      s"Report should have AVOIDABLE SKIPS section (FacadeReplacedByOrNull is now avoidable), got:\n$report",
+    )
     assert(frIdx > avoidableIdx, s"FacadeReplacedByOrNull should appear in AVOIDABLE section, got:\n$report")
   }
 
@@ -204,7 +210,10 @@ class SkipReportTest extends FunSuite:
     // OverloadConflict must appear AFTER the INHERENT SKIPS heading (isAvoidable=false since Phase 15-02)
     assert(ocIdx > inherentIdx, s"OverloadConflict should appear after INHERENT SKIPS heading, got:\n$report")
     // No AVOIDABLE SKIPS section should exist when all skips are inherent
-    assert(!report.contains("AVOIDABLE SKIPS"), s"No avoidable skips present; AVOIDABLE section should be absent, got:\n$report")
+    assert(
+      !report.contains("AVOIDABLE SKIPS"),
+      s"No avoidable skips present; AVOIDABLE section should be absent, got:\n$report",
+    )
   }
 
   test("DET-03: PrimitiveArrayAmbiguity appears in INHERENT section of skip report") {
@@ -231,7 +240,10 @@ class SkipReportTest extends FunSuite:
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
     assert(report.contains("OverloadConflict: 3"), s"Report should show OverloadConflict: 3, got:\n$report")
-    assert(report.contains("PrimitiveArrayAmbiguity: 2"), s"Report should show PrimitiveArrayAmbiguity: 2, got:\n$report")
+    assert(
+      report.contains("PrimitiveArrayAmbiguity: 2"),
+      s"Report should show PrimitiveArrayAmbiguity: 2, got:\n$report",
+    )
   }
 
   test("DET-03: skip report does not mention OverloadConflict or PrimitiveArrayAmbiguity when counts are zero") {
@@ -241,6 +253,12 @@ class SkipReportTest extends FunSuite:
       SkipReason.UnboundTypeParam("f2"),
     )
     val report = GeneratorMain.formatSkipReport(skips).getOrElse(fail("Expected non-empty report"))
-    assert(!report.contains("OverloadConflict"), s"Report should NOT contain OverloadConflict when count is 0, got:\n$report")
-    assert(!report.contains("PrimitiveArrayAmbiguity"), s"Report should NOT contain PrimitiveArrayAmbiguity when count is 0, got:\n$report")
+    assert(
+      !report.contains("OverloadConflict"),
+      s"Report should NOT contain OverloadConflict when count is 0, got:\n$report",
+    )
+    assert(
+      !report.contains("PrimitiveArrayAmbiguity"),
+      s"Report should NOT contain PrimitiveArrayAmbiguity when count is 0, got:\n$report",
+    )
   }
