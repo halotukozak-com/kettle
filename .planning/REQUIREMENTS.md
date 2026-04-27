@@ -70,34 +70,34 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLEAN-CNM-01 | TBD | Pending |
-| CLEAN-CNM-02 | TBD | Pending |
-| CLEAN-CNM-03 | TBD | Pending |
-| CLEAN-CNM-04 | TBD | Pending |
-| CLEAN-CNM-05 | TBD | Pending |
-| CLEAN-CNM-06 | TBD | Pending |
-| CLEAN-BOX-01 | TBD | Pending |
-| CLEAN-BOX-02 | TBD | Pending |
-| CLEAN-BOX-03 | TBD | Pending |
-| CLEAN-BOX-04 | TBD | Pending |
-| CLEAN-BOX-05 | TBD | Pending |
-| CLEAN-RES-01 | TBD | Pending |
-| CLEAN-RES-02 | TBD | Pending |
-| CLEAN-RES-03 | TBD | Pending |
-| CLEAN-RES-04 | TBD | Pending |
-| CLEAN-RES-05 | TBD | Pending |
-| CLEAN-RES-06 | TBD | Pending |
-| CLEAN-RES-07 | TBD | Pending |
-| CLEAN-RES-08 | TBD | Pending |
-| GATE-01 | TBD | Pending |
-| GATE-02 | TBD | Pending |
-| GATE-03 | TBD | Pending |
-| GATE-04 | TBD | Pending |
-| GATE-05 | TBD | Pending |
+| CLEAN-CNM-01 | Phase 25 | Pending |
+| CLEAN-CNM-02 | Phase 25 | Pending |
+| CLEAN-CNM-03 | Phase 25 | Pending |
+| CLEAN-CNM-04 | Phase 25 | Pending |
+| CLEAN-CNM-05 | Phase 25 | Pending |
+| CLEAN-CNM-06 | Phase 25 | Pending |
+| CLEAN-BOX-01 | Phase 26 | Pending |
+| CLEAN-BOX-02 | Phase 26 | Pending |
+| CLEAN-BOX-03 | Phase 26 | Pending |
+| CLEAN-BOX-04 | Phase 26 | Pending |
+| CLEAN-BOX-05 | Phase 26 | Pending |
+| CLEAN-RES-01 | Phase 27 | Pending |
+| CLEAN-RES-02 | Phase 27 | Pending |
+| CLEAN-RES-03 | Phase 27 | Pending |
+| CLEAN-RES-04 | Phase 27 | Pending |
+| CLEAN-RES-05 | Phase 27 | Pending |
+| CLEAN-RES-06 | Phase 27 | Pending |
+| CLEAN-RES-07 | Phase 27 | Pending |
+| CLEAN-RES-08 | Phase 27 | Pending |
+| GATE-01 | Phase 28 | Pending |
+| GATE-02 | Phase 28 | Pending |
+| GATE-03 | Phase 28 | Pending |
+| GATE-04 | Phase 28 | Pending |
+| GATE-05 | Phase 28 | Pending |
 
 **Coverage:**
 - v2.4 requirements: 24 total
-- Mapped to phases: 0 (filled by roadmap)
+- Mapped to phases: 24/24 (100%)
 
 ---
 *Requirements defined: 2026-04-27*
