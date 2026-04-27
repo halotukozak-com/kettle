@@ -72,15 +72,11 @@ object conversions:
     extension (k: kotlin.ranges.IntRange) def toScala: Range = k.getStart.intValue to k.getEndInclusive.intValue
     extension (s: Range) def toKotlin: kotlin.ranges.IntRange = kotlin.ranges.IntRange(s.start, s.last)
 
-  // ── LongRange ↔ scala.collection.immutable.NumericRange[Long] ─────────────────────
+  // ── LongRange ↔ NumericRange[Long] (KotlinScalaConversion typeclass) ──
 
-  @targetName("longRangeToScala")
-  given Conversion[kotlin.ranges.LongRange, scala.collection.immutable.NumericRange[Long]] =
-    r => r.getStart.longValue to r.getEndInclusive.longValue
-
-  @targetName("scalaRangeToLongRange")
-  given Conversion[scala.collection.immutable.NumericRange[Long], kotlin.ranges.LongRange] =
-    r => kotlin.ranges.LongRange(r.start, r.last)
+  given longRangeConversion: KotlinScalaConversion[scala.collection.immutable.NumericRange[Long], kotlin.ranges.LongRange] with
+    extension (k: kotlin.ranges.LongRange) def toScala: scala.collection.immutable.NumericRange[Long] = k.getStart.longValue to k.getEndInclusive.longValue
+    extension (s: scala.collection.immutable.NumericRange[Long]) def toKotlin: kotlin.ranges.LongRange = kotlin.ranges.LongRange(s.start, s.last)
 
   // ── Map.Entry → Tuple2 ────────────────────────────────
 
@@ -98,9 +94,6 @@ object conversions:
   // Legacy alias — kept because KotlinConversionsTest line 115 uses `.toKotlinRange`.
   // Equivalent to `.toKotlin` via the intRangeConversion typeclass.
   extension (r: Range) def toKotlinRange: kotlin.ranges.IntRange = kotlin.ranges.IntRange(r.start, r.last)
-
-  extension (r: kotlin.ranges.LongRange)
-    def toScala: scala.collection.immutable.NumericRange[Long] = r.getStart.longValue to r.getEndInclusive.longValue
 
   extension [T](kLazy: kotlin.Lazy[T]) def value: T = kLazy.getValue
 
