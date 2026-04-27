@@ -126,7 +126,11 @@ Plans:
   4. All pre-existing `KotlinConversionsTest`, `KotlinConversionsExtendedTest`, and `KotlinFunctionConversionsTest` cases pass without modification
   5. `kotlin.Unit` decision is documented explicitly in SUMMARY: either a `KotlinScalaConversion` instance exists, or a code comment explains why `unitConversions` stays as standalone givens
 
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 22-01-PLAN.md — Introduce KotlinScalaConversion trait + companion derivations; migrate Pair + Triple atomically (TYPECLASS-01..04, TYPECLASS-09 partial)
+- [ ] 22-02-PLAN.md — Migrate Function0/1/2 + Sequence + IntRange + LongRange; document Unit + Map.Entry exemptions; final phase gates (TYPECLASS-05..08, TYPECLASS-09 complete, TYPECLASS-10)
 
 ---
 
