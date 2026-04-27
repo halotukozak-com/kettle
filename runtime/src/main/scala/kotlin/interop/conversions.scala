@@ -42,28 +42,21 @@ object conversions:
   given [A, B, R] => Conversion[kotlin.jvm.functions.Function2[A, B, R], (A, B) => R] = f => (a, b) => f.invoke(a, b)
 
   // ── Kotlin collections ↔ Scala collections ─────────────
-  // Kotlin collections are Java collections on JVM, these provide direct .toScala/.toKotlin
-
-  @targetName("javaListToScala")
-  given [T] => Conversion[java.util.List[T], List[T]] = _.asScala.toList
-
-  @targetName("scalaListToJava")
-  given [T] => Conversion[List[T], java.util.List[T]] = _.asJava
-
-  @targetName("javaSetToScala")
-  given [T] => Conversion[java.util.Set[T], Set[T]] = _.asScala.toSet
-
-  @targetName("scalaSetToJava")
-  given [T] => Conversion[Set[T], java.util.Set[T]] = _.asJava
-
-  @targetName("javaMapToScala")
-  given [K, V] => Conversion[java.util.Map[K, V], Map[K, V]] = _.asScala.toMap
-
-  @targetName("scalaMapToJava")
-  given [K, V] => Conversion[Map[K, V], java.util.Map[K, V]] = _.asJava
-
-  @targetName("javaIterableToScala")
-  given [T] => Conversion[java.lang.Iterable[T], Iterable[T]] = _.asScala
+  //
+  // Java↔Scala collection conversions intentionally OMITTED. Use
+  // `scala.jdk.CollectionConverters.*` from the Scala stdlib:
+  //
+  //   import scala.jdk.CollectionConverters.*
+  //   val s: List[Int]               = jList.asScala.toList
+  //   val j: java.util.List[Int]     = sList.asJava
+  //   val s: Set[T]                  = jSet.asScala.toSet
+  //   val j: java.util.Set[T]        = sSet.asJava
+  //   val s: Map[K, V]               = jMap.asScala.toMap
+  //   val j: java.util.Map[K, V]     = sMap.asJava
+  //   val s: Iterable[T]             = jIterable.asScala
+  //
+  // The kotlin-interop runtime does not duplicate stdlib functionality.
+  // Removed in Phase 21 (v2.3, requirements CONV-01, CONV-02, CONV-06).
 
   // ── Sequence ↔ Iterator/LazyList ───────────────────────
 
@@ -127,10 +120,3 @@ object conversions:
 
   extension [K, V](entry: java.util.Map.Entry[K, V]) def toScala: (K, V) = (entry.getKey, entry.getValue)
 
-  // ── Kotlin collections .toScala ────────────────────────
-
-  extension [T](list: java.util.List[T]) def toScala: List[T] = list.asScala.toList
-
-  extension [T](set: java.util.Set[T]) def toScala: Set[T] = set.asScala.toSet
-
-  extension [K, V](map: java.util.Map[K, V]) def toScala: Map[K, V] = map.asScala.toMap
