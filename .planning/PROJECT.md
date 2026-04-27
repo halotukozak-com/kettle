@@ -81,7 +81,13 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-(open for next milestone — see `/gsd:new-milestone`)
+**v2.4 Code Quality & Cleanup**
+
+Goal: Pure refactor — replace boilerplate with idiomatic Scala 3 patterns. No new generator features. No behavior change. Clean compile + 986+ tests stay green.
+
+- [ ] **CLEAN-CNM-01..N**: TypeMapper.classNameMap — replace ~16 hardcoded `kotlin/collections/X → java.util.X` entries with package-translation rule (strip prefix, strip Mutable, prepend `java.util.`, with `Iterable → java.lang` exception). Same rule for `kotlin/{Throwable,Exception,Error}`. Keep ~25 language-primitive entries hardcoded.
+- [ ] **CLEAN-BOX-01..N**: Remove unnecessary `Integer.valueOf` / `Long.valueOf` boxing + verbose `asInstanceOf[java.lang.Long].longValue()` patterns. Scala 3 auto-boxes/unboxes for Java interop. ~7 plugin sites + ~18 runtime sites (SealedClassGenerator already partially done in pre-v2.4 cleanup).
+- [ ] **CLEAN-RES-01..N**: Replace 12 `try/finally x.close()` patterns with `scala.util.Using.resource` — exception-safe, suppressed-exception aware. Files: MetadataReader, InlineDecompiler, BytecodeVerifier, DataClassGenerator, GeneratorMain, SealedClassGenerator.
 
 ### Out of Scope
 
@@ -154,4 +160,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.3 Conversion Refactor + ULR Relay** — 4 phases, 6 plans (shipped 2026-04-27)
 
 ---
-*Last updated: 2026-04-27 — v2.3 Conversion Refactor + ULR Relay shipped*
+*Last updated: 2026-04-27 — v2.4 Code Quality & Cleanup milestone started*
