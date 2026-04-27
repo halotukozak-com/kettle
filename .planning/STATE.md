@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.3
-milestone_name: Conversion Refactor + ULR Relay
-status: ready
-stopped_at: Roadmap created — ready to begin Phase 21
-last_updated: "2026-04-27T00:00:00.000Z"
+milestone_name: Success Gate
+status: unknown
+stopped_at: Completed 21-01-PLAN.md — collection givens removal done
+last_updated: "2026-04-27T15:34:39.600Z"
 progress:
   total_phases: 4
-  completed_phases: 0
-  total_plans: 6
-  completed_plans: 0
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
 ---
 
 # Project State
@@ -19,17 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 21 — Collection Givens Removal
+**Current focus:** Phase 21 — collection-givens-removal
 
 ## Current Position
 
-```
-Phase:  21 (collection-givens-removal)
-Plan:   0 of 1
-Status: Not started — ready for plan-phase 21
-
-[          ] 0% — Phase 21 of 24
-```
+Phase: 21 (collection-givens-removal) — EXECUTING
+Plan: 1 of 1
 
 ## Performance Metrics
 
@@ -41,6 +36,7 @@ Status: Not started — ready for plan-phase 21
 | Generated methods | 1950+ | > 1950 (target +12 from ULR-RELAY) |
 | Avoidable skips | 36 | ≤ 41 (threshold unchanged) |
 | parallelExecution | true | true (must stay deterministic) |
+| Phase 21-collection-givens-removal P01 | 319 | 4 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -61,6 +57,8 @@ Carrying forward all v2.0/v2.1/v2.2 decisions.
 - NEVER add `ULongProgression`/`UIntProgression`/`ULongRange`/`UIntRange` to `unsupportedReceiverTypes` — 194-test regression proven in v2.1 (ULR-02)
 - `problematicReceivers` currently holds `{"kotlin/ranges/ULongProgression", "kotlin/ranges/UIntProgression"}` — relay path may remove them as part of Phase 23 implementation, but must not regress the 0-error compile
 - `@volatile var` state eliminated in Phase 20 — no regression; all per-invocation state flows through `WrapperResult`/`GenerationResult`/`VerificationResult`
+- [Phase 21-collection-givens-removal]: Map.Entry → Tuple2 extension kept (distinct semantics; not a stdlib duplicate; Phase 22 may revisit)
+- [Phase 21-collection-givens-removal]: import scala.jdk.CollectionConverters.* retained in conversions.scala (still used by Sequence↔Iterator givens)
 
 ### Pending Todos
 
@@ -72,6 +70,6 @@ None at roadmap time. Phase 23 spike (ULR-RELAY-01) will surface the concrete re
 
 ## Session Continuity
 
-Last session: 2026-04-27
-Stopped at: v2.3 roadmap written — Phase 21 ready for plan-phase
+Last session: 2026-04-27T15:34:39.596Z
+Stopped at: Completed 21-01-PLAN.md — collection givens removal done
 Resume file: None
