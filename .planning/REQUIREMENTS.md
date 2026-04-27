@@ -78,39 +78,39 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONV-01 | TBD | Pending |
-| CONV-02 | TBD | Pending |
-| CONV-03 | TBD | Pending |
-| CONV-04 | TBD | Pending |
-| CONV-05 | TBD | Pending |
-| CONV-06 | TBD | Pending |
-| TYPECLASS-01 | TBD | Pending |
-| TYPECLASS-02 | TBD | Pending |
-| TYPECLASS-03 | TBD | Pending |
-| TYPECLASS-04 | TBD | Pending |
-| TYPECLASS-05 | TBD | Pending |
-| TYPECLASS-06 | TBD | Pending |
-| TYPECLASS-07 | TBD | Pending |
-| TYPECLASS-08 | TBD | Pending |
-| TYPECLASS-09 | TBD | Pending |
-| TYPECLASS-10 | TBD | Pending |
-| ULR-RELAY-01 | TBD | Pending |
-| ULR-RELAY-02 | TBD | Pending |
-| ULR-RELAY-03 | TBD | Pending |
-| ULR-RELAY-04 | TBD | Pending |
-| ULR-RELAY-05 | TBD | Pending |
-| ULR-RELAY-06 | TBD | Pending |
-| GATE-01 | TBD | Pending |
-| GATE-02 | TBD | Pending |
-| GATE-03 | TBD | Pending |
-| GATE-04 | TBD | Pending |
-| GATE-05 | TBD | Pending |
+| CONV-01 | Phase 21 | Pending |
+| CONV-02 | Phase 21 | Pending |
+| CONV-03 | Phase 21 | Pending |
+| CONV-04 | Phase 21 | Pending |
+| CONV-05 | Phase 21 | Pending |
+| CONV-06 | Phase 21 | Pending |
+| TYPECLASS-01 | Phase 22 | Pending |
+| TYPECLASS-02 | Phase 22 | Pending |
+| TYPECLASS-03 | Phase 22 | Pending |
+| TYPECLASS-04 | Phase 22 | Pending |
+| TYPECLASS-05 | Phase 22 | Pending |
+| TYPECLASS-06 | Phase 22 | Pending |
+| TYPECLASS-07 | Phase 22 | Pending |
+| TYPECLASS-08 | Phase 22 | Pending |
+| TYPECLASS-09 | Phase 22 | Pending |
+| TYPECLASS-10 | Phase 22 | Pending |
+| ULR-RELAY-01 | Phase 23 | Pending |
+| ULR-RELAY-02 | Phase 23 | Pending |
+| ULR-RELAY-03 | Phase 23 | Pending |
+| ULR-RELAY-04 | Phase 23 | Pending |
+| ULR-RELAY-05 | Phase 23 | Pending |
+| ULR-RELAY-06 | Phase 23 | Pending |
+| GATE-01 | Phase 24 | Pending |
+| GATE-02 | Phase 24 | Pending |
+| GATE-03 | Phase 24 | Pending |
+| GATE-04 | Phase 24 | Pending |
+| GATE-05 | Phase 24 | Pending |
 
 **Coverage:**
 - v2.3 requirements: 27 total
-- Mapped to phases: 0 (filled by roadmap)
-- Unmapped: 27 ⚠️ (resolves after roadmap)
+- Mapped to phases: 27 (100%)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-22*
-*Last updated: 2026-04-22 — v2.3 milestone start*
+*Last updated: 2026-04-27 — traceability filled by v2.3 roadmap*
