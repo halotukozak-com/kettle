@@ -1,5 +1,27 @@
 # Milestones
 
+## v2.3 Conversion Refactor + ULR Relay (Shipped: 2026-04-27)
+
+**Phases completed:** 4 phases (21, 22, 23, 24), 6 plans
+**Timeline:** 5 days (2026-04-22 → 2026-04-27)
+**Tests:** 261 plugin + 578 example + 147 runtime = 986 total (up from 839)
+
+**Key accomplishments:**
+
+- Removed 6 duplicate `Conversion[java.util.{List,Set,Map,Iterable}, ...]` givens + 3 `.toScala` extensions from `runtime/.../conversions.scala`; users now adopt `scala.jdk.CollectionConverters.*` directly. Smaller runtime API surface, no behavioral change.
+- Introduced `trait KotlinScalaConversion[Scala, Kotlin]` typeclass — single declaration drives `.toScala`/`.toKotlin` extensions AND both `Conversion[S,K]`/`Conversion[K,S]` givens. Migrated 6 conversion families (Pair, Triple, Function0/1/2, Sequence, IntRange, LongRange) from prior 4-way scatter to one instance each.
+- ULR runtime relay: `runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala` exposes 26 extension methods on ULongProgression/UIntProgression/ULongRange/UIntRange via Scala 3 type-alias bypass of Dotty cyclic-ref blocker. Closes v2.2 deferrals ULR-03/05 with zero plugin source diff.
+- 3 deterministic parallel `sbt plugin/test` runs (7s/5s/5s); MilestoneGateTest post-19.1 thresholds preserved (avoidable ≤ 41, MissingFacadeClass == 0); generated method count ≥ 1950; 0 compile errors across 4 jars on clean build.
+- 27/27 requirements satisfied; 0 deferred.
+
+**Tech debt captured for v2.4:**
+
+- TypeMapper.classNameMap collections section should use package-translation rule, not hardcoded enumeration
+- Remove unnecessary Integer.valueOf / Long.valueOf boxing ceremony (~25 sites)
+- Replace 12 try/finally x.close() patterns with scala.util.Using.resource
+
+---
+
 ## v2.2 Operator Symbols + Arrow Parity (Shipped: 2026-04-22)
 
 **Phases completed:** 6 phases (16, 17, 18, 19, 19.1, 20), 13 plans
