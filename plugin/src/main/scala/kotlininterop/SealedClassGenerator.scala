@@ -5,6 +5,7 @@ import java.io.InputStream
 import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
+import scala.util.Using
 import scala.util.control.NonFatal
 import kotlin.metadata.*
 import kotlin.metadata.jvm.*
@@ -26,8 +27,7 @@ object SealedClassGenerator:
   )
 
   def scanJar(jarPath: String): List[SealedClassInfo] =
-    val jar = new JarFile(jarPath)
-    try
+    Using.resource(new JarFile(jarPath)): jar =>
       // First pass: find all sealed classes
       val sealedClasses = mutable.ListBuffer.empty[RawSealedClass]
       val entries = jar.entries()
@@ -35,13 +35,11 @@ object SealedClassGenerator:
         val entry = entries.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try
+            Using.resource(jar.getInputStream(entry).nn): is =>
               val reader = new ClassReader(is)
               val collector = SealedClassCollector()
               reader.accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
               collector.result.foreach(sealedClasses += _)
-            finally is.close()
           catch case NonFatal(_) => ()
 
       // Build map of sealed class name → info
@@ -54,13 +52,11 @@ object SealedClassGenerator:
         val entry = entries2.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try
+            Using.resource(jar.getInputStream(entry).nn): is =>
               val reader = new ClassReader(is)
               val collector = SubclassCollector(sealedMap.keySet)
               reader.accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
               collector.result.foreach(d => subclassDetails(d.className) = d)
-            finally is.close()
           catch case NonFatal(_) => ()
 
       // Combine — normalize subclass names (metadata uses . for nested, JVM uses $)
@@ -84,7 +80,6 @@ object SealedClassGenerator:
           else if subs.nonEmpty then Some(SealedClassInfo(sc.className, Nil, subs))
           else None
       }
-    finally jar.close()
 
   /** Generate Mirror.SumOf instances for sealed classes */
   def generate(sealedClasses: List[SealedClassInfo]): Map[String, String] =
