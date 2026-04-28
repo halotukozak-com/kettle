@@ -110,14 +110,14 @@ class KotlinConversionsExtendedTest extends munit.FunSuite:
     assertEquals(arrowEither.leftOrNull, "err")
   }
 
-  test("Arrow Either .toScalaEither extension") {
+  test("Arrow Either .toScala extension") {
     val r: arrow.core.Either[String, Int] = EitherRight(42)
-    assertEquals(r.toScalaEither, scala.Right(42))
+    assertEquals(r.toScala, scala.Right(42))
   }
 
-  test("scala.Either .toArrow extension") {
+  test("scala.Either .toKotlin extension") {
     val e: scala.Either[String, Int] = scala.Right(42)
-    assert(e.toArrow.isRight)
+    assert(e.toKotlin.isRight)
   }
 
   // ── Arrow Option ↔ Scala Option ────────────────────────
@@ -146,14 +146,14 @@ class KotlinConversionsExtendedTest extends munit.FunSuite:
     assert(arrowOpt.isNone)
   }
 
-  test("Arrow Option .toScalaOption extension") {
+  test("Arrow Option .toScala extension") {
     val o: arrow.core.Option[Int] = arrow.core.Option.fromNullable(42)
-    assertEquals(o.toScalaOption, scala.Some(42))
+    assertEquals(o.toScala, scala.Some(42))
   }
 
-  test("scala.Option .toArrow extension") {
-    assertEquals(scala.Some(42).toArrow.isSome, true)
-    assertEquals((scala.None: scala.Option[Int]).toArrow.isNone, true)
+  test("scala.Option .toKotlin extension") {
+    assertEquals(scala.Some(42).toKotlin.isSome, true)
+    assertEquals((scala.None: scala.Option[Int]).toKotlin.isNone, true)
   }
 
   // ── Iterable conversion ────────────────────────────────
