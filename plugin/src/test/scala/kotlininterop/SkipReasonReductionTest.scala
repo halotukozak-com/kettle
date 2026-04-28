@@ -10,7 +10,7 @@ package kotlininterop
  *    MissingFacadeMethod (not MissingFacadeClass) after being moved to missingJvmClassMethods.
  * 3. StringsKt__StringsJvmKt (single underscore — dead class) no longer appears in skipContainingClasses.
  * 4. OverloadConflict.isAvoidable is still false (DO-NOT-REOPEN).
- * 5. NullableReceiver, OperatorName, MissingFacadeMethod isAvoidable stays true.
+ * 5. NullableReceiver, MissingFacadeMethod isAvoidable stays true; OperatorName reclassified to false (Phase 29).
  * 6. DeprecatedRemoved, FacadeReplacedByOrNull isAvoidable stays false (plan 19.1-03 territory).
  *
  * See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
@@ -155,9 +155,9 @@ class SkipReasonReductionTest extends munit.FunSuite:
     assert(r.isAvoidable, "NullableReceiver must stay avoidable (v3 scope; gap visibility preserved)")
   }
 
-  test("OperatorName.isAvoidable is true (WrapperGenerator future work: visibility preserved)") {
+  test("OperatorName.isAvoidable is false (Phase 29: all 13 UArray+Arrow cases handled by WrapperGenerator relay)") {
     val r: SkipReason = SkipReason.OperatorName("get-impl")
-    assert(r.isAvoidable, "OperatorName must stay avoidable (WrapperGenerator relay future work)")
+    assert(!r.isAvoidable, "OperatorName must be inherent (Phase 29 closed all 13 cases via WrapperGenerator relay)")
   }
 
   test("MissingFacadeMethod.isAvoidable is true (zip/zipWithNext/inputStream are theoretically fixable)") {
