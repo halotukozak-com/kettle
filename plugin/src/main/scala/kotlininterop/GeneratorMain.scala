@@ -203,6 +203,20 @@ object GeneratorMain:
       System.err.println(s"  Relay files: ${relayFiles.size} conflicting class relay file(s) generated")
       for (fileName, content) <- relayFiles do writeFile(outputDir, fileName, content)
 
+    // ── Step 7c: Opaque-receiver operator relay files (Phase 29) ─────
+    // For UArray inline classes (UByteArray/UIntArray/ULongArray/UShortArray), emit a SECOND relay
+    // file per class that exposes apply/update extensions on the opaque-wrapper receiver type
+    // (e.g. _root_.kotlin.UByteArray) instead of the underlying Array[Byte]. This avoids
+    // shadowing the Scala built-in Array[X].apply/update.
+    val opaqueOpRelayResult: WrapperGenerator.RelayResult =
+      if wrapperResult.conflictingClassProxyObjects.nonEmpty then
+        WrapperGenerator.generateOpaqueOperatorRelays(implMethodsByClass, wrapperResult)
+      else WrapperGenerator.RelayResult(Map.empty, Nil)
+    val opaqueOpRelayFiles = opaqueOpRelayResult.files
+    if opaqueOpRelayFiles.nonEmpty then
+      System.err.println(s"  Opaque-op relay files: ${opaqueOpRelayFiles.size} UArray operator relay file(s) generated")
+      for (fileName, content) <- opaqueOpRelayFiles do writeFile(outputDir, fileName, content)
+
     // ── Step 8: Auto-import convenience file ───────────────────
     // Export only the most commonly used packages to avoid name clashes
     val coreExports = List(
@@ -213,7 +227,8 @@ object GeneratorMain:
       "kotlin.io._ktInterop", // File/IO extensions
     )
     // Add relay object exports for conflicting inline classes (e.g. kotlin.interop._durationInterop)
-    val relayExports = relayResult.relayObjectNames
+    // and opaque-receiver operator relay objects (e.g. kotlin.interop._uByteArrayOpsInterop)
+    val relayExports = relayResult.relayObjectNames ++ opaqueOpRelayResult.relayObjectNames
     val allExports = coreExports ++ relayExports
     val reexports = allExports.map(pkg => s"  export $pkg.*").mkString("\n")
     val autoImport = s"""// Auto-generated: import kotlin.interop.all.* to get core Kotlin extensions
