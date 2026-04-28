@@ -141,11 +141,12 @@ object CodeGenerator:
     /** Filter with tracked skip reason recording */
     def trackFilter(fns: List[KotlinExtensionFunction])(pred: KotlinExtensionFunction => Option[SkipReason])
       : List[KotlinExtensionFunction] =
-      fns.filter { ext =>
+      fns.filter: ext =>
         pred(ext) match
-          case Some(reason) => skippedMethods += ((ext, reason)); false
+          case Some(reason) =>
+            skippedMethods += ((ext, reason))
+            false
           case None => true
-      }
 
     val filtered = extensions
       .pipe(trackFilter(_)(ext => Option.when(objectMethods.contains(ext.name))(SkipReason.ObjectMethod(ext.name))))
@@ -1463,11 +1464,11 @@ object CodeGenerator:
   private def dedupProps(props: List[KotlinExtensionProperty]): List[KotlinExtensionProperty] =
     val seen = mutable.Set.empty[String]
     props
-      .filter { p =>
+      .filter: p =>
         if seen.contains(p.name) then false
         else
-          seen += p.name; true
-      }
+          seen += p.name
+          true
       .sortBy(_.name)
 
   private def dedup(
@@ -1482,5 +1483,6 @@ object CodeGenerator:
           skippedMethods += ((fn, SkipReason.OverloadConflict(fn.name)))
           false
         else
-          seen += key; true
+          seen += key
+          true
       .sortBy(fn => (fn.name, fn.parameters.size))

@@ -323,9 +323,13 @@ $ordinalBody""")
     }
 
   private class MetaValues extends AnnotationVisitor(Opcodes.ASM9):
-    var k = 0; var mv: Array[Int] = Array.emptyIntArray
-    var d1: Array[String] = Array.empty; var d2: Array[String] = Array.empty
-    var xi = 0; var xs = ""; var pn = ""
+    var k = 0
+    var mv: Array[Int] = Array.emptyIntArray
+    var d1: Array[String] = Array.empty
+    var d2: Array[String] = Array.empty
+    var xi = 0
+    var xs = ""
+    var pn = ""
     override def visit(name: String, value: Any): Unit = name match
       case "k" => k = value.asInstanceOf[Int]
       case "xi" => xi = value.asInstanceOf[Int]
