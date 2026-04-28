@@ -670,13 +670,33 @@ $proxies
 $proxies
 """
 
+    // Phase 29: emit apply/update extensions for get-impl/set-impl operator-impl methods.
+    // Delegates to the existing companion proxies (already in proxyBlock) — no new reflection.
+    // NEL has only get-impl (immutable); caches have both. Cache set-impl returns V (not void)
+    // — Scala update returns V to match the JVM contract.
+    val operatorImplExtensions: String =
+      val opFns = implFns.filter(fn => fn.name == "get-impl" || fn.name == "set-impl")
+      val emissions = opFns.map: fn =>
+        val isGet = fn.name == "get-impl"
+        val scalaName = if isGet then "apply" else "update"
+        val returnScala = TypeMapper.toScala(fn.returnType.copy(isNullable = false))
+        val paramDecls = fn.parameters
+          .map: p =>
+            val pScala = TypeMapper.toScala(p.paramType.copy(isNullable = false))
+            s"${p.name}: $pScala"
+          .mkString(", ")
+        val callArgs = ("self" :: fn.parameters.map(_.name)).mkString(", ")
+        s"    def $scalaName($paramDecls): $returnScala = `${fn.name}`($callArgs)"
+      emissions.mkString("\n")
+
     val body =
+      val operatorBlock = if operatorImplExtensions.isEmpty then "" else "\n" + operatorImplExtensions
       s"""opaque type $simpleName$tpDecl = $underlyingWithTp
 object $simpleName:
   inline def apply$tpDecl($propName: $underlyingWithTp): $simpleName$tpDecl = $propName
   extension $tpDecl(self: $simpleName$tpDecl)
     def $propName: $underlyingWithTp = self
-    def toString: String = self.toString
+    def toString: String = self.toString$operatorBlock
 $proxyBlock"""
     s"$header$pkgDecl$body"
 

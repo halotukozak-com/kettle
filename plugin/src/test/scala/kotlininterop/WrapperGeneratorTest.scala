@@ -803,3 +803,225 @@ class OperatorRelayPipelineTest extends munit.FunSuite:
         s"Shadow: extension (self: Array[Long]) found in $key:\n${content.take(400)}")
       assert(!content.contains("extension (self: Array[Short])"),
         s"Shadow: extension (self: Array[Short]) found in $key:\n${content.take(400)}")
+
+// ── Phase 29-02: Arrow operator-impl extension unit tests ─────────────────
+
+class ArrowOperatorImplExtensionTest extends munit.FunSuite:
+
+  // ─── Fixtures ───────────────────────────────────────────────────────────
+
+  private val nelInfo = InlineClassInfo(
+    "arrow/core/NonEmptyList",
+    "all",
+    KotlinType("kotlin/collections/List", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+    typeParams = List("E"),
+  )
+
+  private val atomicCacheInfo = InlineClassInfo(
+    "arrow/core/AtomicMemoizationCache",
+    "ref",
+    KotlinType(
+      "java/util/concurrent/atomic/AtomicReference",
+      List(KotlinTypeArg(Some(KotlinType("java/util/Map", List(KotlinTypeArg(Some(KotlinType("__TP__K"))), KotlinTypeArg(Some(KotlinType("__TP__V")))))))),
+    ),
+    typeParams = List("K", "V"),
+  )
+
+  private val concurrentCacheInfo = InlineClassInfo(
+    "arrow/core/ConcurrentMapMemoizationCache",
+    "cache",
+    KotlinType(
+      "java/util/concurrent/ConcurrentMap",
+      List(KotlinTypeArg(Some(KotlinType("__TP__K"))), KotlinTypeArg(Some(KotlinType("__TP__V")))),
+    ),
+    typeParams = List("K", "V"),
+  )
+
+  private val resultInfo = InlineClassInfo(
+    "kotlin/Result",
+    "value",
+    KotlinType("__TP__T", isNullable = true),
+    typeParams = List("T"),
+  )
+
+  private def nelGetImplFn = KotlinExtensionFunction(
+    name = "get-impl",
+    receiverType = KotlinType("arrow/core/NonEmptyList", List(KotlinTypeArg(Some(KotlinType("__TP__E"))))),
+    returnType = KotlinType("__TP__E"),
+    parameters = List(KotlinParam("index", KotlinType("kotlin/Int"))),
+    containingClass = "arrow/core/NonEmptyList",
+    facadeClass = None,
+  )
+
+  private def cacheGetImplFn(containingClass: String) = KotlinExtensionFunction(
+    name = "get-impl",
+    receiverType = KotlinType(containingClass),
+    returnType = KotlinType("__TP__V"),
+    parameters = List(KotlinParam("key", KotlinType("__TP__K"))),
+    containingClass = containingClass,
+    facadeClass = None,
+  )
+
+  private def cacheSetImplFn(containingClass: String) = KotlinExtensionFunction(
+    name = "set-impl",
+    receiverType = KotlinType(containingClass),
+    returnType = KotlinType("__TP__V"),
+    parameters = List(KotlinParam("key", KotlinType("__TP__K")), KotlinParam("value", KotlinType("__TP__V"))),
+    containingClass = containingClass,
+    facadeClass = None,
+  )
+
+  private def resultGetOrNullFn = KotlinExtensionFunction(
+    name = "getOrNull-impl",
+    receiverType = KotlinType("kotlin/Result"),
+    returnType = KotlinType("__TP__T", isNullable = true),
+    parameters = Nil,
+    containingClass = "kotlin/Result",
+    facadeClass = None,
+  )
+
+  private def resultIsSuccessFn = KotlinExtensionFunction(
+    name = "isSuccess-impl",
+    receiverType = KotlinType("kotlin/Result"),
+    returnType = KotlinType("kotlin/Boolean"),
+    parameters = Nil,
+    containingClass = "kotlin/Result",
+    facadeClass = None,
+  )
+
+  // ─── Test 1: NEL apply emission ──────────────────────────────────────────
+
+  test("OPARROW-T1: NEL renderWrapper emits def apply in extension block delegating to `get-impl`"):
+    val result = WrapperGenerator.generate(
+      List(nelInfo),
+      Map("arrow/core/NonEmptyList" -> List(nelGetImplFn)),
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      content.contains("def apply(index: Int): E = `get-impl`(self, index)"),
+      s"Expected def apply(index: Int): E = `get-impl`(self, index) in extension block; preview:\n${content.take(1000)}",
+    )
+
+  // ─── Test 2: NEL has NO update ────────────────────────────────────────────
+
+  test("OPARROW-T2: NEL renderWrapper does NOT emit def update (no set-impl exists on NEL)"):
+    val result = WrapperGenerator.generate(
+      List(nelInfo),
+      Map("arrow/core/NonEmptyList" -> List(nelGetImplFn)),
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      !content.contains("def update"),
+      s"NEL must NOT have def update (no set-impl); preview:\n${content.take(1000)}",
+    )
+
+  // ─── Test 3: AtomicMemoizationCache apply+update emission ────────────────
+
+  test("OPARROW-T3: AtomicMemoizationCache emits def apply and def update(V) in extension block"):
+    val cls = "arrow/core/AtomicMemoizationCache"
+    val result = WrapperGenerator.generate(
+      List(atomicCacheInfo),
+      Map(cls -> List(cacheGetImplFn(cls), cacheSetImplFn(cls))),
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      content.contains("def apply(key: K): V = `get-impl`(self, key)"),
+      s"Expected def apply(key: K): V = `get-impl`(self, key); preview:\n${content.take(1200)}",
+    )
+    assert(
+      content.contains("def update(key: K, value: V): V = `set-impl`(self, key, value)"),
+      s"Expected def update(key: K, value: V): V = `set-impl`(self, key, value) (return V not Unit); preview:\n${content.take(1200)}",
+    )
+
+  // ─── Test 4: ConcurrentMapMemoizationCache apply+update emission ─────────
+
+  test("OPARROW-T4: ConcurrentMapMemoizationCache emits def apply and def update(V) in extension block"):
+    val cls = "arrow/core/ConcurrentMapMemoizationCache"
+    val result = WrapperGenerator.generate(
+      List(concurrentCacheInfo),
+      Map(cls -> List(cacheGetImplFn(cls), cacheSetImplFn(cls))),
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      content.contains("def apply(key: K): V = `get-impl`(self, key)"),
+      s"Expected def apply(key: K): V = `get-impl`(self, key); preview:\n${content.take(1200)}",
+    )
+    assert(
+      content.contains("def update(key: K, value: V): V = `set-impl`(self, key, value)"),
+      s"Expected def update(key: K, value: V): V = `set-impl`(self, key, value); preview:\n${content.take(1200)}",
+    )
+
+  // ─── Test 5: non-operator -impl methods unaffected (Result) ──────────────
+
+  test("OPARROW-T5: Result[T] with getOrNull-impl and isSuccess-impl does NOT emit def apply or def update"):
+    val result = WrapperGenerator.generate(
+      List(resultInfo),
+      Map("kotlin/Result" -> List(resultGetOrNullFn, resultIsSuccessFn)),
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      !content.contains("def apply("),
+      s"Result must NOT have def apply extension (no get-impl); preview:\n${content.take(1000)}",
+    )
+    assert(
+      !content.contains("def update("),
+      s"Result must NOT have def update (no set-impl); preview:\n${content.take(1000)}",
+    )
+
+  // ─── Test 6: set-impl absent → no update ─────────────────────────────────
+
+  test("OPARROW-T6: cache with only get-impl emits apply but NOT update"):
+    val cls = "arrow/core/AtomicMemoizationCache"
+    val result = WrapperGenerator.generate(
+      List(atomicCacheInfo),
+      Map(cls -> List(cacheGetImplFn(cls))),  // only get-impl, no set-impl
+    )
+    val content = result.wrapperFiles.values.head
+    assert(
+      content.contains("def apply(key: K): V = `get-impl`(self, key)"),
+      s"Expected def apply when get-impl present; preview:\n${content.take(1000)}",
+    )
+    assert(
+      !content.contains("def update("),
+      s"Must NOT emit def update when set-impl absent; preview:\n${content.take(1000)}",
+    )
+
+  // ─── Test 7: proxy block still emitted alongside extension ───────────────
+
+  test("OPARROW-T7: proxy block and apply extension both coexist in NEL wrapper"):
+    val result = WrapperGenerator.generate(
+      List(nelInfo),
+      Map("arrow/core/NonEmptyList" -> List(nelGetImplFn)),
+    )
+    val content = result.wrapperFiles.values.head
+    // Proxy (implementation) must still be present in companion
+    assert(
+      content.contains("`get-impl`[E]"),
+      s"Expected `get-impl`[E] proxy method in companion; preview:\n${content.take(1200)}",
+    )
+    // Surface apply (using the proxy) must also be present
+    assert(
+      content.contains("def apply(index: Int): E = `get-impl`(self, index)"),
+      s"Expected def apply delegating to `get-impl` in extension; preview:\n${content.take(1200)}",
+    )
+
+  // ─── Test 8: type params inherited from extension — no per-method [K,V] ──
+
+  test("OPARROW-T8: cache apply/update do NOT have per-method [K, V] type param declaration"):
+    val cls = "arrow/core/AtomicMemoizationCache"
+    val result = WrapperGenerator.generate(
+      List(atomicCacheInfo),
+      Map(cls -> List(cacheGetImplFn(cls), cacheSetImplFn(cls))),
+    )
+    val content = result.wrapperFiles.values.head
+    // The extension methods use K/V from the surrounding extension [K, V] clause.
+    // The COMPANION factory `inline def apply[K, V]` is fine; we check the EXTENSION apply does NOT have [K.
+    // The extension apply is emitted as "    def apply(key: K)" (4-space indent, no inline, no [K]).
+    assert(
+      !content.contains("    def apply[K"),
+      s"extension apply must NOT declare its own [K, ...] — type params come from extension clause; preview:\n${content.take(1200)}",
+    )
+    assert(
+      !content.contains("    def update[K"),
+      s"extension update must NOT declare its own [K, ...] — type params come from extension clause; preview:\n${content.take(1200)}",
+    )
