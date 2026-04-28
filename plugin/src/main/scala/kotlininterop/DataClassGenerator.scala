@@ -6,6 +6,7 @@ import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 import scala.meta.*
+import scala.util.Using
 import scala.util.control.NonFatal
 import kotlin.metadata.*
 import kotlin.metadata.jvm.*
@@ -29,20 +30,17 @@ object DataClassGenerator:
 
   /** Scan a jar for Kotlin data classes */
   def scanJar(jarPath: String): List[DataClassInfo] =
-    val jar = new JarFile(jarPath)
-    try
+    Using.resource(new JarFile(jarPath)): jar =>
       val results = mutable.ListBuffer.empty[DataClassInfo]
       val entries = jar.entries()
       while entries.hasMoreElements do
         val entry = entries.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try results ++= readClass(is)
-            finally is.close()
+            Using.resource(jar.getInputStream(entry).nn): is =>
+              results ++= readClass(is)
           catch case NonFatal(_) => ()
       results.toList
-    finally jar.close()
 
   private def readClass(is: InputStream): List[DataClassInfo] =
     val reader = new ClassReader(is)
