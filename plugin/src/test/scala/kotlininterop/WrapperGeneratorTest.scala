@@ -481,3 +481,226 @@ class WrapperGeneratorTest extends FunSuite:
     // size-impl returns Int — no E reference — must NOT carry [E]
     assert(!content.contains("`size-impl`["), s"size-impl must NOT have [E] when no E is referenced, got:\n$content")
   }
+
+  // ── Phase 29-01: generateOpaqueOperatorRelays unit tests ──────────────────
+
+  // Shared fixture helpers for UArray tests
+  private def uArrayWrapperResult(classNames: String*): WrapperGenerator.WrapperResult =
+    WrapperGenerator.WrapperResult(
+      wrapperFiles = Map.empty,
+      classesWithOpaqueWrapper = Set.empty,
+      conflictingClassProxyObjects = classNames.map(cn => cn -> s"kotlin.interop._${cn.split('/').last.head.toLower + cn.split('/').last.tail}Ops").toMap,
+      conflictingClassUnderlyingTypes = classNames.map: cn =>
+        cn -> (cn match
+          case "kotlin/UByteArray"  => "Array[Byte]"
+          case "kotlin/UIntArray"   => "Array[Int]"
+          case "kotlin/ULongArray"  => "Array[Long]"
+          case "kotlin/UShortArray" => "Array[Short]"
+          case _                    => "Array[Byte]")
+      .toMap,
+      conflictingRelayObjectNames = Nil,
+      inlineClassPropNames = Map.empty,
+    )
+
+  private def mkUArrayFn(
+    name: String,
+    containingClass: String,
+    paramTypes: List[KotlinType],
+    returnType: KotlinType,
+  ): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = name,
+      receiverType = KotlinType(containingClass),
+      returnType = returnType,
+      parameters = paramTypes.zipWithIndex.map: (t, i) =>
+        KotlinParam(if i == 0 then "i" else "v", t),
+      containingClass = containingClass,
+      facadeClass = None,
+    )
+
+  // Test 1: UByteArray apply (get-w2LRezQ)
+  test("generateOpaqueOperatorRelays emits apply on _root_.kotlin.UByteArray"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray")
+    val getFn = mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte"))
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(
+      Map("kotlin/UByteArray" -> List(getFn)),
+      wr,
+    )
+    val content = result.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(content.contains("extension (self: _root_.kotlin.UByteArray)"), s"Missing opaque receiver, got:\n${content.take(800)}")
+    assert(content.contains("def apply(i: Int): _root_.kotlin.UByte"), s"Missing apply signature, got:\n${content.take(800)}")
+    assert(content.contains("""getDeclaredMethods.find(m => m.getName == "get-w2LRezQ" && m.getParameterCount == 2)"""), s"Missing dispatch literal, got:\n${content.take(800)}")
+    assert(content.contains("setAccessible(true)"), s"Missing setAccessible, got:\n${content.take(800)}")
+    assert(content.contains(".byteValue()"), s"Missing byteValue() cast, got:\n${content.take(800)}")
+
+  // Test 2: UByteArray update (set-VurrAj0)
+  test("generateOpaqueOperatorRelays emits update on _root_.kotlin.UByteArray"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray")
+    val setFn = mkUArrayFn("set-VurrAj0", "kotlin/UByteArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UByte")), KotlinType("kotlin/Unit"))
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(
+      Map("kotlin/UByteArray" -> List(setFn)),
+      wr,
+    )
+    val content = result.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(content.contains("def update(i: Int, v: _root_.kotlin.UByte): Unit"), s"Missing update signature, got:\n${content.take(800)}")
+    assert(content.contains("""m.getName == "set-VurrAj0" && m.getParameterCount == 3"""), s"Missing dispatch literal, got:\n${content.take(800)}")
+    assert(content.contains("setAccessible(true)"), s"Missing setAccessible, got:\n${content.take(800)}")
+    assert(!content.contains(".byteValue()"), s"update MUST NOT have byteValue() cast (returns Unit), got:\n${content.take(800)}")
+
+  // Test 3: UIntArray
+  test("generateOpaqueOperatorRelays emits apply/update on _root_.kotlin.UIntArray"):
+    val wr = uArrayWrapperResult("kotlin/UIntArray")
+    val fns = List(
+      mkUArrayFn("get-pVg5ArA", "kotlin/UIntArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UInt")),
+      mkUArrayFn("set-VXSXFK8", "kotlin/UIntArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UInt")), KotlinType("kotlin/Unit")),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UIntArray" -> fns), wr)
+    val content = result.files("kotlin_interop_uIntArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.UIntArray"), s"Missing UIntArray receiver, got:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.UInt"), s"Missing UInt element type, got:\n${content.take(800)}")
+    assert(content.contains("get-pVg5ArA"), s"Missing get-pVg5ArA, got:\n${content.take(800)}")
+    assert(content.contains("set-VXSXFK8"), s"Missing set-VXSXFK8, got:\n${content.take(800)}")
+    assert(content.contains(".intValue()"), s"Missing intValue() cast, got:\n${content.take(800)}")
+
+  // Test 4: ULongArray
+  test("generateOpaqueOperatorRelays emits apply/update on _root_.kotlin.ULongArray"):
+    val wr = uArrayWrapperResult("kotlin/ULongArray")
+    val fns = List(
+      mkUArrayFn("get-s-VKNKU", "kotlin/ULongArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/ULong")),
+      mkUArrayFn("set-k8EXiF4", "kotlin/ULongArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/ULong")), KotlinType("kotlin/Unit")),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/ULongArray" -> fns), wr)
+    val content = result.files("kotlin_interop_uLongArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.ULongArray"), s"Missing ULongArray receiver, got:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.ULong"), s"Missing ULong element type, got:\n${content.take(800)}")
+    assert(content.contains("get-s-VKNKU"), s"Missing get-s-VKNKU, got:\n${content.take(800)}")
+    assert(content.contains("set-k8EXiF4"), s"Missing set-k8EXiF4, got:\n${content.take(800)}")
+    assert(content.contains(".longValue()"), s"Missing longValue() cast, got:\n${content.take(800)}")
+
+  // Test 5: UShortArray
+  test("generateOpaqueOperatorRelays emits apply/update on _root_.kotlin.UShortArray"):
+    val wr = uArrayWrapperResult("kotlin/UShortArray")
+    val fns = List(
+      mkUArrayFn("get-Mh2AYeg", "kotlin/UShortArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UShort")),
+      mkUArrayFn("set-01HTLdE", "kotlin/UShortArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UShort")), KotlinType("kotlin/Unit")),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UShortArray" -> fns), wr)
+    val content = result.files("kotlin_interop_uShortArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.UShortArray"), s"Missing UShortArray receiver, got:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.UShort"), s"Missing UShort element type, got:\n${content.take(800)}")
+    assert(content.contains("get-Mh2AYeg"), s"Missing get-Mh2AYeg, got:\n${content.take(800)}")
+    assert(content.contains("set-01HTLdE"), s"Missing set-01HTLdE, got:\n${content.take(800)}")
+    assert(content.contains(".shortValue()"), s"Missing shortValue() cast, got:\n${content.take(800)}")
+
+  // Test 6: shadow prevention — no Array[X] receivers in opaque-op relay output
+  test("generateOpaqueOperatorRelays does NOT emit Array[Byte] receiver"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray" -> List(
+        mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte")),
+        mkUArrayFn("set-VurrAj0", "kotlin/UByteArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UByte")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/UIntArray" -> List(
+        mkUArrayFn("get-pVg5ArA", "kotlin/UIntArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UInt")),
+        mkUArrayFn("set-VXSXFK8", "kotlin/UIntArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UInt")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/ULongArray" -> List(
+        mkUArrayFn("get-s-VKNKU", "kotlin/ULongArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/ULong")),
+        mkUArrayFn("set-k8EXiF4", "kotlin/ULongArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/ULong")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/UShortArray" -> List(
+        mkUArrayFn("get-Mh2AYeg", "kotlin/UShortArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UShort")),
+        mkUArrayFn("set-01HTLdE", "kotlin/UShortArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UShort")), KotlinType("kotlin/Unit")),
+      ),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    for (key, content) <- result.files do
+      assert(!content.contains("extension (self: Array[Byte])"), s"Shadow: Array[Byte] receiver in $key")
+      assert(!content.contains("extension (self: Array[Int])"), s"Shadow: Array[Int] receiver in $key")
+      assert(!content.contains("extension (self: Array[Long])"), s"Shadow: Array[Long] receiver in $key")
+      assert(!content.contains("extension (self: Array[Short])"), s"Shadow: Array[Short] receiver in $key")
+
+  // Test 7: file keys produced
+  test("generateOpaqueOperatorRelays produces 4 file keys for 4 UArray classes"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray" -> List(mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte"))),
+      "kotlin/UIntArray" -> List(mkUArrayFn("get-pVg5ArA", "kotlin/UIntArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UInt"))),
+      "kotlin/ULongArray" -> List(mkUArrayFn("get-s-VKNKU", "kotlin/ULongArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/ULong"))),
+      "kotlin/UShortArray" -> List(mkUArrayFn("get-Mh2AYeg", "kotlin/UShortArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UShort"))),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    assert(result.files.contains("kotlin_interop_uByteArrayOps_relay.scala"), s"Missing uByteArrayOps key, keys: ${result.files.keys}")
+    assert(result.files.contains("kotlin_interop_uIntArrayOps_relay.scala"), s"Missing uIntArrayOps key, keys: ${result.files.keys}")
+    assert(result.files.contains("kotlin_interop_uLongArrayOps_relay.scala"), s"Missing uLongArrayOps key, keys: ${result.files.keys}")
+    assert(result.files.contains("kotlin_interop_uShortArrayOps_relay.scala"), s"Missing uShortArrayOps key, keys: ${result.files.keys}")
+
+  // Test 8: relay object names
+  test("generateOpaqueOperatorRelays relayObjectNames contains 4 FQNs for 4 UArray classes"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray" -> List(mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte"))),
+      "kotlin/UIntArray" -> List(mkUArrayFn("get-pVg5ArA", "kotlin/UIntArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UInt"))),
+      "kotlin/ULongArray" -> List(mkUArrayFn("get-s-VKNKU", "kotlin/ULongArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/ULong"))),
+      "kotlin/UShortArray" -> List(mkUArrayFn("get-Mh2AYeg", "kotlin/UShortArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UShort"))),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    assert(result.relayObjectNames.contains("kotlin.interop._uByteArrayOpsInterop"), s"Missing uByteArrayOpsInterop, got: ${result.relayObjectNames}")
+    assert(result.relayObjectNames.contains("kotlin.interop._uIntArrayOpsInterop"), s"Missing uIntArrayOpsInterop, got: ${result.relayObjectNames}")
+    assert(result.relayObjectNames.contains("kotlin.interop._uLongArrayOpsInterop"), s"Missing uLongArrayOpsInterop, got: ${result.relayObjectNames}")
+    assert(result.relayObjectNames.contains("kotlin.interop._uShortArrayOpsInterop"), s"Missing uShortArrayOpsInterop, got: ${result.relayObjectNames}")
+
+  // Test 9: non-conflicting class is not emitted
+  test("generateOpaqueOperatorRelays skips non-conflicting classes (filter by wrapperResult)"):
+    // Class NOT in conflictingClassProxyObjects
+    val wr = uArrayWrapperResult("kotlin/UByteArray") // only UByteArray is conflicting
+    val fns = Map(
+      "kotlin/UByteArray" -> List(mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte"))),
+      "arrow/core/NonEmptyList" -> List(mkUArrayFn("get-impl", "arrow/core/NonEmptyList", List(KotlinType("kotlin/Int")), KotlinType("kotlin/Any"))),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    assert(!result.files.contains("kotlin_interop_nonEmptyListOps_relay.scala"), s"Non-conflicting class must NOT appear in opaque-op relay output, files: ${result.files.keys}")
+    assertEquals(result.files.size, 1, s"Expected exactly 1 file (only UByteArray), got ${result.files.size}: ${result.files.keys}")
+
+  // Test 10: non-get/set names are filtered out
+  test("generateOpaqueOperatorRelays does not emit non-get/set mangled methods"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray")
+    val plusFn = mkUArrayFn("plus-WZ4Q5Ns", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/Int"))
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(plusFn)), wr)
+    assert(result.files.isEmpty, s"Non-get/set operators MUST NOT appear in opaque-op relay, files: ${result.files.keys}")
+
+  // Test 11: setAccessible count matches extension count
+  test("generateOpaqueOperatorRelays setAccessible(true) count matches extension count"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray" -> List(
+        mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte")),
+        mkUArrayFn("set-VurrAj0", "kotlin/UByteArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UByte")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/UIntArray" -> List(
+        mkUArrayFn("get-pVg5ArA", "kotlin/UIntArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UInt")),
+        mkUArrayFn("set-VXSXFK8", "kotlin/UIntArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UInt")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/ULongArray" -> List(
+        mkUArrayFn("get-s-VKNKU", "kotlin/ULongArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/ULong")),
+        mkUArrayFn("set-k8EXiF4", "kotlin/ULongArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/ULong")), KotlinType("kotlin/Unit")),
+      ),
+      "kotlin/UShortArray" -> List(
+        mkUArrayFn("get-Mh2AYeg", "kotlin/UShortArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UShort")),
+        mkUArrayFn("set-01HTLdE", "kotlin/UShortArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UShort")), KotlinType("kotlin/Unit")),
+      ),
+    )
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    for (key, content) <- result.files do
+      val count = "setAccessible\\(true\\)".r.findAllIn(content).length
+      assertEquals(count, 2, s"Expected 2 setAccessible(true) per file in $key (1 get + 1 set), got $count:\n${content.take(800)}")
+
+  // Test 12: parameter count math
+  test("generateOpaqueOperatorRelays emits getParameterCount == 2 for get- and == 3 for set-"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray")
+    val getFn = mkUArrayFn("get-w2LRezQ", "kotlin/UByteArray", List(KotlinType("kotlin/Int")), KotlinType("kotlin/UByte"))
+    val setFn = mkUArrayFn("set-VurrAj0", "kotlin/UByteArray", List(KotlinType("kotlin/Int"), KotlinType("kotlin/UByte")), KotlinType("kotlin/Unit"))
+    val result = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(getFn, setFn)), wr)
+    val content = result.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(content.contains("getParameterCount == 2"), s"Expected getParameterCount == 2 for get-, got:\n${content.take(800)}")
+    assert(content.contains("getParameterCount == 3"), s"Expected getParameterCount == 3 for set-, got:\n${content.take(800)}")

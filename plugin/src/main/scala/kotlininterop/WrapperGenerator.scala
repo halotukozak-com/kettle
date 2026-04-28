@@ -383,6 +383,90 @@ $extBlock"""
     fileKey -> content
 
   /**
+   * Generate "opaque-receiver operator relay" files in `package kotlin.interop` for UArray
+   * inline classes (UByteArray, UIntArray, ULongArray, UShortArray).
+   *
+   * The existing `generateConflictingRelays` emits extensions on the *underlying* type
+   * (e.g. `Array[Byte]`), which would shadow Scala built-in `Array[X].apply`/`update`.
+   * This method emits a *separate* file with extensions on the opaque-type wrapper itself
+   * (e.g. `_root_.kotlin.UByteArray`) so callers can write `arr(i)` and `arr(i) = v`
+   * without colliding with the Scala built-in array operations.
+   *
+   * Only `get-*` and `set-*` mangled methods (not `-impl` methods) are processed.
+   * Only classes present in `wrapperResult.conflictingClassProxyObjects` are considered.
+   *
+   * @param implMethodsByClass Map from JVM class name to impl methods (same as passed to generate())
+   * @param wrapperResult      Result from generate() — provides the conflicting-class set
+   * @return RelayResult with one file per UArray class that has get-/set- operator methods
+   */
+  def generateOpaqueOperatorRelays(
+    implMethodsByClass: Map[String, List[KotlinExtensionFunction]],
+    wrapperResult: WrapperResult,
+  ): RelayResult =
+    // Element-type mapping: opaque receiver FQN, element opaque FQN, unboxing cast suffix
+    val elementMeta: Map[String, (String, String)] = Map(
+      "kotlin/UByteArray"  -> ("_root_.kotlin.UByte",  ".asInstanceOf[java.lang.Byte].byteValue()"),
+      "kotlin/UIntArray"   -> ("_root_.kotlin.UInt",   ".asInstanceOf[java.lang.Integer].intValue()"),
+      "kotlin/ULongArray"  -> ("_root_.kotlin.ULong",  ".asInstanceOf[java.lang.Long].longValue()"),
+      "kotlin/UShortArray" -> ("_root_.kotlin.UShort", ".asInstanceOf[java.lang.Short].shortValue()"),
+    )
+
+    // Process conflicting classes in deterministic order
+    val pairs: List[(String, String)] =
+      wrapperResult.conflictingClassProxyObjects.keys.toList.sorted.flatMap: className =>
+        val allFns = implMethodsByClass.getOrElse(className, Nil)
+        // Keep only get- / set- mangled operators (not -impl)
+        val opFns = allFns.filter: fn =>
+          (fn.name.startsWith("get-") || fn.name.startsWith("set-")) && !fn.name.endsWith("-impl")
+        Option.when(opFns.nonEmpty):
+          val fqJvmClass = className.replace('/', '.') // e.g. "kotlin.UByteArray"
+          val simpleName = fqJvmClass.split('.').last  // e.g. "UByteArray"
+          val lowerName = simpleName.head.toLower + simpleName.tail // e.g. "uByteArray"
+          val fileKey = s"kotlin_interop_${lowerName}Ops_relay.scala"
+          val objName = s"_${lowerName}OpsInterop"
+          val (elemOpaque, _) = elementMeta.getOrElse(className, ("_root_." + fqJvmClass, ""))
+
+          val underlyingComment = fqJvmClass match
+            case "kotlin.UByteArray"  => "Array[Byte]"
+            case "kotlin.UIntArray"   => "Array[Int]"
+            case "kotlin.ULongArray"  => "Array[Long]"
+            case "kotlin.UShortArray" => "Array[Short]"
+            case _                    => "underlying"
+
+          val extensionMethods = opFns.map: fn =>
+            if fn.name.startsWith("get-") then
+              val jvmName = fn.name
+              val (retOpaque, castSuffix) = elementMeta.getOrElse(className, ("AnyRef", ""))
+              s"""    def apply(i: Int): $retOpaque =
+      { val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == 2).get
+        _m.setAccessible(true); _m.invoke(null, self.asInstanceOf[AnyRef], i.asInstanceOf[AnyRef]) }$castSuffix"""
+            else // set-
+              val jvmName = fn.name
+              val (paramOpaque, _) = elementMeta.getOrElse(className, ("AnyRef", ""))
+              s"""    def update(i: Int, v: $paramOpaque): Unit =
+      { val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == 3).get
+        _m.setAccessible(true); _m.invoke(null, self.asInstanceOf[AnyRef], i.asInstanceOf[AnyRef], v.asInstanceOf[AnyRef]) }"""
+
+          val content =
+            s"""// Auto-generated: $simpleName operator extensions on opaque receiver (Phase 29)
+// Extensions live on _root_.$fqJvmClass (the opaque wrapper), NOT on the underlying $underlyingComment.
+// This avoids shadowing Scala built-in $underlyingComment.apply / update.
+package kotlin.interop
+
+object $objName:
+  private lazy val _cls: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
+
+  extension (self: _root_.$fqJvmClass)
+${extensionMethods.mkString("\n")}
+"""
+          fileKey -> content
+
+    val relayObjectNames: List[String] = pairs.map: (fileKey, _) =>
+      val base = fileKey.stripPrefix("kotlin_interop_").stripSuffix("_relay.scala")
+      s"kotlin.interop._${base}Interop"
+    RelayResult(files = pairs.toMap, relayObjectNames = relayObjectNames)
+
+  /**
    * Check if an inline class has a corresponding Kotlin stdlib classfile that causes the Scala 3
    * compiler to fail with "class file broken" errors. This specific failure occurs for Kotlin's
    * built-in inline/value classes (UByte, UInt, UShort, ULong, Duration, etc.) that use a special
