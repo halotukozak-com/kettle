@@ -1,50 +1,27 @@
 package kotlin.interop
 
-import scala.annotation.targetName
+import arrow.core
+
 import scala.language.implicitConversions
 
 object arrowConversions:
 
   // ── Arrow Either ↔ Scala Either ────────────────────────
 
-  @targetName("arrowEitherToScala")
-  given [A, B] => Conversion[arrow.core.Either[A, B], scala.Either[A, B]] = e =>
-    e.fold[scala.Either[A, B]](a => scala.Left(a), b => scala.Right(b))
+  given [A, B] => KotlinScalaConversion[scala.Either[A, B], arrow.core.Either[A, B]] = new:
+    extension (k: Either[A, B])
+      override def toKotlin: core.Either[A, B] = k
+        .fold(core.Either.Left(_), core.Either.Right(_))
+        .asInstanceOf[arrow.core.Either[A, B]]
 
-  @targetName("scalaEitherToArrow")
-  given [A, B] => Conversion[scala.Either[A, B], arrow.core.Either[A, B]] = {
-    case scala.Right(v) => new arrow.core.Either.Right(v).asInstanceOf[arrow.core.Either[A, B]]
-    case scala.Left(v) => new arrow.core.Either.Left(v).asInstanceOf[arrow.core.Either[A, B]]
-  }
+    extension (s: core.Either[A, B])
+      override def toScala: scala.Either[A, B] = s.fold[Either[A, B]](scala.Left(_), scala.Right(_))
 
   // ── Arrow Option ↔ Scala Option ────────────────────────
 
-  @targetName("arrowOptionToScala")
-  given [A] => Conversion[arrow.core.Option[A], scala.Option[A]] = o =>
-    o.fold[scala.Option[A]](() => scala.None, a => scala.Some(a))
+  given [A, B] => KotlinScalaConversion[scala.Option[A], arrow.core.Option[A]] = new:
+    extension (k: Option[A])
+      override def toKotlin: core.Option[A] =
+        k.fold(core.None.INSTANCE)(core.Option.fromNullable).asInstanceOf[core.Option[A]]
 
-  @targetName("scalaOptionToArrow")
-  given [A] => Conversion[scala.Option[A], arrow.core.Option[A]] = {
-    case scala.Some(v) => arrow.core.Option.fromNullable(v)
-    case scala.None => arrow.core.Option.fromNullable(null.asInstanceOf[A])
-  }
-
-  // ── Extension methods ──────────────────────────────────
-
-  extension [A, B](e: arrow.core.Either[A, B])
-    def toScalaEither: scala.Either[A, B] =
-      e.fold[scala.Either[A, B]](a => scala.Left(a), b => scala.Right(b))
-
-  extension [A, B](e: scala.Either[A, B])
-    def toArrow: arrow.core.Either[A, B] = e match
-      case scala.Right(v) => new arrow.core.Either.Right(v).asInstanceOf[arrow.core.Either[A, B]]
-      case scala.Left(v) => new arrow.core.Either.Left(v).asInstanceOf[arrow.core.Either[A, B]]
-
-  extension [A](o: arrow.core.Option[A])
-    def toScalaOption: scala.Option[A] =
-      o.fold[scala.Option[A]](() => scala.None, a => scala.Some(a))
-
-  extension [A](o: scala.Option[A])
-    def toArrow: arrow.core.Option[A] = o match
-      case scala.Some(v) => arrow.core.Option.fromNullable(v)
-      case scala.None => arrow.core.Option.fromNullable(null.asInstanceOf[A])
+    extension (s: core.Option[A]) override def toScala: Option[A] = s.fold[Option[A]](() => None, scala.Some(_))

@@ -25,9 +25,7 @@ trait KotlinScalaConversion[Scala, Kotlin]:
 object KotlinScalaConversion:
 
   /** Derive `Conversion[K, S]` from any in-scope `KotlinScalaConversion[S, K]`. */
-  given conversionToScala[S, K](using c: KotlinScalaConversion[S, K]): Conversion[K, S] =
-    k => c.toScala(k)
+  given conversionToScala[S, K](using c: KotlinScalaConversion[S, K]): Conversion[K, S] = _.toScala
 
   /** Derive `Conversion[S, K]` from any in-scope `KotlinScalaConversion[S, K]`. */
-  given conversionToKotlin[S, K](using c: KotlinScalaConversion[S, K]): Conversion[S, K] =
-    s => c.toKotlin(s)
+  given conversionToKotlin[S, K](using c: KotlinScalaConversion[S, K]): Conversion[S, K] = _.toKotlin
