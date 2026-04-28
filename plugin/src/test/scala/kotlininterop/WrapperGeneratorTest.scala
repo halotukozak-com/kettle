@@ -704,3 +704,102 @@ class WrapperGeneratorTest extends FunSuite:
     val content = result.files("kotlin_interop_uByteArrayOps_relay.scala")
     assert(content.contains("getParameterCount == 2"), s"Expected getParameterCount == 2 for get-, got:\n${content.take(800)}")
     assert(content.contains("getParameterCount == 3"), s"Expected getParameterCount == 3 for set-, got:\n${content.take(800)}")
+
+// ── Phase 29-01: full 4-jar pipeline integration tests ────────────────────
+
+class OperatorRelayPipelineTest extends munit.FunSuite:
+
+  private lazy val (relayFiles: Map[String, String], opaqueOpRelayFiles: Map[String, String]) =
+    val jars = List(
+      TestUtils.kotlinStdlibJar,
+      TestUtils.arrowCoreJar,
+      TestUtils.kotlinxDatetimeJar,
+      TestUtils.kotlinxIoCoreJar,
+    )
+    val scanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty)((a, r) => a.merge(r))
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    val implMethodsByClass = scanResult.functions
+      .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
+      .groupBy(_.containingClass)
+    val wr = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
+    val rr = WrapperGenerator.generateConflictingRelays(implMethodsByClass, wr)
+    val orr = WrapperGenerator.generateOpaqueOperatorRelays(implMethodsByClass, wr)
+    (rr.files, orr.files)
+
+  // OPUARR-01: UByteArray apply extension via get-w2LRezQ
+  test("OPUARR-01: kotlin.UByteArray apply via _root_ receiver and get-w2LRezQ dispatch"):
+    assert(opaqueOpRelayFiles.contains("kotlin_interop_uByteArrayOps_relay.scala"),
+      s"Expected kotlin_interop_uByteArrayOps_relay.scala in opaque-op relay output, got: ${opaqueOpRelayFiles.keys}")
+    val content = opaqueOpRelayFiles("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(content.contains("extension (self: _root_.kotlin.UByteArray)"),
+      s"Expected _root_.kotlin.UByteArray receiver:\n${content.take(800)}")
+    assert(content.contains("def apply(i: Int): _root_.kotlin.UByte"),
+      s"Expected apply signature:\n${content.take(800)}")
+    assert(content.contains("""getDeclaredMethods.find(m => m.getName == "get-w2LRezQ" && m.getParameterCount == 2)"""),
+      s"Expected get-w2LRezQ dispatch:\n${content.take(800)}")
+    assert(content.contains("setAccessible(true)"),
+      s"Expected setAccessible(true):\n${content.take(800)}")
+    assert(content.contains(".byteValue()"),
+      s"Expected .byteValue() cast:\n${content.take(800)}")
+
+  // OPUARR-02: UByteArray update extension via set-VurrAj0
+  test("OPUARR-02: kotlin.UByteArray update via set-VurrAj0 dispatch returning Unit"):
+    val content = opaqueOpRelayFiles("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(content.contains("def update(i: Int, v: _root_.kotlin.UByte): Unit"),
+      s"Expected update signature:\n${content.take(800)}")
+    assert(content.contains("""m.getName == "set-VurrAj0" && m.getParameterCount == 3"""),
+      s"Expected set-VurrAj0 dispatch:\n${content.take(800)}")
+
+  // OPUARR-03: UIntArray apply/update via get-pVg5ArA / set-VXSXFK8
+  test("OPUARR-03: UIntArray apply/update with get-pVg5ArA / set-VXSXFK8"):
+    assert(opaqueOpRelayFiles.contains("kotlin_interop_uIntArrayOps_relay.scala"),
+      s"Expected kotlin_interop_uIntArrayOps_relay.scala, got: ${opaqueOpRelayFiles.keys}")
+    val content = opaqueOpRelayFiles("kotlin_interop_uIntArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.UIntArray"), s"Expected UIntArray receiver:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.UInt"), s"Expected UInt element:\n${content.take(800)}")
+    assert(content.contains("get-pVg5ArA"), s"Expected get-pVg5ArA:\n${content.take(800)}")
+    assert(content.contains("set-VXSXFK8"), s"Expected set-VXSXFK8:\n${content.take(800)}")
+    assert(content.contains(".intValue()"), s"Expected .intValue():\n${content.take(800)}")
+
+  // OPUARR-04: ULongArray apply/update via get-s-VKNKU / set-k8EXiF4
+  test("OPUARR-04: ULongArray apply/update with get-s-VKNKU / set-k8EXiF4"):
+    assert(opaqueOpRelayFiles.contains("kotlin_interop_uLongArrayOps_relay.scala"),
+      s"Expected kotlin_interop_uLongArrayOps_relay.scala, got: ${opaqueOpRelayFiles.keys}")
+    val content = opaqueOpRelayFiles("kotlin_interop_uLongArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.ULongArray"), s"Expected ULongArray receiver:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.ULong"), s"Expected ULong element:\n${content.take(800)}")
+    assert(content.contains("get-s-VKNKU"), s"Expected get-s-VKNKU:\n${content.take(800)}")
+    assert(content.contains("set-k8EXiF4"), s"Expected set-k8EXiF4:\n${content.take(800)}")
+    assert(content.contains(".longValue()"), s"Expected .longValue():\n${content.take(800)}")
+
+  // OPUARR-05: UShortArray apply/update via get-Mh2AYeg / set-01HTLdE
+  test("OPUARR-05: UShortArray apply/update with get-Mh2AYeg / set-01HTLdE"):
+    assert(opaqueOpRelayFiles.contains("kotlin_interop_uShortArrayOps_relay.scala"),
+      s"Expected kotlin_interop_uShortArrayOps_relay.scala, got: ${opaqueOpRelayFiles.keys}")
+    val content = opaqueOpRelayFiles("kotlin_interop_uShortArrayOps_relay.scala")
+    assert(content.contains("_root_.kotlin.UShortArray"), s"Expected UShortArray receiver:\n${content.take(800)}")
+    assert(content.contains("_root_.kotlin.UShort"), s"Expected UShort element:\n${content.take(800)}")
+    assert(content.contains("get-Mh2AYeg"), s"Expected get-Mh2AYeg:\n${content.take(800)}")
+    assert(content.contains("set-01HTLdE"), s"Expected set-01HTLdE:\n${content.take(800)}")
+    assert(content.contains(".shortValue()"), s"Expected .shortValue():\n${content.take(800)}")
+
+  // OPUARR-06: setAccessible(true) appears in all 8 emission sites (4 files × 2 each)
+  test("OPUARR-06: setAccessible(true) appears in all 8 emission sites across 4 opaque-op relay files"):
+    val total = opaqueOpRelayFiles.values.map: content =>
+      "setAccessible\\(true\\)".r.findAllIn(content).length
+    .sum
+    assertEquals(total, 8,
+      s"Expected 8 setAccessible(true) occurrences across all 4 UArray relay files, got $total")
+
+  // OPUARR-07: opaque-op relay files do NOT contain Array[X] receiver
+  test("OPUARR-07: opaque-op relay files do NOT contain Array[X] receiver (shadow prevention)"):
+    for (key, content) <- opaqueOpRelayFiles do
+      assert(!content.contains("extension (self: Array[Byte])"),
+        s"Shadow: extension (self: Array[Byte]) found in $key:\n${content.take(400)}")
+      assert(!content.contains("extension (self: Array[Int])"),
+        s"Shadow: extension (self: Array[Int]) found in $key:\n${content.take(400)}")
+      assert(!content.contains("extension (self: Array[Long])"),
+        s"Shadow: extension (self: Array[Long]) found in $key:\n${content.take(400)}")
+      assert(!content.contains("extension (self: Array[Short])"),
+        s"Shadow: extension (self: Array[Short]) found in $key:\n${content.take(400)}")
