@@ -79,15 +79,16 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - ULR-RELAY-01..06: Hand-written runtime relay at `runtime/src/main/scala/kotlin/interop/ulr/ULongRangeSyntax.scala` — 26 extension methods across 4 unsigned range/progression receiver types via Scala 3 type-alias bypass of Dotty cyclic-ref blocker. Closes v2.2 ULR-03/05 deferrals. Zero plugin source diff.
 - GATE-01..05: 986 tests (261 plugin + 578 example + 147 runtime); 3 deterministic parallel runs (7s/5s/5s); MilestoneGateTest post-19.1 thresholds preserved; 0 compile errors across 4 jars on clean build.
 
+### Validated in v2.4 (shipped 2026-04-28)
+
+- CLEAN-CNM-01..06: TypeMapper.classNameMap shrunk by 16 entries; `deriveCollectionMapping` rule + `jvmCollectionNames` allowlist auto-handle `kotlin/collections/* → java.util.*` and `kotlin/{Throwable,Exception,Error} → java.lang.*`.
+- CLEAN-BOX-01..05: 0 `Integer.valueOf` plugin sites; 18 ULongRangeSyntax `asInstanceOf[java.lang.X].xValue()` patterns simplified to bare `asInstanceOf[Long/Int/Boolean]`.
+- CLEAN-RES-01..08: 12 `try/finally close()` sites replaced with `scala.util.Using.resource` across 6 plugin files.
+- GATE-01..05: 1013 tests, 3 deterministic parallel runs (6s/4s/4s), generated method count ≥ 1950 unchanged, 0 compile errors.
+
 ### Active
 
-**v2.4 Code Quality & Cleanup**
-
-Goal: Pure refactor — replace boilerplate with idiomatic Scala 3 patterns. No new generator features. No behavior change. Clean compile + 986+ tests stay green.
-
-- [ ] **CLEAN-CNM-01..N**: TypeMapper.classNameMap — replace ~16 hardcoded `kotlin/collections/X → java.util.X` entries with package-translation rule (strip prefix, strip Mutable, prepend `java.util.`, with `Iterable → java.lang` exception). Same rule for `kotlin/{Throwable,Exception,Error}`. Keep ~25 language-primitive entries hardcoded.
-- [ ] **CLEAN-BOX-01..N**: Remove unnecessary `Integer.valueOf` / `Long.valueOf` boxing + verbose `asInstanceOf[java.lang.Long].longValue()` patterns. Scala 3 auto-boxes/unboxes for Java interop. ~7 plugin sites + ~18 runtime sites (SealedClassGenerator already partially done in pre-v2.4 cleanup).
-- [ ] **CLEAN-RES-01..N**: Replace 12 `try/finally x.close()` patterns with `scala.util.Using.resource` — exception-safe, suppressed-exception aware. Files: MetadataReader, InlineDecompiler, BytecodeVerifier, DataClassGenerator, GeneratorMain, SealedClassGenerator.
+(open for next milestone — see `/gsd:new-milestone`)
 
 ### Out of Scope
 
@@ -104,7 +105,7 @@ Goal: Pure refactor — replace boilerplate with idiomatic Scala 3 patterns. No 
 
 ## Context
 
-**Current state (post v2.3):** ~19,000 LOC Scala 3.8.3 across 4 jars (plugin, runtime, arrow, datetime, example). Generator pipeline unchanged from v2.2. Runtime API surface unified via `trait KotlinScalaConversion[Scala, Kotlin]` typeclass — 6 conversion families on a single declaration each, companion-derived `Conversion` givens. ULong/UInt range receivers reachable via hand-written relay (`runtime/.../ulr/ULongRangeSyntax.scala`) bypassing Dotty cyclic-ref on inline-class metadata. 261 plugin + 578 example + 147 runtime = 986 tests. 1950+ generated methods. Avoidable skips ≤ 41 (36 currently — documented structural floor). Zero compile errors on clean build across 4 jars.
+**Current state (post v2.4):** ~19,000 LOC Scala 3.8.3 across 4 jars. Plugin source: TypeMapper rule-based collection mapping; no `Integer.valueOf`/explicit unbox boilerplate; `scala.util.Using.resource` for all 12 JarFile/InputStream sites. Runtime API surface: `KotlinScalaConversion[Scala, Kotlin]` typeclass + ULong/UInt range relay. 288 plugin + 578 example + 147 runtime = 1013 tests. 1950+ generated methods. Avoidable skips ≤ 41 (36 currently — documented structural floor). Zero compile errors on clean build across 4 jars.
 
 ## Constraints
 
@@ -158,6 +159,7 @@ Goal: Pure refactor — replace boilerplate with idiomatic Scala 3 patterns. No 
 - **v2.1 Skip Reasons → Zero** — 5 phases, 10 plans (shipped 2026-04-19)
 - **v2.2 Operator Symbols + Arrow Parity** — 6 phases, 13 plans (shipped 2026-04-22)
 - **v2.3 Conversion Refactor + ULR Relay** — 4 phases, 6 plans (shipped 2026-04-27)
+- **v2.4 Code Quality & Cleanup** — 4 phases, 4 plans (shipped 2026-04-28)
 
 ---
-*Last updated: 2026-04-27 — v2.4 Code Quality & Cleanup milestone started*
+*Last updated: 2026-04-28 — v2.4 Code Quality & Cleanup shipped*
