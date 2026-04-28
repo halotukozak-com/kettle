@@ -3,6 +3,7 @@ package kotlininterop
 import org.objectweb.asm.*
 import java.util.jar.JarFile
 import scala.collection.mutable
+import scala.util.Using
 import scala.util.control.NonFatal
 
 object BytecodeVerifier:
@@ -44,21 +45,17 @@ object BytecodeVerifier:
 
   def collectStaticMethods(jarPath: String): Set[StaticMethod] =
     val methods = mutable.Set.empty[StaticMethod]
-    val jar = new JarFile(jarPath)
-    try
+    Using.resource(new JarFile(jarPath)): jar =>
       val entries = jar.entries()
       while entries.hasMoreElements do
         val entry = entries.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try
+            Using.resource(jar.getInputStream(entry).nn): is =>
               val reader = new ClassReader(is)
               val collector = StaticMethodCollector(methods)
               reader.accept(collector, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES)
-            finally is.close()
           catch case NonFatal(_) => ()
-    finally jar.close()
     methods.toSet
 
   /** Primitive array Kotlin class names: these receivers generate PrimitiveArrayAmbiguity on conflict */
