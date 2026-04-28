@@ -17,14 +17,14 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 - [x] **OPUARR-05**: `kotlin.UShortArray.get(index: Int): UShort` + `set(index: Int, value: UShort)` extensions generate via WrapperGenerator relay
 - [x] **OPUARR-06**: WrapperGenerator extension produces correct `setAccessible(true)` reflection dispatch for all 8 mangled UArray operators
 - [x] **OPUARR-07**: Generated UArray get/set extensions do not shadow Scala built-in `Array[Byte/Int/Long/Short].apply`/`update` — disambiguation strategy documented and enforced
-- [ ] **OPUARR-08**: SkipReductionTest `OperatorName UArray avoidable count == 0`
+- [x] **OPUARR-08**: SkipReductionTest `OperatorName UArray avoidable count == 0`
 
 ### OperatorName Arrow (5 cases) — WrapperGenerator relay
 
 - [x] **OPARROW-01**: `arrow.core.NonEmptyList.get(index: Int): E` extension generates via WrapperGenerator relay calling `get-impl` static
 - [x] **OPARROW-02**: `arrow.core.AtomicMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
 - [x] **OPARROW-03**: `arrow.core.ConcurrentMapMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
-- [ ] **OPARROW-04**: SkipReductionTest `OperatorName Arrow avoidable count == 0`
+- [x] **OPARROW-04**: SkipReductionTest `OperatorName Arrow avoidable count == 0`
 
 ### NullableReceiver with-args (16 cases — split by path)
 
@@ -112,11 +112,11 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | OPUARR-05 | Phase 29 | Complete |
 | OPUARR-06 | Phase 29 | Complete |
 | OPUARR-07 | Phase 29 | Complete |
-| OPUARR-08 | Phase 29 | Pending |
+| OPUARR-08 | Phase 29 | Complete |
 | OPARROW-01 | Phase 29 | Complete |
 | OPARROW-02 | Phase 29 | Complete |
 | OPARROW-03 | Phase 29 | Complete |
-| OPARROW-04 | Phase 29 | Pending |
+| OPARROW-04 | Phase 29 | Complete |
 | NULLSHIM-01 | Phase 30 | Pending |
 | NULLSHIM-02 | Phase 30 | Pending |
 | NULLSHIM-03 | Phase 30 | Pending |
