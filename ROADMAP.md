@@ -90,7 +90,7 @@ See: `.planning/milestones/v2.3-ROADMAP.md` for full details.
 
 - [x] **Phase 25: TypeMapper classNameMap Rule** — 1 plan (completed 2026-04-27)
 - [x] **Phase 26: Boxing Ceremony Removal** — 1 plan (completed 2026-04-28)
-- [ ] **Phase 27: Using.resource Refactor** — 1 plan
+- [x] **Phase 27: Using.resource Refactor** — 1 plan (completed 2026-04-28)
 - [ ] **Phase 28: v2.4 Success Gate** — 1 plan
 
 ## Phase Details
@@ -176,5 +176,5 @@ _All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`._
 | 24. v2.3 Success Gate | v2.3 | 1/1 | Complete | 2026-04-27 |
 | 25. TypeMapper classNameMap Rule | 1/1 | Complete    | 2026-04-27 | - |
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
-| 27. Using.resource Refactor | v2.4 | 0/1 | Not started | - |
+| 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 0/1 | Not started | - |

@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Success Gate
-status: unknown
-stopped_at: Completed 26-boxing-ceremony-removal-26-01-PLAN.md
-last_updated: "2026-04-28T10:45:00.000Z"
+status: in_progress
+stopped_at: Completed 27-using-resource-refactor-27-01-PLAN.md
+last_updated: "2026-04-28T09:03:00.000Z"
 progress:
   total_phases: 4
-  completed_phases: 2
-  total_plans: 2
-  completed_plans: 2
+  completed_phases: 3
+  total_plans: 4
+  completed_plans: 3
 ---
 
 # Project State
@@ -23,7 +23,7 @@ See: .planning/PROJECT.md
 
 ## Current Position
 
-Phase: 27 (using-resource-refactor) — NEXT
+Phase: 27 (using-resource-refactor) — EXECUTING
 Plan: 1 of 1
 
 ## Performance Metrics
@@ -57,6 +57,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3 decisions.
 - Phase 26 depends on Phase 25 to avoid editing the same plugin files concurrently; cleaner conflict-free sequencing
 - Phase 27 depends on Phase 25 + 26 so all three plugin cleanup passes touch each file in one sequence only
 - Phase 27: `Using.resource` wraps the outermost resource in each try/finally block; nested resources (e.g., InputStream inside JarFile) may each need their own `Using.resource` or can be composed with nested calls — plan determines the exact shape per site
+- Phase 27: COMPLETE — 12 try/finally close patterns replaced with Using.resource across 6 files; SealedClassGenerator single JarFile bracket wraps both iteration passes; .nn applied to getInputStream for null-safety; 288+147+578 tests green
 - Phase 28: GATE-01 threshold is ≥ 996 not ≥ 986 because TypeMapperCollectionRuleTest adds ~10 new unit tests
 
 **Permanent hard constraints (carried from earlier milestones):**
@@ -79,6 +80,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T10:45:00.000Z
-Stopped at: Completed 26-boxing-ceremony-removal-26-01-PLAN.md
+Last session: 2026-04-28T09:03:00.000Z
+Stopped at: Completed 27-using-resource-refactor-27-01-PLAN.md
 Resume file: None

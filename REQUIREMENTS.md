@@ -30,14 +30,14 @@
 
 > Replace `try/finally x.close()` with `scala.util.Using.resource`. Java try-with-resources semantics — handles suppressed close() exceptions.
 
-- [ ] **CLEAN-RES-01**: `MetadataReader.scala:53,56` — wrap `is`/`jar` in `Using.resource`
-- [ ] **CLEAN-RES-02**: `InlineDecompiler.scala:92,94` — same
-- [ ] **CLEAN-RES-03**: `BytecodeVerifier.scala:59,61` — same
-- [ ] **CLEAN-RES-04**: `DataClassGenerator.scala:42,45` — same
-- [ ] **CLEAN-RES-05**: `GeneratorMain.scala:267` — wrap PrintWriter
-- [ ] **CLEAN-RES-06**: `SealedClassGenerator.scala:44,63,87` — same
-- [ ] **CLEAN-RES-07**: `import scala.util.Using` added where needed (or `scala.util.Using.resource` qualified call site)
-- [ ] **CLEAN-RES-08**: All existing tests pass byte-identical; no test that depends on resource-leak behavior
+- [x] **CLEAN-RES-01**: `MetadataReader.scala:53,56` — wrap `is`/`jar` in `Using.resource`
+- [x] **CLEAN-RES-02**: `InlineDecompiler.scala:92,94` — same
+- [x] **CLEAN-RES-03**: `BytecodeVerifier.scala:59,61` — same
+- [x] **CLEAN-RES-04**: `DataClassGenerator.scala:42,45` — same
+- [x] **CLEAN-RES-05**: `GeneratorMain.scala:267` — wrap PrintWriter
+- [x] **CLEAN-RES-06**: `SealedClassGenerator.scala:44,63,87` — same
+- [x] **CLEAN-RES-07**: `import scala.util.Using` added where needed (or `scala.util.Using.resource` qualified call site)
+- [x] **CLEAN-RES-08**: All existing tests pass byte-identical; no test that depends on resource-leak behavior
 
 ### Success Gate (GATE)
 
@@ -81,14 +81,14 @@
 | CLEAN-BOX-03 | Phase 26 | Complete |
 | CLEAN-BOX-04 | Phase 26 | Complete |
 | CLEAN-BOX-05 | Phase 26 | Complete |
-| CLEAN-RES-01 | Phase 27 | Pending |
-| CLEAN-RES-02 | Phase 27 | Pending |
-| CLEAN-RES-03 | Phase 27 | Pending |
-| CLEAN-RES-04 | Phase 27 | Pending |
-| CLEAN-RES-05 | Phase 27 | Pending |
-| CLEAN-RES-06 | Phase 27 | Pending |
-| CLEAN-RES-07 | Phase 27 | Pending |
-| CLEAN-RES-08 | Phase 27 | Pending |
+| CLEAN-RES-01 | Phase 27 | Complete |
+| CLEAN-RES-02 | Phase 27 | Complete |
+| CLEAN-RES-03 | Phase 27 | Complete |
+| CLEAN-RES-04 | Phase 27 | Complete |
+| CLEAN-RES-05 | Phase 27 | Complete |
+| CLEAN-RES-06 | Phase 27 | Complete |
+| CLEAN-RES-07 | Phase 27 | Complete |
+| CLEAN-RES-08 | Phase 27 | Complete |
 | GATE-01 | Phase 28 | Pending |
 | GATE-02 | Phase 28 | Pending |
 | GATE-03 | Phase 28 | Pending |
