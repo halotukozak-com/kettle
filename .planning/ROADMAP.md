@@ -177,4 +177,4 @@ _All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`._
 | 25. TypeMapper classNameMap Rule | v2.4 | 1/1 | Complete | 2026-04-27 |
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
-| 28. v2.4 Success Gate | 1/1 | Complete   | 2026-04-28 | 2026-04-28 |
+| 28. v2.4 Success Gate | 1/1 | Complete    | 2026-04-28 | 2026-04-28 |
