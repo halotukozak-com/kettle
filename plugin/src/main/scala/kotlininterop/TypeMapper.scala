@@ -164,13 +164,12 @@ object TypeMapper:
   private def deriveCollectionMapping(klass: String): Option[String] =
     if klass.startsWith("kotlin/collections/") then
       val rest = klass.stripPrefix("kotlin/collections/").stripPrefix("Mutable")
-      if jvmCollectionNames.contains(rest) then
+      Option.when(jvmCollectionNames.contains(rest)):
         val pkg = if rest == "Iterable" then "java.lang" else "java.util"
-        Some(s"$pkg.$rest")
-      else None
-    else if klass == "kotlin/Throwable" || klass == "kotlin/Exception" || klass == "kotlin/Error" then
-      Some(s"java.lang.${klass.stripPrefix("kotlin/")}")
-    else None
+        s"$pkg.$rest"
+    else
+      Option.when(klass == "kotlin/Throwable" || klass == "kotlin/Exception" || klass == "kotlin/Error"):
+        s"java.lang.${klass.stripPrefix("kotlin/")}"
 
   private def mapClassName(name: String): Type =
     if name.startsWith("__TP__") then Type.Name(name.stripPrefix("__TP__")) // type parameter: T, R, etc.

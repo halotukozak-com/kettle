@@ -305,7 +305,7 @@ object InlineDecompiler:
             if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
             else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
 
-    if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
+    Option.when(ok && exprSoFar.nonEmpty)(exprSoFar)
 
   /** Generate a chained call body for a Kotlin extension function. */
   private def generateChainedCall(links: List[ChainLink], fn: KotlinExtensionFunction): Option[Term] =

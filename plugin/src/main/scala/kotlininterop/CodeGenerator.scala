@@ -1058,7 +1058,7 @@ object CodeGenerator:
             if allArgs.isEmpty then exprSoFar = s"$exprSoFar.${link.name}"
             else exprSoFar = s"$exprSoFar.${link.name}(${allArgs.mkString(", ")})"
 
-    if ok && exprSoFar.nonEmpty then Some(exprSoFar) else None
+    Option.when(ok && exprSoFar.nonEmpty)(exprSoFar)
 
   private def renderTopLevelExtraArg(arg: InlineDecompiler.ExtraArg, linkName: String): String =
     arg match
