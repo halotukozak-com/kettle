@@ -1,5 +1,27 @@
 # Milestones
 
+## v2.4 Code Quality & Cleanup (Shipped: 2026-04-28)
+
+**Phases completed:** 4 phases (25, 26, 27, 28), 4 plans
+**Timeline:** 1 day (2026-04-27 → 2026-04-28)
+**Tests:** 288 plugin + 578 example + 147 runtime = 1013 total (up from 986)
+
+**Key accomplishments:**
+
+- TypeMapper.classNameMap shrunk by 16 entries — `deriveCollectionMapping` rule + `jvmCollectionNames` allowlist auto-handles `kotlin/collections/*` → `java.util.*` (with `Iterable` exception → `java.lang`) and `kotlin/{Throwable,Exception,Error}` → `java.lang.*`. 27 new unit tests.
+- Removed unnecessary boxing ceremony — 0 `Integer.valueOf` calls in plugin source; 18 `asInstanceOf[java.lang.Long].longValue()` patterns in `ULongRangeSyntax.scala` simplified to bare `asInstanceOf[Long/Int/Boolean]` (Scala 3 auto-unboxes on cast).
+- Replaced 12 `try/finally x.close()` resource sites with `scala.util.Using.resource` across 6 plugin files. Suppressed-exception aware via Java try-with-resources semantics.
+- 3 deterministic parallel `sbt plugin/test` runs (6s/4s/4s); 5 GATE criteria green; generated method count >= 1950 unchanged (rule semantically equivalent — pure refactor).
+
+**Bonus rules saved to project memory:**
+
+- No semicolons in Scala
+- No `isInstanceOf` in code; `Option.match { Some =>; None => () }` → `.foreach`
+- Boolean assignment idiom: `if cond then x = true else x = false` → `x = cond`
+- `if cond then Some(x) else None` → `Option.when(cond)(x)`
+
+---
+
 ## v2.3 Conversion Refactor + ULR Relay (Shipped: 2026-04-27)
 
 **Phases completed:** 4 phases (21, 22, 23, 24), 6 plans
