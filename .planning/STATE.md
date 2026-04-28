@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Success Gate
 status: unknown
-stopped_at: Completed 27-using-resource-refactor-27-01-PLAN.md
-last_updated: "2026-04-28T09:01:27.452Z"
+stopped_at: Completed 28-v2.4-success-gate-28-01-PLAN.md — v2.4 MILESTONE COMPLETE
+last_updated: "2026-04-28T09:09:35.816Z"
 progress:
   total_phases: 4
-  completed_phases: 3
-  total_plans: 3
-  completed_plans: 3
+  completed_phases: 4
+  total_plans: 4
+  completed_plans: 4
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 27 — using-resource-refactor
+**Current focus:** v2.4 COMPLETE — all 4 phases shipped
 
 ## Current Position
 
-Phase: 27 (using-resource-refactor) — EXECUTING
-Plan: 1 of 1
+Phase: 28 (v2.4-success-gate) — COMPLETE
+Plan: 1 of 1 — DONE
 
 ## Performance Metrics
 
@@ -39,6 +39,7 @@ Plan: 1 of 1
 | parallelExecution | true | true (must stay deterministic) |
 | Compile errors | 0 | 0 |
 | Phase 25-typemapper-classnamemap-rule P01 | 6 | 3 tasks | 2 files |
+| Phase 28-v2.4-success-gate P28-01 | 10 | 4 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -59,6 +60,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3 decisions.
 - Phase 27: `Using.resource` wraps the outermost resource in each try/finally block; nested resources (e.g., InputStream inside JarFile) may each need their own `Using.resource` or can be composed with nested calls — plan determines the exact shape per site
 - Phase 27: COMPLETE — 12 try/finally close patterns replaced with Using.resource across 6 files; SealedClassGenerator single JarFile bracket wraps both iteration passes; .nn applied to getInputStream for null-safety; 288+147+578 tests green
 - Phase 28: GATE-01 threshold is ≥ 996 not ≥ 986 because TypeMapperCollectionRuleTest adds ~10 new unit tests
+- Phase 28: COMPLETE — all 5 GATE criteria satisfied; 1013 total tests (288+578+147), 0 failures; 3×288/288 parallel runs; generated methods >= 1950; avoidable skips <= 41; 0 compile errors
 
 **Permanent hard constraints (carried from earlier milestones):**
 
@@ -69,6 +71,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3 decisions.
 - [Phase 25-typemapper-classnamemap-rule]: deriveCollectionMapping uses jvmCollectionNames allowlist to prevent false positives on unknown kotlin/collections/X types (e.g. Grouping has no java.util equivalent)
 - [Phase 25-typemapper-classnamemap-rule]: Use line comments not scaladoc for deriveCollectionMapping — kotlin/collections/* in /** */ terminates the comment due to /* token
 - [Phase 25-typemapper-classnamemap-rule]: kotlin/RuntimeException stays hardcoded in classNameMap; kotlin/Error covered by derive rule
+- [Phase 28-v2.4-success-gate]: v2.4 pure refactor confirmed — generated method count >= 1950 unchanged (TypeMapper rule semantically equivalent, boxing cleanup, resource management)
 
 ### Pending Todos
 
@@ -80,6 +83,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T09:03:00.000Z
-Stopped at: Completed 27-using-resource-refactor-27-01-PLAN.md
+Last session: 2026-04-28T09:09:35.815Z
+Stopped at: Completed 28-v2.4-success-gate-28-01-PLAN.md — v2.4 MILESTONE COMPLETE
 Resume file: None
