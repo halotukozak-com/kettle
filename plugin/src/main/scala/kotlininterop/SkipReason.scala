@@ -69,12 +69,14 @@ enum SkipReason:
     // Stays avoidable=true to preserve visibility of deferred gap; do NOT silently reclassify to inherent.
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     case _: NullableReceiver => true
-    // Plan 19.1-02 defer-with-rationale: OperatorName stays avoidable=true.
-    // Current floor: 13 cases (8 UArray get/set mangled ops need WrapperGenerator relay;
-    // 5 Arrow inline class impl methods are low-value but feasible via WrapperGenerator).
-    // hasOperatorName filter is correct as written; WrapperGenerator changes needed for fix.
-    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
-    case _: OperatorName => true
+    // Phase 29 close-out: OperatorName reclassified as inherent (avoidable=false).
+    // All 13 cases now handled by WrapperGenerator relay extensions:
+    //   8 UArray get/set mangled ops → opaque-receiver relay (Plan 29-01 generateOpaqueOperatorRelays)
+    //   5 Arrow inline-class impl methods → renderWrapper apply/update extensions (Plan 29-02)
+    // CodeGenerator still skips these via hasOperatorName (filter is correct — relay handles them).
+    // Reclassified here so avoidable skip count drops from 36 to 23 (gate confirmed in SKIP-08f).
+    // See 29-CONTEXT.md decisions block + 29-RESEARCH.md "SkipReductionTest Threshold Update".
+    case _: OperatorName => false
     // Plan 19.1-03: emitted as @deprecated extensions (not skipped) by CodeGenerator.buildMethodDefs.
     // If emission somehow drops a case it correctly surfaces in the avoidable bucket for investigation.
     case _: DeprecatedRemoved => true

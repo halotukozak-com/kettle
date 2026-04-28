@@ -101,11 +101,12 @@ class SkipReductionTest extends munit.FunSuite:
 
   // SKIP-08: avoidable count at honest floor
 
-  // PostPhaseAvoidableThreshold = 36 + 5 tolerance
-  //   36 = post-19.1-02 floor (NullableReceiver:16 + OperatorName:13 + MissingFacadeMethod:7)
-  //   +5 = small buffer for NullableReceiver/deferred-v3 test-order variance (see SKIP-INVESTIGATION.md)
-  // Source: SKIP-INVESTIGATION.md "Expected post-fix avoidable count: 41 - 5 = 36"
-  private val PostPhaseAvoidableThreshold: Int = 41
+  // PostPhaseAvoidableThreshold = 23 + 5 tolerance (Phase 29 close-out)
+  //   23 = post-Phase-29 floor (NullableReceiver:16 + OperatorName:0 + MissingFacadeMethod:7)
+  //   +5 = NullableReceiver/deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
+  // Phase 29 closed all 13 OperatorName cases via WrapperGenerator relay extension (8 UArray + 5 Arrow).
+  // Source: 29-RESEARCH.md "SkipReductionTest Threshold Update" + 29-CONTEXT.md decisions block.
+  private val PostPhaseAvoidableThreshold: Int = 28
 
   test("SKIP-08a: total avoidable skip count is at the post-phase floor (plan 19.1 gate)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
@@ -155,10 +156,11 @@ class SkipReductionTest extends munit.FunSuite:
       s"expected <= 16 NullableReceiver avoidable skips (floor from SKIP-INVESTIGATION.md: contentEquals/contentDeepEquals family, all defer-v3); got ${nullableReceiver.size}",
     )
 
-  test("SKIP-08f: OperatorName avoidable count <= 13 (documented floor from SKIP-INVESTIGATION.md)"):
+  test("SKIP-08f: OperatorName avoidable count == 0 (Phase 29: 8 UArray + 5 Arrow now generate via WrapperGenerator relay)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val operatorName = avoidable.filter(_._2.isInstanceOf[SkipReason.OperatorName])
-    assert(
-      operatorName.size <= 13,
-      s"expected <= 13 OperatorName avoidable skips (floor from SKIP-INVESTIGATION.md: 8 UArray + 5 arrow inline; all defer-v3 WrapperGenerator); got ${operatorName.size}",
+    assertEquals(
+      operatorName.size,
+      0,
+      s"expected 0 OperatorName avoidable skips (Phase 29 gate: 8 UArray opaque-receiver relays + 5 Arrow inline-class apply/update via renderWrapper); got ${operatorName.size}: ${operatorName.map((fn, _) => s"${fn.containingClass}/${fn.name}").mkString(", ")}",
     )
