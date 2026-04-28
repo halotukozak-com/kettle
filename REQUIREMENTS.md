@@ -103,23 +103,53 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 
 ## Traceability
 
-Filled by roadmapper.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| OPUARR-01..08 | TBD | Pending |
-| OPARROW-01..04 | TBD | Pending |
-| NULLARG-01..06 | TBD | Pending |
-| NULLSHIM-01..05 | TBD | Pending |
-| DECOMP-01..06 | TBD | Pending |
-| FUNC2-01..04 | TBD | Pending |
-| GATE-01..06 | TBD | Pending |
+| OPUARR-01 | Phase 29 | Pending |
+| OPUARR-02 | Phase 29 | Pending |
+| OPUARR-03 | Phase 29 | Pending |
+| OPUARR-04 | Phase 29 | Pending |
+| OPUARR-05 | Phase 29 | Pending |
+| OPUARR-06 | Phase 29 | Pending |
+| OPUARR-07 | Phase 29 | Pending |
+| OPUARR-08 | Phase 29 | Pending |
+| OPARROW-01 | Phase 29 | Pending |
+| OPARROW-02 | Phase 29 | Pending |
+| OPARROW-03 | Phase 29 | Pending |
+| OPARROW-04 | Phase 29 | Pending |
+| NULLSHIM-01 | Phase 30 | Pending |
+| NULLSHIM-02 | Phase 30 | Pending |
+| NULLSHIM-03 | Phase 30 | Pending |
+| NULLSHIM-04 | Phase 30 | Pending |
+| NULLSHIM-05 | Phase 30 | Pending |
+| NULLARG-01 | Phase 31 | Pending |
+| NULLARG-02 | Phase 31 | Pending |
+| NULLARG-03 | Phase 31 | Pending |
+| NULLARG-04 | Phase 31 | Pending |
+| NULLARG-05 | Phase 31 | Pending |
+| NULLARG-06 | Phase 31 | Pending |
+| DECOMP-01 | Phase 32 | Pending |
+| DECOMP-02 | Phase 32 | Pending |
+| DECOMP-03 | Phase 32 | Pending |
+| DECOMP-04 | Phase 32 | Pending |
+| DECOMP-05 | Phase 32 | Pending |
+| DECOMP-06 | Phase 32 | Pending |
+| FUNC2-01 | Phase 33 | Pending |
+| FUNC2-02 | Phase 33 | Pending |
+| FUNC2-03 | Phase 33 | Pending |
+| FUNC2-04 | Phase 33 | Pending |
+| GATE-01 | Phase 34 | Pending |
+| GATE-02 | Phase 34 | Pending |
+| GATE-03 | Phase 34 | Pending |
+| GATE-04 | Phase 34 | Pending |
+| GATE-05 | Phase 34 | Pending |
+| GATE-06 | Phase 34 | Pending |
 
 **Coverage:**
 - v2.5 requirements: 39 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 39 ⚠️
+- Mapped to phases: 39 (Phase 29: 12, Phase 30: 5, Phase 31: 6, Phase 32: 6, Phase 33: 4, Phase 34: 6)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-28*
-*Last updated: 2026-04-28 — initial v2.5 definition*
+*Last updated: 2026-04-28 — phases mapped (29-34); coverage 39/39*
