@@ -4,6 +4,7 @@ import org.objectweb.asm.{Type as AsmType, *}
 import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.meta.*
+import scala.util.Using
 import scala.util.control.NonFatal
 
 /**
@@ -77,21 +78,17 @@ object InlineDecompiler:
    */
   def decompileJar(jarPath: String): Map[(String, String, Int), BodyPattern] =
     val results = mutable.Map.empty[(String, String, Int), BodyPattern]
-    val jar = new JarFile(jarPath)
-    try
+    Using.resource(new JarFile(jarPath)): jar =>
       val entries = jar.entries()
       while entries.hasMoreElements do
         val entry = entries.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try
+            Using.resource(jar.getInputStream(entry).nn): is =>
               val reader = new ClassReader(is)
               val collector = InlineMethodCollector(results)
               reader.accept(collector, 0) // Need code!
-            finally is.close()
           catch case NonFatal(_) => ()
-    finally jar.close()
     results.toMap
 
   /** Generate a scalameta Term for a decompiled inline function body. */
