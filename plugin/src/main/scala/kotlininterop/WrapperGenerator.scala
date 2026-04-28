@@ -160,7 +160,7 @@ object WrapperGenerator:
     val relayObjectNames: List[String] = pairs.flatMap: (fileKey, _) =>
       // fileKey: kotlin_interop_duration_relay.scala → base: duration → objFqn: kotlin.interop._durationInterop
       val base = fileKey.stripPrefix("kotlin_interop_").stripSuffix("_relay.scala")
-      if base.nonEmpty then Some(s"kotlin.interop._${base}Interop") else None
+      Option.when(base.nonEmpty)(s"kotlin.interop._${base}Interop")
     RelayResult(files = pairs.toMap, relayObjectNames = relayObjectNames)
 
   /**
