@@ -21,9 +21,9 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 
 ### OperatorName Arrow (5 cases) — WrapperGenerator relay
 
-- [ ] **OPARROW-01**: `arrow.core.NonEmptyList.get(index: Int): E` extension generates via WrapperGenerator relay calling `get-impl` static
-- [ ] **OPARROW-02**: `arrow.core.AtomicMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
-- [ ] **OPARROW-03**: `arrow.core.ConcurrentMapMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
+- [x] **OPARROW-01**: `arrow.core.NonEmptyList.get(index: Int): E` extension generates via WrapperGenerator relay calling `get-impl` static
+- [x] **OPARROW-02**: `arrow.core.AtomicMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
+- [x] **OPARROW-03**: `arrow.core.ConcurrentMapMemoizationCache.get(K): V` + `set(K, V): V` extensions generate via WrapperGenerator relay
 - [ ] **OPARROW-04**: SkipReductionTest `OperatorName Arrow avoidable count == 0`
 
 ### NullableReceiver with-args (16 cases — split by path)
@@ -113,9 +113,9 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | OPUARR-06 | Phase 29 | Complete |
 | OPUARR-07 | Phase 29 | Complete |
 | OPUARR-08 | Phase 29 | Pending |
-| OPARROW-01 | Phase 29 | Pending |
-| OPARROW-02 | Phase 29 | Pending |
-| OPARROW-03 | Phase 29 | Pending |
+| OPARROW-01 | Phase 29 | Complete |
+| OPARROW-02 | Phase 29 | Complete |
+| OPARROW-03 | Phase 29 | Complete |
 | OPARROW-04 | Phase 29 | Pending |
 | NULLSHIM-01 | Phase 30 | Pending |
 | NULLSHIM-02 | Phase 30 | Pending |

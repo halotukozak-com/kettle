@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 29-01-PLAN.md
-last_updated: "2026-04-28T15:55:10.262Z"
+stopped_at: Completed 29-02-PLAN.md
+last_updated: "2026-04-28T16:02:39.131Z"
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -49,6 +49,7 @@ Plan: 1 of 4
 
 *Updated after each plan completion.*
 | Phase 29-wrappergenerator-relay-extension P01 | 5 | 3 tasks | 3 files |
+| Phase 29-wrappergenerator-relay-extension P02 | 4 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - Phase 33 bridge must be reusable (not zip-specific) — wired through WrapperGenerator path, parameterized by Function arity, scoped to Function2 in v2.5
 - [Phase 29-01]: Separate file keys for opaque-receiver relay (kotlin_interop_uByteArrayOps_relay.scala etc.) to avoid collision with existing underlying-type relay files
 - [Phase 29-01]: Hardcoded element-type table inside generateOpaqueOperatorRelays to avoid coupling to castInvoke/primBoxed which operate at a different class-name granularity
+- [Phase 29-02]: Extension apply/update delegate to existing companion proxy methods (not new reflection sites) — no new setAccessible() call needed in the extension body
+- [Phase 29-02]: Cache update returns V (not Unit) to match JVM set-impl static return type — callers using cache(k) = v syntax naturally discard the value
 
 ### Pending Todos
 
@@ -92,6 +95,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T15:55:10.260Z
-Stopped at: Completed 29-01-PLAN.md
+Last session: 2026-04-28T16:02:39.129Z
+Stopped at: Completed 29-02-PLAN.md
 Resume file: None
