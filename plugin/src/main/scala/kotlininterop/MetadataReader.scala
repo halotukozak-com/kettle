@@ -5,6 +5,7 @@ import java.io.{File, InputStream}
 import java.util.jar.JarFile
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
+import scala.util.Using
 import scala.util.control.NonFatal
 import kotlin.metadata.*
 import kotlin.metadata.jvm.*
@@ -32,8 +33,7 @@ object MetadataReader:
     scanJarFull(jarPath).functions
 
   def scanJarFull(jarPath: String): ScanResult =
-    val jar = new JarFile(jarPath)
-    try
+    Using.resource(new JarFile(jarPath)): jar =>
       val fns = mutable.ListBuffer.empty[KotlinExtensionFunction]
       val props = mutable.ListBuffer.empty[KotlinExtensionProperty]
       val topLevel = mutable.ListBuffer.empty[KotlinTopLevelFunction]
@@ -43,17 +43,14 @@ object MetadataReader:
         val entry = entries.nextElement()
         if entry.getName.endsWith(".class") && !entry.getName.contains("module-info") then
           try
-            val is = jar.getInputStream(entry)
-            try
+            Using.resource(jar.getInputStream(entry).nn): is =>
               val result = readClass(is)
               fns ++= result.functions
               props ++= result.properties
               topLevel ++= result.topLevelFunctions
               inlineClasses ++= result.inlineClasses
-            finally is.close()
           catch case NonFatal(_) => ()
       ScanResult(fns.toList, props.toList, topLevel.toList, inlineClasses.toList)
-    finally jar.close()
 
   def scanClasspath(classpath: Seq[File]): List[KotlinExtensionFunction] =
     classpath
