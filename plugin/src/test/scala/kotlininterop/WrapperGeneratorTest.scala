@@ -1025,3 +1025,136 @@ class ArrowOperatorImplExtensionTest extends munit.FunSuite:
       !content.contains("    def update[K"),
       s"extension update must NOT declare its own [K, ...] — type params come from extension clause; preview:\n${content.take(1200)}",
     )
+
+// ── Phase 29-02: Arrow operator wrapper full 4-jar pipeline tests ─────────
+
+class ArrowOperatorWrapperPipelineTest extends munit.FunSuite:
+
+  private lazy val wrapperFiles: Map[String, String] =
+    val jars = List(
+      TestUtils.kotlinStdlibJar,
+      TestUtils.arrowCoreJar,
+      TestUtils.kotlinxDatetimeJar,
+      TestUtils.kotlinxIoCoreJar,
+    )
+    val scanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty)((a, r) => a.merge(r))
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    val implMethodsByClass = scanResult.functions
+      .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
+      .groupBy(_.containingClass)
+    WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass).wrapperFiles
+
+  // OPARROW-01: NonEmptyList wrapper contains apply extension delegating to get-impl
+  test("OPARROW-01: NonEmptyList wrapper contains apply extension delegating to get-impl"):
+    assert(
+      wrapperFiles.contains("arrow_core_NonEmptyList_wrapper.scala"),
+      s"Expected arrow_core_NonEmptyList_wrapper.scala in wrapper output, keys: ${wrapperFiles.keys.filter(_.contains("arrow")).toList.sorted}",
+    )
+    val content = wrapperFiles("arrow_core_NonEmptyList_wrapper.scala")
+    assert(
+      content.contains("extension [E](self: NonEmptyList[E])"),
+      s"Expected extension [E](self: NonEmptyList[E]); preview:\n${content.take(1000)}",
+    )
+    assert(
+      content.contains("def apply(") && content.contains("`get-impl`(self,"),
+      s"Expected def apply( ... = `get-impl`(self,...); preview:\n${content.take(1000)}",
+    )
+    assert(
+      !content.contains("def update"),
+      s"NEL must NOT have def update (immutable, no set-impl); preview:\n${content.take(1000)}",
+    )
+
+  // OPARROW-02a: AtomicMemoizationCache wrapper contains apply extension delegating to get-impl
+  test("OPARROW-02a: AtomicMemoizationCache wrapper contains apply extension delegating to get-impl"):
+    assert(
+      wrapperFiles.contains("arrow_core_AtomicMemoizationCache_wrapper.scala"),
+      s"Expected arrow_core_AtomicMemoizationCache_wrapper.scala, keys: ${wrapperFiles.keys.filter(_.contains("arrow")).toList.sorted}",
+    )
+    val content = wrapperFiles("arrow_core_AtomicMemoizationCache_wrapper.scala")
+    assert(
+      content.contains("extension [K, V](self: AtomicMemoizationCache[K, V])"),
+      s"Expected extension [K, V](self: AtomicMemoizationCache[K, V]); preview:\n${content.take(1000)}",
+    )
+    assert(
+      content.contains("def apply(") && content.contains("`get-impl`(self,"),
+      s"Expected def apply(...): V = `get-impl`(self,...); preview:\n${content.take(1000)}",
+    )
+
+  // OPARROW-02b: AtomicMemoizationCache update returns V (not Unit) and delegates to set-impl
+  test("OPARROW-02b: AtomicMemoizationCache update returns V (not Unit) and delegates to set-impl"):
+    val content = wrapperFiles("arrow_core_AtomicMemoizationCache_wrapper.scala")
+    assert(
+      content.contains("def update(") && content.contains("): V = `set-impl`(self,"),
+      s"Expected def update(...): V = `set-impl`(self,...); preview:\n${content.take(1000)}",
+    )
+    assert(
+      !content.contains("): Unit = `set-impl`("),
+      s"update must NOT return Unit — set-impl returns V; preview:\n${content.take(1000)}",
+    )
+
+  // OPARROW-03a: ConcurrentMapMemoizationCache wrapper contains apply extension delegating to get-impl
+  test("OPARROW-03a: ConcurrentMapMemoizationCache wrapper contains apply extension delegating to get-impl"):
+    assert(
+      wrapperFiles.contains("arrow_core_ConcurrentMapMemoizationCache_wrapper.scala"),
+      s"Expected arrow_core_ConcurrentMapMemoizationCache_wrapper.scala, keys: ${wrapperFiles.keys.filter(_.contains("arrow")).toList.sorted}",
+    )
+    val content = wrapperFiles("arrow_core_ConcurrentMapMemoizationCache_wrapper.scala")
+    assert(
+      content.contains("extension [K, V](self: ConcurrentMapMemoizationCache[K, V])"),
+      s"Expected extension [K, V](self: ConcurrentMapMemoizationCache[K, V]); preview:\n${content.take(1000)}",
+    )
+    assert(
+      content.contains("def apply(") && content.contains("`get-impl`(self,"),
+      s"Expected def apply(...): V = `get-impl`(self,...); preview:\n${content.take(1000)}",
+    )
+
+  // OPARROW-03b: ConcurrentMapMemoizationCache update returns V and delegates to set-impl
+  test("OPARROW-03b: ConcurrentMapMemoizationCache update returns V and delegates to set-impl"):
+    val content = wrapperFiles("arrow_core_ConcurrentMapMemoizationCache_wrapper.scala")
+    assert(
+      content.contains("def update(") && content.contains("): V = `set-impl`(self,"),
+      s"Expected def update(...): V = `set-impl`(self,...); preview:\n${content.take(1000)}",
+    )
+    assert(
+      !content.contains("): Unit = `set-impl`("),
+      s"update must NOT return Unit — set-impl returns V; preview:\n${content.take(1000)}",
+    )
+
+  // OPARROW-companion-proxies: each cache wrapper has both proxy and extension coexisting
+  test("OPARROW-companion-proxies: cache wrappers have both get-impl/set-impl proxy and apply/update extension"):
+    for cls <- List("arrow_core_AtomicMemoizationCache_wrapper.scala", "arrow_core_ConcurrentMapMemoizationCache_wrapper.scala") do
+      val content = wrapperFiles(cls)
+      assert(
+        content.contains("`get-impl`"),
+        s"$cls must contain `get-impl` proxy in companion; preview:\n${content.take(1000)}",
+      )
+      assert(
+        content.contains("def apply("),
+        s"$cls must contain def apply extension; preview:\n${content.take(1000)}",
+      )
+      assert(
+        content.contains("`set-impl`"),
+        s"$cls must contain `set-impl` proxy in companion; preview:\n${content.take(1000)}",
+      )
+      assert(
+        content.contains("def update("),
+        s"$cls must contain def update extension; preview:\n${content.take(1000)}",
+      )
+
+  // OPARROW-control: Result<T> wrapper unchanged — no get-impl/set-impl, no apply/update extension
+  test("OPARROW-control: Result<T> wrapper unchanged — no apply or update operator extensions"):
+    assert(
+      wrapperFiles.contains("kotlin_Result_wrapper.scala"),
+      s"Expected kotlin_Result_wrapper.scala, keys: ${wrapperFiles.keys.filter(_.contains("Result")).toList}",
+    )
+    val content = wrapperFiles("kotlin_Result_wrapper.scala")
+    // Result has getOrNull-impl and isSuccess-impl but NOT get-impl or set-impl
+    assert(
+      !content.contains("def apply(") || !content.contains("`get-impl`(self,"),
+      s"Result must NOT have apply extension delegating to get-impl; preview:\n${content.take(800)}",
+    )
+    assert(
+      !content.contains("): V = `set-impl`("),
+      s"Result must NOT have update extension delegating to set-impl; preview:\n${content.take(800)}",
+    )
