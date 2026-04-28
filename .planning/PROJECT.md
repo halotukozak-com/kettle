@@ -86,9 +86,26 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - CLEAN-RES-01..08: 12 `try/finally close()` sites replaced with `scala.util.Using.resource` across 6 plugin files.
 - GATE-01..05: 1013 tests, 3 deterministic parallel runs (6s/4s/4s), generated method count ≥ 1950 unchanged, 0 compile errors.
 
+## Current Milestone: v2.5 Empty Skip Reason
+
+**Goal:** Drive the avoidable skip floor from 36 to 0 — every Kotlin extension method either generates correctly or is documented as inherently structural.
+
+**Target categories (all 36 avoidable skips):**
+
+- **OperatorName UArray (8)** — UInt/ULong/UByte/UShort array `get`/`set` mangled-name operators via WrapperGenerator relay
+- **OperatorName Arrow (5)** — Arrow inline-class `-impl` operator methods via WrapperGenerator relay
+- **NullableReceiver with-args (16)** — `contentEquals`/`contentDeepEquals` array family + UArray mangled-name variants — null-aware `extension (self: T | Null)` blocks accepting parameters
+- **MissingFacadeMethod (7)** — `zip`/`zipWithNext` Function2 bridge; `inputStream`/`elementAt`/`sumOf` inline-only methods (StringsJvmKt) requiring inline body decompilation
+
+**Success gate:** `SkipReductionTest` `SKIP-08a` threshold drops from `<= 36 + 5` to `== 0` for avoidable skips; remaining inherent skips reclassified or fixed in place.
+
 ### Active
 
-(open for next milestone — see `/gsd:new-milestone`)
+- [ ] **OPNAME-UArray-01..04**: 8 UArray get/set mangled operators generate via WrapperGenerator relay
+- [ ] **OPNAME-Arrow-01..03**: 5 Arrow inline-class operator impl methods generate via WrapperGenerator relay
+- [ ] **NULL-ARGS-01..06**: 16 NullableReceiver-with-args methods generate as `extension (self: T | Null)` blocks
+- [ ] **FACADE-01..04**: 7 MissingFacadeMethod inline-only methods generate via inline body decomp / Function2 bridge
+- [ ] **GATE-01..05**: avoidable skip count == 0; 0 compile errors on clean build; 1013+ tests; deterministic parallel runs
 
 ### Out of Scope
 
@@ -99,7 +116,6 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Maven Central publishing — separate milestone
 - Inline decompiler chained call support — COMPLETED in v2.0
 - Inline decompiler comparison conditional support — COMPLETED in v2.0
-- Skip reason empty (all methods generated, none skipped) — v3 candidate
 - TASTy generation instead of Scala source code — v3 candidate
 - Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
 
@@ -162,4 +178,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.4 Code Quality & Cleanup** — 4 phases, 4 plans (shipped 2026-04-28)
 
 ---
-*Last updated: 2026-04-28 — v2.4 Code Quality & Cleanup shipped*
+*Last updated: 2026-04-28 — v2.5 Empty Skip Reason milestone started*

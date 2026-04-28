@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.4
-milestone_name: Success Gate
-status: unknown
-stopped_at: Completed 28-v2.4-success-gate-28-01-PLAN.md — v2.4 MILESTONE COMPLETE
-last_updated: "2026-04-28T10:11:54.139Z"
+milestone: v2.5
+milestone_name: Empty Skip Reason
+status: defining-requirements
+stopped_at: Milestone v2.5 started — defining requirements
+last_updated: "2026-04-28T11:00:00.000Z"
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 4
-  completed_plans: 4
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
@@ -19,12 +19,14 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v2.4 COMPLETE — all 4 phases shipped
+**Current focus:** v2.5 Empty Skip Reason — drive avoidable skip floor 36 → 0
 
 ## Current Position
 
-Phase: 28 (v2.4-success-gate) — COMPLETE
-Plan: 1 of 1 — DONE
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-28 — Milestone v2.5 started
 
 ## Performance Metrics
 
@@ -83,6 +85,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T09:09:35.815Z
-Stopped at: Completed 28-v2.4-success-gate-28-01-PLAN.md — v2.4 MILESTONE COMPLETE
+Last session: 2026-04-28T11:00:00.000Z
+Stopped at: Milestone v2.5 started — defining requirements
 Resume file: None
