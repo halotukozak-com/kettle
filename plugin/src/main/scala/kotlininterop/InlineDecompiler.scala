@@ -158,7 +158,7 @@ object InlineDecompiler:
   /** Generate delegation body: `self.method(args)` or `Target.method(self, args)` */
   private def generateDelegation(body: BodyPattern.Delegation, fn: KotlinExtensionFunction): Option[Term] =
     val basicGuard =
-      !body.methodName.isEmpty && !body.methodName.startsWith("<") &&
+      body.methodName.nonEmpty && !body.methodName.startsWith("<") &&
         !body.callTarget.contains("kotlin/jvm/internal") && !body.callTarget.contains("kotlin/Unsigned") &&
         // getChars has a different argument order than the Kotlin extension wrapper — skip so JVM fallback is used
         body.methodName != "getChars"

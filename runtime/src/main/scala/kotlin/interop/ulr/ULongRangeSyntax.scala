@@ -115,22 +115,19 @@ object ULongRangeSyntax:
     def getFirst(): Long =
       findDecl(_ulpCls, "getFirst-s-VKNKU")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns the last element of this progression as a raw Long (unsigned ULong value). */
     def getLast(): Long =
       findDecl(_ulpCls, "getLast-s-VKNKU")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns the step of this progression as a Long. */
     def getStep(): Long =
       findDecl(_ulpCls, "getStep")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns this progression reversed. Delegates to `URangesKt___URangesKt.reversed`. */
     def reversed(): ULongProgressionRelay =
@@ -151,15 +148,13 @@ object ULongRangeSyntax:
     def first(): Long =
       findStatic(_staticFacade, "first", _ulpCls)
         .invoke(null, self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns the last element (via URangesKt static). Throws NoSuchElementException if empty. */
     def last(): Long =
       findStatic(_staticFacade, "last", _ulpCls)
         .invoke(null, self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
   // ── UIntProgression extensions (7 methods) ────────────────────────────────────
 
@@ -169,22 +164,19 @@ object ULongRangeSyntax:
     def getFirst(): Int =
       findDecl(_uipCls, "getFirst-pVg5ArA")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns the last element of this progression as a raw Int (unsigned UInt value). */
     def getLast(): Int =
       findDecl(_uipCls, "getLast-pVg5ArA")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns the step of this progression as an Int. */
     def getStep(): Int =
       findDecl(_uipCls, "getStep")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns this progression reversed. Delegates to `URangesKt___URangesKt.reversed`. */
     def reversed(): UIntProgressionRelay =
@@ -202,15 +194,13 @@ object ULongRangeSyntax:
     def first(): Int =
       findStatic(_staticFacade, "first", _uipCls)
         .invoke(null, self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns the last element (via URangesKt static). Throws if empty. */
     def last(): Int =
       findStatic(_staticFacade, "last", _uipCls)
         .invoke(null, self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
   // ── ULongRange extensions (6 methods) ────────────────────────────────────────
   // ULongRange inherits all ULongProgression methods above, plus adds:
@@ -230,29 +220,25 @@ object ULongRangeSyntax:
     def rawStart(): Long =
       findDecl(_ulrCls, "getStart-s-VKNKU")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns the end-inclusive of this range as a raw Long (unsigned ULong bit pattern). */
     def rawEndInclusive(): Long =
       findDecl(_ulrCls, "getEndInclusive-s-VKNKU")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns the end-exclusive of this range as a raw Long (unsigned ULong bit pattern). */
     def rawEndExclusive(): Long =
       findDecl(_ulrCls, "getEndExclusive-s-VKNKU")
         .invoke(self)
-        .asInstanceOf[java.lang.Long]
-        .longValue()
+        .asInstanceOf[Long]
 
     /** Returns true if this range contains the given raw Long value (unsigned comparison). */
     def containsRaw(value: Long): Boolean =
       findDecl(_ulrCls, "contains-VKZWuLQ")
         .invoke(self, value.asInstanceOf[AnyRef])
-        .asInstanceOf[java.lang.Boolean]
-        .booleanValue()
+        .asInstanceOf[Boolean]
 
     /**
      * Returns this range as a reversed progression.
@@ -281,29 +267,25 @@ object ULongRangeSyntax:
     def rawStart(): Int =
       findDecl(_uirCls, "getStart-pVg5ArA")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns the end-inclusive of this range as a raw Int (unsigned UInt bit pattern). */
     def rawEndInclusive(): Int =
       findDecl(_uirCls, "getEndInclusive-pVg5ArA")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns the end-exclusive of this range as a raw Int (unsigned UInt bit pattern). */
     def rawEndExclusive(): Int =
       findDecl(_uirCls, "getEndExclusive-pVg5ArA")
         .invoke(self)
-        .asInstanceOf[java.lang.Integer]
-        .intValue()
+        .asInstanceOf[Int]
 
     /** Returns true if this range contains the given raw Int value (unsigned comparison). */
     def containsRaw(value: Int): Boolean =
       findDecl(_uirCls, "contains-WZ4Q5Ns")
         .invoke(self, value.asInstanceOf[AnyRef])
-        .asInstanceOf[java.lang.Boolean]
-        .booleanValue()
+        .asInstanceOf[Boolean]
 
     /** Returns this range as a reversed progression. */
     def reversed(): UIntProgressionRelay =
