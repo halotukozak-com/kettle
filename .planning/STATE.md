@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.4
 milestone_name: Success Gate
 status: unknown
-stopped_at: Completed 25-typemapper-classnamemap-rule-25-01-PLAN.md
-last_updated: "2026-04-27T17:30:52.258Z"
+stopped_at: Completed 26-boxing-ceremony-removal-26-01-PLAN.md
+last_updated: "2026-04-28T10:45:00.000Z"
 progress:
   total_phases: 4
-  completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
+  completed_phases: 2
+  total_plans: 2
+  completed_plans: 2
 ---
 
 # Project State
@@ -19,11 +19,11 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 25 — typemapper-classnamemap-rule
+**Current focus:** Phase 27 — using-resource-refactor
 
 ## Current Position
 
-Phase: 25 (typemapper-classnamemap-rule) — EXECUTING
+Phase: 27 (using-resource-refactor) — NEXT
 Plan: 1 of 1
 
 ## Performance Metrics
@@ -53,6 +53,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3 decisions.
 - Phase 25 must NOT change behavior for any currently mapped entry — TypeMapperTest must pass byte-identical
 - Phase 26: CLEAN-BOX-03 is a verification-only task — pre-v2.4 commit e23ffd0 already removed Integer.valueOf from SealedClassGenerator; plan must grep to confirm and not re-do work that is already done
 - Phase 26: In ULongRangeSyntax.scala, replace `.asInstanceOf[java.lang.Long].longValue()` with `.asInstanceOf[Long]`, `.asInstanceOf[java.lang.Integer].intValue()` with `.asInstanceOf[Int]`, `.asInstanceOf[java.lang.Boolean].booleanValue()` with `.asInstanceOf[Boolean]` — Scala 3 auto-unboxes on cast
+- Phase 26: COMPLETE — 18 boxed-unbox patterns removed from ULongRangeSyntax.scala (CLEAN-BOX-04); 4 Integer.valueOf sites removed from plugin (CLEAN-BOX-01/02, commit a47f775); scalafmt-only reformat of InlineDecompiler.scala committed alongside to satisfy ULongRangeRelayTest guard; 288+147+578 tests green
 - Phase 26 depends on Phase 25 to avoid editing the same plugin files concurrently; cleaner conflict-free sequencing
 - Phase 27 depends on Phase 25 + 26 so all three plugin cleanup passes touch each file in one sequence only
 - Phase 27: `Using.resource` wraps the outermost resource in each try/finally block; nested resources (e.g., InputStream inside JarFile) may each need their own `Using.resource` or can be composed with nested calls — plan determines the exact shape per site
@@ -78,6 +79,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-27T17:27:10.027Z
-Stopped at: Completed 25-typemapper-classnamemap-rule-25-01-PLAN.md
+Last session: 2026-04-28T10:45:00.000Z
+Stopped at: Completed 26-boxing-ceremony-removal-26-01-PLAN.md
 Resume file: None
