@@ -2,6 +2,7 @@ package kotlininterop
 
 import java.io.{File, PrintWriter}
 import java.security.MessageDigest
+import scala.util.Using
 import scala.util.control.NonFatal
 
 object GeneratorMain:
@@ -268,9 +269,8 @@ $reexports
 
   private def writeFile(dir: File, name: String, content: String): Unit =
     val file = File(dir, name)
-    val pw = PrintWriter(file)
-    try pw.write(content)
-    finally pw.close()
+    Using.resource(PrintWriter(file)): pw =>
+      pw.write(content)
     if name.endsWith(".scala") then System.err.println(s"  Written: $name")
 
   private def computeHash(jarPaths: List[String]): String =
