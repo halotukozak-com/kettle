@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 29-03-PLAN.md
-last_updated: "2026-04-28T16:11:03.684Z"
+stopped_at: Completed 29-04-PLAN.md
+last_updated: "2026-04-28T16:19:20.083Z"
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -51,6 +51,7 @@ Plan: 1 of 4
 | Phase 29-wrappergenerator-relay-extension P01 | 5 | 3 tasks | 3 files |
 | Phase 29-wrappergenerator-relay-extension P02 | 4 | 2 tasks | 2 files |
 | Phase 29-wrappergenerator-relay-extension P03 | 338 | 2 tasks | 3 files |
+| Phase 29-wrappergenerator-relay-extension P04 | 337 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 29-02]: Cache update returns V (not Unit) to match JVM set-impl static return type — callers using cache(k) = v syntax naturally discard the value
 - [Phase 29-wrappergenerator-relay-extension]: Rule 3 auto-fix: arrow-core-jvm % Test added to runtime module — ArrowOperatorTest requires Arrow classes on test classpath
 - [Phase 29-wrappergenerator-relay-extension]: Rule 1 auto-fix: MemoizationCache set-impl is memoize-once (write-once CAS/putIfAbsent) not 'returns previous value' — javap-verified. Tests corrected to assert actual contract.
+- [Phase 29-wrappergenerator-relay-extension]: SkipReason.OperatorName.isAvoidable flipped to false in Phase 29 close-out — all 13 UArray+Arrow cases handled by WrapperGenerator relay; CodeGenerator still skips via hasOperatorName but relay provides implementation
 
 ### Pending Todos
 
@@ -98,6 +100,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T16:11:03.682Z
-Stopped at: Completed 29-03-PLAN.md
+Last session: 2026-04-28T16:19:20.081Z
+Stopped at: Completed 29-04-PLAN.md
 Resume file: None

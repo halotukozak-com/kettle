@@ -103,7 +103,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 
 **Milestone Goal:** Drive avoidable skip floor from 36 to 0 across all 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io). Every Kotlin extension method either generates correctly or is documented as inherently structural.
 
-- [ ] **Phase 29: WrapperGenerator Relay Extension** — UArray + Arrow inline-class operator statics (`get`/`set`/`-impl`) generated via WrapperGenerator relay
+- [x] **Phase 29: WrapperGenerator Relay Extension** — UArray + Arrow inline-class operator statics (`get`/`set`/`-impl`) generated via WrapperGenerator relay (completed 2026-04-28)
 - [ ] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/`
 - [ ] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks
 - [ ] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns
@@ -225,7 +225,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
-| 29. WrapperGenerator Relay Extension | 3/4 | In Progress|  | - |
+| 29. WrapperGenerator Relay Extension | 4/4 | Complete   | 2026-04-28 | - |
 | 30. Runtime Array Shims | v2.5 | 0/TBD | Not started | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
