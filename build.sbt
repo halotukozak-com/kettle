@@ -44,6 +44,8 @@ lazy val runtime = project
     libraryDependencies ++= Seq(
       "org.jetbrains.kotlin" % "kotlin-stdlib" % kotlinVersion,
       "org.scalameta" %% "munit" % "1.0.3" % Test,
+      // Added Phase 29-03: ArrowOperatorTest exercises arrow.core.* statics via reflection
+      "io.arrow-kt" % "arrow-core-jvm" % "2.1.2" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
   )
