@@ -41,11 +41,11 @@
 
 ### Success Gate (GATE)
 
-- [ ] **GATE-01**: All v2.3 baseline tests pass (986); v2.4 may add ~10 unit tests for new rule (TypeMapperCollectionRuleTest)
-- [ ] **GATE-02**: MilestoneGateTest avoidable threshold ≤ 41 honored
-- [ ] **GATE-03**: Generated method count unchanged or higher vs v2.3 baseline (rule must be semantically equivalent)
-- [ ] **GATE-04**: 3 deterministic parallel `sbt plugin/test` runs (no regression of v2.2 STATE refactor)
-- [ ] **GATE-05**: Zero compile errors across all 4 jars on clean build
+- [x] **GATE-01**: All v2.3 baseline tests pass (986); v2.4 may add ~10 unit tests for new rule (TypeMapperCollectionRuleTest)
+- [x] **GATE-02**: MilestoneGateTest avoidable threshold ≤ 41 honored
+- [x] **GATE-03**: Generated method count unchanged or higher vs v2.3 baseline (rule must be semantically equivalent)
+- [x] **GATE-04**: 3 deterministic parallel `sbt plugin/test` runs (no regression of v2.2 STATE refactor)
+- [x] **GATE-05**: Zero compile errors across all 4 jars on clean build
 
 ## v3 Requirements (Deferred)
 
@@ -89,11 +89,11 @@
 | CLEAN-RES-06 | Phase 27 | Complete |
 | CLEAN-RES-07 | Phase 27 | Complete |
 | CLEAN-RES-08 | Phase 27 | Complete |
-| GATE-01 | Phase 28 | Pending |
-| GATE-02 | Phase 28 | Pending |
-| GATE-03 | Phase 28 | Pending |
-| GATE-04 | Phase 28 | Pending |
-| GATE-05 | Phase 28 | Pending |
+| GATE-01 | Phase 28 | Complete |
+| GATE-02 | Phase 28 | Complete |
+| GATE-03 | Phase 28 | Complete |
+| GATE-04 | Phase 28 | Complete |
+| GATE-05 | Phase 28 | Complete |
 
 **Coverage:**
 - v2.4 requirements: 24 total
