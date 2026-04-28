@@ -122,7 +122,11 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
   3. SkipReductionTest `OperatorName UArray avoidable count == 0` AND `OperatorName Arrow avoidable count == 0`
   4. Generated UArray `get`/`set` extensions disambiguate from Scala `Array[Byte/Int/Long/Short].apply`/`update` (no shadowing of built-ins; collision strategy enforced and tested)
   5. 0 compile errors across all 4 jars on clean build
-**Plans**: TBD
+**Plans**: 4 plans
+- [ ] 29-01-PLAN.md — UArray opaque-receiver relay extension (new `generateOpaqueOperatorRelays` method emitting apply/update on `_root_.kotlin.U*Array` for 8 mangled statics)
+- [ ] 29-02-PLAN.md — Arrow inline-class apply/update emission inside `renderWrapper` extension block (NEL apply; cache apply+update returning V)
+- [ ] 29-03-PLAN.md — Runtime test coverage (UArrayOperatorTest ≥14 tests + ArrowOperatorTest ≥10 tests)
+- [ ] 29-04-PLAN.md — SkipReductionTest threshold flip (SKIP-08f to ==0; PostPhaseAvoidableThreshold 41→28)
 
 ### Phase 30: Runtime Array Shims
 **Goal**: 10 `contentEquals`/`contentDeepEquals` cases on `kotlin/collections/ArraysKt___ArraysJvmKt` (which are inline-only with no JVM static) generate as hand-written runtime extensions on `Array[X] | Null` receivers, following the DurationSyntax / ULongRangeSyntax precedent.
@@ -221,7 +225,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
-| 29. WrapperGenerator Relay Extension | v2.5 | 0/TBD | Not started | - |
+| 29. WrapperGenerator Relay Extension | v2.5 | 0/4 | Planned | - |
 | 30. Runtime Array Shims | v2.5 | 0/TBD | Not started | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
