@@ -89,7 +89,7 @@ See: `.planning/milestones/v2.3-ROADMAP.md` for full details.
 **v2.4 Code Quality & Cleanup (Phases 25-28) — ACTIVE**
 
 - [x] **Phase 25: TypeMapper classNameMap Rule** — 1 plan (completed 2026-04-27)
-- [ ] **Phase 26: Boxing Ceremony Removal** — 1 plan
+- [x] **Phase 26: Boxing Ceremony Removal** — 1 plan (completed 2026-04-28)
 - [ ] **Phase 27: Using.resource Refactor** — 1 plan
 - [ ] **Phase 28: v2.4 Success Gate** — 1 plan
 
@@ -175,6 +175,6 @@ _All v2.3 phase details archived to `.planning/milestones/v2.3-ROADMAP.md`._
 | 23. ULR Relay Emission | v2.3 | 2/2 | Complete | 2026-04-27 |
 | 24. v2.3 Success Gate | v2.3 | 1/1 | Complete | 2026-04-27 |
 | 25. TypeMapper classNameMap Rule | 1/1 | Complete    | 2026-04-27 | - |
-| 26. Boxing Ceremony Removal | v2.4 | 0/1 | Not started | - |
+| 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 0/1 | Not started | - |
 | 28. v2.4 Success Gate | v2.4 | 0/1 | Not started | - |

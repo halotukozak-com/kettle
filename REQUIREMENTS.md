@@ -20,11 +20,11 @@
 
 > Remove `Integer.valueOf` / `asInstanceOf[java.lang.Long].longValue()` boilerplate. Scala 3 auto-boxes/unboxes for Java interop when expected type propagates.
 
-- [ ] **CLEAN-BOX-01**: Remove `Integer.valueOf(mv.k)` / `Integer.valueOf(mv.xi)` calls in `MetadataReader.scala:120,126` — bare `mv.k` / `mv.xi` auto-boxes at `KotlinClassHeader` constructor expected-type position (4 sites)
-- [ ] **CLEAN-BOX-02**: Same in `DataClassGenerator.scala:168,174` (4 sites)
-- [ ] **CLEAN-BOX-03**: SealedClassGenerator already done in pre-v2.4 cleanup (commit `e23ffd0`) — verify no remaining `Integer.valueOf` calls
-- [ ] **CLEAN-BOX-04**: Replace ~18 `.invoke(...).asInstanceOf[java.lang.Long].longValue()` patterns in `runtime/.../ulr/ULongRangeSyntax.scala` with `.invoke(...).asInstanceOf[Long]` (Scala auto-unboxes on cast). Same for `java.lang.Integer.intValue()` and `java.lang.Boolean.booleanValue()` patterns.
-- [ ] **CLEAN-BOX-05**: All existing tests pass byte-identical (no behavior change)
+- [x] **CLEAN-BOX-01**: Remove `Integer.valueOf(mv.k)` / `Integer.valueOf(mv.xi)` calls in `MetadataReader.scala:120,126` — bare `mv.k` / `mv.xi` auto-boxes at `KotlinClassHeader` constructor expected-type position (4 sites)
+- [x] **CLEAN-BOX-02**: Same in `DataClassGenerator.scala:168,174` (4 sites)
+- [x] **CLEAN-BOX-03**: SealedClassGenerator already done in pre-v2.4 cleanup (commit `e23ffd0`) — verify no remaining `Integer.valueOf` calls
+- [x] **CLEAN-BOX-04**: Replace ~18 `.invoke(...).asInstanceOf[java.lang.Long].longValue()` patterns in `runtime/.../ulr/ULongRangeSyntax.scala` with `.invoke(...).asInstanceOf[Long]` (Scala auto-unboxes on cast). Same for `java.lang.Integer.intValue()` and `java.lang.Boolean.booleanValue()` patterns.
+- [x] **CLEAN-BOX-05**: All existing tests pass byte-identical (no behavior change)
 
 ### Resource Management (CLEAN-RES)
 
@@ -76,11 +76,11 @@
 | CLEAN-CNM-04 | Phase 25 | Complete |
 | CLEAN-CNM-05 | Phase 25 | Complete |
 | CLEAN-CNM-06 | Phase 25 | Complete |
-| CLEAN-BOX-01 | Phase 26 | Pending |
-| CLEAN-BOX-02 | Phase 26 | Pending |
-| CLEAN-BOX-03 | Phase 26 | Pending |
-| CLEAN-BOX-04 | Phase 26 | Pending |
-| CLEAN-BOX-05 | Phase 26 | Pending |
+| CLEAN-BOX-01 | Phase 26 | Complete |
+| CLEAN-BOX-02 | Phase 26 | Complete |
+| CLEAN-BOX-03 | Phase 26 | Complete |
+| CLEAN-BOX-04 | Phase 26 | Complete |
+| CLEAN-BOX-05 | Phase 26 | Complete |
 | CLEAN-RES-01 | Phase 27 | Pending |
 | CLEAN-RES-02 | Phase 27 | Pending |
 | CLEAN-RES-03 | Phase 27 | Pending |
