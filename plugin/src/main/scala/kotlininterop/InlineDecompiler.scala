@@ -445,9 +445,8 @@ object InlineDecompiler:
     private var lastInsn: Int = -1
 
     override def visitVarInsn(opcode: Int, varIndex: Int): Unit =
-      // Track if aload_0 (self) is loaded just before return
-      if opcode == Opcodes.ALOAD && varIndex == 0 then returnsSelf = true // tentative - confirmed in visitInsn
-      else returnsSelf = false
+      // Track if aload_0 (self) is loaded just before return — confirmed in visitInsn
+      returnsSelf = opcode == Opcodes.ALOAD && varIndex == 0
 
     override def visitInsn(opcode: Int): Unit =
       if opcode == Opcodes.POP then hasPop = true
