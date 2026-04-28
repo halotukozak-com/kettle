@@ -9,6 +9,7 @@
 - ✅ **v2.2 Operator Symbols + Arrow Parity** — Phases 16-20 (shipped 2026-04-22)
 - ✅ **v2.3 Conversion Refactor + ULR Relay** — Phases 21-24 (shipped 2026-04-27)
 - ✅ **v2.4 Code Quality & Cleanup** — Phases 25-28 (shipped 2026-04-28)
+- 🚧 **v2.5 Empty Skip Reason** — Phases 29-34 (in progress)
 
 ## Phases
 
@@ -98,11 +99,95 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 
 </details>
 
+### 🚧 v2.5 Empty Skip Reason (In Progress)
+
+**Milestone Goal:** Drive avoidable skip floor from 36 to 0 across all 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io). Every Kotlin extension method either generates correctly or is documented as inherently structural.
+
+- [ ] **Phase 29: WrapperGenerator Relay Extension** — UArray + Arrow inline-class operator statics (`get`/`set`/`-impl`) generated via WrapperGenerator relay
+- [ ] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/`
+- [ ] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks
+- [ ] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns
+- [ ] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate
+- [ ] **Phase 34: v2.5 Success Gate** — Avoidable skip count == 0 enforced; 0 compile errors; deterministic parallel run
+
 ## Phase Details
 
-_All v2.4 phase details archived to `.planning/milestones/v2.4-ROADMAP.md`. Add next-milestone phase details here when a new milestone starts._
+### Phase 29: WrapperGenerator Relay Extension
+**Goal**: 13 OperatorName-mangled inline-class operator statics (8 UArray + 5 Arrow) generate as Scala extensions via the existing WrapperGenerator relay path with `setAccessible(true)` reflection dispatch.
+**Depends on**: Nothing (first v2.5 phase; relay codepath is independent)
+**Requirements**: OPUARR-01, OPUARR-02, OPUARR-03, OPUARR-04, OPUARR-05, OPUARR-06, OPUARR-07, OPUARR-08, OPARROW-01, OPARROW-02, OPARROW-03, OPARROW-04
+**Success Criteria** (what must be TRUE):
+  1. 8 UArray get/set methods (`get-w2LRezQ`, `set-VurrAj0`, `get-pVg5ArA`, `set-VXSXFK8`, `get-s-VKNKU`, `set-k8EXiF4`, `get-Mh2AYeg`, `set-01HTLdE`) appear in generated WrapperGenerator output as `get(index: Int): UByte/UInt/ULong/UShort` and `set(index: Int, value: ...): Unit` extensions
+  2. 5 Arrow operator statics (`NonEmptyList.get-impl`, `AtomicMemoizationCache.get-impl`/`set-impl`, `ConcurrentMapMemoizationCache.get-impl`/`set-impl`) appear in generated arrow-core wrapper output
+  3. SkipReductionTest `OperatorName UArray avoidable count == 0` AND `OperatorName Arrow avoidable count == 0`
+  4. Generated UArray `get`/`set` extensions disambiguate from Scala `Array[Byte/Int/Long/Short].apply`/`update` (no shadowing of built-ins; collision strategy enforced and tested)
+  5. 0 compile errors across all 4 jars on clean build
+**Plans**: TBD
+
+### Phase 30: Runtime Array Shims
+**Goal**: 10 `contentEquals`/`contentDeepEquals` cases on `kotlin/collections/ArraysKt___ArraysJvmKt` (which are inline-only with no JVM static) generate as hand-written runtime extensions on `Array[X] | Null` receivers, following the DurationSyntax / ULongRangeSyntax precedent.
+**Depends on**: Nothing (runtime module work, independent of plugin)
+**Requirements**: NULLSHIM-01, NULLSHIM-02, NULLSHIM-03, NULLSHIM-04, NULLSHIM-05
+**Success Criteria** (what must be TRUE):
+  1. `runtime/src/main/scala/kotlin/collections/ArrayContentEqualsSyntax.scala` exists and exposes `contentEquals` on 9 typed array nullable receivers (Byte/Char/Short/Int/Long/Float/Double/Boolean/Object) plus `contentDeepEquals` on `Array[Object] | Null` — total 10 extensions delegating to `java.util.Arrays.equals`/`deepEquals`
+  2. Generator wires the 10 ArraysKt___ArraysJvmKt cases into `missingJvmClassMethods` (or filter) with reason "runtime shim provides extension" so SkipReductionTest accepts them as inherent
+  3. ≥ 30 munit tests cover null + non-null + structural-equal + reference-different cases for both shim families
+  4. SkipReductionTest avoidable count from `ArraysKt___ArraysJvmKt/contentEquals*/contentDeepEquals` == 0
+  5. 0 compile errors across all 4 jars on clean build
+**Plans**: TBD
+
+### Phase 31: Null-Aware With-Args Extensions
+**Goal**: 6 NullableReceiver-with-args cases (4 UArray `contentEquals` mangled + 2 CharSequence `contentEquals` overloads) generate as `extension (self: T | Null)` blocks accepting parameters, by refining the CodeGenerator filter that currently rejects nullable receivers with arguments.
+**Depends on**: Phase 30 (runtime shims clear the 10 `ArraysKt___ArraysJvmKt` cases first, isolating the remaining 6 to plugin-side handling and avoiding overlap on the nullable-receiver path)
+**Requirements**: NULLARG-01, NULLARG-02, NULLARG-03, NULLARG-04, NULLARG-05, NULLARG-06
+**Success Criteria** (what must be TRUE):
+  1. CodeGenerator filter `Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)` removed or refined to permit null-aware with-args emission
+  2. 4 UArray `contentEquals` extensions generate (`UIntArray | Null`, `ULongArray | Null`, `UByteArray | Null`, `UShortArray | Null`) with mangled JVM dispatch (`contentEquals-KJPZfPQ` etc.)
+  3. 2 CharSequence `contentEquals` extensions generate (`CharSequence | Null` with `CharSequence` and `StringBuffer` overloads) via real `StringsKt__StringsJVMKt` statics
+  4. SkipReductionTest `NullableReceiver with-args avoidable count == 0`
+  5. 0 compile errors across all 4 jars on clean build
+**Plans**: TBD
+
+### Phase 32: Inline Body Decomp Expansion
+**Goal**: 5 MissingFacadeMethod cases (`inputStream` × 2 forms on `ByteStreamsKt`; `elementAt`, `sumOf` × 2 BigDecimal/BigInteger variants on `StringsKt___StringsJvmKt`) generate via InlineDecompiler InlineBody pattern decompilation — these are inline functions in Kotlin with no JVM static, so the decompiled body becomes the extension body.
+**Depends on**: Nothing (InlineDecompiler path is independent of WrapperGenerator + CodeGenerator filter changes)
+**Requirements**: DECOMP-01, DECOMP-02, DECOMP-03, DECOMP-04, DECOMP-05, DECOMP-06
+**Success Criteria** (what must be TRUE):
+  1. Generated extensions output contains `ByteArray.inputStream(): InputStream` (0-arg) and `ByteArray.inputStream(offset: Int, length: Int): InputStream` (3-arg) bodies that construct `new ByteArrayInputStream(...)`
+  2. Generated extensions output contains `CharSequence.elementAt(index: Int): Char` body equivalent to `self.charAt(index)`
+  3. Generated extensions output contains `CharSequence.sumOf(selector: Char => BigDecimal): BigDecimal` and the `BigInteger` variant — bodies fold over the char sequence
+  4. The 5 methods register as `InlineBody` decompile pattern and are counted as generated (not skipped); SkipReductionTest `MissingFacadeMethod inputStream/elementAt/sumOf avoidable count == 0`
+  5. 0 compile errors across all 4 jars on clean build
+**Plans**: TBD
+
+### Phase 33: Function2 Bridge
+**Goal**: Scala `(A, B) => R` ⇒ `kotlin.jvm.functions.Function2[A, B, R]` bridge generator wired into the WrapperGenerator extension path; the 2 remaining MissingFacadeMethod cases (`zip`, `zipWithNext` on `StringsKt___StringsKt`) generate via this bridge. Most architecturally complex phase — separate to isolate risk.
+**Depends on**: Phase 32 (InlineDecompiler work first, then bridge tackles the 2 highest-complexity remaining MissingFacadeMethod cases)
+**Requirements**: FUNC2-01, FUNC2-02, FUNC2-03, FUNC2-04
+**Success Criteria** (what must be TRUE):
+  1. WrapperGenerator emits a Scala `(A, B) => R` → `kotlin.jvm.functions.Function2[A, B, R]` bridge for any extension method whose Kotlin signature requires Function2; bridge is reusable (not zip-specific)
+  2. Generated extensions output contains `CharSequence.zip(other: CharSequence, transform: (Char, Char) => R): List[R]` calling the JVM static via Function2 bridge
+  3. Generated extensions output contains `CharSequence.zipWithNext(transform: (Char, Char) => R): List[R]` calling the JVM static via Function2 bridge
+  4. Function3+ deferred and explicitly documented in PROJECT.md Out-of-Scope (FUNC2-04); v3 backlog updated
+  5. SkipReductionTest `MissingFacadeMethod zip/zipWithNext avoidable count == 0`; 0 compile errors across all 4 jars on clean build
+**Plans**: TBD
+
+### Phase 34: v2.5 Success Gate
+**Goal**: Empty skip reason proven across the full 4-jar pipeline. SkipReductionTest threshold `SKIP-08a` flips from `<= 36 + 5` to `== 0` for avoidable skips; PROJECT.md Out-of-Scope updated to remove the closed gaps; deterministic parallel run preserved.
+**Depends on**: Phases 29, 30, 31, 32, 33 (gate is the integral of all preceding work)
+**Requirements**: GATE-01, GATE-02, GATE-03, GATE-04, GATE-05, GATE-06
+**Success Criteria** (what must be TRUE):
+  1. SkipReductionTest `SKIP-08a` threshold == 0 avoidable skips on full 4-jar pipeline (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io)
+  2. 0 compile errors across all 4 jars on clean build; generated method count ≥ 1985 (1950 v2.4 baseline + ~35 newly generated)
+  3. Test count ≥ 1080 (1013 v2.4 baseline + ≥ 50 new tests across runtime shims, decomp, relay, bridge); plugin + example + runtime totals all green
+  4. 3 deterministic parallel `sbt plugin/test` runs (parallelExecution still true); same wall-clock distribution as v2.4 baseline
+  5. PROJECT.md Out-of-Scope updated: "Skip reason empty" target reached and removed; "Function3+ bridge generator" entered as v3 deferral if applicable
+**Plans**: TBD
 
 ## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -136,3 +221,9 @@ _All v2.4 phase details archived to `.planning/milestones/v2.4-ROADMAP.md`. Add 
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
+| 29. WrapperGenerator Relay Extension | v2.5 | 0/TBD | Not started | - |
+| 30. Runtime Array Shims | v2.5 | 0/TBD | Not started | - |
+| 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
+| 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
+| 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
+| 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
