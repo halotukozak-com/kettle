@@ -10,13 +10,13 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 
 ### OperatorName UArray (8 cases) — WrapperGenerator relay
 
-- [ ] **OPUARR-01**: `kotlin.UByteArray.get(index: Int): UByte` extension generates via WrapperGenerator relay calling `get-w2LRezQ` static
-- [ ] **OPUARR-02**: `kotlin.UByteArray.set(index: Int, value: UByte): Unit` extension generates via WrapperGenerator relay calling `set-VurrAj0` static
-- [ ] **OPUARR-03**: `kotlin.UIntArray.get(index: Int): UInt` + `set(index: Int, value: UInt)` extensions generate via WrapperGenerator relay
-- [ ] **OPUARR-04**: `kotlin.ULongArray.get(index: Int): ULong` + `set(index: Int, value: ULong)` extensions generate via WrapperGenerator relay
-- [ ] **OPUARR-05**: `kotlin.UShortArray.get(index: Int): UShort` + `set(index: Int, value: UShort)` extensions generate via WrapperGenerator relay
-- [ ] **OPUARR-06**: WrapperGenerator extension produces correct `setAccessible(true)` reflection dispatch for all 8 mangled UArray operators
-- [ ] **OPUARR-07**: Generated UArray get/set extensions do not shadow Scala built-in `Array[Byte/Int/Long/Short].apply`/`update` — disambiguation strategy documented and enforced
+- [x] **OPUARR-01**: `kotlin.UByteArray.get(index: Int): UByte` extension generates via WrapperGenerator relay calling `get-w2LRezQ` static
+- [x] **OPUARR-02**: `kotlin.UByteArray.set(index: Int, value: UByte): Unit` extension generates via WrapperGenerator relay calling `set-VurrAj0` static
+- [x] **OPUARR-03**: `kotlin.UIntArray.get(index: Int): UInt` + `set(index: Int, value: UInt)` extensions generate via WrapperGenerator relay
+- [x] **OPUARR-04**: `kotlin.ULongArray.get(index: Int): ULong` + `set(index: Int, value: ULong)` extensions generate via WrapperGenerator relay
+- [x] **OPUARR-05**: `kotlin.UShortArray.get(index: Int): UShort` + `set(index: Int, value: UShort)` extensions generate via WrapperGenerator relay
+- [x] **OPUARR-06**: WrapperGenerator extension produces correct `setAccessible(true)` reflection dispatch for all 8 mangled UArray operators
+- [x] **OPUARR-07**: Generated UArray get/set extensions do not shadow Scala built-in `Array[Byte/Int/Long/Short].apply`/`update` — disambiguation strategy documented and enforced
 - [ ] **OPUARR-08**: SkipReductionTest `OperatorName UArray avoidable count == 0`
 
 ### OperatorName Arrow (5 cases) — WrapperGenerator relay
@@ -105,13 +105,13 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| OPUARR-01 | Phase 29 | Pending |
-| OPUARR-02 | Phase 29 | Pending |
-| OPUARR-03 | Phase 29 | Pending |
-| OPUARR-04 | Phase 29 | Pending |
-| OPUARR-05 | Phase 29 | Pending |
-| OPUARR-06 | Phase 29 | Pending |
-| OPUARR-07 | Phase 29 | Pending |
+| OPUARR-01 | Phase 29 | Complete |
+| OPUARR-02 | Phase 29 | Complete |
+| OPUARR-03 | Phase 29 | Complete |
+| OPUARR-04 | Phase 29 | Complete |
+| OPUARR-05 | Phase 29 | Complete |
+| OPUARR-06 | Phase 29 | Complete |
+| OPUARR-07 | Phase 29 | Complete |
 | OPUARR-08 | Phase 29 | Pending |
 | OPARROW-01 | Phase 29 | Pending |
 | OPARROW-02 | Phase 29 | Pending |

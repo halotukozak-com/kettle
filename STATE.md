@@ -2,16 +2,14 @@
 gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
-status: completed
-stopped_at: Phase 29 context gathered
-last_updated: "2026-04-28T14:32:16.977Z"
-last_activity: 2026-04-28 — ROADMAP.md drafted (6 phases, 39 reqs mapped)
+status: unknown
+stopped_at: Completed 29-01-PLAN.md
+last_updated: "2026-04-28T15:55:10.262Z"
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 4
+  completed_plans: 1
 ---
 
 # Project State
@@ -21,16 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v2.5 Empty Skip Reason — drive avoidable skip floor 36 → 0
+**Current focus:** Phase 29 — WrapperGenerator Relay Extension
 
 ## Current Position
 
-Phase: 29 of 34 (WrapperGenerator Relay Extension) — ready to plan
-Plan: — (planning pending)
-Status: Roadmap complete; awaiting `/gsd:plan-phase 29`
-Last activity: 2026-04-28 — ROADMAP.md drafted (6 phases, 39 reqs mapped)
-
-Progress: [░░░░░░░░░░] 0% (0 of 6 v2.5 phases complete)
+Phase: 29 (WrapperGenerator Relay Extension) — EXECUTING
+Plan: 1 of 4
 
 ## Performance Metrics
 
@@ -54,6 +48,7 @@ Progress: [░░░░░░░░░░] 0% (0 of 6 v2.5 phases complete)
 | - | - | - | - |
 
 *Updated after each plan completion.*
+| Phase 29-wrappergenerator-relay-extension P01 | 5 | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -84,6 +79,8 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - Phase 30 wires shimmed methods into `missingJvmClassMethods` with reason `"runtime shim provides extension"` so SkipReductionTest accepts them as inherent (alternative: direct filter removal — plan-phase decides shape)
 - Phase 31 must enforce no shadowing of Scala built-in `Array[Byte/Int/Long/Short].apply`/`update` for UArray get/set generation — disambiguation strategy documented and tested
 - Phase 33 bridge must be reusable (not zip-specific) — wired through WrapperGenerator path, parameterized by Function arity, scoped to Function2 in v2.5
+- [Phase 29-01]: Separate file keys for opaque-receiver relay (kotlin_interop_uByteArrayOps_relay.scala etc.) to avoid collision with existing underlying-type relay files
+- [Phase 29-01]: Hardcoded element-type table inside generateOpaqueOperatorRelays to avoid coupling to castInvoke/primBoxed which operate at a different class-name granularity
 
 ### Pending Todos
 
@@ -95,6 +92,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T14:32:16.975Z
-Stopped at: Phase 29 context gathered
-Resume file: .planning/phases/29-wrappergenerator-relay-extension/29-CONTEXT.md
+Last session: 2026-04-28T15:55:10.260Z
+Stopped at: Completed 29-01-PLAN.md
+Resume file: None
