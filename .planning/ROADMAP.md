@@ -238,6 +238,6 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
-| 32. Inline Body Decomp Expansion | v2.5 | 0/3 | Planned | - |
+| 32. Inline Body Decomp Expansion | 1/3 | In Progress|  | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
