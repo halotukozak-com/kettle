@@ -58,9 +58,9 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 
 #### Subgroup B: zip/zipWithNext Function2 bridge (2 cases) — bridge generator
 
-- [ ] **FUNC2-01**: WrapperGenerator emits Scala `(A, B) => R` → `kotlin.jvm.functions.Function2[A, B, R]` bridge function for any extension method requiring Function2 transform
-- [ ] **FUNC2-02**: `kotlin.text.StringsKt___StringsKt.zip(this: CharSequence, other: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
-- [ ] **FUNC2-03**: `kotlin.text.StringsKt___StringsKt.zipWithNext(this: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
+- [x] **FUNC2-01**: WrapperGenerator emits Scala `(A, B) => R` → `kotlin.jvm.functions.Function2[A, B, R]` bridge function for any extension method requiring Function2 transform
+- [x] **FUNC2-02**: `kotlin.text.StringsKt___StringsKt.zip(this: CharSequence, other: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
+- [x] **FUNC2-03**: `kotlin.text.StringsKt___StringsKt.zipWithNext(this: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
 - [ ] **FUNC2-04**: Bridge generator scope-limited to Function2 in v2.5 (Function3+ deferred); documented as future-extensible
 
 ### GATE (success criteria)
@@ -134,9 +134,9 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | DECOMP-04 | Phase 32 | Complete |
 | DECOMP-05 | Phase 32 | Complete |
 | DECOMP-06 | Phase 32 | Complete |
-| FUNC2-01 | Phase 33 | Pending |
-| FUNC2-02 | Phase 33 | Pending |
-| FUNC2-03 | Phase 33 | Pending |
+| FUNC2-01 | Phase 33 | Complete |
+| FUNC2-02 | Phase 33 | Complete |
+| FUNC2-03 | Phase 33 | Complete |
 | FUNC2-04 | Phase 33 | Pending |
 | GATE-01 | Phase 34 | Pending |
 | GATE-02 | Phase 34 | Pending |

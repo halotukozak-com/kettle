@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 32-03-PLAN.md
-last_updated: "2026-04-29T16:30:00.268Z"
+stopped_at: Completed 33-01-PLAN.md
+last_updated: "2026-04-29T16:57:32.250Z"
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 14
-  completed_plans: 14
+  total_plans: 16
+  completed_plans: 15
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 32 — Inline Body Decomp Expansion
+**Current focus:** Phase 33 — Function2 Bridge
 
 ## Current Position
 
-Phase: 32 (Inline Body Decomp Expansion) — EXECUTING
-Plan: 2 of 3
+Phase: 33 (Function2 Bridge) — EXECUTING
+Plan: 1 of 2
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Plan: 2 of 3
 | Phase 32-inline-body-decomp-expansion P01 | 505 | 2 tasks | 4 files |
 | Phase 32-inline-body-decomp-expansion P02 | 524 | 2 tasks | 4 files |
 | Phase 32-inline-body-decomp-expansion P03 | 644 | 2 tasks | 5 files |
+| Phase 33-function2-bridge P01 | 6 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -119,6 +120,9 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 32-inline-body-decomp-expansion]: [Phase 32-02]: Hand-template injection pattern: verifiedHandTemplate allowlist in GeneratorMain + isSumOfHandTemplate branch in buildMethodDef; selects BigDecimal.ZERO vs BigInteger.ZERO by fn.returnType.className
 - [Phase 32-inline-body-decomp-expansion]: [Phase 32-03]: Import kotlin.io._ktInterop.* + kotlin.text._ktInterop.{elementAt, sumOf} explicitly in runtime test — inputStream lives in a different package than elementAt/sumOf; wildcard import kotlin._ktInterop.* alone is insufficient
 - [Phase 32-inline-body-decomp-expansion]: [Phase 32-03]: Commit threshold changes before running runtime/test — ULongRangeRelayTest asserts git diff HEAD on plugin/src/main is empty; uncommitted SkipReason.scala changes cause spurious failure
+- [Phase 33-function2-bridge]: isSimpleType uses arguments.nonEmpty — enables all future Function2+ without case-by-case allowlisting
+- [Phase 33-function2-bridge]: adaptFunctionArg arity >= 2 branch reuses functionNWrapper (not duplicated string template)
+- [Phase 33-function2-bridge]: Three CodeGenerator edits (isSimpleType + adaptFunctionArg + missingJvmClassMethods removal) must land atomically
 
 ### Pending Todos
 
@@ -130,6 +134,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-29T16:26:04.581Z
-Stopped at: Completed 32-03-PLAN.md
+Last session: 2026-04-29T16:57:32.248Z
+Stopped at: Completed 33-01-PLAN.md
 Resume file: None
