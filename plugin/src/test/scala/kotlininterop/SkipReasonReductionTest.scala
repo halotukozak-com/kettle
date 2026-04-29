@@ -6,8 +6,9 @@ package kotlininterop
  * Tests that:
  * 1. StringsKt___StringsJvmKt methods with real JVM statics (toSortedSet, max, maxWith, min, minWith)
  *    are NO LONGER skipped after removing the over-broad skipContainingClasses entry.
- * 2. StringsKt___StringsJvmKt inline-only methods (elementAt, sumOf) are classified as
- *    MissingFacadeMethod (not MissingFacadeClass) after being moved to missingJvmClassMethods.
+ * 2. StringsKt___StringsJvmKt inline-only methods: elementAt now GENERATES (Phase 32-01 removed from
+ *    missingJvmClassMethods; InlineDecompiler Delegation pattern handles it). sumOf remains
+ *    MissingFacadeMethod (not MissingFacadeClass) — handled in Phase 32-02 via hand-template.
  * 3. StringsKt__StringsJvmKt (single underscore — dead class) no longer appears in skipContainingClasses.
  * 4. OverloadConflict.isAvoidable is still false (DO-NOT-REOPEN).
  * 5. MissingFacadeMethod isAvoidable stays true; OperatorName reclassified to false (Phase 29); NullableReceiver reclassified to false (Phase 31).
@@ -71,26 +72,26 @@ class SkipReasonReductionTest extends munit.FunSuite:
     assert(combined.contains("minWith"), s"Expected minWith in generated output, got:\n$combined")
   }
 
-  // ---- inline-only methods on StringsKt___StringsJvmKt must yield MissingFacadeMethod ----
+  // ---- inline-only methods on StringsKt___StringsJvmKt: Phase 32 changes elementAt to generated ----
 
-  test("elementAt on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
+  test("elementAt on StringsKt___StringsJvmKt now generates via InlineDecompiler (Phase 32-01 fix-in-place)") {
+    // Phase 32-01 removed elementAt from missingJvmClassMethods — it now generates via InlineDecompiler
+    // Delegation pattern (self.charAt(index)). Without inlineBodies, fallback body is emitted; the full
+    // pipeline (with inlineBodies from decompileJar) emits the decompiled body. See MilestoneGateTest GATE-01d.
     val ext = extFor("elementAt", "kotlin/text/StringsKt___StringsJvmKt")
     val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
-    // Should have generated nothing (skipped)
     val combined = genResult.files.values.mkString
-    assert(!combined.contains("def elementAt"), s"elementAt should be skipped, got:\n$combined")
-    // Check skip classification
+    assert(combined.contains("def elementAt"), s"elementAt should generate (Phase 32-01 removed from missingJvmClassMethods), got:\n$combined")
+    // Should NOT be in skip list
     val skipped = genResult.skippedMethods
     val elementAtSkip = skipped.find(_._1.name == "elementAt")
-    assert(elementAtSkip.isDefined, "elementAt should appear in lastSkippedMethods")
-    assert(
-      elementAtSkip.get._2.isInstanceOf[SkipReason.MissingFacadeMethod],
-      s"elementAt should be MissingFacadeMethod, got: ${elementAtSkip.get._2}",
-    )
-    assert(
-      !elementAtSkip.get._2.isInstanceOf[SkipReason.MissingFacadeClass],
-      s"elementAt must NOT be MissingFacadeClass anymore: ${elementAtSkip.get._2}",
-    )
+    assert(elementAtSkip.isEmpty, s"elementAt must NOT be skipped after Phase 32-01 removal — was: ${elementAtSkip.map(_._2)}")
+    // Must NOT be MissingFacadeClass (guards against regression to the old skipContainingClasses behavior)
+    elementAtSkip.foreach: (_, reason) =>
+      assert(
+        !reason.isInstanceOf[SkipReason.MissingFacadeClass],
+        s"elementAt must NOT be MissingFacadeClass: $reason",
+      )
   }
 
   test("sumOf on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
