@@ -171,10 +171,12 @@ class MilestoneGateTest extends munit.FunSuite:
     // MissingFacadeMethod: StringsKt zip/zipWithNext, ByteStreamsKt.inputStream + 3 reclassified from MissingFacadeClass (plan 19.1-02)
     // Documented floor per 19.1-02 SUMMARY: 7 (4 original + 3 reclassified from StringsKt___StringsJvmKt)
     // Tightened in plan 19.1-04 from < 10 to <= 9 (floor 7 + 2 tolerance). // phase 19.1-04
+    // Phase 30: 8 ArraysKt___ArraysJvmKt contentEquals variants reclassified from NullableReceiver to MissingFacadeMethod.
+    // New floor = 15; threshold updated from <= 9 to <= 17 (floor 15 + 2 tolerance). // phase 30-02
     val missingFacadeMethod = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeMethod])
     assert(
-      missingFacadeMethod.size <= 9,
-      s"Expected <= 9 avoidable MissingFacadeMethod skips (post-19.1-02 floor 7: zip/zipWithNext/inputStream x2 + elementAt/sumOf x2; +2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
+      missingFacadeMethod.size <= 17,
+      s"Expected <= 17 avoidable MissingFacadeMethod skips (Phase 30 floor 15: 7 existing + 8 ArraysKt___ArraysJvmKt contentEquals reclassified from NullableReceiver via runtime shim; +2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
     )
 
     // MissingFacadeClass: SKIP-01 satisfied in plan 19.1-02 — all 8 resolved (5 fixed, 3 reclassified)
