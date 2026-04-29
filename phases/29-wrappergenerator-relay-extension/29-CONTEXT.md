@@ -170,6 +170,7 @@ Out of this phase: NullableReceiver-with-args (Phase 31), MissingFacadeMethod in
 - **Bare `Array[Byte]`/`Array[Int]` etc. extension emission** — explicitly rejected (shadowing risk); could be reopened if user demand surfaces
 - **Kotlin-name preservation (`get`/`set` as well as `apply`/`update`)** — not generated; only `apply`/`update` per this discussion
 - **Clearer error messages on missing methods** — match-existing decision; nicer DX is v3+ candidate
+- **NonEmptyList.apply (OPARROW-01) full-pipeline integration** — Plan 29-02's operatorImplExtensions correctly emits the apply extension at WrapperGenerator output level (verified by ArrowOperatorWrapperPipelineTest unit test). However, the full 4-jar real pipeline's CompileTestHarness strips the NEL wrapper to a type-alias fallback (`type NonEmptyList[E] = java.util.List[E]`) due to a pre-existing v1.1+ "Not found: type E" compile failure on the Pass 1 wrapper compile (confirmed by Plan 29-06 diagnostic on 2026-04-28: NEL WrapperCompileFailed exists in pipeline output BOTH with and without the becf765 commit). This pre-existing structural NEL wrapper compilation issue is OUT OF Phase 29 scope ("extend WrapperGenerator relay path", not "fix v1.1+ NEL type-alias-fallback bug"). Deferred to v3 — see also OPARROW-01 status DEFERRED in 29-VERIFICATION.md re-verification.
 
 </deferred>
 
