@@ -127,7 +127,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 - [x] 29-02-PLAN.md — Arrow inline-class apply/update emission inside `renderWrapper` extension block (NEL apply; cache apply+update returning V)
 - [x] 29-03-PLAN.md — Runtime test coverage (UArrayOperatorTest ≥14 tests + ArrowOperatorTest ≥10 tests)
 - [x] 29-04-PLAN.md — SkipReductionTest threshold flip (SKIP-08f to ==0; PostPhaseAvoidableThreshold 41→28)
-- [ ] 29-05-PLAN.md — Gap closure (29-VERIFICATION.md Gap B): MilestoneGateTest threshold update (GATE-01a 41→28; GATE-01b OperatorName == 0 with reclassification rationale) + new GATE-01c generation-verification assertion (12 confirmed Phase 29 operator extensions)
+- [x] 29-05-PLAN.md — Gap closure (29-VERIFICATION.md Gap B): MilestoneGateTest threshold update (GATE-01a 41→28; GATE-01b OperatorName == 0 with reclassification rationale) + new GATE-01c generation-verification assertion (12 confirmed Phase 29 operator extensions) (completed 2026-04-29)
 - [ ] 29-06-PLAN.md — Gap closure (29-VERIFICATION.md Gap A): NEL apply diagnostic + branch (Branch A: defer to v3 if pre-existing; Branch B: fix operatorImplExtensions if becf765 regression)
 
 ### Phase 30: Runtime Array Shims
@@ -227,7 +227,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 26. Boxing Ceremony Removal | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
-| 29. WrapperGenerator Relay Extension | 5/6 | In Progress|  | initial 2026-04-28 |
+| 29. WrapperGenerator Relay Extension | 6/6 | Complete   | 2026-04-29 | initial 2026-04-28 |
 | 30. Runtime Array Shims | v2.5 | 0/TBD | Not started | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
