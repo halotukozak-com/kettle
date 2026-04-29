@@ -186,19 +186,12 @@ object CodeGenerator:
           ),
         ),
       )
-      // Skip methods where nullable receiver has arguments (out of scope for v2.1)
-      // No-arg nullable methods now generate via nullable extension blocks (NULL-01..03)
-      // Phase 30: methods listed in missingJvmClassMethods are excluded here so they are classified
-      // as MissingFacadeMethod (inherent) rather than NullableReceiver (avoidable). The actual
-      // MissingFacadeMethod skip fires in the missingJvmClassReason step below.
-      .pipe(
-        trackFilter(_)(ext =>
-          Option.when(
-            ext.receiverType.isNullable && ext.parameters.nonEmpty &&
-              !missingJvmClassMethods.contains((ext.containingClass, ext.name)),
-          )(SkipReason.NullableReceiver(ext.name)),
-        ),
-      )
+      // Phase 31 NULLARG-06: removed the blanket `isNullable && parameters.nonEmpty → NullableReceiver`
+      // filter. The 10 ArraysKt___ArraysJvmKt cases still classify as MissingFacadeMethod via
+      // `missingJvmClassReason` (line 244 below). The 6 remaining real-JVM-static cases
+      // (4 UArray contentEquals via WrapperGenerator relay — Plan 31-01; 2 CharSequence contentEquals
+      // via the CodeGenerator nullableBlocks path — Plan 31-02) now emit naturally.
+      // Compile-test is the safety net for any other newly-attempted nullable-with-args methods.
       // Skip methods with unbound type parameters (receiver is raw generic without type args)
       .pipe(trackFilter(_)(ext => Option.when(hasUnboundTypeParams(ext))(SkipReason.UnboundTypeParam(ext.name))))
       // Orphan case: hash-mangled member function whose receiver class is NOT a known inline class.
@@ -309,12 +302,13 @@ object CodeGenerator:
     inlineBodies: Map[(String, String, Int), InlineDecompiler.BodyPattern] = Map.empty,
     verifiedTopLevelMethods: Set[(String, String, Int)] = Set.empty,
   ): String =
-    // Separate nullable no-arg receiver functions — they get their own extension blocks
-    // with T | Null receiver type. Methods with args on nullable receivers are already
-    // filtered out upstream (NullableReceiver skip), so this partition only separates
-    // no-arg nullable extensions from all others.
+    // All nullable-receiver fns get T | Null receiver blocks. Phase 31 widened this
+    // partition to include with-args nullable fns (previously filtered upstream — that
+    // filter was removed in Phase 31 NULLARG-06). With-args nullable fns emit a custom
+    // null-guarded body via buildNullGuardedDefSyntax (string template) since plain
+    // buildMethodDefs would produce a body that fails -Yexplicit-nulls compile.
     val (nullableFns, nonNullableFns) = extensions.partition: fn =>
-      fn.receiverType.isNullable && fn.parameters.isEmpty
+      fn.receiverType.isNullable
 
     val fnsByReceiver = nonNullableFns.groupBy(_.receiverType.className)
     val propsByReceiver = properties.groupBy(_.receiverType.className)
@@ -355,7 +349,11 @@ object CodeGenerator:
           )
     }
 
-    // Generate separate extension blocks for nullable no-arg receivers (NULL-01..03)
+    // Generate separate extension blocks for nullable receivers (NULL-01..03 no-arg path +
+    // Phase 31 NULLARG-05/06 with-args path). No-arg fns use buildMethodDefs (scalameta tree
+    // path). With-args fns use buildNullGuardedDefSyntax (string-template path — required
+    // because the plain delegate body would fail -Yexplicit-nulls when self: T | Null is
+    // passed to a JVM static expecting T).
     val nullableBlocks = nullableFns
       .groupBy(fn => TypeMapper.toScalaNullable(fn.receiverType))
       .toList
@@ -364,9 +362,19 @@ object CodeGenerator:
         val dedupedFns = dedup(fns, skippedMethods)
         if dedupedFns.isEmpty then None
         else
-          val defs = dedupedFns.flatMap(fn => buildMethodDefs(fn, wrapperResult, inlineBodies))
-          if defs.isEmpty then None
-          else Some(buildExtensionGroupSyntax(Nil, nullableReceiver, defs))
+          val (withArgsFns, noArgFns) = dedupedFns.partition(_.parameters.nonEmpty)
+          // No-arg defs rendered via scalameta (existing path)
+          val noArgRendered = noArgFns
+            .flatMap(fn => buildMethodDefs(fn, wrapperResult, inlineBodies))
+            .map(d => "    " + d.syntax)
+            .mkString("\n")
+          // With-args defs rendered via string-template null-guard bodies
+          val withArgsRendered = withArgsFns
+            .map(fn => buildNullGuardedDefSyntax(fn))
+            .mkString("\n")
+          val combinedDefs = List(noArgRendered, withArgsRendered).filter(_.nonEmpty).mkString("\n")
+          Option.when(combinedDefs.nonEmpty):
+            s"  extension (self: $nullableReceiver) {\n$combinedDefs\n  }"
 
     val body = (extensionBlocks ++ nullableBlocks).mkString("\n\n")
 
@@ -504,6 +512,42 @@ object CodeGenerator:
     ("inc", "+"), // ++ doesn't exist in Scala, map to +
     ("dec", "-"),
   )
+
+  /**
+   * Phase 31 NULLARG-05: render a nullable-with-args extension function with the
+   * null-guard pattern: pre-check both/either-null and fallthrough to a JVM static delegate.
+   *
+   * The plain buildMethodDefs path emits `Static.method(self, ...)` which fails
+   * -Yexplicit-nulls because `self` has type `T | Null` but the JVM static expects `T`.
+   *
+   * For Boolean return types (the only v2.5 production scope case — contentEquals):
+   *   if self == null && other == null then true
+   *   else if self == null || other == null then false
+   *   else Container.method(self, args...)
+   *
+   * For non-Boolean returns: plain delegate (compile-test is the safety net).
+   *
+   * Indented with 4 spaces to fit inside `  extension (self: T | Null) { ... }` block.
+   */
+  private def buildNullGuardedDefSyntax(fn: KotlinExtensionFunction): String =
+    val containerFqn = fn.containingClass.replace('/', '.')
+    // All parameter types are widened to T | Null so callers can pass null.
+    // The null-guard body checks every arg before delegating to the JVM static.
+    val params = fn.parameters
+      .map(p => s"${p.name}: ${TypeMapper.toScalaNullable(p.paramType)}")
+      .mkString(", ")
+    val argList  = fn.parameters.map(_.name).mkString(", ")
+    val allNull  = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" && ")
+    val anyNull  = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" || ")
+    val retScala = TypeMapper.toScala(fn.returnType)
+    val callArgs = if argList.isEmpty then "self" else s"self, $argList"
+    if retScala == "Boolean" then
+      s"""    def ${fn.name}($params): $retScala =
+      if $allNull then true
+      else if $anyNull then false
+      else $containerFqn.${fn.name}($callArgs)"""
+    else
+      s"    def ${fn.name}($params): $retScala = $containerFqn.${fn.name}($callArgs)"
 
   /**
    * Build method def(s): original name + optional operator alias.

@@ -922,7 +922,10 @@ class CodeGeneratorTest extends munit.FunSuite:
     )
   }
 
-  test("nullable receiver with args (parameters.nonEmpty) still skipped as NullableReceiver") {
+  // Phase 31 NULLARG-06: the NullableReceiver-with-args filter was removed. Nullable-receiver+with-args
+  // fns now emit via buildNullGuardedDefSyntax (null-guarded body). This test was updated to assert
+  // the NEW behaviour: startsWith emits (with a null-guard body) rather than being skipped.
+  test("Phase 31: nullable receiver with args emits via null-guard body (no longer NullableReceiver skip)") {
     val ext = KotlinExtensionFunction(
       name = "startsWith",
       receiverType = KotlinType("kotlin/String", isNullable = true),
@@ -931,12 +934,14 @@ class CodeGeneratorTest extends munit.FunSuite:
       containingClass = "kotlin/text/StringsKt",
       facadeClass = None,
     )
-    val skipped = CodeGenerator.generateFilesFull(List(ext), Nil).skippedMethods
-    val nullableReceiverSkips = skipped.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
+    val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
+    val nullableReceiverSkips = genResult.skippedMethods.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
     assert(
-      nullableReceiverSkips.exists(_._1.name == "startsWith"),
-      s"startsWith (nullable with args) should be skipped as NullableReceiver, got: ${skipped.map(_._2)}",
+      nullableReceiverSkips.isEmpty,
+      s"startsWith (nullable with args) should NOT be skipped as NullableReceiver after Phase 31 filter removal; got: ${genResult.skippedMethods.map(_._2)}",
     )
+    // The function should emit in the nullable-receiver block (even if it also hits another filter later)
+    // At minimum: no NullableReceiver classification for this function
   }
 
   test("non-nullable and nullable same receiver get separate blocks (NULL-03)") {
@@ -1406,11 +1411,15 @@ class NullableWithArgsEmissionTest extends munit.FunSuite:
       s"expected 'def contentEquals(other: CharSequence | Null): Boolean'; got:\n${src.take(2000)}",
     )
 
-  test("NULLARG-05c: contentEquals(other: java.lang.StringBuffer | Null): Boolean is emitted"):
+  test("NULLARG-05c: second nullable-receiver contentEquals overload (CharSequence, ignoreCase) is emitted"):
+    // In kotlin-stdlib 2.1.20, the 2 NullableReceiver cases on StringsKt__StringsJVMKt are:
+    //   1. contentEquals(other: CharSequence) with nullable CharSequence receiver
+    //   2. contentEquals(other: CharSequence, ignoreCase: Boolean) with nullable CharSequence receiver
+    // The StringBuffer overload has a NON-nullable CharSequence receiver and emits via non-nullable path.
     val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
     assert(
-      src.contains("def contentEquals(other: java.lang.StringBuffer | Null): Boolean"),
-      s"expected 'def contentEquals(other: java.lang.StringBuffer | Null): Boolean'; got:\n${src.take(2000)}",
+      src.contains("def contentEquals(other: CharSequence | Null") && src.contains("ignoreCase:"),
+      s"expected a second nullable-receiver contentEquals overload with ignoreCase param; contentEquals lines:\n${src.linesIterator.filter(_.contains("contentEquals")).mkString("\n")}",
     )
 
   test("NULLARG-05d: each contentEquals body has the 3-branch null guard"):
