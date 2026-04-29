@@ -10,7 +10,7 @@ package kotlininterop
  *    MissingFacadeMethod (not MissingFacadeClass) after being moved to missingJvmClassMethods.
  * 3. StringsKt__StringsJvmKt (single underscore — dead class) no longer appears in skipContainingClasses.
  * 4. OverloadConflict.isAvoidable is still false (DO-NOT-REOPEN).
- * 5. NullableReceiver, MissingFacadeMethod isAvoidable stays true; OperatorName reclassified to false (Phase 29).
+ * 5. MissingFacadeMethod isAvoidable stays true; OperatorName reclassified to false (Phase 29); NullableReceiver reclassified to false (Phase 31).
  * 6. DeprecatedRemoved, FacadeReplacedByOrNull isAvoidable stays false (plan 19.1-03 territory).
  *
  * See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
@@ -150,9 +150,9 @@ class SkipReasonReductionTest extends munit.FunSuite:
     assert(r.isAvoidable, "FacadeReplacedByOrNull must be true after plan 19.1-03 flip")
   }
 
-  test("NullableReceiver.isAvoidable is true (v3 defer-with-rationale: visibility preserved)") {
+  test("NullableReceiver.isAvoidable is false (Phase 31: all 16 cases closed — 10 runtime shim + 4 UArray relay + 2 CharSequence emit)") {
     val r: SkipReason = SkipReason.NullableReceiver("contentEquals")
-    assert(r.isAvoidable, "NullableReceiver must stay avoidable (v3 scope; gap visibility preserved)")
+    assert(!r.isAvoidable, "NullableReceiver must be inherent (Phase 31 closed all 16 cases; isAvoidable flipped in Plan 31-03)")
   }
 
   test("OperatorName.isAvoidable is false (Phase 29: all 13 UArray+Arrow cases handled by WrapperGenerator relay)") {

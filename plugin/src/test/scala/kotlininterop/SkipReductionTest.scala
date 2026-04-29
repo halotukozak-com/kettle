@@ -101,15 +101,15 @@ class SkipReductionTest extends munit.FunSuite:
 
   // SKIP-08: avoidable count at honest floor
 
-  // PostPhaseAvoidableThreshold = 23 + 5 tolerance (Phase 29 close-out)
-  //   23 = post-Phase-29 floor (NullableReceiver:16 + OperatorName:0 + MissingFacadeMethod:7)
-  //   +5 = NullableReceiver/deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
-  // Phase 29 closed all 13 OperatorName cases via WrapperGenerator relay extension (8 UArray + 5 Arrow).
-  // Source: 29-RESEARCH.md "SkipReductionTest Threshold Update" + 29-CONTEXT.md decisions block.
-  // Phase 30 reclassified 10 ArraysKt___ArraysJvmKt cases (NullableReceiver → MissingFacadeMethod via runtime shim).
-  //   PostPhaseAvoidableThreshold unchanged at 28 — 10 cases moved between categories, both isAvoidable=true.
-  //   NullableReceiver category drops 16 → 6 (SKIP-08e tightened); MissingFacadeMethod rises 7 → 17 (no dedicated assertion yet).
-  private val PostPhaseAvoidableThreshold: Int = 28
+  // PostPhaseAvoidableThreshold = 17 + 5 tolerance (Phase 31 close-out)
+  //   17 = post-Phase-31 floor (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:17)
+  //   +5 = deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
+  // Phase 31 closed all 16 NullableReceiver cases:
+  //   10 reclassified to MissingFacadeMethod via runtime shim (Phase 30 ArrayContentEqualsSyntax)
+  //   4 UArray contentEquals emit via WrapperGenerator opaque-receiver relay (Phase 31-01)
+  //   2 CharSequence contentEquals emit via CodeGenerator nullableBlocks path (Phase 31-02)
+  // MilestoneGateTest GATE-01a kept in sync (also at <= 22).
+  private val PostPhaseAvoidableThreshold: Int = 22
 
   test("SKIP-08a: total avoidable skip count is at the post-phase floor (plan 19.1 gate)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
@@ -151,12 +151,16 @@ class SkipReductionTest extends munit.FunSuite:
     )
 
   // Deferred-v3 category floor guards (ensure we don't silently regress past the documented floor)
-  test("SKIP-08e: NullableReceiver avoidable count <= 6 (Phase 30 dropped 10 ArraysKt___ArraysJvmKt cases via runtime shim)"):
+  test("SKIP-08e: NullableReceiver avoidable count == 0 (Phase 31 close-out: 4 UArray + 2 CharSequence emit)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val nullableReceiver = avoidable.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
-    assert(
-      nullableReceiver.size <= 6,
-      s"expected <= 6 NullableReceiver avoidable skips (Phase 30 floor: 10 ArraysKt___ArraysJvmKt cases reclassified as MissingFacadeMethod via runtime shim ArrayContentEqualsSyntax.scala; remaining 6 are 4 UArray contentEquals + 2 CharSequence contentEquals — Phase 31 closes those); got ${nullableReceiver.size}",
+    assertEquals(
+      nullableReceiver.size,
+      0,
+      s"expected 0 NullableReceiver avoidable skips after Phase 31 (Plan 31-01: 4 UArray contentEquals " +
+        s"via WrapperGenerator opaque-receiver relay; Plan 31-02: 2 CharSequence contentEquals via " +
+        s"CodeGenerator nullableBlocks path; Plan 31-03 reclassified isAvoidable to false). " +
+        s"Got ${nullableReceiver.size}: ${nullableReceiver.map((fn, _) => s"${fn.containingClass}/${fn.name}").mkString(", ")}",
     )
 
   test("SKIP-08f: OperatorName avoidable count == 0 (Phase 29: 8 UArray + 5 Arrow now generate via WrapperGenerator relay)"):
