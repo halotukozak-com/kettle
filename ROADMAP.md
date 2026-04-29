@@ -107,7 +107,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 - [x] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/` (completed 2026-04-29)
 - [x] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks (completed 2026-04-29)
 - [x] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns (completed 2026-04-29)
-- [ ] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate
+- [x] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate (completed 2026-04-29)
 - [ ] **Phase 34: v2.5 Success Gate** — Avoidable skip count == 0 enforced; 0 compile errors; deterministic parallel run
 
 ## Phase Details
@@ -241,5 +241,5 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
 | 32. Inline Body Decomp Expansion | 3/3 | Complete    | 2026-04-29 | - |
-| 33. Function2 Bridge | 1/2 | In Progress|  | - |
+| 33. Function2 Bridge | 1/2 | Complete    | 2026-04-29 | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
