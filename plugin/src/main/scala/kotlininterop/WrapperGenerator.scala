@@ -411,6 +411,18 @@ $extBlock"""
       "kotlin/UShortArray" -> ("_root_.kotlin.UShort", ".asInstanceOf[java.lang.Short].shortValue()"),
     )
 
+    // Phase 31 NULLARG-01..04: JVM-mangled contentEquals names for each UArray class.
+    // Confirmed via `cellar get-external org.jetbrains.kotlin:kotlin-stdlib:2.1.20 kotlin.collections.unsigned.UArraysKt___UArraysKt`.
+    // These are used both (a) when implMethodsByClass contains already-mangled synthetic fns (unit tests)
+    // and (b) as a hardcoded fallback when only the metadata-level "contentEquals" name is present
+    // (4-jar pipeline: MetadataReader returns Kotlin-metadata names, not JVM-mangled names).
+    val ceqJvmNames: Map[String, String] = Map(
+      "kotlin/UByteArray"  -> "contentEquals-kV0jMPg",
+      "kotlin/UIntArray"   -> "contentEquals-KJPZfPQ",
+      "kotlin/ULongArray"  -> "contentEquals-lec5QzE",
+      "kotlin/UShortArray" -> "contentEquals-FGO6Aew",
+    )
+
     // Process conflicting classes in deterministic order
     val pairs: List[(String, String)] =
       wrapperResult.conflictingClassProxyObjects.keys.toList.sorted.flatMap: className =>
@@ -418,7 +430,15 @@ $extBlock"""
         // Keep only get- / set- mangled operators (not -impl)
         val opFns = allFns.filter: fn =>
           (fn.name.startsWith("get-") || fn.name.startsWith("set-")) && !fn.name.endsWith("-impl")
-        Option.when(opFns.nonEmpty):
+        // Phase 31 NULLARG-01..04: contentEquals functions → null-aware extension block.
+        // Accept both:
+        //   (a) already-mangled names like "contentEquals-kV0jMPg" (unit-test synthetic fixtures)
+        //   (b) metadata-level name "contentEquals" (real 4-jar pipeline: MetadataReader returns
+        //       Kotlin-metadata names, not JVM-mangled names for extension functions)
+        // In case (b), the hardcoded ceqJvmNames table provides the correct JVM mangled name.
+        val hasCeq = ceqJvmNames.contains(className) &&
+          allFns.exists(fn => fn.name == "contentEquals" || fn.name.startsWith("contentEquals-"))
+        Option.when(opFns.nonEmpty || hasCeq):
           val fqJvmClass = className.replace('/', '.') // e.g. "kotlin.UByteArray"
           val simpleName = fqJvmClass.split('.').last  // e.g. "UByteArray"
           val lowerName = simpleName.head.toLower + simpleName.tail // e.g. "uByteArray"
@@ -447,18 +467,50 @@ $extBlock"""
       { val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == 3).get
         _m.setAccessible(true); _m.invoke(null, self.asInstanceOf[AnyRef], i.asInstanceOf[AnyRef], v.asInstanceOf[AnyRef]) }"""
 
+          // Phase 31: null-aware contentEquals extensions (receiver: _root_.UXxxArray | Null).
+          // Receiver MUST stay on the opaque wrapper (not Array[X] | Null) to avoid shadowing the
+          // Phase 30 ArrayContentEqualsSyntax shims. Dispatches to the mangled JVM static via
+          // reflection (same setAccessible pattern as Phase 29 get-/set- ops).
+          // jvmName: prefer the already-mangled name from allFns (unit-test path), falling back to
+          // the hardcoded ceqJvmNames table (pipeline path where MetadataReader gives Kotlin names).
+          val ceqJvmName: Option[String] =
+            allFns
+              .find(fn => fn.name.startsWith("contentEquals-") && !fn.name.endsWith("-impl"))
+              .map(_.name)
+              .orElse(Option.when(hasCeq)(ceqJvmNames(className)))
+
+          val nullableBlock =
+            ceqJvmName match
+              case None => ""
+              case Some(jvmName) =>
+                val ceqMethod =
+                  s"""    def contentEquals(other: _root_.$fqJvmClass | Null): Boolean =
+      if self == null && other == null then true
+      else if self == null || other == null then false
+      else { val _m = _cls.getDeclaredMethods.find(m => m.getName == "$jvmName" && m.getParameterCount == 2).get
+             _m.setAccessible(true)
+             _m.invoke(null, self.asInstanceOf[AnyRef], other.asInstanceOf[AnyRef]).asInstanceOf[java.lang.Boolean].booleanValue() }"""
+                s"""  extension (self: _root_.$fqJvmClass | Null)
+$ceqMethod
+"""
+
+          val nonNullBlock =
+            if opFns.isEmpty then ""
+            else
+              s"""  extension (self: _root_.$fqJvmClass)
+${extensionMethods.mkString("\n")}
+"""
+
           val content =
-            s"""// Auto-generated: $simpleName operator extensions on opaque receiver (Phase 29)
+            s"""// Auto-generated: $simpleName operator extensions on opaque receiver (Phase 29 + Phase 31)
 // Extensions live on _root_.$fqJvmClass (the opaque wrapper), NOT on the underlying $underlyingComment.
-// This avoids shadowing Scala built-in $underlyingComment.apply / update.
+// This avoids shadowing Scala built-in $underlyingComment.apply / update / contentEquals.
 package kotlin.interop
 
 object $objName:
   private lazy val _cls: java.lang.Class[?] = java.lang.Class.forName("$fqJvmClass")
 
-  extension (self: _root_.$fqJvmClass)
-${extensionMethods.mkString("\n")}
-"""
+$nonNullBlock$nullableBlock"""
           fileKey -> content
 
     val relayObjectNames: List[String] = pairs.map: (fileKey, _) =>
