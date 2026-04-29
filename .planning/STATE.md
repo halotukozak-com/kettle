@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 31-02-PLAN.md
-last_updated: "2026-04-29T12:57:49.972Z"
+stopped_at: Completed 31-03-PLAN.md
+last_updated: "2026-04-29T13:04:00.892Z"
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 11
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -58,6 +58,7 @@ Plan: 1 of 3
 | Phase 30-runtime-array-shims P02 | 15 | 2 tasks | 4 files |
 | Phase 31-null-aware-with-args-extensions P01 | 18 | 2 tasks | 4 files |
 | Phase 31-null-aware-with-args-extensions P02 | 13 | 2 tasks | 3 files |
+| Phase 31-null-aware-with-args-extensions P03 | 8 | 1 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 31-null-aware-with-args-extensions]: buildNullGuardedDefSyntax uses string-template (not scalameta Defn.Def): 3-branch if/else body requires custom indentation; string-template matches Phase 29/30 relay emission precedent
 - [Phase 31-null-aware-with-args-extensions]: stdlib 2.1.20 NullableReceiver contentEquals cases: actual cases are contentEquals(CharSequence) and contentEquals(CharSequence,ignoreCase:Boolean) — NOT contentEquals(StringBuffer) which has non-nullable receiver
 - [Phase 31-null-aware-with-args-extensions]: Parameter widening in buildNullGuardedDefSyntax: all params widened to T | Null regardless of metadata nullability — null-guard body checks every param before JVM static delegate
+- [Phase 31-null-aware-with-args-extensions]: SkipReason.NullableReceiver.isAvoidable flipped to false in Phase 31 close-out — all 16 NullableReceiver cases handled (10 runtime shim + 4 UArray relay + 2 CharSequence emit); mirrors Phase 29-04 OperatorName pattern
 
 ### Pending Todos
 
@@ -118,6 +120,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-29T12:57:49.970Z
-Stopped at: Completed 31-02-PLAN.md
+Last session: 2026-04-29T13:04:00.890Z
+Stopped at: Completed 31-03-PLAN.md
 Resume file: None
