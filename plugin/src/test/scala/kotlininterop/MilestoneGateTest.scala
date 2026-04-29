@@ -283,7 +283,7 @@ class MilestoneGateTest extends munit.FunSuite:
   }
 
   test(
-    "GATE-01d: DECOMP body assertions (Plan 32-01: inputStream + elementAt) — verifies inline body emission for 3 of 5 Phase 32 cases",
+    "GATE-01d: DECOMP body assertions (Plans 32-01 + 32-02: inputStream + elementAt + sumOf) — verifies inline body emission for 5 of 5 Phase 32 cases",
   ) {
     // File-content regression guard: Plan 32-01 removes inputStream + elementAt from missingJvmClassMethods,
     // letting the existing verifiedInline path emit them with InlineDecompiler.Constructor/Delegation bodies.
@@ -355,6 +355,61 @@ class MilestoneGateTest extends munit.FunSuite:
       "GATE-01d (DECOMP-03 shape regression): elementAt emitted as static call `CharSequence.charAt(self, ...)` — " +
         "expected virtual delegation `self.charAt(index)`. InlineDecompiler.generateDelegation isStatic branch " +
         "must NOT fire for elementAt (Delegation is non-static, callTarget = java/lang/CharSequence).",
+    )
+
+    // ── Plan 32-02: sumOf hand-template assertions ──────────────────────
+    // sumOf flows through a different path than inputStream/elementAt: bytecode names mismatch
+    // (sumOfBigDecimal/sumOfBigInteger ≠ Kotlin metadata `sumOf`), so a verifiedHandTemplate
+    // injection in GeneratorMain + isSumOfHandTemplate branch in buildMethodDef emits the body
+    // template directly. See 32-RESEARCH.md "Hand-template body for sumOf BigDecimal".
+
+    // DECOMP-04: BigDecimal variant
+    assert(
+      textFile.contains("java.math.BigDecimal.ZERO"),
+      "GATE-01d (DECOMP-04): kotlin_text_extensions.scala missing `java.math.BigDecimal.ZERO` — " +
+        "Plan 32-02 sumOf BigDecimal hand-template emission regression. Either GeneratorMain.verifiedHandTemplate " +
+        "is missing the sumOf entries, missingJvmClassMethods still contains (\"kotlin/text/StringsKt___StringsJvmKt\", \"sumOf\"), " +
+        "or buildMethodDef.isSumOfHandTemplate branch is not selecting BigDecimal by fn.returnType.className.",
+    )
+
+    // DECOMP-05: BigInteger variant
+    assert(
+      textFile.contains("java.math.BigInteger.ZERO"),
+      "GATE-01d (DECOMP-05): kotlin_text_extensions.scala missing `java.math.BigInteger.ZERO` — " +
+        "Plan 32-02 sumOf BigInteger hand-template emission regression (same root causes as DECOMP-04 above; " +
+        "additionally check that buildMethodDef branch selects BigInteger when fn.returnType.className == \"java/math/BigInteger\").",
+    )
+
+    // Loop body shape (both overloads share this fragment after parse[Term].syntax round-trip):
+    assert(
+      textFile.contains("selector(self.charAt("),
+      "GATE-01d (sumOf body shape): kotlin_text_extensions.scala missing `selector(self.charAt(` — " +
+        "Plan 32-02 hand-template body parse regression. The hand-template string `selector(self.charAt(i))` " +
+        "should be preserved through scalameta Term.parse and rendering. If `???` appears instead, the parse failed.",
+    )
+
+    // Inline modifier on sumOf
+    assert(
+      textFile.contains("inline def sumOf"),
+      "GATE-01d (sumOf inline modifier): kotlin_text_extensions.scala missing `inline def sumOf` — " +
+        "Plan 32-02 needsInline regression. The hand-template branch must trigger Mod.Inline() emission " +
+        "(Plan 32-01 widened needsInline for decompiled bodies; Plan 32-02 must also fire it for hand-template branch).",
+    )
+
+    // Overload disambiguation by selector return type:
+    assert(
+      textFile.contains("Char => java.math.BigDecimal") && textFile.contains("Char => java.math.BigInteger"),
+      "GATE-01d (sumOf overload disambiguation): kotlin_text_extensions.scala missing one of the two distinct " +
+        "selector parameter types `Char => java.math.BigDecimal` and `Char => java.math.BigInteger`. " +
+        "Both overloads must emit in the same extension block on CharSequence receiver. If only one appears, " +
+        "the dedup logic may have collapsed them — check that fn.parameters.head.paramType differs between the two.",
+    )
+
+    // Negative regression guard: no ??? placeholder from parse failure
+    assert(
+      !textFile.contains("def sumOf(selector: Char => java.math.BigDecimal): java.math.BigDecimal = ???"),
+      "GATE-01d (sumOf parse failure): kotlin_text_extensions.scala emits `???` placeholder for sumOf BigDecimal — " +
+        "scalameta Term.parse failed on the hand-template string. Inspect the template for syntax errors.",
     )
   }
 
