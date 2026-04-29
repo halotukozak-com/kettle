@@ -71,19 +71,21 @@ class MilestoneGateTest extends munit.FunSuite:
     )
     (generationResult.skippedMethods, generationResult.files)
 
-  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 41 (post-phase-19.1 floor)") {
-    // Post-phase-19.1 floor: 36 (NullableReceiver:16 + OperatorName:13 + MissingFacadeMethod:7)
+  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 28 (post-Phase-29 floor)") {
+    // Post-Phase-29 floor: 23 (NullableReceiver:16 + OperatorName:0 + MissingFacadeMethod:7)
     //   + 5 tolerance for deferred-v3 test-order variance (NullableReceiver/InlineClassMangledMethod).
+    // Phase 29 closed all 13 OperatorName cases via WrapperGenerator relay extension (Plans 29-01..04).
+    // OperatorName reclassified as inherent (SkipReason.OperatorName.isAvoidable = false in Phase 29-04).
     // MissingFacadeClass is now 0 (SKIP-01 satisfied in plan 19.1-02).
     // DeprecatedRemoved + FacadeReplacedByOrNull are emitted (plan 19.1-03) — not in avoidable list.
     // OverloadConflict is inherent (Phase 15-02 DO-NOT-REOPEN).
-    // See SKIP-INVESTIGATION.md "Expected post-fix avoidable count" for derivation.
+    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 28 (kept in sync; see 29-04-SUMMARY.md).
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val offenders = avoidable.map: (fn, r) =>
       s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}"
     assert(
-      avoidable.size <= 41,
-      s"phase 19.1 gate: expected <= 41 avoidable skips post-phase-19.1 (was < 65 pre-phase; floor 36 + 5 tolerance; see SKIP-INVESTIGATION.md), got ${avoidable.size}. " +
+      avoidable.size <= 28,
+      s"Phase 29 gate: expected <= 28 avoidable skips post-Phase-29 (floor 23 + 5 tolerance; see 29-04-SUMMARY.md and SKIP-INVESTIGATION.md), got ${avoidable.size}. " +
         s"Offenders:\n${offenders.mkString("\n")}",
     )
   }
