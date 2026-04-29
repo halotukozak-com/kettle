@@ -154,7 +154,10 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
   3. 2 CharSequence `contentEquals` extensions generate (`CharSequence | Null` with `CharSequence` and `StringBuffer` overloads) via real `StringsKt__StringsJVMKt` statics
   4. SkipReductionTest `NullableReceiver with-args avoidable count == 0`
   5. 0 compile errors across all 4 jars on clean build
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 31-01-PLAN.md — Extend `generateOpaqueOperatorRelays` with `contentEquals-*` mangled-dispatch pass; emit null-aware extensions per UArray (`UByteArray | Null`, `UIntArray | Null`, `ULongArray | Null`, `UShortArray | Null`); ≥ 16 runtime tests + ≥ 8 plugin unit tests (NULLARG-01..04)
+- [ ] 31-02-PLAN.md — Remove `NullableReceiver`-with-args filter at `CodeGenerator.scala:194-200`; widen `renderPackageFile` partition to all `isNullable` fns; emit null-guarded body for nullable+with-args via `buildNullGuardedDefSyntax`; CharSequence + StringBuffer overloads emit; ≥ 8 runtime tests + ≥ 6 plugin unit tests (NULLARG-05, NULLARG-06 filter half)
+- [ ] 31-03-PLAN.md — Atomic gate flip: SKIP-08e `<= 6` → `== 0`; PostPhaseAvoidableThreshold 28 → 22; MilestoneGateTest GATE-01a 28 → 22 + GATE-01b NullableReceiver tightened to == 0; `SkipReason.NullableReceiver.isAvoidable` flipped to false (NULLARG-06 gate half)
 
 ### Phase 32: Inline Body Decomp Expansion
 **Goal**: 5 MissingFacadeMethod cases (`inputStream` × 2 forms on `ByteStreamsKt`; `elementAt`, `sumOf` × 2 BigDecimal/BigInteger variants on `StringsKt___StringsJvmKt`) generate via InlineDecompiler InlineBody pattern decompilation — these are inline functions in Kotlin with no JVM static, so the decompiled body becomes the extension body.
@@ -231,7 +234,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
-| 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
+| 31. Null-Aware With-Args Extensions | v2.5 | 0/3 | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
