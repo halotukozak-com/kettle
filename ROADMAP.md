@@ -169,7 +169,10 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
   3. Generated extensions output contains `CharSequence.sumOf(selector: Char => BigDecimal): BigDecimal` and the `BigInteger` variant — bodies fold over the char sequence
   4. The 5 methods register as `InlineBody` decompile pattern and are counted as generated (not skipped); SkipReductionTest `MissingFacadeMethod inputStream/elementAt/sumOf avoidable count == 0`
   5. 0 compile errors across all 4 jars on clean build
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 32-01-PLAN.md — Remove inputStream + elementAt from missingJvmClassMethods + widen needsInline so decompiled inline bodies emit `inline def` (DECOMP-01, DECOMP-02, DECOMP-03)
+- [ ] 32-02-PLAN.md — Add verifiedHandTemplate injection in GeneratorMain + isSumOfHandTemplate branch in CodeGenerator.buildMethodDef (BigDecimal/BigInteger by fn.returnType.className) + remove sumOf from missingJvmClassMethods (DECOMP-04, DECOMP-05)
+- [ ] 32-03-PLAN.md — Atomic threshold ratchet (PostPhaseAvoidableThreshold 22→17, GATE-01a 22→17, GATE-01b MissingFacadeMethod 17→12, FAC-04 18→13) + SkipReason floor comment update + ≥20 example/runtime tests (DECOMP-06)
 
 ### Phase 33: Function2 Bridge
 **Goal**: Scala `(A, B) => R` ⇒ `kotlin.jvm.functions.Function2[A, B, R]` bridge generator wired into the WrapperGenerator extension path; the 2 remaining MissingFacadeMethod cases (`zip`, `zipWithNext` on `StringsKt___StringsKt`) generate via this bridge. Most architecturally complex phase — separate to isolate risk.
@@ -235,6 +238,6 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
-| 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
+| 32. Inline Body Decomp Expansion | v2.5 | 0/3 | Planned | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
