@@ -899,6 +899,13 @@ object CodeGenerator:
         s"(new kotlin.jvm.functions.Function1[Any, Any] { def invoke(_a: Any): Any = $pName(_a.asInstanceOf) }).asInstanceOf[kotlin.jvm.functions.Function1[Any, Any]]"
           .parse[Term]
           .getOrElse(Term.Name(pName))
+      else if arity >= 2 && arity <= 22 then
+        // Function2+ supported; 22 is the Kotlin FunctionN ceiling.
+        // Reuses functionNWrapper (line 1208) — same helper called by generateTopLevelDelegation.
+        val anyTypes = List.fill(arity + 1)("Any").mkString(", ")
+        s"(${functionNWrapper(arity, pName)}).asInstanceOf[kotlin.jvm.functions.Function$arity[$anyTypes]]"
+          .parse[Term]
+          .getOrElse(Term.Name(pName))
       else Term.Name(pName)
 
   /** Build a `def propName: ReturnType = Target.getXxx(self)` */
@@ -1286,9 +1293,10 @@ object CodeGenerator:
 
   private def isSimpleType(ext: KotlinExtensionFunction): Boolean =
     val paramsOk = ext.parameters.forall { p =>
-      // Allow Function0/Function1 params for inline (decompiled by InlineDecompiler)
+      // Allow Function0..Function22 params for inline (decompiled by InlineDecompiler or wrapped via functionNWrapper).
+      // Phase 33: arity guard widened from `<= 2` to `nonEmpty` to enable Function2+ bridge emission for zip/zipWithNext.
       // Extension function types (T.() -> R → ?=>) are allowed too — generated as inline def
-      (p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.size <= 2 && !p.paramType.isNullable) ||
+      (p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.nonEmpty && !p.paramType.isNullable) ||
       !p.paramType.isFunctionType &&
       (!p.paramType.className.contains(KtReflectPrefix) && !p.paramType.className.contains("internal"))
     }
@@ -1362,10 +1370,10 @@ object CodeGenerator:
     // Note: ("kotlin/io/ByteStreamsKt", "inputStream") removed in Phase 32-01 — both 0-arg and 3-arg variants
     // now generate via InlineDecompiler Constructor pattern (Constructor("java/io/ByteArrayInputStream", 1/3)).
     // Single map key covers both variants; removing it unblocks both simultaneously per RESEARCH.md Pitfall 6.
-    ("kotlin/text/StringsKt___StringsKt", "zip") ->
-      "metadata exposes 1-param version but JVM method requires Function2 arg",
-    ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
-      "metadata exposes 0-param version but JVM method requires Function2 arg",
+    // Phase 33 close-out: zip + zipWithNext removed from this map.
+    // Both methods now generate via Function2 bridge emission once isSimpleType (line 1291) accepts
+    //   arity >= 2 inline function-type params and adaptFunctionArg (line 902) wraps them via
+    //   functionNWrapper. See 33-RESEARCH.md "The Two Blockers in Full Detail".
     // Phase 32 close-out: inputStream + elementAt + sumOf removed from this map.
     // inputStream + elementAt: InlineDecompiler Constructor/Delegation patterns (Plan 32-01).
     // sumOf BigDecimal/BigInteger: hand-template via verifiedHandTemplate (Plan 32-02; bytecode names
