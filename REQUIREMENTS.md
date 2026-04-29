@@ -34,8 +34,8 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 - [x] **NULLARG-02**: `extension (self: ULongArray | Null) def contentEquals(other: ULongArray | Null): Boolean` generates
 - [x] **NULLARG-03**: `extension (self: UByteArray | Null) def contentEquals(other: UByteArray | Null): Boolean` generates
 - [x] **NULLARG-04**: `extension (self: UShortArray | Null) def contentEquals(other: UShortArray | Null): Boolean` generates
-- [ ] **NULLARG-05**: `extension (self: CharSequence | Null) def contentEquals(other: CharSequence): Boolean` + StringBuffer overload generate via real `StringsKt__StringsJVMKt` statics
-- [ ] **NULLARG-06**: `CodeGenerator` filter `Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)` removed/refined; null-aware with-args extension blocks emit correctly
+- [x] **NULLARG-05**: `extension (self: CharSequence | Null) def contentEquals(other: CharSequence): Boolean` + StringBuffer overload generate via real `StringsKt__StringsJVMKt` statics
+- [x] **NULLARG-06**: `CodeGenerator` filter `Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)` removed/refined; null-aware with-args extension blocks emit correctly
 
 #### Subgroup B: Array contentEquals/contentDeepEquals (10 cases) — hand-written runtime shims
 
@@ -126,8 +126,8 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | NULLARG-02 | Phase 31 | Complete |
 | NULLARG-03 | Phase 31 | Complete |
 | NULLARG-04 | Phase 31 | Complete |
-| NULLARG-05 | Phase 31 | Pending |
-| NULLARG-06 | Phase 31 | Pending |
+| NULLARG-05 | Phase 31 | Complete |
+| NULLARG-06 | Phase 31 | Complete |
 | DECOMP-01 | Phase 32 | Pending |
 | DECOMP-02 | Phase 32 | Pending |
 | DECOMP-03 | Phase 32 | Pending |
