@@ -184,7 +184,9 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
   3. Generated extensions output contains `CharSequence.zipWithNext(transform: (Char, Char) => R): List[R]` calling the JVM static via Function2 bridge
   4. Function3+ deferred and explicitly documented in PROJECT.md Out-of-Scope (FUNC2-04); v3 backlog updated
   5. SkipReductionTest `MissingFacadeMethod zip/zipWithNext avoidable count == 0`; 0 compile errors across all 4 jars on clean build
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 33-01-PLAN.md — Apply 2 line edits to CodeGenerator (`isSimpleType` line 1291: `arguments.size <= 2` → `arguments.nonEmpty`; `adaptFunctionArg` line 902: add `arity >= 2 && arity <= 22` branch calling existing `functionNWrapper`); remove zip + zipWithNext entries from `missingJvmClassMethods`; add MilestoneGateTest GATE-01e bridge content assertion (FUNC2-01, FUNC2-02, FUNC2-03)
+- [ ] 33-02-PLAN.md — Atomic threshold ratchet (PostPhaseAvoidableThreshold 17 → 15; GATE-01a 17 → 15; GATE-01b MissingFacadeMethod 12 → 10) + `SkipReason.MissingFacadeMethod.isAvoidable` flipped to false + new runtime test file `KotlinFunction2BridgeTest.scala` with ≥ 10 munit cases + PROJECT.md Out-of-Scope Function3+ deferral entry (FUNC2-04)
 
 ### Phase 34: v2.5 Success Gate
 **Goal**: Empty skip reason proven across the full 4-jar pipeline. SkipReductionTest threshold `SKIP-08a` flips from `<= 36 + 5` to `== 0` for avoidable skips; PROJECT.md Out-of-Scope updated to remove the closed gaps; deterministic parallel run preserved.
@@ -239,5 +241,5 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
 | 32. Inline Body Decomp Expansion | 3/3 | Complete    | 2026-04-29 | - |
-| 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
+| 33. Function2 Bridge | v2.5 | 0/2 | Not started | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
