@@ -106,6 +106,9 @@ class SkipReductionTest extends munit.FunSuite:
   //   +5 = NullableReceiver/deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
   // Phase 29 closed all 13 OperatorName cases via WrapperGenerator relay extension (8 UArray + 5 Arrow).
   // Source: 29-RESEARCH.md "SkipReductionTest Threshold Update" + 29-CONTEXT.md decisions block.
+  // Phase 30 reclassified 10 ArraysKt___ArraysJvmKt cases (NullableReceiver → MissingFacadeMethod via runtime shim).
+  //   PostPhaseAvoidableThreshold unchanged at 28 — 10 cases moved between categories, both isAvoidable=true.
+  //   NullableReceiver category drops 16 → 6 (SKIP-08e tightened); MissingFacadeMethod rises 7 → 17 (no dedicated assertion yet).
   private val PostPhaseAvoidableThreshold: Int = 28
 
   test("SKIP-08a: total avoidable skip count is at the post-phase floor (plan 19.1 gate)"):
@@ -148,12 +151,12 @@ class SkipReductionTest extends munit.FunSuite:
     )
 
   // Deferred-v3 category floor guards (ensure we don't silently regress past the documented floor)
-  test("SKIP-08e: NullableReceiver avoidable count <= 16 (documented floor from SKIP-INVESTIGATION.md)"):
+  test("SKIP-08e: NullableReceiver avoidable count <= 6 (Phase 30 dropped 10 ArraysKt___ArraysJvmKt cases via runtime shim)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val nullableReceiver = avoidable.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
     assert(
-      nullableReceiver.size <= 16,
-      s"expected <= 16 NullableReceiver avoidable skips (floor from SKIP-INVESTIGATION.md: contentEquals/contentDeepEquals family, all defer-v3); got ${nullableReceiver.size}",
+      nullableReceiver.size <= 6,
+      s"expected <= 6 NullableReceiver avoidable skips (Phase 30 floor: 10 ArraysKt___ArraysJvmKt cases reclassified as MissingFacadeMethod via runtime shim ArrayContentEqualsSyntax.scala; remaining 6 are 4 UArray contentEquals + 2 CharSequence contentEquals — Phase 31 closes those); got ${nullableReceiver.size}",
     )
 
   test("SKIP-08f: OperatorName avoidable count == 0 (Phase 29: 8 UArray + 5 Arrow now generate via WrapperGenerator relay)"):
