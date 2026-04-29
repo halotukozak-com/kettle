@@ -140,7 +140,9 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
   3. ≥ 30 munit tests cover null + non-null + structural-equal + reference-different cases for both shim families
   4. SkipReductionTest avoidable count from `ArraysKt___ArraysJvmKt/contentEquals*/contentDeepEquals` == 0
   5. 0 compile errors across all 4 jars on clean build
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 30-01-PLAN.md — Hand-written ArrayContentEqualsSyntax shims (10 extensions on Array[X] | Null) + ≥ 30 munit tests (NULLSHIM-01,02,03,05)
+- [ ] 30-02-PLAN.md — CodeGenerator missingJvmClassMethods wiring + SkipReductionTest SKIP-08e threshold tightening from <= 16 to <= 6 (NULLSHIM-04)
 
 ### Phase 31: Null-Aware With-Args Extensions
 **Goal**: 6 NullableReceiver-with-args cases (4 UArray `contentEquals` mangled + 2 CharSequence `contentEquals` overloads) generate as `extension (self: T | Null)` blocks accepting parameters, by refining the CodeGenerator filter that currently rejects nullable receivers with arguments.
@@ -228,7 +230,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
-| 30. Runtime Array Shims | v2.5 | 0/TBD | Not started | - |
+| 30. Runtime Array Shims | 1/2 | In Progress|  | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
