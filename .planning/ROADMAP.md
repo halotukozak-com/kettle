@@ -106,7 +106,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 - [~] **Phase 29: WrapperGenerator Relay Extension** — UArray + Arrow inline-class operator statics (`get`/`set`/`-impl`) generated via WrapperGenerator relay (initial 4 plans completed 2026-04-28; 2 gap-closure plans pending per 29-VERIFICATION.md Gaps A + B)
 - [x] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/` (completed 2026-04-29)
 - [x] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks (completed 2026-04-29)
-- [ ] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns
+- [x] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns (completed 2026-04-29)
 - [ ] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate
 - [ ] **Phase 34: v2.5 Success Gate** — Avoidable skip count == 0 enforced; 0 compile errors; deterministic parallel run
 
@@ -238,6 +238,6 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
-| 32. Inline Body Decomp Expansion | 2/3 | In Progress|  | - |
+| 32. Inline Body Decomp Expansion | 3/3 | Complete   | 2026-04-29 | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
