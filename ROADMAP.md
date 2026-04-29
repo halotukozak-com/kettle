@@ -241,5 +241,5 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | 3/3 | Complete    | 2026-04-29 | - |
 | 32. Inline Body Decomp Expansion | 3/3 | Complete    | 2026-04-29 | - |
-| 33. Function2 Bridge | v2.5 | 0/2 | Not started | - |
+| 33. Function2 Bridge | 1/2 | In Progress|  | - |
 | 34. v2.5 Success Gate | v2.5 | 0/TBD | Not started | - |
