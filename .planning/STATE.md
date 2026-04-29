@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 30-02-PLAN.md
-last_updated: "2026-04-29T12:06:26.195Z"
+stopped_at: Completed 31-01-PLAN.md
+last_updated: "2026-04-29T12:40:05.218Z"
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 11
+  completed_plans: 9
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 30 — Runtime Array Shims
+**Current focus:** Phase 31 — Null-Aware With-Args Extensions
 
 ## Current Position
 
-Phase: 30 (Runtime Array Shims) — EXECUTING
-Plan: 1 of 2
+Phase: 31 (Null-Aware With-Args Extensions) — EXECUTING
+Plan: 1 of 3
 
 ## Performance Metrics
 
@@ -56,6 +56,7 @@ Plan: 1 of 2
 | Phase 29-wrappergenerator-relay-extension P06 | 7 | 4 tasks | 3 files |
 | Phase 30-runtime-array-shims P01 | 198 | 2 tasks | 2 files |
 | Phase 30-runtime-array-shims P02 | 15 | 2 tasks | 4 files |
+| Phase 31-null-aware-with-args-extensions P01 | 18 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,8 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 30-runtime-array-shims]: 9 separate extension blocks per primitive type (binds to specialised java.util.Arrays.equals overload; avoids boxing via generic Array[T])
 - [Phase 30-02]: NullableReceiver filter guard: added !missingJvmClassMethods.contains() to NullableReceiver predicate so missingJvmClassMethods entries take precedence and classify as MissingFacadeMethod (inherent) not NullableReceiver (avoidable)
 - [Phase 30-02]: SKIP-08e tightened 16->6; MilestoneGateTest GATE-01b floor updated 9->17; SkipReportIntegrationTest FAC-04 updated <10-><18 to reflect MissingFacadeMethod rising from 7 to 15 after Phase 30
+- [Phase 31-null-aware-with-args-extensions]: ceqJvmNames hardcoded table: MetadataReader returns Kotlin-metadata names not JVM-mangled for facade extension fns; hardcoded lookup provides correct JVM names
+- [Phase 31-null-aware-with-args-extensions]: Runtime tests use direct JVM reflection (not relay object imports): runtime/ module has no access to example/src_managed generated relay objects
 
 ### Pending Todos
 
@@ -111,6 +114,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-29T12:02:29.840Z
-Stopped at: Completed 30-02-PLAN.md
+Last session: 2026-04-29T12:40:05.215Z
+Stopped at: Completed 31-01-PLAN.md
 Resume file: None
