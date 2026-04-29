@@ -1537,9 +1537,15 @@ object CodeGenerator:
     // Raw generic receiver: a CONCRETE receiver class has no type args but method-only type params
     // appear in allRefs. This catches AtomicReference (raw, no [T]) with getValue returning T.
     // Does NOT apply when receiver IS a type param (e.g. let on T — receiver __TP__T is fine).
+    // Exception (Phase 33): if ALL method type params appear in function-type parameters (lambda params),
+    // the type is properly bound at the call site (e.g. zip[V](transform: (Char,Char) => V) — V is
+    // inferred from the lambda). Such functions are NOT raw-generic-receiver cases.
     val isConcreteReceiver = !ext.receiverType.className.startsWith("__TP__")
+    val allMethodTpsBoundInFnParams = methodTpNames.forall: tp =>
+      ext.parameters.exists: p =>
+        p.paramType.isFunctionType && collectTpRefs(p.paramType).contains(tp)
     val hasRawGenericReceiver = isConcreteReceiver && ext.receiverType.arguments.isEmpty && methodTpNames.nonEmpty &&
-      allRefs.intersect(methodTpNames).nonEmpty
+      allRefs.intersect(methodTpNames).nonEmpty && !allMethodTpsBoundInFnParams
     hasUnbound || hasRawGenericReceiver
 
   private def hasUnboundTypeParamsInProp(p: KotlinExtensionProperty): Boolean =
