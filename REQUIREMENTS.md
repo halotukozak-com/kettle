@@ -61,7 +61,7 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 - [x] **FUNC2-01**: WrapperGenerator emits Scala `(A, B) => R` → `kotlin.jvm.functions.Function2[A, B, R]` bridge function for any extension method requiring Function2 transform
 - [x] **FUNC2-02**: `kotlin.text.StringsKt___StringsKt.zip(this: CharSequence, other: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
 - [x] **FUNC2-03**: `kotlin.text.StringsKt___StringsKt.zipWithNext(this: CharSequence, transform: (Char, Char) -> R): List<R>` extension generates via Function2 bridge
-- [ ] **FUNC2-04**: Bridge generator scope-limited to Function2 in v2.5 (Function3+ deferred); documented as future-extensible
+- [x] **FUNC2-04**: Bridge generator scope-limited to Function2 in v2.5 (Function3+ deferred); documented as future-extensible
 
 ### GATE (success criteria)
 
