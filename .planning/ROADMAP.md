@@ -108,7 +108,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 - [x] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks (completed 2026-04-29)
 - [x] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns (completed 2026-04-29)
 - [x] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate (completed 2026-04-29)
-- [ ] **Phase 34: v2.5 Success Gate** — Avoidable skip count == 0 enforced; 0 compile errors; deterministic parallel run
+- [x] **Phase 34: v2.5 Success Gate** — Avoidable skip count == 0 enforced; 0 compile errors; deterministic parallel run (completed 2026-04-29)
 
 ## Phase Details
 
