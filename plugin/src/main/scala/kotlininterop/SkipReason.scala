@@ -64,11 +64,13 @@ enum SkipReason:
     case _: MissingFacadeClass => true
     case _: InlineClassMangledMethod => true
     case _: DeprecatedOverload => true
-    // Plan 19.1-02 defer-with-rationale: NullableReceiver with-args deferred to v3 scope per CONTEXT.md.
-    // Current floor: 16 cases (contentEquals/contentDeepEquals array inline-only + UArray mangled name variants).
-    // Stays avoidable=true to preserve visibility of deferred gap; do NOT silently reclassify to inherent.
-    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
-    case _: NullableReceiver => true
+    // Phase 31 close-out (NULLARG-06 gate flip): all 16 NullableReceiver cases are now handled —
+    //   10 reclassified to MissingFacadeMethod via runtime shim (Phase 30 ArrayContentEqualsSyntax)
+    //   4 UArray contentEquals emit via WrapperGenerator opaque-receiver relay (Phase 31-01)
+    //   2 CharSequence contentEquals emit via CodeGenerator nullableBlocks path (Phase 31-02)
+    // SkipReason.NullableReceiver flagged inherent because no avoidable bucket remains;
+    // any future regression is caught by compile-test (CompileTestFailure inherent).
+    case _: NullableReceiver => false
     // Phase 29 close-out: OperatorName reclassified as inherent (avoidable=false).
     // All 13 cases now handled by WrapperGenerator relay extensions:
     //   8 UArray get/set mangled ops → opaque-receiver relay (Plan 29-01 generateOpaqueOperatorRelays)

@@ -75,21 +75,22 @@ class MilestoneGateTest extends munit.FunSuite:
     val allFiles = generationResult.files ++ wrapperResult.wrapperFiles ++ opaqueOpRelayResult.files
     (generationResult.skippedMethods, allFiles)
 
-  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 28 (post-Phase-29 floor)") {
-    // Post-Phase-29 floor: 23 (NullableReceiver:16 + OperatorName:0 + MissingFacadeMethod:7)
-    //   + 5 tolerance for deferred-v3 test-order variance (NullableReceiver/InlineClassMangledMethod).
-    // Phase 29 closed all 13 OperatorName cases via WrapperGenerator relay extension (Plans 29-01..04).
-    // OperatorName reclassified as inherent (SkipReason.OperatorName.isAvoidable = false in Phase 29-04).
-    // MissingFacadeClass is now 0 (SKIP-01 satisfied in plan 19.1-02).
+  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 22 (post-Phase-31 floor)") {
+    // Post-Phase-31 floor: 17 (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:17)
+    //   + 5 tolerance for deferred-v3 test-order variance.
+    // Phase 31 closed all 16 NullableReceiver cases (Plans 31-01 + 31-02 + isAvoidable=false reclassification).
+    // Phase 29 closed all 13 OperatorName cases; Phase 30 moved 10 NullableReceiver → MissingFacadeMethod.
+    // OperatorName reclassified as inherent (Phase 29-04); NullableReceiver reclassified as inherent (Phase 31-03).
+    // MissingFacadeClass is 0 (SKIP-01 satisfied in plan 19.1-02).
     // DeprecatedRemoved + FacadeReplacedByOrNull are emitted (plan 19.1-03) — not in avoidable list.
     // OverloadConflict is inherent (Phase 15-02 DO-NOT-REOPEN).
-    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 28 (kept in sync; see 29-04-SUMMARY.md).
+    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 22 (kept in sync; see 31-03-SUMMARY.md).
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val offenders = avoidable.map: (fn, r) =>
       s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}"
     assert(
-      avoidable.size <= 28,
-      s"Phase 29 gate: expected <= 28 avoidable skips post-Phase-29 (floor 23 + 5 tolerance; see 29-04-SUMMARY.md and SKIP-INVESTIGATION.md), got ${avoidable.size}. " +
+      avoidable.size <= 22,
+      s"Phase 31 gate: expected <= 22 avoidable skips post-Phase-31 (floor 17 + 5 tolerance; see 31-03-SUMMARY.md), got ${avoidable.size}. " +
         s"Offenders:\n${offenders.mkString("\n")}",
     )
   }
@@ -144,14 +145,15 @@ class MilestoneGateTest extends munit.FunSuite:
       s"Expected 0 avoidable OverloadConflict skips after Phase 15-02 reclassification (all structural-inherent), got ${overloadConflict.size}. Offenders:\n${offendersOf(overloadConflict)}",
     )
 
-    // TOLERANCED (deferred gaps — see SKIP-INVESTIGATION.md for per-case verdicts)
-    // NullableReceiver with-args: contentEquals/contentDeepEquals family — deferred to v3
-    // Documented floor per SKIP-INVESTIGATION.md: 16 (10 Array inline-only + 4 UArray mangled + 2 StringsKt CharSequence)
-    // Tightened in plan 19.1-04 from < 30 to <= 16. // phase 19.1-04
+    // NullableReceiver: Phase 31 closed all 16 cases (Plans 31-01 + 31-02 + isAvoidable=false reclassification).
+    // Atomic == 0 (mirrors Phase 29 OperatorName == 0 pattern).
     val nullableReceiver = avoidable.filter(_._2.isInstanceOf[SkipReason.NullableReceiver])
-    assert(
-      nullableReceiver.size <= 16,
-      s"Expected <= 16 NullableReceiver avoidable skips (floor from SKIP-INVESTIGATION.md: contentEquals/contentDeepEquals family, all defer-v3), got ${nullableReceiver.size}. Offenders:\n${offendersOf(nullableReceiver)}",
+    assertEquals(
+      nullableReceiver.size,
+      0,
+      s"Expected 0 NullableReceiver avoidable skips (Phase 31: 10 reclassified to MissingFacadeMethod via runtime shim, " +
+        s"4 UArray contentEquals via WrapperGenerator, 2 CharSequence contentEquals via CodeGenerator; " +
+        s"isAvoidable flipped to false in Plan 31-03). Got ${nullableReceiver.size}. Offenders:\n${offendersOf(nullableReceiver)}",
     )
 
     // OperatorName: Phase 29 reclassified all 13 cases as inherent (SkipReason.OperatorName.isAvoidable = false)

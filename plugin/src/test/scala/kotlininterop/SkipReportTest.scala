@@ -77,7 +77,7 @@ class SkipReportTest extends FunSuite:
       SkipReason.ComparatorParam("method"),
       SkipReason.InlineClassMangledMethod("cls", "method"),
       SkipReason.DeprecatedOverload("method"),
-      SkipReason.NullableReceiver("method"),
+      // NullableReceiver moved to inherent in Phase 31 (all 16 cases closed: 10 runtime shim + 4 UArray relay + 2 CharSequence emit)
       // OperatorName moved to inherent in Phase 29 (all 13 UArray+Arrow cases handled by WrapperGenerator relay)
       SkipReason.MissingFacadeMethod("cls", "method", "reason"),
       SkipReason.MissingFacadeClass("cls", "reason"),
@@ -106,6 +106,8 @@ class SkipReportTest extends FunSuite:
       SkipReason.OverloadConflict("method"),
       // Phase 29: OperatorName reclassified as inherent (all 13 UArray+Arrow cases now handled by WrapperGenerator relay)
       SkipReason.OperatorName("method"),
+      // Phase 31: NullableReceiver reclassified as inherent (all 16 cases closed: 10 runtime shim + 4 UArray relay + 2 CharSequence emit)
+      SkipReason.NullableReceiver("method"),
     )
     inherents.foreach: r =>
       assert(!r.isAvoidable, s"Expected isAvoidable=false for ${r.getClass.getSimpleName}")
