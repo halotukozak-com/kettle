@@ -101,23 +101,21 @@ class SkipReportIntegrationTest extends munit.FunSuite:
     )
   }
 
-  test("FAC-04: MissingFacadeMethod avoidable count < 18 after facade closure") {
-    // Plan 19.1-02: threshold updated from < 5 to < 10 because 3 StringsKt___StringsJvmKt
-    // inline-only methods (elementAt, sumOf x2) were reclassified from MissingFacadeClass to
-    // MissingFacadeMethod. New expected floor: 7 (4 original + 3 reclassified).
-    // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
-    // Phase 30: 8 ArraysKt___ArraysJvmKt contentEquals variants reclassified from NullableReceiver
-    // to MissingFacadeMethod (runtime shim ArrayContentEqualsSyntax.scala handles them).
-    // New floor: 15 (7 existing + 8 new); threshold updated from < 10 to < 18. // phase 30-02
+  test("FAC-04: MissingFacadeMethod avoidable count < 13 after facade closure (Phase 32 floor 10)") {
+    // Plan 19.1-02 floor: 7 (4 original + 3 reclassified from MissingFacadeClass).
+    // Phase 30: +8 ArraysKt___ArraysJvmKt contentEquals reclassified from NullableReceiver via runtime shim → floor 15.
+    // Phase 32: -5 inline-body cases (inputStream 0-arg + 3-arg + elementAt + sumOf BigDecimal + BigInteger) closed
+    //   in Plans 32-01 + 32-02 → new floor 10. Threshold updated < 18 → < 13 (floor + 2 tolerance + 1 safety margin).
+    // See .planning/phases/32-inline-body-decomp-expansion/
     val avoidableMissingFacade = fullPipelineSkipped.count: (_, r) =>
       r.isInstanceOf[SkipReason.MissingFacadeMethod] && r.isAvoidable
     assert(
-      avoidableMissingFacade < 18,
-      s"Expected fewer than 18 avoidable MissingFacadeMethod skips after facade closure (Phase 30 floor: 15 = 7 existing + 8 ArraysKt___ArraysJvmKt contentEquals reclassified from NullableReceiver via runtime shim), got $avoidableMissingFacade: " +
+      avoidableMissingFacade < 13,
+      s"Expected fewer than 13 avoidable MissingFacadeMethod skips (Phase 32 floor 10: 15 - 5 inline-body cases closed " +
+        s"in Plans 32-01 + 32-02; +2 tolerance + 1 safety margin), got $avoidableMissingFacade: " +
         fullPipelineSkipped
-          .collect {
+          .collect:
             case (fn, r: SkipReason.MissingFacadeMethod) if r.isAvoidable => s"${fn.containingClass}/${fn.name}"
-          }
           .mkString(", "),
     )
   }
