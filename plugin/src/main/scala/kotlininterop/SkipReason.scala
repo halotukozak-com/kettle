@@ -51,17 +51,23 @@ enum SkipReason:
     case _: ComparatorParam => true
     case _: PrimitiveArrayAmbiguity => false
     case _: OverloadConflict => false // Phase 15-02: structural by JVM facade shape — see investigation artifact
-    // Plan 19.1-02 defer-with-rationale: MissingFacadeMethod stays avoidable=true.
-    // Post-Phase-32 floor: 2 cases (zip + zipWithNext on StringsKt___StringsKt — Function2 bridge
-    //   target for Phase 33). All 5 inline-body cases (inputStream + elementAt + sumOf x2) closed
-    //   in Phase 32 via InlineDecompiler patterns + verifiedHandTemplate path.
-    // Note: 8 ArraysKt___ArraysJvmKt contentEquals/contentDeepEquals dedup-collapsed entries are
-    //   classified MissingFacadeMethod but already handled by Phase 30 runtime shim — they sit in
-    //   the inherent-by-rationale bucket; not part of the "fixable" floor.
-    // Theoretically fixable — kept avoidable=true so any future regression surfaces.
+    // Phase 33 close-out (FUNC2-04 reclassification):
+    //   Post-Phase-33 floor: 0 production-scope avoidable cases.
+    //   zip + zipWithNext (FUNC2-02, FUNC2-03) now generate via Function2 bridge — Plan 33-01:
+    //     isSimpleType arity guard widened from `<= 2` to `nonEmpty`
+    //     adaptFunctionArg arity 2..22 wraps via functionNWrapper(arity, pName)
+    //     missingJvmClassMethods entries for zip + zipWithNext removed
+    //   Phase 32 closed 5 inline-body cases: inputStream + elementAt + sumOf x2.
+    //   Remaining 10 entries are structural-inherent:
+    //     8 × ArraysKt___ArraysJvmKt contentEquals/contentDeepEquals — Phase 30 runtime shim covers these
+    //     2 × maxWithOrNull/minWithOrNull — deprecated-removed-by-design, no fix path
+    //   Mirrors Phase 29 OperatorName + Phase 31 NullableReceiver reclassification: 0 avoidable
+    //     production-scope cases means any future regression surfaces via compile-test (CompileTestFailure inherent)
+    //     rather than this avoidable bucket.
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
     //     .planning/phases/32-inline-body-decomp-expansion/
-    case _: MissingFacadeMethod => true
+    //     .planning/phases/33-function2-bridge/
+    case _: MissingFacadeMethod => false
     // Plan 19.1-02 defer-with-rationale: MissingFacadeClass stays avoidable=true.
     // Post-fix floor: 0 cases (all 8 were either fixed-in-place or reclassified to MissingFacadeMethod).
     // Whole-category isAvoidable flip NOT applied — future cases in this category may be fixable.

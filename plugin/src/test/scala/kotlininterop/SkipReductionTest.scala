@@ -101,22 +101,24 @@ class SkipReductionTest extends munit.FunSuite:
 
   // SKIP-08: avoidable count at honest floor
 
-  // PostPhaseAvoidableThreshold = 12 + 5 tolerance (Phase 32 close-out)
-  //   12 = post-Phase-32 floor (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:12)
+  // PostPhaseAvoidableThreshold = 10 + 5 tolerance (Phase 33 close-out)
+  //   10 = post-Phase-33 floor (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:10)
   //   +5 = deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
-  // Phase 32 closed all 5 inline-body cases (DECOMP-01..05):
-  //   inputStream 0-arg + 3-arg → InlineDecompiler Constructor pattern (Plan 32-01)
-  //   elementAt → InlineDecompiler Delegation pattern (Plan 32-01)
-  //   sumOf BigDecimal + BigInteger → verifiedHandTemplate + buildMethodDef branch (Plan 32-02)
-  // MissingFacadeMethod floor drops from 17 to 12 (5-case removal); Phase 33 Function2 bridge target: 2.
-  // MilestoneGateTest GATE-01a kept in sync (also at <= 17).
-  private val PostPhaseAvoidableThreshold: Int = 17
+  // Phase 33 closed both Function2 bridge cases (FUNC2-02, FUNC2-03):
+  //   zip(CharSequence, CharSequence, (Char, Char) => R): List[R] → bridge via functionNWrapper(2, …)
+  //   zipWithNext(CharSequence, (Char, Char) => R): List[R]      → bridge via functionNWrapper(2, …)
+  // MissingFacadeMethod floor drops from 12 to 10 (2-case removal):
+  //   Pre-Phase-33: 12 = 2 zip/zipWithNext + 2 maxWithOrNull/minWithOrNull + 8 contentEquals shim
+  //   Post-Phase-33: 10 = 2 maxWithOrNull/minWithOrNull (deprecated-removed-by-design)
+  //                       + 8 ArraysKt___ArraysJvmKt contentEquals (Phase 30 runtime shim covers these)
+  // MilestoneGateTest GATE-01a kept in sync (also at <= 15; see 33-02-SUMMARY.md).
+  private val PostPhaseAvoidableThreshold: Int = 15
 
   test("SKIP-08a: total avoidable skip count is at the post-phase floor (plan 19.1 gate)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     assert(
       avoidable.size <= PostPhaseAvoidableThreshold,
-      s"Phase 32 gate: expected <= $PostPhaseAvoidableThreshold avoidable skips (post-Phase-32 floor 12 + 5 tolerance; see 32-03-SUMMARY.md); got ${avoidable.size}. " +
+      s"Phase 33 gate: expected <= $PostPhaseAvoidableThreshold avoidable skips (post-Phase-33 floor 10 + 5 tolerance; see 33-02-SUMMARY.md); got ${avoidable.size}. " +
         s"Offenders:\n${avoidable.map((fn, r) => s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}").mkString("\n")}",
     )
 

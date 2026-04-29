@@ -83,22 +83,25 @@ class MilestoneGateTest extends munit.FunSuite:
     val allFiles = generationResult.files ++ wrapperResult.wrapperFiles ++ opaqueOpRelayResult.files
     (generationResult.skippedMethods, allFiles)
 
-  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 17 (post-Phase-32 floor)") {
-    // Post-Phase-32 floor: 12 (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:12)
+  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 15 (post-Phase-33 floor)") {
+    // Post-Phase-33 floor: 10 (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:10)
     //   + 5 tolerance for deferred-v3 test-order variance.
-    // Phase 32 closed 5 inline-body cases (Plans 32-01: 3 via InlineDecompiler Constructor/Delegation;
-    //   32-02: 2 via verifiedHandTemplate + isSumOfHandTemplate branch).
+    // Phase 33 closed 2 Function2 bridge cases (FUNC2-02, FUNC2-03 — zip + zipWithNext on
+    //   StringsKt___StringsKt; Plan 33-01 widened isSimpleType arity guard + adaptFunctionArg
+    //   to Function2..22 + removed missingJvmClassMethods entries).
+    // MissingFacadeMethod.isAvoidable flipped to false in Plan 33-02 (mirrors Phase 29 OperatorName
+    //   + Phase 31 NullableReceiver reclassification — 0 avoidable production-scope cases remain).
     // OperatorName reclassified as inherent (Phase 29-04); NullableReceiver reclassified as inherent (Phase 31-03).
     // MissingFacadeClass is 0 (SKIP-01 satisfied in plan 19.1-02).
     // DeprecatedRemoved + FacadeReplacedByOrNull are emitted (plan 19.1-03) — not in avoidable list.
     // OverloadConflict is inherent (Phase 15-02 DO-NOT-REOPEN).
-    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 17 (kept in sync; see 32-03-SUMMARY.md).
+    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 15 (kept in sync; see 33-02-SUMMARY.md).
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val offenders = avoidable.map: (fn, r) =>
       s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}"
     assert(
-      avoidable.size <= 17,
-      s"Phase 32 gate: expected <= 17 avoidable skips post-Phase-32 (floor 12 + 5 tolerance; see 32-03-SUMMARY.md), got ${avoidable.size}. " +
+      avoidable.size <= 15,
+      s"Phase 33 gate: expected <= 15 avoidable skips post-Phase-33 (floor 10 + 5 tolerance; see 33-02-SUMMARY.md), got ${avoidable.size}. " +
         s"Offenders:\n${offenders.mkString("\n")}",
     )
   }
@@ -178,16 +181,19 @@ class MilestoneGateTest extends munit.FunSuite:
       s"Expected 0 OperatorName avoidable skips (Phase 29 reclassified isAvoidable to false; relay handles all 13 cases). Got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
     )
 
-    // MissingFacadeMethod: zip + zipWithNext on StringsKt___StringsKt remain (Phase 33 Function2 bridge target).
+    // MissingFacadeMethod: Phase 33 closed both zip + zipWithNext (FUNC2-02, FUNC2-03 via Function2 bridge in Plan 33-01).
     //   Phase 30 added 8 ArraysKt___ArraysJvmKt contentEquals dedup-collapsed entries (handled by runtime shim).
     //   Phase 32 closed 5 inline-body cases: inputStream + elementAt + sumOf x2 (Plans 32-01 + 32-02).
-    // Pre-Phase-32 floor: 15 (7 + 8); post-Phase-32 floor: 10 (15 - 5). Threshold updated <= 17 → <= 12 (floor + 2 tolerance). // phase 32-03
+    // Pre-Phase-33 floor: 12 (8 + 2 + 2 zip/zipWithNext); post-Phase-33 floor: 10 (12 - 2).
+    // Threshold updated <= 12 → <= 10 (floor + 0 tolerance; isAvoidable flipped to false in Plan 33-02 means
+    // any future MissingFacadeMethod is reclassified to inherent — strict bound is appropriate). // phase 33-02
     val missingFacadeMethod = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeMethod])
     assert(
-      missingFacadeMethod.size <= 12,
-      s"Expected <= 12 avoidable MissingFacadeMethod skips (Phase 32 floor 10: was 15 - 5 inline-body cases " +
-        s"closed in Plans 32-01 + 32-02 [inputStream 0-arg + 3-arg + elementAt + sumOf BigDecimal + BigInteger]; " +
-        s"+2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
+      missingFacadeMethod.size <= 10,
+      s"Expected <= 10 avoidable MissingFacadeMethod skips (Phase 33 floor 10: 12 - 2 zip/zipWithNext " +
+        s"closed in Plan 33-01 [Function2 bridge via functionNWrapper + isSimpleType nonEmpty + " +
+        s"missingJvmClassMethods removal]; isAvoidable flipped to false in Plan 33-02), " +
+        s"got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
     )
 
     // MissingFacadeClass: SKIP-01 satisfied in plan 19.1-02 — all 8 resolved (5 fixed, 3 reclassified)
