@@ -161,6 +161,15 @@ Total avoidable:  23  (threshold guard: <= 28 with +5 tolerance)
 
 Phase 30 target: close the 10 most accessible `NullableReceiver` cases (ArraysKt___ArraysJvmKt `contentEquals`/`contentDeepEquals` family) via runtime shims. After Phase 30, avoidable floor should drop to ~6, enabling a tighter threshold in a future gate plan.
 
+## Self-Check: PASSED
+
+- SkipReason.scala — FOUND
+- SkipReductionTest.scala — FOUND
+- 29-04-SUMMARY.md — FOUND
+- Commit aebd380 — FOUND
+- Commit 75b291b — FOUND
+- Commit ca59ee0 (docs) — FOUND
+
 ---
 *Phase: 29-wrappergenerator-relay-extension*
 *Completed: 2026-04-28*
