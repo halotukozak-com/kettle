@@ -83,22 +83,22 @@ class MilestoneGateTest extends munit.FunSuite:
     val allFiles = generationResult.files ++ wrapperResult.wrapperFiles ++ opaqueOpRelayResult.files
     (generationResult.skippedMethods, allFiles)
 
-  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 22 (post-Phase-31 floor)") {
-    // Post-Phase-31 floor: 17 (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:17)
+  test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 17 (post-Phase-32 floor)") {
+    // Post-Phase-32 floor: 12 (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:12)
     //   + 5 tolerance for deferred-v3 test-order variance.
-    // Phase 31 closed all 16 NullableReceiver cases (Plans 31-01 + 31-02 + isAvoidable=false reclassification).
-    // Phase 29 closed all 13 OperatorName cases; Phase 30 moved 10 NullableReceiver → MissingFacadeMethod.
+    // Phase 32 closed 5 inline-body cases (Plans 32-01: 3 via InlineDecompiler Constructor/Delegation;
+    //   32-02: 2 via verifiedHandTemplate + isSumOfHandTemplate branch).
     // OperatorName reclassified as inherent (Phase 29-04); NullableReceiver reclassified as inherent (Phase 31-03).
     // MissingFacadeClass is 0 (SKIP-01 satisfied in plan 19.1-02).
     // DeprecatedRemoved + FacadeReplacedByOrNull are emitted (plan 19.1-03) — not in avoidable list.
     // OverloadConflict is inherent (Phase 15-02 DO-NOT-REOPEN).
-    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 22 (kept in sync; see 31-03-SUMMARY.md).
+    // Aligned with SkipReductionTest.PostPhaseAvoidableThreshold = 17 (kept in sync; see 32-03-SUMMARY.md).
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val offenders = avoidable.map: (fn, r) =>
       s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}"
     assert(
-      avoidable.size <= 22,
-      s"Phase 31 gate: expected <= 22 avoidable skips post-Phase-31 (floor 17 + 5 tolerance; see 31-03-SUMMARY.md), got ${avoidable.size}. " +
+      avoidable.size <= 17,
+      s"Phase 32 gate: expected <= 17 avoidable skips post-Phase-32 (floor 12 + 5 tolerance; see 32-03-SUMMARY.md), got ${avoidable.size}. " +
         s"Offenders:\n${offenders.mkString("\n")}",
     )
   }
@@ -178,15 +178,16 @@ class MilestoneGateTest extends munit.FunSuite:
       s"Expected 0 OperatorName avoidable skips (Phase 29 reclassified isAvoidable to false; relay handles all 13 cases). Got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
     )
 
-    // MissingFacadeMethod: StringsKt zip/zipWithNext, ByteStreamsKt.inputStream + 3 reclassified from MissingFacadeClass (plan 19.1-02)
-    // Documented floor per 19.1-02 SUMMARY: 7 (4 original + 3 reclassified from StringsKt___StringsJvmKt)
-    // Tightened in plan 19.1-04 from < 10 to <= 9 (floor 7 + 2 tolerance). // phase 19.1-04
-    // Phase 30: 8 ArraysKt___ArraysJvmKt contentEquals variants reclassified from NullableReceiver to MissingFacadeMethod.
-    // New floor = 15; threshold updated from <= 9 to <= 17 (floor 15 + 2 tolerance). // phase 30-02
+    // MissingFacadeMethod: zip + zipWithNext on StringsKt___StringsKt remain (Phase 33 Function2 bridge target).
+    //   Phase 30 added 8 ArraysKt___ArraysJvmKt contentEquals dedup-collapsed entries (handled by runtime shim).
+    //   Phase 32 closed 5 inline-body cases: inputStream + elementAt + sumOf x2 (Plans 32-01 + 32-02).
+    // Pre-Phase-32 floor: 15 (7 + 8); post-Phase-32 floor: 10 (15 - 5). Threshold updated <= 17 → <= 12 (floor + 2 tolerance). // phase 32-03
     val missingFacadeMethod = avoidable.filter(_._2.isInstanceOf[SkipReason.MissingFacadeMethod])
     assert(
-      missingFacadeMethod.size <= 17,
-      s"Expected <= 17 avoidable MissingFacadeMethod skips (Phase 30 floor 15: 7 existing + 8 ArraysKt___ArraysJvmKt contentEquals reclassified from NullableReceiver via runtime shim; +2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
+      missingFacadeMethod.size <= 12,
+      s"Expected <= 12 avoidable MissingFacadeMethod skips (Phase 32 floor 10: was 15 - 5 inline-body cases " +
+        s"closed in Plans 32-01 + 32-02 [inputStream 0-arg + 3-arg + elementAt + sumOf BigDecimal + BigInteger]; " +
+        s"+2 tolerance), got ${missingFacadeMethod.size}. Offenders:\n${offendersOf(missingFacadeMethod)}",
     )
 
     // MissingFacadeClass: SKIP-01 satisfied in plan 19.1-02 — all 8 resolved (5 fixed, 3 reclassified)

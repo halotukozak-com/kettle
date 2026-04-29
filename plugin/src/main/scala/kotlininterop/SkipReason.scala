@@ -52,10 +52,15 @@ enum SkipReason:
     case _: PrimitiveArrayAmbiguity => false
     case _: OverloadConflict => false // Phase 15-02: structural by JVM facade shape — see investigation artifact
     // Plan 19.1-02 defer-with-rationale: MissingFacadeMethod stays avoidable=true.
-    // Current floor: 7 cases (zip/zipWithNext need Function2 bridge per STRETCH-05 v3;
-    // inputStream is inline-only; elementAt/sumOf x2 are StringsKt___StringsJvmKt inline-only).
-    // Theoretically fixable — kept visible for future milestones.
+    // Post-Phase-32 floor: 2 cases (zip + zipWithNext on StringsKt___StringsKt — Function2 bridge
+    //   target for Phase 33). All 5 inline-body cases (inputStream + elementAt + sumOf x2) closed
+    //   in Phase 32 via InlineDecompiler patterns + verifiedHandTemplate path.
+    // Note: 8 ArraysKt___ArraysJvmKt contentEquals/contentDeepEquals dedup-collapsed entries are
+    //   classified MissingFacadeMethod but already handled by Phase 30 runtime shim — they sit in
+    //   the inherent-by-rationale bucket; not part of the "fixable" floor.
+    // Theoretically fixable — kept avoidable=true so any future regression surfaces.
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
+    //     .planning/phases/32-inline-body-decomp-expansion/
     case _: MissingFacadeMethod => true
     // Plan 19.1-02 defer-with-rationale: MissingFacadeClass stays avoidable=true.
     // Post-fix floor: 0 cases (all 8 were either fixed-in-place or reclassified to MissingFacadeMethod).

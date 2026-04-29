@@ -101,21 +101,22 @@ class SkipReductionTest extends munit.FunSuite:
 
   // SKIP-08: avoidable count at honest floor
 
-  // PostPhaseAvoidableThreshold = 17 + 5 tolerance (Phase 31 close-out)
-  //   17 = post-Phase-31 floor (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:17)
+  // PostPhaseAvoidableThreshold = 12 + 5 tolerance (Phase 32 close-out)
+  //   12 = post-Phase-32 floor (NullableReceiver:0 + OperatorName:0 + MissingFacadeMethod:12)
   //   +5 = deferred-v3 test-order variance buffer (see SKIP-INVESTIGATION.md)
-  // Phase 31 closed all 16 NullableReceiver cases:
-  //   10 reclassified to MissingFacadeMethod via runtime shim (Phase 30 ArrayContentEqualsSyntax)
-  //   4 UArray contentEquals emit via WrapperGenerator opaque-receiver relay (Phase 31-01)
-  //   2 CharSequence contentEquals emit via CodeGenerator nullableBlocks path (Phase 31-02)
-  // MilestoneGateTest GATE-01a kept in sync (also at <= 22).
-  private val PostPhaseAvoidableThreshold: Int = 22
+  // Phase 32 closed all 5 inline-body cases (DECOMP-01..05):
+  //   inputStream 0-arg + 3-arg → InlineDecompiler Constructor pattern (Plan 32-01)
+  //   elementAt → InlineDecompiler Delegation pattern (Plan 32-01)
+  //   sumOf BigDecimal + BigInteger → verifiedHandTemplate + buildMethodDef branch (Plan 32-02)
+  // MissingFacadeMethod floor drops from 17 to 12 (5-case removal); Phase 33 Function2 bridge target: 2.
+  // MilestoneGateTest GATE-01a kept in sync (also at <= 17).
+  private val PostPhaseAvoidableThreshold: Int = 17
 
   test("SKIP-08a: total avoidable skip count is at the post-phase floor (plan 19.1 gate)"):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     assert(
       avoidable.size <= PostPhaseAvoidableThreshold,
-      s"phase 19.1 gate: expected <= $PostPhaseAvoidableThreshold avoidable skips (post-phase floor from SKIP-INVESTIGATION.md: 36 + 5 tolerance); got ${avoidable.size}. " +
+      s"Phase 32 gate: expected <= $PostPhaseAvoidableThreshold avoidable skips (post-Phase-32 floor 12 + 5 tolerance; see 32-03-SUMMARY.md); got ${avoidable.size}. " +
         s"Offenders:\n${avoidable.map((fn, r) => s"  ${r.getClass.getSimpleName.stripSuffix("$")}: ${fn.containingClass}/${fn.name}").mkString("\n")}",
     )
 
