@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 29-04-PLAN.md
-last_updated: "2026-04-28T16:19:20.083Z"
+stopped_at: Completed 29-05-PLAN.md
+last_updated: "2026-04-29T11:35:37.517Z"
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  completed_phases: 0
+  total_plans: 6
+  completed_plans: 5
 ---
 
 # Project State
@@ -52,6 +52,7 @@ Plan: 1 of 4
 | Phase 29-wrappergenerator-relay-extension P02 | 4 | 2 tasks | 2 files |
 | Phase 29-wrappergenerator-relay-extension P03 | 338 | 2 tasks | 3 files |
 | Phase 29-wrappergenerator-relay-extension P04 | 337 | 2 tasks | 4 files |
+| Phase 29-wrappergenerator-relay-extension P05 | 5 | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,8 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 29-wrappergenerator-relay-extension]: Rule 3 auto-fix: arrow-core-jvm % Test added to runtime module — ArrowOperatorTest requires Arrow classes on test classpath
 - [Phase 29-wrappergenerator-relay-extension]: Rule 1 auto-fix: MemoizationCache set-impl is memoize-once (write-once CAS/putIfAbsent) not 'returns previous value' — javap-verified. Tests corrected to assert actual contract.
 - [Phase 29-wrappergenerator-relay-extension]: SkipReason.OperatorName.isAvoidable flipped to false in Phase 29 close-out — all 13 UArray+Arrow cases handled by WrapperGenerator relay; CodeGenerator still skips via hasOperatorName but relay provides implementation
+- [Phase 29-wrappergenerator-relay-extension]: pipelineFiles lazy val extended to include wrapperFiles + opaqueOpRelayFiles — plan's interface block was incorrect; generationResult.files only has _extensions.scala from CodeGenerator; GATE-01c needs relay/wrapper file content
+- [Phase 29-wrappergenerator-relay-extension]: MilestoneGateTest.GATE-01a threshold 41->28 + GATE-01b strict-zero upgrade + GATE-01c file-content regression guard: three-part gap-closure pattern for test gates after SkipReason reclassification
 
 ### Pending Todos
 
@@ -100,6 +103,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-28T16:19:20.081Z
-Stopped at: Completed 29-04-PLAN.md
+Last session: 2026-04-29T11:35:37.515Z
+Stopped at: Completed 29-05-PLAN.md
 Resume file: None
