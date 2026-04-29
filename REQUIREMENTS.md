@@ -52,8 +52,8 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 - [x] **DECOMP-01**: InlineDecompiler handles `kotlin.io.ByteStreamsKt.inputStream(this: ByteArray)` 0-arg form — decompiles to `new ByteArrayInputStream(self)`
 - [x] **DECOMP-02**: InlineDecompiler handles `kotlin.io.ByteStreamsKt.inputStream(this: ByteArray, offset: Int, length: Int)` — decompiles to `new ByteArrayInputStream(self, offset, length)`
 - [x] **DECOMP-03**: InlineDecompiler handles `kotlin.text.StringsKt___StringsJvmKt.elementAt(this: CharSequence, index: Int): Char` — decompiles to `self.charAt(index)`
-- [ ] **DECOMP-04**: InlineDecompiler handles `kotlin.text.StringsKt___StringsJvmKt.sumOf(this: CharSequence, selector: (Char) -> BigDecimal): BigDecimal` — decompiles to fold over chars
-- [ ] **DECOMP-05**: Same as DECOMP-04 for `BigInteger` variant
+- [x] **DECOMP-04**: InlineDecompiler handles `kotlin.text.StringsKt___StringsJvmKt.sumOf(this: CharSequence, selector: (Char) -> BigDecimal): BigDecimal` — decompiles to fold over chars
+- [x] **DECOMP-05**: Same as DECOMP-04 for `BigInteger` variant
 - [ ] **DECOMP-06**: Decompiled methods registered as `InlineBody` decompile pattern; counted as generated (not skipped)
 
 #### Subgroup B: zip/zipWithNext Function2 bridge (2 cases) — bridge generator
@@ -131,8 +131,8 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | DECOMP-01 | Phase 32 | Complete |
 | DECOMP-02 | Phase 32 | Complete |
 | DECOMP-03 | Phase 32 | Complete |
-| DECOMP-04 | Phase 32 | Pending |
-| DECOMP-05 | Phase 32 | Pending |
+| DECOMP-04 | Phase 32 | Complete |
+| DECOMP-05 | Phase 32 | Complete |
 | DECOMP-06 | Phase 32 | Pending |
 | FUNC2-01 | Phase 33 | Pending |
 | FUNC2-02 | Phase 33 | Pending |

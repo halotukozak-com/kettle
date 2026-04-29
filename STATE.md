@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 32-01-PLAN.md
-last_updated: "2026-04-29T16:05:55.776Z"
+stopped_at: Completed 32-02-PLAN.md
+last_updated: "2026-04-29T16:17:17.047Z"
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 14
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -60,6 +60,7 @@ Plan: 2 of 3
 | Phase 31-null-aware-with-args-extensions P02 | 13 | 2 tasks | 3 files |
 | Phase 31-null-aware-with-args-extensions P03 | 8 | 1 tasks | 5 files |
 | Phase 32-inline-body-decomp-expansion P01 | 505 | 2 tasks | 4 files |
+| Phase 32-inline-body-decomp-expansion P02 | 524 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -113,6 +114,8 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 32-01]: Remove !needsBoxing guard from decompiledBody: guard blocked ByteArray receiver Constructor bodies (inputStream); boxing only applies to JVM static delegate path, not to decompiled inline bodies
 - [Phase 32-01]: MilestoneGateTest pipeline now calls InlineDecompiler.decompileJar to build inlineBodies — required for GATE-01d assertions; CodeGenerator.generateFilesFull defaults to Map.empty which skips decompiled body lookup
 - [Phase 32-01]: Map-key deletion pattern for inline-body cases: 3 of 5 Phase 32 cases land via existing Constructor/Delegation infrastructure by removing missingJvmClassMethods entries; no new code paths needed
+- [Phase 32-inline-body-decomp-expansion]: [Phase 32-02]: Fix dedup typeKey() to include type arguments — both sumOf variants had same 'sumOf(kotlin/Function1)' key without args; typeKey() recurses into arguments producing distinct keys for BigDecimal/BigInteger variants
+- [Phase 32-inline-body-decomp-expansion]: [Phase 32-02]: Hand-template injection pattern: verifiedHandTemplate allowlist in GeneratorMain + isSumOfHandTemplate branch in buildMethodDef; selects BigDecimal.ZERO vs BigInteger.ZERO by fn.returnType.className
 
 ### Pending Todos
 
@@ -124,6 +127,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-29T16:05:55.773Z
-Stopped at: Completed 32-01-PLAN.md
+Last session: 2026-04-29T16:17:17.045Z
+Stopped at: Completed 32-02-PLAN.md
 Resume file: None
