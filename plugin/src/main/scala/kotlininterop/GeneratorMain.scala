@@ -52,11 +52,23 @@ object GeneratorMain:
     // so WrapperGenerator can add reflection-based proxy methods to the companion object.
     // These proxies allow extension bodies to reference `Duration.isFinite-impl(rawValue)` through
     // the Scala companion without the Java class name shadowing issue in sbt single-pass compilation.
+    //
+    // Phase 31 NULLARG-01..04: also collect contentEquals functions on UArray types from the
+    // facade class (UArraysKt___UArraysKt). MetadataReader returns the Kotlin-metadata name
+    // "contentEquals" (not the JVM-mangled "contentEquals-kV0jMPg"). We include them keyed by
+    // receiverType so generateOpaqueOperatorRelays sees them in allFns for each UArray class.
+    // The hardcoded ceqJvmNames table inside generateOpaqueOperatorRelays provides the correct
+    // JVM-mangled name for the reflection dispatch body.
     val implMethodsByClass: Map[String, List[KotlinExtensionFunction]] =
       if inlineClasses.nonEmpty then
-        extensions
+        val memberFns = extensions
           .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
           .groupBy(_.containingClass)
+        val uArrayCeqFns = extensions
+          .filter(fn => fn.name == "contentEquals" && fn.receiverType.className.startsWith("kotlin/U"))
+          .groupBy(_.receiverType.className)
+        memberFns ++ uArrayCeqFns.map: (cls, fns) =>
+          cls -> (memberFns.getOrElse(cls, Nil) ++ fns)
       else Map.empty
     val wrapperResult: WrapperGenerator.WrapperResult =
       if inlineClasses.nonEmpty then WrapperGenerator.generate(inlineClasses, implMethodsByClass)

@@ -705,6 +705,250 @@ class WrapperGeneratorTest extends FunSuite:
     assert(content.contains("getParameterCount == 2"), s"Expected getParameterCount == 2 for get-, got:\n${content.take(800)}")
     assert(content.contains("getParameterCount == 3"), s"Expected getParameterCount == 3 for set-, got:\n${content.take(800)}")
 
+// ── Phase 31-01: NullAwareUArrayContentEquals unit tests ──────────────────
+
+class NullAwareUArrayContentEqualsTest extends munit.FunSuite:
+
+  // ─── Fixtures ─────────────────────────────────────────────────────────────
+
+  private def uArrayWrapperResult(classNames: String*): WrapperGenerator.WrapperResult =
+    WrapperGenerator.WrapperResult(
+      wrapperFiles = Map.empty,
+      classesWithOpaqueWrapper = Set.empty,
+      conflictingClassProxyObjects = classNames.map(cn => cn -> s"kotlin.interop._${cn.split('/').last.head.toLower + cn.split('/').last.tail}Ops").toMap,
+      conflictingClassUnderlyingTypes = classNames.map: cn =>
+        cn -> (cn match
+          case "kotlin/UByteArray"  => "Array[Byte]"
+          case "kotlin/UIntArray"   => "Array[Int]"
+          case "kotlin/ULongArray"  => "Array[Long]"
+          case "kotlin/UShortArray" => "Array[Short]"
+          case _                    => "Array[Byte]")
+      .toMap,
+      conflictingRelayObjectNames = Nil,
+      inlineClassPropNames = Map.empty,
+    )
+
+  private def mkUArrayCeqFn(jvmName: String, cls: String): KotlinExtensionFunction =
+    KotlinExtensionFunction(
+      name = jvmName,
+      containingClass = cls,
+      receiverType = KotlinType(cls, isNullable = true),
+      parameters = List(KotlinParam("other", KotlinType(cls, isNullable = true))),
+      returnType = KotlinType("kotlin/Boolean"),
+      facadeClass = None,
+    )
+
+  // ─── Test 1: UByteArray ceq fn emits relay file ───────────────────────────
+
+  test("NULLARG-T1: contentEquals-kV0jMPg emits a relay file for kotlin/UByteArray"):
+    val wr  = uArrayWrapperResult("kotlin/UByteArray")
+    val fn  = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    assert(
+      res.files.contains("kotlin_interop_uByteArrayOps_relay.scala"),
+      s"Expected relay file for UByteArray, got: ${res.files.keys}",
+    )
+
+  // ─── Test 2: null-aware extension block ───────────────────────────────────
+
+  test("NULLARG-T2: UByteArray relay file contains extension (self: _root_.kotlin.UByteArray | Null) block"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fn   = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      body.contains("extension (self: _root_.kotlin.UByteArray | Null)"),
+      s"Expected null-aware extension block, got:\n${body.take(1000)}",
+    )
+
+  // ─── Test 3: contentEquals signature ─────────────────────────────────────
+
+  test("NULLARG-T3: UByteArray relay file contains def contentEquals(other: _root_.kotlin.UByteArray | Null): Boolean"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fn   = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      body.contains("def contentEquals(other: _root_.kotlin.UByteArray | Null): Boolean"),
+      s"Expected contentEquals signature, got:\n${body.take(1000)}",
+    )
+
+  // ─── Test 4: mangled JVM name + parameterCount == 2 ──────────────────────
+
+  test("NULLARG-T4: UByteArray relay file contains \"contentEquals-kV0jMPg\" with getParameterCount == 2"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fn   = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(body.contains("\"contentEquals-kV0jMPg\""), s"Expected mangled JVM name literal, got:\n${body.take(1000)}")
+    assert(body.contains("getParameterCount == 2"), s"Expected getParameterCount == 2, got:\n${body.take(1000)}")
+
+  // ─── Test 5: null-pre-check branches ─────────────────────────────────────
+
+  test("NULLARG-T5: UByteArray relay file contains null-pre-check pattern (both branches)"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fn   = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      body.contains("if self == null && other == null then true"),
+      s"Expected null+null branch, got:\n${body.take(1000)}",
+    )
+    assert(
+      body.contains("else if self == null || other == null then false"),
+      s"Expected either-null branch, got:\n${body.take(1000)}",
+    )
+
+  // ─── Test 6: boolean unbox ────────────────────────────────────────────────
+
+  test("NULLARG-T6: UByteArray relay file contains .asInstanceOf[java.lang.Boolean].booleanValue()"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fn   = mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      body.contains(".asInstanceOf[java.lang.Boolean].booleanValue()"),
+      s"Expected boolean unbox, got:\n${body.take(1000)}",
+    )
+
+  // ─── Test 7: mixed get-/set- + contentEquals — both blocks present ────────
+
+  test("NULLARG-T7: mixed get-/set- and contentEquals fns produce both non-null and | Null extension blocks"):
+    val wr   = uArrayWrapperResult("kotlin/UByteArray")
+    val fns  = List(
+      KotlinExtensionFunction(
+        name = "get-w2LRezQ",
+        containingClass = "kotlin/UByteArray",
+        receiverType = KotlinType("kotlin/UByteArray"),
+        parameters = List(KotlinParam("i", KotlinType("kotlin/Int"))),
+        returnType = KotlinType("kotlin/UByte"),
+        facadeClass = None,
+      ),
+      mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray"),
+    )
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> fns), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      body.contains("extension (self: _root_.kotlin.UByteArray)"),
+      s"Expected non-null extension block, got:\n${body.take(1200)}",
+    )
+    assert(
+      body.contains("extension (self: _root_.kotlin.UByteArray | Null)"),
+      s"Expected null-aware extension block, got:\n${body.take(1200)}",
+    )
+
+  // ─── Test 8: parametrised across all 4 UArray classes ────────────────────
+
+  private val uArrayCeqTable = List(
+    ("kotlin/UByteArray",  "contentEquals-kV0jMPg", "kotlin.UByteArray"),
+    ("kotlin/UIntArray",   "contentEquals-KJPZfPQ",  "kotlin.UIntArray"),
+    ("kotlin/ULongArray",  "contentEquals-lec5QzE",  "kotlin.ULongArray"),
+    ("kotlin/UShortArray", "contentEquals-FGO6Aew",  "kotlin.UShortArray"),
+  )
+
+  for (cls, jvmName, fqn) <- uArrayCeqTable do
+    test(s"NULLARG-T8: $fqn relay contains mangled name $jvmName and correct opaque | Null receiver"):
+      val wr   = uArrayWrapperResult(cls)
+      val fn   = mkUArrayCeqFn(jvmName, cls)
+      val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map(cls -> List(fn)), wr)
+      val expectedKey = s"kotlin_interop_${fqn.split('.').last.head.toLower + fqn.split('.').last.tail}Ops_relay.scala"
+      val body = res.files(expectedKey)
+      assert(body.contains(s"\"$jvmName\""), s"Expected mangled JVM name literal $jvmName, got:\n${body.take(1000)}")
+      assert(
+        body.contains(s"extension (self: _root_.$fqn | Null)"),
+        s"Expected _root_.$fqn | Null receiver, got:\n${body.take(1000)}",
+      )
+
+  // ─── Test 9: shadow-prevention — no Array[X] | Null ──────────────────────
+
+  test("NULLARG-T9: relay files MUST NOT declare extension on Array[Byte/Int/Long/Short] | Null receivers"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray"  -> List(mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")),
+      "kotlin/UIntArray"   -> List(mkUArrayCeqFn("contentEquals-KJPZfPQ", "kotlin/UIntArray")),
+      "kotlin/ULongArray"  -> List(mkUArrayCeqFn("contentEquals-lec5QzE", "kotlin/ULongArray")),
+      "kotlin/UShortArray" -> List(mkUArrayCeqFn("contentEquals-FGO6Aew", "kotlin/UShortArray")),
+    )
+    val res = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    for (key, body) <- res.files do
+      assert(!body.contains("extension (self: Array[Byte] | Null)"),  s"Shadow: Array[Byte] | Null in $key")
+      assert(!body.contains("extension (self: Array[Int] | Null)"),   s"Shadow: Array[Int] | Null in $key")
+      assert(!body.contains("extension (self: Array[Long] | Null)"),  s"Shadow: Array[Long] | Null in $key")
+      assert(!body.contains("extension (self: Array[Short] | Null)"), s"Shadow: Array[Short] | Null in $key")
+
+  // ─── Test 10: negative — only get-/set- fns → no null-aware block ─────────
+
+  test("NULLARG-T10: only get-/set- fns in implMethodsByClass must NOT emit extension (self: ... | Null) block"):
+    val wr  = uArrayWrapperResult("kotlin/UByteArray")
+    val fn  = KotlinExtensionFunction(
+      name = "get-w2LRezQ",
+      containingClass = "kotlin/UByteArray",
+      receiverType = KotlinType("kotlin/UByteArray"),
+      parameters = List(KotlinParam("i", KotlinType("kotlin/Int"))),
+      returnType = KotlinType("kotlin/UByte"),
+      facadeClass = None,
+    )
+    val res  = WrapperGenerator.generateOpaqueOperatorRelays(Map("kotlin/UByteArray" -> List(fn)), wr)
+    val body = res.files("kotlin_interop_uByteArrayOps_relay.scala")
+    assert(
+      !body.contains("extension (self: _root_.kotlin.UByteArray | Null)"),
+      s"Expected NO null-aware block when only get-/set- fns present, got:\n${body.take(1000)}",
+    )
+
+  // ─── Test 11: 4-jar pipeline regression guard ────────────────────────────
+
+  private lazy val pipelineCeqFiles: Map[String, String] =
+    val jars = List(
+      TestUtils.kotlinStdlibJar,
+      TestUtils.arrowCoreJar,
+      TestUtils.kotlinxDatetimeJar,
+      TestUtils.kotlinxIoCoreJar,
+    )
+    val scanResult = jars.map(MetadataReader.scanJarFull).foldLeft(ScanResult.empty)((a, r) => a.merge(r))
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    // Phase 31: widen the filter to also include contentEquals fns keyed by receiver class.
+    // MetadataReader returns the Kotlin-metadata name "contentEquals" (not the JVM-mangled
+    // "contentEquals-kV0jMPg"). generateOpaqueOperatorRelays uses ceqJvmNames table for the
+    // actual JVM mangled name. Mirrors GeneratorMain's widened implMethodsByClass (Phase 31).
+    val memberFns = scanResult.functions
+      .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
+      .groupBy(_.containingClass)
+    val uArrayCeqFns = scanResult.functions
+      .filter(fn => fn.name == "contentEquals" && fn.receiverType.className.startsWith("kotlin/U"))
+      .groupBy(_.receiverType.className)
+    val implMethodsByClass = memberFns ++ uArrayCeqFns.map: (cls, fns) =>
+      cls -> (memberFns.getOrElse(cls, Nil) ++ fns)
+    val wr  = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
+    val orr = WrapperGenerator.generateOpaqueOperatorRelays(implMethodsByClass, wr)
+    orr.files
+
+  test("NULLARG-T11: 4-jar pipeline relay files contain all 4 UArray contentEquals mangled names and null-aware blocks"):
+    val expected = List(
+      ("kotlin_interop_uByteArrayOps_relay.scala",  "contentEquals-kV0jMPg",  "kotlin.UByteArray"),
+      ("kotlin_interop_uIntArrayOps_relay.scala",   "contentEquals-KJPZfPQ",  "kotlin.UIntArray"),
+      ("kotlin_interop_uLongArrayOps_relay.scala",  "contentEquals-lec5QzE",  "kotlin.ULongArray"),
+      ("kotlin_interop_uShortArrayOps_relay.scala", "contentEquals-FGO6Aew",  "kotlin.UShortArray"),
+    )
+    for (fileKey, jvmName, fqn) <- expected do
+      assert(pipelineCeqFiles.contains(fileKey), s"Missing relay file $fileKey in pipeline output")
+      val body = pipelineCeqFiles(fileKey)
+      assert(body.contains(s"\"$jvmName\""),                       s"Missing mangled name $jvmName in $fileKey")
+      assert(body.contains(s"extension (self: _root_.$fqn | Null)"), s"Missing null-aware block in $fileKey")
+
+  // ─── Test 12: 4 UArray classes still produce exactly 4 file keys ─────────
+
+  test("NULLARG-T12: 4 UArray classes with ceq fns still produce exactly 4 relay file keys"):
+    val wr = uArrayWrapperResult("kotlin/UByteArray", "kotlin/UIntArray", "kotlin/ULongArray", "kotlin/UShortArray")
+    val fns = Map(
+      "kotlin/UByteArray"  -> List(mkUArrayCeqFn("contentEquals-kV0jMPg", "kotlin/UByteArray")),
+      "kotlin/UIntArray"   -> List(mkUArrayCeqFn("contentEquals-KJPZfPQ", "kotlin/UIntArray")),
+      "kotlin/ULongArray"  -> List(mkUArrayCeqFn("contentEquals-lec5QzE", "kotlin/ULongArray")),
+      "kotlin/UShortArray" -> List(mkUArrayCeqFn("contentEquals-FGO6Aew", "kotlin/UShortArray")),
+    )
+    val res = WrapperGenerator.generateOpaqueOperatorRelays(fns, wr)
+    assertEquals(res.files.size, 4, s"Expected exactly 4 relay files, got ${res.files.size}: ${res.files.keys}")
+
 // ── Phase 29-01: full 4-jar pipeline integration tests ────────────────────
 
 class OperatorRelayPipelineTest extends munit.FunSuite:
