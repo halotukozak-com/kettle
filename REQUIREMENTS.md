@@ -30,10 +30,10 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 
 #### Subgroup A: UArray + String contentEquals (6 cases) — null-aware extension blocks
 
-- [ ] **NULLARG-01**: `extension (self: UIntArray | Null) def contentEquals(other: UIntArray | Null): Boolean` generates with mangled JVM dispatch
-- [ ] **NULLARG-02**: `extension (self: ULongArray | Null) def contentEquals(other: ULongArray | Null): Boolean` generates
-- [ ] **NULLARG-03**: `extension (self: UByteArray | Null) def contentEquals(other: UByteArray | Null): Boolean` generates
-- [ ] **NULLARG-04**: `extension (self: UShortArray | Null) def contentEquals(other: UShortArray | Null): Boolean` generates
+- [x] **NULLARG-01**: `extension (self: UIntArray | Null) def contentEquals(other: UIntArray | Null): Boolean` generates with mangled JVM dispatch
+- [x] **NULLARG-02**: `extension (self: ULongArray | Null) def contentEquals(other: ULongArray | Null): Boolean` generates
+- [x] **NULLARG-03**: `extension (self: UByteArray | Null) def contentEquals(other: UByteArray | Null): Boolean` generates
+- [x] **NULLARG-04**: `extension (self: UShortArray | Null) def contentEquals(other: UShortArray | Null): Boolean` generates
 - [ ] **NULLARG-05**: `extension (self: CharSequence | Null) def contentEquals(other: CharSequence): Boolean` + StringBuffer overload generate via real `StringsKt__StringsJVMKt` statics
 - [ ] **NULLARG-06**: `CodeGenerator` filter `Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)` removed/refined; null-aware with-args extension blocks emit correctly
 
@@ -122,10 +122,10 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | NULLSHIM-03 | Phase 30 | Complete |
 | NULLSHIM-04 | Phase 30 | Complete |
 | NULLSHIM-05 | Phase 30 | Complete |
-| NULLARG-01 | Phase 31 | Pending |
-| NULLARG-02 | Phase 31 | Pending |
-| NULLARG-03 | Phase 31 | Pending |
-| NULLARG-04 | Phase 31 | Pending |
+| NULLARG-01 | Phase 31 | Complete |
+| NULLARG-02 | Phase 31 | Complete |
+| NULLARG-03 | Phase 31 | Complete |
+| NULLARG-04 | Phase 31 | Complete |
 | NULLARG-05 | Phase 31 | Pending |
 | NULLARG-06 | Phase 31 | Pending |
 | DECOMP-01 | Phase 32 | Pending |
