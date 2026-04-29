@@ -118,6 +118,7 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Inline decompiler comparison conditional support — COMPLETED in v2.0
 - TASTy generation instead of Scala source code — v3 candidate
 - Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
+- Function3+ Kotlin lambda bridges — Function2 covers zip/zipWithNext (closed in Phase 33); higher arities have no current use cases in the 4-jar production scope (deferred to v3 — see REQUIREMENTS.md FUNCN-01)
 
 ## Context
 
