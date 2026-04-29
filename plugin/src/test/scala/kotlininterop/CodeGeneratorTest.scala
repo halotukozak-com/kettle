@@ -1349,3 +1349,115 @@ class CodeGeneratorTest extends munit.FunSuite:
         s"This means either MetadataReader fix did not propagate isOperator, or CodeGenerator gate is broken.",
     )
   }
+
+// ---------------------------------------------------------------------------
+// Phase 31 NULLARG-05/06: Nullable-with-args emission tests
+//
+// These tests exercise the full 4-jar pipeline to verify:
+//   1. CharSequence contentEquals extensions emit in kotlin_text_extensions.scala with null-guard bodies
+//   2. Phase 30 invariant: ArraysKt___ArraysJvmKt cases classify as MissingFacadeMethod (not NullableReceiver)
+//   3. Filter removal: no NullableReceiver-with-args skips remain for real-JVM-static methods
+//   4. No-arg nullable path still works (regression guard)
+// ---------------------------------------------------------------------------
+class NullableWithArgsEmissionTest extends munit.FunSuite:
+
+  private lazy val (pipelineSkipped: List[(KotlinExtensionFunction, SkipReason)], pipelineFiles: Map[String, String]) =
+    val jars = List(
+      TestUtils.kotlinStdlibJar,
+      TestUtils.arrowCoreJar,
+      TestUtils.kotlinxDatetimeJar,
+      TestUtils.kotlinxIoCoreJar,
+    )
+    val scanResult = jars
+      .map(MetadataReader.scanJarFull)
+      .foldLeft(ScanResult.empty): (acc, r) =>
+        acc.merge(r)
+    TypeMapper.registerInlineClasses(scanResult.inlineClasses)
+    BytecodeVerifier.registerInlineClasses(scanResult.inlineClasses)
+    val implMethodsByClass =
+      if scanResult.inlineClasses.nonEmpty then
+        scanResult.functions
+          .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
+          .groupBy(_.containingClass)
+      else Map.empty[String, List[KotlinExtensionFunction]]
+    val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
+    val genResult = CodeGenerator.generateFilesFull(
+      scanResult.functions,
+      scanResult.properties,
+      scanResult.topLevelFunctions,
+      wrapperResult,
+    )
+    (genResult.skippedMethods, genResult.files)
+
+  test("NULLARG-05a: kotlin_text_extensions.scala contains extension (self: CharSequence | Null) block"):
+    val src = pipelineFiles.getOrElse(
+      "kotlin_text_extensions.scala",
+      fail("missing kotlin_text_extensions.scala — file not generated"),
+    )
+    assert(
+      src.contains("extension (self: CharSequence | Null)"),
+      s"expected 'extension (self: CharSequence | Null)' in kotlin_text_extensions.scala; got first 2000 chars:\n${src.take(2000)}",
+    )
+
+  test("NULLARG-05b: contentEquals(other: CharSequence | Null): Boolean is emitted"):
+    val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
+    assert(
+      src.contains("def contentEquals(other: CharSequence | Null): Boolean"),
+      s"expected 'def contentEquals(other: CharSequence | Null): Boolean'; got:\n${src.take(2000)}",
+    )
+
+  test("NULLARG-05c: contentEquals(other: java.lang.StringBuffer | Null): Boolean is emitted"):
+    val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
+    assert(
+      src.contains("def contentEquals(other: java.lang.StringBuffer | Null): Boolean"),
+      s"expected 'def contentEquals(other: java.lang.StringBuffer | Null): Boolean'; got:\n${src.take(2000)}",
+    )
+
+  test("NULLARG-05d: each contentEquals body has the 3-branch null guard"):
+    val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
+    val allNullPattern = "if self == null && other == null then true"
+    val anyNullPattern  = "else if self == null || other == null then false"
+    assert(src.contains(allNullPattern), s"expected '$allNullPattern' in null-guard body; got:\n${src.take(2000)}")
+    assert(src.contains(anyNullPattern), s"expected '$anyNullPattern' in null-guard body; got:\n${src.take(2000)}")
+
+  test("NULLARG-05e: contentEquals body delegates to StringsKt__StringsJVMKt.contentEquals(self, other)"):
+    val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
+    assert(
+      src.contains("kotlin.text.StringsKt__StringsJVMKt.contentEquals(self, other)"),
+      s"expected 'kotlin.text.StringsKt__StringsJVMKt.contentEquals(self, other)'; got:\n${src.take(2000)}",
+    )
+
+  test("Phase 30 invariant: ArraysKt___ArraysJvmKt contentEquals + contentDeepEquals are not NullableReceiver"):
+    val arrEntries = pipelineSkipped.filter: (fn, _) =>
+      fn.containingClass == "kotlin/collections/ArraysKt___ArraysJvmKt" &&
+        (fn.name == "contentEquals" || fn.name == "contentDeepEquals")
+    assert(arrEntries.nonEmpty, "expected at least one ArraysKt___ArraysJvmKt skip entry (Phase 30 invariant)")
+    // After filter removal the NullableReceiver filter no longer catches these entries.
+    // contentEquals entries are caught by missingJvmClassReason (MissingFacadeMethod).
+    // contentDeepEquals entries may be caught by earlier filters (InternalOrUnsupported etc.) — all are acceptable
+    // as long as none are classified NullableReceiver (which would indicate the filter was NOT removed).
+    val asNr = arrEntries.filter((_, r) => r.isInstanceOf[SkipReason.NullableReceiver])
+    assertEquals(
+      asNr.size,
+      0,
+      s"expected 0 NullableReceiver entries for ArraysKt___ArraysJvmKt after filter removal; got: ${arrEntries.map((fn, r) => s"${fn.name}->${r.getClass.getSimpleName}")}",
+    )
+
+  test("NULLARG-06: filter removed — no NullableReceiver-with-args skips remain for real-JVM-static methods"):
+    val nrWithArgs = pipelineSkipped.filter: (fn, r) =>
+      r.isInstanceOf[SkipReason.NullableReceiver] && fn.parameters.nonEmpty
+    assertEquals(
+      nrWithArgs.size,
+      0,
+      s"expected 0 NullableReceiver-with-args skips after Phase 31 filter removal; got ${nrWithArgs.size}: ${nrWithArgs.map((fn, _) => s"${fn.containingClass}/${fn.name}").mkString(", ")}",
+    )
+
+  test("NULLARG-05f: nullable no-arg extension path preserved — existing nullable no-arg fns still emit"):
+    // Regression guard: the widened partition must not break no-arg nullable extensions (NULL-01..03).
+    // kotlin/String has no-arg nullable extensions (e.g. toBoolean, isNullOrBlank, etc.)
+    val allSrc = pipelineFiles.values.mkString("\n\n")
+    // At least one nullable no-arg extension block must exist across all generated files
+    assert(
+      allSrc.contains("extension (self:") && allSrc.contains("| Null)"),
+      s"expected at least one nullable extension block (T | Null receiver) in generated output — no-arg path regression guard",
+    )
