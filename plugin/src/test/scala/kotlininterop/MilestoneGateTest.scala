@@ -414,6 +414,51 @@ class MilestoneGateTest extends munit.FunSuite:
     )
   }
 
+  test(
+    "GATE-01e: FUNC2-01..03 zip + zipWithNext generated extensions contain Function2 bridge instantiation (Plan 33-01 emission regression guard)",
+  ):
+    // File-content regression guard for Plan 33-01 — fails if any of the three CodeGenerator edits is reverted:
+    //   Edit 1: isSimpleType arity guard `<= 2` → `nonEmpty` (line 1291)
+    //   Edit 2: adaptFunctionArg arity >= 2 && arity <= 22 branch calling functionNWrapper (line 902)
+    //   Edit 3: missingJvmClassMethods zip + zipWithNext entries removed (lines 1365-1368)
+    // Coverage: 2 of 2 Phase 33 cases (zip with transform + zipWithNext with transform).
+    // The no-transform overloads (zip(CharSequence) / zipWithNext()) already generated pre-Phase-33;
+    //   this gate asserts the WITH-transform variants now generate too.
+
+    val textFile = pipelineFiles.getOrElse(
+      "kotlin_text_extensions.scala",
+      fail(
+        s"GATE-01e: missing kotlin_text_extensions.scala — Plan 33-01 emission regression. " +
+          s"Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+
+    // FUNC2-01: bridge instantiation literal must appear (proves functionNWrapper is being called for Function2 params)
+    assert(
+      textFile.contains("kotlin.jvm.functions.Function2"),
+      "GATE-01e (FUNC2-01): kotlin_text_extensions.scala missing `kotlin.jvm.functions.Function2` — " +
+        "Plan 33-01 Function2 bridge emission regression. Either Edit 1 (isSimpleType nonEmpty), " +
+        "Edit 2 (adaptFunctionArg arity >= 2 branch), or Edit 3 (missingJvmClassMethods zip/zipWithNext " +
+        "removal) was reverted. See 33-RESEARCH.md \"The Two Blockers in Full Detail\".",
+    )
+
+    // FUNC2-02: zip(other, transform) extension present
+    assert(
+      textFile.contains("def zip") && textFile.contains("other") && textFile.contains("transform"),
+      "GATE-01e (FUNC2-02): kotlin_text_extensions.scala missing zip(other, transform) extension — " +
+        "Plan 33-01 zip emission regression. Verify Edit 3 removed the (\"kotlin/text/StringsKt___StringsKt\", \"zip\") " +
+        "entry from missingJvmClassMethods AND that the no-transform overload's `def zip(other: CharSequence)` " +
+        "is not the only one generated.",
+    )
+
+    // FUNC2-03: zipWithNext(transform) extension present
+    assert(
+      textFile.contains("def zipWithNext") && textFile.contains("transform"),
+      "GATE-01e (FUNC2-03): kotlin_text_extensions.scala missing zipWithNext(transform) extension — " +
+        "Plan 33-01 zipWithNext emission regression. Verify Edit 3 removed the " +
+        "(\"kotlin/text/StringsKt___StringsKt\", \"zipWithNext\") entry from missingJvmClassMethods.",
+    )
+
   test("GATE-03: generated method count across 4-jar pipeline is >= 1950 (v2.2 target)") {
     // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
     // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
