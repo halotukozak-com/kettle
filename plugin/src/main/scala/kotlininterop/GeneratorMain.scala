@@ -118,7 +118,26 @@ object GeneratorMain:
     // Also include reified inline functions — they get ClassTag-based bodies in CodeGenerator
     val verifiedReified = extensions.filter: ext =>
       ext.isInline && ext.typeParameters.exists(_.isReified) && !verifiedInline.contains(ext)
-    val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified
+
+    // ── Step 4b: Hand-template inline functions (Phase 32-02) ─────────
+    // sumOf overloads cannot use the inlineBodies path: bytecode method names
+    // (sumOfBigDecimal / sumOfBigInteger) don't match Kotlin metadata name "sumOf",
+    // so InlineDecompiler.decompileJar registers them under the wrong key. Both
+    // overloads also share a single (class, name, paramCount) key — inlineBodies
+    // can only store ONE BodyPattern per key. Solution: explicit allowlist of
+    // (containingClass, methodName) tuples; CodeGenerator.buildMethodDef has a
+    // matching `isSumOfHandTemplate` branch that emits the while-loop fold body
+    // and selects BigDecimal.ZERO vs BigInteger.ZERO by fn.returnType.className.
+    // See .planning/phases/32-inline-body-decomp-expansion/32-RESEARCH.md
+    // and 32-CONTEXT.md (Decisions: sumOf body template) for the locked template.
+    val handTemplateFns: List[(String, String)] = List(
+      ("kotlin/text/StringsKt___StringsJvmKt", "sumOf"),
+    )
+    val verifiedHandTemplate = extensions.filter: ext =>
+      handTemplateFns.contains((ext.containingClass, ext.name))
+    System.err.println(s"  Hand-template: ${verifiedHandTemplate.size} functions injected (Phase 32-02 sumOf BigDecimal/BigInteger)")
+
+    val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified ++ verifiedHandTemplate
     val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
     System.err.println(s"  Verified: ${verified.size} functions (${verifiedInline.size} from decompiled inline), ${verifiedProps.size} properties")
     val receiverTypeCount = verified.map(_.receiverType.className).distinct.size
