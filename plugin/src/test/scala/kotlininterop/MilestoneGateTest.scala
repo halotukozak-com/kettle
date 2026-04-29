@@ -150,13 +150,18 @@ class MilestoneGateTest extends munit.FunSuite:
       s"Expected <= 16 NullableReceiver avoidable skips (floor from SKIP-INVESTIGATION.md: contentEquals/contentDeepEquals family, all defer-v3), got ${nullableReceiver.size}. Offenders:\n${offendersOf(nullableReceiver)}",
     )
 
-    // OperatorName: UArray get/set (deferred to v3) + arrow internal get-impl/set-impl
-    // Documented floor per SKIP-INVESTIGATION.md: 13 (8 UArray + 5 arrow).
-    // Tightened in plan 19.1-04 from < 20 to <= 13. // phase 19.1-04
+    // OperatorName: Phase 29 reclassified all 13 cases as inherent (SkipReason.OperatorName.isAvoidable = false)
+    // because Plans 29-01 (8 UArray opaque-receiver relays) and 29-02 (5 Arrow apply/update via renderWrapper)
+    // generate the methods through the WrapperGenerator relay path. CodeGenerator still skips these via
+    // hasOperatorName, but the relay supplies the implementation. Avoidable bucket is now empty by definition.
+    // Assertion is == 0 (strict): if SkipReason.OperatorName.isAvoidable ever flips back to true, this catches it.
+    // For real generation regression (i.e., Plans 29-01/02 reverted), see GATE-01c below — that asserts the
+    // generated relay/wrapper file CONTENT, not just the avoidable count (which is reclassification-cemented).
     val operatorName = avoidable.filter(_._2.isInstanceOf[SkipReason.OperatorName])
-    assert(
-      operatorName.size <= 13,
-      s"Expected <= 13 OperatorName avoidable skips (floor from SKIP-INVESTIGATION.md: 8 UArray get/set + 5 arrow inline; all defer-v3 WrapperGenerator), got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
+    assertEquals(
+      operatorName.size,
+      0,
+      s"Expected 0 OperatorName avoidable skips (Phase 29 reclassified isAvoidable to false; relay handles all 13 cases). Got ${operatorName.size}. Offenders:\n${offendersOf(operatorName)}",
     )
 
     // MissingFacadeMethod: StringsKt zip/zipWithNext, ByteStreamsKt.inputStream + 3 reclassified from MissingFacadeClass (plan 19.1-02)
