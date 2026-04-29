@@ -44,7 +44,7 @@ class SkipReportTest extends FunSuite:
       assert(ctfIdx > inherentIdx, s"CompileTestFailure should be in INHERENT section, got:\n$msg")
   }
 
-  test("formatSkipReport counts MissingFacadeMethod under AVOIDABLE section") {
+  test("formatSkipReport counts MissingFacadeMethod under INHERENT section (Phase 33: zip/zipWithNext closed)") {
     val skips = List(
       SkipReason.MissingFacadeMethod(
         "kotlin/io/ByteStreamsKt",
@@ -60,15 +60,12 @@ class SkipReportTest extends FunSuite:
     val result = GeneratorMain.formatSkipReport(skips)
     assert(result.isDefined, "Expected a report for non-empty skips")
     val msg = result.get
-    assert(msg.contains("AVOIDABLE SKIPS"), s"Expected 'AVOIDABLE SKIPS' section, got:\n$msg")
+    assert(msg.contains("INHERENT SKIPS"), s"Expected 'INHERENT SKIPS' section, got:\n$msg")
     assert(msg.contains("MissingFacadeMethod"), s"Expected MissingFacadeMethod in report, got:\n$msg")
-    // MissingFacadeMethod should appear before INHERENT section (or there's no inherent section)
     val avoidableIdx = msg.indexOf("AVOIDABLE")
     val inherentIdx = msg.indexOf("INHERENT SKIPS")
     val mfmIdx = msg.indexOf("MissingFacadeMethod")
-    assert(mfmIdx > avoidableIdx, s"MissingFacadeMethod should be in AVOIDABLE section, got:\n$msg")
-    if inherentIdx >= 0 then
-      assert(mfmIdx < inherentIdx, s"MissingFacadeMethod should appear before INHERENT section, got:\n$msg")
+    assert(mfmIdx > inherentIdx, s"MissingFacadeMethod should be in INHERENT section after Phase 33 reclassification, got:\n$msg")
   }
 
   test("isAvoidable returns true for avoidable categories") {
@@ -79,7 +76,7 @@ class SkipReportTest extends FunSuite:
       SkipReason.DeprecatedOverload("method"),
       // NullableReceiver moved to inherent in Phase 31 (all 16 cases closed: 10 runtime shim + 4 UArray relay + 2 CharSequence emit)
       // OperatorName moved to inherent in Phase 29 (all 13 UArray+Arrow cases handled by WrapperGenerator relay)
-      SkipReason.MissingFacadeMethod("cls", "method", "reason"),
+      // MissingFacadeMethod moved to inherent in Phase 33 (zip/zipWithNext closed via Function2 bridge; 0 production-scope cases)
       SkipReason.MissingFacadeClass("cls", "reason"),
       // PrimitiveArrayAmbiguity moved to inherent in Phase 13-02 (DET-02: isAvoidable=false)
       // OverloadConflict moved to inherent in Phase 15-02 (structural by JVM facade shape — 100% of 28 prod cases)
@@ -108,6 +105,8 @@ class SkipReportTest extends FunSuite:
       SkipReason.OperatorName("method"),
       // Phase 31: NullableReceiver reclassified as inherent (all 16 cases closed: 10 runtime shim + 4 UArray relay + 2 CharSequence emit)
       SkipReason.NullableReceiver("method"),
+      // Phase 33: MissingFacadeMethod reclassified as inherent (zip/zipWithNext closed via Function2 bridge; 0 production-scope cases)
+      SkipReason.MissingFacadeMethod("cls", "method", "reason"),
     )
     inherents.foreach: r =>
       assert(!r.isAvoidable, s"Expected isAvoidable=false for ${r.getClass.getSimpleName}")
