@@ -230,7 +230,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
-| 30. Runtime Array Shims | 2/2 | Complete   | 2026-04-29 | - |
+| 30. Runtime Array Shims | 2/2 | Complete    | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |
