@@ -274,6 +274,82 @@ class MilestoneGateTest extends munit.FunSuite:
     )
   }
 
+  test(
+    "GATE-01d: DECOMP body assertions (Plan 32-01: inputStream + elementAt) — verifies inline body emission for 3 of 5 Phase 32 cases",
+  ) {
+    // File-content regression guard: Plan 32-01 removes inputStream + elementAt from missingJvmClassMethods,
+    // letting the existing verifiedInline path emit them with InlineDecompiler.Constructor/Delegation bodies.
+    // This test FAILS if Plan 32-01 is reverted OR if InlineDecompiler.generateConstructor/generateDelegation
+    // change shape such that the emitted text no longer matches the documented bodies.
+    //
+    // Coverage: 3 of 5 Phase 32 inline-body cases (Plan 32-02 will extend this test with sumOf assertions).
+    //   DECOMP-01: kotlin/io/ByteStreamsKt.inputStream(ByteArray) — Constructor pattern
+    //   DECOMP-02: kotlin/io/ByteStreamsKt.inputStream(ByteArray, Int, Int) — Constructor pattern (3-arg)
+    //   DECOMP-03: kotlin/text/StringsKt___StringsJvmKt.elementAt(CharSequence, Int) — Delegation pattern
+
+    val ioFile = pipelineFiles.getOrElse(
+      "kotlin_io_extensions.scala",
+      fail(
+        s"GATE-01d: missing kotlin_io_extensions.scala — Plan 32-01 emission regression. " +
+          s"Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+
+    // DECOMP-01: 0-arg inputStream
+    assert(
+      ioFile.contains("new java.io.ByteArrayInputStream(self)"),
+      "GATE-01d (DECOMP-01): kotlin_io_extensions.scala missing `new java.io.ByteArrayInputStream(self)` — " +
+        "Plan 32-01 inputStream 0-arg emission regression. Either missingJvmClassMethods still contains " +
+        "(\"kotlin/io/ByteStreamsKt\", \"inputStream\") or InlineDecompiler.generateConstructor changed shape.",
+    )
+
+    // DECOMP-02: 3-arg inputStream
+    assert(
+      ioFile.contains("new java.io.ByteArrayInputStream(self, offset, length)"),
+      "GATE-01d (DECOMP-02): kotlin_io_extensions.scala missing `new java.io.ByteArrayInputStream(self, offset, length)` — " +
+        "Plan 32-01 inputStream 3-arg emission regression. The 3-arg variant shares the same map key " +
+        "(\"kotlin/io/ByteStreamsKt\", \"inputStream\") as the 0-arg form so removal unblocks both simultaneously.",
+    )
+
+    // Inline modifier — both inputStream variants (per CONTEXT.md lock)
+    assert(
+      ioFile.contains("inline def inputStream"),
+      "GATE-01d (inline modifier): kotlin_io_extensions.scala missing `inline def inputStream` — " +
+        "Plan 32-01 needsInline widening regression. The body IS the inlined implementation; " +
+        "buildMethodDef must emit Mod.Inline() when fn.isInline AND inlineBodies.get(key) produced a body.",
+    )
+
+    val textFile = pipelineFiles.getOrElse(
+      "kotlin_text_extensions.scala",
+      fail(
+        s"GATE-01d: missing kotlin_text_extensions.scala — Plan 32-01 emission regression. " +
+          s"Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+
+    // DECOMP-03: elementAt
+    assert(
+      textFile.contains("self.charAt(index)"),
+      "GATE-01d (DECOMP-03): kotlin_text_extensions.scala missing `self.charAt(index)` — " +
+        "Plan 32-01 elementAt emission regression. Either missingJvmClassMethods still contains " +
+        "(\"kotlin/text/StringsKt___StringsJvmKt\", \"elementAt\") or generateDelegation changed shape.",
+    )
+
+    assert(
+      textFile.contains("inline def elementAt"),
+      "GATE-01d (inline modifier): kotlin_text_extensions.scala missing `inline def elementAt` — " +
+        "Plan 32-01 needsInline widening regression (same root cause as inputStream inline modifier).",
+    )
+
+    // Negative regression guard: confirm elementAt body shape is NOT a static call.
+    assert(
+      !textFile.contains("CharSequence.charAt(self,"),
+      "GATE-01d (DECOMP-03 shape regression): elementAt emitted as static call `CharSequence.charAt(self, ...)` — " +
+        "expected virtual delegation `self.charAt(index)`. InlineDecompiler.generateDelegation isStatic branch " +
+        "must NOT fire for elementAt (Delegation is non-static, callTarget = java/lang/CharSequence).",
+    )
+  }
+
   test("GATE-03: generated method count across 4-jar pipeline is >= 1950 (v2.2 target)") {
     // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
     // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
