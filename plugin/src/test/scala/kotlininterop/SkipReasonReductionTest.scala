@@ -155,9 +155,9 @@ class SkipReasonReductionTest extends munit.FunSuite:
     assert(!r.isAvoidable, "OperatorName must be inherent (Phase 29 closed all 13 cases via WrapperGenerator relay)")
   }
 
-  test("MissingFacadeMethod.isAvoidable is true (zip/zipWithNext/inputStream are theoretically fixable)") {
+  test("MissingFacadeMethod.isAvoidable is false (Phase 33 closed all production-scope cases via Function2 bridge + InlineDecompiler)") {
     val r: SkipReason = SkipReason.MissingFacadeMethod("kotlin/text/StringsKt___StringsKt", "zip", "reason")
-    assert(r.isAvoidable, "MissingFacadeMethod must stay avoidable (recoverable gap)")
+    assert(!r.isAvoidable, "MissingFacadeMethod must be inherent (Phase 33: zip/zipWithNext closed via Function2 bridge; inputStream/elementAt/sumOf closed via InlineDecompiler in Phase 32)")
   }
 
   test("MissingFacadeClass.isAvoidable is true (whole-category flip NOT applied in 19.1-02)") {

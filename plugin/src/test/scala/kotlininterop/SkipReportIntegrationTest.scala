@@ -25,10 +25,8 @@ class SkipReportIntegrationTest extends munit.FunSuite:
       s"Phase 14: Expected 0 avoidable InlineClassMangledMethod skips, got ${avoidableMangledSkips.size}",
     )
     val report = GeneratorMain.formatSkipReport(skipped.map(_._2))
-    assert(
-      report.exists(_.contains("AVOIDABLE SKIPS")),
-      s"Skip report should contain AVOIDABLE SKIPS section, got: ${report.getOrElse("None")}",
-    )
+    // Phase 33 close-out: 0 avoidable skips for production scope. AVOIDABLE SKIPS section
+    // may be absent when there are no avoidable entries. INHERENT SKIPS always present.
     assert(
       report.exists(_.contains("INHERENT SKIPS")),
       s"Skip report should contain INHERENT SKIPS section, got: ${report.getOrElse("None")}",
