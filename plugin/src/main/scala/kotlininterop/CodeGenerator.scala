@@ -188,9 +188,15 @@ object CodeGenerator:
       )
       // Skip methods where nullable receiver has arguments (out of scope for v2.1)
       // No-arg nullable methods now generate via nullable extension blocks (NULL-01..03)
+      // Phase 30: methods listed in missingJvmClassMethods are excluded here so they are classified
+      // as MissingFacadeMethod (inherent) rather than NullableReceiver (avoidable). The actual
+      // MissingFacadeMethod skip fires in the missingJvmClassReason step below.
       .pipe(
         trackFilter(_)(ext =>
-          Option.when(ext.receiverType.isNullable && ext.parameters.nonEmpty)(SkipReason.NullableReceiver(ext.name)),
+          Option.when(
+            ext.receiverType.isNullable && ext.parameters.nonEmpty &&
+              !missingJvmClassMethods.contains((ext.containingClass, ext.name)),
+          )(SkipReason.NullableReceiver(ext.name)),
         ),
       )
       // Skip methods with unbound type parameters (receiver is raw generic without type args)
@@ -1299,6 +1305,18 @@ object CodeGenerator:
       "deprecated and removed in Kotlin 1.7 with no viable replacement; no JVM static in facade",
     ("kotlin/collections/CollectionsKt___CollectionsJvmKt", "minWithOrNull") ->
       "deprecated and removed in Kotlin 1.7 with no viable replacement; no JVM static in facade",
+    // Phase 30 NULLSHIM-04: ArraysKt___ArraysJvmKt contentEquals + contentDeepEquals are inline-only in Kotlin
+    // stdlib (@kotlin.jvm.JvmName-annotated inline fns delegating to java.util.Arrays.equals/deepEquals).
+    // No JVM static exists; runtime/src/main/scala/kotlin/collections/ArrayContentEqualsSyntax.scala provides
+    // hand-written nullable-receiver shims for all 10 cases (9 typed contentEquals + 1 contentDeepEquals).
+    // Both method-name keys cover all 10 dedup-collapsed entries; the dedup logic in CodeGenerator handles
+    // the per-typed-array overload variants under a single key, mirroring the (StringsKt___StringsJvmKt, sumOf)
+    // entry which similarly covers BigDecimal + BigInteger variants under one key.
+    // See .planning/phases/30-runtime-array-shims/30-CONTEXT.md and SKIP-INVESTIGATION.md.
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "contentEquals") ->
+      "runtime shim provides extension (ArrayContentEqualsSyntax.scala)",
+    ("kotlin/collections/ArraysKt___ArraysJvmKt", "contentDeepEquals") ->
+      "runtime shim provides extension (ArrayContentEqualsSyntax.scala)",
   )
 
   /**
