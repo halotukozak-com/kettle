@@ -63,11 +63,19 @@ class MilestoneGateTest extends munit.FunSuite:
           .groupBy(_.containingClass)
       else Map.empty[String, List[KotlinExtensionFunction]]
     val wrapperResult = WrapperGenerator.generate(scanResult.inlineClasses, implMethodsByClass)
+    // Decompile inline bodies from all jars — required for Phase 32 GATE-01d inline-body emission.
+    // Without this, inlineBodies defaults to Map.empty and decompiled Constructor/Delegation bodies
+    // (inputStream, elementAt) are not found, causing buildMethodDef to fall back to wrappedDirectCall.
+    val inlineBodies = jars.flatMap: jar =>
+      try InlineDecompiler.decompileJar(jar)
+      catch case _: Exception => Map.empty[(String, String, Int), InlineDecompiler.BodyPattern]
+    .toMap
     val generationResult = CodeGenerator.generateFilesFull(
       scanResult.functions,
       scanResult.properties,
       scanResult.topLevelFunctions,
       wrapperResult = wrapperResult,
+      inlineBodies = inlineBodies,
     )
     // Include wrapper files and opaque-operator relay files so GATE-01c can assert their content.
     // GATE-03 (method count) already passes with extension files alone; adding more only increases the total.

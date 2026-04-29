@@ -827,18 +827,26 @@ object CodeGenerator:
           s"$scalaRetType.apply(${directCall.syntax})".parse[Term].getOrElse(directCall)
         else directCall
 
-      val body: Term =
-        if fn.isInline && !needsBoxing then
-          // Skip inline decompilation for array receivers — decompiled bodies treat self as element
-          val key = (fn.containingClass, fn.name, fn.parameters.size + 1)
-          inlineBodies
-            .get(key)
-            .flatMap(InlineDecompiler.generateBody(_, fn))
-            .getOrElse(wrappedDirectCall)
-        else wrappedDirectCall
+      val key = (fn.containingClass, fn.name, fn.parameters.size + 1)
+      // Try to generate a decompiled inline body for all inline functions — needsBoxing is NOT a guard here
+      // because decompiled bodies do not call the JVM static delegate (the boxing concern only applies to
+      // wrappedDirectCall). The original `!needsBoxing` guard was overly restrictive and blocked Constructor
+      // pattern bodies like inputStream(ByteArray) where self is the array, not an array element.
+      val decompiledBody: Option[Term] =
+        Option.when(fn.isInline)(()).flatMap: _ =>
+          inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, fn))
 
-      // Add inline modifier when the function has extension function type params (T.() -> R → ?=>)
-      val needsInline = fn.isInline && fn.parameters.exists(_.paramType.isExtensionFunctionType)
+      val body: Term = decompiledBody.getOrElse(wrappedDirectCall)
+
+      // Add inline modifier when:
+      //   (a) the function has extension function type params (T.() -> R → ?=>) — original trigger, OR
+      //   (b) the body IS a decompiled inline body — Phase 32-01 widening: the emitted code is the inlined
+      //       implementation, so `inline def` is semantically correct (matches Scala 3 inline conventions).
+      //       Closes CONTEXT.md inline-modifier lock for inputStream + elementAt (Plan 32-01).
+      //       Plan 32-02 sumOf adds Mod.Inline via the hand-template branch separately.
+      val hasExtensionFunctionTypeParam = fn.parameters.exists(_.paramType.isExtensionFunctionType)
+      val hasDecompiledInlineBody = decompiledBody.isDefined
+      val needsInline = fn.isInline && (hasExtensionFunctionTypeParam || hasDecompiledInlineBody)
       val baseMods = if needsInline then List(Mod.Inline()) else Nil
       val mods =
         if fn.isDeprecated then
@@ -1330,16 +1338,20 @@ object CodeGenerator:
    *       or facadeReplacedByOrNull above.
    */
   private val missingJvmClassMethods: Map[(String, String), String] = Map(
-    ("kotlin/io/ByteStreamsKt", "inputStream") -> "inline but ByteStreamsKt facade has no inputStream static",
+    // Note: ("kotlin/io/ByteStreamsKt", "inputStream") removed in Phase 32-01 — both 0-arg and 3-arg variants
+    // now generate via InlineDecompiler Constructor pattern (Constructor("java/io/ByteArrayInputStream", 1/3)).
+    // Single map key covers both variants; removing it unblocks both simultaneously per RESEARCH.md Pitfall 6.
     ("kotlin/text/StringsKt___StringsKt", "zip") ->
       "metadata exposes 1-param version but JVM method requires Function2 arg",
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
       "metadata exposes 0-param version but JVM method requires Function2 arg",
-    // Plan 19.1-02 fix-in-place: elementAt and sumOf are Kotlin inline functions on StringsKt___StringsJvmKt
-    // that appear in @kotlin.Metadata d2 annotation but have no JVM static in the classfile.
+    // Plan 19.1-02 fix-in-place: sumOf is a Kotlin inline function on StringsKt___StringsJvmKt that appears
+    // in @kotlin.Metadata d2 annotation but has no JVM static in the classfile.
+    // Phase 32-01 removed the sibling elementAt entry from this map — it now generates via InlineDecompiler
+    // Delegation pattern (self.charAt(index)). Phase 32-02 handles sumOf via a separate hand-template path
+    // (bytecode names sumOfBigDecimal/sumOfBigInteger don't match Kotlin metadata "sumOf" — see 32-RESEARCH.md).
     // Moved here from skipContainingClasses (which was over-broad — 5 real statics exist in that class).
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
-    ("kotlin/text/StringsKt___StringsJvmKt", "elementAt") -> "inline function; no JVM static generated",
     ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") ->
       "inline function (BigDecimal/BigInteger variants); no JVM static generated",
     // Plan 19.1-03: maxWithOrNull/minWithOrNull had DeprecatedRemovalInfo(replacement=None) — no viable redirect target.
