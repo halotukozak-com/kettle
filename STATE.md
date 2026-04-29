@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.5
 milestone_name: Empty Skip Reason
 status: unknown
-stopped_at: Completed 31-03-PLAN.md
-last_updated: "2026-04-29T13:08:49.936Z"
+stopped_at: Completed 32-01-PLAN.md
+last_updated: "2026-04-29T16:05:55.776Z"
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 11
-  completed_plans: 11
+  total_plans: 14
+  completed_plans: 12
 ---
 
 # Project State
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 31 — Null-Aware With-Args Extensions
+**Current focus:** Phase 32 — Inline Body Decomp Expansion
 
 ## Current Position
 
-Phase: 31 (Null-Aware With-Args Extensions) — EXECUTING
-Plan: 1 of 3
+Phase: 32 (Inline Body Decomp Expansion) — EXECUTING
+Plan: 2 of 3
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Plan: 1 of 3
 | Phase 31-null-aware-with-args-extensions P01 | 18 | 2 tasks | 4 files |
 | Phase 31-null-aware-with-args-extensions P02 | 13 | 2 tasks | 3 files |
 | Phase 31-null-aware-with-args-extensions P03 | 8 | 1 tasks | 5 files |
+| Phase 32-inline-body-decomp-expansion P01 | 505 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -109,6 +110,9 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4 decisions.
 - [Phase 31-null-aware-with-args-extensions]: stdlib 2.1.20 NullableReceiver contentEquals cases: actual cases are contentEquals(CharSequence) and contentEquals(CharSequence,ignoreCase:Boolean) — NOT contentEquals(StringBuffer) which has non-nullable receiver
 - [Phase 31-null-aware-with-args-extensions]: Parameter widening in buildNullGuardedDefSyntax: all params widened to T | Null regardless of metadata nullability — null-guard body checks every param before JVM static delegate
 - [Phase 31-null-aware-with-args-extensions]: SkipReason.NullableReceiver.isAvoidable flipped to false in Phase 31 close-out — all 16 NullableReceiver cases handled (10 runtime shim + 4 UArray relay + 2 CharSequence emit); mirrors Phase 29-04 OperatorName pattern
+- [Phase 32-01]: Remove !needsBoxing guard from decompiledBody: guard blocked ByteArray receiver Constructor bodies (inputStream); boxing only applies to JVM static delegate path, not to decompiled inline bodies
+- [Phase 32-01]: MilestoneGateTest pipeline now calls InlineDecompiler.decompileJar to build inlineBodies — required for GATE-01d assertions; CodeGenerator.generateFilesFull defaults to Map.empty which skips decompiled body lookup
+- [Phase 32-01]: Map-key deletion pattern for inline-body cases: 3 of 5 Phase 32 cases land via existing Constructor/Delegation infrastructure by removing missingJvmClassMethods entries; no new code paths needed
 
 ### Pending Todos
 
@@ -120,6 +124,6 @@ None at roadmap time.
 
 ## Session Continuity
 
-Last session: 2026-04-29T13:04:00.890Z
-Stopped at: Completed 31-03-PLAN.md
+Last session: 2026-04-29T16:05:55.773Z
+Stopped at: Completed 32-01-PLAN.md
 Resume file: None
