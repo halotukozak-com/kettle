@@ -69,7 +69,11 @@ class MilestoneGateTest extends munit.FunSuite:
       scanResult.topLevelFunctions,
       wrapperResult = wrapperResult,
     )
-    (generationResult.skippedMethods, generationResult.files)
+    // Include wrapper files and opaque-operator relay files so GATE-01c can assert their content.
+    // GATE-03 (method count) already passes with extension files alone; adding more only increases the total.
+    val opaqueOpRelayResult = WrapperGenerator.generateOpaqueOperatorRelays(implMethodsByClass, wrapperResult)
+    val allFiles = generationResult.files ++ wrapperResult.wrapperFiles ++ opaqueOpRelayResult.files
+    (generationResult.skippedMethods, allFiles)
 
   test("GATE-01a: total avoidable skip count across 4-jar pipeline is <= 28 (post-Phase-29 floor)") {
     // Post-Phase-29 floor: 23 (NullableReceiver:16 + OperatorName:0 + MissingFacadeMethod:7)
@@ -180,6 +184,89 @@ class MilestoneGateTest extends munit.FunSuite:
       missingFacadeClass.size,
       0,
       s"Expected 0 avoidable MissingFacadeClass skips (SKIP-01 satisfied in plan 19.1-02: StringsKt___StringsJvmKt entry removed), got ${missingFacadeClass.size}. Offenders:\n${offendersOf(missingFacadeClass)}",
+    )
+  }
+
+  test(
+    "GATE-01c: WrapperGenerator emission contains 12 confirmed Phase 29 operator extensions (regression guard against Plans 29-01/02 reversion)",
+  ) {
+    // Direct file-content assertion — supplements the (now-tautological) avoidable-count gate in GATE-01b.
+    // GATE-01b passes trivially because OperatorName.isAvoidable was reclassified to false in Phase 29-04.
+    // This gate FAILS if Plans 29-01 (UArray opaque-receiver relays) or 29-02 (Arrow apply/update extensions)
+    // are reverted — i.e., if generation regresses, even though the avoidable-count gate would still pass.
+    //
+    // Coverage: 12 of 13 Phase 29 operator extensions (8 UArray get/set + 4 Arrow cache apply/update).
+    // The 13th — NEL apply — is intentionally NOT asserted here per Plan 29-06 Gap A (NEL wrapper falls
+    // back to a type alias in the real 4-jar pipeline due to WrapperCompileFailed; addressed separately).
+
+    // Expected UArray relay file keys + mangled JVM name pairs.
+    val uArrayRelays: List[(String, String, String, String)] = List(
+      ("kotlin_interop_uByteArrayOps_relay.scala",  "get-w2LRezQ", "set-VurrAj0", "_root_.kotlin.UByteArray"),
+      ("kotlin_interop_uIntArrayOps_relay.scala",   "get-pVg5ArA", "set-VXSXFK8", "_root_.kotlin.UIntArray"),
+      ("kotlin_interop_uLongArrayOps_relay.scala",  "get-s-VKNKU", "set-k8EXiF4", "_root_.kotlin.ULongArray"),
+      ("kotlin_interop_uShortArrayOps_relay.scala", "get-Mh2AYeg", "set-01HTLdE", "_root_.kotlin.UShortArray"),
+    )
+
+    for (fileKey, getName, setName, opaqueReceiver) <- uArrayRelays do
+      val content = pipelineFiles.getOrElse(
+        fileKey,
+        fail(s"GATE-01c: missing UArray relay file '$fileKey' — Plan 29-01 emission regression. Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}"),
+      )
+      assert(
+        content.contains(s""""$getName""""),
+        s"GATE-01c: $fileKey missing mangled JVM literal \"$getName\" — Plan 29-01 get-emission regression",
+      )
+      assert(
+        content.contains(s""""$setName""""),
+        s"GATE-01c: $fileKey missing mangled JVM literal \"$setName\" — Plan 29-01 set-emission regression",
+      )
+      assert(
+        content.contains("def apply(i: Int)"),
+        s"GATE-01c: $fileKey missing 'def apply(i: Int)' extension — Plan 29-01 apply-extension regression",
+      )
+      assert(
+        content.contains("def update(i: Int, v:"),
+        s"GATE-01c: $fileKey missing 'def update(i: Int, v: ...)' extension — Plan 29-01 update-extension regression",
+      )
+      assert(
+        content.contains(s"extension (self: $opaqueReceiver)"),
+        s"GATE-01c: $fileKey missing 'extension (self: $opaqueReceiver)' — opaque-receiver decision regression (would shadow Array[X] built-ins)",
+      )
+
+    // Expected Arrow cache wrapper file keys.
+    val cacheWrappers: List[String] = List(
+      "arrow_core_AtomicMemoizationCache_wrapper.scala",
+      "arrow_core_ConcurrentMapMemoizationCache_wrapper.scala",
+    )
+
+    for fileKey <- cacheWrappers do
+      val content = pipelineFiles.getOrElse(
+        fileKey,
+        fail(s"GATE-01c: missing Arrow cache wrapper file '$fileKey' — Plan 29-02 emission regression. Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}"),
+      )
+      assert(
+        content.contains("def apply(key: K): V = `get-impl`(self, key)"),
+        s"GATE-01c: $fileKey missing 'def apply(key: K): V = `get-impl`(self, key)' — Plan 29-02 cache-apply regression",
+      )
+      assert(
+        content.contains("def update(key: K, value: V): V = `set-impl`(self, key, value)"),
+        s"GATE-01c: $fileKey missing 'def update(key: K, value: V): V = `set-impl`(self, key, value)' — Plan 29-02 cache-update regression (note: V return type, not Unit, per JVM contract)",
+      )
+
+    // Negative assertion: shadow-prevention regression guard.
+    // No UArray opaque-receiver relay file should emit `extension (self: Array[...])` for operator ops —
+    // would shadow Scala built-in Array[Byte/Int/Long/Short].apply/update.
+    val shadowOffenders = uArrayRelays.flatMap: (fileKey, _, _, _) =>
+      pipelineFiles.get(fileKey).filter: content =>
+        content.contains("extension (self: Array[Byte])") ||
+          content.contains("extension (self: Array[Int])") ||
+          content.contains("extension (self: Array[Long])") ||
+          content.contains("extension (self: Array[Short])")
+      .map(_ => fileKey)
+    assertEquals(
+      shadowOffenders,
+      List.empty[String],
+      s"GATE-01c: UArray relay files emit Array[X] receiver — shadow-prevention regression. Offenders: ${shadowOffenders.mkString(", ")}",
     )
   }
 
