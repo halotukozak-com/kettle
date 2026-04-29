@@ -104,7 +104,7 @@ See: `.planning/milestones/v2.4-ROADMAP.md` for full details.
 **Milestone Goal:** Drive avoidable skip floor from 36 to 0 across all 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io). Every Kotlin extension method either generates correctly or is documented as inherently structural.
 
 - [~] **Phase 29: WrapperGenerator Relay Extension** — UArray + Arrow inline-class operator statics (`get`/`set`/`-impl`) generated via WrapperGenerator relay (initial 4 plans completed 2026-04-28; 2 gap-closure plans pending per 29-VERIFICATION.md Gaps A + B)
-- [ ] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/`
+- [x] **Phase 30: Runtime Array Shims** — Hand-written nullable `Array[X] | Null` content equality extensions in `runtime/.../kotlin/collections/` (completed 2026-04-29)
 - [ ] **Phase 31: Null-Aware With-Args Extensions** — CodeGenerator filter refined; UArray + CharSequence `contentEquals` emit as null-aware extension blocks
 - [ ] **Phase 32: Inline Body Decomp Expansion** — InlineDecompiler handles `inputStream`/`elementAt`/`sumOf` inline-only patterns
 - [ ] **Phase 33: Function2 Bridge** — Scala lambda → `kotlin.jvm.functions.Function2` bridge generator wired into WrapperGenerator; zip/zipWithNext generate
@@ -230,7 +230,7 @@ Phases execute in numeric order: 29 → 30 → 31 → 32 → 33 → 34
 | 27. Using.resource Refactor | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 28. v2.4 Success Gate | v2.4 | 1/1 | Complete | 2026-04-28 |
 | 29. WrapperGenerator Relay Extension | 6/6 | Complete    | 2026-04-29 | initial 2026-04-28 |
-| 30. Runtime Array Shims | 1/2 | In Progress|  | - |
+| 30. Runtime Array Shims | 2/2 | Complete   | 2026-04-29 | - |
 | 31. Null-Aware With-Args Extensions | v2.5 | 0/TBD | Not started | - |
 | 32. Inline Body Decomp Expansion | v2.5 | 0/TBD | Not started | - |
 | 33. Function2 Bridge | v2.5 | 0/TBD | Not started | - |

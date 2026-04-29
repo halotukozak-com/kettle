@@ -42,7 +42,7 @@ Requirements for v2.5 milestone. Each maps to roadmap phases.
 - [x] **NULLSHIM-01**: Runtime module exposes `contentEquals(other)` extensions on `Array[Byte] | Null`, `Array[Char] | Null`, `Array[Short] | Null`, `Array[Int] | Null`, `Array[Long] | Null`, `Array[Float] | Null`, `Array[Double] | Null`, `Array[Boolean] | Null`, `Array[Object] | Null` — delegates to `java.util.Arrays.equals`
 - [x] **NULLSHIM-02**: Runtime module exposes `contentDeepEquals(other)` extension on `Array[Object] | Null` — delegates to `java.util.Arrays.deepEquals`
 - [x] **NULLSHIM-03**: Runtime shim location: `runtime/src/main/scala/kotlin/collections/ArrayContentEqualsSyntax.scala` — package convention matches DurationSyntax precedent
-- [ ] **NULLSHIM-04**: Generator wires the 10 ArraysKt___ArraysJvmKt cases into `missingJvmClassMethods` with reason `"runtime shim provides extension"` so SkipReductionTest accepts them as inherent (or directly removes them via filter)
+- [x] **NULLSHIM-04**: Generator wires the 10 ArraysKt___ArraysJvmKt cases into `missingJvmClassMethods` with reason `"runtime shim provides extension"` so SkipReductionTest accepts them as inherent (or directly removes them via filter)
 - [x] **NULLSHIM-05**: Runtime shims have munit tests covering null + non-null + structural-equal + reference-different cases (≥ 30 tests)
 
 ### MissingFacadeMethod (7 cases — split by path)
@@ -120,7 +120,7 @@ Explicitly excluded for v2.5. Documented to prevent scope creep.
 | NULLSHIM-01 | Phase 30 | Complete |
 | NULLSHIM-02 | Phase 30 | Complete |
 | NULLSHIM-03 | Phase 30 | Complete |
-| NULLSHIM-04 | Phase 30 | Pending |
+| NULLSHIM-04 | Phase 30 | Complete |
 | NULLSHIM-05 | Phase 30 | Complete |
 | NULLARG-01 | Phase 31 | Pending |
 | NULLARG-02 | Phase 31 | Pending |
