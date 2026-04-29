@@ -827,14 +827,32 @@ object CodeGenerator:
           s"$scalaRetType.apply(${directCall.syntax})".parse[Term].getOrElse(directCall)
         else directCall
 
+      // Phase 32-02: sumOf hand-template detection. Bytecode names mismatch (sumOfBigDecimal /
+      // sumOfBigInteger ≠ Kotlin metadata "sumOf") so inlineBodies.get returns None for these.
+      // Both overloads share the same (class, name, paramCount) key — selection by return type.
+      val isSumOfHandTemplate =
+        fn.containingClass == "kotlin/text/StringsKt___StringsJvmKt" && fn.name == "sumOf"
+
+      val sumOfHandTemplateBody: Option[Term] =
+        Option.when(isSumOfHandTemplate):
+          val zero =
+            if fn.returnType.className == "java/math/BigInteger" then "java.math.BigInteger.ZERO"
+            else "java.math.BigDecimal.ZERO"
+          val bodyStr =
+            s"{ var sum = $zero; var i = 0; while (i < self.length) { sum = sum.add(selector(self.charAt(i))); i += 1 }; sum }"
+          bodyStr.parse[Term].getOrElse(Term.Name("???"))
+
       val key = (fn.containingClass, fn.name, fn.parameters.size + 1)
       // Try to generate a decompiled inline body for all inline functions — needsBoxing is NOT a guard here
       // because decompiled bodies do not call the JVM static delegate (the boxing concern only applies to
       // wrappedDirectCall). The original `!needsBoxing` guard was overly restrictive and blocked Constructor
       // pattern bodies like inputStream(ByteArray) where self is the array, not an array element.
+      // sumOfHandTemplateBody is checked first (via orElse) — the standard inlineBodies path would return
+      // None for sumOf anyway (bytecode name mismatch; see 32-RESEARCH.md Pitfall 1).
       val decompiledBody: Option[Term] =
-        Option.when(fn.isInline)(()).flatMap: _ =>
-          inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, fn))
+        sumOfHandTemplateBody.orElse:
+          Option.when(fn.isInline)(()).flatMap: _ =>
+            inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, fn))
 
       val body: Term = decompiledBody.getOrElse(wrappedDirectCall)
 
@@ -843,10 +861,13 @@ object CodeGenerator:
       //   (b) the body IS a decompiled inline body — Phase 32-01 widening: the emitted code is the inlined
       //       implementation, so `inline def` is semantically correct (matches Scala 3 inline conventions).
       //       Closes CONTEXT.md inline-modifier lock for inputStream + elementAt (Plan 32-01).
-      //       Plan 32-02 sumOf adds Mod.Inline via the hand-template branch separately.
+      //   (c) isSumOfHandTemplate — belt-and-suspenders for sumOf: fn.isInline is true for sumOf per Kotlin
+      //       metadata AND decompiledBody.isDefined (sumOfHandTemplateBody is Some) both fire (b) anyway,
+      //       but the explicit || isSumOfHandTemplate clause guarantees the modifier even if metadata edge
+      //       cases set fn.isInline = false (Plan 32-02 hand-template path).
       val hasExtensionFunctionTypeParam = fn.parameters.exists(_.paramType.isExtensionFunctionType)
       val hasDecompiledInlineBody = decompiledBody.isDefined
-      val needsInline = fn.isInline && (hasExtensionFunctionTypeParam || hasDecompiledInlineBody)
+      val needsInline = (fn.isInline && (hasExtensionFunctionTypeParam || hasDecompiledInlineBody)) || isSumOfHandTemplate
       val baseMods = if needsInline then List(Mod.Inline()) else Nil
       val mods =
         if fn.isDeprecated then
@@ -1345,15 +1366,12 @@ object CodeGenerator:
       "metadata exposes 1-param version but JVM method requires Function2 arg",
     ("kotlin/text/StringsKt___StringsKt", "zipWithNext") ->
       "metadata exposes 0-param version but JVM method requires Function2 arg",
-    // Plan 19.1-02 fix-in-place: sumOf is a Kotlin inline function on StringsKt___StringsJvmKt that appears
-    // in @kotlin.Metadata d2 annotation but has no JVM static in the classfile.
-    // Phase 32-01 removed the sibling elementAt entry from this map — it now generates via InlineDecompiler
-    // Delegation pattern (self.charAt(index)). Phase 32-02 handles sumOf via a separate hand-template path
-    // (bytecode names sumOfBigDecimal/sumOfBigInteger don't match Kotlin metadata "sumOf" — see 32-RESEARCH.md).
-    // Moved here from skipContainingClasses (which was over-broad — 5 real statics exist in that class).
+    // Phase 32 close-out: inputStream + elementAt + sumOf removed from this map.
+    // inputStream + elementAt: InlineDecompiler Constructor/Delegation patterns (Plan 32-01).
+    // sumOf BigDecimal/BigInteger: hand-template via verifiedHandTemplate (Plan 32-02; bytecode names
+    //   sumOfBigDecimal/sumOfBigInteger don't match Kotlin metadata "sumOf" — see 32-RESEARCH.md).
     // See .planning/phases/19.1-skip-reason-reduction/SKIP-INVESTIGATION.md
-    ("kotlin/text/StringsKt___StringsJvmKt", "sumOf") ->
-      "inline function (BigDecimal/BigInteger variants); no JVM static generated",
+    //     .planning/phases/32-inline-body-decomp-expansion/
     // Plan 19.1-03: maxWithOrNull/minWithOrNull had DeprecatedRemovalInfo(replacement=None) — no viable redirect target.
     // Removed from deprecatedRemovedMethods; classified here as MissingFacadeMethod instead.
     // These are removed-with-no-replacement cases; JVM facade does not contain these statics.
@@ -1545,6 +1563,15 @@ object CodeGenerator:
           true
       .sortBy(_.name)
 
+  /** Build a stable string key for a KotlinType that includes type arguments.
+   *  Required for sumOf overload disambiguation: both BigDecimal and BigInteger variants have
+   *  selector: kotlin/Function1 but with different type arguments (Char->BigDecimal vs Char->BigInteger).
+   *  Without argument information, dedup would collapse them as OverloadConflict (see 32-RESEARCH.md Pitfall 3).
+   */
+  private def typeKey(t: KotlinType): String =
+    if t.arguments.isEmpty then t.className
+    else t.className + "<" + t.arguments.map(a => a.argType.map(typeKey).getOrElse("*")).mkString(",") + ">"
+
   private def dedup(
     fns: List[KotlinExtensionFunction],
     skippedMethods: mutable.ListBuffer[(KotlinExtensionFunction, SkipReason)],
@@ -1552,7 +1579,7 @@ object CodeGenerator:
     val seen = mutable.Set.empty[String]
     fns
       .filter: fn =>
-        val key = fn.name + "(" + fn.parameters.map(_.paramType.className).mkString(",") + ")"
+        val key = fn.name + "(" + fn.parameters.map(p => typeKey(p.paramType)).mkString(",") + ")"
         if seen.contains(key) then
           skippedMethods += ((fn, SkipReason.OverloadConflict(fn.name)))
           false

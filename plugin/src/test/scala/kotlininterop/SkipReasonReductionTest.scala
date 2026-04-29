@@ -7,8 +7,8 @@ package kotlininterop
  * 1. StringsKt___StringsJvmKt methods with real JVM statics (toSortedSet, max, maxWith, min, minWith)
  *    are NO LONGER skipped after removing the over-broad skipContainingClasses entry.
  * 2. StringsKt___StringsJvmKt inline-only methods: elementAt now GENERATES (Phase 32-01 removed from
- *    missingJvmClassMethods; InlineDecompiler Delegation pattern handles it). sumOf remains
- *    MissingFacadeMethod (not MissingFacadeClass) — handled in Phase 32-02 via hand-template.
+ *    missingJvmClassMethods; InlineDecompiler Delegation pattern handles it). sumOf now GENERATES
+ *    via hand-template (Phase 32-02): verifiedHandTemplate injection + isSumOfHandTemplate branch.
  * 3. StringsKt__StringsJvmKt (single underscore — dead class) no longer appears in skipContainingClasses.
  * 4. OverloadConflict.isAvoidable is still false (DO-NOT-REOPEN).
  * 5. MissingFacadeMethod isAvoidable stays true; OperatorName reclassified to false (Phase 29); NullableReceiver reclassified to false (Phase 31).
@@ -94,22 +94,16 @@ class SkipReasonReductionTest extends munit.FunSuite:
       )
   }
 
-  test("sumOf on StringsKt___StringsJvmKt is skipped as MissingFacadeMethod (not MissingFacadeClass)") {
+  test("sumOf on StringsKt___StringsJvmKt generates via hand-template (Phase 32-02 — no longer MissingFacadeMethod)") {
+    // Phase 32-02 removed sumOf from missingJvmClassMethods and added isSumOfHandTemplate branch in
+    // buildMethodDef. sumOf now generates with the while-loop hand-template body (BigDecimal.ZERO default).
+    // See 32-RESEARCH.md Pitfall 1 (bytecode name mismatch) + CONTEXT.md locked body template.
     val ext = extFor("sumOf", "kotlin/text/StringsKt___StringsJvmKt")
     val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
     val combined = genResult.files.values.mkString
-    assert(!combined.contains("def sumOf"), s"sumOf should be skipped, got:\n$combined")
-    val skipped = genResult.skippedMethods
-    val sumOfSkip = skipped.find(_._1.name == "sumOf")
-    assert(sumOfSkip.isDefined, "sumOf should appear in lastSkippedMethods")
-    assert(
-      sumOfSkip.get._2.isInstanceOf[SkipReason.MissingFacadeMethod],
-      s"sumOf should be MissingFacadeMethod, got: ${sumOfSkip.get._2}",
-    )
-    assert(
-      !sumOfSkip.get._2.isInstanceOf[SkipReason.MissingFacadeClass],
-      s"sumOf must NOT be MissingFacadeClass anymore: ${sumOfSkip.get._2}",
-    )
+    assert(combined.contains("def sumOf"), s"sumOf must generate after Phase 32-02 hand-template injection, got:\n$combined")
+    val sumOfSkip = genResult.skippedMethods.find(_._1.name == "sumOf")
+    assert(sumOfSkip.isEmpty, s"sumOf must NOT be skipped after Phase 32-02 removal, was: ${sumOfSkip.map(_._2)}")
   }
 
   // ---- dead entry: StringsKt__StringsJvmKt (single underscore) no longer blocks extension generation ----
