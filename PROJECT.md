@@ -97,7 +97,15 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-(open for next milestone — see `/gsd:new-milestone`)
+**Current Milestone: v2.6 Coverage Expansion + Function3+ Bridge**
+
+**Goal:** Add `kotlinx-collections-immutable` to production-scope jars (4→5) and ship Function3+ Kotlin lambda bridge generator. Maintain avoidable-skip == 0 invariant across all 5 jars.
+
+**Target features:**
+- kotlinx-collections-immutable production-scope jar (PersistentList/Set/Map extensions, builder DSLs)
+- Function3+ Kotlin lambda bridge (arity 3..22) — extends `adaptFunctionArg` + `isSimpleType` (FUNCN-01)
+- 0 avoidable skips across all 5 jars (hard gate, matches v2.5 GATE-06)
+- MilestoneGateTest extended to 5-jar scan
 
 ### Out of Scope
 
@@ -112,7 +120,7 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Skip reason empty (avoidable skip floor == 0) — ACHIEVED in v2.5; can be removed if no follow-up surface emerges
 - NEL.apply via WrapperGenerator full-pipeline integration — pre-existing v1.1+ `WrapperCompileFailed("Not found: type E")` blocks pipeline; generator-level emission works (Phase 29-06 Branch A diagnostic). Deferred to v3.
 - Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
-- Function3+ Kotlin lambda bridges — Function2 covers zip/zipWithNext (closed in Phase 33); higher arities have no current use cases in the 4-jar production scope (deferred to v3 — see REQUIREMENTS.md FUNCN-01)
+- (Function3+ Kotlin lambda bridges — moved to v2.6 Active scope as FUNCN-01)
 
 ## Context
 
@@ -173,4 +181,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.4 Code Quality & Cleanup** — 4 phases, 4 plans (shipped 2026-04-28)
 
 ---
-*Last updated: 2026-04-30 — v2.5 Empty Skip Reason shipped (avoidable skip floor 36 → 0)*
+*Last updated: 2026-04-30 — v2.6 Coverage Expansion + Function3+ Bridge milestone started*
