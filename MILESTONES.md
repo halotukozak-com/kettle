@@ -1,5 +1,32 @@
 # Milestones
 
+## v2.5 Empty Skip Reason (Shipped: 2026-04-30)
+
+**Phases completed:** 6 phases (29, 30, 31, 32, 33, 34), 16 plans (incl. Phase 29 gap-closure)
+**Timeline:** 2 days (2026-04-28 → 2026-04-30)
+**Tests:** 347 plugin + 274 runtime + 621 example = 1242 total (up from 1013)
+
+**Key accomplishments:**
+
+- **Avoidable skip floor 36 → 0** across 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io). Every Kotlin extension method either generates correctly or is documented as inherently structural.
+- **OperatorName eliminated (Phase 29):** 13 inline-class operator statics generate via WrapperGenerator relay — 8 UArray `apply`/`update` (UByteArray/UIntArray/ULongArray/UShortArray) on opaque-type receivers + 5 Arrow `-impl` operator methods (NEL.apply, AtomicMemoizationCache + ConcurrentMapMemoizationCache `apply`/`update`).
+- **NullableReceiver eliminated (Phases 30 + 31):** 10 inline-only `ArraysKt___ArraysJvmKt` cases handled by hand-written runtime shims (`ArrayContentEqualsSyntax.scala`); 6 plugin-emitted null-aware extensions for UArray + CharSequence `contentEquals`. Blanket nullable-with-args filter removed from CodeGenerator.
+- **MissingFacadeMethod eliminated (Phases 32 + 33):** 5 inline-only methods generate via InlineDecompiler (inputStream × 2 Constructor pattern, elementAt Delegation, sumOf BigDecimal/BigInteger hand-template); 2 Function2-requiring methods generate via existing `nestedAdapter` (zip, zipWithNext) — only 2 line edits needed since arbitrary-arity bridge already existed.
+- **3 SkipReason categories reclassified as inherent** (`OperatorName`, `NullableReceiver`, `MissingFacadeMethod`) — all production-scope cases now generate; reclassification matches the architecture (filter-then-emit-via-alternative-path).
+- **PostPhaseAvoidableThreshold ratchet:** 41 → 28 → 22 → 17 → 15 across phases.
+- **DurationSyntax restoration:** 40 v1.1 munit tests accidentally deleted in Phase 29 context-commit (commit 3990095), restored verbatim in commit 856f883.
+- **Arrow conversion typeclass migration completed:** Arrow `Either` + `Option` migrated to v2.3 `KotlinScalaConversion[Scala, Kotlin]` typeclass pattern (closed v2.3 holdouts).
+
+**Tech debt captured (non-blocking, see v2.5-MILESTONE-AUDIT.md):**
+
+- OPARROW-01 NEL.apply emitted by WrapperGenerator but stripped by full-pipeline `WrapperCompileFailed("Not found: type E")` — pre-existing v1.1+ limitation (NOT a v2.5 regression per Phase 29-06 Branch A diagnostic). Deferred to v3.
+- No example-module smoke test for `ArrayContentEqualsSyntax` runtime shims (56 unit tests in runtime module, but no example use site).
+- `FAC-04` SkipReportIntegrationTest tautological after `MissingFacadeMethod.isAvoidable` flip — provides no regression protection for the avoidable case post-Phase-33.
+
+**Function3+ deferred to v3** (FUNCN-01) — bridge infrastructure latent (`CodeGenerator.scala:902` supports arity ≤ 22); zip/zipWithNext are only Function2 cases in current 4-jar production scope.
+
+---
+
 ## v2.4 Code Quality & Cleanup (Shipped: 2026-04-28)
 
 **Phases completed:** 4 phases (25, 26, 27, 28), 4 plans

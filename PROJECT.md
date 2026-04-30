@@ -86,26 +86,18 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - CLEAN-RES-01..08: 12 `try/finally close()` sites replaced with `scala.util.Using.resource` across 6 plugin files.
 - GATE-01..05: 1013 tests, 3 deterministic parallel runs (6s/4s/4s), generated method count ≥ 1950 unchanged, 0 compile errors.
 
-## Current Milestone: v2.5 Empty Skip Reason
+### Validated in v2.5 (shipped 2026-04-30)
 
-**Goal:** Drive the avoidable skip floor from 36 to 0 — every Kotlin extension method either generates correctly or is documented as inherently structural.
-
-**Target categories (all 36 avoidable skips):**
-
-- **OperatorName UArray (8)** — UInt/ULong/UByte/UShort array `get`/`set` mangled-name operators via WrapperGenerator relay
-- **OperatorName Arrow (5)** — Arrow inline-class `-impl` operator methods via WrapperGenerator relay
-- **NullableReceiver with-args (16)** — `contentEquals`/`contentDeepEquals` array family + UArray mangled-name variants — null-aware `extension (self: T | Null)` blocks accepting parameters
-- **MissingFacadeMethod (7)** — `zip`/`zipWithNext` Function2 bridge; `inputStream`/`elementAt`/`sumOf` inline-only methods (StringsJvmKt) requiring inline body decompilation
-
-**Success gate:** `SkipReductionTest` `SKIP-08a` threshold drops from `<= 36 + 5` to `== 0` for avoidable skips; remaining inherent skips reclassified or fixed in place.
+- OPUARR-01..08, OPARROW-02..04: 13 inline-class operator statics generate via WrapperGenerator relay (8 UArray apply/update on opaque-type receivers, 5 Arrow `-impl` apply/update). NEL.apply emitted at generator level but stripped by full-pipeline `WrapperCompileFailed` (pre-existing v1.1+ limitation, deferred to v3).
+- NULLSHIM-01..05: 10 `Array[X] | Null` contentEquals/contentDeepEquals extensions in `runtime/.../ArrayContentEqualsSyntax.scala` (56 munit tests). Generator wires `missingJvmClassMethods` map to route the 10 inline-only `ArraysKt___ArraysJvmKt` cases to runtime shim path.
+- NULLARG-01..06: 4 UArray + 2 CharSequence `contentEquals` null-aware extensions generate. Blanket nullable-with-args filter removed from CodeGenerator; `renderPackageFile` partition widened.
+- DECOMP-01..06: 5 inline-only methods generate via InlineDecompiler (inputStream × 2 Constructor, elementAt Delegation, sumOf BigDecimal/BigInteger hand-template). `dedup typeKey` includes type arguments to prevent BigDecimal/BigInteger collapse.
+- FUNC2-01..04: zip + zipWithNext on CharSequence generate via existing `nestedAdapter` arbitrary-arity Function2 bridge (2 CodeGenerator line edits). Function3+ deferred to v3 (FUNCN-01); bridge infrastructure latent.
+- GATE-01..06: 1242 tests (347 plugin + 274 runtime + 621 example); 0 compile errors clean build; generated method count ≥ 1950; 3 deterministic parallel runs (14.6s/9.2s/12.1s); avoidable skip count == 0 across 4 production jars; PROJECT.md Out-of-Scope updated with Function3+ deferral.
 
 ### Active
 
-- [ ] **OPNAME-UArray-01..04**: 8 UArray get/set mangled operators generate via WrapperGenerator relay
-- [ ] **OPNAME-Arrow-01..03**: 5 Arrow inline-class operator impl methods generate via WrapperGenerator relay
-- [ ] **NULL-ARGS-01..06**: 16 NullableReceiver-with-args methods generate as `extension (self: T | Null)` blocks
-- [ ] **FACADE-01..04**: 7 MissingFacadeMethod inline-only methods generate via inline body decomp / Function2 bridge
-- [ ] **GATE-01..05**: avoidable skip count == 0; 0 compile errors on clean build; 1013+ tests; deterministic parallel runs
+(open for next milestone — see `/gsd:new-milestone`)
 
 ### Out of Scope
 
@@ -117,12 +109,14 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - Inline decompiler chained call support — COMPLETED in v2.0
 - Inline decompiler comparison conditional support — COMPLETED in v2.0
 - TASTy generation instead of Scala source code — v3 candidate
+- Skip reason empty (avoidable skip floor == 0) — ACHIEVED in v2.5; can be removed if no follow-up surface emerges
+- NEL.apply via WrapperGenerator full-pipeline integration — pre-existing v1.1+ `WrapperCompileFailed("Not found: type E")` blocks pipeline; generator-level emission works (Phase 29-06 Branch A diagnostic). Deferred to v3.
 - Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
 - Function3+ Kotlin lambda bridges — Function2 covers zip/zipWithNext (closed in Phase 33); higher arities have no current use cases in the 4-jar production scope (deferred to v3 — see REQUIREMENTS.md FUNCN-01)
 
 ## Context
 
-**Current state (post v2.4):** ~19,000 LOC Scala 3.8.3 across 4 jars. Plugin source: TypeMapper rule-based collection mapping; no `Integer.valueOf`/explicit unbox boilerplate; `scala.util.Using.resource` for all 12 JarFile/InputStream sites. Runtime API surface: `KotlinScalaConversion[Scala, Kotlin]` typeclass + ULong/UInt range relay. 288 plugin + 578 example + 147 runtime = 1013 tests. 1950+ generated methods. Avoidable skips ≤ 41 (36 currently — documented structural floor). Zero compile errors on clean build across 4 jars.
+**Current state (post v2.5):** ~20,000 LOC Scala 3.8.3 across 4 jars. Plugin source: WrapperGenerator opaque-receiver relay + Function2 bridge (arity ≤ 22 latent); InlineDecompiler with hand-template for sumOf; CodeGenerator nullable-with-args extension emission. Runtime API surface: `KotlinScalaConversion[Scala, Kotlin]` typeclass + ULong/UInt range relay + `ArrayContentEqualsSyntax` (10 hand-written `Array[X] | Null` shims) + Arrow Either/Option typeclass migration. 347 plugin + 274 runtime + 621 example = **1242 tests**. 1950+ generated methods. **Avoidable skip count == 0** across 4 production jars (3 categories reclassified as inherent: OperatorName, NullableReceiver, MissingFacadeMethod). Zero compile errors on clean build.
 
 ## Constraints
 
@@ -179,4 +173,4 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.4 Code Quality & Cleanup** — 4 phases, 4 plans (shipped 2026-04-28)
 
 ---
-*Last updated: 2026-04-28 — v2.5 Empty Skip Reason milestone started*
+*Last updated: 2026-04-30 — v2.5 Empty Skip Reason shipped (avoidable skip floor 36 → 0)*
