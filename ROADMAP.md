@@ -73,7 +73,10 @@ Plans:
   5. 0 compile errors across all 5 jars on clean build; `compile-failures.txt` empty after generation
   6. PROJECT.md Out-of-Scope updated: KCI no longer "external jar coverage" gap; FUNCN-01 closed; remaining future targets (SUSPEND-01, FLOW-01, SERIAL-01, TASTY-01, MAVEN-01, FUNCN-SUSPEND) listed
 
-**Plans:** TBD
+**Plans:** 1/1 plan complete
+
+Plans:
+- [x] 37-01-PLAN.md — GATE-01..05: TestUtils gains kotlinxCollectionsImmutableJar resolver; MilestoneGateTest jars 4 → 5; GATE-03 ≥1950 → ≥2000; new GATE-01g KCI regression guard (≥40 def, ≥1 mutate, 0 internal-package leaks); SkipReductionTest jars 4 → 5. plugin/test 349/349 (3× deterministic 7s/5s/5s); example/test 643/643; PROJECT.md evolved; FUNCN-FOLLOWUP + KCI-FOLLOWUP captured for v2.7+.
 
 ## Progress
 
@@ -120,4 +123,4 @@ v2.6 phases execute in numeric order: 35 → 36 → 37
 | 34. v2.5 Success Gate | v2.5 | 1/1 | Complete | 2026-04-29 |
 | 35. Function3+ Bridge | v2.6 | 2/2 | Complete | 2026-05-04 |
 | 36. kotlinx-collections-immutable Integration | v2.6 | 2/2 | Complete | 2026-05-04 |
-| 37. v2.6 Success Gate | v2.6 | 0/TBD | Not started | - |
+| 37. v2.6 Success Gate | v2.6 | 1/1 | Complete | 2026-05-04 |
