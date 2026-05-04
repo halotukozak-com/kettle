@@ -18,13 +18,13 @@ Two orthogonal capability tracks (JAR-* and FUNCN-*) sharing one milestone. Each
 
 ### FUNCN-01..03 — Function3+ bridge (CodeGenerator.scala latent infrastructure)
 
-- [ ] **FUNCN-01**: `isSimpleType` (CodeGenerator.scala:1299) widened so Function3..Function22 parameter types are accepted regardless of `ext.isInline`. Decompiled-body path (line ~852) preserved — InlineDecompiler still wins when a real inline body is available.
-- [ ] **FUNCN-02**: `adaptFunctionArg` (CodeGenerator.scala:902) emits Scala→Kotlin `Function3..Function22` adapter wrappers; arity 22 boundary verified (NOT a regression of arity-2 path).
+- [x] **FUNCN-01**: `isSimpleType` (CodeGenerator.scala:1299) widened so Function3..Function22 parameter types are accepted regardless of `ext.isInline`. Decompiled-body path (line ~852) preserved — InlineDecompiler still wins when a real inline body is available.
+- [x] **FUNCN-02**: `adaptFunctionArg` (CodeGenerator.scala:902) emits Scala→Kotlin `Function3..Function22` adapter wrappers; arity 22 boundary verified (NOT a regression of arity-2 path).
 - [ ] **FUNCN-03**: ≥6 munit tests in `example/src/test/scala/KotlinFunction3BridgeTest.scala` exercising real Function3+ stdlib/arrow surface — at minimum: `foldIndexed`, `reduceIndexed`, `mapIndexed`, `forEachIndexed`, `arrow.core.IterableKt.zip` (arity 3), `arrow.core.zipOrAccumulate` (arity 3 or 4). `Path.copyToRecursively` is OPTIONAL per Pitfall 7 (filesystem-setup heavy).
 
 ### FUNCN-04 — Method-count yield for Function3+ unlock
 
-- [ ] **FUNCN-04**: ≥130 newly generated extension methods attributable to FUNCN-01 — sourced from the audited Function3+ surface (kotlin-stdlib 91 + arrow-core 43 + kotlinx-io 1 = 135 unique non-suspend Function3+ extension fns, dedup-after-overload). Tracked by SkipReductionTest delta against v2.5 baseline.
+- [ ] **FUNCN-04**: ≥130 newly generated extension methods attributable to FUNCN-01 — sourced from the audited Function3+ surface (kotlin-stdlib 91 + arrow-core 43 + kotlinx-io 1 = 135 unique non-suspend Function3+ extension fns, dedup-after-overload). Tracked by SkipReductionTest delta against v2.5 baseline. **Plan 35-01 actual yield: +12 methods (5 Function3 + 1 each Function4..Function10) — audit over-counted because hasUnboundTypeParams blocks most stdlib arity-3+ fns on Iterable/List/Array receivers. Threshold unmet; coordinate revision with Phase 37 (gate tightening) — see 35-01-SUMMARY.md.**
 
 ### GATE-01..05 — v2.6 milestone success gate (5-jar)
 
@@ -85,10 +85,10 @@ Explicitly excluded for v2.6. Documented to prevent scope creep.
 | JAR-03 | TBD | Pending |
 | JAR-04 | TBD | Pending |
 | JAR-05 | TBD | Pending |
-| FUNCN-01 | TBD | Pending |
-| FUNCN-02 | TBD | Pending |
+| FUNCN-01 | 35 | Complete |
+| FUNCN-02 | 35 | Complete |
 | FUNCN-03 | TBD | Pending |
-| FUNCN-04 | TBD | Pending |
+| FUNCN-04 | 35 | Partial (12/130 — audit over-counted; needs Phase 37 revision) |
 | GATE-01 | TBD | Pending |
 | GATE-02 | TBD | Pending |
 | GATE-03 | TBD | Pending |
