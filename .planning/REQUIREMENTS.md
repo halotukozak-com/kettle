@@ -28,11 +28,11 @@ Two orthogonal capability tracks (JAR-* and FUNCN-*) sharing one milestone. Each
 
 ### GATE-01..05 — v2.6 milestone success gate (5-jar)
 
-- [ ] **GATE-01**: `MilestoneGateTest` extended to scan **5** production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable). Hardcoded jar list updated.
-- [ ] **GATE-02**: Avoidable-skip count == 0 across all 5 jars — preserves v2.5 hard invariant. SkipReductionTest extended to assert per-jar `avoidable == 0` for KCI.
-- [ ] **GATE-03**: Total generated method count ≥ 2000 (v2.5 baseline ≈1950 + ≥40 KCI + ≥10 FUNCN-01 unlock, conservative). Asserted in MilestoneGateTest. **Re-baselined twice 2026-05-04**: first ≥2050 → ≥2040 per FUNCN-04 audit correction; then ≥2040 → ≥2000 per JAR-04 audit correction (KCI yield 41 vs estimated 80).
-- [ ] **GATE-04**: Three deterministic `sbt plugin/test` runs back-to-back — zero flaky failures, zero compilation errors on clean build. `parallelExecution := true` retained.
-- [ ] **GATE-05**: Zero compilation errors across all 5 jars (compile-test harness clean) — preserves the kettle core-value promise. `compile-failures.txt` empty after generation.
+- [x] **GATE-01**: `MilestoneGateTest` extended to scan **5** production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable). Hardcoded jar list updated.
+- [x] **GATE-02**: Avoidable-skip count == 0 across all 5 jars — preserves v2.5 hard invariant. SkipReductionTest extended to assert per-jar `avoidable == 0` for KCI.
+- [x] **GATE-03**: Total generated method count ≥ 2000 (v2.5 baseline ≈1950 + ≥40 KCI + ≥10 FUNCN-01 unlock, conservative). Asserted in MilestoneGateTest at literal `>= 2000`. Actual at v2.6 ship: 2003 (1950 + 12 + 41). **Re-baselined twice 2026-05-04**: first ≥2050 → ≥2040 per FUNCN-04 audit correction; then ≥2040 → ≥2000 per JAR-04 audit correction (KCI yield 41 vs estimated 80).
+- [x] **GATE-04**: Three deterministic `sbt plugin/test` runs back-to-back — zero flaky failures (349/349 each, 7s/5s/5s), zero compilation errors on clean build. `parallelExecution := true` retained.
+- [x] **GATE-05**: Zero compilation errors across all 5 jars (compile-test harness clean) — preserves the kettle core-value promise. `compile-failures.txt` empty after generation; `sbt example/compile` exits 0; `sbt example/test` 643/643 pass.
 
 ## Success Criteria — v2.6 Ship Gate
 
@@ -91,11 +91,11 @@ Explicitly excluded for v2.6. Documented to prevent scope creep.
 | FUNCN-02 | 35 | Complete |
 | FUNCN-03 | 35 | Complete |
 | FUNCN-04 | 35 | Complete (re-baselined ≥130 → ≥10; +12 actual; FUNCN-FOLLOWUP captures wider unlock) |
-| GATE-01 | TBD | Pending |
-| GATE-02 | TBD | Pending |
-| GATE-03 | TBD | Pending |
-| GATE-04 | TBD | Pending |
-| GATE-05 | TBD | Pending |
+| GATE-01 | 37 | Complete |
+| GATE-02 | 37 | Complete |
+| GATE-03 | 37 | Complete (re-baselined ≥2050 → ≥2040 → ≥2000; +2003 actual) |
+| GATE-04 | 37 | Complete (3× 349/349) |
+| GATE-05 | 37 | Complete |
 
 **Coverage:**
 - v2.6 requirements: 14 total
