@@ -65,7 +65,10 @@ class SkipReportTest extends FunSuite:
     val avoidableIdx = msg.indexOf("AVOIDABLE")
     val inherentIdx = msg.indexOf("INHERENT SKIPS")
     val mfmIdx = msg.indexOf("MissingFacadeMethod")
-    assert(mfmIdx > inherentIdx, s"MissingFacadeMethod should be in INHERENT section after Phase 33 reclassification, got:\n$msg")
+    assert(
+      mfmIdx > inherentIdx,
+      s"MissingFacadeMethod should be in INHERENT section after Phase 33 reclassification, got:\n$msg",
+    )
   }
 
   test("isAvoidable returns true for avoidable categories") {

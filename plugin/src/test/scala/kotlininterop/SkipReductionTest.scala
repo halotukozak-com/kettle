@@ -166,7 +166,9 @@ class SkipReductionTest extends munit.FunSuite:
         s"Got ${nullableReceiver.size}: ${nullableReceiver.map((fn, _) => s"${fn.containingClass}/${fn.name}").mkString(", ")}",
     )
 
-  test("SKIP-08f: OperatorName avoidable count == 0 (Phase 29: 8 UArray + 5 Arrow now generate via WrapperGenerator relay)"):
+  test(
+    "SKIP-08f: OperatorName avoidable count == 0 (Phase 29: 8 UArray + 5 Arrow now generate via WrapperGenerator relay)",
+  ):
     val (avoidable, _) = fullPipelineSkipped.partition(_._2.isAvoidable)
     val operatorName = avoidable.filter(_._2.isInstanceOf[SkipReason.OperatorName])
     assertEquals(

@@ -13,10 +13,10 @@ class KotlinFunction2BridgeTest extends FunSuite:
     assertEquals(result.get(2), "c3")
 
   test("zip on equal-length CharSequences with Int transform (sum of code points)"):
-    val result = "ab".zip("cd", (a, b) => Int.box(a.toInt + b.toInt))
+    val result = "ab".zip("cd", (a, b) => a.toInt + b.toInt)
     assertEquals(result.size, 2)
-    assertEquals(result.get(0), Int.box('a'.toInt + 'c'.toInt))
-    assertEquals(result.get(1), Int.box('b'.toInt + 'd'.toInt))
+    assertEquals(result.get(0), 'a'.toInt + 'c'.toInt)
+    assertEquals(result.get(1), 'b'.toInt + 'd'.toInt)
 
   // ── zip — length mismatch (truncates to shorter) ─────────────────
 
@@ -64,10 +64,10 @@ class KotlinFunction2BridgeTest extends FunSuite:
     assertEquals(result.get(2), "cd")
 
   test("zipWithNext with Int transform (sum of code points)"):
-    val result = "abc".zipWithNext((a, b) => Int.box(a.toInt + b.toInt))
+    val result = "abc".zipWithNext((a, b) => a.toInt + b.toInt)
     assertEquals(result.size, 2)
-    assertEquals(result.get(0), Int.box('a'.toInt + 'b'.toInt))
-    assertEquals(result.get(1), Int.box('b'.toInt + 'c'.toInt))
+    assertEquals(result.get(0), 'a'.toInt + 'b'.toInt)
+    assertEquals(result.get(1), 'b'.toInt + 'c'.toInt)
 
   // ── zipWithNext — edge cases ─────────────────────────────────────
 

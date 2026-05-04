@@ -5,29 +5,30 @@ import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.ConcurrentHashMap
 
-/** Phase 29 OPARROW-01..03: behavior contract for Arrow operator extensions Plan 02 emits.
-  * Exercises the SAME JVM statics the generated extensions dispatch to via reflection.
-  * RESEARCH.md javap-verified signatures (arrow-core-jvm 2.1.2).
-  *
-  * JVM static signatures:
-  *   arrow.core.NonEmptyList                get-impl(List<? extends E>, int): E
-  *   arrow.core.AtomicMemoizationCache      get-impl(AtomicReference<Map<K,V>>, K): V
-  *   arrow.core.AtomicMemoizationCache      set-impl(AtomicReference<Map<K,V>>, K, V): V
-  *   arrow.core.ConcurrentMapMemoizationCache  get-impl(ConcurrentMap<K,V>, K): V
-  *   arrow.core.ConcurrentMapMemoizationCache  set-impl(ConcurrentMap<K,V>, K, V): V
-  *
-  * Memoization cache semantics (javap-verified):
-  *   AtomicMemoizationCache.set-impl: CAS loop — stores key->value if absent, returns CURRENT value
-  *     (i.e. the stored value on first insert, or the pre-existing value if key already present).
-  *     This is "get-or-set" not "replace" — memoization is write-once.
-  *   ConcurrentMapMemoizationCache.set-impl: calls ConcurrentMap.putIfAbsent, then:
-  *     - if absent (putIfAbsent returns null): returns the new value
-  *     - if present (putIfAbsent returns existing): returns the existing value
-  *     Again, "get-or-set" semantics.
-  *
-  * NOTE: NEL receiver is List<? extends E> at the JVM level (opaque type erases to its underlying).
-  * Cache receivers are AtomicReference<Map<K,V>> and ConcurrentMap<K,V> respectively.
-  */
+/**
+ * Phase 29 OPARROW-01..03: behavior contract for Arrow operator extensions Plan 02 emits.
+ * Exercises the SAME JVM statics the generated extensions dispatch to via reflection.
+ * RESEARCH.md javap-verified signatures (arrow-core-jvm 2.1.2).
+ *
+ * JVM static signatures:
+ *   arrow.core.NonEmptyList                get-impl(List<? extends E>, int): E
+ *   arrow.core.AtomicMemoizationCache      get-impl(AtomicReference<Map<K,V>>, K): V
+ *   arrow.core.AtomicMemoizationCache      set-impl(AtomicReference<Map<K,V>>, K, V): V
+ *   arrow.core.ConcurrentMapMemoizationCache  get-impl(ConcurrentMap<K,V>, K): V
+ *   arrow.core.ConcurrentMapMemoizationCache  set-impl(ConcurrentMap<K,V>, K, V): V
+ *
+ * Memoization cache semantics (javap-verified):
+ *   AtomicMemoizationCache.set-impl: CAS loop — stores key->value if absent, returns CURRENT value
+ *     (i.e. the stored value on first insert, or the pre-existing value if key already present).
+ *     This is "get-or-set" not "replace" — memoization is write-once.
+ *   ConcurrentMapMemoizationCache.set-impl: calls ConcurrentMap.putIfAbsent, then:
+ *     - if absent (putIfAbsent returns null): returns the new value
+ *     - if present (putIfAbsent returns existing): returns the existing value
+ *     Again, "get-or-set" semantics.
+ *
+ * NOTE: NEL receiver is List<? extends E> at the JVM level (opaque type erases to its underlying).
+ * Cache receivers are AtomicReference<Map<K,V>> and ConcurrentMap<K,V> respectively.
+ */
 class ArrowOperatorTest extends FunSuite:
 
   // Helper: invoke a static mangled method by getDeclaredMethods.find lookup, mirroring
@@ -39,8 +40,7 @@ class ArrowOperatorTest extends FunSuite:
       .get
     m.setAccessible(true)
     try m.invoke(null, args*)
-    catch
-      case e: InvocationTargetException => throw e.getCause
+    catch case e: InvocationTargetException => throw e.getCause
 
   // Build a plain java.util.ArrayList to use as NEL's underlying JVM receiver.
   // NonEmptyList is an opaque type that erases to java.util.List at runtime.
@@ -107,7 +107,9 @@ class ArrowOperatorTest extends FunSuite:
     val retrieved = invokeStatic("arrow.core.AtomicMemoizationCache", "get-impl", ref, "k1")
     assertEquals(retrieved, java.lang.Integer.valueOf(42), "get-impl should return same 42")
 
-  test("OPARROW-02b: AtomicMemoizationCache set-impl is memoize-once — second call returns existing value (OPARROW-02 contract)"):
+  test(
+    "OPARROW-02b: AtomicMemoizationCache set-impl is memoize-once — second call returns existing value (OPARROW-02 contract)",
+  ):
     val ref = buildAtomicRef[String, java.lang.Integer]()
     // First insert
     invokeStatic("arrow.core.AtomicMemoizationCache", "set-impl", ref, "k1", java.lang.Integer.valueOf(42))
@@ -131,18 +133,22 @@ class ArrowOperatorTest extends FunSuite:
 
   test("OPARROW-03a: ConcurrentMapMemoizationCache set-impl then get-impl returns same value"):
     val map = buildConcurrentMap[String, java.lang.Integer]()
-    val stored = invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "set-impl", map, "k1", java.lang.Integer.valueOf(42))
+    val stored =
+      invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "set-impl", map, "k1", java.lang.Integer.valueOf(42))
     // set-impl on first insert returns the stored value (not null)
     assertEquals(stored, java.lang.Integer.valueOf(42), "set-impl should return 42 after first insert")
     val retrieved = invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "get-impl", map, "k1")
     assertEquals(retrieved, java.lang.Integer.valueOf(42), "get-impl should return same 42")
 
-  test("OPARROW-03b: ConcurrentMapMemoizationCache set-impl is memoize-once — second call returns existing value (OPARROW-03 contract)"):
+  test(
+    "OPARROW-03b: ConcurrentMapMemoizationCache set-impl is memoize-once — second call returns existing value (OPARROW-03 contract)",
+  ):
     val map = buildConcurrentMap[String, java.lang.Integer]()
     // First insert
     invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "set-impl", map, "k1", java.lang.Integer.valueOf(42))
     // Second call: key already present — returns existing value, does NOT overwrite
-    val second = invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "set-impl", map, "k1", java.lang.Integer.valueOf(99))
+    val second =
+      invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "set-impl", map, "k1", java.lang.Integer.valueOf(99))
     assertEquals(second, java.lang.Integer.valueOf(42), "second set-impl should return existing 42, NOT 99")
     // Value in cache is still 42, not overwritten
     val current = invokeStatic("arrow.core.ConcurrentMapMemoizationCache", "get-impl", map, "k1")
@@ -157,9 +163,9 @@ class ArrowOperatorTest extends FunSuite:
 
   test("OPARROW-cross: all 5 Arrow -impl statics resolve via reflection"):
     val expected = List(
-      ("arrow.core.NonEmptyList",                  "get-impl"),
-      ("arrow.core.AtomicMemoizationCache",        "get-impl"),
-      ("arrow.core.AtomicMemoizationCache",        "set-impl"),
+      ("arrow.core.NonEmptyList", "get-impl"),
+      ("arrow.core.AtomicMemoizationCache", "get-impl"),
+      ("arrow.core.AtomicMemoizationCache", "set-impl"),
       ("arrow.core.ConcurrentMapMemoizationCache", "get-impl"),
       ("arrow.core.ConcurrentMapMemoizationCache", "set-impl"),
     )
@@ -170,7 +176,10 @@ class ArrowOperatorTest extends FunSuite:
   test("OPARROW-cross-immutable: NEL has NO set-impl static (immutable collection)"):
     val cls = Class.forName("arrow.core.NonEmptyList")
     val hasSetImpl = cls.getDeclaredMethods.exists(m => m.getName == "set-impl")
-    assert(!hasSetImpl, "NEL is immutable — set-impl must not exist. If this fires, Plan 02 generator emitted update for NEL unexpectedly")
+    assert(
+      !hasSetImpl,
+      "NEL is immutable — set-impl must not exist. If this fires, Plan 02 generator emitted update for NEL unexpectedly",
+    )
 
   // ── Additional edge-case and integration tests ────────────────────────────
 

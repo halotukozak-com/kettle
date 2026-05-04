@@ -2,28 +2,29 @@ package kotlin.collections
 
 import munit.FunSuite
 
-/** Tests for the 4 UArray contentEquals JVM statics that Phase 31 NULLARG-01..04 relay shims wrap.
-  *
-  * These tests exercise the SAME JVM statics the relay extensions dispatch to via reflection,
-  * plus the null-contract behaviour the relay bodies implement in Scala.
-  * Follows the pattern of UArrayOperatorTest (Phase 29) and ArrowOperatorTest (Phase 29).
-  *
-  * JVM static signatures (from cellar get-external on UArraysKt___UArraysKt, kotlin-stdlib 2.1.20):
-  *   contentEquals-kV0jMPg(byte[], byte[]):  boolean  (UByteArray)
-  *   contentEquals-KJPZfPQ(int[], int[]):    boolean  (UIntArray)
-  *   contentEquals-lec5QzE(long[], long[]):  boolean  (ULongArray)
-  *   contentEquals-FGO6Aew(short[], short[]): boolean (UShortArray)
-  *
-  * All four live in kotlin.collections.unsigned.UArraysKt___UArraysKt (static class).
-  *
-  * Null contract (Phase 31 relay body pattern):
-  *   - null.contentEquals(null)        == true   (short-circuit in relay body, not JVM static)
-  *   - null.contentEquals(nonNull)     == false  (short-circuit in relay body, not JVM static)
-  *   - nonNull.contentEquals(null)     == false  (short-circuit in relay body, not JVM static)
-  *   - nonNull.contentEquals(nonNull2) == JVM static result
-  *
-  * Coverage: 24 tests — 4 families × (null+null, left-null, right-null, equal, diff, edge).
-  */
+/**
+ * Tests for the 4 UArray contentEquals JVM statics that Phase 31 NULLARG-01..04 relay shims wrap.
+ *
+ * These tests exercise the SAME JVM statics the relay extensions dispatch to via reflection,
+ * plus the null-contract behaviour the relay bodies implement in Scala.
+ * Follows the pattern of UArrayOperatorTest (Phase 29) and ArrowOperatorTest (Phase 29).
+ *
+ * JVM static signatures (from cellar get-external on UArraysKt___UArraysKt, kotlin-stdlib 2.1.20):
+ *   contentEquals-kV0jMPg(byte[], byte[]):  boolean  (UByteArray)
+ *   contentEquals-KJPZfPQ(int[], int[]):    boolean  (UIntArray)
+ *   contentEquals-lec5QzE(long[], long[]):  boolean  (ULongArray)
+ *   contentEquals-FGO6Aew(short[], short[]): boolean (UShortArray)
+ *
+ * All four live in kotlin.collections.unsigned.UArraysKt___UArraysKt (static class).
+ *
+ * Null contract (Phase 31 relay body pattern):
+ *   - null.contentEquals(null)        == true   (short-circuit in relay body, not JVM static)
+ *   - null.contentEquals(nonNull)     == false  (short-circuit in relay body, not JVM static)
+ *   - nonNull.contentEquals(null)     == false  (short-circuit in relay body, not JVM static)
+ *   - nonNull.contentEquals(nonNull2) == JVM static result
+ *
+ * Coverage: 24 tests — 4 families × (null+null, left-null, right-null, equal, diff, edge).
+ */
 class UArrayContentEqualsTest extends FunSuite:
 
   private val ceqClass = "kotlin.collections.unsigned.UArraysKt___UArraysKt"
@@ -31,7 +32,7 @@ class UArrayContentEqualsTest extends FunSuite:
   // Helper: invoke a contentEquals JVM static (2 params), mirroring the relay body pattern.
   private def ceqStatic(jvmName: String, a: AnyRef, b: AnyRef): Boolean =
     val cls = Class.forName(ceqClass)
-    val m   = cls.getDeclaredMethods
+    val m = cls.getDeclaredMethods
       .find(meth => meth.getName == jvmName && meth.getParameterCount == 2)
       .get
     m.setAccessible(true)

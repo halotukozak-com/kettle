@@ -81,11 +81,17 @@ class SkipReasonReductionTest extends munit.FunSuite:
     val ext = extFor("elementAt", "kotlin/text/StringsKt___StringsJvmKt")
     val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
     val combined = genResult.files.values.mkString
-    assert(combined.contains("def elementAt"), s"elementAt should generate (Phase 32-01 removed from missingJvmClassMethods), got:\n$combined")
+    assert(
+      combined.contains("def elementAt"),
+      s"elementAt should generate (Phase 32-01 removed from missingJvmClassMethods), got:\n$combined",
+    )
     // Should NOT be in skip list
     val skipped = genResult.skippedMethods
     val elementAtSkip = skipped.find(_._1.name == "elementAt")
-    assert(elementAtSkip.isEmpty, s"elementAt must NOT be skipped after Phase 32-01 removal — was: ${elementAtSkip.map(_._2)}")
+    assert(
+      elementAtSkip.isEmpty,
+      s"elementAt must NOT be skipped after Phase 32-01 removal — was: ${elementAtSkip.map(_._2)}",
+    )
     // Must NOT be MissingFacadeClass (guards against regression to the old skipContainingClasses behavior)
     elementAtSkip.foreach: (_, reason) =>
       assert(
@@ -101,7 +107,10 @@ class SkipReasonReductionTest extends munit.FunSuite:
     val ext = extFor("sumOf", "kotlin/text/StringsKt___StringsJvmKt")
     val genResult = CodeGenerator.generateFilesFull(List(ext), Nil)
     val combined = genResult.files.values.mkString
-    assert(combined.contains("def sumOf"), s"sumOf must generate after Phase 32-02 hand-template injection, got:\n$combined")
+    assert(
+      combined.contains("def sumOf"),
+      s"sumOf must generate after Phase 32-02 hand-template injection, got:\n$combined",
+    )
     val sumOfSkip = genResult.skippedMethods.find(_._1.name == "sumOf")
     assert(sumOfSkip.isEmpty, s"sumOf must NOT be skipped after Phase 32-02 removal, was: ${sumOfSkip.map(_._2)}")
   }
@@ -147,7 +156,10 @@ class SkipReasonReductionTest extends munit.FunSuite:
 
   test("NullableReceiver.isAvoidable is false (Phase 31: all 16 cases closed — 10 runtime shim + 4 UArray relay + 2 CharSequence emit)") {
     val r: SkipReason = SkipReason.NullableReceiver("contentEquals")
-    assert(!r.isAvoidable, "NullableReceiver must be inherent (Phase 31 closed all 16 cases; isAvoidable flipped in Plan 31-03)")
+    assert(
+      !r.isAvoidable,
+      "NullableReceiver must be inherent (Phase 31 closed all 16 cases; isAvoidable flipped in Plan 31-03)",
+    )
   }
 
   test("OperatorName.isAvoidable is false (Phase 29: all 13 UArray+Arrow cases handled by WrapperGenerator relay)") {
@@ -157,7 +169,10 @@ class SkipReasonReductionTest extends munit.FunSuite:
 
   test("MissingFacadeMethod.isAvoidable is false (Phase 33 closed all production-scope cases via Function2 bridge + InlineDecompiler)") {
     val r: SkipReason = SkipReason.MissingFacadeMethod("kotlin/text/StringsKt___StringsKt", "zip", "reason")
-    assert(!r.isAvoidable, "MissingFacadeMethod must be inherent (Phase 33: zip/zipWithNext closed via Function2 bridge; inputStream/elementAt/sumOf closed via InlineDecompiler in Phase 32)")
+    assert(
+      !r.isAvoidable,
+      "MissingFacadeMethod must be inherent (Phase 33: zip/zipWithNext closed via Function2 bridge; inputStream/elementAt/sumOf closed via InlineDecompiler in Phase 32)",
+    )
   }
 
   test("MissingFacadeClass.isAvoidable is true (whole-category flip NOT applied in 19.1-02)") {
