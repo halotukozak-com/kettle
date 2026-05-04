@@ -103,7 +103,16 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 ### Active
 
-No active milestone — v2.6 ready to ship.
+**Current Milestone: v3.0 TASTy Generation**
+
+**Goal:** Replace Scala source-code emission with direct TASTy bytecode generation as the primary path. Existing CodeGenerator + CompileTestHarness moved to legacy module, kept reusable for fallback / Java interop / dual-emit.
+
+**Target features:**
+- TASTy direct-emit pipeline: read Kotlin `@Metadata` → produce TASTy + classfile pair (skip Scala source step)
+- Legacy source-code generator preserved + reused (move existing CodeGenerator/WrapperGenerator/InlineDecompiler/CompileTestHarness to `legacy` module or marker)
+- Driver/library choice TBD (v3.0 milestone-start research)
+- Compile-test harness fate TBD (v3.0 milestone-start research)
+- Backward compat: dual-emit (TASTy + source) during transition; cutover criteria defined
 
 ### Out of Scope
 
@@ -114,7 +123,7 @@ No active milestone — v2.6 ready to ship.
 - Maven Central publishing — separate milestone
 - Inline decompiler chained call support — COMPLETED in v2.0
 - Inline decompiler comparison conditional support — COMPLETED in v2.0
-- TASTy generation instead of Scala source code — v3 candidate
+- (TASTy generation instead of Scala source code — moved to v3.0 Active scope)
 - Skip reason empty (avoidable skip floor == 0) — ACHIEVED in v2.5; can be removed if no follow-up surface emerges
 - NEL.apply via WrapperGenerator full-pipeline integration — pre-existing v1.1+ `WrapperCompileFailed("Not found: type E")` blocks pipeline; generator-level emission works (Phase 29-06 Branch A diagnostic). Deferred to v3.
 - Operator symbols on relay-type inline class receivers (Duration, UInt, ULong, UByte, UShort) — structural per Phase 16 diagnostic (see `16-VERDICT.md`). Relay path declares extensions on Long/Int, so `def +` would collide with built-in `Long.+`/`Int.+`. Symbol emission correct for non-relay inline classes (kotlinx.datetime DateTimePeriod — see `kotlinx_datetime_extensions.scala:64,70,106,108,112`). SYM-03 closed.
@@ -184,4 +193,4 @@ No active milestone — v2.6 ready to ship.
 - **v2.6 Coverage Expansion + Function3+ Bridge** — 3 phases (35-37), 5 plans (shipped 2026-05-04)
 
 ---
-*Last updated: 2026-05-04 — v2.6 Coverage Expansion + Function3+ Bridge shipped*
+*Last updated: 2026-05-04 — v3.0 TASTy Generation milestone started*
