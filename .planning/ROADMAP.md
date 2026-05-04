@@ -29,7 +29,11 @@
   4. ≥130-method delta in generated output attributable to FUNCN-01 (vs v2.5 baseline)
   5. 0 compile errors across the existing 4 jars on clean build (5th jar lands in Phase 36)
 
-**Plans:** TBD (1-2 plans expected — pure-edit task per FEATURES.md)
+**Plans:** 2 plans
+
+Plans:
+- [ ] 35-01-PLAN.md — FUNCN-01 + FUNCN-02 + FUNCN-04: widen isSimpleType to admit non-inline arity 3..22; add MilestoneGateTest GATE-01f bridge content + ≥130 Function3..22 wrapper count assertion
+- [ ] 35-02-PLAN.md — FUNCN-03: KotlinFunction3BridgeTest.scala with ≥6 (target ≥12) munit cases covering kotlin-stdlib foldIndexed/reduceIndexed + arrow IterableKt.zip arity-3 (LOAD-BEARING non-inline) + arrow zipOrAccumulate arity-3
 
 ### Phase 36: kotlinx-collections-immutable Integration
 
