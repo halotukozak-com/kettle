@@ -10,9 +10,9 @@ Two orthogonal capability tracks (JAR-* and FUNCN-*) sharing one milestone. Each
 
 ### JAR-01..05 — Add `kotlinx-collections-immutable-jvm` 0.4.0 as 5th production jar
 
-- [ ] **JAR-01**: `org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0` declared in `build.sbt` `plugin % Test` scope and `example` compile scope, mirroring the 4-jar pattern at lines 23-28 / 81-89.
-- [ ] **JAR-02**: `example/build.sbt` `kotlinJars` filter (`n.contains("kotlin")` at line 99) auto-picks up `kotlinx-collections-immutable-jvm-0.4.0.jar` with zero filter changes — verified at planning time, must remain true after merge.
-- [ ] **JAR-03**: `internalPackages` (CodeGenerator) extended with `kotlinx/collections/immutable/implementations/` and `kotlinx/collections/immutable/adapters/` — keeps internal HAMT/CHAMP impl classes off the public surface.
+- [x] **JAR-01**: `org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0` declared in `build.sbt` `plugin % Test` scope and `example` compile scope, mirroring the 4-jar pattern at lines 23-28 / 81-89.
+- [x] **JAR-02**: `example/build.sbt` `kotlinJars` filter (`n.contains("kotlin")` at line 99) auto-picks up `kotlinx-collections-immutable-jvm-0.4.0.jar` with zero filter changes — verified at planning time, must remain true after merge.
+- [x] **JAR-03**: `internalPackages` (CodeGenerator) extended with `kotlinx/collections/immutable/implementations/` and `kotlinx/collections/immutable/adapters/` — keeps internal HAMT/CHAMP impl classes off the public surface.
 - [ ] **JAR-04**: ≥80 generated methods from KCI in `example/target/.../kotlin-interop/kotlinx_collections_immutable_*.scala` (target band: 84–100; baseline 0).
 - [ ] **JAR-05**: KCI `mutate { mutator -> Unit }` Function1 lambda surface generates correctly via existing Function1 bridge — explicit munit assertion that at least one `mutate`-using extension method exists in the generated output.
 
@@ -81,9 +81,9 @@ Explicitly excluded for v2.6. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| JAR-01 | TBD | Pending |
-| JAR-02 | TBD | Pending |
-| JAR-03 | TBD | Pending |
+| JAR-01 | 36 | Complete |
+| JAR-02 | 36 | Complete |
+| JAR-03 | 36 | Complete |
 | JAR-04 | TBD | Pending |
 | JAR-05 | TBD | Pending |
 | FUNCN-01 | 35 | Complete |
