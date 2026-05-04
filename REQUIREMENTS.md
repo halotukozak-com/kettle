@@ -1,0 +1,105 @@
+# Requirements: Kettle v2.6 Coverage Expansion + Function3+ Bridge
+
+**Defined:** 2026-05-04
+**Core Value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
+**Goal:** Expand production-scope from 4 jars to 5 by adding `kotlinx-collections-immutable-jvm` AND ship the Function3+ Kotlin lambda bridge — both while preserving the v2.5 hard invariant `avoidable-skip == 0` across all 5 jars.
+
+## v2.6 Requirements
+
+Two orthogonal capability tracks (JAR-* and FUNCN-*) sharing one milestone. Each requirement maps to a roadmap phase. Counts and arities below are exact tallies from `javap -p` audits — see `.planning/research/FEATURES.md` for evidence.
+
+### JAR-01..05 — Add `kotlinx-collections-immutable-jvm` 0.4.0 as 5th production jar
+
+- [ ] **JAR-01**: `org.jetbrains.kotlinx:kotlinx-collections-immutable-jvm:0.4.0` declared in `build.sbt` `plugin % Test` scope and `example` compile scope, mirroring the 4-jar pattern at lines 23-28 / 81-89.
+- [ ] **JAR-02**: `example/build.sbt` `kotlinJars` filter (`n.contains("kotlin")` at line 99) auto-picks up `kotlinx-collections-immutable-jvm-0.4.0.jar` with zero filter changes — verified at planning time, must remain true after merge.
+- [ ] **JAR-03**: `internalPackages` (CodeGenerator) extended with `kotlinx/collections/immutable/implementations/` and `kotlinx/collections/immutable/adapters/` — keeps internal HAMT/CHAMP impl classes off the public surface.
+- [ ] **JAR-04**: ≥80 generated methods from KCI in `example/target/.../kotlin-interop/kotlinx_collections_immutable_*.scala` (target band: 84–100; baseline 0).
+- [ ] **JAR-05**: KCI `mutate { mutator -> Unit }` Function1 lambda surface generates correctly via existing Function1 bridge — explicit munit assertion that at least one `mutate`-using extension method exists in the generated output.
+
+### FUNCN-01..03 — Function3+ bridge (CodeGenerator.scala latent infrastructure)
+
+- [ ] **FUNCN-01**: `isSimpleType` (CodeGenerator.scala:1299) widened so Function3..Function22 parameter types are accepted regardless of `ext.isInline`. Decompiled-body path (line ~852) preserved — InlineDecompiler still wins when a real inline body is available.
+- [ ] **FUNCN-02**: `adaptFunctionArg` (CodeGenerator.scala:902) emits Scala→Kotlin `Function3..Function22` adapter wrappers; arity 22 boundary verified (NOT a regression of arity-2 path).
+- [ ] **FUNCN-03**: ≥6 munit tests in `example/src/test/scala/KotlinFunction3BridgeTest.scala` exercising real Function3+ stdlib/arrow surface — at minimum: `foldIndexed`, `reduceIndexed`, `mapIndexed`, `forEachIndexed`, `arrow.core.IterableKt.zip` (arity 3), `arrow.core.zipOrAccumulate` (arity 3 or 4). `Path.copyToRecursively` is OPTIONAL per Pitfall 7 (filesystem-setup heavy).
+
+### FUNCN-04 — Method-count yield for Function3+ unlock
+
+- [ ] **FUNCN-04**: ≥130 newly generated extension methods attributable to FUNCN-01 — sourced from the audited Function3+ surface (kotlin-stdlib 91 + arrow-core 43 + kotlinx-io 1 = 135 unique non-suspend Function3+ extension fns, dedup-after-overload). Tracked by SkipReductionTest delta against v2.5 baseline.
+
+### GATE-01..05 — v2.6 milestone success gate (5-jar)
+
+- [ ] **GATE-01**: `MilestoneGateTest` extended to scan **5** production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable). Hardcoded jar list updated.
+- [ ] **GATE-02**: Avoidable-skip count == 0 across all 5 jars — preserves v2.5 hard invariant. SkipReductionTest extended to assert per-jar `avoidable == 0` for KCI.
+- [ ] **GATE-03**: Total generated method count ≥ 2050 (v2.5 baseline ≈1950 + ≥80 KCI + ≥130 FUNCN-01 unlock, conservative). Asserted in MilestoneGateTest.
+- [ ] **GATE-04**: Three deterministic `sbt plugin/test` runs back-to-back — zero flaky failures, zero compilation errors on clean build. `parallelExecution := true` retained.
+- [ ] **GATE-05**: Zero compilation errors across all 5 jars (compile-test harness clean) — preserves the kettle core-value promise. `compile-failures.txt` empty after generation.
+
+## Success Criteria — v2.6 Ship Gate
+
+All requirements satisfied AND:
+
+- 0 avoidable skips across 5 jars
+- ≥130-method delta attributable to Function3+ bridge
+- ≥80 KCI methods generated
+- 5-jar MilestoneGateTest passes deterministically (3× parallel runs)
+- 0 regression in existing 4-jar surface (no method count drop, no new compile errors)
+
+## Out of Scope
+
+Explicitly excluded for v2.6. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Suspend Function3+ bridge | Continuation-bridge architecture; v3+ per FEATURES.md |
+| kotlinx-coroutines Flow interop | Depends on suspend support |
+| kotlinx-serialization | Kotlin compiler plugin integration; out per STATE.md milestone-start lock |
+| arrow-fx-coroutines parZip | Suspend-only, blocked on SUSPEND-01 |
+| KCI runtime helper (`builderUse` ergonomics) | LOW value — `mutate { }` already covers idiom; defer to v2.7+ on user feedback |
+| `Path.copyToRecursively` munit test | Filesystem-setup heavy; optional per FUNCN-03 |
+| KCI → Scala persistent-collection bridge | Collection conversion delegated to `scala.jdk.CollectionConverters` per v2.3 CONV-01 |
+| TASTy direct generation | Performance optimization (v3) |
+| Maven Central publishing | Separate milestone (MAVEN-01) |
+| @volatile state refactor for parallelExecution | Already shipped v2.4; not regression-prone here |
+| Synthetic Kotlin test-fixture jar for FUNCN-01 | Production jars (stdlib + arrow + KCI) already cover Function3+ surface — no synthetic fixture needed |
+| Operator symbols on relay-type inline class receivers | Closed structural per v2.2 Phase 16 (SYM-03 closed) |
+| ULongProgression/UIntRange added to `unsupportedReceiverTypes` | Permanent hard constraint per STATE.md (v2.3 ULR relay invariant) |
+
+## Out-of-Scope Items Promoted to Future Milestones
+
+### Future generator capabilities
+
+- **TASTY-01**: TASTy generation instead of Scala source code
+- **MAVEN-01**: Maven Central publishing pipeline
+- **SUSPEND-01**: Suspend function support via Continuation bridge
+- **FLOW-01**: kotlinx-coroutines Flow interop (depends on SUSPEND-01)
+- **SERIAL-01**: kotlinx-serialization support (Kotlin compiler plugin)
+- **FUNCN-SUSPEND**: Suspend Function3+ bridge (depends on SUSPEND-01)
+- **KCI-RT-01**: KCI runtime ergonomics helper (`builderUse`, etc.)
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| JAR-01 | TBD | Pending |
+| JAR-02 | TBD | Pending |
+| JAR-03 | TBD | Pending |
+| JAR-04 | TBD | Pending |
+| JAR-05 | TBD | Pending |
+| FUNCN-01 | TBD | Pending |
+| FUNCN-02 | TBD | Pending |
+| FUNCN-03 | TBD | Pending |
+| FUNCN-04 | TBD | Pending |
+| GATE-01 | TBD | Pending |
+| GATE-02 | TBD | Pending |
+| GATE-03 | TBD | Pending |
+| GATE-04 | TBD | Pending |
+| GATE-05 | TBD | Pending |
+
+**Coverage:**
+- v2.6 requirements: 14 total
+- Mapped to phases: 0 (pending roadmap creation)
+- Unmapped: 14
+
+---
+*Requirements defined: 2026-05-04*
+*Status: Pending roadmap (phase numbering + grouping) → discuss-phase → plan-phase per phase*
