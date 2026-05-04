@@ -1,182 +1,347 @@
 # Pitfalls Research
 
-**Domain:** v2.2 Operator Symbols + Arrow Parity — kettle Kotlin-to-Scala generator
-**Researched:** 2026-04-19
-**Confidence:** HIGH — derived directly from the live codebase, Phase 14 CONTEXT/VERIFICATION, v2.1-STATS, and the known regression described in STATE.md
+**Domain:** Kettle v2.6 — adding `kotlinx-collections-immutable` as 5th production-scope jar + Function3+ Kotlin lambda bridge generator (FUNCN-01)
+**Researched:** 2026-04-30
+**Confidence:** HIGH (kotlinx-collections-immutable surface area verified via official kdoc + extensions.kt source; Function3+ pitfalls anchored to verified plugin source paths)
 
----
+This file catalogs pitfalls SPECIFIC to v2.6's two ship-targets. Generic Kotlin/Scala interop pitfalls (boxing, mangled names, opaque types) are documented in v1.0–v2.5 milestone history. New surface this milestone is small and well-scoped — most pitfalls below are integration risks where existing v2.5 invariants could regress, not architectural unknowns.
 
 ## Critical Pitfalls
 
-### Pitfall 1: Operator Symbol Emission Gated on `fn.isOperator` — Silent Drop for Non-Operator-Flagged Methods
-
-**Severity:** BLOCKER
+### Pitfall 1: Maven artifact ID mismatch — `kotlinx-collections-immutable` vs `kotlinx-collections-immutable-jvm`
 
 **What goes wrong:**
-The code path that emits `+`, `-`, `*`, `/`, `%` aliases in `CodeGenerator.buildMethodDefs` is inside an `if fn.isOperator` guard. If `isOperator` is `false` for a given mangled method, `buildMethodDefs` returns only `List(original)` — the named form only. No error, no skip, no warning. The caller gets `def plus(...)` but not `def +(...)`. This is the exact failure mode STATE.md describes: "Phase 14 spec promised +/-/*//%, actual output has named only."
+sbt fails to resolve the dependency, OR resolves but pulls a klib (Kotlin Native bytecode) that has no `@Metadata` JVM bytecode and produces 0 generated extensions. The MilestoneGateTest then fails GATE-03 (method count drops) without a clear error.
 
 **Why it happens:**
-`isOperator` is a field on `KotlinExtensionFunction` set by `MetadataReader` from `KmFunction.hasAnnotation` or operator modifier flag in Kotlin metadata. Not all hash-mangled methods that participate in arithmetic are marked `operator` in metadata, especially if the method was an internal member rather than a public operator overload. The mangled name (e.g. `plus-LRDsOJo`) is necessary but not sufficient: the metadata `operator` flag must also be true.
+`kotlinx-collections-immutable` is an MPP (Multiplatform) artifact. Gradle resolves it via Gradle Module Metadata to platform variants automatically; sbt does not. The existing 4 jars in `build.sbt` all use the explicit `-jvm` suffix:
+- `kotlinx-datetime-jvm` (build.sbt:27)
+- `kotlinx-io-core-jvm` (build.sbt:28, 89)
+- `arrow-core-jvm` (build.sbt:25, 51, 67)
+
+A v2.6 author copy-pasting the README example will write `"org.jetbrains.kotlinx" % "kotlinx-collections-immutable" % "0.4.0"` (no `-jvm`), getting either resolution failure or a metadata-only artifact.
 
 **How to avoid:**
-Before writing any emission code, verify which actual mangled methods in the 5 inline class families (UInt, ULong, UByte, UShort, Duration) have `isOperator = true` in the live scan output. Run:
+- Phase plan must specify `"org.jetbrains.kotlinx" % "kotlinx-collections-immutable-jvm" % "0.4.0"` explicitly in `plugin/Test`, `runtime/Test`, AND `example/libraryDependencies` (3 sites — same pattern as kotlinx-datetime-jvm).
+- Add a TestUtils resolver for the new jar, mirroring `TestUtils.kotlinxIoCoreJar` (plugin/src/test/scala/kotlininterop/TestUtils.scala:28). Predicate: `f.getName.startsWith("kotlinx-collections-immutable-jvm-0.4")`.
+- Verify post-resolution: `find ~/Library/Caches/Coursier -name "kotlinx-collections-immutable-jvm-*.jar"` must list a non-zero `.jar` (not `.klib`).
+
+**Warning signs:**
+- `MetadataReader.scanJarFull` returns `ScanResult(Nil, Nil)` for the new jar in `GeneratorMain.scala:32-37` (caught by NonFatal handler — silent skip)
+- `TestUtils.kotlinxCollectionsImmutableJar` resolution fallback hits `sys.error("Cannot find ... jar")`
+- Generated method count delta is 0 vs 4-jar baseline
+
+**Phase to address:**
+Phase plan covering `dependency wiring` (likely the first phase). Verify before any pipeline work — MetadataReader must report nonzero extension functions from the new jar.
+
+---
+
+### Pitfall 2: Sealed-interface mirror generation collides with `ImmutableList` / `PersistentList`
+
+**What goes wrong:**
+`SealedClassGenerator.scanJar` (plugin/src/main/scala/kotlininterop/SealedClassGenerator.scala:29) discovers Kotlin sealed interfaces (`ImmutableList`, `ImmutableSet`, `ImmutableMap`, `PersistentList`, `PersistentSet`, `PersistentMap`, `PersistentCollection`) — kotlinx-collections-immutable made these all `sealed interface` (issue #147 closed). The current heuristic at line 109 has:
+
+```scala
+|| s.simpleName.endsWith("List")
 ```
-MetadataReader.scanJarFull(kotlinStdlibJar).functions
-  .filter(fn => fn.name.contains("-") && fn.containingClass == fn.receiverType.className)
-  .map(fn => (fn.containingClass, fn.name, fn.isOperator))
+
+This skips sealed classes whose subclasses end in "List" — incidentally protecting against arrow's `NonEmptyList`. ImmutableList subclasses include `PersistentList`, `PersistentVector`, `SmallPersistentVector` — the *subclass* simpleNames are not "...List" universally, so the filter does NOT skip; mirror generation proceeds and emits invalid Mirror.Sum givens for sealed interfaces with mixed structural shapes.
+
+**Why it happens:**
+The skip filter at SealedClassGenerator.scala:107-110 was tuned to v2.5's 4 jars. Adding a 5th jar with seven new sealed interfaces (especially generic ones with type parameters like `PersistentList<E>`) exposes filter gaps that were never tested. `Impl` filter (line 105/108) catches some but not all internal subclasses.
+
+**How to avoid:**
+- Phase plan must run a one-time SealedClassGenerator probe against the new jar BEFORE pipeline integration; print the discovered `SealedClassInfo` list to stderr.
+- Decide per-interface: skip via `simpleName.endsWith` extension OR allow if Mirror.Sum given compiles via CompileTestHarness Pass 2.
+- Conservative default: extend the line 107-110 skip predicate with `|| s.className.startsWith("kotlinx/collections/immutable/")` — Mirror.Sum givens are an opt-in feature, missing some is harmless; emitting broken givens is a build failure.
+
+**Warning signs:**
+- `Generated N mirror files` count jumps unexpectedly when 5th jar is added (e.g. 5 → 12)
+- `compile-failures.txt` mentions `Mirror.Sum`, `MirroredElemTypes`, or `given _mirror_` lines
+- Any error mentioning `PersistentVector` / `SmallPersistentVector` (v2.5 4-jar pipeline never sees these names)
+
+**Phase to address:**
+First phase that integrates the jar into the pipeline — same phase where the Maven artifact is wired (probe SealedClassGenerator output as part of the integration). DO NOT defer to the post-integration debug pass — sealed interface mirror failures appear as compile errors, blocking the pipeline.
+
+---
+
+### Pitfall 3: Avoidable-skip == 0 invariant breaks silently because `MissingFacadeMethod.isAvoidable = false`
+
+**What goes wrong:**
+v2.5 Plan 33-02 flipped `SkipReason.MissingFacadeMethod.isAvoidable` to `false` (see PROJECT.md:127 "MissingFacadeMethod" line + MilestoneGateTest.scala:189 comment). New methods from kotlinx-collections-immutable that fail BytecodeVerifier (no JVM static found, e.g. inline-only) get classified as MissingFacadeMethod and counted as INHERENT — but the underlying generation path may be fixable. The avoidable count stays at 0 (gate passes) while real coverage gaps exist.
+
+**Why it happens:**
+The reclassification in Plan 33-02 was correct for the v2.5 4-jar surface (every MissingFacadeMethod case was structural after Phase 32-33 closed inline-body and Function2-bridge cases). On a NEW jar, the historical analysis hasn't been done — every MissingFacadeMethod entry is suspect until proven structural. The hard gate `avoidable == 0` no longer detects "we shipped a method we could have generated."
+
+**How to avoid:**
+- Add a v2.6-specific gate: `MissingFacadeMethod.size from kotlinx-collections-immutable jar` printed to stderr by GeneratorMain; phase plan requires categorizing every entry as either (a) structural-inherent (rationale documented), (b) deferrable to v3 (filed as tech debt), or (c) generates via Function2/Function3+ bridge / inline body decompiler.
+- Print extension counts per-jar in a pre/post-Phase comparison table. Drop in coverage on the existing 4 jars must be ZERO.
+- Do NOT rely on `MilestoneGateTest GATE-01a` (`avoidable <= 15`) alone — that threshold is satisfied trivially by reclassified categories.
+
+**Warning signs:**
+- `MissingFacadeMethod` count grows by ≥ N where N matches the count of inline-only fns in kotlinx-collections-immutable (`extensions.kt` has 78 extension fns; many are inline)
+- Extension-method-count delta vs Kotlin source-level extension count is suspicious (fewer than ~70 generated from a jar that has 78 documented extensions = under-coverage)
+
+**Phase to address:**
+Same phase as kotlinx-collections-immutable integration. Investigation phase output: an explicit per-method status table in the phase summary doc. New gate test (`GATE-COV-IMMUT`): asserts ≥ N methods generated from the new jar's facade classes (e.g. `kotlinx/collections/immutable/ExtensionsKt`), set after empirical baseline measurement.
+
+---
+
+### Pitfall 4: `mutate(mutator: (MutableList<E>) -> Unit)` is Function1 — Function3+ work won't unblock it
+
+**What goes wrong:**
+The `mutate` extension on `PersistentList<E>` / `PersistentSet<E>` / `PersistentMap<K,V>` is the most idiomatic kotlinx-collections-immutable API. A reasonable assumption is "v2.6 ships Function3+ bridge → enables more lambda extensions including `mutate`." This is wrong: **`mutate` takes Function1**, not Function3+. The arity 1 path (CodeGenerator.scala:898-901) already handles it — but `mutate` is `inline` and has a `(MutableList<E>) -> Unit` return type that wraps `Unit`, which interacts with the existing `!p.paramType.isNullable && fn.isInline` guard at CodeGenerator.scala:1299.
+
+If the v2.6 author plans coverage assuming Function3+ unblocks `mutate` while delaying its emission, they'll over-scope FUNCN-01 and miss easy wins from existing arity-1 path.
+
+**Why it happens:**
+The v2.6 milestone description groups "kotlinx-collections-immutable + Function3+" as a single ship target. Author may conflate them. Verified via official extensions.kt: 78 extension functions, `mutate` x3 (List/Set/Map) all use Function1, no extension function in the public API uses Function3+.
+
+**How to avoid:**
+- Phase plan must explicitly document: "Function3+ bridge does NOT unblock kotlinx-collections-immutable methods (none use Function3+). Function3+ is shipped for FUTURE downstream user lambdas / non-immutable-collections jars."
+- `mutate` coverage validation belongs to the kotlinx-collections-immutable integration phase, NOT the Function3+ phase. Validate via example/test:
+  ```scala
+  val list = persistentListOf(1, 2, 3)
+  val updated = list.mutate(mutator => { mutator.add(4); mutator.remove(1) })
+  ```
+
+**Warning signs:**
+- Phase plan for Function3+ references `mutate` as a target use case
+- Generated `kotlinx_collections_immutable_extensions.scala` does NOT contain `def mutate` after Pitfall 1 + 2 are resolved (problem is upstream — `isSimpleType` arity guard or `isInline` body decompilation)
+- Tests for FUNCN-01 import kotlinx.collections.immutable
+
+**Phase to address:**
+Phase plan documentation phase (whichever is first). Both phases (integration + FUNCN-01) must clearly delineate which methods are unblocked by which work.
+
+---
+
+### Pitfall 5: `removeAll(predicate: (E) -> Boolean): PersistentList<E>` — same-receiver-type generic threading edge case
+
+**What goes wrong:**
+`PersistentList<E>.removeAll(predicate: (E) -> Boolean): PersistentList<E>` is a member function that returns the receiver type with the same type parameter. Existing `WrapperGenerator` generic threading (validated for `kotlin.Result<T>` in v2.0; for arrow NEL in v2.2 NEL-01..06) was tested where the receiver is an inline class. PersistentList is NOT an inline class — it's a sealed interface. The generic threading path runs through CodeGenerator (not WrapperGenerator), specifically the `genericFns / simpleFns` partition at CodeGenerator.scala:331 and 424. Generation succeeds for the static body, but the JVM static signature is `removeAll(PersistentList, Function1)` returning `PersistentList` (raw, not parameterized) — same class file as `removeAll(Collection<E>): PersistentList<E>`, the elements-overload also on PersistentList.
+
+JVM type erasure collapses the two `removeAll` overloads to:
+- `removeAll(PersistentList, Collection): PersistentList`
+- `removeAll(PersistentList, Function1): PersistentList`
+
+These don't collide on JVM signature (Collection vs Function1 are different ref types) but the dedup logic at CodeGenerator.scala:1582-1592 (referenced from `dedup typeKey`) may or may not preserve them. v2.5 Plan DECOMP-06 noted: "dedup typeKey includes type arguments to prevent BigDecimal/BigInteger collapse" — but if `typeKey` only sees outer types (Collection, Function1) without unwrapping the type arg, both overloads survive; if it considers Function1's argument types vs Collection's element type, could collapse incorrectly.
+
+**Why it happens:**
+- Predicates and Collections both parameterize over `E`, but JVM signatures differ.
+- v2.5 dedup tested with primitive vs boxed (BigDecimal vs BigInteger), not Function1 vs Collection.
+- Generic threading + `usesTypeParam` in WrapperGenerator (Plan NEL-04) was confirmed-correct only for NEL receivers; PersistentList receivers go through a different code path (member function vs extension function vs inline class member).
+
+**How to avoid:**
+- Phase plan must add an integration test that generates BOTH overloads:
+  ```scala
+  list.removeAll(java.util.Arrays.asList(1, 2, 3))      // Collection overload
+  list.removeAll(_.intValue() > 2)                       // predicate overload
+  ```
+- Diff `kotlinx_collections_immutable_extensions.scala` for two distinct `def removeAll(` lines.
+- If only one survives, inspect dedup `typeKey` construction and consider widening to include Function-vs-Collection distinction (similar to Phase 32-DECOMP-06 widening for BigDecimal/BigInteger).
+
+**Warning signs:**
+- Generated file has only one `def removeAll` (likely the Collection overload, since Function1 path is more recent)
+- Stderr mentions "OverloadConflict" for `removeAll` / `retainAll`
+- Tests `list.removeAll(predicate)` fails to type-check (Scala compiler says `predicate: java.util.Collection` expected)
+
+**Phase to address:**
+Same phase as kotlinx-collections-immutable integration. Critical: predicate-removeAll/retainAll are the ONLY non-Function1-trivial methods in the new jar; if they don't generate, the jar adds little value over java.util.Collection.
+
+---
+
+### Pitfall 6: ImmutableList<E> mapped to java.util.List<E> via `deriveCollectionMapping` — semantic mismatch
+
+**What goes wrong:**
+`TypeMapper.deriveCollectionMapping` (TypeMapper.scala:164-172) auto-maps `kotlin/collections/X` → `java.util.X`. ImmutableList is in `kotlinx/collections/immutable/ImmutableList` — does NOT match the `kotlin/collections/` prefix, so falls through to the default fallback `name.replace('/', '.')` → `kotlinx.collections.immutable.ImmutableList`. **This is correct.**
+
+The pitfall is the OPPOSITE: a naive author may add ImmutableList to a new "smart-derive" rule mapping it to `java.util.List`, reasoning "ImmutableList is a List, just like kotlin/collections/List". This is incorrect because:
+- `PersistentList.builder()` returns a `PersistentList.Builder<E>` extending `MutableList<E>` — semantics depend on Kotlin's MutableList contract
+- The `mutate` extension's mutator receives `MutableList<E>` — if ImmutableList is mapped to `java.util.List`, the mutator parameter type becomes `java.util.List` (not MutableList), losing add/remove access
+- v2.4 deriveCollectionMapping rule was designed for `kotlin/collections/*` (interfaces with direct JVM equivalents) — kotlinx.collections.immutable types have NO JVM equivalent
+
+**Why it happens:**
+- Cargo-cult extension of v2.4 cleanup rules.
+- Author sees "List" and "Iterable" in the type hierarchy and tries to flatten.
+- TypeMapper.scala:131-132 comment "kotlin/collections/* and kotlin/{Throwable,Exception,Error} are handled by deriveCollectionMapping" may invite extension to other namespaces.
+
+**How to avoid:**
+- Phase plan must explicitly state: "`kotlinx/collections/immutable/*` types map to themselves (FQN), NOT to java.util.* via deriveCollectionMapping." Add a unit test in `TypeMapperTest` asserting:
+  ```scala
+  TypeMapper.toScala(KotlinType("kotlinx/collections/immutable/ImmutableList")) shouldBe "kotlinx.collections.immutable.ImmutableList"
+  ```
+- Code review checkpoint: any new entry in `classNameMap` (TypeMapper.scala:106-139) or `jvmCollectionNames` (TypeMapper.scala:153-162) for kotlinx.collections.immutable is a red flag.
+
+**Warning signs:**
+- `mutate` example fails: `error: value add is not a member of java.util.List[E]`
+- Diff of generated extensions shows `java.util.List` where the docs say `ImmutableList`
+- New entries in `TypeMapper.scala:classNameMap` referencing `kotlinx.collections.immutable.*`
+
+**Phase to address:**
+First phase of v2.6 (artifact integration). TypeMapper unit-test guards added before any pipeline work.
+
+---
+
+### Pitfall 7: Function3+ bridge — high-arity FunctionN wrapper compilation untested on Scala 3.8.3
+
+**What goes wrong:**
+`adaptFunctionArg` at CodeGenerator.scala:902-909 already handles arity 2..22 via `functionNWrapper`. The unit `arity` value comes from `kt.arguments.size - 1` (CodeGenerator.scala:893). For `(A, B, C) -> D`, arity=3; the `kotlin.jvm.functions.Function3[Any, Any, Any, Any]` wrapper is generated. This already compiles per v2.5 line edit Plan 33-01 ("supports arity ≤ 22").
+
+The pitfall: Scala 3 anonymous-class compilation for high-arity FunctionN (>15) sometimes interacts unpredictably with Dotty's tuple representation (TupleXXL transformation kicks in at Tuple23). v2.5's Plan 33-01 deliberately STOPPED at validating arity 2 (`zip` / `zipWithNext`) and deferred Function3+ to v2.6 — even though the code path "supports arity ≤ 22" (CodeGenerator.scala:903 comment), it was never compile-tested at arity > 2.
+
+The author may believe FUNCN-01 is "already done" because the code path exists. They'll then ship without compile-testing higher arities and discover ICE / compile error in user code only later.
+
+**Why it happens:**
+- v2.5 Plan 33-01 only edited 3 lines (isSimpleType, adaptFunctionArg arity branch, missingJvmClassMethods). No high-arity validation was performed because the production scope had no Function3+ users.
+- Scala 3.8.3 has known issues with very high-arity Function types — the boundary where TupleXXL representation engages is empirical and version-sensitive.
+
+**How to avoid:**
+- Phase plan must include compile-test of synthetic arity-3, arity-5, arity-10, arity-22 fixtures.
+- Synthetic Kotlin source compilation OR pre-compiled fixture jar — see Pitfall 10.
+- For Production scope: scan all 5 jars for Function3+ extension fns; assert ≥ 0 unique-arity hits; DO NOT ship arity ≥ 16 emission unless validated.
+
+**Warning signs:**
+- compile-failures.txt mentions "TupleXXL", "anonymous class", or "FunctionN with N >= N"
+- CompileTestHarness throws BeforeCompiler stage exceptions when testing Function22 wrappers
+- Generated wrapper for Function22 has `new kotlin.jvm.functions.Function22[Any, Any, ..., Any]` — Scala 3 emits warnings about TupleXXL / Tuple representation
+
+**Phase to address:**
+FUNCN-01 phase. Empirical compile probe at start: generate a single Function3, Function5, Function10, Function15, Function22 wrapper and run CompileTestHarness against each. If any fails, lower the supported arity ceiling explicitly (e.g. `arity >= 2 && arity <= 12`) with a comment.
+
+---
+
+### Pitfall 8: Function3+ requires `ext.isInline` — non-inline extensions silently skipped
+
+**What goes wrong:**
+`isSimpleType` at CodeGenerator.scala:1294-1305 has the arity guard:
+```scala
+(p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.nonEmpty && !p.paramType.isNullable) ||
 ```
-If `isOperator` is false for `plus-LRDsOJo`, the fix is either (a) widen the guard to also emit the symbol alias for any stripped name that appears in `operatorMap`, regardless of `isOperator`, or (b) patch `MetadataReader` to set `isOperator = true` for known operator-name methods. Option (a) is safer and narrower: add a check `operatorMap.contains(strippedName)` as an alternative to `fn.isOperator` in the isMangledMember branch. Do NOT widen across the non-mangled branch without evidence that it's needed there too.
+
+The `arguments.nonEmpty` check passes for ANY arity ≥ 0. The arity-specific dispatch happens in `adaptFunctionArg` (line 893: `arity = kt.arguments.size - 1`). The pitfall: `isSimpleType` does NOT check `ext.isInline` for non-Function-typed params (correct), but DOES require `ext.isInline` for Function params. If a hypothetical kotlinx-collections-immutable extension fn is **non-inline** and takes a Function3, it gets classified as `UnboundTypeParam` (CodeGenerator.scala:169) and skipped silently.
+
+Verified via official extensions.kt: NO non-inline Function-typed extensions exist in kotlinx-collections-immutable (all are `inline`). But if this assumption breaks for a future jar OR the author misreads kdoc and thinks non-inline Function3 is supported, FUNCN-01 will appear to work but silently skip cases.
+
+**Why it happens:**
+The `ext.isInline` requirement is a v1.1+ artifact: function-type params require `inline` for ?=> context-function syntax. Function3+ does NOT use ?=> (only extension function types do, which are arity 1 with receiver). So strictly speaking, `ext.isInline` is unnecessary for non-extension Function3+ params — but loosening this requires careful audit.
+
+**How to avoid:**
+- Phase plan for FUNCN-01 explicitly documents: "Function3+ bridge requires `ext.isInline = true`. Non-inline Function3+ extensions are NOT supported in v2.6 (defer to v3 with rationale: requires loosening isSimpleType's `ext.isInline && p.paramType.isFunctionType` invariant which has untested interaction with reflection dispatch on inline-vs-non-inline statics)."
+- Add `SkipReason` filter assertion: scan all 5 jars; report any `isInline=false && Function3+` cases as "NEW SkipReason category candidate" requiring explicit decision.
 
 **Warning signs:**
-- Generated files contain `def plus(...)` but no `def +(...)` for UInt/ULong families.
-- `KotlinMangledOperatorsTest` passes arithmetic by named call (`a.plus(b)`) but fails `a + b` syntax.
-- The `operatorMap` lookup is reached in `buildMethodDefs` but returns `Some("+")` while `fn.isOperator` is false, making the outer `if fn.isOperator` branch skip the alias entirely.
+- `UnboundTypeParam` skips for kotlinx.collections.immutable methods with Function3+ params (silent skip — current isSimpleType returns false)
+- Phase 4-jar baseline `UnboundTypeParam` count and 5-jar count differ by methods that were never UnboundTypeParam-related
 
-**Failure mode:** Compile-time (Scala caller writes `a + b` and gets "value + is not a member of UInt"). Not caught by the generator's own compile-test because the generated code compiles fine — only the *caller* suffers.
-
-**Phase mapping:** Phase that fixes operator symbols (v2.2 Phase 1). Must add a runtime test asserting `a + b` syntax specifically, not just `a.plus(b)`.
+**Phase to address:**
+FUNCN-01 phase. Audit-and-document phase output: explicit decision matrix for each (isInline, arity) pair.
 
 ---
 
-### Pitfall 2: Operator Alias Breaking Named Form via Scalameta Parse Failure
-
-**Severity:** BLOCKER
+### Pitfall 9: example/ module compile-test ICE from kotlinx-collections-immutable runtime classfile metadata
 
 **What goes wrong:**
-`buildMethodDef(fn, Some("+"))` constructs a Scala operator-symbol method name via `termName("+")`. Scalameta's `Term.Name` requires operator symbols to be expressed correctly. If `termName` emits a backtick-quoted `\`+\`` rather than a bare `+`, the resulting `Defn.Def.syntax` may parse incorrectly in the generated file. Worse: if the symbol method body or signature fails `parse[Term]`, the code falls back to `Term.Name("???")`, silently emitting an always-failing body. The named form (`plus`) was emitted first and is correct; the alias is appended. A parse failure on the alias body does not fail the named form.
+v1.1 Constraint (PROJECT.md:131): "Scala 3 classfile encoding: kotlin.time.Duration.class triggers fatal compiler error when scanned — relay pattern required". Adding kotlinx-collections-immutable to `example/libraryDependencies` puts its 7 sealed interfaces + their internal implementation classes (`PersistentVector`, `SmallPersistentVector`, `TrieNode`, etc.) on the example module's compile classpath. If ANY classfile in this jar triggers a similar Dotty ICE (cyclic-ref, classfile reader), example/compile fails — and it's not Kettle's fault.
 
 **Why it happens:**
-Scalameta `Term.Name` for operators like `+` does not need backticks (it's a symbolic identifier in Scala 3). But if `termName()` wraps all names in backticks (check its implementation), `\`+\`` emits as literal backtick-plus-backtick in the source, which Scala 3 accepts but is unconventional. The actual risk is if the body string — which references the proxy by mangled JVM name — contains a backtick itself that Scalameta misparses. Check `termName("+")`'s behavior explicitly.
+- kotlinx-collections-immutable uses `internal` modifier extensively + sealed interfaces with parameterized subclasses. The Kotlin metadata-format parameterization can trip Dotty in unpredictable ways.
+- Internal subclasses with star-projected type parameters were the cause of v1.1's `kotlin/Result<T>` opaque-type complications.
+- v2.5 already saw a similar issue with `ULongProgression` (PROJECT.md "Constraints" — Scala 3 classfile encoding).
 
 **How to avoid:**
-Add a targeted unit test in `CodeGeneratorTest` asserting that `buildMethodDefs` for a synthetic mangled-operator `KotlinExtensionFunction` (with `isOperator = true` and name `"plus-LRDsOJo"`) produces exactly two `Defn.Def` entries, with the second having `Defn.Def.name.value == "+"` (not `"\`+\`"`). Inspect the `.syntax` output of both defs to confirm neither contains `???`.
+- Phase plan first step: add kotlinx-collections-immutable to example/libraryDependencies WITHOUT generating any extensions; run `sbt example/compile`. If this fails, the issue is upstream (jar incompatibility), and the milestone needs a relay pattern from day 1.
+- If example/compile succeeds with the dep but no extensions, then the kettle generator can run safely.
+- Document the precedent in a v2.6 RESEARCH section: this is the kotlin.time.Duration / ULongProgression pattern revisited.
 
 **Warning signs:**
-- Generated file contains `def \`+\`(...)` with literal backticks around the operator symbol.
-- Two `def plus(...)` entries instead of `def plus(...)` + `def +(...)` — indicates the alias failed and fell back to the stripped name.
-- `???` bodies in the output file.
+- `sbt example/compile` fails with "ClassfileFormatException", "cyclic reference involving ...", or "TypeError" mentioning kotlinx.collections.immutable.* without ANY kettle-generated files in scope
+- ScanResult succeeds but CompileTestHarness rejects all generated files for the new jar
+- ICE error message mentions `Trie`, `Persistent`, or the specific generic-bound names from kotlinx.collections.immutable
 
-**Failure mode:** Compile-time or silent wrong behavior. The generator's own compile-test will catch `???` bodies.
-
-**Phase mapping:** Phase that fixes operator symbols. Unit test must inspect `.syntax` output, not just list length.
+**Phase to address:**
+First phase of v2.6 (artifact integration). Smoke-test step: add dep + run `sbt example/compile` BEFORE any plugin/scala edits. If smoke fails, milestone scope changes.
 
 ---
 
-### Pitfall 3: Arrow NEL Wrapper Fix Breaking `Result[T]` Generic Pattern
-
-**Severity:** BLOCKER
+### Pitfall 10: Synthetic Function3+ test fixture — no Kotlin compilation infrastructure exists
 
 **What goes wrong:**
-`NonEmptyList` and `NonEmptySet` fail with `WrapperCompileFailed` (error: "Not found: type E" and "type ListIterator is not a member of kotlin.collections"). The natural fix is to adjust `WrapperGenerator.renderWrapper` to handle Arrow's type parameter naming. But `renderWrapper` is also the path for `kotlin.Result[T]`. Any change that adjusts how `tpDecl`, `underlyingWithTp`, or `referencesTypeParam` is computed for generic inline classes can silently break the `Result[T]` wrapper, which currently works correctly. `Result[T]` has a single unbound type param (`T`) erasing to `java/lang/Object`. Arrow's `NonEmptyList[A]` may have a different type param name (`A`, `E`, or whatever Kotlin metadata exposes), and if the fix hardcodes `T` or makes assumptions about param count it will break Result.
+FUNCN-01 needs end-to-end validation: a Kotlin extension function `fun <A,B,C,R> something.foldLeftWith(seed: A, f: (A, B, C) -> R): R` compiled to bytecode + scanned + generated + compiled-tested. The kettle repo has ZERO Kotlin source files (`find ... -name '*.kt'` returns nothing) and NO sbt-kotlin plugin (`project/plugins.sbt` has no Kotlin compiler integration). The author may attempt to write a synthetic Kotlin source file as the test fixture — which the build cannot compile.
 
 **Why it happens:**
-`renderWrapper` branches on `ic.typeParams.nonEmpty` to decide whether to add `[T]` / `[A]` clauses. The underlying property name (`value` for Result, something else for NEL) and the type param names come from `InlineClassInfo`. If Arrow's NEL metadata exposes its type param under a different name than Result's `T`, the existing `tpDecl = ic.typeParams.mkString("[", ", ", "]")` logic should still work — BUT if the fix needs to handle a collection-type underlying type (e.g. NEL wraps `List<A>`) rather than a primitive or `Any | Null`, the `underlyingWithTp` generation changes significantly.
+- v1.0–v2.5 milestones all relied on real production jars (kotlin-stdlib, arrow, etc.) for end-to-end validation. Synthetic Kotlin fixtures were never needed.
+- kotlinx-collections-immutable has no Function3+ public extensions (verified). For FUNCN-01 to ship validated, the author needs synthetic test fixtures — first time in project history.
 
 **How to avoid:**
-Before changing `renderWrapper`, add a failing test that exactly reproduces the NEL wrapper error using a synthetic `InlineClassInfo` that mimics what MetadataReader returns for `arrow.core.NonEmptyList`. Then run the existing `Result[T]` test in the same test run. Fix until both pass. Never run just one. The diagnostic assertion must be: the generated wrapper file compiles via `CompileTestHarness` — not just that the string looks right.
-
-Also verify: does `hasConflictingKotlinClassfile` correctly return `false` for NEL (Arrow, not stdlib)? It currently excludes any class not starting with `kotlin/`. If it correctly routes NEL through `renderWrapper` rather than `renderConflictingWrapper`, the `WrapperCompileFailed` is a genuine `renderWrapper` bug for generic types with non-trivial underlying types, not a routing bug.
+Three viable options, ranked:
+1. **Pre-compiled fixture jar** (recommended): write a tiny Kotlin source file once, compile it OUTSIDE sbt with `kotlinc`, commit the resulting `.jar` into `plugin/src/test/resources/`, load it via TestUtils. Zero ongoing build complexity.
+2. **Add sbt-kotlin plugin**: large infrastructure change; pulls in Kotlin compiler as dev dependency. Adds 30–60s to clean builds. Justified ONLY if v3 envisions synthetic-fixture-driven testing for many features.
+3. **Hand-written `.class` file generation** via ASM: matches existing project skill set (BytecodeVerifier, MetadataReader use ASM); but assembling a Kotlin `@Metadata` annotation by hand is fragile.
 
 **Warning signs:**
-- `WrapperCompileFailed` for `arrow/core/NonEmptyList` or `arrow/core/NonEmptySet` still present after the fix.
-- `WrapperCompileFailed` for `kotlin/Result` appearing after the fix — regression indicator.
-- `CompileTestHarness` two-pass: wrapper pass fails for NEL; extension pass then silently drops all NEL extensions. No compile error surfaces — just fewer methods and a skip reason.
+- Phase plan mentions "Kotlin source file in plugin/src/test/" — this won't compile
+- Author proposes `sbt-kotlin-plugin` addition without measuring build-time impact
+- Test fixture ends up being a giant string of bytecode hex literals (option 3 gone wrong)
 
-**Failure mode:** Silent skip increase (WrapperCompileFailed count goes up for Result; methods disappear). Caught by `MilestoneGateTest GATE-03` (method count drop) and GATE-01a (avoidable skip increase) but only after a full run.
-
-**Phase mapping:** NEL wrapper fix phase. Requires checking Result regression after every change to `renderWrapper`.
+**Phase to address:**
+FUNCN-01 phase, decision point at start. Recommend Option 1 (pre-compiled fixture jar) — no precedent, but lowest ongoing maintenance cost.
 
 ---
 
-### Pitfall 4: ULongProgression Fix Using `unsupportedReceiverTypes` — The 194-Test Regression Pattern
-
-**Severity:** BLOCKER
+### Pitfall 11: MilestoneGateTest 4-jar → 5-jar extension reveals classloader-order regression in InlineClassMangledMethod
 
 **What goes wrong:**
-Adding `kotlin/ranges/ULongProgression` (or `UIntRange`, `ULongRange`) to `unsupportedReceiverTypes` silences the classfile crash but also blocks the filter in `isInternalOrUnsupported` from passing through UByte/UShort/UInt/ULong cross-type operators. The filter `unsupportedReceiverTypes.contains(ext.receiverType.className)` runs against the *receiver*, not the containing class. If progression types appear as receivers in methods that also generate on UInt/ULong (e.g. range extension methods where the receiver is `ULongProgression` but the method is critical), adding the progression class to `unsupportedReceiverTypes` blocks those methods. Separately, the Phase 14 widened predicate feeds ALL hyphen-containing methods for known inline classes to WrapperGenerator. If `ULongProgression` is detected as an inline class by MetadataReader (it may not be), adding it to unsupportedReceiverTypes would skip its operator methods at the CodeGenerator level but the WrapperGenerator would still attempt to build proxies — inconsistency that can cause OverloadConflict or orphan-proxy errors.
+MilestoneGateTest GATE-01b (MilestoneGateTest.scala:144-149) explicitly documents:
+> "Arrow-core adds ~11 more (NonEmptyList/NonEmptySet mangled operators) that appear only in the full test suite run due to classloader-order differences in WrapperGenerator's hasConflictingKotlinClassfile detection. Production (7-jar pipeline with arrow-atomic/arrow-annotations) handles these correctly. Threshold: < 15 allows the arrow-specific gap."
 
-The 194-test regression from the milestone context occurred because the progression types are linked to UByte/UShort/UInt/ULong in the metadata scan — some cross-type operator methods (e.g. UByte.rangeTo returning UIntRange) have `UIntRange` in their return type or param types, and when UIntRange is blocked at the receiver level, the entire method is dropped. 194 tests represent the arithmetic operator test coverage for all 4 unsigned families.
+Adding a 5th jar shifts classloader URL ordering. The "< 15" threshold was set with arrow's 11 in mind + 4 tolerance. New jar may push it to ~14 or trigger different InlineClassMangledMethod cases — false positive failure.
 
 **Why it happens:**
-`unsupportedReceiverTypes` is a coarse predicate — it blocks the full receiver-type dimension. The Progression types (`ULongProgression`, `UIntRange`, etc.) are not inline classes — they are regular Kotlin classes that cause the Scala 3 Dotty classfile reader to crash when scanned. The crash happens during `CompileTestHarness` pass 2 because the generated file references `kotlin.ranges.ULongProgression` in a type position, triggering classfile loading. Adding the type to `unsupportedReceiverTypes` prevents generation of extensions *on* progressions but does NOT prevent referencing them as return types or parameter types in extensions on OTHER receivers.
+`hasConflictingKotlinClassfile` detection in WrapperGenerator is order-dependent (per the cited test comment). New jar = new URLClassLoader entry = new ordering = potentially different conflict-detection outcome.
 
 **How to avoid:**
-The correct fix is NOT a receiver-type blacklist. The correct fix is either:
-1. **TypeMapper deflection**: map `kotlin/ranges/ULongProgression`, `kotlin/ranges/UIntRange`, etc. to a safe Scala equivalent or a raw `Any` reference that does not trigger classfile loading. The compile-test safety net will drop any method where this mapping fails.
-2. **hasConflictingKotlinClassfile extension**: use the same detection mechanism as Duration/UInt — the `hasConflictingKotlinClassfile` check in `WrapperGenerator` — to add progression types to the set of types that must not be referenced directly. Then `CompileTestHarness` removes the affected extension methods.
-3. **Targeted skip in `missingJvmClassReason`**: return an inherent skip reason when the method's return type or any param type references a classfile-broken progression type. This skips precisely the methods that would cause the crash, without touching the receiver-type path.
-
-Never touch `unsupportedReceiverTypes` for this fix.
+- Phase plan: when extending MilestoneGateTest to 5 jars (adding `TestUtils.kotlinxCollectionsImmutableJar` to the `jars` list at MilestoneGateTest.scala:47-52), run the test in isolation (`sbt 'plugin/testOnly *MilestoneGateTest*'`) AND in full suite (`sbt plugin/test`).
+- Document the 5-jar `InlineClassMangledMethod.size` as a new baseline. Update threshold conservatively (e.g. `< 20` if 5-jar baseline is 14).
+- Tighten `< 15` to a per-jar contributor breakdown rather than a single threshold.
 
 **Warning signs:**
-- Avoidable skip count for `OperatorName` or `InlineClassMangledMethod` increases after adding a type to `unsupportedReceiverTypes`.
-- `MilestoneGateTest GATE-01a` fails with total avoidable > 65.
-- `KotlinMangledOperatorsTest` sees test count drop from 32 to something lower.
-- The 194-test failure pattern: most tests fail for a non-obvious reason (cross-type return types silently dropped).
+- GATE-01b passes when run alone, fails when run after other tests (or vice versa)
+- `InlineClassMangledMethod.size` count from MilestoneGateTest differs run-to-run
+- New offenders in stderr that aren't NEL/NES (which are the documented-deferrable arrow gap)
 
-**Failure mode:** Silent method-count regression (compile succeeds, but fewer methods, fewer tests). Caught only by GATE-03 (method count) and the example test suite.
-
-**Phase mapping:** ULongProgression fix phase. Run `MilestoneGateTest` AND `KotlinMangledOperatorsTest` immediately after any change to receiver filtering.
+**Phase to address:**
+The phase that extends MilestoneGateTest to 5-jar scope — likely the integration phase. Documentation deliverable: post-integration baseline `InlineClassMangledMethod.size` recorded in PROJECT.md "Validated in v2.6".
 
 ---
 
-### Pitfall 5: `@volatile var` Refactor Breaking Read-After-Run Semantics in Test Suites
-
-**Severity:** BLOCKER
+### Pitfall 12: Nested-class `$` in receiver name — `PersistentList$Builder` parses as scalameta infix operator
 
 **What goes wrong:**
-All test suites (`SkipReportIntegrationTest`, `MilestoneGateTest`, `CodeGeneratorTest`) rely on the pattern: run pipeline → then read `CodeGenerator.lastSkippedMethods`, `BytecodeVerifier.lastAmbiguousSkips`, `WrapperGenerator.conflictingClassProxyObjects`. This read-after-run contract is guaranteed because each suite uses a `private lazy val fullPipelineSkipped` that runs the pipeline once per suite. If the refactor converts these shared mutable vars to per-invocation return values (correct direction), every call site that still reads the old var after the new API exists will get stale data (the var's initial value: `Nil`, `Set.empty`, `Map.empty`). Tests that read the var directly instead of using the returned value will silently pass with empty/wrong state.
+`PersistentList.Builder<E>` is `kotlinx/collections/immutable/PersistentList$Builder`. Kotlin metadata represents nested classes with the `$` separator. When MetadataReader scans this nested class as a separate `KotlinExtensionFunction` receiver, the receiver className is `kotlinx/collections/immutable/PersistentList$Builder`. Generated Scala FQN should be `kotlinx.collections.immutable.PersistentList.Builder` — the `$` must become `.` for valid Scala syntax.
+
+`TypeMapper.mapClassName` (TypeMapper.scala:174-182) does NOT currently transform `$`:
+```scala
+.getOrElse(name.replace('/', '.'))    // line 181 — only / → .
+```
+
+The legacy `TypeMapper.jvmToScalaClass` (line 214-215) DOES `replace('$', '.')` but it's not on the main path used by extension generation. Generated text contains literal `$` which scalameta `parseFqn` interprets as part of an identifier — but Scala 3 compiler rejects it as a method-syntax operator. CompileTestHarness flags the file as a failure.
 
 **Why it happens:**
-The refactor changes the contract: instead of `generate(...); val result = WrapperGenerator.conflictingClassProxyObjects`, the correct post-refactor pattern is `val state = WrapperGenerator.generate(...); val proxies = state.conflictingClassProxyObjects`. Any caller not updated to the new pattern will compile fine (the old var still exists during the transition) but will read pre-run state.
+- v2.5 and prior never generated extensions on Kotlin nested classes with `$` separator at the FQN level. Inline classes use `-impl` suffix on the *method* name, not nested classes.
+- kotlin-stdlib does have `Map$Entry` but `deriveCollectionMapping` (TypeMapper.scala:153-162) maps it to `java.util.Map.Entry` via the explicit `Map.Entry` allowlist entry — so `$` was avoided by lucky special-casing, not by general handling.
+- kotlinx-collections-immutable has 3+ nested Builder interfaces (`PersistentList$Builder`, `PersistentSet$Builder`, `PersistentMap$Builder`) — first encounter of nested non-allowlist classes.
 
 **How to avoid:**
-Execute the refactor in two stages:
-1. Add the return type (e.g. `WrapperState`) alongside the existing vars — all call sites continue to work.
-2. Update all call sites to use the returned value. Run tests after EACH call site update.
-3. Delete the vars only when all call sites are updated and tests pass.
-
-Do not delete the vars before step 3. Use the compiler: if you make the vars `private`, all external reads become compile errors — use this to find every call site that needs updating.
-
-Also: `MilestoneGateTest` and `SkipReportIntegrationTest` each intentionally run their own isolated pipeline (`private lazy val fullPipelineSkipped` in each suite). After the refactor, each suite must capture the returned state from its own pipeline run, not read from a shared global. Verify both suites operate on independent state by checking that running them in isolation vs. together produces identical results.
+- Phase plan: probe `MetadataReader.scanJarFull` against kotlinx-collections-immutable; print all distinct receiver className values. Any containing `$` is a flag.
+- Add explicit `$` → `.` transformation in `mapClassName` fallback: `name.replace('/', '.').replace('$', '.')` — but verify this doesn't regress existing 4-jar behavior. Add unit test for `Map$Entry` pre-edit (asserting current `java.util.Map.Entry`) and for `PersistentList$Builder` post-edit (asserting `kotlinx.collections.immutable.PersistentList.Builder`).
 
 **Warning signs:**
-- `conflictingClassProxyObjects` is empty when read by `CodeGenerator` after the refactor.
-- Extensions on UInt/Duration that previously generated now emit `orphan-case InlineClassMangledMethod` skips (the proxy map is empty, so `isKnownInlineClass` returns false for all).
-- `MilestoneGateTest GATE-01b` regresses on InlineClassMangledMethod count (goes from 0 to non-zero).
-- `SkipReportIntegrationTest` "full pipeline skip report contains AVOIDABLE SKIPS" fails because the empty proxy map lets orphan mangled methods through as avoidable.
+- Generated file contains `extension (self: kotlinx.collections.immutable.PersistentList$Builder[E])` — literal `$` is an error
+- compile-failures.txt mentions `not found: type Builder$` or `expected type, found infix expression`
+- scalameta parseFqn returns `Type.Name("PersistentList$Builder")` instead of `Type.Select(...)`
 
-**Failure mode:** Silent wrong behavior — tests appear to pass (lazy val caches the first call), but if tests run in a different order, a parallel suite populates the global var with wrong state before the first suite reads it.
-
-**Phase mapping:** Test parallelization / refactor phase. Must run the full test suite with `parallelExecution := true` as the success criterion, not just with `parallelExecution := false`.
-
----
-
-### Pitfall 6: Duration UX Extension Breaking the Production Relay
-
-**Severity:** BLOCKER
-
-**What goes wrong:**
-The existing Duration relay (`kotlin_interop_duration_relay.scala`) generates extensions on `Long` (the underlying type). Any new "Scala-side UX" feature (e.g. enabling `500.milliseconds` syntax) must define new extension methods, likely on `Int` or `Long`. If those new methods overlap names with methods already in the relay file, `kotlin.interop._durationInterop` and the new extension will export two methods with the same name in `kotlin_interop_all.scala`. The `knownConflictingMethodNames` set in `WrapperGenerator.generateConflictingRelays` currently excludes arithmetic and rotation methods but is not exhaustive. A new `def milliseconds: Long` on `Int` would not conflict with any existing relay method — but `def seconds: Long` on `Long` might conflict with the Duration relay's `isNegative`/`isFinite` methods if the naming strategy changes.
-
-Separately: the relay pattern specifically avoids any source-level reference to `kotlin.time.Duration` or any class in the `kotlin.time` package. Any new code that adds `import kotlin.time.*` or references `kotlin.time.Duration` in a type annotation within the relay file will trigger the Scala 3 classfile scan failure ("class file broken: version 52.0"). This is the invariant from v1.1 that the relay was designed to preserve.
-
-**Why it happens:**
-The relay file is in `package kotlin.interop`, away from `kotlin.time`. Extension methods on `Long` that implement Duration semantics must use raw Long arithmetic, not Duration API calls. If the UX feature delegates to Duration methods via reflection, the reflection call is safe — but if it calls `kotlin.time.Duration.companion.plus(...)` with a direct type reference, that triggers the scan.
-
-**How to avoid:**
-All new Duration UX extensions must stay in the existing relay pattern: use only Long arithmetic or `_DurationOps`/`_DurationRelay` dispatch via reflection. No new Kotlin stdlib type references in the relay file. New names must be added to `knownConflictingMethodNames` if they overlap with any method already in `kotlin._ktInterop.*`. Run the two-pass `CompileTestHarness` with the relay file included to verify no classfile scan error.
-
-The specific feature (`500.milliseconds`) requires adding `extension (self: Int) { def milliseconds: Long = ... }` with the Long computed as nanoseconds (Kotlin Duration uses nanosecond-precision Long). Verify this against the actual Kotlin Duration API for the correct scaling factor.
-
-**Warning signs:**
-- Compilation error "class file broken (version 52.0)" or "Cyclic reference involving class Duration" in the generated output after adding new UX code.
-- `ExportConflict` or double-definition error in `kotlin_interop_all.scala` — two relay objects export the same method name.
-- `example/compile` fails silently (compile-test removes the offending def without reporting it clearly).
-
-**Failure mode:** Compile-time failure. The compile-test safety net will catch it but only after a full sbt compile cycle.
-
-**Phase mapping:** Duration UX phase. Verify by running `sbt "example/compile"` with explicit `kotlin.time` package NOT in the classpath path scan — or equivalently, verify that the relay file contains no string `"kotlin.time"` in type-annotation positions.
+**Phase to address:**
+Same phase as kotlinx-collections-immutable integration. Audit-receiver-name step before pipeline emission.
 
 ---
 
@@ -184,63 +349,108 @@ The specific feature (`500.milliseconds`) requires adding `extension (self: Int)
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Widen `isOperator` guard to `operatorMap.contains(strippedName)` for mangled methods only | Ships operator symbols without MetadataReader changes | Non-operator methods named `plus` on non-operator inline classes get symbol aliases they shouldn't | Acceptable in v2.2 because the mangled-member branch already requires `containingClass == receiverType.className` — the population is narrow and controlled |
-| Type-alias all progression types to `Any` in TypeMapper | Prevents classfile crash without a new skip mechanism | All progression-typed return values become `Any`, losing type information for Scala callers | Never for methods where callers would observe the `Any` type; acceptable only if compile-test drops them anyway |
-| Keep `@volatile var` during the refactor transition | Zero risk of breaking callers during migration | Test order sensitivity persists until vars are deleted | Acceptable as a transient state — must delete vars in the same PR, not a follow-up |
-| Add Duration UX extensions as a separate file outside the relay | Simpler code, no relay modification | Creates two sources of Duration extensions on Long, possible name collision | Never — all Duration extensions on Long must live in the relay or be exported through it |
-
----
+| Suppress new sealed interfaces via blanket `kotlinx/collections/immutable/` filter in SealedClassGenerator | Fast unblock for Pitfall 2 | Mirror.Sum givens for legitimate ADTs lost; no v3 path to refine | Acceptable if Mirror.Sum is not a v2.6 feature goal — document explicitly |
+| Add `ext.isInline` requirement for Function3+ (status quo) | Maintains existing isSimpleType invariant | Function3+ on non-inline extensions silently skipped | Acceptable if no production-scope cases exist (verify by scanning all 5 jars) |
+| Defer arity > 12 in adaptFunctionArg explicitly | Avoids untested Scala 3 ICE risk | Future jars with Function16+ extensions silently skipped | Acceptable if compile-test fails at arity ≥ N — document floor |
+| Skip pre-compiled fixture jar; rely on production-jar-only validation | No new build infrastructure | FUNCN-01 has no synthetic edge-case coverage; future Function3+ regressions silent | Never acceptable for FUNCN-01 — Function3+ has no production-scope users yet |
+| Reclassify any new SkipReason from kotlinx-collections-immutable as `inherent` to keep avoidable == 0 | Trivially satisfies GATE-01a | Coverage gaps masked; Pitfall 3 manifests | Acceptable ONLY after explicit per-method audit confirms structural |
 
 ## Integration Gotchas
 
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| WrapperGenerator → CodeGenerator state coupling | Reading `conflictingClassProxyObjects` before `WrapperGenerator.generate()` runs — or after a different invocation has reset it | Always run WrapperGenerator.generate() and CodeGenerator.generateFilesFull() in the same logical pipeline call, capturing returned state |
-| `hasConflictingKotlinClassfile` detection | Assuming Arrow classes are safe because they're not in `kotlin/*` — may need per-class verification for new Arrow versions | The current heuristic (non-`kotlin/` packages are safe) is based on Arrow's standard JVM value class encoding. Re-verify if Arrow upgrades its Kotlin version |
-| `CompileTestHarness` two-pass | Believing that a wrapper file that compiles in isolation also compiles when extension files reference its types | Always run the full two-pass harness; the second pass is where cross-file type references are validated |
-| `MilestoneGateTest` pipeline isolation | Using `CodeGenerator.lastSkippedMethods` directly in a gate assertion without ensuring WrapperGenerator ran first in the same test's pipeline | Each gate test must execute its own complete pipeline, not rely on global state from another test's execution |
-| Relay file `safeRelayOperatorUnderlyingTypes` filter | Adding a new operator relay for `Long` (Duration/ULong shared underlying) — the code explicitly excludes Long because Duration and ULong both use it | Adding Long to `safeRelayOperatorUnderlyingTypes` generates duplicated operators in two relay files; export conflict in `kotlin_interop_all.scala` |
+| sbt Maven dep declaration | `kotlinx-collections-immutable` (no `-jvm`) | `kotlinx-collections-immutable-jvm` (Pitfall 1) |
+| TestUtils jar resolver | Reuse stdlib regex pattern verbatim | New resolver with explicit prefix `kotlinx-collections-immutable-jvm-0.4` (Pitfall 1) |
+| TypeMapper rule extension | Add ImmutableList → java.util.List | Leave fallback `name.replace('/', '.')` alone (Pitfall 6) |
+| TypeMapper `$` handling | Assume `Map$Entry` precedent covers all nested classes | Add explicit `$` → `.` fallback transformation (Pitfall 12) |
+| SealedClassGenerator filter | Trust existing `endsWith("List")` skip | Extend to `kotlinx/collections/immutable/` namespace OR audit per-class (Pitfall 2) |
+| MilestoneGateTest extension | Add jar to list, keep thresholds | Re-baseline post-integration; document new InlineClassMangledMethod count (Pitfall 11) |
+| FUNCN-01 emission test | Use existing kotlin-stdlib jar | Need synthetic Kotlin fixture or pre-compiled fixture jar (Pitfall 10) |
+| SkipReason interpretation | `MissingFacadeMethod` count == 0 means done | Audit each entry as structural-vs-recoverable (Pitfall 3) |
 
----
+## Performance Traps
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| 5-jar pipeline scan time inflation | `sbt plugin/test` parallel runs grow > 20s wall-clock (v2.5 baseline 14.6s/9.2s/12.1s) | Profile MetadataReader / BytecodeVerifier per-jar; cache where possible | At ~6+ jars or large inline-body decompilation surface |
+| Arity-22 Function wrapper compilation | CompileTestHarness Pass 2 timeout on synthetic Function22 fixture | Set arity ceiling explicitly at validated-tested-max | At Function16+ on Scala 3.8.3 (untested) |
+| SealedClassGenerator scanning kotlinx-collections-immutable internal Trie subclasses | scanJar takes seconds longer (large internal class hierarchy) | Skip `kotlinx/collections/immutable/implementations/` package (likely already filtered by `internal` substring at SealedClassGenerator.scala:108) | Scales with internal class count — kotlinx-collections-immutable has ~15 internal Trie classes |
+
+## Security Mistakes
+
+Not applicable — kettle is a build-time code generator, not a runtime service. No security surface introduced by v2.6.
+
+## UX Pitfalls
+
+| Pitfall | User Impact | Better Approach |
+|---------|-------------|-----------------|
+| Generated `mutate` extension is `inline` but doesn't expose MutableList semantics naturally to Scala callers | Scala dev expects `list.mutate(_.add(4))` to work; gets type error if MutableList is mapped to java.util.List | Confirm java.util.List preserves add/remove signatures (yes, MutableList = java.util.List in JVM — `deriveCollectionMapping` already handles this correctly via `kotlin/collections/MutableList → java.util.List`) — Pitfall 6 documents the related anti-pattern |
+| `persistentListOf(1, 2, 3)` factory not generated as top-level Kotlin function | Scala dev cannot construct PersistentList; must use Java-style Builder | Verify `topLevelFunctions` scanned by MetadataReader includes `persistentListOf`, `persistentSetOf`, `persistentMapOf` from `kotlinx/collections/immutable/ExtensionsKt`. Validate emission via `extensions.kt` source count (78 extensions includes these factories) |
+| Shadowing of `+`/`-` operators between PersistentCollection.plus and Scala collection.+ | User code `myImmutableList + 1` resolves to wrong target | Verify generated `plus` operator emits with explicit receiver type, not `Iterable[E].plus`. v2.1 ScalaBuiltinShadow filter (CodeGenerator hard-coded `(receiverScalaType, methodName)` pairs) should catch this — verify it activates for the new jar |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Operator symbols:** Generated output contains `def +(...)` not just `def plus(...)` — verify by grepping the actual generated file for `def \+`, not just running tests that call `a.plus(b)`
-- [ ] **NEL wrapper fix:** `WrapperCompileFailed` count for `arrow/core/NonEmptyList` is 0 AND `WrapperCompileFailed` count for `kotlin/Result` is still 0 — both must hold
-- [ ] **ULongProgression fix:** `KotlinMangledOperatorsTest` still passes all 32 tests — specifically UByte, UShort cross-type operator tests; verify count did not decrease
-- [ ] **Duration relay intact:** `example/compile` succeeds with 0 errors AND the relay file (`kotlin_interop_duration_relay.scala`) contains no type annotation referencing `kotlin.time.*`
-- [ ] **`@volatile var` refactor:** `MilestoneGateTest` passes with `parallelExecution := true` in build.sbt, not just sequential
-- [ ] **MilestoneGateTest gate still passes:** All 6 assertions hold after every change: GATE-01a (avoidable < 65), GATE-01b (strict zeros maintained), GATE-03 (>= 1850 methods), GATE-02a (>= 85% reduction), GATE-02b (two-section format), GATE-03b (inherent non-empty)
-- [ ] **No new compiler ICE:** Scala 3.8.3 driver in CompileTestHarness completes without `java.lang.AssertionError` or "Fatal error" in the compilation output
+- [ ] **kotlinx-collections-immutable Maven dep:** Verify `-jvm` suffix in build.sbt all 3 sites (plugin/Test, runtime/Test, example/libraryDependencies); verify `find ~/Library/Caches/Coursier -name "kotlinx-collections-immutable-jvm-*.jar"` returns a real `.jar` file
+- [ ] **Pre-integration smoke:** `sbt example/compile` succeeds with the new dep added but BEFORE any plugin code change (Pitfall 9)
+- [ ] **MetadataReader output:** Print `extensions.size` for the new jar to stderr; expect ~70-78 (78 documented in extensions.kt) — significantly fewer = silent failure (Pitfall 1, 12)
+- [ ] **TypeMapper unit test:** ImmutableList maps to `kotlinx.collections.immutable.ImmutableList` (FQN), NOT `java.util.List` (Pitfall 6)
+- [ ] **TypeMapper unit test:** `PersistentList$Builder` maps to `kotlinx.collections.immutable.PersistentList.Builder` (Pitfall 12)
+- [ ] **SealedClassGenerator output:** Print discovered SealedClassInfo list; verify no broken Mirror.Sum given is generated for sealed interfaces from kotlinx.collections.immutable (Pitfall 2)
+- [ ] **Function3+ compile probe:** synthetic test fixture with arity 3, 5, 10, 22 — all generate AND compile-test pass (Pitfall 7, 10)
+- [ ] **`removeAll` overloads both generated:** `def removeAll(elements: java.util.Collection[E])` AND `def removeAll(predicate: E => Boolean)` both present in `kotlinx_collections_immutable_extensions.scala` (Pitfall 5)
+- [ ] **Avoidable-skip == 0 truly satisfied:** for the new jar specifically, list every SkipReason and rationale; not just "MissingFacadeMethod is inherent" by reclassification (Pitfall 3)
+- [ ] **MilestoneGateTest 5-jar baseline:** new InlineClassMangledMethod count documented; threshold updated (Pitfall 11)
+- [ ] **mutate end-to-end:** example/test exercises `persistentListOf(1,2,3).mutate(...)` and asserts behavior (Pitfall 4, 6)
 
----
+## Recovery Strategies
+
+| Pitfall | Recovery Cost | Recovery Steps |
+|---------|---------------|----------------|
+| Wrong Maven artifact ID (Pitfall 1) | LOW | Edit build.sbt, refresh dependencies, re-run sbt |
+| SealedClassGenerator emits broken Mirror.Sum (Pitfall 2) | MEDIUM | Add filter to skip kotlinx.collections.immutable; re-run; if Mirror.Sum was a v2.6 feature goal, redesign filter logic |
+| MissingFacadeMethod overcounted as inherent (Pitfall 3) | MEDIUM | Audit each entry post-hoc; reclassify some as DEFERRED-V3 (avoidable but accepted); document in v2.6-MILESTONE-AUDIT.md |
+| `removeAll` predicate overload missing (Pitfall 5) | MEDIUM-HIGH | Investigate dedup typeKey; widen typeKey to distinguish Function vs Collection element types; ensure no existing 4-jar regression |
+| ImmutableList wrongly mapped to java.util.List (Pitfall 6) | LOW | Revert TypeMapper edit; add unit test guard |
+| Function3+ ICE at high arity (Pitfall 7) | MEDIUM | Lower arity ceiling in adaptFunctionArg; document floor in code comment + v2.6-MILESTONE-AUDIT.md |
+| example/ compile fails on new dep (Pitfall 9) | HIGH | Apply relay pattern (precedent: ULongRangeSyntax.scala); rescope milestone if no relay viable |
+| No synthetic Kotlin fixture infra (Pitfall 10) | LOW | Pre-compile a fixture jar with `kotlinc`, commit to plugin/src/test/resources/, add TestUtils resolver |
+| MilestoneGateTest classloader-order regression (Pitfall 11) | LOW | Re-baseline thresholds post-integration; document in test comment |
+| Nested class `$` in receiver name (Pitfall 12) | LOW | Edit TypeMapper.mapClassName fallback to also `replace('$', '.')`; add test |
 
 ## Pitfall-to-Phase Mapping
 
-| Pitfall | Prevention Phase | Failure Mode | Severity |
-|---------|------------------|--------------|----------|
-| Operator symbol emission gated on `isOperator` | Operator symbols phase — diagnose `isOperator` flag before writing any code | Compile-time at call site; runtime test failure | BLOCKER |
-| Scalameta parse failure in alias emission | Operator symbols phase — unit test must inspect `.syntax` output directly | Silent `???` body in generated code | BLOCKER |
-| NEL fix breaking `Result[T]` generic pattern | NEL wrapper phase — run `Result[T]` tests in same test run as NEL fix | Silent skip increase; method count drop | BLOCKER |
-| ULongProgression `unsupportedReceiverTypes` regression | ULongProgression phase — explicitly prohibit touching `unsupportedReceiverTypes`; run `KotlinMangledOperatorsTest` after every change | Silent method-count regression (194 tests) | BLOCKER |
-| `@volatile var` refactor breaking read-after-run semantics | Test parallelization phase — delete vars only after all call sites updated; run with `parallelExecution := true` | Silent wrong state; intermittent test failures under parallel execution | BLOCKER |
-| Duration relay classfile scan regression | Duration UX phase — grep relay file for `kotlin.time` references before sbt compile | Compile-time "class file broken" | BLOCKER |
-| Operator symbol dedup collision (same stripped name, different arity) | Operator symbols phase — verify dedup logic in `buildMethodDefs` handles overloads without emitting `OverloadConflict` for the symbol alias | GATE-01b OverloadConflict strict-zero regression | BLOCKER |
+How v2.6 roadmap phases should address these pitfalls.
 
----
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| 1: Maven artifact `-jvm` | Phase 1 (Artifact integration) | `sbt update` succeeds; jar found in Coursier cache |
+| 2: Sealed-interface mirror collision | Phase 1 | SealedClassGenerator probe stderr output: 0 unexpected mirrors emitted; CompileTestHarness Pass 1 succeeds |
+| 3: MissingFacadeMethod silent inherent | Phase 1 | Per-method audit table in phase summary; new gate `GATE-COV-IMMUT` with N≥70 method floor |
+| 4: `mutate` is Function1 (not Function3+) | Phase 1 plan documentation | Phase plan explicitly says "Function3+ does NOT unblock kotlinx-collections-immutable methods" |
+| 5: `removeAll` predicate overload dedup | Phase 1 | Both `def removeAll(...)` present in generated extensions; integration test passes |
+| 6: TypeMapper ImmutableList mapping | Phase 1 (TypeMapper unit test) | TypeMapperTest assertion `ImmutableList` → `kotlinx.collections.immutable.ImmutableList` |
+| 7: Function3+ Scala 3 ICE at high arity | Phase 2 (FUNCN-01) | Synthetic-fixture compile-test passes for arity 3, 5, 10, 22 OR explicit ceiling documented |
+| 8: Function3+ requires `ext.isInline` | Phase 2 (FUNCN-01) | Audit table: 0 `(isInline=false, Function3+)` cases across 5 jars |
+| 9: example/compile ICE from new dep | Phase 1 (smoke step) | `sbt example/compile` succeeds with dep + 0 generated files |
+| 10: No Kotlin compilation infra for fixtures | Phase 2 (FUNCN-01) | Pre-compiled fixture jar at `plugin/src/test/resources/`; loaded via TestUtils resolver |
+| 11: MilestoneGateTest classloader-order | Phase 1 | Both `sbt plugin/testOnly *MilestoneGateTest*` AND `sbt plugin/test` pass; baseline documented |
+| 12: Nested-class `$` in receiver | Phase 1 | TypeMapperTest: `PersistentList$Builder` → `PersistentList.Builder` (verify `mapClassName` fallback handles `$`) |
 
 ## Sources
 
-- `/Users/bkozak/IdeaProjects/kettle/plugin/src/main/scala/kotlininterop/CodeGenerator.scala` — `buildMethodDefs` operator alias path, `unsupportedReceiverTypes`, `@volatile var`
-- `/Users/bkozak/IdeaProjects/kettle/plugin/src/main/scala/kotlininterop/WrapperGenerator.scala` — `renderWrapper` generic type path, `hasConflictingKotlinClassfile`, relay generation, `safeRelayOperatorUnderlyingTypes`
-- `/Users/bkozak/IdeaProjects/kettle/plugin/src/test/scala/kotlininterop/MilestoneGateTest.scala` — gate assertions and tolerance thresholds
-- `/Users/bkozak/IdeaProjects/kettle/plugin/src/test/scala/kotlininterop/SkipReportIntegrationTest.scala` — read-after-run pipeline pattern; `lazy val fullPipelineSkipped`
-- `/Users/bkozak/IdeaProjects/kettle/.planning/STATE.md` — v2.2 known blockers, confirmed 194-test regression, confirmed operator symbol gap
-- `/Users/bkozak/IdeaProjects/kettle/.planning/phases/14-inlineclassmangledmethod-proxy/14-CONTEXT.md` — Phase 14 spec: `isOperator` assumption, mangled proxy pattern, relay exclusion logic
-- `/Users/bkozak/IdeaProjects/kettle/.planning/phases/14-inlineclassmangledmethod-proxy/14-VERIFICATION.md` — Phase 14 verified behavior baseline; anti-pattern: `renderConflictingWrapper` lacks `setAccessible(true)` in inline companion path (unreachable, but present)
-- `/Users/bkozak/IdeaProjects/kettle/.planning/v2.1-STATS.md` — gate thresholds, strict-zero categories, deferred gaps
+- [PersistentList - kotlinx.collections.immutable kdoc](https://kotlin.github.io/kotlinx.collections.immutable/kotlinx-collections-immutable/kotlinx.collections.immutable/-persistent-list/index.html) — verified PersistentList member signatures including `removeAll(predicate: (E) -> Boolean): PersistentList<E>` (HIGH confidence, official doc)
+- [kotlinx.collections.immutable package overview](https://kotlin.github.io/kotlinx.collections.immutable/kotlinx-collections-immutable/kotlinx.collections.immutable/index.html) — verified no inline classes, no Function3+ extensions in public API (HIGH confidence)
+- [kotlinx.collections.immutable/extensions.kt source](https://github.com/Kotlin/kotlinx.collections.immutable/blob/master/core/commonMain/src/extensions.kt) — verified 78 extension functions, all use Function1 (`mutate` mutator only) (HIGH confidence, official source)
+- [GitHub Issue #147 - Make immutable interfaces sealed](https://github.com/Kotlin/kotlinx.collections.immutable/issues/147) — confirmed sealed interface design intent (HIGH confidence)
+- [Maven Central kotlinx-collections-immutable](https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-collections-immutable) — verified MPP artifact + `-jvm` suffix availability for v0.4.0 (HIGH confidence)
+- Local verification: `plugin/src/main/scala/kotlininterop/CodeGenerator.scala:902-909` (adaptFunctionArg arity branch) + `:1294-1305` (isSimpleType) + `:1369-1402` (missingJvmClassMethods) — HIGH confidence (read directly)
+- Local verification: `plugin/src/test/scala/kotlininterop/MilestoneGateTest.scala:144-149` (InlineClassMangledMethod < 15 classloader-order comment) — HIGH confidence
+- Local verification: `plugin/src/main/scala/kotlininterop/TypeMapper.scala:106-185` (classNameMap, deriveCollectionMapping, mapClassName) — HIGH confidence
+- Local verification: `plugin/src/main/scala/kotlininterop/SealedClassGenerator.scala:100-119` (sealed-skip filter) — HIGH confidence
+- Local verification: `build.sbt:24-32, 50-57, 76-86` (production-jar dependency declarations) — HIGH confidence
+- Project history: `.planning/PROJECT.md` v1.1 / v2.5 constraint section (Duration / ULongProgression Dotty ICE precedents) — HIGH confidence
+- Project history: `.planning/MILESTONES.md` v2.5 phase 33 description (Function2 bridge ≤ 22 latent infrastructure) — HIGH confidence
 
 ---
-
-*Pitfalls research for: kettle v2.2 Operator Symbols + Arrow Parity*
-*Researched: 2026-04-19*
+*Pitfalls research for: kettle v2.6 — kotlinx-collections-immutable + Function3+ bridge*
+*Researched: 2026-04-30*
