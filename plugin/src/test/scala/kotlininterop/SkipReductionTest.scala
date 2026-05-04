@@ -29,6 +29,7 @@ class SkipReductionTest extends munit.FunSuite:
       TestUtils.arrowCoreJar,
       TestUtils.kotlinxDatetimeJar,
       TestUtils.kotlinxIoCoreJar,
+      TestUtils.kotlinxCollectionsImmutableJar,
     )
     val scanResult = jars
       .map(MetadataReader.scanJarFull)

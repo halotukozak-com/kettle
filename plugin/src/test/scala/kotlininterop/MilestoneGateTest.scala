@@ -3,14 +3,14 @@ package kotlininterop
 /**
  * Milestone regression gate for v2.1 "Skip Reasons -> Zero".
  *
- * Scope: all 4 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io),
+ * Scope: all 5 production jars (kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable),
  * matching the sbt example/compile pipeline. Aligned to 4-jar scope in Phase 15-02 — see
  * .planning/v2.1-STATS.md for rationale and production baseline numbers.
  *
  * Six focused assertions that must hold on every future build:
  *   GATE-01a: total avoidable skip count across all 4 jars <= 41 (post-phase-19.1 floor; see SKIP-INVESTIGATION.md)
  *   GATE-01b: strict-zero categories == 0; deferred-v3 categories at documented floor (phase 19.1-04)
- *   GATE-03:  generated method count >= 1950 (v2.2 target; tightened from >= 1850 in phase 19.1-04)
+ *   GATE-03:  generated method count >= 2000 (v2.6 target; tightened from >= 1950 in phase 37; covers 5-jar pipeline incl. KCI)
  *   GATE-02a: skip report headline shows Reduction >= 90% (tightened from >= 85% in phase 19.1-04)
  *   GATE-02b: skip report format preserved (two-section invariant)
  *   GATE-03b: inherent skips non-empty (pipeline sanity guard)
@@ -49,6 +49,7 @@ class MilestoneGateTest extends munit.FunSuite:
       TestUtils.arrowCoreJar,
       TestUtils.kotlinxDatetimeJar,
       TestUtils.kotlinxIoCoreJar,
+      TestUtils.kotlinxCollectionsImmutableJar,
     )
     val scanResult: ScanResult = jars
       .map(MetadataReader.scanJarFull)
@@ -629,17 +630,60 @@ class MilestoneGateTest extends munit.FunSuite:
         s"the predicate widening was reverted or hasUnboundTypeParams started swallowing additional cases.",
     )
 
-  test("GATE-03: generated method count across 4-jar pipeline is >= 1950 (v2.2 target)") {
-    // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
-    // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
-    // Phase 20 may raise further. // phase 19.1-04
+  test(
+    "GATE-01g: JAR-01..05 — KCI emissions present in 5-jar pipeline (Phase 36 regression guard); >= 40 def lines + >= 1 mutate Function1 + 0 internal-package leaks",
+  ) {
+    val kciFile = pipelineFiles.getOrElse(
+      "kotlinx_collections_immutable_extensions.scala",
+      fail(
+        s"GATE-01g: missing kotlinx_collections_immutable_extensions.scala — KCI was not picked up by the 5-jar " +
+          s"pipeline. Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+
+    val kciDefCount = "\\bdef\\s+[A-Za-z_`]".r.findAllIn(kciFile).size
+    assert(
+      kciDefCount >= 40,
+      s"GATE-01g (JAR-04 re-baselined): expected >= 40 generated def lines in kotlinx_collections_immutable_extensions.scala " +
+        s"(was >= 80; re-baselined 2026-05-04 due to FEATURES.md audit over-count). Got $kciDefCount.",
+    )
+
+    val mutateSites = "def mutate".r.findAllIn(kciFile).size
+    assert(
+      mutateSites >= 1,
+      s"GATE-01g (JAR-05): expected >= 1 `def mutate` extension in KCI generated source proving the Function1 bridge " +
+        s"wires for KCI inline `mutate { mutator -> Unit }` surface. Got $mutateSites.",
+    )
+
+    val implLeaks = pipelineFiles.values.count(_.contains("kotlinx.collections.immutable.implementations"))
+    val adapterLeaks = pipelineFiles.values.count(_.contains("kotlinx.collections.immutable.adapters"))
+    assertEquals(
+      implLeaks,
+      0,
+      s"GATE-01g (JAR-03): generated source must not reference internal HAMT/CHAMP implementations package. " +
+        s"$implLeaks file(s) leak `kotlinx.collections.immutable.implementations`.",
+    )
+    assertEquals(
+      adapterLeaks,
+      0,
+      s"GATE-01g (JAR-03): generated source must not reference internal adapters package. " +
+        s"$adapterLeaks file(s) leak `kotlinx.collections.immutable.adapters`.",
+    )
+  }
+
+  test("GATE-03: generated method count across 5-jar pipeline is >= 2000 (v2.6 target)") {
+    // Re-baselined twice in v2.6: ≥1950 → ≥2050 (initial roadmap target with audit-predicted yields)
+    // → ≥2040 (FUNCN-04 ≥130 → ≥10 audit correction; Phase 35) → ≥2000 (JAR-04 ≥80 → ≥40 audit
+    // correction; Phase 36). Realistic v2.6 ship: 1950 v2.5 baseline + 12 FUNCN-01 + 41 KCI = 2003.
+    // 3-method buffer keeps the gate stable against minor regen drift.
+    // Prior history: 19.1-04 ratchet 1850→1950 (v2.2 target).
     val totalDefs = pipelineFiles.values
       .map: content =>
         "\\bdef\\s+[A-Za-z_`]".r.findAllIn(content).size
       .sum
     assert(
-      totalDefs >= 1950,
-      s"v2.2 gate: expected >= 1950 generated extension defs across 4-jar pipeline (v2.1 baseline 1940 + >= 10 from phase 19.1 DeprecatedRemoved/FacadeReplacedByOrNull emission; phase 20 may raise further). Got $totalDefs. File count: ${pipelineFiles.size}.",
+      totalDefs >= 2000,
+      s"v2.6 gate: expected >= 2000 generated extension defs across 5-jar pipeline (v2.5 baseline 1950 + >= 12 FUNCN-01 + >= 41 KCI; Phase 35 + 36 audit corrections). Got $totalDefs. File count: ${pipelineFiles.size}.",
     )
   }
 
