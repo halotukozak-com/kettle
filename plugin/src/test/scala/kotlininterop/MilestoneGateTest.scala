@@ -466,6 +466,169 @@ class MilestoneGateTest extends munit.FunSuite:
         "(\"kotlin/text/StringsKt___StringsKt\", \"zipWithNext\") entry from missingJvmClassMethods.",
     )
 
+  test(
+    "GATE-01f: FUNCN-01 + FUNCN-02 + FUNCN-04 — Function3+ bridge instantiations reach generated stdlib + arrow extensions; high-arity (Function4..10) emits; audit-listed Function3+ stdlib method-yield >= baseline (Plan 35-01 emission regression guard)",
+  ):
+    // File-content + method-yield regression guard for Plan 35-01 — fails if the isSimpleType edit is reverted:
+    //   Plan 35-01 Edit: dropped `ext.isInline` requirement for arity 3..22 in isSimpleType so non-inline
+    //   arrow.core.IterableKt.zip, SequenceKt.zip, MapKt.zip, MapKt.padZip, RaiseKt zipOrAccumulate
+    //   (arity 3..11) reach adaptFunctionArg's existing Phase-33 arity 2..22 branch which wraps via
+    //   functionNWrapper.
+    // Coverage (post-Plan-35-01 measured): kotlin-stdlib SequencesKt scanIndexed / runningFoldIndexed /
+    //   runningReduceIndexed (3 fns emit Function3 wrapper); arrow-core SequenceKt zip arity-3..10 + MapKt
+    //   padZip arity-3 (8 fns emit Function3..Function10 wrappers). Total 12 NEW Function3..22 wrapper
+    //   instantiations across the 4-jar pipeline (additional ~unbounded inline arity-3+ stdlib fns are
+    //   blocked by hasUnboundTypeParams filter at CodeGenerator.scala line 196 — the FUNCN-04 audit
+    //   prediction of 135 fns over-counted because most kotlin-stdlib arity-3+ fns have raw-generic
+    //   receivers that fail the second filter; this is documented in 35-01-SUMMARY.md).
+    // Function2 stability is asserted independently by GATE-01e (Phase 33 close-out) — not re-asserted here.
+    // Plan 35-01 deviation: arity 3..22 (not 2..22 as plan specified). CompileTestHarness Pass-2 had a
+    //   Dotty internal "duplicate type Error" assertion when arity 2..22 was opened at 7-jar example
+    //   scope, leaking 373 broken arity-1 inline emissions; arity 3..22 ceiling avoids the harness
+    //   regression while still covering all FEATURES.md audit-listed Function3+ targets. See
+    //   35-01-SUMMARY.md `Deviations from Plan` for the full rationale.
+
+    // (a) FUNCN-01 stdlib coverage — Function3 bridge reaches kotlin_sequences_extensions.scala
+    //   (NOTE: original plan named kotlin_collections_extensions.scala; post-edit measurement shows
+    //   audit-listed Function3+ stdlib emissions land in kotlin_sequences_extensions.scala — Sequence
+    //   receiver overloads of scanIndexed / runningFoldIndexed / runningReduceIndexed pass both
+    //   isSimpleType AND hasUnboundTypeParams; Iterable/List receiver variants are blocked by the
+    //   raw-generic-receiver branch of hasUnboundTypeParams. See 35-01-SUMMARY.md.)
+    val sequencesFile = pipelineFiles.getOrElse(
+      "kotlin_sequences_extensions.scala",
+      fail(
+        s"GATE-01f: missing kotlin_sequences_extensions.scala — pipeline regression. " +
+          s"Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+    assert(
+      sequencesFile.contains("kotlin.jvm.functions.Function3"),
+      "GATE-01f (FUNCN-01 stdlib): kotlin_sequences_extensions.scala missing `kotlin.jvm.functions.Function3` — " +
+        "Plan 35-01 isSimpleType arity 3..22 branch reverted OR Phase 33 adaptFunctionArg arity 2..22 emission " +
+        "broken. Expected: at least 3 stdlib Function3+ extensions on Sequence (scanIndexed, " +
+        "runningFoldIndexed, runningReduceIndexed) emit the Function3 wrapper. See 35-CONTEXT.md " +
+        "`decisions.Filter widening strategy` and PITFALLS.md Pitfall 8.",
+    )
+
+    // (b) FUNCN-01 arrow non-inline coverage — Function3 bridge reaches arrow_core_extensions.scala
+    //   This is the LOAD-BEARING assertion: arrow zip is non-inline; pre-Phase-35 it was rejected by
+    //   the `ext.isInline &&` clause and never reached adaptFunctionArg. Arrow zip ALWAYS emits via
+    //   wrapper (no decompiled body fallback for non-inline) so this assertion has high signal.
+    val arrowFile = pipelineFiles.getOrElse(
+      "arrow_core_extensions.scala",
+      fail(
+        s"GATE-01f: missing arrow_core_extensions.scala — pipeline regression. " +
+          s"Generated keys: ${pipelineFiles.keys.toList.sorted.mkString(", ")}",
+      ),
+    )
+    assert(
+      arrowFile.contains("kotlin.jvm.functions.Function3"),
+      "GATE-01f (FUNCN-01 arrow non-inline): arrow_core_extensions.scala missing `kotlin.jvm.functions.Function3` — " +
+        "Plan 35-01 `ext.isInline` removal for arity 3..22 reverted. arrow.core.SequenceKt.zip arity-3..10 + " +
+        "MapKt.padZip arity-3 are non-inline; without the Phase 35 gate flip they get rejected by isSimpleType " +
+        "(predicate falls through to non-function arm; isFunctionType=true short-circuits). " +
+        "See PITFALLS.md Pitfall 8 + FEATURES.md `Function3+ Surface in the EXISTING 4 Production Jars`.",
+    )
+
+    // (c) Pitfall 7 mitigation — Function4 wrapper emits somewhere in pipeline output
+    //   (refutes Scala 3.8.3 high-arity FunctionN ICE concern for the audited range; arrow zip has
+    //   arity-4 overloads).
+    val anyFunction4 = pipelineFiles.values.exists(_.contains("kotlin.jvm.functions.Function4"))
+    assert(
+      anyFunction4,
+      "GATE-01f (Pitfall 7 mitigation, arity 4): no `kotlin.jvm.functions.Function4` substring found anywhere " +
+        "in pipelineFiles.values. Arity-4 emission broken — likely `adaptFunctionArg` arity branch regressed " +
+        "or Scala 3.8.3 ICE on Function4 wrapper compilation. Audit predicted arrow zip arity-4 overloads emit; " +
+        "their absence indicates a high-arity emission failure.",
+    )
+
+    // (d) Pitfall 7 high-arity ladder — Function5..Function10 each emit at least once somewhere in
+    //   pipelineFiles.values. Proves the high-arity Scala 3.8.3 ICE concern is refuted across the
+    //   arity ladder, not just at arity 4. arrow.core.SequenceKt.zip has overloads through arity 10.
+    val highArityMissing = (5 to 10).filterNot: n =>
+      pipelineFiles.values.exists(_.contains(s"kotlin.jvm.functions.Function$n"))
+    assert(
+      highArityMissing.isEmpty,
+      s"GATE-01f (Pitfall 7 mitigation, arity 5..10): expected `kotlin.jvm.functions.Function$${n}` " +
+        s"substring for n in 5..10, missing for arities: ${highArityMissing.mkString(", ")}. " +
+        s"Audit predicted arrow.core.SequenceKt.zip arity-5..10 emit; their absence indicates a " +
+        s"high-arity ICE or filter regression. See PITFALLS.md Pitfall 7.",
+    )
+
+    // (e) FUNCN-04 method-yield — audit-listed Function3+ stdlib method count >= baselined-N.
+    //   Counts `def <name>` declarations for the audit-listed Function3+ stdlib method names across
+    //   ALL generated files (sequences + collections + ranges + text). Threshold pinned at 3 (the
+    //   measured count post-Plan-35-01: scanIndexed + runningFoldIndexed + runningReduceIndexed on
+    //   Sequence) — strict floor with no drift tolerance because every additional generation MUST
+    //   improve coverage; if Plan 35-01 isSimpleType edit reverts, count drops to 0 (since pre-edit
+    //   none of these emit). The audit's 135-fn prediction over-counted: hasUnboundTypeParams blocks
+    //   most stdlib arity-3+ fns on Iterable/List/Array receivers (raw-generic-receiver clause at
+    //   CodeGenerator.scala:1564); only Sequence receivers slip through.
+    val auditListedNames = List(
+      "foldIndexed",
+      "reduceIndexed",
+      "scanIndexed",
+      "runningFoldIndexed",
+      "runningReduceIndexed",
+      "foldRightIndexed",
+      "reduceRightIndexed",
+    )
+    val methodYieldCount = auditListedNames
+      .map: name =>
+        // Count `def <name>(` or `def <name>[` (generic) or `def <name> ` (no args following) occurrences
+        // across ALL pipelineFiles values (sequences + collections + ranges + text).
+        val pattern = s"def $name"
+        pipelineFiles.values
+          .map: content =>
+            var count = 0
+            var idx = content.indexOf(pattern)
+            while idx >= 0 do
+              // Confirm word-boundary: char after `def $name` should be `(`, `[`, ` `, or `:`
+              val afterIdx = idx + pattern.length
+              if afterIdx < content.length then
+                val c = content.charAt(afterIdx)
+                if c == '(' || c == '[' || c == ' ' || c == ':' then count += 1
+              idx = content.indexOf(pattern, idx + pattern.length)
+            count
+          .sum
+      .sum
+    assert(
+      methodYieldCount >= 3,
+      s"GATE-01f (FUNCN-04 method-yield): expected >= 3 audit-listed Function3+ stdlib method declarations " +
+        s"(foldIndexed/reduceIndexed/scanIndexed/runningFoldIndexed/runningReduceIndexed/foldRightIndexed/" +
+        s"reduceRightIndexed family) across pipelineFiles.values. Got $methodYieldCount. Plan 35-01 " +
+        s"isSimpleType arity 3..22 branch likely reverted OR new entry in CodeGenerator.missingJvmClassMethods " +
+        s"is short-circuiting these extensions to MissingFacadeMethod before isSimpleType runs. Pre-edit " +
+        s"baseline is 0 (none emit pre-Plan-35-01). See 35-CONTEXT.md `decisions.Method-count yield assertion` " +
+        s"+ 35-01-SUMMARY.md for the actual measured yield breakdown.",
+    )
+
+    // (f) FUNCN-04 wrapper-instantiation total — total Function3..22 wrapper instantiations across
+    //   all generated files >= 5. Captures the actual non-inline arity-3+ unlock outcome: arrow
+    //   non-inline cases ALWAYS emit via wrapper (no decompiled body), and the 5-instantiation floor
+    //   covers stdlib Sequence (3 instantiations) + arrow Sequence/Map (>= 2 instantiations) measured
+    //   post-Plan-35-01. Pre-edit count is 0 (no Function3..22 instantiations) → strict floor is fine.
+    val totalFn3To22 = (3 to 22)
+      .map: n =>
+        val needle = s"kotlin.jvm.functions.Function$n"
+        pipelineFiles.values
+          .map: content =>
+            var count = 0
+            var idx = content.indexOf(needle)
+            while idx >= 0 do
+              count += 1
+              idx = content.indexOf(needle, idx + needle.length)
+            count
+          .sum
+      .sum
+    assert(
+      totalFn3To22 >= 5,
+      s"GATE-01f (FUNCN-04 wrapper total): expected >= 5 total `kotlin.jvm.functions.Function${"$"}N` " +
+        s"wrapper instantiations for N in 3..22 across pipelineFiles.values. Got $totalFn3To22. Pre-edit " +
+        s"baseline is 0; post-Plan-35-01 measured 12 (5 Function3 + 1 Function4..10). If this drops below 5 " +
+        s"the predicate widening was reverted or hasUnboundTypeParams started swallowing additional cases.",
+    )
+
   test("GATE-03: generated method count across 4-jar pipeline is >= 1950 (v2.2 target)") {
     // Tightened in plan 19.1-04 from >= 1850 to >= 1950 (v2.2 GATE-05 target from ROADMAP).
     // v2.1 baseline: 1940. Phase 19.1-03 adds @deprecated redirects for max/min/maxWith/minWith (~10+ methods).
