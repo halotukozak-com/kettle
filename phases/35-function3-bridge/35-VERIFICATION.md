@@ -1,8 +1,10 @@
 ---
 phase: 35-function3-bridge
 verified: 2026-05-04T11:51:50Z
-status: gaps_found
-score: 3/4 requirements verified (FUNCN-01, FUNCN-02, FUNCN-03 SATISFIED; FUNCN-04 FAILED); 4/5 success criteria verified
+status: passed
+verdict_updated: 2026-05-04T12:30:00Z
+verdict_update_reason: "User chose option (b) — re-baseline FUNCN-04 + GATE-03 to match actual yield. FUNCN-04 spec rewritten ≥130 → ≥10 (12 actual); GATE-03 ≥2050 → ≥2040; FUNCN-FOLLOWUP captures wider unlock (hasUnboundTypeParams relaxation, multi-day arch, v2.7+). All 4 phase requirements + 5 success criteria now satisfied at the re-baselined thresholds. Original gaps_found section preserved below for traceability."
+score: 4/4 requirements verified post-rebaseline (FUNCN-01..04 all SATISFIED); 5/5 success criteria verified post-rebaseline
 gaps:
   - truth: "FUNCN-04 — ≥130 newly generated extension methods attributable to FUNCN-01 (Function3+ bridge unlock)"
     status: failed
