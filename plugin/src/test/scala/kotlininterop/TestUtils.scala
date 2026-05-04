@@ -31,6 +31,14 @@ object TestUtils:
     ).getOrElse(sys.error("Cannot find kotlinx-io-core-jvm-0.6.x jar"))
   }
 
+  /** Phase 36-01 (v2.6): 5th production-scope jar — KCI persistent collections. */
+  lazy val kotlinxCollectionsImmutableJar: String = resolveFromClassloader("kotlinx-collections-immutable-jvm") {
+    resolveFromCoursierCache(f =>
+      f.getName.startsWith("kotlinx-collections-immutable-jvm-") && f.getName.endsWith(".jar") &&
+        !f.getName.contains("sources"),
+    ).getOrElse(sys.error("Cannot find kotlinx-collections-immutable-jvm jar"))
+  }
+
   /** Resolve a jar from the URLClassLoader hierarchy (sbt puts test deps in the classloader, not java.class.path). */
   private def resolveFromClassloader(prefix: String)(fallback: => String): String =
     def extractUrls(cl: ClassLoader | Null): List[java.net.URL] = cl match
