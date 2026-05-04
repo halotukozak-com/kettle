@@ -28,6 +28,13 @@ object CodeGenerator:
     "kotlin/coroutines/intrinsics",
     "kotlin/coroutines/jvm/internal",
     "kotlin/reflect/jvm/internal",
+    // Phase 36 — kotlinx-collections-immutable internal HAMT/CHAMP impl classes
+    // (PersistentVector, PersistentHashMapNode, TrieNode, SmallPersistentVector,
+    // PersistentVectorBuilder, etc.) — must NOT generate extensions on these.
+    "kotlinx/collections/immutable/implementations/",
+    // Phase 36 — kotlinx-collections-immutable adapter wrappers
+    // (ImmutableListAdapter wraps a plain java.util.List via toImmutableList(Iterable)).
+    "kotlinx/collections/immutable/adapters/",
   )
 
   private val unsupportedReceiverTypes = Set(
