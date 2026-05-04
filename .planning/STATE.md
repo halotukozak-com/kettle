@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
-status: defining_requirements
+status: ready_to_plan
 stopped_at: ""
-last_updated: "2026-05-04T16:35:00.000Z"
+last_updated: "2026-05-04T18:00:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 8
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -19,14 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v3.0 TASTy Generation — defining requirements
+**Current focus:** v3.0 TASTy Generation — roadmap ratified, ready to plan Phase 38 (Driver-Harvest Spike, milestone go/no-go gate)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: Phase 38 (next — not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-05-04 — Milestone v3.0 started
+Status: Ready to plan
+Last activity: 2026-05-04 — ROADMAP.md created (8 phases: 38..45); 31 requirements mapped 1-to-1; STATE moved defining_requirements → ready_to_plan
 
 ## Accumulated Context
 
@@ -45,16 +45,35 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
 - **Inline expansion semantics.** TASTy preserves inline metadata; source emission compiles inline away. Generated `inline def` sites' callsite-rewriting behavior must be evaluated for delta. Existing inline tests (DurationSyntax, takeIf/let/run/with, mutate, KotlinFunction2/3BridgeTest) are the regression bar.
 - **Permanent hard constraints carry forward** from v2.x: never add ULongProgression/UIntProgression/ULongRange/UIntRange to `unsupportedReceiverTypes`; `parallelExecution := true` stays deterministic; 0 compile errors invariant; OverloadConflict (28 cases) stays inherent; avoidable-skip == 0 across 5 production jars.
 
+**v3.0 roadmap structure (ratified 2026-05-04):**
+
+8 phases, numbered 38..45 (continuing v2.6's 35-37):
+
+| Phase | Name | Risk | Reqs |
+|-------|------|------|------|
+| 38 | Driver-Harvest Spike + Scope Reframe Lock | HIGH-RESEARCH (milestone go/no-go) | SPIKE-01..04 |
+| 39 | Module Split + Package Marker | LOW | LEGACY-01..03 |
+| 40 | TastyEmitter Skeleton + DriverEmissionHarness | MEDIUM | TASTY-01..04 |
+| 41 | Dual-Emit Wiring in GeneratorMain | MEDIUM | DUAL-01..04 |
+| 42 | Wrapper-Extension Two-Phase Emit | HIGH | WRAP-01..03 |
+| 43 | KCI mutate semantics bug closure (pre-parity) | MEDIUM | KCI-MUTATE-01 |
+| 44 | TASTy-Path Parity Coverage on 5 Jars + Drop-in-Jar Universality | HIGH (load-bearing) | PARITY-01..05, GENERIC-01..02 |
+| 45 | IDE Verification + Cutover + Ship | LOW-MEDIUM | IDE-01..02, CUTOVER-01..03 |
+
+**Coverage:** 31 / 31 v3.0 requirements mapped to phases (no orphans; no duplicates).
+
+**Phase 38 failure mode (explicit):** if Phase 38 cannot produce a working Driver-harvest end-to-end on at least one of the 5 production jars, the v3.0 milestone re-scopes (potentially abandons direct harvest in favor of staying source-emission-only and revisiting in v3.x).
+
 ### Pending Todos
 
-None.
+None — Phase 38 plan creation is the next action via `/gsd:plan-phase 38`.
 
 ### Blockers/Concerns
 
-None at milestone-start time.
+None. Phase 38 explicitly absorbs the Phase-0 spike risk; downstream phases predicated on Phase 38 GO verdict.
 
 ## Session Continuity
 
-Last session: 2026-05-04 — milestone v3.0 started
-Stopped at: —
-Resume file: None
+Last session: 2026-05-04 — ROADMAP.md created; 31 requirements mapped to phases 38..45; STATE.md moved to `ready_to_plan`
+Stopped at: ROADMAP ratification
+Resume file: `.planning/ROADMAP.md` + `.planning/milestones/v3.0-ROADMAP.md` for phase details

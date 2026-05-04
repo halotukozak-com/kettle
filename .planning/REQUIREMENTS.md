@@ -162,9 +162,20 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 
 **Coverage:**
 - v3.0 requirements: 31 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 31
+- Mapped to phases: 31 (all mapped via 8-phase decomposition; no orphans; no duplicates)
+- Unmapped: 0
+
+**Phase distribution:**
+- Phase 38 (Spike — milestone go/no-go): 4 reqs (SPIKE-01..04)
+- Phase 39 (Module Split): 3 reqs (LEGACY-01..03)
+- Phase 40 (TastyEmitter Skeleton): 4 reqs (TASTY-01..04)
+- Phase 41 (Dual-Emit Wiring): 4 reqs (DUAL-01..04)
+- Phase 42 (Wrapper Two-Phase): 3 reqs (WRAP-01..03)
+- Phase 43 (KCI mutate bug closure): 1 req (KCI-MUTATE-01)
+- Phase 44 (Parity + GENERIC + Drop-in-Jar): 7 reqs (PARITY-01..05 + GENERIC-01..02)
+- Phase 45 (IDE + Cutover + Ship): 5 reqs (IDE-01..02 + CUTOVER-01..03)
 
 ---
 *Requirements defined: 2026-05-04*
-*Status: Pending roadmap (phase numbering 38..45) → discuss-phase → plan-phase per phase*
+*Roadmap ratified: 2026-05-04 — phase numbering 38..45*
+*Status: ready_to_plan → plan-phase per phase, starting with Phase 38 (HIGH-RESEARCH milestone go/no-go gate)*
