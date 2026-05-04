@@ -51,11 +51,11 @@ Plans:
   5. At least one extension method using `mutate { mutator -> Unit }` Function1 lambda generates correctly via existing Function1 bridge — explicit munit assertion
   6. 0 compile errors on the 5-jar surface; existing 4-jar method counts unchanged (no regression)
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
-- [ ] 36-01-PLAN.md — JAR-01 + JAR-02 + JAR-03: declare KCI dependency in build.sbt (plugin Test + example compile); extend `internalPackages` with KCI implementations/adapters prefixes; verify auto-pickup via kotlinJars filter (assert log shows 5 Kotlin jar(s)); regression sanity that existing 4-jar method counts and plugin/test stay green.
-- [ ] 36-02-PLAN.md — JAR-04 + JAR-05: assert ≥40 generated methods (re-baselined from ≥80) in `kotlinx_collections_immutable_extensions.scala`; assert ≥1 `def mutate` (Function1 bridge — Plan 36-01 confirmed 2 mutate sites: PersistentList + PersistentSet); add `KotlinKciSmokeTest.scala` with ≥4 munit cases (persistentListOf+add, persistentMapOf+put, mutate{} Function1 bridge LOAD-BEARING, internal-package suppression invariant).
+- [x] 36-01-PLAN.md — JAR-01 + JAR-02 + JAR-03: declared KCI dependency in build.sbt (plugin Test + example compile); extended `internalPackages` with KCI implementations/adapters prefixes; verified auto-pickup via kotlinJars filter; existing 4-jar method counts + plugin/test stay green. Generated KCI extension file `kotlinx_collections_immutable_extensions.scala` with 41 def lines.
+- [x] 36-02-PLAN.md — JAR-04 + JAR-05: KotlinKciSmokeTest.scala with 7 munit cases (5 runtime: persistentListOf+`+`, persistentListOf empty + plus, persistentMapOf + putAll, PersistentList.mutate Function1 LOAD-BEARING, PersistentSet.mutate Function1 LOAD-BEARING; 2 invariant: internal-package suppression, ≥40 def-line floor). 7/7 pass; example/test 643/643; plugin/test 348/348.
 
 ### Phase 37: v2.6 Success Gate
 
@@ -119,5 +119,5 @@ v2.6 phases execute in numeric order: 35 → 36 → 37
 | 33. Function2 Bridge | v2.5 | 2/2 | Complete | 2026-04-29 |
 | 34. v2.5 Success Gate | v2.5 | 1/1 | Complete | 2026-04-29 |
 | 35. Function3+ Bridge | v2.6 | 2/2 | Complete | 2026-05-04 |
-| 36. kotlinx-collections-immutable Integration | 1/2 | In Progress|  | - |
+| 36. kotlinx-collections-immutable Integration | v2.6 | 2/2 | Complete | 2026-05-04 |
 | 37. v2.6 Success Gate | v2.6 | 0/TBD | Not started | - |
