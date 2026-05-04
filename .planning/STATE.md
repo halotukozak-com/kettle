@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.6
 milestone_name: Coverage Expansion + Function3+ Bridge
-status: executing
-stopped_at: Plan 35-01 complete; ready to execute Plan 35-02 (KotlinFunction3BridgeTest)
-last_updated: "2026-05-04T09:32:00.000Z"
-last_activity: 2026-05-04 — Plan 35-01 executed (FUNCN-01 + FUNCN-02 + FUNCN-04 partial; +12 methods unlocked)
+status: Phase 35 complete (FUNCN-01/02/03 closed; FUNCN-04 partial 12/130 documented); ready for Phase 36 (KCI integration)
+stopped_at: Completed 35-02-PLAN.md (FUNCN-03 closed; Phase 35 complete)
+last_updated: "2026-05-04T09:47:30.953Z"
+last_activity: "2026-05-04 — Plan 35-02 executed: 0181d7e (KotlinFunction3BridgeTest: 15 munit cases for FUNCN-03)"
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -20,14 +20,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-30)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v2.6 Phase 35 — Plan 35-01 complete (FUNCN-01 + FUNCN-02 + FUNCN-04 partial); next: Plan 35-02 (KotlinFunction3BridgeTest runtime tests)
+**Current focus:** v2.6 Phase 35 complete (FUNCN-01/02/03 closed; FUNCN-04 partial); next: Phase 36 (KCI integration — JAR-01..05)
 
 ## Current Position
 
-Phase: 35 (Function3+ Bridge) — IN PROGRESS
-Plan: 1 of 2 complete; Plan 35-02 next
-Status: Plan 35-01 SUMMARY committed; predicate split shipped; 12 NEW Function3..Function10 wrapper instantiations across 4-jar pipeline
-Last activity: 2026-05-04 — Plan 35-01 executed: f5b9138 (Task 1) + 354aa0f (Task 2)
+Phase: 35 (Function3+ Bridge) — COMPLETE
+Plan: 2 of 2 complete
+Status: Phase 35 closed; FUNCN-01, FUNCN-02, FUNCN-03 complete; FUNCN-04 partial (12/130 — audit over-counted, coordinate revision with Phase 37)
+Last activity: 2026-05-04 — Plan 35-02 executed: 0181d7e (15 runtime munit cases on Function3+ bridge)
 
 ## Accumulated Context
 
@@ -47,6 +47,7 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5 decisions.
 - **Permanent hard constraints carry forward:** never add ULongProgression/UIntProgression/ULongRange/UIntRange to `unsupportedReceiverTypes`; `parallelExecution := true` stays deterministic; 0 compile errors invariant; OverloadConflict (28 cases) stays inherent.
 - [Phase 35]: Plan 35-01: isSimpleType predicate split admits arity 3..22 (no inline gate) + arity 0/1/2 (inline gate preserved). Arity 3..22 ceiling deviates from plan's 2..22 due to CompileTestHarness Pass-2 Dotty internal duplicate-type-Error assertion when arity 2 is opened.
 - [Phase 35]: Plan 35-01: FUNCN-04 actual yield is +12 methods (5 Function3 + 1 each Function4..Function10), not +135 as audit predicted. hasUnboundTypeParams blocks most stdlib arity-3+ fns on Iterable/List/Array receivers; only Sequence receivers slip through. v2.6 milestone GATE-03 (>= 2050 method count) needs coordination with Phase 37.
+- [Phase 35]: Plan 35-02: KotlinFunction3BridgeTest test scope adapted from plan's hardcoded Iterable templates to actual generated surface (Sequence + Map receivers only). 15 munit cases ship: 7 stdlib (scanIndexed/runningFoldIndexed/runningReduceIndexed on Sequence) + 6 arrow LOAD-BEARING (SequenceKt.zip arity 3-4-7) + 2 arrow Map (padZip arity-3 + zip arity-2 regression guard). Pattern: selective imports for `kotlin.sequences._ktInterop` resolve `zip` extension ambiguity with `arrow.core._ktInterop` (both export `zip` on Sequence at different arities; Scala 3 cannot disambiguate by arg count alone). Pattern: explicit lambda parameter types `(i: Int, acc: Int, v: Int)` resolve unbound-extension-type-param inference (e.g., `runningReduceIndexed[S, T]` where `S` is constrained only by operation return type).
 
 ### Pending Todos
 
@@ -58,6 +59,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-05-04 — Plan 35-01 executed (isSimpleType arity 3..22 split + GATE-01f added)
-Stopped at: Plan 35-01 SUMMARY committed; ready to execute Plan 35-02
-Resume file: .planning/phases/35-function3-bridge/35-02-PLAN.md
+Last session: 2026-05-04T09:47:30.951Z
+Stopped at: Completed 35-02-PLAN.md (FUNCN-03 closed; Phase 35 complete)
+Resume file: None

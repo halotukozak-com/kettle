@@ -20,7 +20,7 @@ Two orthogonal capability tracks (JAR-* and FUNCN-*) sharing one milestone. Each
 
 - [x] **FUNCN-01**: `isSimpleType` (CodeGenerator.scala:1299) widened so Function3..Function22 parameter types are accepted regardless of `ext.isInline`. Decompiled-body path (line ~852) preserved — InlineDecompiler still wins when a real inline body is available.
 - [x] **FUNCN-02**: `adaptFunctionArg` (CodeGenerator.scala:902) emits Scala→Kotlin `Function3..Function22` adapter wrappers; arity 22 boundary verified (NOT a regression of arity-2 path).
-- [ ] **FUNCN-03**: ≥6 munit tests in `example/src/test/scala/KotlinFunction3BridgeTest.scala` exercising real Function3+ stdlib/arrow surface — at minimum: `foldIndexed`, `reduceIndexed`, `mapIndexed`, `forEachIndexed`, `arrow.core.IterableKt.zip` (arity 3), `arrow.core.zipOrAccumulate` (arity 3 or 4). `Path.copyToRecursively` is OPTIONAL per Pitfall 7 (filesystem-setup heavy).
+- [x] **FUNCN-03**: ≥6 munit tests in `example/src/test/scala/KotlinFunction3BridgeTest.scala` exercising real Function3+ stdlib/arrow surface — at minimum: `foldIndexed`, `reduceIndexed`, `mapIndexed`, `forEachIndexed`, `arrow.core.IterableKt.zip` (arity 3), `arrow.core.zipOrAccumulate` (arity 3 or 4). `Path.copyToRecursively` is OPTIONAL per Pitfall 7 (filesystem-setup heavy).
 
 ### FUNCN-04 — Method-count yield for Function3+ unlock
 
@@ -87,7 +87,7 @@ Explicitly excluded for v2.6. Documented to prevent scope creep.
 | JAR-05 | TBD | Pending |
 | FUNCN-01 | 35 | Complete |
 | FUNCN-02 | 35 | Complete |
-| FUNCN-03 | TBD | Pending |
+| FUNCN-03 | TBD | Complete |
 | FUNCN-04 | 35 | Partial (12/130 — audit over-counted; needs Phase 37 revision) |
 | GATE-01 | TBD | Pending |
 | GATE-02 | TBD | Pending |

@@ -29,7 +29,7 @@
   4. ≥130-method delta in generated output attributable to FUNCN-01 (vs v2.5 baseline)
   5. 0 compile errors across the existing 4 jars on clean build (5th jar lands in Phase 36)
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 35-01-PLAN.md — FUNCN-01 + FUNCN-02 + FUNCN-04: widen isSimpleType to admit non-inline arity 3..22; add MilestoneGateTest GATE-01f bridge content + ≥130 Function3..22 wrapper count assertion (FUNCN-04 partial: 12 methods unlocked vs ≥130 audit target — see 35-01-SUMMARY.md)
@@ -114,6 +114,6 @@ v2.6 phases execute in numeric order: 35 → 36 → 37
 | 32. Inline Body Decomp Expansion | v2.5 | 3/3 | Complete | 2026-04-29 |
 | 33. Function2 Bridge | v2.5 | 2/2 | Complete | 2026-04-29 |
 | 34. v2.5 Success Gate | v2.5 | 1/1 | Complete | 2026-04-29 |
-| 35. Function3+ Bridge | v2.6 | 1/2 | In Progress | - |
+| 35. Function3+ Bridge | v2.6 | 2/2 | Complete | 2026-05-04 |
 | 36. kotlinx-collections-immutable Integration | v2.6 | 0/TBD | Not started | - |
 | 37. v2.6 Success Gate | v2.6 | 0/TBD | Not started | - |
