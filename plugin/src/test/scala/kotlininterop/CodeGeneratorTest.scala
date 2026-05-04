@@ -1425,7 +1425,7 @@ class NullableWithArgsEmissionTest extends munit.FunSuite:
   test("NULLARG-05d: each contentEquals body has the 3-branch null guard"):
     val src = pipelineFiles.getOrElse("kotlin_text_extensions.scala", fail("missing kotlin_text_extensions.scala"))
     val allNullPattern = "if self == null && other == null then true"
-    val anyNullPattern  = "else if self == null || other == null then false"
+    val anyNullPattern = "else if self == null || other == null then false"
     assert(src.contains(allNullPattern), s"expected '$allNullPattern' in null-guard body; got:\n${src.take(2000)}")
     assert(src.contains(anyNullPattern), s"expected '$anyNullPattern' in null-guard body; got:\n${src.take(2000)}")
 
@@ -1449,7 +1449,8 @@ class NullableWithArgsEmissionTest extends munit.FunSuite:
     assertEquals(
       asNr.size,
       0,
-      s"expected 0 NullableReceiver entries for ArraysKt___ArraysJvmKt after filter removal; got: ${arrEntries.map((fn, r) => s"${fn.name}->${r.getClass.getSimpleName}")}",
+      s"expected 0 NullableReceiver entries for ArraysKt___ArraysJvmKt after filter removal; got: ${arrEntries
+          .map((fn, r) => s"${fn.name}->${r.getClass.getSimpleName}")}",
     )
 
   test("NULLARG-06: filter removed — no NullableReceiver-with-args skips remain for real-JVM-static methods"):

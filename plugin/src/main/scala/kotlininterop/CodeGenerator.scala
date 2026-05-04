@@ -536,18 +536,16 @@ object CodeGenerator:
     val params = fn.parameters
       .map(p => s"${p.name}: ${TypeMapper.toScalaNullable(p.paramType)}")
       .mkString(", ")
-    val argList  = fn.parameters.map(_.name).mkString(", ")
-    val allNull  = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" && ")
-    val anyNull  = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" || ")
+    val argList = fn.parameters.map(_.name).mkString(", ")
+    val allNull = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" && ")
+    val anyNull = (s"self == null" :: fn.parameters.map(p => s"${p.name} == null").toList).mkString(" || ")
     val retScala = TypeMapper.toScala(fn.returnType)
     val callArgs = if argList.isEmpty then "self" else s"self, $argList"
-    if retScala == "Boolean" then
-      s"""    def ${fn.name}($params): $retScala =
+    if retScala == "Boolean" then s"""    def ${fn.name}($params): $retScala =
       if $allNull then true
       else if $anyNull then false
       else $containerFqn.${fn.name}($callArgs)"""
-    else
-      s"    def ${fn.name}($params): $retScala = $containerFqn.${fn.name}($callArgs)"
+    else s"    def ${fn.name}($params): $retScala = $containerFqn.${fn.name}($callArgs)"
 
   /**
    * Build method def(s): original name + optional operator alias.
@@ -851,8 +849,10 @@ object CodeGenerator:
       // None for sumOf anyway (bytecode name mismatch; see 32-RESEARCH.md Pitfall 1).
       val decompiledBody: Option[Term] =
         sumOfHandTemplateBody.orElse:
-          Option.when(fn.isInline)(()).flatMap: _ =>
-            inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, fn))
+          Option
+            .when(fn.isInline)(())
+            .flatMap: _ =>
+              inlineBodies.get(key).flatMap(InlineDecompiler.generateBody(_, fn))
 
       val body: Term = decompiledBody.getOrElse(wrappedDirectCall)
 
@@ -867,7 +867,8 @@ object CodeGenerator:
       //       cases set fn.isInline = false (Plan 32-02 hand-template path).
       val hasExtensionFunctionTypeParam = fn.parameters.exists(_.paramType.isExtensionFunctionType)
       val hasDecompiledInlineBody = decompiledBody.isDefined
-      val needsInline = (fn.isInline && (hasExtensionFunctionTypeParam || hasDecompiledInlineBody)) || isSumOfHandTemplate
+      val needsInline =
+        (fn.isInline && (hasExtensionFunctionTypeParam || hasDecompiledInlineBody)) || isSumOfHandTemplate
       val baseMods = if needsInline then List(Mod.Inline()) else Nil
       val mods =
         if fn.isDeprecated then
@@ -1577,7 +1578,8 @@ object CodeGenerator:
           true
       .sortBy(_.name)
 
-  /** Build a stable string key for a KotlinType that includes type arguments.
+  /**
+   * Build a stable string key for a KotlinType that includes type arguments.
    *  Required for sumOf overload disambiguation: both BigDecimal and BigInteger variants have
    *  selector: kotlin/Function1 but with different type arguments (Char->BigDecimal vs Char->BigInteger).
    *  Without argument information, dedup would collapse them as OverloadConflict (see 32-RESEARCH.md Pitfall 3).

@@ -135,7 +135,9 @@ object GeneratorMain:
     )
     val verifiedHandTemplate = extensions.filter: ext =>
       handTemplateFns.contains((ext.containingClass, ext.name))
-    System.err.println(s"  Hand-template: ${verifiedHandTemplate.size} functions injected (Phase 32-02 sumOf BigDecimal/BigInteger)")
+    System.err.println(
+      s"  Hand-template: ${verifiedHandTemplate.size} functions injected (Phase 32-02 sumOf BigDecimal/BigInteger)",
+    )
 
     // Phase 33: Function2 bridge inline functions — these have JVM statics accepting Function2 params.
     // They cannot use verifiedInline (no InlineDecompiler body decompiled for the transform overload)
@@ -147,16 +149,16 @@ object GeneratorMain:
     //   (the no-transform zip(CharSequence)/zipWithNext() are already in verifiedNonInline via
     //   BytecodeVerifier — they have no function-type params and isInline has no effect on them).
     val function2BridgeFns: List[(String, String)] = List(
-      ("kotlin/text/StringsKt___StringsKt", "zip"),        // zip(CharSequence, Function2) — FUNC2-02
+      ("kotlin/text/StringsKt___StringsKt", "zip"), // zip(CharSequence, Function2) — FUNC2-02
       ("kotlin/text/StringsKt___StringsKt", "zipWithNext"), // zipWithNext(Function2) — FUNC2-03
     )
     val verifiedFunction2Bridge = extensions.filter: ext =>
-      ext.isInline &&
-      function2BridgeFns.contains((ext.containingClass, ext.name)) &&
-      ext.parameters.exists(_.paramType.isFunctionType)
+      ext.isInline && function2BridgeFns.contains((ext.containingClass, ext.name)) &&
+        ext.parameters.exists(_.paramType.isFunctionType)
     System.err.println(s"  Function2 bridge: ${verifiedFunction2Bridge.size} functions injected (Phase 33 zip + zipWithNext transform overloads)")
 
-    val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified ++ verifiedHandTemplate ++ verifiedFunction2Bridge
+    val verified = verifiedNonInline ++ verifiedInline ++ verifiedReified ++ verifiedHandTemplate ++
+      verifiedFunction2Bridge
     val verifiedProps = BytecodeVerifier.verifyProperties(properties, staticMethods)
     System.err.println(s"  Verified: ${verified.size} functions (${verifiedInline.size} from decompiled inline), ${verifiedProps.size} properties")
     val receiverTypeCount = verified.map(_.receiverType.className).distinct.size

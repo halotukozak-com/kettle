@@ -66,10 +66,11 @@ class MilestoneGateTest extends munit.FunSuite:
     // Decompile inline bodies from all jars — required for Phase 32 GATE-01d inline-body emission.
     // Without this, inlineBodies defaults to Map.empty and decompiled Constructor/Delegation bodies
     // (inputStream, elementAt) are not found, causing buildMethodDef to fall back to wrappedDirectCall.
-    val inlineBodies = jars.flatMap: jar =>
-      try InlineDecompiler.decompileJar(jar)
-      catch case _: Exception => Map.empty[(String, String, Int), InlineDecompiler.BodyPattern]
-    .toMap
+    val inlineBodies = jars
+      .flatMap: jar =>
+        try InlineDecompiler.decompileJar(jar)
+        catch case _: Exception => Map.empty[(String, String, Int), InlineDecompiler.BodyPattern]
+      .toMap
     val generationResult = CodeGenerator.generateFilesFull(
       scanResult.functions,
       scanResult.properties,
@@ -220,9 +221,9 @@ class MilestoneGateTest extends munit.FunSuite:
 
     // Expected UArray relay file keys + mangled JVM name pairs.
     val uArrayRelays: List[(String, String, String, String)] = List(
-      ("kotlin_interop_uByteArrayOps_relay.scala",  "get-w2LRezQ", "set-VurrAj0", "_root_.kotlin.UByteArray"),
-      ("kotlin_interop_uIntArrayOps_relay.scala",   "get-pVg5ArA", "set-VXSXFK8", "_root_.kotlin.UIntArray"),
-      ("kotlin_interop_uLongArrayOps_relay.scala",  "get-s-VKNKU", "set-k8EXiF4", "_root_.kotlin.ULongArray"),
+      ("kotlin_interop_uByteArrayOps_relay.scala", "get-w2LRezQ", "set-VurrAj0", "_root_.kotlin.UByteArray"),
+      ("kotlin_interop_uIntArrayOps_relay.scala", "get-pVg5ArA", "set-VXSXFK8", "_root_.kotlin.UIntArray"),
+      ("kotlin_interop_uLongArrayOps_relay.scala", "get-s-VKNKU", "set-k8EXiF4", "_root_.kotlin.ULongArray"),
       ("kotlin_interop_uShortArrayOps_relay.scala", "get-Mh2AYeg", "set-01HTLdE", "_root_.kotlin.UShortArray"),
     )
 
@@ -276,12 +277,12 @@ class MilestoneGateTest extends munit.FunSuite:
     // No UArray opaque-receiver relay file should emit `extension (self: Array[...])` for operator ops —
     // would shadow Scala built-in Array[Byte/Int/Long/Short].apply/update.
     val shadowOffenders = uArrayRelays.flatMap: (fileKey, _, _, _) =>
-      pipelineFiles.get(fileKey).filter: content =>
-        content.contains("extension (self: Array[Byte])") ||
-          content.contains("extension (self: Array[Int])") ||
-          content.contains("extension (self: Array[Long])") ||
-          content.contains("extension (self: Array[Short])")
-      .map(_ => fileKey)
+      pipelineFiles
+        .get(fileKey)
+        .filter: content =>
+          content.contains("extension (self: Array[Byte])") || content.contains("extension (self: Array[Int])") ||
+            content.contains("extension (self: Array[Long])") || content.contains("extension (self: Array[Short])")
+        .map(_ => fileKey)
     assertEquals(
       shadowOffenders,
       List.empty[String],

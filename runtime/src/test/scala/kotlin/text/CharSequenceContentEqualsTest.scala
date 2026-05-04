@@ -2,34 +2,37 @@ package kotlin.text
 
 import munit.FunSuite
 
-/** Tests for the 2 CharSequence contentEquals JVM statics that Phase 31 NULLARG-05 emits
-  * via the CodeGenerator null-guard body path.
-  *
-  * JVM static signatures (cellar-confirmed on kotlin.text.StringsKt__StringsJVMKt, kotlin-stdlib 2.1.20):
-  *   contentEquals(CharSequence, CharSequence): Boolean
-  *   contentEquals(CharSequence, StringBuffer): Boolean
-  *
-  * The null contract implemented by the generated null-guard body:
-  *   - null.contentEquals(null)        == true   (short-circuit before JVM static)
-  *   - null.contentEquals(nonNull)     == false  (short-circuit before JVM static)
-  *   - nonNull.contentEquals(null)     == false  (short-circuit before JVM static)
-  *   - nonNull.contentEquals(nonNull2) == JVM static result
-  *
-  * Tests here use reflection to call the JVM statics (StringsKt__StringsJVMKt is a Java
-  * static class, not a Scala companion object — runtime/test has no other access path).
-  * The null-pre-check logic mirrors the generated null-guard body exactly.
-  *
-  * Coverage: 12 tests — CharSequence overload (6) + StringBuffer overload (5) + cross-type (1).
-  */
+/**
+ * Tests for the 2 CharSequence contentEquals JVM statics that Phase 31 NULLARG-05 emits
+ * via the CodeGenerator null-guard body path.
+ *
+ * JVM static signatures (cellar-confirmed on kotlin.text.StringsKt__StringsJVMKt, kotlin-stdlib 2.1.20):
+ *   contentEquals(CharSequence, CharSequence): Boolean
+ *   contentEquals(CharSequence, StringBuffer): Boolean
+ *
+ * The null contract implemented by the generated null-guard body:
+ *   - null.contentEquals(null)        == true   (short-circuit before JVM static)
+ *   - null.contentEquals(nonNull)     == false  (short-circuit before JVM static)
+ *   - nonNull.contentEquals(null)     == false  (short-circuit before JVM static)
+ *   - nonNull.contentEquals(nonNull2) == JVM static result
+ *
+ * Tests here use reflection to call the JVM statics (StringsKt__StringsJVMKt is a Java
+ * static class, not a Scala companion object — runtime/test has no other access path).
+ * The null-pre-check logic mirrors the generated null-guard body exactly.
+ *
+ * Coverage: 12 tests — CharSequence overload (6) + StringBuffer overload (5) + cross-type (1).
+ */
 class CharSequenceContentEqualsTest extends FunSuite:
 
-  private val ceqCls  = Class.forName("kotlin.text.StringsKt__StringsJVMKt")
+  private val ceqCls = Class.forName("kotlin.text.StringsKt__StringsJVMKt")
 
   /** Invoke contentEquals(CharSequence, CharSequence) via reflection. */
   private def ceqCS(a: CharSequence, b: CharSequence): Boolean =
     val m = ceqCls.getDeclaredMethods
-      .find(meth => meth.getName == "contentEquals" && meth.getParameterCount == 2 &&
-        meth.getParameterTypes()(1) == classOf[CharSequence])
+      .find(meth =>
+        meth.getName == "contentEquals" && meth.getParameterCount == 2 &&
+          meth.getParameterTypes()(1) == classOf[CharSequence],
+      )
       .get
     m.setAccessible(true)
     m.invoke(null, a, b).asInstanceOf[java.lang.Boolean].booleanValue()
@@ -37,8 +40,10 @@ class CharSequenceContentEqualsTest extends FunSuite:
   /** Invoke contentEquals(CharSequence, StringBuffer) via reflection. */
   private def ceqSB(a: CharSequence, b: java.lang.StringBuffer): Boolean =
     val m = ceqCls.getDeclaredMethods
-      .find(meth => meth.getName == "contentEquals" && meth.getParameterCount == 2 &&
-        meth.getParameterTypes()(1) == classOf[java.lang.StringBuffer])
+      .find(meth =>
+        meth.getName == "contentEquals" && meth.getParameterCount == 2 &&
+          meth.getParameterTypes()(1) == classOf[java.lang.StringBuffer],
+      )
       .get
     m.setAccessible(true)
     m.invoke(null, a, b).asInstanceOf[java.lang.Boolean].booleanValue()

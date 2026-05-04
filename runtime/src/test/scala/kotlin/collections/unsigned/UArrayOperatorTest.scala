@@ -3,20 +3,21 @@ package kotlin.collections.unsigned
 import munit.FunSuite
 import java.lang.reflect.InvocationTargetException
 
-/** Phase 29 OPUARR-01..05: behavior contract for UArray operator extensions Plan 01 emits.
-  * Exercises the SAME JVM statics the generated extensions dispatch to via reflection.
-  * RESEARCH.md javap-verified signatures (kotlin-stdlib 2.1.20).
-  *
-  * JVM static signatures:
-  *   kotlin.UByteArray  get-w2LRezQ(byte[], int): byte
-  *   kotlin.UByteArray  set-VurrAj0(byte[], int, byte): void
-  *   kotlin.UIntArray   get-pVg5ArA(int[], int): int
-  *   kotlin.UIntArray   set-VXSXFK8(int[], int, int): void
-  *   kotlin.ULongArray  get-s-VKNKU(long[], int): long
-  *   kotlin.ULongArray  set-k8EXiF4(long[], int, long): void
-  *   kotlin.UShortArray get-Mh2AYeg(short[], int): short
-  *   kotlin.UShortArray set-01HTLdE(short[], int, short): void
-  */
+/**
+ * Phase 29 OPUARR-01..05: behavior contract for UArray operator extensions Plan 01 emits.
+ * Exercises the SAME JVM statics the generated extensions dispatch to via reflection.
+ * RESEARCH.md javap-verified signatures (kotlin-stdlib 2.1.20).
+ *
+ * JVM static signatures:
+ *   kotlin.UByteArray  get-w2LRezQ(byte[], int): byte
+ *   kotlin.UByteArray  set-VurrAj0(byte[], int, byte): void
+ *   kotlin.UIntArray   get-pVg5ArA(int[], int): int
+ *   kotlin.UIntArray   set-VXSXFK8(int[], int, int): void
+ *   kotlin.ULongArray  get-s-VKNKU(long[], int): long
+ *   kotlin.ULongArray  set-k8EXiF4(long[], int, long): void
+ *   kotlin.UShortArray get-Mh2AYeg(short[], int): short
+ *   kotlin.UShortArray set-01HTLdE(short[], int, short): void
+ */
 class UArrayOperatorTest extends FunSuite:
 
   // Helper: invoke a static mangled method by getDeclaredMethods.find lookup, mirroring
@@ -29,8 +30,7 @@ class UArrayOperatorTest extends FunSuite:
       .get
     m.setAccessible(true)
     try m.invoke(null, args*)
-    catch
-      case e: InvocationTargetException => throw e.getCause
+    catch case e: InvocationTargetException => throw e.getCause
 
   // ── UByteArray tests ──────────────────────────────────────────────────────
 
@@ -41,7 +41,13 @@ class UArrayOperatorTest extends FunSuite:
 
   test("OPUARR-01b: kotlin.UByteArray set-VurrAj0 writes byte to indexed position"):
     val storage = Array[Byte](0, 0, 0)
-    invokeStatic("kotlin.UByteArray", "set-VurrAj0", storage, java.lang.Integer.valueOf(1), java.lang.Byte.valueOf(0x55.toByte))
+    invokeStatic(
+      "kotlin.UByteArray",
+      "set-VurrAj0",
+      storage,
+      java.lang.Integer.valueOf(1),
+      java.lang.Byte.valueOf(0x55.toByte),
+    )
     assertEquals(storage(1), 0x55.toByte)
 
   test("OPUARR-01c: kotlin.UByteArray get-w2LRezQ propagates ArrayIndexOutOfBoundsException"):
@@ -51,14 +57,26 @@ class UArrayOperatorTest extends FunSuite:
 
   test("OPUARR-01d: kotlin.UByteArray unsigned range — 0xFF bit pattern preserved (signed byte = -1)"):
     val storage = Array[Byte](0)
-    invokeStatic("kotlin.UByteArray", "set-VurrAj0", storage, java.lang.Integer.valueOf(0), java.lang.Byte.valueOf(0xFF.toByte))
+    invokeStatic(
+      "kotlin.UByteArray",
+      "set-VurrAj0",
+      storage,
+      java.lang.Integer.valueOf(0),
+      java.lang.Byte.valueOf(0xff.toByte),
+    )
     val result = invokeStatic("kotlin.UByteArray", "get-w2LRezQ", storage, java.lang.Integer.valueOf(0))
     // UByte 255 stored as signed byte -1 — bit pattern preserved end-to-end
-    assertEquals(result.asInstanceOf[java.lang.Byte].byteValue(), 0xFF.toByte)
+    assertEquals(result.asInstanceOf[java.lang.Byte].byteValue(), 0xff.toByte)
 
   test("OPUARR-01e: kotlin.UByteArray set-VurrAj0 overwrites existing value"):
     val storage = Array[Byte](0x10, 0x20, 0x30)
-    invokeStatic("kotlin.UByteArray", "set-VurrAj0", storage, java.lang.Integer.valueOf(0), java.lang.Byte.valueOf(0x77.toByte))
+    invokeStatic(
+      "kotlin.UByteArray",
+      "set-VurrAj0",
+      storage,
+      java.lang.Integer.valueOf(0),
+      java.lang.Byte.valueOf(0x77.toByte),
+    )
     assertEquals(storage(0), 0x77.toByte)
     // Other elements unchanged
     assertEquals(storage(1), 0x20.toByte)
@@ -78,8 +96,14 @@ class UArrayOperatorTest extends FunSuite:
 
   test("OPUARR-03b: kotlin.UIntArray set-VXSXFK8 writes int to indexed position"):
     val storage = Array[Int](0, 0, 0)
-    invokeStatic("kotlin.UIntArray", "set-VXSXFK8", storage, java.lang.Integer.valueOf(0), java.lang.Integer.valueOf(0xDEADBEEF.toInt))
-    assertEquals(storage(0), 0xDEADBEEF.toInt)
+    invokeStatic(
+      "kotlin.UIntArray",
+      "set-VXSXFK8",
+      storage,
+      java.lang.Integer.valueOf(0),
+      java.lang.Integer.valueOf(0xdeadbeef.toInt),
+    )
+    assertEquals(storage(0), 0xdeadbeef.toInt)
 
   test("OPUARR-03c: kotlin.UIntArray get-pVg5ArA out-of-bounds negative index propagates exception"):
     val storage = Array[Int](1, 2, 3)
@@ -95,7 +119,13 @@ class UArrayOperatorTest extends FunSuite:
 
   test("OPUARR-04b: kotlin.ULongArray set-k8EXiF4 writes Long.MaxValue to indexed position"):
     val storage = Array[Long](0L, 0L)
-    invokeStatic("kotlin.ULongArray", "set-k8EXiF4", storage, java.lang.Integer.valueOf(1), java.lang.Long.valueOf(Long.MaxValue))
+    invokeStatic(
+      "kotlin.ULongArray",
+      "set-k8EXiF4",
+      storage,
+      java.lang.Integer.valueOf(1),
+      java.lang.Long.valueOf(Long.MaxValue),
+    )
     assertEquals(storage(1), Long.MaxValue)
 
   test("OPUARR-04c: kotlin.ULongArray signed-long bit pattern preserved — all bits set (-1L = ULong max)"):
@@ -114,26 +144,38 @@ class UArrayOperatorTest extends FunSuite:
 
   test("OPUARR-05b: kotlin.UShortArray set-01HTLdE writes short to indexed position"):
     val storage = Array[Short](0.toShort, 0.toShort)
-    invokeStatic("kotlin.UShortArray", "set-01HTLdE", storage, java.lang.Integer.valueOf(1), java.lang.Short.valueOf(30000.toShort))
+    invokeStatic(
+      "kotlin.UShortArray",
+      "set-01HTLdE",
+      storage,
+      java.lang.Integer.valueOf(1),
+      java.lang.Short.valueOf(30000.toShort),
+    )
     assertEquals(storage(1), 30000.toShort)
 
   test("OPUARR-05c: kotlin.UShortArray unsigned range — 0xFFFF bit pattern preserved (signed short = -1)"):
     val storage = Array[Short](0.toShort)
-    invokeStatic("kotlin.UShortArray", "set-01HTLdE", storage, java.lang.Integer.valueOf(0), java.lang.Short.valueOf(0xFFFF.toShort))
+    invokeStatic(
+      "kotlin.UShortArray",
+      "set-01HTLdE",
+      storage,
+      java.lang.Integer.valueOf(0),
+      java.lang.Short.valueOf(0xffff.toShort),
+    )
     val result = invokeStatic("kotlin.UShortArray", "get-Mh2AYeg", storage, java.lang.Integer.valueOf(0))
     // UShort 65535 stored as signed short -1 — bit pattern preserved end-to-end
-    assertEquals(result.asInstanceOf[java.lang.Short].shortValue(), 0xFFFF.toShort)
+    assertEquals(result.asInstanceOf[java.lang.Short].shortValue(), 0xffff.toShort)
 
   // ── Cross-cutting static-existence guard ──────────────────────────────────
 
   test("OPUARR-cross: all 8 UArray operator statics resolve via reflection"):
     val expected = List(
-      ("kotlin.UByteArray",  "get-w2LRezQ"),
-      ("kotlin.UByteArray",  "set-VurrAj0"),
-      ("kotlin.UIntArray",   "get-pVg5ArA"),
-      ("kotlin.UIntArray",   "set-VXSXFK8"),
-      ("kotlin.ULongArray",  "get-s-VKNKU"),
-      ("kotlin.ULongArray",  "set-k8EXiF4"),
+      ("kotlin.UByteArray", "get-w2LRezQ"),
+      ("kotlin.UByteArray", "set-VurrAj0"),
+      ("kotlin.UIntArray", "get-pVg5ArA"),
+      ("kotlin.UIntArray", "set-VXSXFK8"),
+      ("kotlin.ULongArray", "get-s-VKNKU"),
+      ("kotlin.ULongArray", "set-k8EXiF4"),
       ("kotlin.UShortArray", "get-Mh2AYeg"),
       ("kotlin.UShortArray", "set-01HTLdE"),
     )

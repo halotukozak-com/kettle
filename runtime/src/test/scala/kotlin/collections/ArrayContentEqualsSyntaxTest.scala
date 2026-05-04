@@ -3,15 +3,16 @@ package kotlin.collections
 import munit.FunSuite
 import kotlin.collections.ArrayContentEqualsSyntax.*
 
-/** Tests for `ArrayContentEqualsSyntax` — 10 hand-written nullable-receiver extensions
-  * (9 typed `contentEquals` + 1 `contentDeepEquals`) backing Phase 30 NULLSHIM-01..03.
-  *
-  * Coverage (≥ 30 tests):
-  *   - null+null, null+nonNull (both dirs), structural-equal, ref-different, empty+empty, empty+nonEmpty
-  *   - 9 typed array families: Byte/Char/Short/Int/Long/Float/Double/Boolean/Object
-  *   - Float/Double NaN bitwise-equality contract (java.util.Arrays.equals semantics)
-  *   - contentDeepEquals: null contract, nested-equal, nested-not-equal, shallow-vs-deep distinction
-  */
+/**
+ * Tests for `ArrayContentEqualsSyntax` — 10 hand-written nullable-receiver extensions
+ * (9 typed `contentEquals` + 1 `contentDeepEquals`) backing Phase 30 NULLSHIM-01..03.
+ *
+ * Coverage (≥ 30 tests):
+ *   - null+null, null+nonNull (both dirs), structural-equal, ref-different, empty+empty, empty+nonEmpty
+ *   - 9 typed array families: Byte/Char/Short/Int/Long/Float/Double/Boolean/Object
+ *   - Float/Double NaN bitwise-equality contract (java.util.Arrays.equals semantics)
+ *   - contentDeepEquals: null contract, nested-equal, nested-not-equal, shallow-vs-deep distinction
+ */
 class ArrayContentEqualsSyntaxTest extends FunSuite:
 
   // ── Array[Byte] contentEquals (NULLSHIM-01a-Byte) ─────────────────────────
@@ -294,24 +295,26 @@ class ArrayContentEqualsSyntaxTest extends FunSuite:
   test("Array[Object].contentDeepEquals: nested-equal arrays return true"):
     val a: Array[Object] | Null = Array[Object](
       Array[Int](1, 2).asInstanceOf[Object],
-      Array[Int](3, 4).asInstanceOf[Object]
+      Array[Int](3, 4).asInstanceOf[Object],
     )
     val b: Array[Object] | Null = Array[Object](
       Array[Int](1, 2).asInstanceOf[Object],
-      Array[Int](3, 4).asInstanceOf[Object]
+      Array[Int](3, 4).asInstanceOf[Object],
     )
     assert(a.contentDeepEquals(b))
 
   test("Array[Object].contentDeepEquals: nested-not-equal arrays return false"):
     val a: Array[Object] | Null = Array[Object](
-      Array[Int](1, 2).asInstanceOf[Object]
+      Array[Int](1, 2).asInstanceOf[Object],
     )
     val b: Array[Object] | Null = Array[Object](
-      Array[Int](9, 9).asInstanceOf[Object]
+      Array[Int](9, 9).asInstanceOf[Object],
     )
     assert(!a.contentDeepEquals(b))
 
-  test("Array[Object].contentDeepEquals: shallow-vs-deep — contentDeepEquals differs from contentEquals for nested arrays"):
+  test(
+    "Array[Object].contentDeepEquals: shallow-vs-deep — contentDeepEquals differs from contentEquals for nested arrays",
+  ):
     val inner1 = Array[Int](1, 2)
     val inner2 = Array[Int](3, 4)
     val inner3 = Array[Int](9, 9)

@@ -405,9 +405,9 @@ $extBlock"""
   ): RelayResult =
     // Element-type mapping: opaque receiver FQN, element opaque FQN, unboxing cast suffix
     val elementMeta: Map[String, (String, String)] = Map(
-      "kotlin/UByteArray"  -> ("_root_.kotlin.UByte",  ".asInstanceOf[java.lang.Byte].byteValue()"),
-      "kotlin/UIntArray"   -> ("_root_.kotlin.UInt",   ".asInstanceOf[java.lang.Integer].intValue()"),
-      "kotlin/ULongArray"  -> ("_root_.kotlin.ULong",  ".asInstanceOf[java.lang.Long].longValue()"),
+      "kotlin/UByteArray" -> ("_root_.kotlin.UByte", ".asInstanceOf[java.lang.Byte].byteValue()"),
+      "kotlin/UIntArray" -> ("_root_.kotlin.UInt", ".asInstanceOf[java.lang.Integer].intValue()"),
+      "kotlin/ULongArray" -> ("_root_.kotlin.ULong", ".asInstanceOf[java.lang.Long].longValue()"),
       "kotlin/UShortArray" -> ("_root_.kotlin.UShort", ".asInstanceOf[java.lang.Short].shortValue()"),
     )
 
@@ -417,9 +417,9 @@ $extBlock"""
     // and (b) as a hardcoded fallback when only the metadata-level "contentEquals" name is present
     // (4-jar pipeline: MetadataReader returns Kotlin-metadata names, not JVM-mangled names).
     val ceqJvmNames: Map[String, String] = Map(
-      "kotlin/UByteArray"  -> "contentEquals-kV0jMPg",
-      "kotlin/UIntArray"   -> "contentEquals-KJPZfPQ",
-      "kotlin/ULongArray"  -> "contentEquals-lec5QzE",
+      "kotlin/UByteArray" -> "contentEquals-kV0jMPg",
+      "kotlin/UIntArray" -> "contentEquals-KJPZfPQ",
+      "kotlin/ULongArray" -> "contentEquals-lec5QzE",
       "kotlin/UShortArray" -> "contentEquals-FGO6Aew",
     )
 
@@ -440,18 +440,18 @@ $extBlock"""
           allFns.exists(fn => fn.name == "contentEquals" || fn.name.startsWith("contentEquals-"))
         Option.when(opFns.nonEmpty || hasCeq):
           val fqJvmClass = className.replace('/', '.') // e.g. "kotlin.UByteArray"
-          val simpleName = fqJvmClass.split('.').last  // e.g. "UByteArray"
+          val simpleName = fqJvmClass.split('.').last // e.g. "UByteArray"
           val lowerName = simpleName.head.toLower + simpleName.tail // e.g. "uByteArray"
           val fileKey = s"kotlin_interop_${lowerName}Ops_relay.scala"
           val objName = s"_${lowerName}OpsInterop"
           val (elemOpaque, _) = elementMeta.getOrElse(className, ("_root_." + fqJvmClass, ""))
 
           val underlyingComment = fqJvmClass match
-            case "kotlin.UByteArray"  => "Array[Byte]"
-            case "kotlin.UIntArray"   => "Array[Int]"
-            case "kotlin.ULongArray"  => "Array[Long]"
+            case "kotlin.UByteArray" => "Array[Byte]"
+            case "kotlin.UIntArray" => "Array[Int]"
+            case "kotlin.ULongArray" => "Array[Long]"
             case "kotlin.UShortArray" => "Array[Short]"
-            case _                    => "underlying"
+            case _ => "underlying"
 
           val extensionMethods = opFns.map: fn =>
             if fn.name.startsWith("get-") then
@@ -496,8 +496,7 @@ $ceqMethod
 
           val nonNullBlock =
             if opFns.isEmpty then ""
-            else
-              s"""  extension (self: _root_.$fqJvmClass)
+            else s"""  extension (self: _root_.$fqJvmClass)
 ${extensionMethods.mkString("\n")}
 """
 
