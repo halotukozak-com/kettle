@@ -51,7 +51,11 @@ Plans:
   5. At least one extension method using `mutate { mutator -> Unit }` Function1 lambda generates correctly via existing Function1 bridge — explicit munit assertion
   6. 0 compile errors on the 5-jar surface; existing 4-jar method counts unchanged (no regression)
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 36-01-PLAN.md — JAR-01 + JAR-02 + JAR-03: declare KCI dependency in build.sbt (plugin Test + example compile); extend `internalPackages` with KCI implementations/adapters prefixes; verify auto-pickup via kotlinJars filter (assert log shows 5 Kotlin jar(s)); regression sanity that existing 4-jar method counts and plugin/test stay green.
+- [ ] 36-02-PLAN.md — JAR-04 + JAR-05: assert ≥80 generated methods in `kotlinx_collections_immutable_extensions.scala`; assert ≥1 `def mutate` (Function1 bridge); add `KotlinKciSmokeTest.scala` with ≥4 munit cases (persistentListOf+add, persistentMapOf+put, mutate{} Function1 bridge LOAD-BEARING, internal-package suppression invariant).
 
 ### Phase 37: v2.6 Success Gate
 
@@ -115,5 +119,5 @@ v2.6 phases execute in numeric order: 35 → 36 → 37
 | 33. Function2 Bridge | v2.5 | 2/2 | Complete | 2026-04-29 |
 | 34. v2.5 Success Gate | v2.5 | 1/1 | Complete | 2026-04-29 |
 | 35. Function3+ Bridge | v2.6 | 2/2 | Complete | 2026-05-04 |
-| 36. kotlinx-collections-immutable Integration | v2.6 | 0/TBD | Not started | - |
+| 36. kotlinx-collections-immutable Integration | v2.6 | 0/2 | Planned | - |
 | 37. v2.6 Success Gate | v2.6 | 0/TBD | Not started | - |
