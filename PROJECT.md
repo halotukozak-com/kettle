@@ -105,14 +105,14 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 
 **Current Milestone: v3.0 TASTy Generation**
 
-**Goal:** Replace Scala source-code emission with direct TASTy bytecode generation as the primary path. Existing CodeGenerator + CompileTestHarness moved to legacy module, kept reusable for fallback / Java interop / dual-emit.
+**Goal:** Ship TASTy + classfile artifacts as the primary kettle output (instead of Scala source) so downstream consumers no longer recompile generated code on every build. Source synthesis remains an internal intermediate; only the deliverable shifts from `*.scala` to `*.tasty + *.class`. Reframed 2026-05-04 from "direct TASTy emission" to "TASTy harvesting" after research established no public TASTy-writer library exists.
 
 **Target features:**
-- TASTy direct-emit pipeline: read Kotlin `@Metadata` → produce TASTy + classfile pair (skip Scala source step)
-- Legacy source-code generator preserved + reused (move existing CodeGenerator/WrapperGenerator/InlineDecompiler/CompileTestHarness to `legacy` module or marker)
-- Driver/library choice TBD (v3.0 milestone-start research)
-- Compile-test harness fate TBD (v3.0 milestone-start research)
-- Backward compat: dual-emit (TASTy + source) during transition; cutover criteria defined
+- TASTy harvesting pipeline: drive existing `dotty.tools.dotc.Driver.process()` (already used in `CompileTestHarness`); capture `.tasty + .class` pair from Dotty's own Pickler + GenBCode phases instead of discarding the temp output dir
+- Legacy source-code generator preserved + reused: existing CodeGenerator/WrapperGenerator/InlineDecompiler/CompileTestHarness move to `kotlininterop.legacy.*` package marker (same module); source synthesis still feeds the Driver in TASTy mode
+- Driver: `Driver.process()` LOCKED (no new TASTy emitter; piggyback Dotty's own pipeline)
+- Compile-test harness: Driver-emit IS the validator (refactor `CompileTestHarness` → `DriverEmissionHarness` that captures output)
+- Backward compat: dual-emit (TASTy + source) during transition; `kotlinInteropEmitMode=Source|Tasty|Both` toggle; cutover criteria = N≥3 deterministic runs with same emit count + same skip-reason categorization across 5 jars + 0 categorical divergence
 
 ### Out of Scope
 
