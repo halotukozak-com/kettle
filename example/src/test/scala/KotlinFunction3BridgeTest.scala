@@ -1,12 +1,6 @@
 import munit.FunSuite
 import kotlin.collections._ktInterop.*
-import kotlin.sequences._ktInterop.{
-  asSequence,
-  toList,
-  scanIndexed,
-  runningFoldIndexed,
-  runningReduceIndexed,
-}
+import kotlin.sequences._ktInterop.{asSequence, runningFoldIndexed, runningReduceIndexed, scanIndexed, toList}
 import arrow.core._ktInterop.*
 import scala.jdk.CollectionConverters.*
 
