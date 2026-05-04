@@ -26,6 +26,7 @@ lazy val plugin = project
       "io.arrow-kt" % "arrow-core-jvm" % "2.1.2" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
+      "org.jetbrains.kotlinx" % "kotlinx-collections-immutable-jvm" % "0.4.0" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     // Parallel test execution re-enabled in Phase 20 after @volatile state refactor.
@@ -81,6 +82,7 @@ lazy val example = project
       "org.jetbrains.kotlin" % "kotlin-stdlib" % kotlinVersion,
       "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2",
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0",
+      "org.jetbrains.kotlinx" % "kotlinx-collections-immutable-jvm" % "0.4.0",
       "io.arrow-kt" % "arrow-core-jvm" % "2.1.2",
       "io.ktor" % "ktor-server-core-jvm" % "3.0.3",
       "io.ktor" % "ktor-server-netty-jvm" % "3.0.3",
