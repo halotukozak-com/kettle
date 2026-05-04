@@ -1296,10 +1296,34 @@ object CodeGenerator:
     val paramsOk = ext.parameters.forall { p =>
       // Allow Function0..Function22 params for inline (decompiled by InlineDecompiler or wrapped via functionNWrapper).
       // Phase 33: arity guard widened from `<= 2` to `nonEmpty` to enable Function2+ bridge emission for zip/zipWithNext.
+      //   (Arity 2 cases require `ext.isInline` per the original gate — Phase 33 closed inline arity-2 only.)
+      // Phase 35 (FUNCN-01): arity 3..22 no longer requires `ext.isInline` — non-inline arrow.core.IterableKt.zip
+      //   / SequenceKt.zip / MapKt.zip / RaiseKt zipOrAccumulate now reach adaptFunctionArg which wraps via
+      //   functionNWrapper(arity, pName). InlineDecompiler still wins on real inline bodies via
+      //   decompiledBody.getOrElse(wrappedDirectCall) at line 857 — this gate flip only changes WHICH
+      //   non-inline arity-3+ functions reach emission, not how inline functions are decompiled.
+      // Arity 0/1/2: keep `ext.isInline` requirement (Phase 33 invariant preserved — Function0/Function1/
+      //   Function2 wrappers only emit for inline extensions). Production audit (FEATURES.md) confirmed
+      //   all arity-0/1 fns in scope are inline; arity-2 non-inline cases are deliberately left gated
+      //   because opening them at the 7-jar example/compile scope leaks broken InlineDecompiler outputs
+      //   masked by CompileTestHarness Pass-2 infrastructure failures (Dotty internal "duplicate type
+      //   Error" assertion when too many newly-emitted fns are validated together — observed during
+      //   Plan 35-01 execution; tracked as FUNCN-FOLLOWUP for v3 once compile-test harness is hardened).
+      //   FEATURES.md production scope has 0 non-inline arity-0/1 cases and ~6 non-inline arity-2 cases
+      //   (e.g. arrow Map.padZip, RaiseKt zipOrAccumulate arity-2 overloads); the Function3+ unlock
+      //   (~135 fns: 91 stdlib inline + 43 arrow non-inline + 1 kotlinx-io) covers the FUNCN-04 method
+      //   yield without admitting arity-2 non-inline.
       // Extension function types (T.() -> R → ?=>) are allowed too — generated as inline def
-      (p.paramType.isFunctionType && ext.isInline && p.paramType.arguments.nonEmpty && !p.paramType.isNullable) ||
-      !p.paramType.isFunctionType &&
-      (!p.paramType.className.contains(KtReflectPrefix) && !p.paramType.className.contains("internal"))
+      val isFn = p.paramType.isFunctionType
+      val fnArity = if isFn then p.paramType.arguments.size - 1 else -1
+      val fnOk =
+        isFn && !p.paramType.isNullable && (
+          (fnArity >= 3 && fnArity <= 22) || // Phase 35 FUNCN-01: arity 3..22 (no inline gate)
+            (ext.isInline && fnArity >= 0 && fnArity <= 2) // Phase 33 invariant preserved: arity 0/1/2 require inline
+        )
+      val nonFnOk = !isFn && !p.paramType.className.contains(KtReflectPrefix) &&
+        !p.paramType.className.contains("internal")
+      fnOk || nonFnOk
     }
     val returnOk = !ext.returnType.className.startsWith(KtFunctionPrefix) &&
       !ext.returnType.className.contains("internal")
