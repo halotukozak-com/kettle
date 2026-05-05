@@ -85,7 +85,12 @@ Plans:
   3. New sbt task `generateKotlinTastyArtifacts` parallel to `generateKotlinExtensions`; output wired into `Compile / unmanagedClasspath`; zinc cache scoped per task
   4. `Both` mode runs both pipelines in one generator invocation; emission counts + skip reasons compared at end-of-run; categorical divergence logged (informational)
 
-**Plans:** TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 41-01-PLAN.md — DUAL-02: SourceWriter extraction + EmitMode enum + sys.props read at GeneratorMain entry
+- [ ] 41-02-PLAN.md — DUAL-01 + DUAL-04: TastyEmitter.emitAll orchestrator + GeneratorMain emitMode branch + DivergenceReport [KETTLE-DUAL-EMIT] summary
+- [ ] 41-03-PLAN.md — DUAL-03: generateKotlinTastyArtifacts sbt task + Compile/unmanagedClasspath wiring + relocateCaptures + smoke test
 
 ### Phase 42: Wrapper-Extension Two-Phase Emit
 
