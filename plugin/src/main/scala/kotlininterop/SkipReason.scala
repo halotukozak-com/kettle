@@ -30,6 +30,14 @@ enum SkipReason:
   case OperatorName(methodName: String)
   case ObjectMethod(methodName: String)
   case CompileTestFailure(detail: String)
+
+  /**
+   * Phase 40-01 (TASTY-04): TASTy emit failure under `dotty.tools.dotc.Driver.process()` capture mode.
+   * Mirrors `CompileTestFailure` shape (single `detail: String`). Inherent — a TASTy emit failure
+   * means the synthesized def is structurally invalid and Driver could not pickle it. No avoidable
+   * surface; preserves the v2.5 `avoidable_skip == 0` invariant locked in PROJECT.md.
+   */
+  case TastyEmissionFailed(detail: String)
   case InlineClassMangledMethod(className: String, methodName: String)
   case WrapperCompileFailed(className: String, detail: String)
   case MissingFacadeMethod(containingClass: String, methodName: String, reason: String)
@@ -94,6 +102,10 @@ enum SkipReason:
     // If emission somehow drops a case it correctly surfaces in the avoidable bucket for investigation.
     case _: DeprecatedRemoved => true
     case _: FacadeReplacedByOrNull => true
+    // Phase 40-01 (TASTY-04): explicit inherent classification (parallel to CompileTestFailure).
+    // The catch-all `case _ => false` would also cover this case, but the explicit arm makes the
+    // classification grep-able and prevents accidental flip in future SkipReason refactors.
+    case _: TastyEmissionFailed => false
     case _ => false // RawGeneric, NothingType, ObjectMethod, LambdaInnerClass,
     // UnboundTypeParam, InternalOrUnsupported, CompileTestFailure,
     // WrapperCompileFailed, ScalaBuiltinShadow are inherent
@@ -108,6 +120,7 @@ enum SkipReason:
     case BoxingMismatch(d) => d.split('/').last
     case InternalOrUnsupported(d) => d
     case CompileTestFailure(d) => d.take(40)
+    case TastyEmissionFailed(d) => d.take(40)
     case RawGeneric(r) => r.split('/').last
     case UnboundTypeParam(m) => m
     case LambdaInnerClass(c) => c.split('/').last
