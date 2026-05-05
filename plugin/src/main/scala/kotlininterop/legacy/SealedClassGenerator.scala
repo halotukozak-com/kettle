@@ -1,5 +1,6 @@
-package kotlininterop
+package kotlininterop.legacy
 
+import kotlininterop.*
 import org.objectweb.asm.*
 import java.io.InputStream
 import java.util.jar.JarFile

@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class SkipReportIntegrationTest extends munit.FunSuite:
 
   test("kotlin-stdlib scan detects inline classes including Duration") {

@@ -2,16 +2,8 @@ package kotlininterop.spike
 
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.interfaces.{Diagnostic, SimpleReporter}
-import kotlininterop.{
-  BytecodeVerifier,
-  CodeGenerator,
-  InlineDecompiler,
-  MetadataReader,
-  ScanResult,
-  TestUtils,
-  TypeMapper,
-  WrapperGenerator,
-}
+import kotlininterop.{BytecodeVerifier, InlineDecompiler, MetadataReader, ScanResult, TestUtils, TypeMapper}
+import kotlininterop.legacy.{CodeGenerator, WrapperGenerator}
 import munit.FunSuite
 
 import java.nio.file.{Files, Path}
@@ -90,8 +82,7 @@ class FullJarHarvestSpike extends FunSuite:
 
       // Run files through legacy CompileTestHarness to obtain CLEANED set (failing defs stripped).
       // This mirrors the production path. Spike's harvest then runs on the clean output.
-      val cleaned = kotlininterop
-        .CompileTestHarness
+      val cleaned = kotlininterop.legacy.CompileTestHarness
         .validate(gen.files, driverClasspath(jarPath))
         .cleanedFiles
 

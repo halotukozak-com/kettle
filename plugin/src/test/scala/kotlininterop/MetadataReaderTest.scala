@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class MetadataReaderTest extends munit.FunSuite:
 
   val kotlinStdlibJar: String = TestUtils.kotlinStdlibJar

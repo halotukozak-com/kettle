@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class CodeGeneratorTest extends munit.FunSuite:
 
   test("generates extension method for simple function") {
