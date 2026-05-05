@@ -30,7 +30,7 @@
   4. IntelliJ Scala plugin + Metals navigate generated extensions from TASTy-only output (no `.scala` source on classpath)
   5. Phase 38 verdict committed: GO (proceed to Phase 39) or NO-GO (re-scope milestone)
 
-**Plans:** TBD
+**Plans:** 2/2 plans complete
 
 ### Phase 39: Module Split + Package Marker
 
@@ -195,7 +195,7 @@ Phase 38 is HIGH-RESEARCH milestone go/no-go gate; downstream phases predicated 
 | 35. Function3+ Bridge | v2.6 | 2/2 | Complete | 2026-05-04 |
 | 36. kotlinx-collections-immutable Integration | v2.6 | 2/2 | Complete | 2026-05-04 |
 | 37. v2.6 Success Gate | v2.6 | 1/1 | Complete | 2026-05-04 |
-| 38. Driver-Harvest Spike + Scope Reframe Lock | v3.0 | 0/? | Not started | - |
+| 38. Driver-Harvest Spike + Scope Reframe Lock | v3.0 | Complete    | 2026-05-05 | - |
 | 39. Module Split + Package Marker | v3.0 | 0/? | Not started | - |
 | 40. TastyEmitter Skeleton + DriverEmissionHarness | v3.0 | 0/? | Not started | - |
 | 41. Dual-Emit Wiring in GeneratorMain | v3.0 | 0/? | Not started | - |

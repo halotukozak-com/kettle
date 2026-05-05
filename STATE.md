@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
-status: ready_to_plan
-stopped_at: ""
-last_updated: "2026-05-04T18:00:00.000Z"
+status: unknown
+stopped_at: ROADMAP ratification
+last_updated: "2026-05-05T10:02:11.040Z"
 progress:
   total_phases: 8
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  completed_phases: 1
+  total_plans: 2
+  completed_plans: 2
 ---
 
 # Project State
@@ -19,14 +19,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** v3.0 TASTy Generation — roadmap ratified, ready to plan Phase 38 (Driver-Harvest Spike, milestone go/no-go gate)
+**Current focus:** Phase 38 — Driver-Harvest Spike
+go/no-go gate)
 
 ## Current Position
 
-Phase: Phase 38 (next — not started)
-Plan: —
-Status: Ready to plan
-Last activity: 2026-05-04 — ROADMAP.md created (8 phases: 38..45); 31 requirements mapped 1-to-1; STATE moved defining_requirements → ready_to_plan
+Phase: 38 (Driver-Harvest Spike) — EXECUTING
+Plan: 1 of 2
 
 ## Accumulated Context
 
@@ -36,33 +35,62 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
 
 **v3.0 scope decisions (locked at milestone start):**
 
-- **Source-code generator → legacy, reused.** Existing `CodeGenerator` + `WrapperGenerator` + `InlineDecompiler` + `CompileTestHarness` move to `kotlininterop.legacy.*` package marker (same module); remain reachable. NOT deleted. Source synthesis remains an internal intermediate even on the TASTy path — only the deliverable shifts from `*.scala` to `*.tasty + *.class`.
-- **TASTy harvesting (NOT direct emission) — RESEARCH-LOCKED 2026-05-04.** Original framing said "skip Scala source step on primary path"; research (4 parallel researchers, HIGH-confidence convergent finding) confirmed no public Scala-3 TASTy-writer library exists and constructing one is infeasible (3-6 month single-contributor effort to reproduce compiler internals). REFRAMED: drive existing `dotty.tools.dotc.Driver.process()` (already used in `CompileTestHarness.scala:80,186,253,314`); stop deleting the temp output dir; harvest the `.tasty + .class` pair Dotty's own pipeline emits. ~50 LOC new code on top of v2.6 infrastructure.
-- **Driver: `dotty.tools.dotc.Driver.process()` (LOCKED).** No new TASTy emitter library. `tasty-core_3:3.8.3` (existing transitive; explicit declaration added) for header validation; `ch.epfl.scala:tasty-query_3:1.8.0 % Test` (NEW) for round-trip structural validation in tests.
-- **Compile-test harness: Driver-emit IS the validator (option d, LOCKED).** Refactor `CompileTestHarness` → `DriverEmissionHarness` that captures output instead of deleting it. Same Driver invocation that legacy harness uses for compile-test becomes the TASTy emit operation. Failures map to new `SkipReason.TastyEmissionFailed` (parallel to existing `CompileTestFailure`); satisfies v2.5 `avoidable == 0` invariant trivially.
-- **Backward compat: dual-emit during transition.** Both TASTy and source emitted side-by-side until cutover criteria met. Cutover criteria defined as part of v3.0 success gate.
-- **Distribution: TASTy + classfile** (Scala 3 + Java interop). Bare-TASTy distribution (Scala 3 only) explicitly out of scope for v3.0.
-- **Inline expansion semantics.** TASTy preserves inline metadata; source emission compiles inline away. Generated `inline def` sites' callsite-rewriting behavior must be evaluated for delta. Existing inline tests (DurationSyntax, takeIf/let/run/with, mutate, KotlinFunction2/3BridgeTest) are the regression bar.
-- **Permanent hard constraints carry forward** from v2.x: never add ULongProgression/UIntProgression/ULongRange/UIntRange to `unsupportedReceiverTypes`; `parallelExecution := true` stays deterministic; 0 compile errors invariant; OverloadConflict (28 cases) stays inherent; avoidable-skip == 0 across 5 production jars.
+- **Source-code generator → legacy, reused.** Existing `CodeGenerator` + `WrapperGenerator` + `InlineDecompiler` +
+  `CompileTestHarness` move to `kotlininterop.legacy.*` package marker (same module); remain reachable. NOT deleted.
+  Source synthesis remains an internal intermediate even on the TASTy path — only the deliverable shifts from `*.scala`
+  to `*.tasty + *.class`.
+
+- **TASTy harvesting (NOT direct emission) — RESEARCH-LOCKED 2026-05-04.** Original framing said "skip Scala source step
+  on primary path"; research (4 parallel researchers, HIGH-confidence convergent finding) confirmed no public Scala-3
+  TASTy-writer library exists and constructing one is infeasible (3-6 month single-contributor effort to reproduce
+  compiler internals). REFRAMED: drive existing `dotty.tools.dotc.Driver.process()` (already used in
+  `CompileTestHarness.scala:80,186,253,314`); stop deleting the temp output dir; harvest the `.tasty + .class` pair
+  Dotty's own pipeline emits. ~50 LOC new code on top of v2.6 infrastructure.
+
+- **Driver: `dotty.tools.dotc.Driver.process()` (LOCKED).** No new TASTy emitter library. `tasty-core_3:3.8.3` (existing
+  transitive; explicit declaration added) for header validation; `ch.epfl.scala:tasty-query_3:1.8.0 % Test` (NEW) for
+  round-trip structural validation in tests.
+
+- **Compile-test harness: Driver-emit IS the validator (option d, LOCKED).** Refactor `CompileTestHarness` →
+  `DriverEmissionHarness` that captures output instead of deleting it. Same Driver invocation that legacy harness uses
+  for compile-test becomes the TASTy emit operation. Failures map to new `SkipReason.TastyEmissionFailed` (parallel to
+  existing `CompileTestFailure`); satisfies v2.5 `avoidable == 0` invariant trivially.
+
+- **Backward compat: dual-emit during transition.** Both TASTy and source emitted side-by-side until cutover criteria
+  met. Cutover criteria defined as part of v3.0 success gate.
+
+- **Distribution: TASTy + classfile** (Scala 3 + Java interop). Bare-TASTy distribution (Scala 3 only) explicitly out of
+  scope for v3.0.
+
+- **Inline expansion semantics.** TASTy preserves inline metadata; source emission compiles inline away. Generated
+  `inline def` sites' callsite-rewriting behavior must be evaluated for delta. Existing inline tests (DurationSyntax,
+  takeIf/let/run/with, mutate, KotlinFunction2/3BridgeTest) are the regression bar.
+
+- **Permanent hard constraints carry forward** from v2.x: never add
+  ULongProgression/UIntProgression/ULongRange/UIntRange to `unsupportedReceiverTypes`; `parallelExecution := true` stays
+  deterministic; 0 compile errors invariant; OverloadConflict (28 cases) stays inherent; avoidable-skip == 0 across 5
+  production jars.
 
 **v3.0 roadmap structure (ratified 2026-05-04):**
 
 8 phases, numbered 38..45 (continuing v2.6's 35-37):
 
-| Phase | Name | Risk | Reqs |
-|-------|------|------|------|
-| 38 | Driver-Harvest Spike + Scope Reframe Lock | HIGH-RESEARCH (milestone go/no-go) | SPIKE-01..04 |
-| 39 | Module Split + Package Marker | LOW | LEGACY-01..03 |
-| 40 | TastyEmitter Skeleton + DriverEmissionHarness | MEDIUM | TASTY-01..04 |
-| 41 | Dual-Emit Wiring in GeneratorMain | MEDIUM | DUAL-01..04 |
-| 42 | Wrapper-Extension Two-Phase Emit | HIGH | WRAP-01..03 |
-| 43 | KCI mutate semantics bug closure (pre-parity) | MEDIUM | KCI-MUTATE-01 |
-| 44 | TASTy-Path Parity Coverage on 5 Jars + Drop-in-Jar Universality | HIGH (load-bearing) | PARITY-01..05, GENERIC-01..02 |
-| 45 | IDE Verification + Cutover + Ship | LOW-MEDIUM | IDE-01..02, CUTOVER-01..03 |
+| Phase | Name                                                            | Risk                               | Reqs                          |
+|-------|-----------------------------------------------------------------|------------------------------------|-------------------------------|
+| 38    | Driver-Harvest Spike + Scope Reframe Lock                       | HIGH-RESEARCH (milestone go/no-go) | SPIKE-01..04                  |
+| 39    | Module Split + Package Marker                                   | LOW                                | LEGACY-01..03                 |
+| 40    | TastyEmitter Skeleton + DriverEmissionHarness                   | MEDIUM                             | TASTY-01..04                  |
+| 41    | Dual-Emit Wiring in GeneratorMain                               | MEDIUM                             | DUAL-01..04                   |
+| 42    | Wrapper-Extension Two-Phase Emit                                | HIGH                               | WRAP-01..03                   |
+| 43    | KCI mutate semantics bug closure (pre-parity)                   | MEDIUM                             | KCI-MUTATE-01                 |
+| 44    | TASTy-Path Parity Coverage on 5 Jars + Drop-in-Jar Universality | HIGH (load-bearing)                | PARITY-01..05, GENERIC-01..02 |
+| 45    | IDE Verification + Cutover + Ship                               | LOW-MEDIUM                         | IDE-01..02, CUTOVER-01..03    |
 
 **Coverage:** 31 / 31 v3.0 requirements mapped to phases (no orphans; no duplicates).
 
-**Phase 38 failure mode (explicit):** if Phase 38 cannot produce a working Driver-harvest end-to-end on at least one of the 5 production jars, the v3.0 milestone re-scopes (potentially abandons direct harvest in favor of staying source-emission-only and revisiting in v3.x).
+**Phase 38 failure mode (explicit):** if Phase 38 cannot produce a working Driver-harvest end-to-end on at least one of
+the 5 production jars, the v3.0 milestone re-scopes (potentially abandons direct harvest in favor of staying
+source-emission-only and revisiting in v3.x).
 
 ### Pending Todos
 
@@ -74,6 +102,7 @@ None. Phase 38 explicitly absorbs the Phase-0 spike risk; downstream phases pred
 
 ## Session Continuity
 
-Last session: 2026-05-04 — ROADMAP.md created; 31 requirements mapped to phases 38..45; STATE.md moved to `ready_to_plan`
+Last session: 2026-05-04 — ROADMAP.md created; 31 requirements mapped to phases 38..45; STATE.md moved to
+`ready_to_plan`
 Stopped at: ROADMAP ratification
 Resume file: `.planning/ROADMAP.md` + `.planning/milestones/v3.0-ROADMAP.md` for phase details
