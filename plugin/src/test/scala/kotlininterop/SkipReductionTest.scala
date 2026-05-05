@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 /**
  * Plan 19.1-04: long-lived regression guard for phase 19.1 deliverables (SKIP-07 + SKIP-08).
  *

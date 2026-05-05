@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 /**
  * Plan 19.1-02 — Avoidable skip fix-in-place verification.
  *

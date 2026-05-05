@@ -1,7 +1,8 @@
-package kotlininterop
+package kotlininterop.legacy
 
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.interfaces.{Diagnostic, SimpleReporter}
+import kotlininterop.*
 import scala.meta.*
 import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*

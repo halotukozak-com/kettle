@@ -1,5 +1,6 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
 import scala.io.Source
 
 /**

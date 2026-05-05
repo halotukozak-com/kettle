@@ -4,6 +4,7 @@ import java.io.{File, PrintWriter}
 import java.security.MessageDigest
 import scala.util.Using
 import scala.util.control.NonFatal
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
 
 object GeneratorMain:
 

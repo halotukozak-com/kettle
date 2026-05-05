@@ -3,7 +3,8 @@ package kotlininterop.spike
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.interfaces.{Diagnostic, SimpleReporter}
 import dotty.tools.tasty.TastyHeaderUnpickler
-import kotlininterop.{CodeGenerator, MetadataReader, ScanResult, TestUtils}
+import kotlininterop.{MetadataReader, ScanResult, TestUtils}
+import kotlininterop.legacy.CodeGenerator
 import munit.FunSuite
 
 import java.nio.file.{Files, Path}

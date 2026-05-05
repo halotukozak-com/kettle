@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class OperatorSymbolDiagnosticTest extends munit.FunSuite:
 
   private val operatorNames: Set[String] = Set(

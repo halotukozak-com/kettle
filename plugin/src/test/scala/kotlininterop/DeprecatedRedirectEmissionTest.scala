@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class DeprecatedRedirectEmissionTest extends munit.FunSuite:
 
   private lazy val (

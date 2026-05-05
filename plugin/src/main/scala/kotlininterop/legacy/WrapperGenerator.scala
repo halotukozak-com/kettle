@@ -1,4 +1,6 @@
-package kotlininterop
+package kotlininterop.legacy
+
+import kotlininterop.*
 
 /**
  * Generates Scala 3 opaque type wrapper files from InlineClassInfo data.

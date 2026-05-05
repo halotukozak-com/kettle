@@ -1,5 +1,6 @@
-package kotlininterop
+package kotlininterop.legacy
 
+import kotlininterop.*
 import scala.collection.mutable
 import scala.meta.*
 import scala.util.chaining.scalaUtilChainingOps

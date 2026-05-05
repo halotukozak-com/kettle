@@ -1,5 +1,7 @@
 package kotlininterop
 
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+
 class OperatorTest extends munit.FunSuite:
 
   test("operatorMap covers all standard Kotlin operators") {
