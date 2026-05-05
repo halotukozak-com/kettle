@@ -27,10 +27,15 @@ lazy val plugin = project
       "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-collections-immutable-jvm" % "0.4.0" % Test,
-      // Phase 38-01 (v3.0): explicit declaration for TASTy header validation in Driver-harvest
-      // spike. Already transitively present via scala3-compiler_3; explicit declaration documents
-      // intent + decouples from future scala3-compiler version drift.
-      "org.scala-lang" %% "tasty-core" % scala3Version % Test,
+      // Phase 40-01 (TASTY-01): tasty-core promoted from % Test to Compile scope. DriverEmissionHarness
+      // (Plan 40-02) references TastyHeaderUnpickler / TastyFormat from main code paths. Already
+      // transitively present via scala3-compiler_3:scala3Version; explicit declaration documents intent +
+      // decouples from future scala3-compiler version drift.
+      "org.scala-lang" %% "tasty-core" % scala3Version,
+      // Phase 40-01 (TASTY-02): tasty-query for round-trip TASTy structural validation in tests.
+      // 1.8.0 targets Scala 3.8.x classfile format. Smoke usage in DriverEmissionHarnessTest;
+      // substantive round-trip parity tests land in Phase 44 PARITY-04.
+      "ch.epfl.scala" %% "tasty-query" % "1.8.0" % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     // Parallel test execution re-enabled in Phase 20 after @volatile state refactor.
