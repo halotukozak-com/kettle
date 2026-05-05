@@ -25,7 +25,7 @@ Eight phases, ~30 requirements. Each maps to one phase. Reframed 2026-05-04 from
 
 - [x] **TASTY-01**: Add `tasty-core_3:3.8.3` (explicit declaration; transitively present today via `scala3-compiler_3`) to `plugin` dependencies for `TastyHeaderUnpickler` / `TastyFormat` access in tests.
 - [x] **TASTY-02**: Add `ch.epfl.scala:tasty-query_3:1.8.0 % Test` to `plugin` for round-trip TASTy structural validation.
-- [ ] **TASTY-03**: Refactor `kotlininterop.legacy.CompileTestHarness` → new `kotlininterop.tasty.DriverEmissionHarness` that captures Driver's `.tasty + .class` output (configurable retain-vs-delete output dir flag). Legacy harness keeps its delete-on-success semantics.
+- [x] **TASTY-03**: Refactor `kotlininterop.legacy.CompileTestHarness` → new `kotlininterop.tasty.DriverEmissionHarness` that captures Driver's `.tasty + .class` output (configurable retain-vs-delete output dir flag). Legacy harness keeps its delete-on-success semantics.
 - [x] **TASTY-04**: Add `SkipReason.TastyEmissionFailed` parallel to existing `CompileTestFailure`. Categorized as inherent (TASTy emit failure = the generated def is invalid; no avoidable surface).
 
 ### DUAL-01..04 — Phase 41: Dual-Emit Wiring in GeneratorMain
@@ -137,7 +137,7 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 | LEGACY-03 | 39 | Complete |
 | TASTY-01 | 40 | Complete |
 | TASTY-02 | 40 | Complete |
-| TASTY-03 | 40 | Pending |
+| TASTY-03 | 40 | Complete |
 | TASTY-04 | 40 | Complete |
 | DUAL-01 | 41 | Pending |
 | DUAL-02 | 41 | Pending |
