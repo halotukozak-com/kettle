@@ -278,6 +278,11 @@ methods. **Avoidable skip count == 0 across 5 production jars**. Zero compile er
 - Phase 39 ✓ Module Split + Package Marker (shipped 2026-05-05) — 5 emission classes relocated to
   `kotlininterop.legacy.*`; empty `kotlininterop.tasty.TastyEmitter` placeholder; `NoLegacyImportsFromTastyTest` lint
   installed; 358/358 plugin tests; ≥2000 generated methods preserved.
+- Phase 40 ✓ TastyEmitter Skeleton + DriverEmissionHarness (shipped 2026-05-05) — `tasty-core_3:3.8.3` promoted to Compile;
+  `tasty-query_3:1.8.0 % Test` added; `SkipReason.TastyEmissionFailed` (inherent) wired; `kotlininterop.PathUtil` shared
+  utility extracted; `kotlininterop.tasty.DriverEmissionHarness` copy-fork emits `Either[SkipReason, Path]` with
+  `retainOutput: Boolean = true` flag; 7-case smoke + 17 net new plugin tests (358 → 375); legacy harness untouched;
+  `avoidable_skip == 0` invariant preserved.
 
 ---
-*Last updated: 2026-05-05 — Phase 39 complete*
+*Last updated: 2026-05-05 — Phase 40 complete*
