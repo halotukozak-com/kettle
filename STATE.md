@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 39-01-PLAN.md
-last_updated: "2026-05-05T12:38:16.558Z"
+stopped_at: Completed 40-01-PLAN.md
+last_updated: "2026-05-05T13:01:48.232Z"
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 5
+  completed_plans: 4
 ---
 
 # Project State
@@ -19,14 +19,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 39 — Module Split + Package Marker
+**Current focus:** Phase 40 — TastyEmitter Skeleton + DriverEmissionHarness
 go/no-go gate)
 
 ## Current Position
 
-Phase: 39 (Module Split + Package Marker) — COMPLETE (2026-05-05)
-Plan: 1 of 1 (complete)
-Next: Phase 40 (TastyEmitter Skeleton + DriverEmissionHarness)
+Phase: 40 (TastyEmitter Skeleton + DriverEmissionHarness) — EXECUTING
+Plan: 2 of 2 (Plan 40-01 complete)
 
 ## Accumulated Context
 
@@ -83,6 +82,29 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
 - **TastyEmitter is `object TastyEmitter` (no body)** rather than a trait — symmetric with legacy emitters
   (CodeGenerator, WrapperGenerator, etc. are also objects).
 
+**Phase 40-01 decisions (2026-05-05):**
+
+- **PathUtil at parent-package layer (`kotlininterop.PathUtil`).** Hosting the shared `deleteDirRecursive`
+  at `kotlininterop.*` (not `legacy.*` and not `tasty.*`) trivially satisfies the Phase 39
+  NoLegacyImportsFromTastyTest invariant for both consumers (legacy.CompileTestHarness now + tasty.DriverEmissionHarness
+  in Plan 40-02). Picked over per-package duplication for hygiene.
+
+- **Explicit `case _: TastyEmissionFailed => false` arm in SkipReason.isAvoidable.** Catch-all already covers it,
+  but the explicit arm is grep-friendly + accident-resistant in future SkipReason refactors. Mirrors the existing
+  inherent-classification convention used for `OperatorName`, `NullableReceiver`, etc.
+
+- **TastyEmissionFailed mirrors CompileTestFailure shape (single `detail: String`).** Both inherent (isAvoidable=false)
+  by the same reasoning: a failure here means the synthesized def is structurally invalid and Driver could not
+  pickle it. Preserves v2.5 `avoidable_skip == 0` invariant.
+
+- **tasty-query_3:1.8.0 stays `% Test`.** Production code never imports it; round-trip structural validation
+  is test-only. tasty-core promoted to Compile because DriverEmissionHarness (Plan 40-02) needs TastyHeaderUnpickler
+  / TastyFormat references in main code.
+
+- **Unqualified `PathUtil.X` form at call sites; no `import kotlininterop.PathUtil.deleteDirRecursive` shortcut.**
+  Short-qualified is more grep-friendly per kettle convention. Reachable as-is because `import kotlininterop.*`
+  already exists at top of legacy.CompileTestHarness.
+
 **v3.0 roadmap structure (ratified 2026-05-04):**
 
 8 phases, numbered 38..45 (continuing v2.6's 35-37):
@@ -106,15 +128,18 @@ source-emission-only and revisiting in v3.x).
 
 ### Pending Todos
 
-None — Phase 39 complete. Next action: `/gsd:plan-phase 40` for TastyEmitter Skeleton + DriverEmissionHarness.
+Plan 40-02 (DriverEmissionHarness fork + smoke test, TASTY-03) — all four foundation pieces from Plan 40-01
+in place: tasty-core on Compile cp, tasty-query on Test cp, SkipReason.TastyEmissionFailed available,
+PathUtil.deleteDirRecursive reachable from kotlininterop.tasty.* without violating Phase 39 boundary.
 
 ### Blockers/Concerns
 
-None. Phase 39 mechanical refactor green: 358/358 plugin tests pass, scalafmtCheckAll clean, MilestoneGateTest GATE-03 still asserts ≥2000 generated methods.
+None. Phase 40-01 green: 358 → 368 plugin tests pass (+10 net new, 0 regressions), scalafmtCheckAll clean,
+MilestoneGateTest 11/11 still green, NoLegacyImportsFromTastyTest 4/4 still green.
 
 ## Session Continuity
 
-Last session: 2026-05-05T12:32:59.153Z
-`ready_to_plan`
-Stopped at: Completed 39-01-PLAN.md
+Last session: 2026-05-05T13:00:19Z
+`plan_complete`
+Stopped at: Completed 40-01-PLAN.md
 Resume file: None
