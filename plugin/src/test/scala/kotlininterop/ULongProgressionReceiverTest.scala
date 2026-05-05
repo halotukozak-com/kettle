@@ -83,7 +83,7 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
 
   test("ULR-02 invariant: unsupportedReceiverTypes does NOT contain any unsigned range/progression type"):
     val src = Source.fromFile(
-      "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
+      "plugin/src/main/scala/kotlininterop/legacy/CodeGenerator.scala",
       "UTF-8",
     )
     val content =
@@ -134,7 +134,7 @@ class ULongProgressionReceiverTest extends munit.FunSuite:
 
   test("ULR-02 fix present: problematicReceivers contains both ULongProgression and UIntProgression"):
     val src = Source.fromFile(
-      "plugin/src/main/scala/kotlininterop/CodeGenerator.scala",
+      "plugin/src/main/scala/kotlininterop/legacy/CodeGenerator.scala",
       "UTF-8",
     )
     val content =
