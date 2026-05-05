@@ -10,10 +10,10 @@ Eight phases, ~30 requirements. Each maps to one phase. Reframed 2026-05-04 from
 
 ### SPIKE-01..04 — Phase 38: Driver-Harvest Spike + Scope Reframe Lock
 
-- [ ] **SPIKE-01**: Manual experiment — take ONE generated extension (e.g., `kotlin.collections.List<T>.foldIndexed`), invoke `dotty.tools.dotc.Driver.process(["-d", spike-out, sourceFile])`, confirm Dotty's standard pipeline writes `.class + .tasty` pair to `spike-out/` with matching UUIDs.
-- [ ] **SPIKE-02**: Wire `spike-out/` as `unmanagedClasspath` in `example` sub-project; verify `import kotlin.interop.*` resolves and runs at example/test runtime end-to-end (one passing munit case from Phase 0 jar).
-- [ ] **SPIKE-03**: Run on full v2.6 production scope (all 5 jars: kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable) — confirm Driver-harvest produces TASTy + classfile pair across the full ≥2000-method surface without ICE / OOM / deadlock. Phase passes if any jar succeeds end-to-end; document gaps for subsequent phases.
-- [ ] **SPIKE-04**: IDE smoke test — IntelliJ Scala plugin + Metals navigate generated extensions from TASTy-only output (no `.scala` source on classpath). Confirms no IDE-blocking issue before substantial investment.
+- [x] **SPIKE-01**: Manual experiment — take ONE generated extension (e.g., `kotlin.collections.List<T>.foldIndexed`), invoke `dotty.tools.dotc.Driver.process(["-d", spike-out, sourceFile])`, confirm Dotty's standard pipeline writes `.class + .tasty` pair to `spike-out/` with matching UUIDs.
+- [x] **SPIKE-02**: Wire `spike-out/` as `unmanagedClasspath` in `example` sub-project; verify `import kotlin.interop.*` resolves and runs at example/test runtime end-to-end (one passing munit case from Phase 0 jar).
+- [x] **SPIKE-03**: Run on full v2.6 production scope (all 5 jars: kotlin-stdlib + arrow-core + kotlinx-datetime + kotlinx-io + kotlinx-collections-immutable) — confirm Driver-harvest produces TASTy + classfile pair across the full ≥2000-method surface without ICE / OOM / deadlock. Phase passes if any jar succeeds end-to-end; document gaps for subsequent phases.
+- [x] **SPIKE-04**: IDE smoke test — IntelliJ Scala plugin + Metals navigate generated extensions from TASTy-only output (no `.scala` source on classpath). Confirms no IDE-blocking issue before substantial investment.
 
 ### LEGACY-01..03 — Phase 39: Module Split + Package Marker
 
@@ -128,10 +128,10 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SPIKE-01 | 38 | Pending |
-| SPIKE-02 | 38 | Pending |
-| SPIKE-03 | 38 | Pending |
-| SPIKE-04 | 38 | Pending |
+| SPIKE-01 | 38 | Complete |
+| SPIKE-02 | 38 | Complete |
+| SPIKE-03 | 38 | Complete |
+| SPIKE-04 | 38 | Complete |
 | LEGACY-01 | 39 | Pending |
 | LEGACY-02 | 39 | Pending |
 | LEGACY-03 | 39 | Pending |
