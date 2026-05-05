@@ -65,7 +65,11 @@ Plans:
   3. `kotlininterop.tasty.DriverEmissionHarness` exists, derived from `legacy.CompileTestHarness`; flag controls whether the output dir is retained (capture) or deleted (legacy semantics); legacy harness keeps its delete-on-success semantics
   4. `SkipReason.TastyEmissionFailed` case present and classified as inherent (TASTy emit failure = the generated def is invalid); `avoidable_skip == 0` invariant on legacy path preserved
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 40-01-PLAN.md — TASTY-01 + TASTY-02 + TASTY-04: tasty-core to Compile + tasty-query Test + SkipReason.TastyEmissionFailed + extract PathUtil.deleteDirRecursive shared
+- [ ] 40-02-PLAN.md — TASTY-03: kotlininterop.tasty.DriverEmissionHarness copy-fork with retainOutput flag returning Either[SkipReason, Path] + 7-case smoke suite
 
 ### Phase 41: Dual-Emit Wiring in GeneratorMain
 
