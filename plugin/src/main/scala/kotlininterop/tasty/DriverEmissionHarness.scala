@@ -62,11 +62,13 @@ object DriverEmissionHarness:
     val tmpOutDir = Files.createTempDirectory("kettle-emit-out")
 
     try
-      val sourceFiles = files.toList.filter(_._1.endsWith(".scala")).map: (name, content) =>
-        val path = tmpSrcDir.resolve(name)
-        Files.createDirectories(path.getParent)
-        Files.writeString(path, content)
-        path
+      val sourceFiles = files.toList
+        .filter(_._1.endsWith(".scala"))
+        .map: (name, content) =>
+          val path = tmpSrcDir.resolve(name)
+          Files.createDirectories(path.getParent)
+          Files.writeString(path, content)
+          path
 
       if sourceFiles.isEmpty then
         PathUtil.deleteDirRecursive(tmpOutDir)
