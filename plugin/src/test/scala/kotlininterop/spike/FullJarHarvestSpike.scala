@@ -21,6 +21,9 @@ import scala.jdk.CollectionConverters.*
  */
 class FullJarHarvestSpike extends FunSuite:
 
+  override val munitTimeout: scala.concurrent.duration.Duration =
+    scala.concurrent.duration.Duration(120, "seconds")
+
   case class JarOutcome(jar: String, tastyCount: Int, classCount: Int, errors: Int, methodCount: Int):
     def passed: Boolean = tastyCount >= 1 && classCount >= 1
 

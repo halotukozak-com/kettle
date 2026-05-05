@@ -51,16 +51,15 @@ class DriverEmissionHarnessTest extends FunSuite:
 
   /** Trivial valid Scala 3 source — same shape as DriverHarvestSpike.synthesizeOneExtension. */
   private val trivialFiles: Map[String, String] = Map(
-    "Spike.scala" ->
-      """package kotlininterop.tasty.harness
-        |
-        |object Spike:
-        |  inline def takeIfPositive(n: Int): Int | Null =
-        |    if n > 0 then n else null
-        |
-        |  def listOfOne(s: String): java.util.List[String] =
-        |    java.util.List.of(s)
-        |""".stripMargin,
+    "Spike.scala" -> """package kotlininterop.tasty.harness
+                       |
+                       |object Spike:
+                       |  inline def takeIfPositive(n: Int): Int | Null =
+                       |    if n > 0 then n else null
+                       |
+                       |  def listOfOne(s: String): java.util.List[String] =
+                       |    java.util.List.of(s)
+                       |""".stripMargin,
   )
 
   private def listOutputFiles(outDir: Path): List[Path] =
@@ -95,7 +94,9 @@ class DriverEmissionHarnessTest extends FunSuite:
       case Right(outDir) =>
         assert(!Files.exists(outDir), s"$outDir should be deleted when retainOutput=false")
 
-  test("Test 3 (negative, invalid source): returns Left(TastyEmissionFailed) with detail starting with 'driver reported'"):
+  test(
+    "Test 3 (negative, invalid source): returns Left(TastyEmissionFailed) with detail starting with 'driver reported'",
+  ):
     val badFiles = Map("Bad.scala" -> "this is not scala syntax at all !!!")
     val result = DriverEmissionHarness.emit(badFiles, driverClasspath, retainOutput = true)
     result match
