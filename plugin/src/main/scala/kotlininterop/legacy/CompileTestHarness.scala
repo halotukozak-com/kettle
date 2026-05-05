@@ -123,8 +123,8 @@ object CompileTestHarness:
 
       finally
         // ── Cleanup temp dirs ──────────────────────────────────────
-        deleteDirRecursive(tmpSrcDir)
-        deleteDirRecursive(tmpOutDir)
+        PathUtil.deleteDirRecursive(tmpSrcDir)
+        PathUtil.deleteDirRecursive(tmpOutDir)
 
   /**
    * Two-pass compilation: wrapper files compiled first, their class output added to classpath
@@ -364,10 +364,10 @@ object CompileTestHarness:
                   None,
                 )
       finally
-        deleteDirRecursive(tmpWrappersSrc)
-        deleteDirRecursive(tmpWrappersOut)
-        deleteDirRecursive(tmpExtSrc)
-        deleteDirRecursive(tmpExtOut)
+        PathUtil.deleteDirRecursive(tmpWrappersSrc)
+        PathUtil.deleteDirRecursive(tmpWrappersOut)
+        PathUtil.deleteDirRecursive(tmpExtSrc)
+        PathUtil.deleteDirRecursive(tmpExtOut)
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -589,14 +589,3 @@ object CompileTestHarness:
           t.children.foreach(recurse)
     recurse(tree)
     buf.toList
-
-  private def deleteDirRecursive(dir: Path): Unit =
-    try
-      Files
-        .walk(dir)
-        .sorted(java.util.Comparator.reverseOrder())
-        .iterator()
-        .asScala
-        .foreach(p => Files.deleteIfExists(p))
-    catch
-      case NonFatal(_) => // best-effort cleanup
