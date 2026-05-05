@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: ROADMAP ratification
-last_updated: "2026-05-05T10:02:11.040Z"
+stopped_at: Completed 39-01-PLAN.md
+last_updated: "2026-05-05T12:32:59.155Z"
 progress:
   total_phases: 8
-  completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  completed_phases: 2
+  total_plans: 3
+  completed_plans: 3
 ---
 
 # Project State
@@ -19,13 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 38 — Driver-Harvest Spike
+**Current focus:** Phase 39 — Module Split + Package Marker
 go/no-go gate)
 
 ## Current Position
 
-Phase: 38 (Driver-Harvest Spike) — EXECUTING
-Plan: 1 of 2
+Phase: 39 (Module Split + Package Marker) — COMPLETE (2026-05-05)
+Plan: 1 of 1 (complete)
+Next: Phase 40 (TastyEmitter Skeleton + DriverEmissionHarness)
 
 ## Accumulated Context
 
@@ -71,6 +72,15 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
   deterministic; 0 compile errors invariant; OverloadConflict (28 cases) stays inherent; avoidable-skip == 0 across 5
   production jars.
 
+**Phase 39 decisions (2026-05-05):**
+
+- **Wildcard `import kotlininterop.*` inside each moved file** rather than enumerating 7+ shared-layer types.
+  Preserves the mechanical-refactor character and avoids enumerating an open-ended type list.
+- **`findOffenders(Path)` exposed as pure helper inside NoLegacyImportsFromTastyTest** — enables self-validation
+  against synthetic temp directories without polluting the production tasty/ layout.
+- **TastyEmitter is `object TastyEmitter` (no body)** rather than a trait — symmetric with legacy emitters
+  (CodeGenerator, WrapperGenerator, etc. are also objects).
+
 **v3.0 roadmap structure (ratified 2026-05-04):**
 
 8 phases, numbered 38..45 (continuing v2.6's 35-37):
@@ -94,15 +104,15 @@ source-emission-only and revisiting in v3.x).
 
 ### Pending Todos
 
-None — Phase 38 plan creation is the next action via `/gsd:plan-phase 38`.
+None — Phase 39 complete. Next action: `/gsd:plan-phase 40` for TastyEmitter Skeleton + DriverEmissionHarness.
 
 ### Blockers/Concerns
 
-None. Phase 38 explicitly absorbs the Phase-0 spike risk; downstream phases predicated on Phase 38 GO verdict.
+None. Phase 39 mechanical refactor green: 358/358 plugin tests pass, scalafmtCheckAll clean, MilestoneGateTest GATE-03 still asserts ≥2000 generated methods.
 
 ## Session Continuity
 
-Last session: 2026-05-04 — ROADMAP.md created; 31 requirements mapped to phases 38..45; STATE.md moved to
+Last session: 2026-05-05T12:32:59.153Z
 `ready_to_plan`
-Stopped at: ROADMAP ratification
-Resume file: `.planning/ROADMAP.md` + `.planning/milestones/v3.0-ROADMAP.md` for phase details
+Stopped at: Completed 39-01-PLAN.md
+Resume file: None

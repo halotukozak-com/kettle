@@ -17,9 +17,9 @@ Eight phases, ~30 requirements. Each maps to one phase. Reframed 2026-05-04 from
 
 ### LEGACY-01..03 — Phase 39: Module Split + Package Marker
 
-- [ ] **LEGACY-01**: Move `CodeGenerator.scala`, `WrapperGenerator.scala`, `CompileTestHarness.scala` (and any code-emission-only helpers) to `kotlininterop.legacy.*` package — same module, package-name change only. Content unchanged. All v2.6 tests still pass.
-- [ ] **LEGACY-02**: Create empty `kotlininterop.tasty.*` package skeleton — placeholder `TastyEmitter.scala` (no-op stub), reserved for Phase 40.
-- [ ] **LEGACY-03**: Add `NoLegacyImportsFromTastyTest` lint test — fails build if any file under `kotlininterop.tasty.*` imports from `kotlininterop.legacy.*` directly. Both paths consume shared `Model` / `MetadataReader` / `TypeMapper` / `BytecodeVerifier` / `InlineDecompiler` / `SkipReason` instead.
+- [x] **LEGACY-01**: Move `CodeGenerator.scala`, `WrapperGenerator.scala`, `CompileTestHarness.scala` (and any code-emission-only helpers) to `kotlininterop.legacy.*` package — same module, package-name change only. Content unchanged. All v2.6 tests still pass.
+- [x] **LEGACY-02**: Create empty `kotlininterop.tasty.*` package skeleton — placeholder `TastyEmitter.scala` (no-op stub), reserved for Phase 40.
+- [x] **LEGACY-03**: Add `NoLegacyImportsFromTastyTest` lint test — fails build if any file under `kotlininterop.tasty.*` imports from `kotlininterop.legacy.*` directly. Both paths consume shared `Model` / `MetadataReader` / `TypeMapper` / `BytecodeVerifier` / `InlineDecompiler` / `SkipReason` instead.
 
 ### TASTY-01..04 — Phase 40: TastyEmitter Skeleton + DriverEmissionHarness
 
@@ -132,9 +132,9 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 | SPIKE-02 | 38 | Complete |
 | SPIKE-03 | 38 | Complete |
 | SPIKE-04 | 38 | Complete |
-| LEGACY-01 | 39 | Pending |
-| LEGACY-02 | 39 | Pending |
-| LEGACY-03 | 39 | Pending |
+| LEGACY-01 | 39 | Complete |
+| LEGACY-02 | 39 | Complete |
+| LEGACY-03 | 39 | Complete |
 | TASTY-01 | 40 | Pending |
 | TASTY-02 | 40 | Pending |
 | TASTY-03 | 40 | Pending |
