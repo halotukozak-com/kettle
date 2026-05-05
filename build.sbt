@@ -27,6 +27,10 @@ lazy val plugin = project
       "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.6.2" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-io-core-jvm" % "0.6.0" % Test,
       "org.jetbrains.kotlinx" % "kotlinx-collections-immutable-jvm" % "0.4.0" % Test,
+      // Phase 38-01 (v3.0): explicit declaration for TASTy header validation in Driver-harvest
+      // spike. Already transitively present via scala3-compiler_3; explicit declaration documents
+      // intent + decouples from future scala3-compiler version drift.
+      "org.scala-lang" %% "tasty-core" % scala3Version % Test,
     ),
     testFrameworks += new TestFramework("munit.Framework"),
     // Parallel test execution re-enabled in Phase 20 after @volatile state refactor.
