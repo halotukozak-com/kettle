@@ -65,7 +65,7 @@ Plans:
   3. `kotlininterop.tasty.DriverEmissionHarness` exists, derived from `legacy.CompileTestHarness`; flag controls whether the output dir is retained (capture) or deleted (legacy semantics); legacy harness keeps its delete-on-success semantics
   4. `SkipReason.TastyEmissionFailed` case present and classified as inherent (TASTy emit failure = the generated def is invalid); `avoidable_skip == 0` invariant on legacy path preserved
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [x] 40-01-PLAN.md — TASTY-01 + TASTY-02 + TASTY-04: tasty-core to Compile + tasty-query Test + SkipReason.TastyEmissionFailed + extract PathUtil.deleteDirRecursive shared
@@ -204,7 +204,7 @@ Phase 38 is HIGH-RESEARCH milestone go/no-go gate; downstream phases predicated 
 | 37. v2.6 Success Gate | v2.6 | 1/1 | Complete | 2026-05-04 |
 | 38. Driver-Harvest Spike + Scope Reframe Lock | v3.0 | Complete    | 2026-05-05 | - |
 | 39. Module Split + Package Marker | 1/1 | Complete    | 2026-05-05 | - |
-| 40. TastyEmitter Skeleton + DriverEmissionHarness | 1/2 | In Progress|  | - |
+| 40. TastyEmitter Skeleton + DriverEmissionHarness | 2/2 | Complete   | 2026-05-05 | - |
 | 41. Dual-Emit Wiring in GeneratorMain | v3.0 | 0/? | Not started | - |
 | 42. Wrapper-Extension Two-Phase Emit | v3.0 | 0/? | Not started | - |
 | 43. KCI mutate semantics bug closure | v3.0 | 0/? | Not started | - |

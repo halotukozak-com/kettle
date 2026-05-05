@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
-status: unknown
-stopped_at: Completed 40-01-PLAN.md
-last_updated: "2026-05-05T13:01:48.232Z"
+status: phase_complete
+stopped_at: Completed 40-02-PLAN.md (Phase 40 — TastyEmitter Skeleton + DriverEmissionHarness — DONE)
+last_updated: "2026-05-05T13:10:05.993Z"
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -24,8 +24,8 @@ go/no-go gate)
 
 ## Current Position
 
-Phase: 40 (TastyEmitter Skeleton + DriverEmissionHarness) — EXECUTING
-Plan: 2 of 2 (Plan 40-01 complete)
+Phase: 40 (TastyEmitter Skeleton + DriverEmissionHarness) — COMPLETE (2/2 plans)
+Next: Phase 41 (Dual-Emit Wiring in GeneratorMain — DUAL-01..04)
 
 ## Accumulated Context
 
@@ -126,20 +126,38 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
 the 5 production jars, the v3.0 milestone re-scopes (potentially abandons direct harvest in favor of staying
 source-emission-only and revisiting in v3.x).
 
+**Phase 40-02 decisions (2026-05-05):**
+
+- **DriverEmissionHarness copy-fork from legacy.CompileTestHarness.validate (lines 43-127).** Single-pass path
+  only — wrapper two-phase path (143-370) deferred to Phase 42 WRAP-01..03. Per-CONTEXT.md "Harness derivation
+  strategy: copy-fork (not extract-shared base)".
+- **Always-clean tmpSrcDir, conditional-clean tmpOutDir on success path; unconditional-clean tmpOutDir on
+  failure paths.** Source temp dir has no retain semantics (inputs ephemeral); only output dir benefits from
+  the retainOutput flag because that's where .tasty + .class artifacts land. Failure-path cleanup always runs
+  regardless of retainOutput because no .tasty + .class pair exists worth retaining when emit fails.
+- **Failure detail caps at top-3 errors with grep-able prefixes.** "driver reported N error(s): msg1; msg2; msg3"
+  for compile-error path; "driver infrastructure failure: <msg>" for Throwable path. Bounded SkipReason.detail
+  length without losing leading-cause signal.
+- **Test 7 demonstrates Using.Releasable[Path] given pattern for caller-cleanup.** Proves the documented
+  "caller responsible for cleanup when retainOutput=true" contract from CONTEXT.md is mechanically enforceable
+  via stdlib scala.util.Using API. Future call sites (Phase 41 GeneratorMain wiring) will use this pattern.
+
 ### Pending Todos
 
-Plan 40-02 (DriverEmissionHarness fork + smoke test, TASTY-03) — all four foundation pieces from Plan 40-01
-in place: tasty-core on Compile cp, tasty-query on Test cp, SkipReason.TastyEmissionFailed available,
-PathUtil.deleteDirRecursive reachable from kotlininterop.tasty.* without violating Phase 39 boundary.
+Phase 41 (DUAL-01..04 — Dual-Emit Wiring in GeneratorMain). All v3.0 infrastructure now in place:
+tasty-core on Compile cp, tasty-query on Test cp, SkipReason.TastyEmissionFailed wired, PathUtil
+extracted, DriverEmissionHarness.emit(...) ready to be invoked from GeneratorMain post-source-emit.
 
 ### Blockers/Concerns
 
-None. Phase 40-01 green: 358 → 368 plugin tests pass (+10 net new, 0 regressions), scalafmtCheckAll clean,
-MilestoneGateTest 11/11 still green, NoLegacyImportsFromTastyTest 4/4 still green.
+None. Phase 40 fully green: 358 → 375 plugin tests pass (+17 net new across 40-01 + 40-02, 0 regressions),
+scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (legacy compile-test pipeline unaffected),
+NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary preserved), v2.5 avoidable_skip == 0
+invariant preserved (TastyEmissionFailed inherent).
 
 ## Session Continuity
 
-Last session: 2026-05-05T13:00:19Z
+Last session: 2026-05-05T13:10:05.991Z
 `plan_complete`
-Stopped at: Completed 40-01-PLAN.md
+Stopped at: Completed 40-02-PLAN.md
 Resume file: None
