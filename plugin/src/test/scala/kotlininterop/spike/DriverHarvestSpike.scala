@@ -25,7 +25,8 @@ class DriverHarvestSpike extends FunSuite:
   /** sbt test classpath — collects classloader URLs (mirrors `CompileTestHarness.buildEffectiveClasspath`). */
   private def driverClasspath: String =
     import scala.language.unsafeNulls
-    val javaCp = sys.props.getOrElse("java.class.path", "").split(java.io.File.pathSeparatorChar).toSet.filter(_.nonEmpty)
+    val javaCp =
+      sys.props.getOrElse("java.class.path", "").split(java.io.File.pathSeparatorChar).toSet.filter(_.nonEmpty)
     val loader = collectClassloaderUrls(Thread.currentThread().getContextClassLoader)
     val excludes = Set("sbt-launch.jar", "compiler-interface", "util-interface", "test-interface")
     val all = (javaCp ++ loader + TestUtils.kotlinStdlibJar)
@@ -45,8 +46,10 @@ class DriverHarvestSpike extends FunSuite:
           catch case _: Exception => Set.empty
       own ++ collectClassloaderUrls(cl.getParent)
 
-  /** Trivial hand-crafted source. Spike isolates Driver-harvest behavior from CodeGenerator
-    * complexity; full CodeGenerator-driven harvest is Phase 40 (TASTY-03 production refactor). */
+  /**
+   * Trivial hand-crafted source. Spike isolates Driver-harvest behavior from CodeGenerator
+   * complexity; full CodeGenerator-driven harvest is Phase 40 (TASTY-03 production refactor).
+   */
   private def synthesizeOneExtension(target: Path): String =
     val outFile = target.resolve("Spike.scala")
     Files.writeString(
@@ -71,7 +74,10 @@ class DriverHarvestSpike extends FunSuite:
     val outDir = scratch.resolve("out")
     Files.createDirectories(outDir)
 
-    val srcFiles = Files.list(srcDir).iterator.asScala
+    val srcFiles = Files
+      .list(srcDir)
+      .iterator
+      .asScala
       .filter(p => p.toString.endsWith(".scala"))
       .map(_.toString)
       .toArray
@@ -97,11 +103,18 @@ class DriverHarvestSpike extends FunSuite:
 
   private def deleteRecursive(p: Path): Unit =
     if Files.exists(p) then
-      Files.walk(p).sorted(java.util.Comparator.reverseOrder()).forEach: child =>
-        try Files.delete(child) catch case _: Exception => ()
+      Files
+        .walk(p)
+        .sorted(java.util.Comparator.reverseOrder())
+        .forEach: child =>
+          try Files.delete(child)
+          catch case _: Exception => ()
 
   private def listOutputFiles(outDir: Path): List[Path] =
-    Files.walk(outDir).iterator.asScala
+    Files
+      .walk(outDir)
+      .iterator
+      .asScala
       .filter(Files.isRegularFile(_))
       .toList
 
@@ -128,7 +141,8 @@ class DriverHarvestSpike extends FunSuite:
     val tmp = Files.createTempDirectory("kettle-spike-header-")
     try
       val outDir = harvestOnce(tmp)
-      val tasty = listOutputFiles(outDir).find(_.toString.endsWith(".tasty"))
+      val tasty = listOutputFiles(outDir)
+        .find(_.toString.endsWith(".tasty"))
         .getOrElse(throw new AssertionError(s"No .tasty file in $outDir"))
       val bytes = Files.readAllBytes(tasty)
       val unpickler = new TastyHeaderUnpickler(bytes)
@@ -138,8 +152,10 @@ class DriverHarvestSpike extends FunSuite:
       // Minor version is per-Scala-3-minor; 3.8.3 emits 9 per research, but the spike accepts any
       // reasonable value to avoid coupling to a Scala 3 patch revision.
       assert(header.minorVersion >= 0, s"TASTy MinorVersion should be ≥ 0; got ${header.minorVersion}")
-      assert(header.uuid.getMostSignificantBits != 0L || header.uuid.getLeastSignificantBits != 0L,
-        s"TASTy UUID should be non-zero; got ${header.uuid}")
+      assert(
+        header.uuid.getMostSignificantBits != 0L || header.uuid.getLeastSignificantBits != 0L,
+        s"TASTy UUID should be non-zero; got ${header.uuid}",
+      )
     finally deleteRecursive(tmp)
 
   test("SPIKE-01: harvested .class + .tasty pair share a common base name (matched by Dotty backend)"):
@@ -147,9 +163,11 @@ class DriverHarvestSpike extends FunSuite:
     try
       val outDir = harvestOnce(tmp)
       val files = listOutputFiles(outDir)
-      val tasty = files.find(_.toString.endsWith(".tasty"))
+      val tasty = files
+        .find(_.toString.endsWith(".tasty"))
         .getOrElse(throw new AssertionError(s"No .tasty file in $outDir"))
-      val klass = files.find(_.toString.endsWith(".class"))
+      val klass = files
+        .find(_.toString.endsWith(".class"))
         .getOrElse(throw new AssertionError(s"No .class file in $outDir"))
       val tastyBase = tasty.getFileName.toString.stripSuffix(".tasty")
       val classBase = klass.getFileName.toString.stripSuffix(".class")
@@ -157,10 +175,64 @@ class DriverHarvestSpike extends FunSuite:
       // is the matched output for the same compilation unit.
       // Class names may differ for inner classes / objects; assert that at least one
       // .class shares the .tasty base name.
-      val anyMatch = files.filter(_.toString.endsWith(".class")).exists: c =>
-        c.getFileName.toString.stripSuffix(".class") == tastyBase
+      val anyMatch = files
+        .filter(_.toString.endsWith(".class"))
+        .exists: c =>
+          c.getFileName.toString.stripSuffix(".class") == tastyBase
       assert(
         anyMatch,
         s"Expected at least one .class file with base name '$tastyBase'; got: ${files.map(_.getFileName).mkString(", ")}",
+      )
+    finally deleteRecursive(tmp)
+
+  test("SPIKE-02: harvested .tasty + .class pair is consumer-reachable from a fresh Driver compile"):
+    val tmp = Files.createTempDirectory("kettle-spike-consumer-")
+    try
+      // Step 1: harvest from one source
+      val harvest = tmp.resolve("harvest")
+      Files.createDirectories(harvest)
+      val harvestOut = harvestOnce(harvest)
+
+      // Step 2: synthesize a fresh consumer .scala that compiles against harvestOut
+      // (no source from step 1; classpath includes harvestOut)
+      val consumerSrc = tmp.resolve("Consumer.scala")
+      Files.writeString(
+        consumerSrc,
+        """package kettle.spike.consumer
+          |
+          |import kotlininterop.spike.harvest.Spike
+          |
+          |object Consumer:
+          |  def main(args: Array[String]): Unit =
+          |    val r: Int | Null = Spike.takeIfPositive(42)
+          |    val xs = Spike.listOfOne("hello")
+          |    println(s"r=$r xs=$xs")
+          |""".stripMargin,
+      )
+      val consumerOut = tmp.resolve("consumer-out")
+      Files.createDirectories(consumerOut)
+
+      val cpWithHarvest = s"$harvestOut${java.io.File.pathSeparator}$driverClasspath"
+      val errors = scala.collection.mutable.ListBuffer.empty[Diagnostic]
+      val reporter = new SimpleReporter:
+        def report(d: Diagnostic): Unit =
+          if d.level() == Diagnostic.ERROR then errors += d
+
+      val args = Array(
+        "-classpath",
+        cpWithHarvest,
+        "-d",
+        consumerOut.toString,
+        consumerSrc.toString,
+      )
+      new Driver().process(args, reporter, null)
+      assert(
+        errors.isEmpty,
+        s"Consumer-side Driver errors with harvest on classpath:\n${errors.map(_.message).mkString("\n")}",
+      )
+      val consumerClasses = listOutputFiles(consumerOut).filter(_.toString.endsWith(".class"))
+      assert(
+        consumerClasses.nonEmpty,
+        s"Expected ≥1 consumer .class; got: ${listOutputFiles(consumerOut).map(_.getFileName).mkString(", ")}",
       )
     finally deleteRecursive(tmp)
