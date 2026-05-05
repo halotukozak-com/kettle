@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
-status: phase_complete
-stopped_at: Completed 40-02-PLAN.md (Phase 40 — TastyEmitter Skeleton + DriverEmissionHarness — DONE)
-last_updated: "2026-05-05T13:10:05.993Z"
+status: unknown
+stopped_at: Completed 40-02-PLAN.md
+last_updated: "2026-05-05T13:25:34.104Z"
 progress:
   total_phases: 8
   completed_phases: 3
@@ -131,13 +131,16 @@ source-emission-only and revisiting in v3.x).
 - **DriverEmissionHarness copy-fork from legacy.CompileTestHarness.validate (lines 43-127).** Single-pass path
   only — wrapper two-phase path (143-370) deferred to Phase 42 WRAP-01..03. Per-CONTEXT.md "Harness derivation
   strategy: copy-fork (not extract-shared base)".
+
 - **Always-clean tmpSrcDir, conditional-clean tmpOutDir on success path; unconditional-clean tmpOutDir on
   failure paths.** Source temp dir has no retain semantics (inputs ephemeral); only output dir benefits from
   the retainOutput flag because that's where .tasty + .class artifacts land. Failure-path cleanup always runs
   regardless of retainOutput because no .tasty + .class pair exists worth retaining when emit fails.
+
 - **Failure detail caps at top-3 errors with grep-able prefixes.** "driver reported N error(s): msg1; msg2; msg3"
   for compile-error path; "driver infrastructure failure: <msg>" for Throwable path. Bounded SkipReason.detail
   length without losing leading-cause signal.
+
 - **Test 7 demonstrates Using.Releasable[Path] given pattern for caller-cleanup.** Proves the documented
   "caller responsible for cleanup when retainOutput=true" contract from CONTEXT.md is mechanically enforceable
   via stdlib scala.util.Using API. Future call sites (Phase 41 GeneratorMain wiring) will use this pattern.
