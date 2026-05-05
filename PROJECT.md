@@ -192,5 +192,10 @@ The generator NEVER produces code that doesn't compile. When given any Kotlin ja
 - **v2.5 Empty Skip Reason** — 6 phases (29-34), 16 plans (shipped 2026-04-30)
 - **v2.6 Coverage Expansion + Function3+ Bridge** — 3 phases (35-37), 5 plans (shipped 2026-05-04)
 
+## v3.0 In-Flight Phase Tracker
+
+- Phase 38 ✓ Driver-Harvest Spike + Scope Reframe Lock (shipped 2026-05-04)
+- Phase 39 ✓ Module Split + Package Marker (shipped 2026-05-05) — 5 emission classes relocated to `kotlininterop.legacy.*`; empty `kotlininterop.tasty.TastyEmitter` placeholder; `NoLegacyImportsFromTastyTest` lint installed; 358/358 plugin tests; ≥2000 generated methods preserved.
+
 ---
-*Last updated: 2026-05-04 — v3.0 TASTy Generation milestone started*
+*Last updated: 2026-05-05 — Phase 39 complete*
