@@ -4,7 +4,7 @@ milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
 stopped_at: Completed 39-01-PLAN.md
-last_updated: "2026-05-05T12:32:59.155Z"
+last_updated: "2026-05-05T12:38:16.558Z"
 progress:
   total_phases: 8
   completed_phases: 2
@@ -76,8 +76,10 @@ Carrying forward all v2.0/v2.1/v2.2/v2.3/v2.4/v2.5/v2.6 decisions.
 
 - **Wildcard `import kotlininterop.*` inside each moved file** rather than enumerating 7+ shared-layer types.
   Preserves the mechanical-refactor character and avoids enumerating an open-ended type list.
+
 - **`findOffenders(Path)` exposed as pure helper inside NoLegacyImportsFromTastyTest** — enables self-validation
   against synthetic temp directories without polluting the production tasty/ layout.
+
 - **TastyEmitter is `object TastyEmitter` (no body)** rather than a trait — symmetric with legacy emitters
   (CodeGenerator, WrapperGenerator, etc. are also objects).
 
