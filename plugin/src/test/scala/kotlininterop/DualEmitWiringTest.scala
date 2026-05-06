@@ -2,6 +2,7 @@ package kotlininterop
 
 import java.io.{ByteArrayOutputStream, PrintStream}
 import java.nio.file.{Files, Path}
+import kotlininterop.testutil.JvmGlobalLock
 
 /**
  * Phase 41-02 (DUAL-01 + DUAL-04 verification): exercises the GeneratorMain emitMode branch
@@ -33,7 +34,7 @@ class DualEmitWiringTest extends munit.FunSuite:
   private def captureStderr[A](body: => A): (A, String) =
     val baos = ByteArrayOutputStream()
     val ps = PrintStream(baos)
-    DualEmitWiringTest.lock.synchronized:
+    JvmGlobalLock.synchronized:
       val original = System.err
       System.setErr(ps)
       try
@@ -43,7 +44,7 @@ class DualEmitWiringTest extends munit.FunSuite:
       finally System.setErr(original)
 
   private def withEmitModeProp[A](value: Option[String])(body: => A): A =
-    DualEmitWiringTest.lock.synchronized:
+    JvmGlobalLock.synchronized:
       val prior = sys.props.get("kotlinInteropEmitMode")
       value match
         case Some(v) => sys.props.put("kotlinInteropEmitMode", v)
@@ -128,7 +129,7 @@ class DualEmitWiringTest extends munit.FunSuite:
       assert(!err.contains("[KETTLE-DUAL-EMIT]"), s"fallback Source mode must not emit divergence-report")
     finally PathUtil.deleteDirRecursive(outDir)
 
-object DualEmitWiringTest:
-  // Single shared lock — sys.props and System.err are JVM-global; serialize swaps to prevent
-  // races between parallel munit cases.
-  private val lock = Object()
+// Plan 41-03 (DUAL-03): formerly used a private lock; promoted to shared
+// `kotlininterop.testutil.JvmGlobalLock` to serialize stderr/sys.props mutations across
+// parallel suites (this, GeneratorMainEmitModeReadTest, EmitModeTest, SbtTastyTaskSmokeTest).
+// Per Plan 41-01 escape hatch.

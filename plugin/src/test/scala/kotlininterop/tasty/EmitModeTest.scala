@@ -1,6 +1,7 @@
 package kotlininterop.tasty
 
 import java.io.{ByteArrayOutputStream, PrintStream}
+import kotlininterop.testutil.JvmGlobalLock
 
 /**
  * Phase 41-01 (DUAL-02) RED→GREEN test for `EmitMode.parse`.
@@ -18,7 +19,7 @@ class EmitModeTest extends munit.FunSuite:
   private def captureStderr[A](body: => A): (A, String) =
     val baos = ByteArrayOutputStream()
     val ps = PrintStream(baos)
-    EmitModeTest.systemErrLock.synchronized:
+    JvmGlobalLock.synchronized:
       val original = System.err
       System.setErr(ps)
       try
@@ -55,7 +56,7 @@ class EmitModeTest extends munit.FunSuite:
   test("Whitespace trimmed before parse"):
     assertEquals(EmitMode.parse(Some("  Both  ")), EmitMode.Both)
 
-object EmitModeTest:
-  // Single shared lock object — System.err is JVM-global, so we must serialize stderr
-  // capture across parallel test cases. Only this test file contends on it.
-  private val systemErrLock = Object()
+// Plan 41-03 (DUAL-03): formerly used a private `systemErrLock`; promoted to shared
+// `kotlininterop.testutil.JvmGlobalLock` to serialize stderr/sys.props mutations across
+// parallel suites (this, GeneratorMainEmitModeReadTest, DualEmitWiringTest,
+// SbtTastyTaskSmokeTest). Per Plan 41-01 escape hatch.
