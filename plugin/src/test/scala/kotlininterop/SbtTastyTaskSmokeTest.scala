@@ -111,16 +111,15 @@ class SbtTastyTaskSmokeTest extends munit.FunSuite:
 
   /** Trivial valid Scala 3 source — same shape as DriverEmissionHarnessTest. */
   private val trivialFiles: Map[String, String] = Map(
-    "SbtSmokeProbe.scala" ->
-      """package kotlininterop.smoke
-        |
-        |object SbtSmokeProbe:
-        |  inline def takeIfPositive(n: Int): Int | Null =
-        |    if n > 0 then n else null
-        |
-        |  def listOfOne(s: String): java.util.List[String] =
-        |    java.util.List.of(s)
-        |""".stripMargin,
+    "SbtSmokeProbe.scala" -> """package kotlininterop.smoke
+                               |
+                               |object SbtSmokeProbe:
+                               |  inline def takeIfPositive(n: Int): Int | Null =
+                               |    if n > 0 then n else null
+                               |
+                               |  def listOfOne(s: String): java.util.List[String] =
+                               |    java.util.List.of(s)
+                               |""".stripMargin,
   )
 
   private def filesUnder(dir: Path, suffix: String): List[Path] =
@@ -187,8 +186,14 @@ class SbtTastyTaskSmokeTest extends munit.FunSuite:
     try
       val errA = runTastyMode(a)
       val errB = runTastyMode(b)
-      assert(errA.contains("files relocated to") && errA.contains(a.toFile.getAbsolutePath), s"run a missing log; got: ${errA.takeRight(2000)}")
-      assert(errB.contains("files relocated to") && errB.contains(b.toFile.getAbsolutePath), s"run b missing log; got: ${errB.takeRight(2000)}")
+      assert(
+        errA.contains("files relocated to") && errA.contains(a.toFile.getAbsolutePath),
+        s"run a missing log; got: ${errA.takeRight(2000)}",
+      )
+      assert(
+        errB.contains("files relocated to") && errB.contains(b.toFile.getAbsolutePath),
+        s"run b missing log; got: ${errB.takeRight(2000)}",
+      )
     finally
       PathUtil.deleteDirRecursive(a)
       PathUtil.deleteDirRecursive(b)
