@@ -82,6 +82,14 @@ lazy val datetime = project
 
 val generateKotlinExtensions = taskKey[Seq[File]]("Generate Scala extension methods from Kotlin jars")
 
+// Phase 41-03 (DUAL-03): parallel TASTy-emit task. Runs GeneratorMain with
+// -DkotlinInteropEmitMode=Tasty so the captured .tasty + .class pairs land under the
+// user-supplied outputDir (relocation logic in GeneratorMain.relocateCaptures, Plan 41-03 Task 1).
+// Wired into example project's Compile / unmanagedClasspath below so downstream consumers see
+// TASTy artifacts during dual-emit transition. Phase 45 cutover criterion flips the default;
+// until then, the legacy generateKotlinExtensions task remains the source-of-truth source-gen.
+val generateKotlinTastyArtifacts = taskKey[Seq[File]]("Generate Scala extension methods as .tasty + .class via Driver-harvest")
+
 lazy val example = project
   .in(file("example"))
   .dependsOn(runtime, arrow, datetime)
@@ -139,6 +147,45 @@ lazy val example = project
       (outputDir ** "*.scala").get
     },
     Compile / sourceGenerators += generateKotlinExtensions.taskValue,
+    generateKotlinTastyArtifacts := {
+      val log = streams.value.log
+      val outputDir = (Compile / target).value / "kotlin-interop-tasty"
+      val pluginJar = (plugin / assembly).value
+      val cp = (Compile / dependencyClasspath).value.files
+      val kotlinJars = cp.filter { f =>
+        val n = f.getName
+        val isCandidate = n.endsWith(".jar") && (n.contains("kotlin") || n.contains("arrow"))
+        val isExcluded = n.contains("kotlinx-coroutines") || n.contains("ktor") ||
+          n.contains("kotlinx-serialization") || n.contains("kotlin-reflect")
+        isCandidate && !isExcluded
+      }
+      log.info(s"[kotlin-interop] Generating TASTy artifacts from ${kotlinJars.size} Kotlin jar(s)")
+      IO.createDirectory(outputDir)
+      val exitCode = Fork.java(
+        ForkOptions()
+          .withRunJVMOptions(Vector("-DkotlinInteropEmitMode=Tasty"))
+          .withOutputStrategy(OutputStrategy.LoggedOutput(log)),
+        Seq(
+          "-cp", (pluginJar +: kotlinJars).map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
+          "kotlininterop.GeneratorMain",
+          outputDir.getAbsolutePath
+        ) ++ kotlinJars.map(_.getAbsolutePath)
+      )
+      if (exitCode != 0) sys.error(s"TASTy generator failed with exit code $exitCode")
+      // Return all .tasty + .class files under outputDir (relocateCaptures in GeneratorMain
+      // copies them here from temp captures). May be empty if the small-corpus surface produces
+      // no successful captures yet — Phase 42+ will expand coverage; the empty case is permitted
+      // until then per CONTEXT.md "informational, non-gating".
+      ((outputDir ** "*.tasty").get ++ (outputDir ** "*.class").get).toSeq
+    },
+    // Wire the TASTy artifact directory into example/Compile/unmanagedClasspath. We point at the
+    // static outputDir (NOT generateKotlinTastyArtifacts.value) to avoid a cyclic build-graph
+    // dependency: unmanagedClasspath ← Compile/dependencyClasspath ← generateKotlinTastyArtifacts
+    // (which reads Compile/dependencyClasspath internally to find Kotlin jars). The task is
+    // invoked explicitly (`sbt example/generateKotlinTastyArtifacts`) and populates the dir;
+    // unmanagedClasspath then exposes whatever .tasty + .class artifacts live there to the
+    // example project's Compile classpath. Empty dir is permitted in Phase 41-03 per CONTEXT.md.
+    Compile / unmanagedClasspath += Attributed.blank((Compile / target).value / "kotlin-interop-tasty"),
   )
 
 lazy val root = project
