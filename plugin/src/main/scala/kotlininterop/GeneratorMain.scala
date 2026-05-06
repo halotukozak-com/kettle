@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import scala.util.Using
 import scala.util.control.NonFatal
 import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, SourceWriter, WrapperGenerator}
-import kotlininterop.tasty.EmitMode
+import kotlininterop.tasty.{DivergenceReport, EmitMode, TastyEmitter}
 
 object GeneratorMain:
 
@@ -205,9 +205,29 @@ object GeneratorMain:
     // Collect compile-test failures as SkipReasons
     val compileTestSkips: List[SkipReason] = compileResult.failures.map(_._3)
 
-    // Phase 41-01 (DUAL-02 foundation): Step 5 file-write block extracted to legacy.SourceWriter
-    // so Plan 41-02 can branch this site on EmitMode (Source → SourceWriter; Tasty → TastyEmitter).
-    SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
+    // Phase 41-02 (DUAL-01 + DUAL-04): branch on emitMode after Step 5b validation.
+    // - Source: legacy file-write path (unchanged behavior)
+    // - Tasty:  capture .tasty + .class via DriverEmissionHarness per file; no .scala files written
+    // - Both:   sequential — legacy first, tasty second; print [KETTLE-DUAL-EMIT] divergence summary
+    val outputRoot = outputDir.toPath
+    emitMode match
+      case EmitMode.Source =>
+        SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
+      case EmitMode.Tasty =>
+        outputDir.mkdirs()
+        val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val tastyEmitted = tastyResults.count(_.isRight)
+        val tastySkipped = tastyResults.size - tastyEmitted
+        System.err.println(s"[kotlin-interop] TASTy mode: $tastyEmitted emitted, $tastySkipped skipped")
+      case EmitMode.Both =>
+        SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
+        val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val report = DivergenceReport.format(
+          sourceEmitCount = validatedFiles.size,
+          sourceSkips = compileTestSkips,
+          tastyResults = tastyResults,
+        )
+        System.err.println(report)
 
     // ── Step 6: Data class extractors ──────────────────────
     val dataClasses = jarPaths.flatMap { jar =>
