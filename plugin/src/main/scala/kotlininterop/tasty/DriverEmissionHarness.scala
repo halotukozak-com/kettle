@@ -70,37 +70,54 @@ object DriverEmissionHarness:
           Files.writeString(path, content)
           path
 
-      if sourceFiles.isEmpty then
-        PathUtil.deleteDirRecursive(tmpOutDir)
-        Left(SkipReason.TastyEmissionFailed("no .scala source files to emit"))
-      else
-        val errors = scala.collection.mutable.ListBuffer.empty[Diagnostic]
-        val reporter = new SimpleReporter:
-          def report(d: Diagnostic): Unit =
-            if d.level() == Diagnostic.ERROR then errors += d
-
-        val args = Array(
-          "-classpath",
-          classpath,
-          "-d",
-          tmpOutDir.toString,
-        ) ++ sourceFiles.map(_.toString)
-
-        val driverThrew =
-          try
-            new Driver().process(args, reporter, null)
-            None
-          catch case t: Throwable => Some(t)
-
-        driverThrew match
-          case Some(t) =>
-            PathUtil.deleteDirRecursive(tmpOutDir)
-            Left(SkipReason.TastyEmissionFailed(s"driver infrastructure failure: ${t.getMessage}"))
-          case None if errors.nonEmpty =>
-            PathUtil.deleteDirRecursive(tmpOutDir)
-            val detail = errors.take(3).map(_.message).mkString("; ")
-            Left(SkipReason.TastyEmissionFailed(s"driver reported ${errors.size} error(s): $detail"))
-          case None =>
-            if !retainOutput then PathUtil.deleteDirRecursive(tmpOutDir)
-            Right(tmpOutDir)
+      if sourceFiles.isEmpty then noSourcesEmpty(tmpOutDir)
+      else runEmitDriver(sourceFiles, classpath, tmpOutDir, retainOutput)
     finally PathUtil.deleteDirRecursive(tmpSrcDir)
+
+  /**
+   * Internal: empty-source-set early return for `emit` (kept as a one-liner so scalafmt
+   *  parser does not need to deal with multi-line indented `then`/`else` arms inside `try`).
+   */
+  private def noSourcesEmpty(tmpOutDir: Path): Either[SkipReason, Path] =
+    PathUtil.deleteDirRecursive(tmpOutDir)
+    Left(SkipReason.TastyEmissionFailed("no .scala source files to emit"))
+
+  /**
+   * Internal: runs the Driver against the prepared source files; centralized so the parent
+   *  `emit` method's indented if/then/else stays shallow enough for scalafmt's parser.
+   */
+  private def runEmitDriver(
+    sourceFiles: List[Path],
+    classpath: String,
+    tmpOutDir: Path,
+    retainOutput: Boolean,
+  ): Either[SkipReason, Path] =
+    val errors = scala.collection.mutable.ListBuffer.empty[Diagnostic]
+    val reporter = new SimpleReporter:
+      def report(d: Diagnostic): Unit =
+        if d.level() == Diagnostic.ERROR then errors += d
+
+    val args = Array(
+      "-classpath",
+      classpath,
+      "-d",
+      tmpOutDir.toString,
+    ) ++ sourceFiles.map(_.toString)
+
+    val driverThrew =
+      try
+        new Driver().process(args, reporter, null)
+        None
+      catch case t: Throwable => Some(t)
+
+    driverThrew match
+      case Some(t) =>
+        PathUtil.deleteDirRecursive(tmpOutDir)
+        Left(SkipReason.TastyEmissionFailed(s"driver infrastructure failure: ${t.getMessage}"))
+      case None if errors.nonEmpty =>
+        PathUtil.deleteDirRecursive(tmpOutDir)
+        val detail = errors.take(3).map(_.message).mkString("; ")
+        Left(SkipReason.TastyEmissionFailed(s"driver reported ${errors.size} error(s): $detail"))
+      case None =>
+        if !retainOutput then PathUtil.deleteDirRecursive(tmpOutDir)
+        Right(tmpOutDir)
