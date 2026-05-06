@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 41-01-PLAN.md
-last_updated: "2026-05-06T09:13:00.000Z"
+stopped_at: Completed 41-02-PLAN.md
+last_updated: "2026-05-06T09:27:02.428Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -25,7 +25,7 @@ go/no-go gate)
 ## Current Position
 
 Phase: 41 (Dual-Emit Wiring in GeneratorMain) — EXECUTING
-Plan: 2 of 3 (41-01 complete; 41-02 next)
+Plan: 3 of 3 (41-01 + 41-02 complete; 41-03 next)
 
 ## Accumulated Context
 
@@ -167,32 +167,65 @@ source-emission-only and revisiting in v3.x).
   `emitMode` is read once, logged once, and otherwise unused. Plan 41-02 owns the `match { case Source =>
   SourceWriter.writeAll; case Tasty => TastyEmitter.emitAll; case Both => both + divergence-log }` fork.
 
+**Phase 41-02 decisions (2026-05-06):**
+
+- **TastyEmitter chunking: one-file-per-emit.** Each `validatedFiles` entry → one `DriverEmissionHarness.emit`
+  call with `retainOutput=true`. Per-file is the simplest correct strategy; keeps failure mode crisp (one bad
+  file → one Left, not a cascade). Phase 44 will optimize once parity surface is proven (per PROJECT.md "v3.0
+  correctness > speed"). Phase 42 wrapper-extension two-phase will revise this chunking to the wrapper-then-
+  extension two-pass scheme.
+
+- **DivergenceReport frozen output prefix `[KETTLE-DUAL-EMIT] divergence-report` is the Phase 45 grep anchor.**
+  Body is a structured 6-line block: source-emit-count, tasty-emit-count, delta, source-skip-categories
+  histogram, tasty-skip-categories histogram, categorical-divergence count. Histograms sorted by descending
+  count for stable, scannable output.
+
+- **Both-arm runs SourceWriter first, TastyEmitter second; divergence summary printed AFTER both complete.**
+  Sequential ordering locked in 41-CONTEXT.md per shared-resource thread-safety (MetadataReader cache,
+  CodeGenerator state). No interleaving.
+
+- **Steps 6+ (data classes / sealed mirrors / relays / auto-import) stay outside the emitMode branch in 41-02.**
+  Convenience .scala files via local `writeFile` helper fire on ALL three arms — including Tasty mode. Moving
+  them inside the branch is a Phase 42+ scope creep concern. Consequence: Tasty mode produces `.scala` files
+  for Step 6+ output but skips `validatedFiles → outputDir` (the Step 5 verified-extension cluster). The
+  DualEmitWiringTest Tasty case asserts on the `TASTy mode:` log line and absence of the divergence summary,
+  NOT on a zero `.scala`-file count. Documented inline in the test.
+
+- **outputRoot parameter on TastyEmitter.emitAll is informational-only in 41-02.** Captured paths come from
+  temp dirs created by DriverEmissionHarness; outputRoot is logged but not used to relocate artifacts. Phase 41-03
+  (sbt task wiring) and Phase 42 (wrapper-extension two-phase) may revise.
+
+- **v2.5 STATE-01..07 invariant preserved: zero `@volatile var` in GeneratorMain.scala.** emitMode is threaded
+  as a local val into the match expression; no global mutable state introduced.
+
 ### Pending Todos
 
-Phase 41 — Plan 41-01 complete (DUAL-02). Remaining:
-- **Plan 41-02 (DUAL-01 + DUAL-04):** Fill `tasty.TastyEmitter.emitAll(...)` orchestrator + GeneratorMain
-  branch on `emitMode` + divergence logger for Both mode. The `emitMode` read is already wired at entry;
-  Plan 41-02 just needs to insert `emitMode match { ... }` at the existing `SourceWriter.writeAll` call site.
+Phase 41 — Plans 41-01 + 41-02 complete (DUAL-01, DUAL-02, DUAL-04). Remaining:
+
 - **Plan 41-03 (DUAL-03):** New sbt task `generateKotlinTastyArtifacts` + `Compile / unmanagedClasspath +=`
-  wiring + DualEmitWiringTest 5-case suite. Independent of 41-02 (can run in parallel).
+  wiring. Plan 41-02 already shipped a 5-case DualEmitWiringTest covering the GeneratorMain branch end-to-end;
+  Plan 41-03 may add a sbt-task-level smoke pass on top.
 
 ### Blockers/Concerns
 
-None. Phase 41-01 fully green: 375 → 387 plugin tests pass (+12 net new across 41-01, 0 regressions),
+None. Plan 41-02 fully green: 387 → 403 plugin tests pass (+16 net new across 41-02; 0 regressions),
 scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode behavior verbatim;
 ≥2000 generated methods preserved), NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary
-preserved; EmitMode.scala lives in tasty/ with zero legacy imports), v2.5 STATE-01..07 invariant
-preserved (no `@volatile var`; emitMode is a local val ready to be threaded as a parameter in 41-02).
+preserved; both new tasty/* files have zero legacy imports), v2.5 STATE-01..07 invariant preserved
+(no `@volatile var`; emitMode threaded as local val into match expression). Diagnostic noise on stderr
+during DualEmitWiringTest Tasty/Both runs (UByte/UShort/ULong cyclic-reference Driver phenomenon) is
+the v3.0 milestone-known issue scoped to Phase 42 (WRAP-01..03 wrapper-extension two-phase emit).
 
 ## Performance Metrics
 
 | Phase-Plan | Duration  | Tasks | Files | Tests Added | Completed             |
 |-----------|-----------|-------|-------|-------------|-----------------------|
 | 41-01     | 6m 54s    | 3     | 6     | 12          | 2026-05-06T09:10:49Z  |
+| 41-02     | 8m 19s    | 3     | 6     | 16          | 2026-05-06T09:24:33Z  |
 
 ## Session Continuity
 
-Last session: 2026-05-06T09:10:49Z
+Last session: 2026-05-06T09:24:33Z
 `plan_complete`
-Stopped at: Completed 41-01-PLAN.md
+Stopped at: Completed 41-02-PLAN.md
 Resume file: None
