@@ -31,7 +31,7 @@ Eight phases, ~30 requirements. Each maps to one phase. Reframed 2026-05-04 from
 ### DUAL-01..04 — Phase 41: Dual-Emit Wiring in GeneratorMain
 
 - [ ] **DUAL-01**: `GeneratorMain` orchestrator branches at Step 7 (post-verification) → Step 8 (emission). Both legacy source path and new TASTy path consume the same verified `KotlinExtensionFunction` corpus.
-- [ ] **DUAL-02**: System-property toggle `kotlinInteropEmitMode=Source|Tasty|Both` (default `Source` until Phase 45 cutover). Read via `sys.props.getOrElse("kotlinInteropEmitMode", "Source")`.
+- [x] **DUAL-02**: System-property toggle `kotlinInteropEmitMode=Source|Tasty|Both` (default `Source` until Phase 45 cutover). Read via `sys.props.getOrElse("kotlinInteropEmitMode", "Source")`.
 - [ ] **DUAL-03**: New sbt task `generateKotlinTastyArtifacts` parallel to existing `generateKotlinExtensions`. Output → `Compile / unmanagedClasspath`. zinc cache scoped per task.
 - [ ] **DUAL-04**: `Both` mode runs both pipelines; emission counts + skip reasons compared at end-of-run; divergence logged (categorical, not gating, until Phase 45 cutover criterion).
 
@@ -140,7 +140,7 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 | TASTY-03 | 40 | Complete |
 | TASTY-04 | 40 | Complete |
 | DUAL-01 | 41 | Pending |
-| DUAL-02 | 41 | Pending |
+| DUAL-02 | 41 | Complete |
 | DUAL-03 | 41 | Pending |
 | DUAL-04 | 41 | Pending |
 | WRAP-01 | 42 | Pending |
