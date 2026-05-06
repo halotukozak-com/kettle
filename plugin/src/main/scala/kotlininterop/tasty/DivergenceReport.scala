@@ -73,6 +73,8 @@ object DivergenceReport:
   private def formatHistogram(hist: Map[String, Int]): String =
     if hist.isEmpty then "{}"
     else
-      val entries = hist.toList.sortBy(-_._2).map: (k, v) =>
-        s"$k: $v"
+      val entries = hist.toList
+        .sortBy(-_._2)
+        .map: (k, v) =>
+          s"$k: $v"
       entries.mkString("{ ", ", ", " }")
