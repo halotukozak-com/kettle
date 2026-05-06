@@ -216,18 +216,25 @@ object GeneratorMain:
       case EmitMode.Tasty =>
         outputDir.mkdirs()
         val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val relocated = relocateCaptures(tastyResults, outputDir)
         val tastyEmitted = tastyResults.count(_.isRight)
         val tastySkipped = tastyResults.size - tastyEmitted
-        System.err.println(s"[kotlin-interop] TASTy mode: $tastyEmitted emitted, $tastySkipped skipped")
+        System.err.println(
+          s"[kotlin-interop] TASTy mode: $tastyEmitted emitted, $tastySkipped skipped, ${relocated.size} files relocated to ${outputDir.getAbsolutePath}",
+        )
       case EmitMode.Both =>
         SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
         val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val relocated = relocateCaptures(tastyResults, outputDir)
         val report = DivergenceReport.format(
           sourceEmitCount = validatedFiles.size,
           sourceSkips = compileTestSkips,
           tastyResults = tastyResults,
         )
         System.err.println(report)
+        System.err.println(
+          s"[kotlin-interop] Both mode: ${relocated.size} TASTy files relocated to ${outputDir.getAbsolutePath}",
+        )
 
     // ── Step 6: Data class extractors ──────────────────────
     val dataClasses = jarPaths.flatMap { jar =>
@@ -343,6 +350,42 @@ $reexports
         else 0
       sb.append(s"━━━ Avoidable skips: $avoidableCount / Baseline (v2.0): $V2_0_BASELINE / Reduction: $reduction% ━━━")
       Some(sb.toString)
+
+  /**
+   * Phase 41-03 (DUAL-03): copy captured .tasty + .class files from each successful Right(tempDir)
+   * into outputDir, then delete the temp dirs. Failed (Left) results are skipped — their detail
+   * already appears in the divergence-report (Both mode) or the TASTy-mode log line.
+   *
+   * Returns the list of FILES copied into outputDir (not the temp paths).
+   */
+  private def relocateCaptures(
+    results: Seq[Either[SkipReason, java.nio.file.Path]],
+    outputDir: File,
+  ): List[File] =
+    val copied = scala.collection.mutable.ListBuffer.empty[File]
+    results.foreach:
+      case Right(tempDir) =>
+        if java.nio.file.Files.exists(tempDir) then
+          val walker = java.nio.file.Files.walk(tempDir)
+          try
+            scala.jdk.CollectionConverters
+              .IteratorHasAsScala(walker.iterator())
+              .asScala
+              .filter(java.nio.file.Files.isRegularFile(_))
+              .foreach: src =>
+                val relName = tempDir.relativize(src).toString
+                val dest = File(outputDir, relName)
+                Option(dest.getParentFile).foreach(_.mkdirs())
+                java.nio.file.Files.copy(
+                  src,
+                  dest.toPath,
+                  java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+                copied += dest
+          finally walker.close()
+          PathUtil.deleteDirRecursive(tempDir)
+      case Left(_) => () // skip; failure already reported elsewhere
+    copied.toList
 
   private def writeFile(dir: File, name: String, content: String): Unit =
     val file = File(dir, name)
