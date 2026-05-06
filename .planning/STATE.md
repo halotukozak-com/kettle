@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 41-02-PLAN.md
-last_updated: "2026-05-06T09:27:02.428Z"
+stopped_at: Completed 41-03-PLAN.md (Phase 41 complete — DUAL-01..04 closed; ready for Phase 42)
+last_updated: "2026-05-06T09:48:21.248Z"
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -24,8 +24,8 @@ go/no-go gate)
 
 ## Current Position
 
-Phase: 41 (Dual-Emit Wiring in GeneratorMain) — EXECUTING
-Plan: 3 of 3 (41-01 + 41-02 complete; 41-03 next)
+Phase: 41 (Dual-Emit Wiring in GeneratorMain) — COMPLETE
+Plan: 3 of 3 (41-01 + 41-02 + 41-03 all complete; ready for Phase 42)
 
 ## Accumulated Context
 
@@ -198,23 +198,55 @@ source-emission-only and revisiting in v3.x).
 - **v2.5 STATE-01..07 invariant preserved: zero `@volatile var` in GeneratorMain.scala.** emitMode is threaded
   as a local val into the match expression; no global mutable state introduced.
 
+**Phase 41-03 decisions (2026-05-06):**
+
+- **unmanagedClasspath wiring uses static outputDir, not the task value.** The plan's suggested
+  `Compile / unmanagedClasspath += (generateKotlinTastyArtifacts.value...)` triggers a cyclic reference:
+  unmanagedClasspath ← Compile/dependencyClasspath ← generateKotlinTastyArtifacts (which reads
+  dependencyClasspath internally to find Kotlin jars). Replaced with
+  `Compile / unmanagedClasspath += Attributed.blank((Compile / target).value / "kotlin-interop-tasty")` —
+  points at the *static* outputDir; the task is invoked explicitly when needed, populating the dir.
+  Empty dir is permitted in Phase 41-03 per CONTEXT.md "informational, non-gating".
+
+- **GeneratorMain.relocateCaptures stays private.** Walks each `Right(tempDir)` from
+  `TastyEmitter.emitAll`, copies regular files into `outputDir` preserving package-relative paths via
+  `tempDir.relativize(src)`, deletes the temp dir afterwards via `PathUtil.deleteDirRecursive`. The sbt
+  task body returns `Seq[File]` via filesystem walk over `outputDir` — no API exposure needed because
+  the task observes the OUTPUT, not the helper.
+
+- **Promoted per-suite `Object()` locks to shared `kotlininterop.testutil.JvmGlobalLock`.** Plan 41-01
+  left an explicit escape hatch ("If cross-suite races emerge later, a shared kotlininterop.testutil
+  lock can be promoted"). Adding SbtTastyTaskSmokeTest as a 4th suite that swaps `System.err` exposed
+  the cross-suite race — DualEmitWiringTest "Both mode" intermittently captured stderr that was
+  redirected away by an in-flight SbtTastyTaskSmokeTest case. Fixed by switching all 4 affected
+  suites (EmitModeTest, GeneratorMainEmitModeReadTest, DualEmitWiringTest, SbtTastyTaskSmokeTest) to
+  the shared lock. Verified: 407/407 across multiple consecutive clean runs.
+
+- **Two-level smoke test strategy (log-line + DriverEmissionHarness direct).** In-process Driver fails
+  on the sbt-test classpath due to multiple scala3-library classfile sources (scala3-compiler +
+  scala3-library + tasty-query + plugin classes) producing Predef ScalaSignature conflicts. Programmatic
+  `GeneratorMain.main` against the kotlin-stdlib jar yields 0 emitted, 37 skipped in-process. Restructured
+  smoke test asserts at TWO levels: log-line shape (resilient) + DriverEmissionHarness.emit on a
+  classloader-derived cp (mirrors DriverEmissionHarnessTest). Forked-JVM happy path verified out-of-band:
+  `sbt show example/generateKotlinTastyArtifacts` returns hundreds of artifacts under
+  `example/target/kotlin-interop-tasty/`.
+
 ### Pending Todos
 
-Phase 41 — Plans 41-01 + 41-02 complete (DUAL-01, DUAL-02, DUAL-04). Remaining:
-
-- **Plan 41-03 (DUAL-03):** New sbt task `generateKotlinTastyArtifacts` + `Compile / unmanagedClasspath +=`
-  wiring. Plan 41-02 already shipped a 5-case DualEmitWiringTest covering the GeneratorMain branch end-to-end;
-  Plan 41-03 may add a sbt-task-level smoke pass on top.
+Phase 41 — Plans 41-01 + 41-02 + 41-03 all complete (DUAL-01, DUAL-02, DUAL-03, DUAL-04 all closed).
+Phase 41 itself is complete; ready for Phase 42 (Wrapper-Extension Two-Phase Emit, WRAP-01..03).
 
 ### Blockers/Concerns
 
-None. Plan 41-02 fully green: 387 → 403 plugin tests pass (+16 net new across 41-02; 0 regressions),
+None. Phase 41 fully green: 403 → 407 plugin tests pass (+4 net new across 41-03; 0 regressions),
 scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode behavior verbatim;
 ≥2000 generated methods preserved), NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary
-preserved; both new tasty/* files have zero legacy imports), v2.5 STATE-01..07 invariant preserved
+preserved; testutil/ has no legacy imports), v2.5 STATE-01..07 invariant preserved
 (no `@volatile var`; emitMode threaded as local val into match expression). Diagnostic noise on stderr
-during DualEmitWiringTest Tasty/Both runs (UByte/UShort/ULong cyclic-reference Driver phenomenon) is
-the v3.0 milestone-known issue scoped to Phase 42 (WRAP-01..03 wrapper-extension two-phase emit).
+during in-process Driver runs (UByte/UShort/ULong cyclic-reference + Predef ScalaSignature conflicts)
+is the v3.0 milestone-known issue scoped to Phase 42 (WRAP-01..03 wrapper-extension two-phase emit).
+The forked-JVM sbt-task case is unaffected — `sbt show example/generateKotlinTastyArtifacts` returns
+hundreds of relocated artifacts.
 
 ## Performance Metrics
 
@@ -222,10 +254,11 @@ the v3.0 milestone-known issue scoped to Phase 42 (WRAP-01..03 wrapper-extension
 |-----------|-----------|-------|-------|-------------|-----------------------|
 | 41-01     | 6m 54s    | 3     | 6     | 12          | 2026-05-06T09:10:49Z  |
 | 41-02     | 8m 19s    | 3     | 6     | 16          | 2026-05-06T09:24:33Z  |
+| 41-03     | 14m 17s   | 3     | 7     | 4           | 2026-05-06T09:44:24Z  |
 
 ## Session Continuity
 
-Last session: 2026-05-06T09:24:33Z
+Last session: 2026-05-06T09:48:21.241Z
 `plan_complete`
-Stopped at: Completed 41-02-PLAN.md
+Stopped at: Completed 41-03-PLAN.md (Phase 41 complete — DUAL-01..04 closed; ready for Phase 42)
 Resume file: None
