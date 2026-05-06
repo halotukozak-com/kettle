@@ -283,6 +283,13 @@ methods. **Avoidable skip count == 0 across 5 production jars**. Zero compile er
   utility extracted; `kotlininterop.tasty.DriverEmissionHarness` copy-fork emits `Either[SkipReason, Path]` with
   `retainOutput: Boolean = true` flag; 7-case smoke + 17 net new plugin tests (358 → 375); legacy harness untouched;
   `avoidable_skip == 0` invariant preserved.
+- Phase 41 ✓ Dual-Emit Wiring in GeneratorMain (shipped 2026-05-06) — `kotlininterop.tasty.EmitMode` enum (Source|Tasty|Both)
+  + sys-prop `kotlinInteropEmitMode` single-read at GeneratorMain entry (default Source; invalid → WARN+fallback);
+  `legacy.SourceWriter` extraction; `tasty.TastyEmitter.emitAll` orchestrator over DriverEmissionHarness; `emitMode match`
+  branch in GeneratorMain (Source/Tasty/Both arms); `tasty.DivergenceReport` with frozen `[KETTLE-DUAL-EMIT]` prefix;
+  new sbt task `generateKotlinTastyArtifacts` parallel to `generateKotlinExtensions` + `Compile / unmanagedClasspath`
+  wiring; relocateCaptures helper copies temp `.tasty + .class` to outputDir; 32 net new plugin tests (375 → 407);
+  MilestoneGateTest 12/12 green; default Source mode behavior unchanged; `avoidable_skip == 0` preserved.
 
 ---
-*Last updated: 2026-05-05 — Phase 40 complete*
+*Last updated: 2026-05-06 — Phase 41 complete*
