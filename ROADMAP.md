@@ -106,7 +106,12 @@ Plans:
   3. Duration-relay round-trip: emit Duration-relay TASTy via harvest; load back via `tasty-query`; assert no cyclic-reference exception
   4. All v2.6 tests pass against both paths; Duration / UInt / ULong / UByte / UShort relays + Result[T] generic opaque + NEL wrapper compile and emit on the harvest path
 
-**Plans:** TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 42-01-PLAN.md — WRAP-01: emitWithWrappers two-phase entry-point + WrapperCaptureResult; copy-fork from legacy.validateWithWrappers lines 143-370 with capture-vs-delete swap; Pitfall 8 APPEND order
+- [ ] 42-02-PLAN.md — WRAP-02: type-alias fallback retry in emitWithWrappers + TastyEmitter.emitAll wrapper-detection dispatcher + GeneratorMain renderTypeAliasFallback callback wiring (boundary preserved via callback closure)
+- [ ] 42-03-PLAN.md — WRAP-03: DurationRelayTastyRoundTripTest (tasty-query round-trip + multi-relay smoke walking 7 v2.6 relay variants) + DualEmitWiringTest extended 5→7 cases (wrapper-aware dispatch in Tasty + Both modes)
 
 ### Phase 43: KCI mutate semantics bug closure (pre-parity)
 
