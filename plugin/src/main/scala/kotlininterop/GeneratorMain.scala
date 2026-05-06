@@ -5,6 +5,7 @@ import java.security.MessageDigest
 import scala.util.Using
 import scala.util.control.NonFatal
 import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, SourceWriter, WrapperGenerator}
+import kotlininterop.tasty.EmitMode
 
 object GeneratorMain:
 
@@ -12,6 +13,12 @@ object GeneratorMain:
     if args.length < 2 then
       System.err.println("Usage: GeneratorMain <output-dir> <kotlin-jar> [kotlin-jar...]")
       System.exit(1)
+
+    // Phase 41-01 (DUAL-02): single-read of kotlinInteropEmitMode at run entry. No global mutable
+    // state; emitMode is passed downstream as a parameter (preserves v2.5 STATE-01..07 invariant).
+    // Plan 41-02 introduces the actual branch on emitMode; this plan only wires the read.
+    val emitMode = EmitMode.parse(sys.props.get("kotlinInteropEmitMode"))
+    System.err.println(s"[kotlin-interop] emit mode: $emitMode")
 
     val outputDir = File(args(0))
     val jarPaths = args.drop(1).toList
