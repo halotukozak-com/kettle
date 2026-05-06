@@ -34,8 +34,8 @@ object EmitMode:
       case Some(v) =>
         v.toLowerCase match
           case "source" => Source
-          case "tasty"  => Tasty
-          case "both"   => Both
+          case "tasty" => Tasty
+          case "both" => Both
           case _ =>
             System.err.println(
               s"[kettle] WARN: unknown kotlinInteropEmitMode='$v', falling back to Source",

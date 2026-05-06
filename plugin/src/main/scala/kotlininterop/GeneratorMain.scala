@@ -4,7 +4,7 @@ import java.io.{File, PrintWriter}
 import java.security.MessageDigest
 import scala.util.Using
 import scala.util.control.NonFatal
-import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, WrapperGenerator}
+import kotlininterop.legacy.{CodeGenerator, CompileTestHarness, DataClassGenerator, SealedClassGenerator, SourceWriter, WrapperGenerator}
 
 object GeneratorMain:
 
@@ -198,27 +198,9 @@ object GeneratorMain:
     // Collect compile-test failures as SkipReasons
     val compileTestSkips: List[SkipReason] = compileResult.failures.map(_._3)
 
-    outputDir.mkdirs()
-    for (fileName, content) <- validatedFiles do writeFile(outputDir, fileName, content)
-
-    // Write compile-failures.txt if there were any failures; delete stale file if none
-    val failuresFile = File(outputDir, "compile-failures.txt")
-    if compileResult.failures.nonEmpty then
-      val failureReport = compileResult.failures
-        .map { (fileName, defName, reason) =>
-          val detail = reason match
-            case SkipReason.CompileTestFailure(d) => d
-            case r => r.toString
-          s"$fileName: $defName — $detail"
-        }
-        .mkString("\n")
-      writeFile(outputDir, "compile-failures.txt", failureReport)
-      System.err.println(
-        s"[kotlin-interop] Wrote ${compileResult.failures.size} compile failures to compile-failures.txt",
-      )
-    else if failuresFile.exists() then
-      failuresFile.delete()
-      System.err.println("[kotlin-interop] All compile failures resolved — removed stale compile-failures.txt")
+    // Phase 41-01 (DUAL-02 foundation): Step 5 file-write block extracted to legacy.SourceWriter
+    // so Plan 41-02 can branch this site on EmitMode (Source → SourceWriter; Tasty → TastyEmitter).
+    SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
 
     // ── Step 6: Data class extractors ──────────────────────
     val dataClasses = jarPaths.flatMap { jar =>
