@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 40-02-PLAN.md
-last_updated: "2026-05-05T13:25:34.104Z"
+stopped_at: Completed 41-01-PLAN.md
+last_updated: "2026-05-06T09:13:00.000Z"
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 8
+  completed_plans: 6
 ---
 
 # Project State
@@ -19,13 +19,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 40 — TastyEmitter Skeleton + DriverEmissionHarness
+**Current focus:** Phase 41 — Dual-Emit Wiring in GeneratorMain
 go/no-go gate)
 
 ## Current Position
 
-Phase: 40 (TastyEmitter Skeleton + DriverEmissionHarness) — COMPLETE (2/2 plans)
-Next: Phase 41 (Dual-Emit Wiring in GeneratorMain — DUAL-01..04)
+Phase: 41 (Dual-Emit Wiring in GeneratorMain) — EXECUTING
+Plan: 2 of 3 (41-01 complete; 41-02 next)
 
 ## Accumulated Context
 
@@ -145,22 +145,54 @@ source-emission-only and revisiting in v3.x).
   "caller responsible for cleanup when retainOutput=true" contract from CONTEXT.md is mechanically enforceable
   via stdlib scala.util.Using API. Future call sites (Phase 41 GeneratorMain wiring) will use this pattern.
 
+**Phase 41-01 decisions (2026-05-06):**
+
+- **EmitMode placed under `kotlininterop.tasty.*`.** The toggle exists FOR the new path; legacy treats Source
+  as default. NoLegacyImportsFromTastyTest 4/4 still green — EmitMode.scala has zero imports from `legacy.*`.
+
+- **Stderr capture in tests via `System.setErr(ps)`, not `Console.withErr(ps)`.** Production code uses
+  `System.err.println` (consistent with existing `[kotlin-interop]` log lines in GeneratorMain). `Console.withErr`
+  only redirects scala-stdlib `Console.err`, leaving `System.err` untouched. Discovered RED-side in Task 1
+  (Rule 1 bug fix folded into the same RED→GREEN cycle); pattern proactively applied to GeneratorMainEmitModeReadTest.
+
+- **Per-suite `Object()` lock guards JVM-global state swaps (sys.props + System.err).** Munit runs cases in
+  parallel by default. Each test file holds its own private lock guarding the synchronized capture region.
+  Cross-suite contention not a concern in current usage; if it emerges, promote to shared `kotlininterop.testutil`.
+
+- **SourceWriter re-implements PrintWriter loop internally rather than calling `GeneratorMain.writeFile`.**
+  Peer-package convention: peers don't depend on each other's privates. The 5-LOC PrintWriter+println pattern
+  is trivial; duplicating it preserves the boundary while keeping `writeFile` private (Steps 6/7/7b/7c/8 still use it).
+
+- **Branch on emitMode deferred to Plan 41-02.** Plan 41-01 only wires the read + extracts the Source-arm sink.
+  `emitMode` is read once, logged once, and otherwise unused. Plan 41-02 owns the `match { case Source =>
+  SourceWriter.writeAll; case Tasty => TastyEmitter.emitAll; case Both => both + divergence-log }` fork.
+
 ### Pending Todos
 
-Phase 41 (DUAL-01..04 — Dual-Emit Wiring in GeneratorMain). All v3.0 infrastructure now in place:
-tasty-core on Compile cp, tasty-query on Test cp, SkipReason.TastyEmissionFailed wired, PathUtil
-extracted, DriverEmissionHarness.emit(...) ready to be invoked from GeneratorMain post-source-emit.
+Phase 41 — Plan 41-01 complete (DUAL-02). Remaining:
+- **Plan 41-02 (DUAL-01 + DUAL-04):** Fill `tasty.TastyEmitter.emitAll(...)` orchestrator + GeneratorMain
+  branch on `emitMode` + divergence logger for Both mode. The `emitMode` read is already wired at entry;
+  Plan 41-02 just needs to insert `emitMode match { ... }` at the existing `SourceWriter.writeAll` call site.
+- **Plan 41-03 (DUAL-03):** New sbt task `generateKotlinTastyArtifacts` + `Compile / unmanagedClasspath +=`
+  wiring + DualEmitWiringTest 5-case suite. Independent of 41-02 (can run in parallel).
 
 ### Blockers/Concerns
 
-None. Phase 40 fully green: 358 → 375 plugin tests pass (+17 net new across 40-01 + 40-02, 0 regressions),
-scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (legacy compile-test pipeline unaffected),
-NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary preserved), v2.5 avoidable_skip == 0
-invariant preserved (TastyEmissionFailed inherent).
+None. Phase 41-01 fully green: 375 → 387 plugin tests pass (+12 net new across 41-01, 0 regressions),
+scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode behavior verbatim;
+≥2000 generated methods preserved), NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary
+preserved; EmitMode.scala lives in tasty/ with zero legacy imports), v2.5 STATE-01..07 invariant
+preserved (no `@volatile var`; emitMode is a local val ready to be threaded as a parameter in 41-02).
+
+## Performance Metrics
+
+| Phase-Plan | Duration  | Tasks | Files | Tests Added | Completed             |
+|-----------|-----------|-------|-------|-------------|-----------------------|
+| 41-01     | 6m 54s    | 3     | 6     | 12          | 2026-05-06T09:10:49Z  |
 
 ## Session Continuity
 
-Last session: 2026-05-05T13:10:05.991Z
+Last session: 2026-05-06T09:10:49Z
 `plan_complete`
-Stopped at: Completed 40-02-PLAN.md
+Stopped at: Completed 41-01-PLAN.md
 Resume file: None

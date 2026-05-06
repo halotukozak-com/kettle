@@ -85,7 +85,7 @@ Plans:
   3. New sbt task `generateKotlinTastyArtifacts` parallel to `generateKotlinExtensions`; output wired into `Compile / unmanagedClasspath`; zinc cache scoped per task
   4. `Both` mode runs both pipelines in one generator invocation; emission counts + skip reasons compared at end-of-run; categorical divergence logged (informational)
 
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 41-01-PLAN.md — DUAL-02: SourceWriter extraction + EmitMode enum + sys.props read at GeneratorMain entry
@@ -210,7 +210,7 @@ Phase 38 is HIGH-RESEARCH milestone go/no-go gate; downstream phases predicated 
 | 38. Driver-Harvest Spike + Scope Reframe Lock | v3.0 | Complete    | 2026-05-05 | - |
 | 39. Module Split + Package Marker | 1/1 | Complete    | 2026-05-05 | - |
 | 40. TastyEmitter Skeleton + DriverEmissionHarness | 2/2 | Complete    | 2026-05-05 | - |
-| 41. Dual-Emit Wiring in GeneratorMain | v3.0 | 0/? | Not started | - |
+| 41. Dual-Emit Wiring in GeneratorMain | 1/3 | In Progress|  | - |
 | 42. Wrapper-Extension Two-Phase Emit | v3.0 | 0/? | Not started | - |
 | 43. KCI mutate semantics bug closure | v3.0 | 0/? | Not started | - |
 | 44. TASTy-Path Parity Coverage on 5 Jars + Drop-in-Jar Universality | v3.0 | 0/? | Not started | - |
