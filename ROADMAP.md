@@ -32,11 +32,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Developer can load an emitted (placeholder) TASTY file with `tasty-query` and inspect its semantic model in a test
   3. Developer can run a real `scalac` compile-and-execute round trip against a hand-written Scala 3 consumer file and get a meaningful pass/fail result
   4. Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`), with `kettle-model` having zero compiler dependencies
-**Plans**: 1/5 plans executed
+**Plans**: 2/5 plans executed
 
 Plans:
 - [x] 01-01-PLAN.md — Six-module Gradle scaffold on pinned Gradle 9.6.1 + version catalog, with an automated kettle-model dependency-purity guard (wave 1)
-- [ ] 01-02-PLAN.md — Classloader-isolated in-process Scala 3 oracle (dotc Driver) + placeholder fixture source (wave 2)
+- [x] 01-02-PLAN.md — Classloader-isolated in-process Scala 3 oracle (dotc Driver) + placeholder fixture source (wave 2)
 - [ ] 01-03-PLAN.md — tasty-query read-back: TastyInspector + semantic-model assertions on emitted TASTY (wave 3)
 - [ ] 01-04-PLAN.md — Real compiler round trip: compile a Scala 3 consumer against emitted output, execute it, assert the runtime value (wave 3)
 - [ ] 01-05-PLAN.md — Two-leg Scala 3 version matrix CI (3.3.8 LTS floor / 3.8.4 latest) + README (wave 4)
