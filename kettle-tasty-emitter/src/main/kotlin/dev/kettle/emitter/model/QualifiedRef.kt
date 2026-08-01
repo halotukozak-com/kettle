@@ -1,0 +1,33 @@
+package dev.kettle.emitter.model
+
+/**
+ * A fully-qualified reference to a type owned directly by a package, e.g. `scala.Any`,
+ * `scala.Product`, `java.lang.Object`.
+ *
+ * TASTY encodes such a reference as a `TYPEREF` naming the simple name, whose prefix is a
+ * `TERMREFpkg` naming the package — so both halves are needed separately, which is why they
+ * are split here rather than carried as one dotted string.
+ */
+data class QualifiedRef(val dottedName: String) {
+
+    init {
+        require(dottedName.contains('.')) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
+        require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }
+    }
+
+    /** Package part, e.g. `java.lang` for `java.lang.Object`. */
+    val packageName: String get() = dottedName.substringBeforeLast('.')
+
+    /** Simple type name, e.g. `Object` for `java.lang.Object`. */
+    val simpleName: String get() = dottedName.substringAfterLast('.')
+
+    override fun toString(): String = dottedName
+
+    companion object {
+        val ANY: QualifiedRef = QualifiedRef("scala.Any")
+        val ANY_REF: QualifiedRef = QualifiedRef("scala.AnyRef")
+        val OBJECT: QualifiedRef = QualifiedRef("java.lang.Object")
+        val PRODUCT: QualifiedRef = QualifiedRef("scala.Product")
+        val UNIT: QualifiedRef = QualifiedRef("scala.Unit")
+    }
+}
