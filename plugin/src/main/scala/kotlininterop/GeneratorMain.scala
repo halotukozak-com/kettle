@@ -210,12 +210,26 @@ object GeneratorMain:
     // - Tasty:  capture .tasty + .class via DriverEmissionHarness per file; no .scala files written
     // - Both:   sequential — legacy first, tasty second; print [KETTLE-DUAL-EMIT] divergence summary
     val outputRoot = outputDir.toPath
+    // Plan 42-02 (WRAP-02): callbacks injected into TastyEmitter.emitAll. Boundary preservation —
+    // tasty/* cannot import legacy.* (NoLegacyImportsFromTastyTest enforces). GeneratorMain (in
+    // shared kotlininterop.* package) imports both; bridge the layer here via closures.
+    val typeAliasFallback: InlineClassInfo => Option[String] =
+      ic => Some(WrapperGenerator.renderTypeAliasFallback(ic))
+    val wrapperFileNameFor: InlineClassInfo => String =
+      ic => WrapperGenerator.fileNameFor(ic)
     emitMode match
       case EmitMode.Source =>
         SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
       case EmitMode.Tasty =>
         outputDir.mkdirs()
-        val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val tastyResults = TastyEmitter.emitAll(
+          files = validatedFiles,
+          classpath = cp,
+          outputRoot = outputRoot,
+          inlineClasses = inlineClasses,
+          typeAliasFallback = typeAliasFallback,
+          wrapperFileNameFor = wrapperFileNameFor,
+        )
         val relocated = relocateCaptures(tastyResults, outputDir)
         val tastyEmitted = tastyResults.count(_.isRight)
         val tastySkipped = tastyResults.size - tastyEmitted
@@ -224,7 +238,14 @@ object GeneratorMain:
         )
       case EmitMode.Both =>
         SourceWriter.writeAll(outputDir, validatedFiles, compileResult.failures)
-        val tastyResults = TastyEmitter.emitAll(validatedFiles, cp, outputRoot)
+        val tastyResults = TastyEmitter.emitAll(
+          files = validatedFiles,
+          classpath = cp,
+          outputRoot = outputRoot,
+          inlineClasses = inlineClasses,
+          typeAliasFallback = typeAliasFallback,
+          wrapperFileNameFor = wrapperFileNameFor,
+        )
         val relocated = relocateCaptures(tastyResults, outputDir)
         val report = DivergenceReport.format(
           sourceEmitCount = validatedFiles.size,
