@@ -49,10 +49,10 @@ Plans:
   1. A hand-built minimal class tree model pickles into TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency
   2. Emitted TASTY resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
   3. The emitter targets one documented, fixed minimum Scala 3 TASTY minor version
-**Plans**: 0/5 plans executed
+**Plans**: 1/5 plans executed
 
 Plans:
-- [ ] 02-01-PLAN.md — Phase 2 test harness, four TASTY ground-truth facts, and the minimal tree model (wave 1)
+- [x] 02-01-PLAN.md — Phase 2 test harness, four TASTY ground-truth facts, and the minimal tree model (wave 1)
 - [ ] 02-02-PLAN.md — TASTY container: pinned 28.3-0 header, name table, UUID section assembly, companion-class TASTY attributes (wave 2)
 - [ ] 02-03-PLAN.md — EMIT-02 stdlib symbol resolution via read-only tasty-query lookup against a real scala3-library (wave 2)
 - [ ] 02-04-PLAN.md — The tree pickler: MinimalClassDef into an ASTs section, plus the TastyEmitter facade that writes .tasty + .class (wave 3)
@@ -125,7 +125,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 5/5 | Complete    | 2026-08-01 |
-| 2. TASTY Emitter Core | 0/5 | Not started | - |
+| 2. TASTY Emitter Core | 1/5 | In Progress | - |
 | 3. Kotlin IR Extraction & Core Type Mapping | 0/TBD | Not started | - |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
