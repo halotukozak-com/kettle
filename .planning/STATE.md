@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-08-01T20:34:08Z"
-last_activity: 2026-08-01 — Completed Phase 1 Plan 3 (tasty-query read-back, INFRA-02)
+status: completed
+stopped_at: Completed 01-05-PLAN.md — Phase 1 complete
+last_updated: "2026-08-01T20:45:49.938Z"
+last_activity: 2026-08-01 — Completed Phase 1 Plan 5 (version-matrix CI + README, INFRA-01)
 progress:
   total_phases: 8
-  completed_phases: 0
-  total_plans: 5
-  completed_plans: 4
-  percent: 80
+  completed_phases: 1
+  total_plans: 10
+  completed_plans: 5
+  percent: 50
 ---
 
 # Project State
@@ -25,33 +25,34 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 
 ## Current Position
 
-Phase: 1 of 8 (Foundation & Test Harness)
-Plan: 4 of 5 complete (01-01, 01-02, 01-03, 01-04 done; next: 01-05)
-Status: Executing
-Last activity: 2026-08-01 — Completed Phase 1 Plan 3 (tasty-query read-back, INFRA-02)
+Phase: 1 of 8 (Foundation & Test Harness) — complete
+Plan: 5 of 5 complete (01-01, 01-02, 01-03, 01-04, 01-05 done)
+Status: Phase 1 complete — ready to advance to Phase 2 (TASTY Emitter Core)
+Last activity: 2026-08-01 — Completed Phase 1 Plan 5 (version-matrix CI + README, INFRA-01)
 
-Progress: [████████░░] 80%
+Progress: [█████░░░░░] 50% (5 of 10 known plans complete across the milestone; Phase 1 itself is 5/5 = 100%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 19min
-- Total execution time: 1.3 hours
+- Total plans completed: 5
+- Average duration: 19.6min
+- Total execution time: 1.63 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 4 | 78min | 19min |
+| 01 | 5 | 98min | 19.6min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files)
-- Trend: steady (Plan 03 required root-causing a real Kotlin/NIO operator-ambiguity bug the prior crashed session's draft exposed, otherwise built directly on Plan 02's ScalaOracle without new infra)
+- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files)
+- Trend: steady (Plan 03 required root-causing a real Kotlin/NIO operator-ambiguity bug the prior crashed session's draft exposed; Plan 05 closed Phase 1 with zero deviations, both CI matrix legs green on the first local run)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
 | Phase 01 P03 | 30min | 2 tasks | 2 files |
+| Phase 01-foundation-test-harness P05 | 20min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-04: Tier-3 round trip shape (compile against extraClasspath, invokeObjectMethod, assertEquals on real value) is reusable verbatim by Phase 2+ once real Kettle-emitted TASTY replaces ScalaFixtures.placeholderSources()
 - [Phase 01]: 01-03: `TastyInspector.open(entries)` is the reusable tier-1/2 read-back entry point for Phase 2+ against real Kettle-emitted TASTY (no fixture coupling)
 - [Phase 01]: 01-03: `List<Path> + Path` is unsafe in Kotlin when appending a single path — `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so `+` silently resolves to Iterable-flattening instead of single-element append; always use `list + listOf(path)`
+- [Phase 01-foundation-test-harness]: 01-05: CI matrix axis is the Scala 3 test-dependency version (-PscalaTestVersion), not a Kotlin/Gradle toolchain axis; both legs verified BUILD SUCCESSFUL locally (16s/18s) before commit
 
 ### Pending Todos
 
@@ -85,6 +87,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01T20:34:08Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-08-01T20:43:21.960Z
+Stopped at: Completed 01-05-PLAN.md — Phase 1 complete
 Resume file: None
