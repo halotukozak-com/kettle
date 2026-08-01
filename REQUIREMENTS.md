@@ -10,7 +10,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Foundation & Test Harness
 
 - [ ] **INFRA-01**: Developer can run a CI pipeline that compiles Kettle against a pinned Kotlin version and both a pinned minimum (LTS-floor) and latest Scala 3 version
-- [ ] **INFRA-02**: Developer can verify emitted TASTY structurally by loading it back with `tasty-query` and inspecting the resulting semantic model
+- [x] **INFRA-02**: Developer can verify emitted TASTY structurally by loading it back with `tasty-query` and inspecting the resulting semantic model
 - [x] **INFRA-03**: Developer can verify emitted TASTY via a real `scalac`/Scala 3 compile-and-execute round trip against a hand-written Scala 3 consumer file, not structural parsing alone
 - [x] **INFRA-04**: Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`) with no cross-module compiler-dependency leaks
 
@@ -95,7 +95,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INFRA-01 | Phase 1 | Pending |
-| INFRA-02 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Complete |
 | INFRA-03 | Phase 1 | Complete |
 | INFRA-04 | Phase 1 | Complete |
 | EMIT-01 | Phase 2 | Pending |

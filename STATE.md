@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-08-01T17:58:13Z"
-last_activity: 2026-08-01 — Completed Phase 1 Plan 4 (real-compiler round trip, INFRA-03) — 01-03 completing concurrently
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-08-01T20:34:08Z"
+last_activity: 2026-08-01 — Completed Phase 1 Plan 3 (tasty-query read-back, INFRA-02)
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 5
-  completed_plans: 3
-  percent: 60
+  completed_plans: 4
+  percent: 80
 ---
 
 # Project State
@@ -26,31 +26,32 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 ## Current Position
 
 Phase: 1 of 8 (Foundation & Test Harness)
-Plan: 3 of 5 complete (01-01, 01-02, 01-04 done; 01-03 completing concurrently; next: 01-05 once 01-03/01-04 both land)
+Plan: 4 of 5 complete (01-01, 01-02, 01-03, 01-04 done; next: 01-05)
 Status: Executing
-Last activity: 2026-08-01 — Completed Phase 1 Plan 4 (real-compiler round trip, INFRA-03)
+Last activity: 2026-08-01 — Completed Phase 1 Plan 3 (tasty-query read-back, INFRA-02)
 
-Progress: [██████░░░░] 60%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 16min
-- Total execution time: 0.8 hours
+- Total plans completed: 4
+- Average duration: 19min
+- Total execution time: 1.3 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 3 | 48min | 16min |
+| 01 | 4 | 78min | 19min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files)
-- Trend: steady (Plan 04 built directly on Plan 02's ScalaOracle without new infra)
+- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files)
+- Trend: steady (Plan 03 required root-causing a real Kotlin/NIO operator-ambiguity bug the prior crashed session's draft exposed, otherwise built directly on Plan 02's ScalaOracle without new infra)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
+| Phase 01 P03 | 30min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-02: Task 3 followed strict TDD (RED test confirmed failing, then GREEN implementation) per user preference; no plan deviations needed
 - [Phase 01]: 01-04: `-Werror` works unmodified on both scala3-compiler 3.3.8 and 3.8.4 for exhaustivity checking; no `-Xfatal-warnings` fallback needed
 - [Phase 01]: 01-04: Tier-3 round trip shape (compile against extraClasspath, invokeObjectMethod, assertEquals on real value) is reusable verbatim by Phase 2+ once real Kettle-emitted TASTY replaces ScalaFixtures.placeholderSources()
+- [Phase 01]: 01-03: `TastyInspector.open(entries)` is the reusable tier-1/2 read-back entry point for Phase 2+ against real Kettle-emitted TASTY (no fixture coupling)
+- [Phase 01]: 01-03: `List<Path> + Path` is unsafe in Kotlin when appending a single path — `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so `+` silently resolves to Iterable-flattening instead of single-element append; always use `list + listOf(path)`
 
 ### Pending Todos
 
@@ -82,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01T17:58:13Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-08-01T20:34:08Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
