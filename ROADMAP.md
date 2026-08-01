@@ -12,7 +12,7 @@ Kettle builds a Kotlin compiler plugin that emits Scala 3 TASTY, letting a Scala
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation & Test Harness** - Module scaffolding and a three-tier verification harness (structural, semantic-diff, real-scalac round trip) proven against a placeholder artifact
+- [x] **Phase 1: Foundation & Test Harness** - Module scaffolding and a three-tier verification harness (structural, semantic-diff, real-scalac round trip) proven against a placeholder artifact
 - [ ] **Phase 2: TASTY Emitter Core** - A standalone pickler that turns a hand-built class tree model into TASTY a real Scala 3 compiler accepts, before any Kotlin IR is involved
 - [ ] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction, mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs
 - [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case classes and enums
@@ -32,14 +32,14 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Developer can load an emitted (placeholder) TASTY file with `tasty-query` and inspect its semantic model in a test
   3. Developer can run a real `scalac` compile-and-execute round trip against a hand-written Scala 3 consumer file and get a meaningful pass/fail result
   4. Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`), with `kettle-model` having zero compiler dependencies
-**Plans**: 4/5 plans executed
+**Plans**: 5/5 plans executed
 
 Plans:
 - [x] 01-01-PLAN.md — Six-module Gradle scaffold on pinned Gradle 9.6.1 + version catalog, with an automated kettle-model dependency-purity guard (wave 1)
 - [x] 01-02-PLAN.md — Classloader-isolated in-process Scala 3 oracle (dotc Driver) + placeholder fixture source (wave 2)
 - [x] 01-03-PLAN.md — tasty-query read-back: TastyInspector + semantic-model assertions on emitted TASTY (wave 3)
 - [x] 01-04-PLAN.md — Real compiler round trip: compile a Scala 3 consumer against emitted output, execute it, assert the runtime value (wave 3)
-- [ ] 01-05-PLAN.md — Two-leg Scala 3 version matrix CI (3.3.8 LTS floor / 3.8.4 latest) + README (wave 4)
+- [x] 01-05-PLAN.md — Two-leg Scala 3 version matrix CI (3.3.8 LTS floor / 3.8.4 latest) + README (wave 4)
 
 ### Phase 2: TASTY Emitter Core
 **Goal**: The TASTY-writing core works and is provable standalone, using hand-built fixtures, before the Kotlin-reading side needs to be trusted.
@@ -49,7 +49,14 @@ Plans:
   1. A hand-built minimal class tree model pickles into TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency
   2. Emitted TASTY resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
   3. The emitter targets one documented, fixed minimum Scala 3 TASTY minor version
-**Plans**: TBD
+**Plans**: 0/5 plans executed
+
+Plans:
+- [ ] 02-01-PLAN.md — Phase 2 test harness, four TASTY ground-truth facts, and the minimal tree model (wave 1)
+- [ ] 02-02-PLAN.md — TASTY container: pinned 28.3-0 header, name table, UUID section assembly, companion-class TASTY attributes (wave 2)
+- [ ] 02-03-PLAN.md — EMIT-02 stdlib symbol resolution via read-only tasty-query lookup against a real scala3-library (wave 2)
+- [ ] 02-04-PLAN.md — The tree pickler: MinimalClassDef into an ASTs section, plus the TastyEmitter facade that writes .tasty + .class (wave 3)
+- [ ] 02-05-PLAN.md — Acceptance: real-compiler compile-and-execute round trip on both matrix legs, TASTY-is-really-read discriminator, version documentation (wave 4)
 
 ### Phase 3: Kotlin IR Extraction & Core Type Mapping
 **Goal**: The full pipeline — Kotlin compiler plugin, IR extraction, mapper, emitter, Gradle wiring — works end-to-end for the cleanest, most mechanical Kotlin constructs.
@@ -118,7 +125,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 4/5 | In Progress|  |
-| 2. TASTY Emitter Core | 0/TBD | Not started | - |
+| 2. TASTY Emitter Core | 0/5 | Not started | - |
 | 3. Kotlin IR Extraction & Core Type Mapping | 0/TBD | Not started | - |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
