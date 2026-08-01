@@ -1,0 +1,108 @@
+package dev.kettle.emitter.pickle
+
+import dotty.tools.tasty.TastyBuffer
+
+/**
+ * Writes the TASTY name table: a flat, sequentially-indexed list of UTF8 / QUALIFIED / SIGNED entries.
+ *
+ * Entry layout (confirmed by decoding real scalac 3.3.8 output during planning):
+ *   entry = tag(1 byte) | nat(payloadLength) | payload
+ * Indices are assigned in write order starting at 0.
+ */
+class NameTableWriter {
+
+    private val entries = mutableListOf<ByteArray>()
+    private val interned = mutableMapOf<Key, Int>()
+
+    init {
+        // Real dotc output always has the "ASTs" section name at index 0; match it.
+        utf8(ASTS_SECTION_NAME)
+    }
+
+    /** Number of entries written so far. */
+    val size: Int get() = entries.size
+
+    /** Interns a plain UTF-8 name, returning its name-table index. */
+    fun utf8(text: String): Int =
+        intern(Key.Utf8(text), UTF8) { it.writeBytes(text.toByteArray(Charsets.UTF_8), text.toByteArray(Charsets.UTF_8).size) }
+
+    /**
+     * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
+     * A name with no dot degrades to [utf8].
+     */
+    fun qualified(dottedName: String): Int {
+        require(dottedName.isNotBlank()) { "dotted name must not be blank" }
+        if (!dottedName.contains('.')) return utf8(dottedName)
+        val qualifierRef = qualified(dottedName.substringBeforeLast('.'))
+        val selectorRef = utf8(dottedName.substringAfterLast('.'))
+        return intern(Key.Qualified(dottedName), QUALIFIED) {
+            it.writeNat(qualifierRef)
+            it.writeNat(selectorRef)
+        }
+    }
+
+    /**
+     * Interns a signed method name, e.g. the `<init>` of a superclass constructor call.
+     * [resultTypeDottedName] is the erased result signature; for a constructor dotc uses the
+     * constructed class's own fully-qualified name (verified: `<init>` of `java.lang.Object`
+     * has result signature `java.lang.Object`).
+     */
+    fun signed(
+        original: String,
+        resultTypeDottedName: String,
+        paramTypeDottedNames: List<String> = emptyList(),
+    ): Int {
+        val originalRef = utf8(original)
+        val resultRef = qualified(resultTypeDottedName)
+        val paramRefs = paramTypeDottedNames.map { qualified(it) }
+        return intern(Key.Signed(original, resultTypeDottedName, paramTypeDottedNames), SIGNED) {
+            it.writeNat(originalRef)
+            it.writeNat(resultRef)
+            paramRefs.forEach { ref -> it.writeNat(ref) }
+        }
+    }
+
+    /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
+    fun toByteArray(): ByteArray {
+        var total = 0
+        entries.forEach { total += it.size }
+        val out = ByteArray(total)
+        var offset = 0
+        entries.forEach { entry ->
+            entry.copyInto(out, offset)
+            offset += entry.size
+        }
+        return out
+    }
+
+    private fun intern(key: Key, tag: Int, writePayload: (TastyBuffer) -> Unit): Int {
+        interned[key]?.let { return it }
+        val payloadBuffer = TastyBuffer(64)
+        writePayload(payloadBuffer)
+        val payload = payloadBuffer.bytes().copyOf(payloadBuffer.length())
+        val entryBuffer = TastyBuffer(payload.size + 8)
+        entryBuffer.writeByte(tag)
+        entryBuffer.writeNat(payload.size)
+        entryBuffer.writeBytes(payload, payload.size)
+        val index = entries.size
+        entries += entryBuffer.bytes().copyOf(entryBuffer.length())
+        interned[key] = index
+        return index
+    }
+
+    private sealed interface Key {
+        data class Utf8(val text: String) : Key
+        data class Qualified(val dottedName: String) : Key
+        data class Signed(val original: String, val result: String, val params: List<String>) : Key
+    }
+
+    companion object {
+        const val ASTS_SECTION_NAME: String = "ASTs"
+
+        // TastyFormat.NameTags is a Scala object with no Java static forwarder; these three values
+        // were confirmed by decoding a real scalac 3.3.8 .tasty during planning.
+        internal const val UTF8: Int = 1
+        internal const val QUALIFIED: Int = 2
+        internal const val SIGNED: Int = 63
+    }
+}
