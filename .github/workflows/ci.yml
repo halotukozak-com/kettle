@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request: {}
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+
+jobs:
+  build:
+    name: build (Scala 3 ${{ matrix.scala3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # INFRA-01: LTS floor and latest. Keep in sync with scala3Lts / scala3Latest in gradle/libs.versions.toml.
+        scala3-version: ["3.3.8", "3.8.4"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assert pinned versions
+        run: |
+          grep -q 'kotlin = "2.4.0"' gradle/libs.versions.toml
+          grep -q 'scala3Lts = "3.3.8"' gradle/libs.versions.toml
+          grep -q 'scala3Latest = "3.8.4"' gradle/libs.versions.toml
+
+      - name: Assert the requested Scala 3 version is actually resolved
+        run: |
+          ./gradlew :kettle-testkit:dependencies --configuration scalaOracle \
+            -PscalaTestVersion=${{ matrix.scala3-version }} \
+            | grep -q 'scala3-compiler_3:${{ matrix.scala3-version }}'
+
+      - name: Build and test
+        run: ./gradlew build --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-scala-${{ matrix.scala3-version }}
+          path: '**/build/reports/tests/**'
+          if-no-files-found: ignore
