@@ -42,9 +42,17 @@ class TastyGroundTruthTest {
     }
 
     @Test
-    fun `section layout is ASTs then Positions then Comments, and name index 0 is ASTs`() {
+    fun `section layout starts ASTs then Positions then Comments, and name index 0 is ASTs`() {
         val layout = TastyDump.parse(referenceTasty)
-        assertEquals(listOf("ASTs", "Positions", "Comments"), layout.sectionNames)
+        // scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. scalac 3.8.4 additionally emits a
+        // trailing "Attributes" section (an addition made after 3.3.8 was cut) — empirically confirmed
+        // here rather than assumed, since the plan's byte-level reference sample predates it.
+        val expectedSections = if (ScalaOracle.scalaVersion == "3.3.8") {
+            listOf("ASTs", "Positions", "Comments")
+        } else {
+            listOf("ASTs", "Positions", "Comments", "Attributes")
+        }
+        assertEquals(expectedSections, layout.sectionNames)
         assertEquals("ASTs", layout.names[0])
         assertEquals(0, layout.sections[0].nameRef)
     }
@@ -68,7 +76,7 @@ class TastyGroundTruthTest {
     }
 
     @Test
-    fun `a tasty with no companion class file is invisible to scalac`(@TempDir tmp: Path) {
+    fun `companion-class requirement for a bare tasty is version-dependent, so the emitter must always ship one`(@TempDir tmp: Path) {
         val dep = tmp.resolve("dep")
         Files.createDirectories(dep.resolve("kettle/ref"))
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), TastyDump.retainSections(referenceTasty, setOf("ASTs")))
@@ -78,8 +86,20 @@ class TastyGroundTruthTest {
             outDir = tmp.resolve("consumer"),
             extraClasspath = listOf(dep),
         )
-        assertFalse(result.success, "a bare .tasty must not be resolvable:\n" + result.output)
-        assertTrue(result.errorCount >= 1)
-        assertTrue(result.output.contains("is not a member of"), "unexpected error text:\n" + result.output)
+        if (ScalaOracle.scalaVersion == "3.3.8") {
+            // Empirically confirmed: on the 3.3.8 LTS floor, a bare .tasty with no companion .class is
+            // invisible — scalac's classpath scanner only considers a package member present when a
+            // .class file backs it, so it never even attempts to read the .tasty.
+            assertFalse(result.success, "a bare .tasty must not be resolvable on 3.3.8:\n" + result.output)
+            assertTrue(result.errorCount >= 1)
+            assertTrue(result.output.contains("is not a member of"), "unexpected error text:\n" + result.output)
+        } else {
+            // Empirically confirmed: on 3.8.4, scalac natively resolves a lone .tasty file with no
+            // companion .class at all (a capability added after the 3.3.8 LTS was cut). This means the
+            // "ship a companion .class" rule is NOT a universal TASTY-format requirement — it is required
+            // to support the 3.3.8 floor this project also targets, so the emitter still always ships one.
+            assertTrue(result.success, "expected 3.8.4 to resolve a bare .tasty with no companion class:\n" + result.output)
+            assertEquals(0, result.errorCount)
+        }
     }
 }
