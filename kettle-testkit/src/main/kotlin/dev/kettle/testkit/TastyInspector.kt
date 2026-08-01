@@ -39,7 +39,12 @@ class TastyInspector private constructor(val context: Contexts.Context) {
          * The JDK's java.base module is always appended.
          */
         fun open(entries: List<Path>): TastyInspector {
-            val paths = (entries + javaBaseModulePath()).distinct()
+            // NOTE: must be `entries + listOf(javaBaseModulePath())`, not `entries + javaBaseModulePath()`.
+            // `java.nio.file.Path` implements `Iterable<Path>` (its own name segments), so the
+            // single-element overload of `+` is ambiguous with the Iterable-flattening one; Kotlin
+            // silently picks the latter, splitting "modules/java.base" into two bogus root-relative
+            // entries ("modules", "java.base") instead of appending it as a single classpath entry.
+            val paths = (entries + listOf(javaBaseModulePath())).distinct()
             val classpath = ClasspathLoaders.read(paths.toScalaList())
             return TastyInspector(Contexts.Context.initialize(classpath))
         }
