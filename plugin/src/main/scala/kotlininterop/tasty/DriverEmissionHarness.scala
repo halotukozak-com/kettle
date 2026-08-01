@@ -135,11 +135,13 @@ object DriverEmissionHarness:
    * temp dirs are cleaned (failure path always deletes — there is no partial-capture artifact worth
    * retaining).
    *
-   * **Locked-final method signature** (declared at this plan; Plan 42-02 will ACTIVATE the inert
-   * callbacks WITHOUT changing the signature, per CONTEXT.md callback-parameter approach). The 3
-   * callback-related parameters (`typeAliasFallback`, `inlineClasses`, `wrapperFileNameFor`) are
-   * wired with safe defaults at this plan but DO NOT FIRE — wrapper-compile failures propagate as
-   * Left(TastyEmissionFailed(...)) directly. No fallback retry in 42-01.
+   * **Locked-final method signature** (declared at Plan 42-01; Plan 42-02 ACTIVATES the callbacks
+   * WITHOUT changing the signature, per CONTEXT.md callback-parameter approach). The 3
+   * callback-related parameters (`typeAliasFallback`, `inlineClasses`, `wrapperFileNameFor`) now
+   * drive the fallback retry path: on wrapper Pass-1 compile failure, a matching `InlineClassInfo`
+   * is looked up via `wrapperFileNameFor`, and `typeAliasFallback(ic)` supplies substitute content
+   * that is rewritten + recompiled in place. Exhaustion (retry also fails) surfaces as
+   * `SkipReason.WrapperCompileFailed` (mirrors legacy `validateWithWrappers` lines 199-258).
    *
    * MUST NOT import from `kotlininterop.legacy.*` (NoLegacyImportsFromTastyTest enforces).
    *
@@ -152,12 +154,19 @@ object DriverEmissionHarness:
    * @param retainOutput       When true (default), both temp output dirs are preserved on success;
    *                           caller cleans both via `Using.resource`. When false, both dirs are
    *                           deleted before the Right is returned (caller cleanup becomes a no-op).
-   * @param typeAliasFallback  WIRED-BUT-INERT in 42-01 (Plan 42-02 activation). Default `_ => None`.
-   * @param inlineClasses      WIRED-BUT-INERT in 42-01 (Plan 42-02 activation). Default `Nil`.
-   * @param wrapperFileNameFor WIRED-BUT-INERT in 42-01 (Plan 42-02 activation). Default `_ => ""`.
-   * @return Right(WrapperCaptureResult(wrapperPath, extensionPath)) on full two-pass success;
-   *         Left(TastyEmissionFailed(detail)) on either-pass compile errors or driver-thrown
-   *         infrastructure failures. Empty wrapperFiles/extensionFiles also yields Left.
+   * @param typeAliasFallback  Given a failing wrapper's `InlineClassInfo`, returns `Some(substituteContent)`
+   *                           to retry with, or `None` if no fallback is available. Default `_ => None`
+   *                           (regression guard — identical to Plan 42-01 behavior).
+   * @param inlineClasses      Known inline classes; used to map a failing wrapper file name back to its
+   *                           `InlineClassInfo` via `wrapperFileNameFor`. Default `Nil`.
+   * @param wrapperFileNameFor Computes the wrapper file name for an `InlineClassInfo` (mirrors
+   *                           `WrapperGenerator.fileNameFor`). Default `_ => ""`.
+   * @return Right(WrapperCaptureResult(wrapperPath, extensionPath)) on full two-pass success
+   *         (with or without a fallback substitution); Left(TastyEmissionFailed(detail)) on
+   *         either-pass compile errors with no fallback available, or driver-thrown infrastructure
+   *         failures; Left(WrapperCompileFailed(className, detail)) when a fallback was attempted
+   *         but the substitute ALSO failed to compile (exhaustion). Empty wrapperFiles/extensionFiles
+   *         also yields Left(TastyEmissionFailed(...)).
    */
   def emitWithWrappers(
     wrapperFiles: Map[String, String],
@@ -171,13 +180,19 @@ object DriverEmissionHarness:
   ): Either[SkipReason, WrapperCaptureResult] =
     // outputRoot: reserved for 42-02 dispatcher integration; temp dirs are filesystem-temp regardless.
     val _ = outputRoot
-    // TODO(42-02): activate typeAliasFallback retry path (mirrors legacy lines 199-258);
-    // signature already includes inlineClasses + wrapperFileNameFor for the activation.
-    val _ = (typeAliasFallback, inlineClasses, wrapperFileNameFor)
 
     if wrapperFiles.isEmpty || extensionFiles.isEmpty then
       Left(SkipReason.TastyEmissionFailed("emitWithWrappers called with empty wrapperFiles or extensionFiles"))
-    else emitTwoPass(wrapperFiles, extensionFiles, classpath, retainOutput)
+    else
+      emitTwoPass(
+        wrapperFiles,
+        extensionFiles,
+        classpath,
+        retainOutput,
+        typeAliasFallback,
+        inlineClasses,
+        wrapperFileNameFor,
+      )
 
   /**
    * Internal: orchestrates the two-pass Driver invocations. Extracted from `emitWithWrappers` to
@@ -189,6 +204,9 @@ object DriverEmissionHarness:
     extensionFiles: Map[String, String],
     classpath: String,
     retainOutput: Boolean,
+    typeAliasFallback: InlineClassInfo => Option[String],
+    inlineClasses: List[InlineClassInfo],
+    wrapperFileNameFor: InlineClassInfo => String,
   ): Either[SkipReason, WrapperCaptureResult] =
     val tmpWrappersSrc = Files.createTempDirectory("kettle-emit-wrappers-src")
     val tmpWrappersOut = Files.createTempDirectory("kettle-emit-wrappers-out")
@@ -200,7 +218,15 @@ object DriverEmissionHarness:
       PathUtil.deleteDirRecursive(tmpExtOut)
 
     try
-      runWrapperPass(wrapperFiles, classpath, tmpWrappersSrc, tmpWrappersOut) match
+      runWrapperPass(
+        wrapperFiles,
+        classpath,
+        tmpWrappersSrc,
+        tmpWrappersOut,
+        inlineClasses,
+        typeAliasFallback,
+        wrapperFileNameFor,
+      ) match
         case Left(reason) =>
           cleanCaptures()
           Left(reason)
@@ -216,14 +242,43 @@ object DriverEmissionHarness:
       PathUtil.deleteDirRecursive(tmpWrappersSrc)
       PathUtil.deleteDirRecursive(tmpExtSrc)
 
-  /** Internal: writes wrapper sources, runs Driver into tmpWrappersOut. Right(()) on success. */
+  /**
+   * Internal: writes wrapper sources into `tmpWrappersSrc`, runs Driver into `tmpWrappersOut`.
+   * Right(()) on success. On compile failure, attempts the typeAliasFallback retry path
+   * (Plan 42-02 / WRAP-02, mirrors legacy `validateWithWrappers` lines 199-258).
+   */
   private def runWrapperPass(
     wrapperFiles: Map[String, String],
     classpath: String,
     tmpWrappersSrc: Path,
     tmpWrappersOut: Path,
+    inlineClasses: List[InlineClassInfo],
+    typeAliasFallback: InlineClassInfo => Option[String],
+    wrapperFileNameFor: InlineClassInfo => String,
   ): Either[SkipReason, Unit] =
-    val wrapperSourceFiles = wrapperFiles.toList
+    val wrapperSourceFiles = writeWrapperSources(wrapperFiles, tmpWrappersSrc)
+
+    if wrapperSourceFiles.isEmpty then
+      Left(SkipReason.TastyEmissionFailed("emitWithWrappers: no .scala wrapper sources to compile"))
+    else
+      runWrapperDriverCollecting(wrapperSourceFiles, classpath, tmpWrappersOut) match
+        case Left(reason) => Left(reason)
+        case Right(errors) if errors.isEmpty => Right(())
+        case Right(errors) =>
+          attemptFallbackRetry(
+            wrapperFiles,
+            errors,
+            classpath,
+            tmpWrappersSrc,
+            tmpWrappersOut,
+            inlineClasses,
+            typeAliasFallback,
+            wrapperFileNameFor,
+          )
+
+  /** Internal: writes wrapper sources into `tmpWrappersSrc`; returns the written Paths. */
+  private def writeWrapperSources(wrapperFiles: Map[String, String], tmpWrappersSrc: Path): List[Path] =
+    wrapperFiles.toList
       .filter(_._1.endsWith(".scala"))
       .map: (name, content) =>
         val path = tmpWrappersSrc.resolve(name)
@@ -231,16 +286,17 @@ object DriverEmissionHarness:
         Files.writeString(path, content)
         path
 
-    if wrapperSourceFiles.isEmpty then
-      Left(SkipReason.TastyEmissionFailed("emitWithWrappers: no .scala wrapper sources to compile"))
-    else runWrapperDriver(wrapperSourceFiles, classpath, tmpWrappersOut)
-
-  /** Internal: invokes Driver for the wrapper pass; one-liner extracted for scalafmt parser. */
-  private def runWrapperDriver(
+  /**
+   * Internal: invokes Driver for the wrapper pass, collecting raw diagnostics instead of
+   * pre-aggregating them into a SkipReason — the caller needs the per-file diagnostic list to
+   * drive the typeAliasFallback grouping-by-file logic. Left only on driver-thrown infrastructure
+   * failure; Right(Nil) on success; Right(nonEmpty) on reported compile errors.
+   */
+  private def runWrapperDriverCollecting(
     wrapperSourceFiles: List[Path],
     classpath: String,
     tmpWrappersOut: Path,
-  ): Either[SkipReason, Unit] =
+  ): Either[SkipReason, List[Diagnostic]] =
     val errors = scala.collection.mutable.ListBuffer.empty[Diagnostic]
     val reporter = new SimpleReporter:
       def report(d: Diagnostic): Unit =
@@ -262,10 +318,91 @@ object DriverEmissionHarness:
     driverThrew match
       case Some(t) =>
         Left(SkipReason.TastyEmissionFailed(s"driver infrastructure failure (wrapper pass): ${t.getMessage}"))
-      case None if errors.nonEmpty =>
-        val detail = errors.take(3).map(_.message).mkString("; ")
-        Left(SkipReason.TastyEmissionFailed(s"wrapper pass reported ${errors.size} error(s): $detail"))
-      case None => Right(())
+      case None => Right(errors.toList)
+
+  /**
+   * Internal: on wrapper Pass-1 compile failure, groups errors by source file (mirror legacy
+   * 205-210), maps each failing file back to its `InlineClassInfo` via `wrapperFileNameFor`
+   * (mirror legacy 212-237), and substitutes `typeAliasFallback(ic)` content where available.
+   * If at least one substitution happened, recompiles (Right(()) on retry success;
+   * Left(WrapperCompileFailed) on retry exhaustion). If no substitution was possible, returns
+   * the original Plan 42-01 style Left(TastyEmissionFailed(...)).
+   */
+  private def attemptFallbackRetry(
+    wrapperFiles: Map[String, String],
+    wrapperErrors: List[Diagnostic],
+    classpath: String,
+    tmpWrappersSrc: Path,
+    tmpWrappersOut: Path,
+    inlineClasses: List[InlineClassInfo],
+    typeAliasFallback: InlineClassInfo => Option[String],
+    wrapperFileNameFor: InlineClassInfo => String,
+  ): Either[SkipReason, Unit] =
+    val errorsByFile: Map[String, List[Diagnostic]] = wrapperErrors
+      .groupBy: d =>
+        if d.position().isPresent then d.position().get().source().path()
+        else ""
+      .filter(_._1.nonEmpty)
+
+    var currentWrapperFiles = wrapperFiles
+    val substituted = scala.collection.mutable.ListBuffer.empty[(String, InlineClassInfo)]
+    var fallbackUnavailableDetail = "no fallback available"
+
+    for (absPath, _) <- errorsByFile do
+      val relName = wrapperFiles.keys
+        .find(k => absPath.endsWith(k) || absPath.endsWith(k.replace('/', java.io.File.separatorChar)))
+        .orElse:
+          val base = absPath.split("[/\\\\]").lastOption.getOrElse("")
+          wrapperFiles.keys.find(k => k.endsWith(base))
+      relName.foreach: wrapperFileName =>
+        val matchingIc = inlineClasses.find(ic => wrapperFileNameFor(ic) == wrapperFileName)
+        matchingIc match
+          case None =>
+            fallbackUnavailableDetail = s"no InlineClassInfo for $wrapperFileName"
+          case Some(ic) =>
+            typeAliasFallback(ic) match
+              case None =>
+                fallbackUnavailableDetail = s"no fallback content for ${ic.className}"
+              case Some(substituteContent) =>
+                currentWrapperFiles = currentWrapperFiles.updated(wrapperFileName, substituteContent)
+                substituted += ((wrapperFileName, ic))
+
+    if substituted.isEmpty then
+      Left(SkipReason.TastyEmissionFailed(s"wrapper pass reported ${wrapperErrors.size} error(s), $fallbackUnavailableDetail"))
+    else
+      retryWithSubstitutes(currentWrapperFiles, classpath, tmpWrappersSrc, tmpWrappersOut, substituted.head._2)
+
+  /**
+   * Internal: rewrites the substituted wrapper sources (overwriting the originals in
+   * `tmpWrappersSrc`) and recompiles into the SAME `tmpWrappersOut` dir. Unlike legacy
+   * (which swallows retry errors via a dummy reporter — compile-test is best-effort), the
+   * harvest path treats retry failure as exhaustion: `Left(WrapperCompileFailed(...))`.
+   */
+  private def retryWithSubstitutes(
+    substitutedWrapperFiles: Map[String, String],
+    classpath: String,
+    tmpWrappersSrc: Path,
+    tmpWrappersOut: Path,
+    firstFailedIc: InlineClassInfo,
+  ): Either[SkipReason, Unit] =
+    val rewrittenFiles = writeWrapperSources(substitutedWrapperFiles, tmpWrappersSrc)
+    if rewrittenFiles.isEmpty then
+      Left(
+        SkipReason.WrapperCompileFailed(
+          firstFailedIc.className,
+          "fallback retry: no .scala wrapper sources to compile",
+        ),
+      )
+    else
+      runWrapperDriverCollecting(rewrittenFiles, classpath, tmpWrappersOut) match
+        case Left(SkipReason.TastyEmissionFailed(detail)) =>
+          Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry infrastructure failure: $detail"))
+        case Left(other) =>
+          Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry infrastructure failure: $other"))
+        case Right(errors) if errors.nonEmpty =>
+          val detail = errors.take(3).map(_.message).mkString("; ")
+          Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry reported ${errors.size} error(s): $detail"))
+        case Right(_) => Right(())
 
   /**
    * Internal: writes extension sources, runs Driver against APPENDED tmpWrappersOut classpath
