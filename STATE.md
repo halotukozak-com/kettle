@@ -1,3 +1,19 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: executing
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-08-01T15:43:59.334Z"
+last_activity: 2026-08-01 — Completed Phase 1 Plan 1 (Gradle scaffold + checkModelPurity guard)
+progress:
+  total_phases: 8
+  completed_phases: 0
+  total_plans: 5
+  completed_plans: 1
+  percent: 20
+---
+
 # Project State
 
 ## Project Reference
@@ -10,27 +26,27 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 ## Current Position
 
 Phase: 1 of 8 (Foundation & Test Harness)
-Plan: Not yet planned
-Status: Ready to plan
-Last activity: 2026-08-01 — Roadmap created from requirements + research
+Plan: 1 of 5 complete (01-01 done; next: 01-02)
+Status: Executing
+Last activity: 2026-08-01 — Completed Phase 1 Plan 1 (Gradle scaffold + checkModelPurity guard)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 1
+- Average duration: 22min
+- Total execution time: 0.37 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 1 | 22min | 22min |
 
 **Recent Trend:**
-- Last 5 plans: -
+- Last 5 plans: 01-01 (22min, 3 tasks, 24 files)
 - Trend: -
 
 *Updated after each plan completion*
@@ -46,6 +62,8 @@ Recent decisions affecting current work:
 - Roadmap: TASTY emitter (Phase 2) built and proven standalone with hand-built fixtures before Kotlin IR extraction (Phase 3) is trusted — no public TASTY writer library exists
 - Roadmap: Data classes (Phase 4) ordered before Sealed Hierarchies (Phase 5) as a hard dependency — most real sealed subtypes (including Arrow's) are data classes
 - Roadmap: Method-body IR translation (Phase 7) placed after all shape-level features so it has realistic target shapes to translate into, but before Arrow validation (Phase 8) which needs real logic to run
+- [Phase 01]: 01-01: Gradle 9.6.1 requires included-project directories to exist before build files are added; module dirs created in Task 1 ahead of Task 2's build files
+- [Phase 01]: 01-01: checkModelPurity guard on kettle-model scans compile/runtime/testCompile/testRuntime classpaths and is proven to fail on real (including transitive) Scala/TASTY artifacts
 
 ### Pending Todos
 
@@ -60,6 +78,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01
-Stopped at: ROADMAP.md and STATE.md created; REQUIREMENTS.md traceability confirmed
+Last session: 2026-08-01T15:43:50.848Z
+Stopped at: Completed 01-01-PLAN.md
 Resume file: None
