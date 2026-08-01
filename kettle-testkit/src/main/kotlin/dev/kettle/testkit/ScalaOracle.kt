@@ -63,6 +63,7 @@ object ScalaOracle {
         sources: Map<String, String>,
         outDir: Path,
         extraClasspath: List<Path> = emptyList(),
+        options: List<String> = emptyList(),
     ): ScalaCompileResult {
         Files.createDirectories(outDir)
         val srcDir = Files.createTempDirectory("kettle-scala-src")
@@ -79,7 +80,7 @@ object ScalaOracle {
                 "-d", outDir.toAbsolutePath().toString(),
                 "-classpath", classpath,
                 "-color:never",
-            )
+            ) + options
             ).toTypedArray()
 
         val driverClass = loader.loadClass("dotty.tools.dotc.Driver")
