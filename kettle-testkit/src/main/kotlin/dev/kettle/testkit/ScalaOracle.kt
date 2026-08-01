@@ -3,6 +3,7 @@ package dev.kettle.testkit
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
+import java.io.PrintWriter
 import java.net.URLClassLoader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -85,31 +86,42 @@ object ScalaOracle {
 
         val driverClass = loader.loadClass("dotty.tools.dotc.Driver")
         val driver = driverClass.getDeclaredConstructor().newInstance()
-        // Both 3.3.8 and 3.8.4 expose `process(String[]): Reporter`; the 3-arg overload is the fallback.
-        val processMethod = driverClass.methods.firstOrNull { m ->
-            m.name == "process" && m.parameterCount == 1 && m.parameterTypes[0] == Array<String>::class.java
-        } ?: driverClass.methods.first { m ->
-            m.name == "process" && m.parameterCount == 3 && m.parameterTypes[0] == Array<String>::class.java
+
+        // Explicit process(String[], Reporter, CompilerCallback) overload — NOT the 1-arg
+        // process(String[]) convenience method. The 1-arg form (and the 3-arg form's default
+        // reporter) builds its ConsoleReporter with scala.Console.out/err, whose DynamicVariable
+        // snapshots the real java.lang.System.out/err the first time the Console object is
+        // initialized in this classloader (typically during Driver class loading, i.e. BEFORE
+        // any redirect below takes effect). That makes the resulting ScalaCompileResult.output
+        // permanently empty regardless of System.setOut/setErr. Passing our own ConsoleReporter,
+        // built with an explicit PrintWriter over `captured`, sidesteps Console entirely.
+        val processMethod = driverClass.methods.first { m ->
+            m.name == "process" &&
+                m.parameterCount == 3 &&
+                m.parameterTypes[0] == Array<String>::class.java &&
+                m.parameterTypes[1].name == "dotty.tools.dotc.reporting.Reporter"
         }
 
+        val consoleReporterClass = loader.loadClass("dotty.tools.dotc.reporting.ConsoleReporter")
+        val consoleReporterModule = loader.loadClass("dotty.tools.dotc.reporting.ConsoleReporter$")
+            .getField("MODULE$").get(null)
+        val defaultReaderMethod = consoleReporterModule.javaClass.getMethod("\$lessinit\$greater\$default\$1")
+        val defaultReader = defaultReaderMethod.invoke(consoleReporterModule)
+
         val captured = ByteArrayOutputStream()
-        val originalOut = System.out
-        val originalErr = System.err
         val originalContextLoader = Thread.currentThread().contextClassLoader
         val reporter: Any = try {
             PrintStream(captured, true, StandardCharsets.UTF_8).use { stream ->
-                System.setOut(stream)
-                System.setErr(stream)
+                val writer = PrintWriter(stream, true)
+                val ourReporter = consoleReporterClass.getDeclaredConstructor(
+                    java.io.BufferedReader::class.java,
+                    PrintWriter::class.java,
+                    PrintWriter::class.java,
+                ).newInstance(defaultReader, writer, writer)
                 Thread.currentThread().contextClassLoader = loader
-                if (processMethod.parameterCount == 1) {
-                    processMethod.invoke(driver, args)
-                } else {
-                    processMethod.invoke(driver, args, null, null)
-                }
+                processMethod.invoke(driver, args, ourReporter, null)
             } ?: error("dotc Driver.process returned null")
         } finally {
-            System.setOut(originalOut)
-            System.setErr(originalErr)
             Thread.currentThread().contextClassLoader = originalContextLoader
         }
 
