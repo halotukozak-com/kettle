@@ -37,7 +37,7 @@ Eight phases, ~30 requirements. Each maps to one phase. Reframed 2026-05-04 from
 
 ### WRAP-01..03 — Phase 42: Wrapper-Extension Two-Phase Emit
 
-- [ ] **WRAP-01**: Two-phase Driver invocation port — wrapper TASTy emitted first; wrapper classpath augmented; extension TASTy emitted second. Mirrors v2.6 `validateWithWrappers` two-pass mechanics (existing `CompileTestHarness` lines 142-369 port directly with capture-vs-delete swap).
+- [x] **WRAP-01**: Two-phase Driver invocation port — wrapper TASTy emitted first; wrapper classpath augmented; extension TASTy emitted second. Mirrors v2.6 `validateWithWrappers` two-pass mechanics (existing `CompileTestHarness` lines 142-369 port directly with capture-vs-delete swap).
 - [ ] **WRAP-02**: Type-alias fallback path under harvest — when wrapper compile-test fails, type-alias fallback fires same as legacy path; resulting type-alias TASTy emits.
 - [ ] **WRAP-03**: Duration relay round-trip test — emit Duration-relay TASTy via harvest; load back via `tasty-query`; assert no cyclic-reference exception (regression guard for the v1.1 Dotty classfile-reader ICE that motivated the relay pattern).
 
@@ -143,7 +143,7 @@ Explicitly excluded for v3.0. Documented to prevent scope creep.
 | DUAL-02 | 41 | Complete |
 | DUAL-03 | 41 | Complete |
 | DUAL-04 | 41 | Complete |
-| WRAP-01 | 42 | Pending |
+| WRAP-01 | 42 | Complete |
 | WRAP-02 | 42 | Pending |
 | WRAP-03 | 42 | Pending |
 | KCI-MUTATE-01 | 43 | Pending |

@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 41-03-PLAN.md (Phase 41 complete — DUAL-01..04 closed; ready for Phase 42)
-last_updated: "2026-05-06T09:56:06.041Z"
+stopped_at: Completed 42-01-PLAN.md (WRAP-01 closed; ready for Plan 42-02)
+last_updated: "2026-08-01T07:09:12.366Z"
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 11
+  completed_plans: 9
 ---
 
 # Project State
@@ -19,13 +19,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Generator NEVER produces code that doesn't compile — any Kotlin jar in, correct Scala extensions out
-**Current focus:** Phase 41 — Dual-Emit Wiring in GeneratorMain
+**Current focus:** Phase 42 — Wrapper-Extension Two-Phase Emit
 go/no-go gate)
 
 ## Current Position
 
-Phase: 41 (Dual-Emit Wiring in GeneratorMain) — COMPLETE
-Plan: 3 of 3 (41-01 + 41-02 + 41-03 all complete; ready for Phase 42)
+Phase: 42 (Wrapper-Extension Two-Phase Emit) — IN PROGRESS
+Plan: 1 of 3 (42-01 complete — WRAP-01 closed; ready for Plan 42-02)
 
 ## Accumulated Context
 
@@ -230,11 +230,15 @@ source-emission-only and revisiting in v3.x).
   classloader-derived cp (mirrors DriverEmissionHarnessTest). Forked-JVM happy path verified out-of-band:
   `sbt show example/generateKotlinTastyArtifacts` returns hundreds of artifacts under
   `example/target/kotlin-interop-tasty/`.
+- [Phase 42-01]: emitWithWrappers signature locked-final at 8 params (wrapperFiles, extensionFiles, classpath, outputRoot, retainOutput, typeAliasFallback, inlineClasses, wrapperFileNameFor) so Plan 42-02 activates callbacks without a signature-breaking change
 
 ### Pending Todos
 
 Phase 41 — Plans 41-01 + 41-02 + 41-03 all complete (DUAL-01, DUAL-02, DUAL-03, DUAL-04 all closed).
-Phase 41 itself is complete; ready for Phase 42 (Wrapper-Extension Two-Phase Emit, WRAP-01..03).
+Phase 42 — Plan 42-01 complete (WRAP-01 closed: `WrapperCaptureResult` + `DriverEmissionHarness.emitWithWrappers`
+locked-final signature + 4-case smoke suite). Ready for Plan 42-02 (dispatcher wiring — activates the inert
+`typeAliasFallback`/`inlineClasses`/`wrapperFileNameFor` callbacks without changing the signature) and
+Plan 42-03 (round-trip regression guard).
 
 ### Blockers/Concerns
 
@@ -244,9 +248,11 @@ scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode
 preserved; testutil/ has no legacy imports), v2.5 STATE-01..07 invariant preserved
 (no `@volatile var`; emitMode threaded as local val into match expression). Diagnostic noise on stderr
 during in-process Driver runs (UByte/UShort/ULong cyclic-reference + Predef ScalaSignature conflicts)
-is the v3.0 milestone-known issue scoped to Phase 42 (WRAP-01..03 wrapper-extension two-phase emit).
-The forked-JVM sbt-task case is unaffected — `sbt show example/generateKotlinTastyArtifacts` returns
-hundreds of relocated artifacts.
+is the v3.0 milestone-known issue being addressed across Phase 42 (WRAP-01..03 wrapper-extension
+two-phase emit) — Plan 42-01 lands the two-pass entry point (`emitWithWrappers`); Plan 42-02 wires the
+dispatcher that actually routes wrapper-bearing files through it. Phase 41 fully green: 407 → 411 plugin
+tests pass (+4 net new across 42-01; 0 regressions). The forked-JVM sbt-task case is unaffected —
+`sbt show example/generateKotlinTastyArtifacts` returns hundreds of relocated artifacts.
 
 ## Performance Metrics
 
@@ -255,10 +261,11 @@ hundreds of relocated artifacts.
 | 41-01     | 6m 54s    | 3     | 6     | 12          | 2026-05-06T09:10:49Z  |
 | 41-02     | 8m 19s    | 3     | 6     | 16          | 2026-05-06T09:24:33Z  |
 | 41-03     | 14m 17s   | 3     | 7     | 4           | 2026-05-06T09:44:24Z  |
+| 42-01     | 15min     | 3     | 3     | 4           | 2026-08-01T09:07:06Z  |
 
 ## Session Continuity
 
-Last session: 2026-05-06T09:48:21.241Z
+Last session: 2026-08-01T07:09:12.364Z
 `plan_complete`
-Stopped at: Completed 41-03-PLAN.md (Phase 41 complete — DUAL-01..04 closed; ready for Phase 42)
+Stopped at: Completed 42-01-PLAN.md (WRAP-01 closed; ready for Plan 42-02)
 Resume file: None
