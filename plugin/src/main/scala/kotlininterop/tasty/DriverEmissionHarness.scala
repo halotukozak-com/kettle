@@ -368,9 +368,12 @@ object DriverEmissionHarness:
                 substituted += ((wrapperFileName, ic))
 
     if substituted.isEmpty then
-      Left(SkipReason.TastyEmissionFailed(s"wrapper pass reported ${wrapperErrors.size} error(s), $fallbackUnavailableDetail"))
-    else
-      retryWithSubstitutes(currentWrapperFiles, classpath, tmpWrappersSrc, tmpWrappersOut, substituted.head._2)
+      Left(
+        SkipReason.TastyEmissionFailed(
+          s"wrapper pass reported ${wrapperErrors.size} error(s), $fallbackUnavailableDetail",
+        ),
+      )
+    else retryWithSubstitutes(currentWrapperFiles, classpath, tmpWrappersSrc, tmpWrappersOut, substituted.head._2)
 
   /**
    * Internal: rewrites the substituted wrapper sources (overwriting the originals in
@@ -396,12 +399,17 @@ object DriverEmissionHarness:
     else
       runWrapperDriverCollecting(rewrittenFiles, classpath, tmpWrappersOut) match
         case Left(SkipReason.TastyEmissionFailed(detail)) =>
-          Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry infrastructure failure: $detail"))
+          Left(
+            SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry infrastructure failure: $detail"),
+          )
         case Left(other) =>
           Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry infrastructure failure: $other"))
         case Right(errors) if errors.nonEmpty =>
           val detail = errors.take(3).map(_.message).mkString("; ")
-          Left(SkipReason.WrapperCompileFailed(firstFailedIc.className, s"fallback retry reported ${errors.size} error(s): $detail"))
+          Left(
+            SkipReason
+              .WrapperCompileFailed(firstFailedIc.className, s"fallback retry reported ${errors.size} error(s): $detail"),
+          )
         case Right(_) => Right(())
 
   /**
