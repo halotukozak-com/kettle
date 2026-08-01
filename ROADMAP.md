@@ -1,0 +1,120 @@
+# Roadmap: Kettle
+
+## Overview
+
+Kettle builds a Kotlin compiler plugin that emits Scala 3 TASTY, letting a Scala 3 project depend on a Kotlin library with native fidelity. Because no public TASTY writer exists, the journey starts by proving a verification harness and a standalone emitter can each be trusted in isolation, then builds a Kotlin IR pipeline through progressively harder mappings (core types, data classes, sealed hierarchies, extension functions, method bodies), and closes with a real-world stress test against Arrow — the project's own stated acceptance bar.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation & Test Harness** - Module scaffolding and a three-tier verification harness (structural, semantic-diff, real-scalac round trip) proven against a placeholder artifact
+- [ ] **Phase 2: TASTY Emitter Core** - A standalone pickler that turns a hand-built class tree model into TASTY a real Scala 3 compiler accepts, before any Kotlin IR is involved
+- [ ] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction, mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs
+- [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case classes and enums
+- [ ] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies stay exhaustiveness-checkable in Scala 3
+- [ ] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods, importable together without ambiguity
+- [ ] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave correctly at runtime, not just typecheck
+- [ ] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core value proposition against a real library
+
+## Phase Details
+
+### Phase 1: Foundation & Test Harness
+**Goal**: A developer can trust that any TASTY Kettle emits later can be verified three ways (structural parse, semantic diff, real-compiler round trip), and the project is scaffolded into modules with no compiler-dependency leaks.
+**Depends on**: Nothing (first phase)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04
+**Success Criteria** (what must be TRUE):
+  1. CI pipeline compiles Kettle against a pinned Kotlin version and both a pinned minimum (LTS-floor) and latest Scala 3 version on every run
+  2. Developer can load an emitted (placeholder) TASTY file with `tasty-query` and inspect its semantic model in a test
+  3. Developer can run a real `scalac` compile-and-execute round trip against a hand-written Scala 3 consumer file and get a meaningful pass/fail result
+  4. Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`), with `kettle-model` having zero compiler dependencies
+**Plans**: TBD
+
+### Phase 2: TASTY Emitter Core
+**Goal**: The TASTY-writing core works and is provable standalone, using hand-built fixtures, before the Kotlin-reading side needs to be trusted.
+**Depends on**: Phase 1
+**Requirements**: EMIT-01, EMIT-02, EMIT-03
+**Success Criteria** (what must be TRUE):
+  1. A hand-built minimal class tree model pickles into TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency
+  2. Emitted TASTY resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
+  3. The emitter targets one documented, fixed minimum Scala 3 TASTY minor version
+**Plans**: TBD
+
+### Phase 3: Kotlin IR Extraction & Core Type Mapping
+**Goal**: The full pipeline — Kotlin compiler plugin, IR extraction, mapper, emitter, Gradle wiring — works end-to-end for the cleanest, most mechanical Kotlin constructs.
+**Depends on**: Phase 2
+**Requirements**: TYPE-01, TYPE-02, TYPE-03, TYPE-04, TYPE-05
+**Success Criteria** (what must be TRUE):
+  1. Running a Gradle build on a Kotlin module with the plugin applied produces a `.tasty` file alongside the normal `.class` output
+  2. A Kotlin class/interface with inheritance appears in emitted TASTY with correct supertype linkage, consumable from Scala 3
+  3. A Kotlin generic class with `in`/`out` variance appears with matching `-`/`+` variance in emitted TASTY
+  4. A top-level Kotlin function/property is callable from Scala 3 without an exposed wrapper class
+  5. A Kotlin object/companion object appears as a Scala object with correct companion linkage
+**Plans**: TBD
+
+### Phase 4: Data Classes & Enums
+**Goal**: Kotlin data classes and enum classes translate into shapes indistinguishable in use from native Scala 3 case classes and enums.
+**Depends on**: Phase 3
+**Requirements**: DATA-01, DATA-02
+**Success Criteria** (what must be TRUE):
+  1. A Kotlin data class is usable from Scala 3 as a genuine case class — `copy`/`equals`/`hashCode`/`unapply` all behave correctly, not just structurally present
+  2. A Kotlin enum class is usable from Scala 3 as a genuine Scala 3 `enum`
+**Plans**: TBD
+
+### Phase 5: Sealed Hierarchies
+**Goal**: Kotlin sealed class/interface hierarchies, including nested and multi-file ones, are exhaustively pattern-matchable from Scala 3 at every level.
+**Depends on**: Phase 4
+**Requirements**: SEALED-01, SEALED-02, SEALED-03
+**Success Criteria** (what must be TRUE):
+  1. A Kotlin sealed class/interface is represented as a Scala 3 sealed trait + case-class hierarchy (never a Scala 3 `enum`)
+  2. Subclasses of a sealed hierarchy declared across multiple files within the same module are all discovered before TASTY emission (two-pass whole-module analysis, not per-file)
+  3. A Scala 3 `match` over a nested/multi-level Kotlin sealed hierarchy is exhaustiveness-checked correctly at every level, not just the root
+**Plans**: TBD
+
+### Phase 6: Extension Functions & Objects
+**Goal**: Kotlin extension functions are usable from Scala 3 as first-class extension methods, matching Arrow's primary API delivery mechanism.
+**Depends on**: Phase 5
+**Requirements**: EXT-01, EXT-02
+**Success Criteria** (what must be TRUE):
+  1. A Kotlin extension function is callable from Scala 3 using dot-syntax on the receiver type, correctly tagged as an `Extension` in TASTY
+  2. Multiple generated extension methods sharing the same name, imported together in one Scala 3 file, do not produce spurious ambiguity errors
+**Plans**: TBD
+
+### Phase 7: Method-Body IR Translation
+**Goal**: Method bodies carry real, faithfully-translated control flow so Scala 3 callers get correct typechecking and runtime behavior, not just correct signatures.
+**Depends on**: Phase 6
+**Requirements**: BODY-01, BODY-02
+**Success Criteria** (what must be TRUE):
+  1. A Kotlin method with `if`/call control flow, called from Scala 3, typechecks correctly and produces the correct runtime result
+  2. A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with working exhaustiveness checking
+**Plans**: TBD
+
+### Phase 8: Arrow Real-World Validation
+**Goal**: The full Kettle pipeline is validated end-to-end against a real, non-trivial Kotlin library, proving the core value proposition rather than only synthetic per-feature correctness.
+**Depends on**: Phase 7
+**Requirements**: ARROW-01, ARROW-02, ARROW-03
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves/typechecks it via generated TASTY with no Java-interop fallback
+  2. Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics-with-variance), excluding `Raise`/context-receiver APIs
+  3. An automated test suite covers each supported Kotlin feature individually, not just happy-path cases
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation & Test Harness | 0/TBD | Not started | - |
+| 2. TASTY Emitter Core | 0/TBD | Not started | - |
+| 3. Kotlin IR Extraction & Core Type Mapping | 0/TBD | Not started | - |
+| 4. Data Classes & Enums | 0/TBD | Not started | - |
+| 5. Sealed Hierarchies | 0/TBD | Not started | - |
+| 6. Extension Functions & Objects | 0/TBD | Not started | - |
+| 7. Method-Body IR Translation | 0/TBD | Not started | - |
+| 8. Arrow Real-World Validation | 0/TBD | Not started | - |
