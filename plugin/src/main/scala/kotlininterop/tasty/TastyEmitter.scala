@@ -1,6 +1,6 @@
 package kotlininterop.tasty
 
-import kotlininterop.SkipReason
+import kotlininterop.{InlineClassInfo, SkipReason}
 
 import java.nio.file.Path
 
@@ -37,15 +37,57 @@ object TastyEmitter:
    *                    this root). In Plan 41-02, captured paths come from temp dirs created
    *                    by DriverEmissionHarness; outputRoot is currently informational and
    *                    ignored at the emit-call layer. Logged for observability.
-   * @return            Seq of Either, one per `.scala` entry processed; success carries the
-   *                    captured outDir Path (caller responsible for cleanup via Using.resource).
+   * @param inlineClasses      Phase 42-02 (WRAP-02): known inline classes. When non-empty AND
+   *                           `files` contains `_wrapper.scala`-suffixed entries, dispatches to
+   *                           `DriverEmissionHarness.emitWithWrappers` for the whole batch instead
+   *                           of the Phase 41-02 per-file loop. Default `Nil` (no-op — Phase 41-02
+   *                           single-pass behavior preserved).
+   * @param typeAliasFallback  Threaded into `emitWithWrappers` when the wrapper-detection dispatcher
+   *                           fires. Default `_ => None`.
+   * @param wrapperFileNameFor Threaded into `emitWithWrappers` when the wrapper-detection dispatcher
+   *                           fires. Default `_ => ""`.
+   * @return            Seq of Either. Phase 41-02 single-pass mode: one per `.scala` entry processed;
+   *                    success carries the captured outDir Path (caller responsible for cleanup via
+   *                    Using.resource). Phase 42-02 wrapper-dispatch mode: on success, unwraps the
+   *                    single `WrapperCaptureResult` into TWO `Right(Path)` entries
+   *                    `Seq(Right(wrapperPath), Right(extensionPath))` — preserves the existing
+   *                    `GeneratorMain.relocateCaptures` contract (walks each `Right` path). TODO
+   *                    (Phase 44 PARITY-02): this unwrapping doubles tasty-side counts vs source-side
+   *                    in DivergenceReport (one wrapper-extension capture -> 2 Rights in the seq, but
+   *                    corresponds to 1 wrapper batch + 1 extension batch in source-side accounting).
+   *                    Phase 44 must adjust DivergenceReport to count CaptureResults rather than
+   *                    per-path Rights for parity comparison.
    */
   def emitAll(
     files: Map[String, String],
     classpath: String,
     outputRoot: Path,
+    inlineClasses: List[InlineClassInfo] = Nil,
+    typeAliasFallback: InlineClassInfo => Option[String] = _ => None,
+    wrapperFileNameFor: InlineClassInfo => String = _ => "",
   ): Seq[Either[SkipReason, Path]] =
-    if files.isEmpty then
+    val WrapperFilenameSuffix = "_wrapper.scala"
+    val (wrapperEntries, extensionEntries) = files.partition(_._1.endsWith(WrapperFilenameSuffix))
+    val hasWrappers = wrapperEntries.nonEmpty && extensionEntries.nonEmpty && inlineClasses.nonEmpty
+
+    if hasWrappers then
+      System.err.println(
+        s"[kotlin-interop] TastyEmitter.emitAll: wrapper-extension two-pass " +
+          s"(${wrapperEntries.size} wrappers, ${extensionEntries.size} extensions, outputRoot=$outputRoot)",
+      )
+      DriverEmissionHarness.emitWithWrappers(
+        wrapperFiles = wrapperEntries,
+        extensionFiles = extensionEntries.filter(_._1.endsWith(".scala")),
+        classpath = classpath,
+        outputRoot = outputRoot,
+        retainOutput = true,
+        typeAliasFallback = typeAliasFallback,
+        inlineClasses = inlineClasses,
+        wrapperFileNameFor = wrapperFileNameFor,
+      ) match
+        case Right(WrapperCaptureResult(wp, ep)) => Seq(Right(wp), Right(ep))
+        case Left(reason) => Seq(Left(reason))
+    else if files.isEmpty then
       System.err.println(s"[kotlin-interop] TastyEmitter.emitAll: no files to emit (outputRoot=$outputRoot)")
       Nil
     else
