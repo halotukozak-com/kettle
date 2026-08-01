@@ -236,10 +236,10 @@ source-emission-only and revisiting in v3.x).
 ### Pending Todos
 
 Phase 41 — Plans 41-01 + 41-02 + 41-03 all complete (DUAL-01, DUAL-02, DUAL-03, DUAL-04 all closed).
-Phase 42 — Plan 42-01 complete (WRAP-01 closed: `WrapperCaptureResult` + `DriverEmissionHarness.emitWithWrappers`
-locked-final signature + 4-case smoke suite). Ready for Plan 42-02 (dispatcher wiring — activates the inert
-`typeAliasFallback`/`inlineClasses`/`wrapperFileNameFor` callbacks without changing the signature) and
-Plan 42-03 (round-trip regression guard).
+Phase 42 — Plan 42-01 complete (WRAP-01 closed) and Plan 42-02 complete (WRAP-02 closed: fallback retry
+activated in `DriverEmissionHarness.emitWithWrappers`, `TastyEmitter.emitAll` wrapper-detection dispatcher
+wired, `GeneratorMain` Tasty+Both arms pass the `renderTypeAliasFallback`/`fileNameFor` closures,
+`WrapperFallbackHarvestTest` 3-case suite green). Ready for Plan 42-03 (round-trip regression guard, WRAP-03).
 
 1 pending todo (see `.planning/todos/pending/`): **Plan v4.0 — Kotlin + Scala compiler plugins, full API
 surface**. Captured 2026-08-01 — user wants (post-v3.0 ship) a Kotlin compiler plugin hooking into kotlinc's
@@ -251,17 +251,21 @@ completes — do not pause current phases for this.
 
 ### Blockers/Concerns
 
-None. Phase 41 fully green: 403 → 407 plugin tests pass (+4 net new across 41-03; 0 regressions),
-scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode behavior verbatim;
-≥2000 generated methods preserved), NoLegacyImportsFromTastyTest 4/4 still green (Phase 39 boundary
-preserved; testutil/ has no legacy imports), v2.5 STATE-01..07 invariant preserved
-(no `@volatile var`; emitMode threaded as local val into match expression). Diagnostic noise on stderr
-during in-process Driver runs (UByte/UShort/ULong cyclic-reference + Predef ScalaSignature conflicts)
-is the v3.0 milestone-known issue being addressed across Phase 42 (WRAP-01..03 wrapper-extension
-two-phase emit) — Plan 42-01 lands the two-pass entry point (`emitWithWrappers`); Plan 42-02 wires the
-dispatcher that actually routes wrapper-bearing files through it. Phase 41 fully green: 407 → 411 plugin
-tests pass (+4 net new across 42-01; 0 regressions). The forked-JVM sbt-task case is unaffected —
-`sbt show example/generateKotlinTastyArtifacts` returns hundreds of relocated artifacts.
+None. Phase 42 fully green through Plan 42-02: 411 → 414 plugin tests pass (+3 net new across 42-02;
+0 regressions), scalafmtCheckAll clean, MilestoneGateTest 11/11 still green (default Source-mode behavior
+verbatim; ≥2000 generated methods preserved), NoLegacyImportsFromTastyTest 4/4 still green (Phase 39
+boundary preserved — the typeAliasFallback content arrives at tasty/* only as a String via callback
+closure, never a legacy import), v2.5 STATE-01..07 invariant preserved. `emitWithWrappers` signature
+remained byte-for-byte unchanged from the Plan 42-01 lock — only the wrapper-failure branch body changed.
+The known milestone diagnostic noise (UByte/UShort/ULong cyclic-reference Driver-infrastructure Throwables
+against the real kotlin-stdlib jar) is now confirmed to correctly short-circuit to
+`Left(TastyEmissionFailed(driver infrastructure failure...))` before the fallback logic engages (Throwables
+bypass the Diagnostic-based fallback grouping by design) — observed directly in `DualEmitWiringTest`
+Tasty/Both-mode runs, which still pass on log-line assertions. TODO(Phase 44 PARITY-02) recorded: the
+wrapper-dispatch mode's `Seq(Right(wrapperPath), Right(extensionPath))` unwrapping in `TastyEmitter.emitAll`
+doubles tasty-side counts vs source-side in `DivergenceReport`; Phase 44 must adjust `DivergenceReport` to
+count `CaptureResult`s rather than per-path `Right`s for parity comparison. The forked-JVM sbt-task case is
+unaffected — `sbt show example/generateKotlinTastyArtifacts` returns hundreds of relocated artifacts.
 
 ## Performance Metrics
 
