@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-08-01T15:50:15.330Z"
-last_activity: 2026-08-01 — Completed Phase 1 Plan 2 (Scala 3 acceptance oracle)
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-08-01T17:58:13Z"
+last_activity: 2026-08-01 — Completed Phase 1 Plan 4 (real-compiler round trip, INFRA-03) — 01-03 completing concurrently
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 5
-  completed_plans: 2
-  percent: 40
+  completed_plans: 3
+  percent: 60
 ---
 
 # Project State
@@ -26,30 +26,31 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 ## Current Position
 
 Phase: 1 of 8 (Foundation & Test Harness)
-Plan: 2 of 5 complete (01-01, 01-02 done; next: 01-03)
+Plan: 3 of 5 complete (01-01, 01-02, 01-04 done; 01-03 completing concurrently; next: 01-05 once 01-03/01-04 both land)
 Status: Executing
-Last activity: 2026-08-01 — Completed Phase 1 Plan 2 (Scala 3 acceptance oracle)
+Last activity: 2026-08-01 — Completed Phase 1 Plan 4 (real-compiler round trip, INFRA-03)
 
-Progress: [████░░░░░░] 40%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 14min
-- Total execution time: 0.47 hours
+- Total plans completed: 3
+- Average duration: 16min
+- Total execution time: 0.8 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 2 | 28min | 14min |
+| 01 | 3 | 48min | 16min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files)
-- Trend: speeding up (foundation scaffold overhead paid down; Plan 02 built directly on established patterns)
+- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files)
+- Trend: steady (Plan 04 built directly on Plan 02's ScalaOracle without new infra)
 
 *Updated after each plan completion*
+| Phase 01 P04 | 20min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -65,6 +66,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-01: Gradle 9.6.1 requires included-project directories to exist before build files are added; module dirs created in Task 1 ahead of Task 2's build files
 - [Phase 01]: 01-01: checkModelPurity guard on kettle-model scans compile/runtime/testCompile/testRuntime classpaths and is proven to fail on real (including transitive) Scala/TASTY artifacts
 - [Phase 01]: 01-02: Task 3 followed strict TDD (RED test confirmed failing, then GREEN implementation) per user preference; no plan deviations needed
+- [Phase 01]: 01-04: `-Werror` works unmodified on both scala3-compiler 3.3.8 and 3.8.4 for exhaustivity checking; no `-Xfatal-warnings` fallback needed
+- [Phase 01]: 01-04: Tier-3 round trip shape (compile against extraClasspath, invokeObjectMethod, assertEquals on real value) is reusable verbatim by Phase 2+ once real Kettle-emitted TASTY replaces ScalaFixtures.placeholderSources()
 
 ### Pending Todos
 
@@ -79,6 +82,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01T15:50:03.047Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-08-01T17:58:13Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
