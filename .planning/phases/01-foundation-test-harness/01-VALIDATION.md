@@ -1,7 +1,7 @@
 ---
 phase: 1
 slug: foundation-test-harness
-status: draft
+status: planned
 nyquist_compliant: false
 wave_0_complete: false
 created: 2026-08-01
@@ -38,11 +38,18 @@ created: 2026-08-01
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 01-01-01 | 01 | 0 | INFRA-04 | structural/build-graph | `./gradlew projects` (assert 6 modules) | ❌ W0 | ⬜ pending |
-| 01-01-02 | 01 | 0 | INFRA-04 | structural/build-graph | `./gradlew :kettle-model:dependencies --configuration compileClasspath` (assert no `kotlin-compiler`/`scala` entries) | ❌ W0 | ⬜ pending |
-| 01-02-01 | 02 | 1 | INFRA-02 | unit/integration | `./gradlew :kettle-testkit:test --tests "*TastyQueryReadBackTest*"` | ❌ W0 | ⬜ pending |
-| 01-02-02 | 02 | 1 | INFRA-03 | integration | `./gradlew :kettle-testkit:test --tests "*RealCompilerRoundTripTest*"` | ❌ W0 | ⬜ pending |
-| 01-03-01 | 03 | 1 | INFRA-01 | CI config + smoke | `.github/workflows/ci.yml` matrix job; locally: `./gradlew build -PscalaTestVersion=3.3.8` and `-PscalaTestVersion=3.8.4` | ❌ W0 | ⬜ pending |
+| 01-01-01 | 01 | 1 | INFRA-04 | structural/build-graph | `./gradlew projects` (assert 6 `kettle-*` subprojects) | ❌ W0 | ⬜ pending |
+| 01-01-02 | 01 | 1 | INFRA-04 | build | `./gradlew build --continue` | ❌ W0 | ⬜ pending |
+| 01-01-03 | 01 | 1 | INFRA-04 | structural/build-graph | `./gradlew :kettle-model:check` (runs `checkModelPurity`) | ❌ W0 | ⬜ pending |
+| 01-02-01 | 02 | 2 | INFRA-03 | build-graph | `./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.3.8` | ❌ W0 | ⬜ pending |
+| 01-02-02 | 02 | 2 | INFRA-03 | compile | `./gradlew :kettle-testkit:compileKotlin` | ❌ W0 | ⬜ pending |
+| 01-02-03 | 02 | 2 | INFRA-03 | integration | `./gradlew :kettle-testkit:test --tests "*ScalaOracleSmokeTest*"` | ❌ W0 | ⬜ pending |
+| 01-03-01 | 03 | 3 | INFRA-02 | compile | `./gradlew :kettle-testkit:compileKotlin` | ❌ W0 | ⬜ pending |
+| 01-03-02 | 03 | 3 | INFRA-02 | unit/integration | `./gradlew :kettle-testkit:test --tests "*TastyQueryReadBackTest*"` | ❌ W0 | ⬜ pending |
+| 01-04-01 | 04 | 3 | INFRA-03 | compile | `./gradlew :kettle-testkit:compileTestKotlin` | ❌ W0 | ⬜ pending |
+| 01-04-02 | 04 | 3 | INFRA-03 | integration | `./gradlew :kettle-testkit:test --tests "*RealCompilerRoundTripTest*"` | ❌ W0 | ⬜ pending |
+| 01-05-01 | 05 | 4 | INFRA-01 | CI config + full suite both legs | `./gradlew build --continue -PscalaTestVersion=3.3.8` and `... -PscalaTestVersion=3.8.4` | ❌ W0 | ⬜ pending |
+| 01-05-02 | 05 | 4 | INFRA-01 | docs check | `grep -q 'PscalaTestVersion=3.3.8' README.md` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
