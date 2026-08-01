@@ -106,7 +106,7 @@ Plans:
   3. Duration-relay round-trip: emit Duration-relay TASTy via harvest; load back via `tasty-query`; assert no cyclic-reference exception
   4. All v2.6 tests pass against both paths; Duration / UInt / ULong / UByte / UShort relays + Result[T] generic opaque + NEL wrapper compile and emit on the harvest path
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [x] 42-01-PLAN.md — WRAP-01: emitWithWrappers two-phase entry-point + WrapperCaptureResult; copy-fork from legacy.validateWithWrappers lines 143-370 with capture-vs-delete swap; Pitfall 8 APPEND order
@@ -216,7 +216,7 @@ Phase 38 is HIGH-RESEARCH milestone go/no-go gate; downstream phases predicated 
 | 39. Module Split + Package Marker | 1/1 | Complete    | 2026-05-05 | - |
 | 40. TastyEmitter Skeleton + DriverEmissionHarness | 2/2 | Complete    | 2026-05-05 | - |
 | 41. Dual-Emit Wiring in GeneratorMain | 3/3 | Complete    | 2026-05-06 | - |
-| 42. Wrapper-Extension Two-Phase Emit | 1/3 | In Progress | 2026-08-01 | - |
+| 42. Wrapper-Extension Two-Phase Emit | 2/3 | In Progress|  | - |
 | 43. KCI mutate semantics bug closure | v3.0 | 0/? | Not started | - |
 | 44. TASTy-Path Parity Coverage on 5 Jars + Drop-in-Jar Universality | v3.0 | 0/? | Not started | - |
 | 45. IDE Verification + Cutover + Ship | v3.0 | 0/? | Not started | - |
