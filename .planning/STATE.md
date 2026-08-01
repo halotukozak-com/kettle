@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: TASTy Generation
 status: unknown
-stopped_at: Completed 42-01-PLAN.md (WRAP-01 closed; ready for Plan 42-02)
-last_updated: "2026-08-01T07:09:12.366Z"
+stopped_at: Completed 42-02-PLAN.md (WRAP-02 closed; ready for Plan 42-03)
+last_updated: "2026-08-01T07:35:32.568Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 11
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -25,7 +25,7 @@ go/no-go gate)
 ## Current Position
 
 Phase: 42 (Wrapper-Extension Two-Phase Emit) — IN PROGRESS
-Plan: 1 of 3 (42-01 complete — WRAP-01 closed; ready for Plan 42-02)
+Plan: 2 of 3 (42-02 complete — WRAP-02 closed; ready for Plan 42-03)
 
 ## Accumulated Context
 
@@ -231,6 +231,7 @@ source-emission-only and revisiting in v3.x).
   `sbt show example/generateKotlinTastyArtifacts` returns hundreds of artifacts under
   `example/target/kotlin-interop-tasty/`.
 - [Phase 42-01]: emitWithWrappers signature locked-final at 8 params (wrapperFiles, extensionFiles, classpath, outputRoot, retainOutput, typeAliasFallback, inlineClasses, wrapperFileNameFor) so Plan 42-02 activates callbacks without a signature-breaking change
+- [Phase 42]: [Phase 42-02]: emitWithWrappers signature stayed byte-for-byte unchanged from 42-01; fallback retry activated purely in the wrapper-failure branch body
 
 ### Pending Todos
 
@@ -239,6 +240,14 @@ Phase 42 — Plan 42-01 complete (WRAP-01 closed: `WrapperCaptureResult` + `Driv
 locked-final signature + 4-case smoke suite). Ready for Plan 42-02 (dispatcher wiring — activates the inert
 `typeAliasFallback`/`inlineClasses`/`wrapperFileNameFor` callbacks without changing the signature) and
 Plan 42-03 (round-trip regression guard).
+
+1 pending todo (see `.planning/todos/pending/`): **Plan v4.0 — Kotlin + Scala compiler plugins, full API
+surface**. Captured 2026-08-01 — user wants (post-v3.0 ship) a Kotlin compiler plugin hooking into kotlinc's
+own pipeline (still routes through Dotty's `Driver.process()` for TASTy harvest — no from-scratch TASTy
+writer), a proper Scala/Dotty `-Xplugin` compiler plugin replacing the current external-invocation harvest
+technique, and full top-level API coverage (classes/data classes/sealed classes/objects/top-level
+functions/properties) beyond today's extension-methods-only scope. Explicitly sequenced AFTER v3.0
+completes — do not pause current phases for this.
 
 ### Blockers/Concerns
 
@@ -262,10 +271,11 @@ tests pass (+4 net new across 42-01; 0 regressions). The forked-JVM sbt-task cas
 | 41-02     | 8m 19s    | 3     | 6     | 16          | 2026-05-06T09:24:33Z  |
 | 41-03     | 14m 17s   | 3     | 7     | 4           | 2026-05-06T09:44:24Z  |
 | 42-01     | 15min     | 3     | 3     | 4           | 2026-08-01T09:07:06Z  |
+| 42-02     | 11min     | 3     | 4     | 3           | 2026-08-01T09:33:45Z  |
 
 ## Session Continuity
 
-Last session: 2026-08-01T07:09:12.364Z
+Last session: 2026-08-01T07:35:32.561Z
 `plan_complete`
-Stopped at: Completed 42-01-PLAN.md (WRAP-01 closed; ready for Plan 42-02)
+Stopped at: Completed 42-02-PLAN.md (WRAP-02 closed; ready for Plan 42-03)
 Resume file: None
