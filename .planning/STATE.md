@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Completed 01-05-PLAN.md — Phase 1 complete
-last_updated: "2026-08-01T20:51:17.834Z"
-last_activity: 2026-08-01 — Completed Phase 1 Plan 5 (version-matrix CI + README, INFRA-01)
+status: executing
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-08-01T21:10:14.024Z"
+last_activity: 2026-08-01 — Completed Phase 2 Plan 1 (TASTY emitter test harness + ground-truth facts + minimal tree model, EMIT-01/EMIT-03)
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 10
-  completed_plans: 5
-  percent: 50
+  completed_plans: 6
+  percent: 60
 ---
 
 # Project State
@@ -21,38 +21,40 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 1 (Foundation & Test Harness)
+**Current focus:** Phase 2 (TASTY Emitter Core)
 
 ## Current Position
 
-Phase: 1 of 8 (Foundation & Test Harness) — complete
-Plan: 5 of 5 complete (01-01, 01-02, 01-03, 01-04, 01-05 done)
-Status: Phase 1 complete — ready to advance to Phase 2 (TASTY Emitter Core)
-Last activity: 2026-08-01 — Completed Phase 1 Plan 5 (version-matrix CI + README, INFRA-01)
+Phase: 2 of 8 (TASTY Emitter Core) — in progress
+Plan: 1 of 5 complete (02-01 done; 02-02, 02-03, 02-04, 02-05 remaining)
+Status: In progress — ready to execute Phase 2 Plan 2
+Last activity: 2026-08-01 — Completed Phase 2 Plan 1 (TASTY emitter test harness + ground-truth facts + minimal tree model, EMIT-01/EMIT-03)
 
-Progress: [█████░░░░░] 50% (5 of 10 known plans complete across the milestone; Phase 1 itself is 5/5 = 100%)
+Progress: [██████░░░░] 60% (6 of 10 known plans complete across the milestone; Phase 2 is 1/5 = 20%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: 19.6min
-- Total execution time: 1.63 hours
+- Total plans completed: 6
+- Average duration: 20.2min
+- Total execution time: 2.03 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 5 | 98min | 19.6min |
+| 02 | 1 | 25min | 25min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (22min, 3 tasks, 24 files), 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files)
-- Trend: steady (Plan 03 required root-causing a real Kotlin/NIO operator-ambiguity bug the prior crashed session's draft exposed; Plan 05 closed Phase 1 with zero deviations, both CI matrix legs green on the first local run)
+- Last 5 plans: 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files)
+- Trend: steady (Plan 05 closed Phase 1 with zero deviations; 02-01 opened Phase 2 with two real findings — a latent ScalaOracle.compile output-capture bug and a scalac-version-dependent ground-truth fact — both auto-fixed/documented, both matrix legs green)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
 | Phase 01 P03 | 30min | 2 tasks | 2 files |
 | Phase 01-foundation-test-harness P05 | 20min | 2 tasks | 2 files |
+| Phase 02 P01 | 25min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -73,6 +75,9 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-03: `TastyInspector.open(entries)` is the reusable tier-1/2 read-back entry point for Phase 2+ against real Kettle-emitted TASTY (no fixture coupling)
 - [Phase 01]: 01-03: `List<Path> + Path` is unsafe in Kotlin when appending a single path — `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so `+` silently resolves to Iterable-flattening instead of single-element append; always use `list + listOf(path)`
 - [Phase 01-foundation-test-harness]: 01-05: CI matrix axis is the Scala 3 test-dependency version (-PscalaTestVersion), not a Kotlin/Gradle toolchain axis; both legs verified BUILD SUCCESSFUL locally (16s/18s) before commit
+- [Phase 02-tasty-emitter-core]: 02-01: `ScalaOracle.compile`'s `result.output` was always empty (dotc's default reporter sources from `scala.Console`, which caches the real `System.out`/`err` before the redirect ever runs); fixed by constructing an explicit `ConsoleReporter` with a `PrintWriter` over the captured stream — reusable by Phase 2+ tests that assert on diagnostic text
+- [Phase 02-tasty-emitter-core]: 02-01: "a bare .tasty with no companion .class is invisible to scalac" is NOT universal — true on 3.3.8 (LTS floor), false on 3.8.4 (which natively resolves a lone .tasty with no companion class). The emitter still always ships a companion .class because 3.3.8 requires it; only the "true on every compiler" framing was wrong
+- [Phase 02-tasty-emitter-core]: 02-01: scalac 3.8.4 emits a 4th TASTY section, "Attributes", after Comments — absent on 3.3.8; plans 02-02/02-04 should treat this as read-only awareness, not part of the emitter's own hardcoded write target (EMIT-03)
 
 ### Pending Todos
 
@@ -87,6 +92,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01T20:43:21.960Z
-Stopped at: Completed 01-05-PLAN.md — Phase 1 complete
+Last session: 2026-08-01T21:10:14.021Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None
