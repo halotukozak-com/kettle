@@ -17,7 +17,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### TASTY Emitter Core
 
 - [x] **EMIT-01**: Kettle can pickle a hand-built minimal class tree model into valid TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency
-- [ ] **EMIT-02**: Kettle resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
+- [x] **EMIT-02**: Kettle resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
 - [x] **EMIT-03**: Kettle targets a documented, fixed minimum Scala 3 TASTY minor version, chosen for maximum downstream `scalac` compatibility
 
 ### Kotlin IR Extraction & Core Type Mapping
@@ -99,7 +99,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-03 | Phase 1 | Complete |
 | INFRA-04 | Phase 1 | Complete |
 | EMIT-01 | Phase 2 | Complete |
-| EMIT-02 | Phase 2 | Pending |
+| EMIT-02 | Phase 2 | Complete |
 | EMIT-03 | Phase 2 | Complete |
 | TYPE-01 | Phase 3 | Pending |
 | TYPE-02 | Phase 3 | Pending |
