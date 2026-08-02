@@ -35,6 +35,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    maxHeapSize = "3g"
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
