@@ -72,6 +72,11 @@ always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
 `.github/workflows/ci.yml` runs the full build and test suite on both Scala 3
 legs (3.3.8 and 3.8.4) for every push and pull request.
 
+## TASTY version target
+
+Kettle emits TASTY **28.3-0** (the version stamped by Scala 3.3.8, the LTS floor), which is readable by
+every Scala 3 compiler from 3.3.8 upward. See [docs/tasty-version-target.md](docs/tasty-version-target.md).
+
 ## Status
 
 Phase 1 complete (scaffold + verification harness); TASTY emitter work starts
