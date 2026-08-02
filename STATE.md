@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-08-01T21:10:14.024Z"
-last_activity: 2026-08-01 — Completed Phase 2 Plan 1 (TASTY emitter test harness + ground-truth facts + minimal tree model, EMIT-01/EMIT-03)
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-08-02T07:32:56.473Z"
+last_activity: 2026-08-02 — Finalized Phase 2 Plan 3 (tasty-query-backed stdlib symbol resolver via real tasty-query lookups, EMIT-02, both Scala 3 matrix legs proven)
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 10
-  completed_plans: 6
-  percent: 60
+  completed_plans: 8
+  percent: 80
 ---
 
 # Project State
@@ -26,35 +26,37 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 ## Current Position
 
 Phase: 2 of 8 (TASTY Emitter Core) — in progress
-Plan: 1 of 5 complete (02-01 done; 02-02, 02-03, 02-04, 02-05 remaining)
-Status: In progress — ready to execute Phase 2 Plan 2
-Last activity: 2026-08-01 — Completed Phase 2 Plan 1 (TASTY emitter test harness + ground-truth facts + minimal tree model, EMIT-01/EMIT-03)
+Plan: 3 of 5 complete (02-01, 02-02, 02-03 done; 02-04, 02-05 remaining)
+Status: In progress — ready to execute Phase 2 Plan 4
+Last activity: 2026-08-02 — Finalized Phase 2 Plan 3 (tasty-query-backed stdlib symbol resolver via real tasty-query lookups, EMIT-02, both Scala 3 matrix legs proven)
 
-Progress: [██████░░░░] 60% (6 of 10 known plans complete across the milestone; Phase 2 is 1/5 = 20%)
+Progress: [████████░░] 80% (8 of 10 known plans complete across the milestone; Phase 2 is 3/5 = 60%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 20.2min
-- Total execution time: 2.03 hours
+- Total plans completed: 8
+- Average duration: 20.3min
+- Total execution time: 2.70 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 5 | 98min | 19.6min |
-| 02 | 1 | 25min | 25min |
+| 02 | 3 | 65min | 21.7min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (6min, 3 tasks, 5 files), 01-04 (20min, 2 tasks, 3 files), 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files)
-- Trend: steady (Plan 05 closed Phase 1 with zero deviations; 02-01 opened Phase 2 with two real findings — a latent ScalaOracle.compile output-capture bug and a scalac-version-dependent ground-truth fact — both auto-fixed/documented, both matrix legs green)
+- Last 5 plans: 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files)
+- Trend: steady (02-01 opened Phase 2 with two real findings, both auto-fixed; 02-02 and 02-03 ran concurrently in wave 2 with zero shared files and both landed clean on both Scala 3 matrix legs — 02-03 fixed a Path-Iterable-flattening trap already documented from 01-03 in the plan's own snippet before it could recur)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
 | Phase 01 P03 | 30min | 2 tasks | 2 files |
 | Phase 01-foundation-test-harness P05 | 20min | 2 tasks | 2 files |
 | Phase 02 P01 | 25min | 3 tasks | 7 files |
+| Phase 02 P03 | 20min | 2 tasks | 4 files |
+| Phase 02 P02 | 20min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -78,6 +80,8 @@ Recent decisions affecting current work:
 - [Phase 02-tasty-emitter-core]: 02-01: `ScalaOracle.compile`'s `result.output` was always empty (dotc's default reporter sources from `scala.Console`, which caches the real `System.out`/`err` before the redirect ever runs); fixed by constructing an explicit `ConsoleReporter` with a `PrintWriter` over the captured stream — reusable by Phase 2+ tests that assert on diagnostic text
 - [Phase 02-tasty-emitter-core]: 02-01: "a bare .tasty with no companion .class is invisible to scalac" is NOT universal — true on 3.3.8 (LTS floor), false on 3.8.4 (which natively resolves a lone .tasty with no companion class). The emitter still always ships a companion .class because 3.3.8 requires it; only the "true on every compiler" framing was wrong
 - [Phase 02-tasty-emitter-core]: 02-01: scalac 3.8.4 emits a 4th TASTY section, "Attributes", after Comments — absent on 3.3.8; plans 02-02/02-04 should treat this as read-only awareness, not part of the emitter's own hardcoded write target (EMIT-03)
+- [Phase 02-tasty-emitter-core]: 02-03: `scala.AnyRef` has no real class symbol in Scala 3 (it's a type alias for `java.lang.Object`); `StdlibSymbols` resolves it by aliasing to `ObjectClass` and reports `isAlias = true` rather than attempting a direct lookup that would throw
+- [Phase 02-tasty-emitter-core]: 02-03: `StdlibSymbols.open` must be given the whole `ScalaOracle.classpathEntries` list, not a single library jar — on 3.3.8 the stdlib spans `scala3-library_3` + `scala-library` 2.13, and on 3.8.4 `scala3-library_3` is an empty shim backed by `org.scala-lang:scala-library`; a truncated classpath resolves `scala.Any` but silently fails `scala.Product`, pinned by a regression test
 
 ### Pending Todos
 
@@ -92,6 +96,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-01T21:10:14.021Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-08-02T07:30:15.808Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None
