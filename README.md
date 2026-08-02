@@ -79,5 +79,5 @@ every Scala 3 compiler from 3.3.8 upward. See [docs/tasty-version-target.md](doc
 
 ## Status
 
-Phase 1 complete (scaffold + verification harness); TASTY emitter work starts
-in Phase 2.
+Phases 1-2 complete (scaffold + verification harness; standalone TASTY emitter
+core). Kotlin IR extraction and core type mapping start in Phase 3.
