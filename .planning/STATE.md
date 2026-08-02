@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-08-02T07:32:56.473Z"
+last_updated: "2026-08-02T07:33:16.743Z"
 last_activity: 2026-08-02 — Finalized Phase 2 Plan 3 (tasty-query-backed stdlib symbol resolver via real tasty-query lookups, EMIT-02, both Scala 3 matrix legs proven)
 progress:
   total_phases: 8
@@ -82,6 +82,9 @@ Recent decisions affecting current work:
 - [Phase 02-tasty-emitter-core]: 02-01: scalac 3.8.4 emits a 4th TASTY section, "Attributes", after Comments — absent on 3.3.8; plans 02-02/02-04 should treat this as read-only awareness, not part of the emitter's own hardcoded write target (EMIT-03)
 - [Phase 02-tasty-emitter-core]: 02-03: `scala.AnyRef` has no real class symbol in Scala 3 (it's a type alias for `java.lang.Object`); `StdlibSymbols` resolves it by aliasing to `ObjectClass` and reports `isAlias = true` rather than attempting a direct lookup that would throw
 - [Phase 02-tasty-emitter-core]: 02-03: `StdlibSymbols.open` must be given the whole `ScalaOracle.classpathEntries` list, not a single library jar — on 3.3.8 the stdlib spans `scala3-library_3` + `scala-library` 2.13, and on 3.8.4 `scala3-library_3` is an empty shim backed by `org.scala-lang:scala-library`; a truncated classpath resolves `scala.Any` but silently fails `scala.Product`, pinned by a regression test
+- [Phase 02-tasty-emitter-core]: 02-02: TastyVersionTarget hardcodes MAJOR=28/MINOR=3/EXPERIMENTAL=0 as emitter-owned constants, never TastyFormat.MajorVersion()/MinorVersion() — a permanent test asserts the library's own MinorVersion() differs from Kettle's target so the guard cannot go vacuous
+- [Phase 02-tasty-emitter-core]: 02-02: NameTableWriter's three name-tag values (UTF8=1, QUALIFIED=2, SIGNED=63) are emitter-owned constants because TastyFormat.NameTags has no Java-friendly static forwarder
+- [Phase 02-tasty-emitter-core]: 02-02: CompanionClassWriter uses hand-rolled ByteBuffer/ByteArrayOutputStream constant-pool parsing instead of adding an ASM dependency, keeping the class-file patch to two appended UTF8 constants plus two appended class attributes
 
 ### Pending Todos
 
@@ -96,6 +99,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-02T07:30:15.808Z
+Last session: 2026-08-02T07:33:16.740Z
 Stopped at: Completed 02-03-PLAN.md
 Resume file: None
