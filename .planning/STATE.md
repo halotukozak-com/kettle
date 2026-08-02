@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-08-02T09:56:00.000Z"
-last_activity: 2026-08-02 — Completed Phase 2 Plan 4 (ClassPickler byte-exact TASTY tree pickler + TastyEmitter facade, EMIT-01/EMIT-02 core, both Scala 3 matrix legs proven)
+status: planning
+stopped_at: Completed 02-05-PLAN.md — Phase 2 (TASTY Emitter Core) complete
+last_updated: "2026-08-02T08:05:02.080Z"
+last_activity: "2026-08-02 — Completed Phase 2 Plan 5 (real-compiler acceptance gate: MinimalClassRoundTripTest proves Kettle-emitted TASTY compiles and executes under a real scalac on both matrix legs with a TASTY-vs-companion-class discriminator; TastyHeaderVersionTest + docs/tasty-version-target.md pin and document the 28.3-0 version target; EMIT-01/EMIT-03 marked complete)"
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 10
-  completed_plans: 9
-  percent: 90
+  completed_plans: 10
+  percent: 100
 ---
 
 # Project State
@@ -21,34 +21,34 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 2 (TASTY Emitter Core)
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — not yet planned
 
 ## Current Position
 
-Phase: 2 of 8 (TASTY Emitter Core) — in progress
-Plan: 4 of 5 complete (02-01, 02-02, 02-03, 02-04 done; 02-05 remaining)
-Status: In progress — ready to execute Phase 2 Plan 5
-Last activity: 2026-08-02 — Completed Phase 2 Plan 4 (ClassPickler byte-exact TASTY tree pickler + TastyEmitter facade, EMIT-01/EMIT-02 core, both Scala 3 matrix legs proven)
+Phase: 2 of 8 (TASTY Emitter Core) — complete
+Plan: 5 of 5 complete (02-01, 02-02, 02-03, 02-04, 02-05 all done)
+Status: Phase 2 complete — ready for Phase 3 planning
+Last activity: 2026-08-02 — Completed Phase 2 Plan 5 (real-compiler acceptance gate: MinimalClassRoundTripTest proves Kettle-emitted TASTY compiles and executes under a real scalac on both matrix legs with a TASTY-vs-companion-class discriminator; TastyHeaderVersionTest + docs/tasty-version-target.md pin and document the 28.3-0 version target; EMIT-01/EMIT-03 marked complete)
 
-Progress: [█████████░] 90% (9 of 10 known plans complete across the milestone; Phase 2 is 4/5 = 80%)
+Progress: [██████████] 100% (10 of 10 known plans complete across the milestone; Phase 2 is 5/5 = 100%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: 20.3min
-- Total execution time: 3.03 hours
+- Total execution time: 3.36 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 5 | 98min | 19.6min |
-| 02 | 4 | 85min | 21.3min |
+| 02 | 5 | 105min | 21.0min |
 
 **Recent Trend:**
-- Last 5 plans: 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files), 02-04 (20min, 2 tasks, 4 files)
-- Trend: steady (02-04 implemented the plan's own literal ClassPickler/TastyEmitter code verbatim with zero production-code changes needed — golden bytes matched real scalac output on the first run; the only fixes were two Rule-1 bugs in the plan's own differential test helper, both anticipated and pre-authorized by the plan's escape hatch)
+- Last 5 plans: 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files), 02-04 (20min, 2 tasks, 4 files), 02-05 (20min, 2 tasks, 5 files)
+- Trend: steady (02-05 closed Phase 2: both new acceptance test classes passed on the first run against the already-implemented 02-04 emitter on both matrix legs; the only deviation was a Rule-3 test-worker heap bump needed to run the full module suite in one JVM fork)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
@@ -58,6 +58,7 @@ Progress: [█████████░] 90% (9 of 10 known plans complete acr
 | Phase 02 P03 | 20min | 2 tasks | 4 files |
 | Phase 02 P02 | 20min | 3 tasks | 7 files |
 | Phase 02 P04 | 20min | 2 tasks | 4 files |
+| Phase 02 P05 | 20min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,8 @@ Recent decisions affecting current work:
 - [Phase 02-tasty-emitter-core]: 02-04: TASTY nat encoding writes the continuation bit SET on the terminal byte (`0x80 | value`), so small nat-encoded name-table indices numerically collide with real node-tag byte values (e.g. index 3 == the `TYPEDEF` tag byte); any differential/structural test over raw ASTs bytes must decode by known grammar shape, never by generic byte-range heuristics
 - [Phase 02-tasty-emitter-core]: 02-04: dotc's `SHAREDtype` back-reference for a repeated owner type can be replaced by writing the referenced `TYPEREF`/`TERMREFpkg` pair out a second time with zero address bookkeeping (`reserveAddr`/`fillAddr`); verified accepted by both scalac 3.3.8/3.8.4 and tasty-query 1.8.0 during 02-04 planning and confirmed again at execution time
 - [Phase 02-tasty-emitter-core]: 02-04: EMIT-01/EMIT-02 are still NOT complete after this plan — `ClassPickler`/`TastyEmitter` are proven byte-exact and tasty-query-readable, but the full literal EMIT-01 scope (a real scalac compile-and-execute round trip) is 02-05's job; left unchecked in REQUIREMENTS.md deliberately
+- [Phase 02]: 02-05: MinimalClassRoundTripTest + TastyHeaderVersionTest prove the full EMIT-01/EMIT-03 real-compiler round trip end-to-end on both matrix legs; EMIT-01 and EMIT-03 marked complete in REQUIREMENTS.md for the first time
+- [Phase 02]: 02-05: kettle-tasty-emitter:test needs maxHeapSize = "3g" once real-compiler acceptance tests run alongside the rest of the module's tests in one JVM fork
 
 ### Pending Todos
 
@@ -96,13 +99,12 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 2 (TASTY Emitter Core): no public TASTY writer library exists; exact section-write order/header format needs direct inspection of `dotc`'s `TastyPickler.scala`/`TreePickler.scala` source during planning, not just research pass
 - Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
 - Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's mapping touches nullable types in practice
 
 ## Session Continuity
 
-Last session: 2026-08-02T09:56:00.000Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-08-02T08:03:48.161Z
+Stopped at: Completed 02-05-PLAN.md — Phase 2 (TASTY Emitter Core) complete
 Resume file: None
