@@ -13,7 +13,7 @@ Kettle builds a Kotlin compiler plugin that emits Scala 3 TASTY, letting a Scala
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation & Test Harness** - Module scaffolding and a three-tier verification harness (structural, semantic-diff, real-scalac round trip) proven against a placeholder artifact
-- [ ] **Phase 2: TASTY Emitter Core** - A standalone pickler that turns a hand-built class tree model into TASTY a real Scala 3 compiler accepts, before any Kotlin IR is involved
+- [x] **Phase 2: TASTY Emitter Core** - A standalone pickler that turns a hand-built class tree model into TASTY a real Scala 3 compiler accepts, before any Kotlin IR is involved (completed 2026-08-02)
 - [ ] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction, mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs
 - [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case classes and enums
 - [ ] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies stay exhaustiveness-checkable in Scala 3
@@ -49,14 +49,14 @@ Plans:
   1. A hand-built minimal class tree model pickles into TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency
   2. Emitted TASTY resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
   3. The emitter targets one documented, fixed minimum Scala 3 TASTY minor version
-**Plans**: 3/5 plans executed
+**Plans**: 5/5 plans complete
 
 Plans:
 - [x] 02-01-PLAN.md — Phase 2 test harness, four TASTY ground-truth facts, and the minimal tree model (wave 1)
 - [x] 02-02-PLAN.md — TASTY container: pinned 28.3-0 header, name table, UUID section assembly, companion-class TASTY attributes (wave 2)
 - [x] 02-03-PLAN.md — EMIT-02 stdlib symbol resolution via read-only tasty-query lookup against a real scala3-library (wave 2)
-- [ ] 02-04-PLAN.md — The tree pickler: MinimalClassDef into an ASTs section, plus the TastyEmitter facade that writes .tasty + .class (wave 3)
-- [ ] 02-05-PLAN.md — Acceptance: real-compiler compile-and-execute round trip on both matrix legs, TASTY-is-really-read discriminator, version documentation (wave 4)
+- [x] 02-04-PLAN.md — The tree pickler: MinimalClassDef into an ASTs section, plus the TastyEmitter facade that writes .tasty + .class (wave 3)
+- [x] 02-05-PLAN.md — Acceptance: real-compiler compile-and-execute round trip on both matrix legs, TASTY-is-really-read discriminator, version documentation (wave 4)
 
 ### Phase 3: Kotlin IR Extraction & Core Type Mapping
 **Goal**: The full pipeline — Kotlin compiler plugin, IR extraction, mapper, emitter, Gradle wiring — works end-to-end for the cleanest, most mechanical Kotlin constructs.
@@ -125,7 +125,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 5/5 | Complete    | 2026-08-01 |
-| 2. TASTY Emitter Core | 4/5 | In Progress|  |
+| 2. TASTY Emitter Core | 5/5 | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 0/TBD | Not started | - |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
