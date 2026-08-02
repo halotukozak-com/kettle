@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-08-02T07:33:16.743Z"
-last_activity: 2026-08-02 — Finalized Phase 2 Plan 3 (tasty-query-backed stdlib symbol resolver via real tasty-query lookups, EMIT-02, both Scala 3 matrix legs proven)
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-08-02T09:56:00.000Z"
+last_activity: 2026-08-02 — Completed Phase 2 Plan 4 (ClassPickler byte-exact TASTY tree pickler + TastyEmitter facade, EMIT-01/EMIT-02 core, both Scala 3 matrix legs proven)
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
-  percent: 80
+  completed_plans: 9
+  percent: 90
 ---
 
 # Project State
@@ -26,29 +26,29 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 ## Current Position
 
 Phase: 2 of 8 (TASTY Emitter Core) — in progress
-Plan: 3 of 5 complete (02-01, 02-02, 02-03 done; 02-04, 02-05 remaining)
-Status: In progress — ready to execute Phase 2 Plan 4
-Last activity: 2026-08-02 — Finalized Phase 2 Plan 3 (tasty-query-backed stdlib symbol resolver via real tasty-query lookups, EMIT-02, both Scala 3 matrix legs proven)
+Plan: 4 of 5 complete (02-01, 02-02, 02-03, 02-04 done; 02-05 remaining)
+Status: In progress — ready to execute Phase 2 Plan 5
+Last activity: 2026-08-02 — Completed Phase 2 Plan 4 (ClassPickler byte-exact TASTY tree pickler + TastyEmitter facade, EMIT-01/EMIT-02 core, both Scala 3 matrix legs proven)
 
-Progress: [████████░░] 80% (8 of 10 known plans complete across the milestone; Phase 2 is 3/5 = 60%)
+Progress: [█████████░] 90% (9 of 10 known plans complete across the milestone; Phase 2 is 4/5 = 80%)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
+- Total plans completed: 9
 - Average duration: 20.3min
-- Total execution time: 2.70 hours
+- Total execution time: 3.03 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 5 | 98min | 19.6min |
-| 02 | 3 | 65min | 21.7min |
+| 02 | 4 | 85min | 21.3min |
 
 **Recent Trend:**
-- Last 5 plans: 01-03 (30min, 2 tasks, 2 files), 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files)
-- Trend: steady (02-01 opened Phase 2 with two real findings, both auto-fixed; 02-02 and 02-03 ran concurrently in wave 2 with zero shared files and both landed clean on both Scala 3 matrix legs — 02-03 fixed a Path-Iterable-flattening trap already documented from 01-03 in the plan's own snippet before it could recur)
+- Last 5 plans: 01-05 (20min, 2 tasks, 2 files), 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files), 02-04 (20min, 2 tasks, 4 files)
+- Trend: steady (02-04 implemented the plan's own literal ClassPickler/TastyEmitter code verbatim with zero production-code changes needed — golden bytes matched real scalac output on the first run; the only fixes were two Rule-1 bugs in the plan's own differential test helper, both anticipated and pre-authorized by the plan's escape hatch)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
@@ -57,6 +57,7 @@ Progress: [████████░░] 80% (8 of 10 known plans complete acr
 | Phase 02 P01 | 25min | 3 tasks | 7 files |
 | Phase 02 P03 | 20min | 2 tasks | 4 files |
 | Phase 02 P02 | 20min | 3 tasks | 7 files |
+| Phase 02 P04 | 20min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,9 @@ Recent decisions affecting current work:
 - [Phase 02-tasty-emitter-core]: 02-02: TastyVersionTarget hardcodes MAJOR=28/MINOR=3/EXPERIMENTAL=0 as emitter-owned constants, never TastyFormat.MajorVersion()/MinorVersion() — a permanent test asserts the library's own MinorVersion() differs from Kettle's target so the guard cannot go vacuous
 - [Phase 02-tasty-emitter-core]: 02-02: NameTableWriter's three name-tag values (UTF8=1, QUALIFIED=2, SIGNED=63) are emitter-owned constants because TastyFormat.NameTags has no Java-friendly static forwarder
 - [Phase 02-tasty-emitter-core]: 02-02: CompanionClassWriter uses hand-rolled ByteBuffer/ByteArrayOutputStream constant-pool parsing instead of adding an ASM dependency, keeping the class-file patch to two appended UTF8 constants plus two appended class attributes
+- [Phase 02-tasty-emitter-core]: 02-04: TASTY nat encoding writes the continuation bit SET on the terminal byte (`0x80 | value`), so small nat-encoded name-table indices numerically collide with real node-tag byte values (e.g. index 3 == the `TYPEDEF` tag byte); any differential/structural test over raw ASTs bytes must decode by known grammar shape, never by generic byte-range heuristics
+- [Phase 02-tasty-emitter-core]: 02-04: dotc's `SHAREDtype` back-reference for a repeated owner type can be replaced by writing the referenced `TYPEREF`/`TERMREFpkg` pair out a second time with zero address bookkeeping (`reserveAddr`/`fillAddr`); verified accepted by both scalac 3.3.8/3.8.4 and tasty-query 1.8.0 during 02-04 planning and confirmed again at execution time
+- [Phase 02-tasty-emitter-core]: 02-04: EMIT-01/EMIT-02 are still NOT complete after this plan — `ClassPickler`/`TastyEmitter` are proven byte-exact and tasty-query-readable, but the full literal EMIT-01 scope (a real scalac compile-and-execute round trip) is 02-05's job; left unchecked in REQUIREMENTS.md deliberately
 
 ### Pending Todos
 
@@ -99,6 +103,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-02T07:33:16.740Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-08-02T09:56:00.000Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
