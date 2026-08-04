@@ -68,7 +68,19 @@ Plans:
   3. A Kotlin generic class with `in`/`out` variance appears with matching `-`/`+` variance in emitted TASTY
   4. A top-level Kotlin function/property is callable from Scala 3 without an exposed wrapper class
   5. A Kotlin object/companion object appears as a Scala object with correct companion linkage
-**Plans**: TBD
+**Plans**: 10 plans (4 executed, 6 gap-closure plans planned)
+
+Plans:
+- [x] 03-01-PLAN.md — Ground-truth scalac shapes, grammar-driven AST decoder, additive name-table entries (wave 1)
+- [x] 03-02-PLAN.md — Kotlin-neutral intermediate model + target-shaped Scala 3 tree model in kettle-model (wave 1)
+- [x] 03-03-PLAN.md — General class/trait tree pickler: multi-parent, generics/variance, members (wave 2)
+- [x] 03-04-PLAN.md — Kotlin compiler plugin registration + IrModuleFragment -> KModule extraction (wave 2)
+- [ ] 03-05-PLAN.md — Pickler support for objects/companions and the $package top-level facade (wave 3)
+- [ ] 03-06-PLAN.md — kettle-mapper: KModule -> Scala3SourceUnit, with diagnostics for unrepresentable shapes (wave 3)
+- [ ] 03-07-PLAN.md — Wire mapper + emitter + class-file attribution into the compiler plugin's real callback (wave 4)
+- [ ] 03-08-PLAN.md — Real-scalac acceptance for TYPE-02..05 from real Kotlin source (wave 5)
+- [ ] 03-09-PLAN.md — kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin + build-local publish repo (wave 6)
+- [ ] 03-10-PLAN.md — TYPE-01 acceptance: a real GradleRunner build emits .tasty beside .class (wave 7)
 
 ### Phase 4: Data Classes & Enums
 **Goal**: Kotlin data classes and enum classes translate into shapes indistinguishable in use from native Scala 3 case classes and enums.
@@ -126,7 +138,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 5/5 | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core | 5/5 | Complete    | 2026-08-02 |
-| 3. Kotlin IR Extraction & Core Type Mapping | 3/4 | In Progress|  |
+| 3. Kotlin IR Extraction & Core Type Mapping | 4/10 | In Progress|  |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
 | 6. Extension Functions & Objects | 0/TBD | Not started | - |
