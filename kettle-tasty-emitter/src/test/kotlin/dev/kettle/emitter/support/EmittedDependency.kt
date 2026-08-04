@@ -1,6 +1,7 @@
 package dev.kettle.emitter.support
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
+import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
@@ -11,8 +12,9 @@ import java.nio.file.Path
 /**
  * Assembles a Kettle-pickled [Scala3SourceUnit] into a classpath directory a real scalac can consume.
  *
- * Test-only: production emission is `Scala3TastyEmitter` (plan 03-05). This exists so the pickler can be
- * proven against a real compiler before the emitter facade is written.
+ * Test-only: production emission is `Scala3TastyEmitter` (plan 03-07). This exists so the pickler can be
+ * proven against a real compiler before the emitter facade is written, using the same production
+ * [KettleClassFileWriter] the real emitter will use.
  */
 object EmittedDependency {
 
@@ -28,15 +30,25 @@ object EmittedDependency {
         Files.createDirectories(tastyPath.parent)
         Files.write(tastyPath, tastyBytes)
 
-        // A .tasty with no TASTY-attributed sibling .class is invisible to scalac 3.3.8 (02-01 ground truth).
-        // The stub is compiled into a sibling temp directory, not under outDir, so its own package tree
-        // (identical package/class name) never lands on the classpath alongside the real, TASTY-attributed
-        // .class this method writes.
-        val stubDir = Files.createTempDirectory("kettle-emitted-dependency-stub")
-        val stub = Files.readAllBytes(
-            JavaClassStub.compile(unit.packageName, unit.rootName, stubDir),
+        // The root class file carries the TASTY + Scala attributes; without them scalac 3.3.8 never opens
+        // the sibling .tasty at all (02-01 ground truth). Measured placement (Scala3ShapeGroundTruthTest):
+        // the root class file is the ONLY carrier — module class files get none.
+        val rootBytes = KettleClassFileWriter.emptyClass(
+            KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
         )
-        Files.write(outDir.resolve(unit.classPath), CompanionClassWriter.addTastyAttributes(stub, uuid))
+        Files.write(outDir.resolve(unit.classPath), CompanionClassWriter.addTastyAttributes(rootBytes, uuid))
+
+        // Kotlin/Scala module classes (`Solo$`, `Tops$package$`) exist as class files in real scalac output
+        // (03-01 Shapes 4/5/6) and no Kotlin compiler emits them, so Kettle authors them.
+        unit.moduleClassPath?.let { modulePath ->
+            val moduleName = unit.objectDef!!.moduleClassName
+            Files.write(
+                outDir.resolve(modulePath),
+                KettleClassFileWriter.emptyClass(
+                    KettleClassFileWriter.internalName(unit.packageName, moduleName),
+                ),
+            )
+        }
         return outDir
     }
 
