@@ -1,0 +1,331 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KVariance
+import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3ObjectDef
+import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeParam
+import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3Variance
+import dev.kettle.model.scala3.Scala3ValDef
+
+/**
+ * One Scala 3 source unit plus what the emitter needs to know about its class files.
+ *
+ * [kettleMustCreateRootClassFile] is true only for the `<FileBase>$package` facade: kotlinc emits
+ * `TopsKt.class` and never `Tops$package.class`, so Kettle has to author that carrier itself. For every
+ * other unit kotlinc produces a class file whose name already matches [Scala3SourceUnit.rootName], which
+ * the emitter patches with the TASTY attribute rather than replacing.
+ */
+data class MappedUnit(
+    val unit: Scala3SourceUnit,
+    val kettleMustCreateRootClassFile: Boolean,
+)
+
+/**
+ * Everything one Kotlin module maps to, plus every declaration that could not be mapped.
+ *
+ * [diagnostics] exists so an unsupported declaration is VISIBLE rather than quietly missing. The compiler
+ * plugin reports each line as a warning (03-07). Non-public declarations are omitted without a diagnostic:
+ * they are intentionally not part of the exported API surface.
+ */
+data class MappedModule(
+    val units: List<MappedUnit>,
+    val diagnostics: List<String>,
+)
+
+/**
+ * Turns the language-neutral [KModule] the IR extractor produces into the [Scala3SourceUnit] values the
+ * TASTY pickler consumes. This is the seam ARCHITECTURE.md's five-module pipeline is built around, and the
+ * link 03-VERIFICATION.md found missing.
+ *
+ * Kotlin's and Scala 3's shapes are close enough at this feature tier that most of this is structural
+ * re-labelling; the real work is the variance flag, the class/trait/object split, companion renaming, the
+ * `$package` facade, and refusing anything `Scala3TreePickler` cannot pickle (see 03-06-PLAN.md
+ * `<mapping_rules>`). Nothing here knows about Kotlin IR or about TASTY tag numbers.
+ */
+class KotlinToScala3Mapper {
+
+    private val diagnostics = mutableListOf<String>()
+
+    fun map(module: KModule): MappedModule {
+        diagnostics.clear()
+        val units = mutableListOf<MappedUnit>()
+        module.files.forEach { file -> mapFile(file, units) }
+        return MappedModule(units, diagnostics.toList())
+    }
+
+    private fun mapFile(file: KFileDecl, units: MutableList<MappedUnit>) {
+        file.classes
+            .filter { it.visibility == KVisibility.PUBLIC }
+            .forEach { decl -> mapTopLevelClass(file.packageName, decl, units) }
+
+        if (file.hasTopLevelDeclarations) {
+            val methods = file.topLevelFunctions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapFunction(file.facadeBaseName, it) }
+            val values = file.topLevelProperties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapProperty(file.facadeBaseName, it) }
+            if (methods.isNotEmpty() || values.isNotEmpty()) {
+                val facadeName = "${file.facadeBaseName}\$package"
+                val objectDef = Scala3ObjectDef(
+                    packageName = file.packageName,
+                    simpleName = facadeName,
+                    isSynthetic = true,
+                    methods = methods,
+                    values = values,
+                )
+                val unit = Scala3SourceUnit(
+                    packageName = file.packageName,
+                    rootName = facadeName,
+                    objectDef = objectDef,
+                )
+                units += MappedUnit(unit, kettleMustCreateRootClassFile = true)
+            }
+        }
+    }
+
+    private fun mapTopLevelClass(pkg: String, decl: KClassDecl, units: MutableList<MappedUnit>) {
+        reportUnrepresentableNested(decl)
+
+        when (decl.kind) {
+            KDeclKind.OBJECT -> {
+                val objectDef = mapObjectDef(pkg, decl.simpleName, decl, isSynthetic = false) ?: return
+                val unit = Scala3SourceUnit(packageName = pkg, rootName = decl.simpleName, objectDef = objectDef)
+                units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
+            }
+            KDeclKind.CLASS, KDeclKind.INTERFACE -> {
+                val classDef = mapClassDef(pkg, decl) ?: return
+                val companion = decl.companion
+                val objectDef = if (companion != null) {
+                    mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return
+                } else {
+                    null
+                }
+                val unit = Scala3SourceUnit(
+                    packageName = pkg,
+                    rootName = decl.simpleName,
+                    classDef = classDef,
+                    objectDef = objectDef,
+                )
+                units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
+            }
+        }
+    }
+
+    /** Records a diagnostic for every nested non-companion class, recursing into companions too. */
+    private fun reportUnrepresentableNested(decl: KClassDecl) {
+        decl.nested.forEach { nested ->
+            if (!nested.isCompanion) {
+                diagnostics += diagnostic("class", nested.fullName, "nested classes are not representable in Phase 3")
+            }
+            reportUnrepresentableNested(nested)
+        }
+    }
+
+    private fun mapClassDef(pkg: String, decl: KClassDecl): Scala3ClassDef? {
+        val typeParams = mutableListOf<Scala3TypeParam>()
+        for (param in decl.typeParameters) {
+            val mapped = mapTypeParam(decl.fullName, param) ?: return null
+            typeParams += mapped
+        }
+
+        val isTrait = decl.kind == KDeclKind.INTERFACE
+
+        val classParent: Scala3TypeRef? = if (isTrait) {
+            null
+        } else {
+            val superRef = decl.superClass
+            if (superRef == null) {
+                Scala3TypeRef.OBJECT
+            } else {
+                val reason = Scala3TypeMapping.unrepresentableReason(superRef)
+                if (reason != null) {
+                    diagnostics += diagnostic("class", decl.fullName, reason)
+                    return null
+                }
+                Scala3TypeMapping.toScala3(superRef)
+            }
+        }
+
+        val mappedInterfaces = mutableListOf<Scala3TypeRef>()
+        for (ref in decl.superInterfaces) {
+            val reason = Scala3TypeMapping.unrepresentableReason(ref)
+            if (reason != null) {
+                diagnostics += diagnostic("class", decl.fullName, reason)
+                return null
+            }
+            mappedInterfaces += Scala3TypeMapping.toScala3(ref)
+        }
+
+        val traitParents = if (isTrait && mappedInterfaces.isEmpty()) {
+            listOf(Scala3TypeRef.OBJECT)
+        } else {
+            mappedInterfaces
+        }
+
+        val methods = decl.functions
+            .filter { it.visibility == KVisibility.PUBLIC }
+            .mapNotNull { mapFunction(decl.fullName, it) }
+        val values = decl.properties
+            .filter { it.visibility == KVisibility.PUBLIC }
+            .mapNotNull { mapProperty(decl.fullName, it) }
+
+        return Scala3ClassDef(
+            packageName = pkg,
+            simpleName = decl.simpleName,
+            isTrait = isTrait,
+            typeParams = typeParams,
+            classParent = classParent,
+            traitParents = traitParents,
+            methods = methods,
+            values = values,
+        )
+    }
+
+    /**
+     * [simpleName] is taken separately from [decl] so a companion can be renamed to its owner: the Kotlin
+     * companion is named `Companion`, but measured TASTY companionship (03-01 Shape 5) is same-package +
+     * same-base-name + same-file with no link node, so the emitted object must carry the OWNER's name.
+     */
+    private fun mapObjectDef(
+        pkg: String,
+        simpleName: String,
+        decl: KClassDecl,
+        isSynthetic: Boolean,
+    ): Scala3ObjectDef? {
+        val mappedInterfaces = mutableListOf<Scala3TypeRef>()
+        for (ref in decl.superInterfaces) {
+            val reason = Scala3TypeMapping.unrepresentableReason(ref)
+            if (reason != null) {
+                diagnostics += diagnostic("object", decl.fullName, reason)
+                return null
+            }
+            mappedInterfaces += Scala3TypeMapping.toScala3(ref)
+        }
+
+        val methods = decl.functions
+            .filter { it.visibility == KVisibility.PUBLIC }
+            .mapNotNull { mapFunction(decl.fullName, it) }
+        val values = decl.properties
+            .filter { it.visibility == KVisibility.PUBLIC }
+            .mapNotNull { mapProperty(decl.fullName, it) }
+
+        return Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = simpleName,
+            traitParents = mappedInterfaces,
+            methods = methods,
+            values = values,
+            isSynthetic = isSynthetic,
+        )
+    }
+
+    private fun mapFunction(ownerFullName: String, fn: KFunctionDecl): Scala3DefDef? {
+        val fullName = "$ownerFullName.${fn.name}"
+
+        if (fn.typeParameters.isNotEmpty()) {
+            diagnostics += diagnostic(
+                "function", fullName,
+                "declares its own type parameters, which have no measured TASTY form in Phase 3",
+            )
+            return null
+        }
+        if (fn.isOutOfScope) {
+            diagnostics += diagnostic(
+                "function", fullName,
+                "uses parameter kinds ${fn.skippedParameterKinds}, which are Phase 6 (EXT-01)",
+            )
+            return null
+        }
+        if (!PLAIN_IDENTIFIER.matches(fn.name)) {
+            diagnostics += diagnostic("function", fullName, "name is not a plain identifier")
+            return null
+        }
+
+        val returnTypeReason = Scala3TypeMapping.unrepresentableReason(fn.returnType)
+        if (returnTypeReason != null) {
+            diagnostics += diagnostic("function", fullName, returnTypeReason)
+            return null
+        }
+
+        val params = mutableListOf<Scala3Param>()
+        for (valueParam in fn.valueParameters) {
+            val reason = Scala3TypeMapping.unrepresentableReason(valueParam.type)
+            if (reason != null) {
+                diagnostics += diagnostic("function", fullName, reason)
+                return null
+            }
+            params += Scala3Param(valueParam.name, Scala3TypeMapping.toScala3(valueParam.type))
+        }
+
+        return Scala3DefDef(
+            name = fn.name,
+            returnType = Scala3TypeMapping.toScala3(fn.returnType),
+            typeParams = emptyList(),
+            params = params,
+            hasParamClause = true,
+        )
+    }
+
+    private fun mapProperty(ownerFullName: String, prop: KPropertyDecl): Scala3ValDef? {
+        val fullName = "$ownerFullName.${prop.name}"
+        val reason = Scala3TypeMapping.unrepresentableReason(prop.type)
+        if (reason != null) {
+            diagnostics += diagnostic("property", fullName, reason)
+            return null
+        }
+        return Scala3ValDef(prop.name, Scala3TypeMapping.toScala3(prop.type))
+    }
+
+    private fun mapTypeParam(ownerFullName: String, param: KTypeParam): Scala3TypeParam? {
+        val variance = mapVariance(param.variance)
+
+        val remainingBounds = param.upperBounds.filter { bound ->
+            val reason = Scala3TypeMapping.unrepresentableReason(bound)
+            if (reason != null) {
+                diagnostics += diagnostic("type parameter", "$ownerFullName.${param.name}", reason)
+                return null
+            }
+            Scala3TypeMapping.toScala3(bound).dottedName != "java.lang.Object"
+        }
+
+        val upperBound = when (remainingBounds.size) {
+            0 -> Scala3TypeRef.ANY
+            1 -> Scala3TypeMapping.toScala3(remainingBounds.single())
+            else -> {
+                diagnostics += diagnostic(
+                    "type parameter", "$ownerFullName.${param.name}",
+                    "type parameter ${param.name} has multiple upper bounds",
+                )
+                return null
+            }
+        }
+
+        return Scala3TypeParam(name = param.name, variance = variance, upperBound = upperBound)
+    }
+
+    private fun mapVariance(variance: KVariance): Scala3Variance = when (variance) {
+        KVariance.INVARIANT -> Scala3Variance.INVARIANT
+        KVariance.IN -> Scala3Variance.CONTRAVARIANT
+        KVariance.OUT -> Scala3Variance.COVARIANT
+    }
+
+    private fun diagnostic(kind: String, fullName: String, reason: String): String = "$kind $fullName: $reason"
+
+    companion object {
+        private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
+    }
+}
