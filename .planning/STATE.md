@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-01-PLAN.md; wave 1 (03-01, 03-02) fully complete; ready for wave 2 (03-03, 03-04)
-last_updated: "2026-08-04T16:10:12.321Z"
+stopped_at: Completed 03-03-PLAN.md; wave 2 in progress (03-03 done, 03-04 remaining)
+last_updated: "2026-08-04T16:27:40.476Z"
 last_activity: 2026-08-04 — Completed 03-01-PLAN.md (AstDecoder, six locked Scala 3 shapes, NameTableWriter objectClass/signedRef)
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 14
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — executing, wave 1 complete, wave 2 next
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — executing, wave 2 in progress (03-03 done, 03-04 remaining)
 
 ## Current Position
 
 Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — executing
-Plan: 2 of 4 executed (03-01, 03-02 both done — wave 1 fully closed; 03-03/03-04 wave 2 not started)
-Status: Executing Phase 3, ready to start wave 2
-Last activity: 2026-08-04 — Completed 03-01-PLAN.md (AstDecoder, six locked Scala 3 shapes, NameTableWriter objectClass/signedRef)
+Plan: 3 of 4 executed (03-01, 03-02, 03-03 done; 03-04 wave 2's remaining plan not started)
+Status: Executing Phase 3, wave 2 in progress
+Last activity: 2026-08-04 — Completed 03-03-PLAN.md (Scala3TreePickler general class/trait pickler, EmittedDependency, real-compiler TYPE-02/TYPE-03 evidence on both matrix legs)
 
-Progress: [█████████░] 12 of 14 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 2/4)
+Progress: [█████████░] 13 of 14 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 3/4)
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Progress: [█████████░] 12 of 14 known plans complete across 
 | Phase 02 P05 | 20min | 2 tasks | 5 files |
 | Phase 03 P02 | 12min | 2 tasks | 4 files |
 | Phase 03 P01 | 20min | 2 tasks | 5 files |
+| Phase 03 P03 | 30min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -98,6 +99,10 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-01: NameTableWriter.objectClass/signedRef are additive-only (separate Key variants, own OBJECTCLASS=23 constant); ClassPickler.kt has zero-line diff, proving Phase 2 golden bytes stayed frozen
 - [Phase 03]: 03-01: AstDecoder decodes any TASTY ASTs section purely from TastyFormat's own grammar-boundary statics (firstNatTreeTag/firstASTTreeTag/firstNatASTTreeTag/firstLengthTreeTag), never hardcoded byte ranges - a test-only instrument reused by 03-03/03-05
 - [Phase 03]: 03-01: all six measured Scala 3 TASTY shapes (trait, class+mixin, variance x3, generic ctor, object, companion pair, top-level $package module) are byte-identical between scalac 3.3.8 and 3.8.4, and TYPE-02/03/04/05 remain deliberately unmarked in REQUIREMENTS.md since this plan pins target shapes but emits no TASTY itself
+- [Phase 03]: 03-03: fixed an intern-order bug in the plan's own draft pickler code — a type parameter's own name must be interned before its lower/upper bounds (TYPEBOUNDS/TYPEBOUNDStpt), not after; computing the bounds `val` first silently shifted every later name-table index off the measured golden sequence with no compile-time signal
+- [Phase 03]: 03-03: `Scala3TreePickler` generalizes Phase 2's `ClassPickler` idiom (bottom-up buffer/lengthFramed/concat, zero address bookkeeping) to arbitrary type-parameter counts, class+mixin parents, and members — every dotc address back-reference (SHAREDtype/SHAREDterm/TYPEREFdirect/TYPEREFsymbol) is replaced by writing the referenced node out again by name, confirmed still accepted by real scalac on both matrix legs
+- [Phase 03]: 03-03: variance is proven live only by a real-compiler compile/reject matrix (COVARIANT/CONTRAVARIANT/INVARIANT x widen/narrow, 6 cells), never by asserting a byte tag is present — reusable pattern for any later plan proving a semantic flag was both written and interpreted correctly
+- [Phase 03]: 03-03: TYPE-02/TYPE-03 have real-compiler evidence over hand-built `Scala3ClassDef` trees but remain deliberately unmarked `[ ]` Pending in REQUIREMENTS.md — closing them for real needs the Kotlin IR extractor (03-04) and mapper (03-06) driving the pickler with genuine Kotlin-derived trees, not fixtures
 
 ### Pending Todos
 
@@ -111,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-04T16:10:12.317Z
-Stopped at: Completed 03-01-PLAN.md; wave 1 (03-01, 03-02) fully complete; ready for wave 2 (03-03, 03-04)
+Last session: 2026-08-04T16:27:40.473Z
+Stopped at: Completed 03-03-PLAN.md; wave 2 in progress (03-03 done, 03-04 remaining)
 Resume file: None
