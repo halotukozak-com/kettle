@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 3 gap-closure planning is COMPLETE — 03-09 (kettle-gradle-plugin wiring) and 03-10 (TYPE-01 GradleRunner acceptance) written, validated and committed; all 6 gap-closure plans (03-05..03-10) are ready to execute, none executed yet
-last_updated: "2026-08-05T00:00:00.000Z"
-last_activity: 2026-08-05 — Gap-closure planner (resumed session) wrote 03-09-PLAN.md and 03-10-PLAN.md, closing the last unplanned gap (TYPE-01 / Gradle build produces .tasty). Also committed 03-01..03-08-PLAN.md and 03-VERIFICATION.md, which every earlier session had left untracked in git — only their SUMMARY files had been committed
+status: executing
+stopped_at: "Completed 03-06-PLAN.md (kettle-mapper: KotlinToScala3Mapper + Scala3TypeMapping); TYPE-02..05 still Pending by design"
+last_updated: "2026-08-04T22:36:21.135Z"
+last_activity: "2026-08-05 — Executed 03-06: kettle-mapper/src/main/kotlin/dev/kettle/mapper/ now has Scala3TypeMapping.kt (KTypeRef -> Scala3TypeRef, 13-row builtin table, representability checks) and KotlinToScala3Mapper.kt (KModule -> MappedModule: classes/interfaces/inheritance, declaration-site variance, objects/companions renamed to their owner, the synthetic <FileBase>$package facade, and a diagnostic for every unrepresentable declaration instead of a silent drop). kettle-mapper/build.gradle.kts promoted kettle-model to an api dependency via java-library. TYPE-02..05 deliberately left `[ ]` Pending in REQUIREMENTS.md per this plan's own objective — nothing is emitted or compiled here; 03-08 closes them. `./gradlew build --continue` green across all modules."
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 20
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -24,12 +24,12 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 4 executed
-Plan: 03-01..03-04 executed; 03-05..03-10 written, validated and committed but NOT executed
-Status: Ready to execute — run `/gsd:execute-phase 03` (waves 3 -> 7; 03-05 and 03-06 are parallel in wave 3)
-Last activity: 2026-08-05 — Planner wrote 03-09 (kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin implementation, outputDir SubpluginOption from the compile task's own destinationDirectory, JavaExec attribution task ordered before `classes`, plus a build-local Maven repo at build/kettle-test-repo so a consumer build can resolve dev.kettle:kettle-compiler-plugin by coordinate) and 03-10 (GradleRunner functional test asserting .tasty beside .class, TASTY magic bytes, attributed .class, rerun idempotency, jar contents — closes TYPE-01). KGP API signatures were javap-verified against the resolved kotlin-gradle-plugin-api-2.4.0 jar during planning and embedded in 03-09's <interfaces> block.
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 5-6 executed
+Plan: 03-01..03-04 executed; 03-06 (kettle-mapper: KotlinToScala3Mapper + Scala3TypeMapping) executed this session; 03-05 (pickler object/companion/$package support) committed by a parallel session in wave 3, its own SUMMARY not yet confirmed; 03-07..03-10 written, validated and committed but NOT executed
+Status: Ready to execute wave 4 (03-07) once 03-05's completion is confirmed — run `/gsd:execute-phase 03`
+Last activity: 2026-08-05 — Executed 03-06: kettle-mapper/src/main/kotlin/dev/kettle/mapper/ now has Scala3TypeMapping.kt (KTypeRef -> Scala3TypeRef, 13-row builtin table, representability checks) and KotlinToScala3Mapper.kt (KModule -> MappedModule: classes/interfaces/inheritance, declaration-site variance, objects/companions renamed to their owner, the synthetic <FileBase>$package facade, and a diagnostic for every unrepresentable declaration instead of a silent drop). kettle-mapper/build.gradle.kts promoted kettle-model to an api dependency via java-library. TYPE-02..05 deliberately left `[ ]` Pending in REQUIREMENTS.md per this plan's own objective — nothing is emitted or compiled here; 03-08 closes them. `./gradlew build --continue` green across all modules.
 
-Progress: [███████░░░] 14 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 4/10 executed, 6 planned-but-not-executed)
+Progress: [████████░░] 15 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 5/10 executed, 5 planned-but-not-executed)
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [███████░░░] 14 of 20 known plans complete across 
 | Phase 03 P01 | 20min | 2 tasks | 5 files |
 | Phase 03 P03 | 30min | 2 tasks | 4 files |
 | Phase 03 P04 | 26min | 2 tasks | 11 files |
+| Phase 03 P06 | 22min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -106,6 +107,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-03: variance is proven live only by a real-compiler compile/reject matrix (COVARIANT/CONTRAVARIANT/INVARIANT x widen/narrow, 6 cells), never by asserting a byte tag is present — reusable pattern for any later plan proving a semantic flag was both written and interpreted correctly
 - [Phase 03]: 03-03: TYPE-02/TYPE-03 have real-compiler evidence over hand-built `Scala3ClassDef` trees but remain deliberately unmarked `[ ]` Pending in REQUIREMENTS.md — closing them for real needs the Kotlin IR extractor (03-04) and mapper (03-06) driving the pickler with genuine Kotlin-derived trees, not fixtures
 - [Phase 03]: 03-04: KettlePluginRegistrar/CommandLineProcessor + META-INF wiring proven under a real kctfork-driven kotlinc; IrModuleExtractor turns IrModuleFragment into KModule with zero compiler types leaking out; INTERFACE kind's superClass is unconditionally null (measured: interfaces with no explicit supertype get an implicit kotlin.Any class-kind entry that the 03-02 KClassDecl invariant forbids surfacing); TYPE-01..05 remain deliberately unmarked in REQUIREMENTS.md per this plan's own objective
+- [Phase 03]: 03-06: KotlinToScala3Mapper closes the missing KModule->Scala3SourceUnit link; TYPE-02..05 remain deliberately unmarked Pending in REQUIREMENTS.md since nothing is emitted or compiled yet — 03-08 closes them
 
 ### Pending Todos
 
@@ -121,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-05
-Stopped at: Phase 3 planning complete (10 plans, waves 1-7). 03-05..03-10 ready to execute; TYPE-01..05 still Pending in REQUIREMENTS.md by design
-Resume file: None — next action is `/gsd:execute-phase 03`
+Last session: 2026-08-04T22:36:21.131Z
+Stopped at: Completed 03-06-PLAN.md (kettle-mapper: KotlinToScala3Mapper + Scala3TypeMapping); TYPE-02..05 still Pending by design
+Resume file: None

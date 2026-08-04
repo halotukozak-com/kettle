@@ -175,6 +175,33 @@ class Scala3ShapeGroundTruthTest {
     }
 
     @Test
+    fun `real scalac attributes TASTY onto the root class file, and the measurement is recorded`() {
+        fun carriesTasty(path: Path): Boolean =
+            Files.exists(path) && String(Files.readAllBytes(path), Charsets.ISO_8859_1).contains("TASTY")
+
+        val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
+        val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
+        val tops = compile(
+            "Tops.scala",
+            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+            "kettle/ref/Tops\$package.tasty",
+        )
+
+        // The root class file — the one whose base name matches the .tasty — always carries the attribute.
+        assertTrue(carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")))
+        assertTrue(carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")))
+        assertTrue(carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package.class")))
+
+        // Record, do not assume, whether the module class file carries it too. Whatever this prints is
+        // what Kettle's emitter must mirror; paste the three booleans into the plan summary.
+        println(
+            "TASTY-attribute placement: Solo\$=" + carriesTasty(solo.outDir.resolve("kettle/ref/Solo\$.class")) +
+                " Pair\$=" + carriesTasty(pair.outDir.resolve("kettle/ref/Pair\$.class")) +
+                " Tops\$package\$=" + carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package\$.class")),
+        )
+    }
+
+    @Test
     fun `the oracle version under test is one of the two matrix legs`() {
         assertTrue(
             ScalaOracle.scalaVersion == "3.3.8" || ScalaOracle.scalaVersion == "3.8.4",
