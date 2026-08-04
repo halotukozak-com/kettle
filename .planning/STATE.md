@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 03-04-PLAN.md; waves 1-2 of Phase 3 complete (03-01..03-04); mapper and Gradle-wiring plans for Phase 3 not yet written
-last_updated: "2026-08-04T16:39:46.572Z"
-last_activity: 2026-08-04 — Completed 03-04-PLAN.md (KettlePluginRegistrar/IrGenerationExtension wiring + IrModuleExtractor; TYPE-01..05 still Pending)
+status: planning
+stopped_at: Phase 3 gap-closure planning is COMPLETE — 03-09 (kettle-gradle-plugin wiring) and 03-10 (TYPE-01 GradleRunner acceptance) written, validated and committed; all 6 gap-closure plans (03-05..03-10) are ready to execute, none executed yet
+last_updated: "2026-08-05T00:00:00.000Z"
+last_activity: 2026-08-05 — Gap-closure planner (resumed session) wrote 03-09-PLAN.md and 03-10-PLAN.md, closing the last unplanned gap (TYPE-01 / Gradle build produces .tasty). Also committed 03-01..03-08-PLAN.md and 03-VERIFICATION.md, which every earlier session had left untracked in git — only their SUMMARY files had been committed
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 14
+  total_plans: 20
   completed_plans: 14
 ---
 
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — waves 1-2 (03-01..03-04) complete; TYPE-01..05 remain Pending in REQUIREMENTS.md. Per 03-02/03-04's own notes, Phase 3 still needs a mapper plan (KModule -> Scala3Tree, referenced as 03-05/03-06) and a Gradle/.tasty-output wiring plan (referenced as 03-07/03-08) — neither exists as a PLAN.md yet, so Phase 3 is NOT closed despite all 4 currently-known plans being done
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — all six gap-closure plans now exist and none are executed. 03-05/03-06 (pickler object+$package support, mapper) in wave 3, 03-07 (in-compiler-plugin pipeline wiring) wave 4, 03-08 (real-scalac acceptance, closes TYPE-02..05) wave 5, 03-09 (kettle-gradle-plugin as a real KotlinCompilerPluginSupportPlugin + build-local publish repo) wave 6, 03-10 (GradleRunner functional test, closes TYPE-01) wave 7. Phase 3 is fully planned; the next action is execution, not planning.
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — executing, waves 1-2 complete, more plans still to be written
-Plan: 4 of 4 *currently planned* plans executed (03-01, 03-02, 03-03, 03-04 all done); additional plans (mapper, Gradle wiring) referenced by 03-02/03-04 do not exist on disk yet and are needed before Phase 3's TYPE-01..05 requirements can be marked complete
-Status: Executing Phase 3 — wave 1-2 done, awaiting re-planning for the mapper/Gradle-wiring waves
-Last activity: 2026-08-04 — Completed 03-04-PLAN.md (KettlePluginRegistrar/IrGenerationExtension wiring proven under a real kctfork-driven kotlinc; IrModuleExtractor turns IrModuleFragment into KModule; TYPE-01..05 deliberately left unchecked in REQUIREMENTS.md per this plan's own objective)
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 4 executed
+Plan: 03-01..03-04 executed; 03-05..03-10 written, validated and committed but NOT executed
+Status: Ready to execute — run `/gsd:execute-phase 03` (waves 3 -> 7; 03-05 and 03-06 are parallel in wave 3)
+Last activity: 2026-08-05 — Planner wrote 03-09 (kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin implementation, outputDir SubpluginOption from the compile task's own destinationDirectory, JavaExec attribution task ordered before `classes`, plus a build-local Maven repo at build/kettle-test-repo so a consumer build can resolve dev.kettle:kettle-compiler-plugin by coordinate) and 03-10 (GradleRunner functional test asserting .tasty beside .class, TASTY magic bytes, attributed .class, rerun idempotency, jar contents — closes TYPE-01). KGP API signatures were javap-verified against the resolved kotlin-gradle-plugin-api-2.4.0 jar during planning and embedded in 03-09's <interfaces> block.
 
-Progress: [█████████░] 14 of 14 *currently known* plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 4/4 known plans — but Phase 3 requirements TYPE-01..05 still Pending pending further plans)
+Progress: [███████░░░] 14 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 4/10 executed, 6 planned-but-not-executed)
 
 ## Performance Metrics
 
@@ -113,13 +113,14 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 3 is NOT closed despite all 4 currently-known plans (03-01..03-04) being done: a mapper plan (KModule -> Scala3Tree, referenced in-repo as "03-05/03-06") and a Gradle/.tasty-output wiring plan (referenced as "03-07/03-08") are still needed before TYPE-01..05 can be marked complete. Neither exists as a PLAN.md yet — Phase 3 needs a re-planning pass to add these before it can be verified/closed.
+- Phase 3 needs no further planning — the mapper (03-06), pickler object/$package support (03-05), in-plugin wiring (03-07), acceptance (03-08) and Gradle wiring (03-09/03-10) plans all exist now. It is still NOT closed: none of the six are executed, and TYPE-01..05 remain Pending in REQUIREMENTS.md until 03-08 (TYPE-02..05) and 03-10 (TYPE-01) run green on both matrix legs.
+- Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any planning session.
 - Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
 - Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's mapping touches nullable types in practice
 
 ## Session Continuity
 
-Last session: 2026-08-04T16:39:46.569Z
-Stopped at: Completed 03-04-PLAN.md; waves 1-2 of Phase 3 complete (03-01..03-04); mapper and Gradle-wiring plans for Phase 3 not yet written, TYPE-01..05 still Pending
-Resume file: None
+Last session: 2026-08-05
+Stopped at: Phase 3 planning complete (10 plans, waves 1-7). 03-05..03-10 ready to execute; TYPE-01..05 still Pending in REQUIREMENTS.md by design
+Resume file: None — next action is `/gsd:execute-phase 03`
