@@ -1,0 +1,373 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVariance
+import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3Variance
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "com.x"
+
+private val ANY_REF = KTypeRef("kotlin", "Any")
+private val INT_REF = KTypeRef("kotlin", "Int")
+
+class KotlinToScala3MapperTest {
+
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+
+    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+
+    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
+        val result = mapModule(fileWith(*classes))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        return result.units.single().unit
+    }
+
+    // -- empty module ---------------------------------------------------------------------------
+
+    @Test
+    fun `empty module maps to no units and no diagnostics`() {
+        val result = KotlinToScala3Mapper().map(KModule(emptyList()))
+        assertTrue(result.units.isEmpty())
+        assertTrue(result.diagnostics.isEmpty())
+    }
+
+    // -- classes / interfaces / inheritance ------------------------------------------------------
+
+    @Test
+    fun `class with explicit kotlin Any superclass gets java lang Object parent`() {
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF)
+        val unit = mapOne(decl)
+        val classDef = unit.classDef!!
+        assertFalse(classDef.isTrait)
+        assertEquals("java.lang.Object", classDef.classParent!!.dottedName)
+        assertTrue(classDef.traitParents.isEmpty())
+    }
+
+    @Test
+    fun `null superClass means implicit kotlin Any`() {
+        val bar = KTypeRef(PKG, "Bar")
+        val decl = KClassDecl(PKG, "Baz", KDeclKind.CLASS, superClass = null, superInterfaces = listOf(bar))
+        val unit = mapOne(decl)
+        val classDef = unit.classDef!!
+        assertEquals("java.lang.Object", classDef.classParent!!.dottedName)
+        assertEquals(listOf(Scala3TypeRef(PKG, "Bar")), classDef.traitParents)
+    }
+
+    @Test
+    fun `interface with no super-interfaces gets synthetic java lang Object trait parent`() {
+        val decl = KClassDecl(PKG, "Shape", KDeclKind.INTERFACE, superInterfaces = emptyList())
+        val unit = mapOne(decl)
+        val classDef = unit.classDef!!
+        assertTrue(classDef.isTrait)
+        assertNull(classDef.classParent)
+        assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
+    }
+
+    @Test
+    fun `interface with super-interfaces gets exactly those, no synthetic Object`() {
+        val shape = KTypeRef(PKG, "Shape")
+        val decl = KClassDecl(PKG, "Named", KDeclKind.INTERFACE, superInterfaces = listOf(shape))
+        val unit = mapOne(decl)
+        val classDef = unit.classDef!!
+        assertEquals(listOf(Scala3TypeRef(PKG, "Shape")), classDef.traitParents)
+    }
+
+    // -- variance ---------------------------------------------------------------------------------
+
+    @Test
+    fun `variance maps OUT to COVARIANT, IN to CONTRAVARIANT, INVARIANT stays INVARIANT`() {
+        val decl = KClassDecl(
+            PKG, "Box", KDeclKind.CLASS, superClass = ANY_REF,
+            typeParameters = listOf(
+                KTypeParam("A", KVariance.OUT),
+                KTypeParam("B", KVariance.IN),
+                KTypeParam("C", KVariance.INVARIANT),
+            ),
+        )
+        val unit = mapOne(decl)
+        val params = unit.classDef!!.typeParams
+        assertEquals(Scala3Variance.COVARIANT, params.single { it.name == "A" }.variance)
+        assertEquals(Scala3Variance.CONTRAVARIANT, params.single { it.name == "B" }.variance)
+        assertEquals(Scala3Variance.INVARIANT, params.single { it.name == "C" }.variance)
+    }
+
+    @Test
+    fun `type parameter with only kotlin Any upper bound maps to scala Any`() {
+        val decl = KClassDecl(
+            PKG, "Box", KDeclKind.CLASS, superClass = ANY_REF,
+            typeParameters = listOf(KTypeParam("A", KVariance.INVARIANT, upperBounds = listOf(ANY_REF))),
+        )
+        val unit = mapOne(decl)
+        assertEquals(Scala3TypeRef.ANY, unit.classDef!!.typeParams.single().upperBound)
+    }
+
+    @Test
+    fun `type parameter with one real upper bound carries it mapped`() {
+        val bound = KTypeRef(PKG, "Bar")
+        val decl = KClassDecl(
+            PKG, "Box", KDeclKind.CLASS, superClass = ANY_REF,
+            typeParameters = listOf(KTypeParam("A", KVariance.INVARIANT, upperBounds = listOf(bound))),
+        )
+        val unit = mapOne(decl)
+        assertEquals(Scala3TypeRef(PKG, "Bar"), unit.classDef!!.typeParams.single().upperBound)
+    }
+
+    @Test
+    fun `type parameter with two non-Any upper bounds skips the whole class with a diagnostic`() {
+        val decl = KClassDecl(
+            PKG, "Box", KDeclKind.CLASS, superClass = ANY_REF,
+            typeParameters = listOf(
+                KTypeParam(
+                    "A", KVariance.INVARIANT,
+                    upperBounds = listOf(KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Baz")),
+                ),
+            ),
+        )
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.units.isEmpty())
+        assertTrue(
+            result.diagnostics.any { it.contains("A") && it.contains("multiple upper bounds") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    // -- objects / companions -----------------------------------------------------------------
+
+    @Test
+    fun `standalone object maps to a non-synthetic Scala3ObjectDef`() {
+        val decl = KClassDecl(PKG, "Solo", KDeclKind.OBJECT)
+        val unit = mapOne(decl)
+        assertNull(unit.classDef)
+        assertEquals("Solo", unit.objectDef!!.simpleName)
+        assertFalse(unit.objectDef!!.isSynthetic)
+    }
+
+    @Test
+    fun `companion object is renamed to its owner and merged into one unit`() {
+        val make = KFunctionDecl("make", INT_REF)
+        val companion = KClassDecl(
+            PKG, "Companion", KDeclKind.OBJECT, isCompanion = true, functions = listOf(make),
+        )
+        val decl = KClassDecl(
+            PKG, "Pair", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion),
+        )
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val unit = result.units.single().unit
+        assertEquals("Pair", unit.rootName)
+        assertTrue(unit.classDef != null)
+        val objectDef = unit.objectDef!!
+        assertEquals("Pair", objectDef.simpleName)
+        assertNotEquals(
+            "Companion", objectDef.simpleName,
+            "the emitted object must carry the owner's name, not Kotlin's Companion",
+        )
+        assertTrue(objectDef.methods.any { it.name == "make" })
+    }
+
+    @Test
+    fun `nested non-companion class produces a diagnostic and no unit of its own`() {
+        val nested = KClassDecl(PKG, "Inner", KDeclKind.CLASS, superClass = ANY_REF)
+        val decl = KClassDecl(
+            PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(nested),
+        )
+        val result = mapModule(fileWith(decl))
+        assertEquals(1, result.units.size)
+        assertTrue(
+            result.diagnostics.any { it.contains("nested classes are not representable") },
+            "diagnostics: ${result.diagnostics}",
+        )
+        assertTrue(result.units.none { it.unit.rootName == "Inner" })
+    }
+
+    // -- top-level facade -----------------------------------------------------------------------
+
+    @Test
+    fun `top-level functions and properties become one synthetic package facade`() {
+        val topFun = KFunctionDecl("topFun", INT_REF)
+        val topVal = KPropertyDecl("topVal", INT_REF)
+        val module = KModule(
+            listOf(
+                KFileDecl(
+                    PKG, "Tops.kt",
+                    topLevelFunctions = listOf(topFun),
+                    topLevelProperties = listOf(topVal),
+                ),
+            ),
+        )
+        val result = mapModule(module)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val mapped = result.units.single()
+        val unit = mapped.unit
+        assertEquals("Tops\$package", unit.rootName)
+        assertNull(unit.classDef)
+        assertTrue(unit.objectDef!!.isSynthetic)
+        assertTrue(unit.objectDef!!.methods.any { it.name == "topFun" })
+        assertTrue(unit.objectDef!!.values.any { it.name == "topVal" })
+    }
+
+    @Test
+    fun `only the package facade unit reports kettleMustCreateRootClassFile true`() {
+        val topFun = KFunctionDecl("topFun", INT_REF)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF)
+        val module = KModule(
+            listOf(KFileDecl(PKG, "Tops.kt", classes = listOf(decl), topLevelFunctions = listOf(topFun))),
+        )
+        val result = mapModule(module)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val facadeUnits = result.units.filter { it.unit.rootName.endsWith("\$package") }
+        val nonFacadeUnits = result.units.filter { !it.unit.rootName.endsWith("\$package") }
+        assertTrue(facadeUnits.isNotEmpty())
+        facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
+        nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }
+    }
+
+    @Test
+    fun `file whose top-level declarations are all skipped produces no facade unit`() {
+        val privateFun = KFunctionDecl("hidden", INT_REF, visibility = KVisibility.PRIVATE)
+        val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(privateFun))))
+        val result = mapModule(module)
+        assertTrue(result.units.isEmpty())
+    }
+
+    // -- skip rules --------------------------------------------------------------------------
+
+    @Test
+    fun `non-public class function and property are omitted with no diagnostic`() {
+        val privateClass = KClassDecl(
+            PKG, "Hidden", KDeclKind.CLASS, superClass = ANY_REF, visibility = KVisibility.INTERNAL,
+        )
+        val module = fileWith(privateClass)
+        val result = mapModule(module)
+        assertTrue(result.units.isEmpty())
+        assertTrue(result.diagnostics.isEmpty())
+    }
+
+    @Test
+    fun `function with its own type parameters is skipped with a diagnostic`() {
+        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.any { it.contains("render") && it.contains("own type parameters") },
+            "diagnostics: ${result.diagnostics}",
+        )
+        assertTrue(result.units.single().unit.classDef!!.methods.none { it.name == "render" })
+    }
+
+    @Test
+    fun `function with an out-of-scope parameter kind is skipped with a diagnostic`() {
+        val fn = KFunctionDecl("ext", INT_REF, skippedParameterKinds = listOf("ExtensionReceiver"))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.any { it.contains("ext") && it.contains("ExtensionReceiver") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `function with an applied generic return type is skipped with a diagnostic`() {
+        val listOfString = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        val fn = KFunctionDecl("things", listOfString)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.any { it.contains("things") && it.contains("applied generic type") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `property with a dotted nested-class type is skipped with a diagnostic`() {
+        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        val prop = KPropertyDecl("thing", nestedType)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.any { it.contains("thing") && it.contains("nested-class reference") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `function whose name is not a plain identifier is skipped with a diagnostic`() {
+        val fn = KFunctionDecl("not a valid name", INT_REF)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.any { it.contains("not a plain identifier") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
+        val appliedSuper = KTypeRef(PKG, "Base", typeArguments = listOf(INT_REF))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = appliedSuper)
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.units.isEmpty())
+        assertTrue(
+            result.diagnostics.any { it.contains("Widget") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `class with unrepresentable superInterface is skipped entirely`() {
+        val appliedInterface = KTypeRef(PKG, "Base", typeArguments = listOf(INT_REF))
+        val decl = KClassDecl(
+            PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, superInterfaces = listOf(appliedInterface),
+        )
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.units.isEmpty())
+        assertTrue(result.diagnostics.isNotEmpty())
+    }
+
+    // -- properties -------------------------------------------------------------------------
+
+    @Test
+    fun `mutable property maps to a plain Scala3ValDef, no setter, isMutable not represented`() {
+        val prop = KPropertyDecl("count", INT_REF, isMutable = true)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
+        val unit = mapOne(decl)
+        val valDef = unit.classDef!!.values.single()
+        assertEquals("count", valDef.name)
+        assertEquals(Scala3TypeRef("scala", "Int"), valDef.type)
+    }
+
+    // -- invariants -------------------------------------------------------------------------
+
+    @Test
+    fun `every returned unit satisfies model invariants by construction`() {
+        val make = KFunctionDecl("make", INT_REF)
+        val companion = KClassDecl(PKG, "Companion", KDeclKind.OBJECT, isCompanion = true, functions = listOf(make))
+        val pair = KClassDecl(PKG, "Pair", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
+        val shape = KClassDecl(PKG, "Shape", KDeclKind.INTERFACE)
+        val solo = KClassDecl(PKG, "Solo", KDeclKind.OBJECT)
+        val topFun = KFunctionDecl("topFun", INT_REF)
+        val module = KModule(
+            listOf(KFileDecl(PKG, "Fixture.kt", classes = listOf(pair, shape, solo), topLevelFunctions = listOf(topFun))),
+        )
+        // No exception means every Scala3ClassDef/Scala3ObjectDef/Scala3SourceUnit require() passed.
+        val result = mapModule(module)
+        assertTrue(result.units.isNotEmpty())
+    }
+}
