@@ -1,16 +1,231 @@
 package dev.kettle.plugin.ir
 
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVariance
+import dev.kettle.model.intermediate.KVisibility
+import org.jetbrains.kotlin.descriptors.ClassKind
+import org.jetbrains.kotlin.descriptors.DescriptorVisibility
+import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.types.IrSimpleType
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isNullable
+import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.classIdOrFail
+import org.jetbrains.kotlin.types.Variance
 
 /**
  * Reads a finished Kotlin IR module into the language-neutral [KModule] the mapper consumes.
  *
- * STUB for 03-04 Task 1 — real extraction (classes, generics, objects/companions, top-level
- * declarations) lands in Task 2 of this plan. Deliberately returns an empty module so
- * [dev.kettle.plugin.KettleIrGenerationExtension] has something to call while the registrar/service-loader
- * wiring is proven end to end.
+ * Runs from `IrGenerationExtension.generate`, i.e. after Fir2Ir and BEFORE any JVM lowering. Two
+ * consequences this class depends on (03-RESEARCH.md Pattern 3 / Pitfall A):
+ *  - `IrFile.declarations` holds top-level functions and properties DIRECTLY; the `FooKt` facade class
+ *    does not exist yet, so there is nothing to detect or unwrap
+ *  - no `.class` file has been written, so nothing here may touch compiler output
+ *
+ * Nothing in the returned model references `org.jetbrains.kotlin.*` — that is the whole point of the
+ * seam, and `:kettle-model:checkModelPurity` enforces it from the other side.
+ *
+ * javap-resolved accessor names used by type navigation here (03-RESEARCH.md Pitfall B: training data
+ * predates the 2.2/2.3 parameter-API migration, so these were re-verified against the resolved
+ * `kotlin-compiler-2.4.0.jar` during 03-04 planning/execution rather than assumed):
+ *  - `org.jetbrains.kotlin.ir.types.IrTypesKt.getClassifierOrNull/getClassOrNull` -> Kotlin properties
+ *    `IrType.classifierOrNull` / `IrType.classOrNull`
+ *  - `org.jetbrains.kotlin.ir.types.IrTypeUtilsKt.isNullable(IrType)` -> `IrType.isNullable()`
+ *  - `org.jetbrains.kotlin.ir.util.AdditionalIrUtilsKt.getClassIdOrFail(IrClass)` /
+ *    `getPackageFqName(IrClass)` -> `IrClass.classIdOrFail` (used instead of a manual parent-chain walk)
+ *  - `org.jetbrains.kotlin.name.ClassId.getPackageFqName()` / `getRelativeClassName()` -> package and
+ *    (dot-joined, nesting-aware) simple name
+ *  - `org.jetbrains.kotlin.ir.types.IrTypesKt.getTypeOrNull(IrTypeArgument)` -> `IrTypeArgument.typeOrNull`,
+ *    `null` for a star projection (`*`), which Phase 3 has no [KTypeRef] shape for and so drops
+ *  - `IrOverridableDeclaration<S>.isFakeOverride` and `IrOverridableMember.getModality()` are members
+ *    directly on `IrSimpleFunction`/`IrProperty` (both implement `IrOverridableDeclaration`) — no
+ *    top-level `isFakeOverride` extension exists in 2.4.0, so the training-data name was wrong, not just
+ *    stale; use the member directly
+ *  - `org.jetbrains.kotlin.ir.util.IrUtilsKt.isInterface(IrClass)` exists but is named distinctly here
+ *    ([isInterfaceType]) as instructed, so an accidental import of Kotlin's own extension cannot shadow it
  */
 class IrModuleExtractor {
-    fun extract(module: IrModuleFragment): KModule = KModule(files = emptyList())
+
+    fun extract(module: IrModuleFragment): KModule =
+        KModule(files = module.files.map { extractFile(it) })
+
+    private fun extractFile(file: IrFile): KFileDecl {
+        val pkg = file.packageFqName.asString()
+        val classes = mutableListOf<KClassDecl>()
+        val functions = mutableListOf<KFunctionDecl>()
+        val properties = mutableListOf<KPropertyDecl>()
+        file.declarations.forEach { decl ->
+            when {
+                decl is IrClass -> classes += extractClass(pkg, decl)
+                decl is IrSimpleFunction && decl.isEligibleMember() -> functions += extractFunction(decl)
+                decl is IrProperty -> properties += extractProperty(decl)
+                else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
+            }
+        }
+        return KFileDecl(
+            packageName = pkg,
+            fileName = file.fileEntry.name.substringAfterLast('/'),
+            classes = classes,
+            topLevelFunctions = functions,
+            topLevelProperties = properties,
+        )
+    }
+
+    private fun extractClass(pkg: String, irClass: IrClass): KClassDecl {
+        // superTypes is FLAT with no guaranteed ordering — partition, never index (Pitfall C).
+        val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
+        require(classes.size <= 1) {
+            "${irClass.name}: a Kotlin class has at most one superclass, got " +
+                classes.joinToString { it.toString() }
+        }
+        val kind = irClass.kind.toKDeclKind(irClass)
+        // Measured (03-04 execution): `kotlin.Any` appears as a class-kind entry in `superTypes` ONLY
+        // when a class or interface declares literally zero explicit supertypes (`class Foo` -> [Any],
+        // `interface Bar` -> [Any]); it is omitted the moment ANY explicit supertype is present, even an
+        // interface-only one (`class Baz : Bar` -> [Bar], no Any at all). So for an INTERFACE, the single
+        // class-kind entry — if present — IS that placeholder Any, which KClassDecl's own invariant says
+        // interfaces never carry as a superClass; drop it there rather than surface a phantom
+        // "superclass". For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately
+        // empty and `superClass` is null — callers must treat null as "implicitly kotlin.Any", the same
+        // way plain `class Foo` (no declared supertypes at all) resolves to an explicit Any here.
+        val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toKTypeRef()
+        return KClassDecl(
+            packageName = pkg,
+            simpleName = irClass.name.asString(),
+            kind = kind,
+            typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
+            superClass = superClass,
+            superInterfaces = interfaces.map { it.toKTypeRef() },
+            functions = irClass.declarations.filterIsInstance<IrSimpleFunction>()
+                .filter { it.isEligibleMember() }.map { extractFunction(it) },
+            properties = irClass.declarations.filterIsInstance<IrProperty>().map { extractProperty(it) },
+            nested = irClass.declarations.filterIsInstance<IrClass>().map { extractClass(pkg, it) },
+            isCompanion = irClass.isCompanion,
+            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.kind == ClassKind.INTERFACE,
+            visibility = irClass.visibility.toKVisibility(),
+        )
+    }
+
+    private fun extractFunction(function: IrSimpleFunction): KFunctionDecl {
+        // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` in the
+        // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
+        // implicit `this`) is simply ignored; it has no representation in KFunctionDecl.
+        val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
+        val skipped = function.parameters
+            .filter { it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.Context }
+            .map { it.kind.name }
+        return KFunctionDecl(
+            name = function.name.asString(),
+            returnType = function.returnType.toKTypeRef(),
+            typeParameters = function.typeParameters.map { it.toKTypeParam() },
+            valueParameters = regular.map { it.toKValueParam() },
+            hasParameterClause = true,
+            isAbstract = function.modality == Modality.ABSTRACT,
+            visibility = function.visibility.toKVisibility(),
+            skippedParameterKinds = skipped,
+        )
+    }
+
+    private fun extractProperty(property: IrProperty): KPropertyDecl {
+        val type = property.getter?.returnType
+            ?: property.backingField?.type
+            ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
+        return KPropertyDecl(
+            name = property.name.asString(),
+            type = type.toKTypeRef(),
+            isMutable = property.isVar,
+            isAbstract = property.modality == Modality.ABSTRACT,
+            visibility = property.visibility.toKVisibility(),
+        )
+    }
+
+    /**
+     * Excludes compiler-generated members Phase 3 does not model: fake overrides (a member inherited
+     * unchanged from a supertype, materialised into every subclass's IR) and property accessors, which
+     * are read from [IrProperty.getGetter]/[IrProperty.getSetter] by [extractProperty] instead of being
+     * double-counted here. Constructors are `IrConstructor`, a distinct IR type from `IrSimpleFunction`,
+     * so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()` call sites and
+     * never reach this check.
+     */
+    private fun IrSimpleFunction.isEligibleMember(): Boolean =
+        !isFakeOverride && correspondingPropertySymbol == null
+
+    private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind = when (this) {
+        ClassKind.CLASS -> KDeclKind.CLASS
+        ClassKind.INTERFACE -> KDeclKind.INTERFACE
+        ClassKind.OBJECT -> KDeclKind.OBJECT
+        ClassKind.ENUM_CLASS, ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS ->
+            throw UnsupportedOperationException(
+                "${owner.name.asString()}: ClassKind.$this is out of Phase 3 scope (Phase 4+)"
+            )
+    }
+
+    private fun Variance.toKVariance(): KVariance = when (this) {
+        Variance.INVARIANT -> KVariance.INVARIANT
+        Variance.IN_VARIANCE -> KVariance.IN
+        Variance.OUT_VARIANCE -> KVariance.OUT
+    }
+
+    private fun IrTypeParameter.toKTypeParam(): KTypeParam = KTypeParam(
+        name = name.asString(),
+        variance = variance.toKVariance(),
+        upperBounds = superTypes.map { it.toKTypeRef() },
+    )
+
+    private fun IrValueParameter.toKValueParam(): KValueParam = KValueParam(
+        name = name.asString(),
+        type = type.toKTypeRef(),
+    )
+
+    private fun IrType.toKTypeRef(): KTypeRef {
+        val classifier = classifierOrNull
+        if (classifier is IrTypeParameterSymbol) {
+            return KTypeRef.typeParameter(classifier.owner.name.asString())
+        }
+        val classSymbol = classOrNull
+            ?: error("$this: type has neither a type-parameter nor a class classifier")
+        val classId = classSymbol.owner.classIdOrFail
+        val typeArguments = (this as? IrSimpleType)?.arguments.orEmpty()
+            .mapNotNull { it.typeOrNull?.toKTypeRef() } // star projections (typeOrNull == null) are dropped
+        return KTypeRef(
+            packageName = classId.packageFqName.asString(),
+            simpleName = classId.relativeClassName.asString(),
+            typeArguments = typeArguments,
+            isTypeParameterRef = false,
+            isNullable = isNullable(),
+        )
+    }
+
+    /**
+     * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
+     * import of that extension cannot silently shadow this one.
+     */
+    private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
+
+    private fun DescriptorVisibility.toKVisibility(): KVisibility = when (name) {
+        "public" -> KVisibility.PUBLIC
+        "protected" -> KVisibility.PROTECTED
+        "internal" -> KVisibility.INTERNAL
+        "private" -> KVisibility.PRIVATE
+        else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
+    }
 }
