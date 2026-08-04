@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `java-library`
 }
 
 kotlin {
@@ -7,7 +8,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":kettle-model"))
+    // `api`, not `implementation`: this module's public surface returns dev.kettle.model.scala3 types.
+    api(project(":kettle-model"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
