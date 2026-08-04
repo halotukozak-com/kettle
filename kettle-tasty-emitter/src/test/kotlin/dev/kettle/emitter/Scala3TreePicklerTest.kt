@@ -2,7 +2,10 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
+import dev.kettle.emitter.pickle.TastyFileWriter
 import dev.kettle.emitter.support.AstDecoder
+import dev.kettle.emitter.support.AstNode
+import dev.kettle.emitter.support.TastyDump
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -183,15 +186,137 @@ class Scala3TreePicklerTest {
 
     // ---- rejections --------------------------------------------------------------------------
 
+    // ---- objects, companions and the $package facade ----------------------------------------
+
+    private fun pickled(unit: Scala3SourceUnit): Pair<ByteArray, List<String>> {
+        val names = NameTableWriter()
+        val asts = Scala3TreePickler(names).pickle(unit)
+        val layout = TastyDump.parse(TastyFileWriter.assemble(names.toByteArray(), asts))
+        return asts to layout.names
+    }
+
+    private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
+    private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
+
     @Test
-    fun `pickling a unit with an objectDef throws because objects land in plan 03-05`() {
-        val objectDef = Scala3ObjectDef(PKG, "Obj")
-        val unit = Scala3SourceUnit(PKG, "Obj", objectDef = objectDef)
+    fun `a standalone object pickles a VALDEF then an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF`() {
+        val (asts, names) = pickled(SOLO)
+        val decoded = AstDecoder.decode(asts, names) // decoding to completion validates every declared length
+        val root = decoded.single()
+        assertEquals(
+            listOf(TastyFormat.TERMREFpkg(), TastyFormat.VALDEF(), TastyFormat.TYPEDEF()),
+            root.children.map { it.tag },
+        ) { AstDecoder.render(asts, names) }
+
+        val valDef = root.child(TastyFormat.VALDEF())!!
+        assertEquals("Solo", valDef.name)
+        assertTrue(valDef.hasFlag(TastyFormat.OBJECT())) { AstDecoder.render(asts, names) }
+        assertFalse(valDef.hasFlag(TastyFormat.SYNTHETIC())) { AstDecoder.render(asts, names) }
+        assertEquals(TastyFormat.IDENTtpt(), valDef.children[0].tag)
+        assertEquals(TastyFormat.APPLY(), valDef.children[1].tag)
+
+        val typeDef = root.child(TastyFormat.TYPEDEF())!!
+        assertEquals("Solo$", typeDef.name) { AstDecoder.render(asts, names) }
+        assertTrue(typeDef.hasFlag(TastyFormat.OBJECT())) { AstDecoder.render(asts, names) }
+        assertFalse(typeDef.hasFlag(TastyFormat.SYNTHETIC())) { AstDecoder.render(asts, names) }
+
+        val template = typeDef.child(TastyFormat.TEMPLATE())!!
+        val selfDefs = template.children.filter { it.tag == TastyFormat.SELFDEF() }
+        assertEquals(1, selfDefs.size) { AstDecoder.render(asts, names) }
+        val selfDef = selfDefs.single()
+        val singletonTpt = selfDef.child(TastyFormat.SINGLETONtpt())!!
+        val termRef = singletonTpt.children.first()
+        assertEquals(TastyFormat.TERMREF(), termRef.tag)
+        assertEquals("Solo", termRef.name)
+        assertEquals(TastyFormat.TERMREFpkg(), termRef.children.first().tag)
+
+        assertEquals(
+            listOf(TastyFormat.APPLY(), TastyFormat.SELFDEF(), TastyFormat.DEFDEF(), TastyFormat.DEFDEF()),
+            template.children.map { it.tag },
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `isSynthetic adds SYNTHETIC after OBJECT on both the VALDEF and the TYPEDEF`() {
+        val (asts, names) = pickled(TOPS)
+        val root = AstDecoder.decode(asts, names).single()
+        val valDef = root.child(TastyFormat.VALDEF())!!
+        val typeDef = root.child(TastyFormat.TYPEDEF())!!
+        assertTrue(valDef.hasFlag(TastyFormat.OBJECT()) && valDef.hasFlag(TastyFormat.SYNTHETIC())) {
+            AstDecoder.render(asts, names)
+        }
+        assertTrue(typeDef.hasFlag(TastyFormat.OBJECT()) && typeDef.hasFlag(TastyFormat.SYNTHETIC())) {
+            AstDecoder.render(asts, names)
+        }
+    }
+
+    @Test
+    fun `a companion pair pickles TYPEDEF then VALDEF then TYPEDEF, resolving to Pair and Pair-dollar`() {
+        val (asts, names) = pickled(PAIR)
+        val root = AstDecoder.decode(asts, names).single()
+        val order = root.children.filter {
+            it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
+        }.map { it.tag to it.name }
+        assertEquals(
+            listOf(
+                TastyFormat.TYPEDEF() to "Pair",
+                TastyFormat.VALDEF() to "Pair",
+                TastyFormat.TYPEDEF() to "Pair$",
+            ),
+            order,
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `object members pickle through the same DEFDEF and VALDEF encoders the class half uses`() {
+        val (asts, names) = pickled(TOPS)
+        val root = AstDecoder.decode(asts, names).single()
+        val template = root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
+        val topFun = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" }
+        assertEquals(TastyFormat.PARAM(), topFun.children.first().tag) { AstDecoder.render(asts, names) }
+        assertFalse(topFun.children.any { it.tag == TastyFormat.EMPTYCLAUSE() })
+        assertTrue(template.children.any { it.tag == TastyFormat.VALDEF() && it.name == "topVal" }) {
+            AstDecoder.render(asts, names)
+        }
+    }
+
+    @Test
+    fun `no address back-reference tag is ever written for any object shape`() {
+        for (unit in listOf(SOLO, PAIR, TOPS)) {
+            val (asts, names) = pickled(unit)
+            val tags = AstDecoder.tags(asts)
+            assertFalse(tags.contains(TastyFormat.SHAREDtype())) { AstDecoder.render(asts, names) }
+            assertFalse(tags.contains(TastyFormat.SHAREDterm())) { AstDecoder.render(asts, names) }
+            assertFalse(tags.contains(TastyFormat.TYPEREFsymbol())) { AstDecoder.render(asts, names) }
+            assertFalse(tags.contains(TastyFormat.TYPEREFdirect())) { AstDecoder.render(asts, names) }
+        }
+    }
+
+    @Test
+    fun `pickling an object with an applied generic member type throws naming the reference`() {
+        val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
+        val obj = Scala3ObjectDef(PKG, "Generic", methods = listOf(Scala3DefDef("get", appliedRef)))
+        val unit = Scala3SourceUnit(PKG, "Generic", objectDef = obj)
         val error = assertThrows(IllegalArgumentException::class.java) {
             Scala3TreePickler(NameTableWriter()).pickle(unit)
         }
-        assertTrue(error.message!!.contains(unit.fullName)) { "unexpected message: ${error.message}" }
+        assertTrue(error.message!!.contains(appliedRef.toString())) { "unexpected message: ${error.message}" }
     }
+
+    @Test
+    fun `pickling an object with a member typed as a type parameter throws naming the parameter`() {
+        val obj = Scala3ObjectDef(
+            PKG, "NoTypeParam",
+            methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("T"))),
+        )
+        val unit = Scala3SourceUnit(PKG, "NoTypeParam", objectDef = obj)
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TreePickler(NameTableWriter()).pickle(unit)
+        }
+        assertTrue(error.message!!.contains("T")) { "unexpected message: ${error.message}" }
+    }
+
+    // ---- rejections --------------------------------------------------------------------------
 
     @Test
     fun `pickling a unit with an applied generic type argument throws naming the reference`() {
@@ -230,6 +355,37 @@ class Scala3TreePicklerTest {
             "80 d4 40 83 83 d0 84 9c cd 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
                 "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8b 91 2d 6f " +
                 "85 75 85 5a 75 84 40 83 81 8a 92 6f 85 75 85 5a 75 84 40 83",
+        )
+
+        // ---- object / companion / $package fixtures (03-05) ----------------------------------
+
+        private val STRING = Scala3TypeRef("java.lang", "String")
+        private val INT = Scala3TypeRef("scala", "Int")
+
+        private val SOLO = Scala3SourceUnit(
+            packageName = PKG, rootName = "Solo",
+            objectDef = Scala3ObjectDef(
+                packageName = PKG, simpleName = "Solo",
+                methods = listOf(Scala3DefDef("greet", STRING)),
+            ),
+        )
+        private val PAIR = Scala3SourceUnit(
+            packageName = PKG, rootName = "Pair",
+            classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
+            objectDef = Scala3ObjectDef(PKG, "Pair"),
+        )
+        private val TOPS = Scala3SourceUnit(
+            packageName = PKG, rootName = "Tops\$package",
+            objectDef = Scala3ObjectDef(
+                packageName = PKG, simpleName = "Tops\$package", isSynthetic = true,
+                methods = listOf(
+                    Scala3DefDef(
+                        "topFun", INT,
+                        params = listOf(Scala3Param("x", INT)),
+                    ),
+                ),
+                values = listOf(Scala3ValDef("topVal", INT)),
+            ),
         )
 
         private fun hexToBytes(hex: String): ByteArray =

@@ -2,6 +2,7 @@ package dev.kettle.emitter.pickle
 
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -23,25 +24,35 @@ import dotty.tools.tasty.TastyFormat
  * writes the referenced node out again by name — measured accepted by both compilers and by
  * tasty-query 1.8.0, which keeps the pickler free of all address bookkeeping.
  *
+ * Objects, companion pairs and the `$package` facade (03-05) are supported the same way: the object
+ * encoding is DERIVED, not byte-measured (there is no golden byte array for it — see 03-05-PLAN.md
+ * `<proposed_encoding>`), and its proof is `ObjectShapeAcceptanceTest`'s real-scalac round trip rather
+ * than a golden byte comparison.
+ *
  * Phase 3 emits signatures only. Method bodies and value initialisers are Phase 7 (BODY-01); a body-less
  * `DEFDEF`/`VALDEF` was measured to be accepted.
  */
 class Scala3TreePickler(private val names: NameTableWriter) {
 
-    /** Pickles [unit] into a complete `PACKAGE` node. */
+    /**
+     * Pickles [unit] into a complete `PACKAGE` node.
+     *
+     * Child order is measured (03-01 Shape 5, `class Pair; object Pair`): the package ref, then the class
+     * `TYPEDEF` if there is one, then the object's `VALDEF` + module-class `TYPEDEF` pair. A class and its
+     * companion share ONE `.tasty` and carry no explicit link node — companionship in TASTY is
+     * same-package + same-base-name + same-file.
+     */
     fun pickle(unit: Scala3SourceUnit): ByteArray {
-        require(unit.objectDef == null) {
-            "${unit.fullName} declares an object; object and module pickling lands in plan 03-05"
-        }
-        val classDef = requireNotNull(unit.classDef) { "${unit.fullName} has nothing to pickle" }
-
         val packageRef = names.qualified(unit.packageName)
-        val body = pickleClass(classDef)
-        val content = buffer {
+        val prefix = buffer {
             it.writeByte(TastyFormat.TERMREFpkg())
             it.writeNat(packageRef)
-        } + body
-        return lengthFramed(TastyFormat.PACKAGE(), content)
+        }
+        // Evaluated top to bottom on purpose: the class half's name-table indices are pinned by 03-03's
+        // 86-byte GOLDEN_BOX_ASTS, so the class must be visited before the object.
+        val classPart = unit.classDef?.let { pickleClass(it) } ?: ByteArray(0)
+        val objectPart = unit.objectDef?.let { pickleObject(it) } ?: ByteArray(0)
+        return lengthFramed(TastyFormat.PACKAGE(), prefix + classPart + objectPart)
     }
 
     // ---- declarations -------------------------------------------------------------------------
@@ -69,18 +80,33 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun pickleParents(cls: Scala3ClassDef): ByteArray {
         if (cls.isTrait) return concat(cls.traitParents.map { typeRef(it, cls) })
         val classParent = requireNotNull(cls.classParent) { "${cls.fullName} is a class with no class parent" }
-        return constructorApply(classParent) + concat(cls.traitParents.map { identTpt(it, cls) })
+        return classParentApply(classParent) + concat(cls.traitParents.map { identTpt(it, cls) })
     }
 
-    private fun constructorApply(parent: Scala3TypeRef): ByteArray {
-        requireNoTypeArguments(parent)
-        val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
-        val parentType = typeRef(parent, owner = null)
+    /**
+     * `APPLY(SELECTin(nat(ctorRef), NEW, <type>, <type>))` — a parent constructor call.
+     *
+     * The owner type is written a SECOND time in place of dotc's `SHAREDtype` address back-reference
+     * (03-03 `<ground_truth>`, measured accepted by scalac 3.3.8/3.8.4 and tasty-query 1.8.0).
+     *
+     * [ctorRef] MUST already be interned by the caller before [typeTree] is built: 03-03's golden byte
+     * sequence interns the parent's SIGNED `<init>` name (and, inside it, the parent's dotted parts) ahead
+     * of the bare `TYPEREF`/`TERMREFpkg` pair. Reordering silently shifts every later name-table index
+     * with no compile-time signal.
+     */
+    private fun constructorApply(ctorRef: Int, typeTree: ByteArray): ByteArray {
         val selectIn = buffer {
             it.writeNat(ctorRef)
             it.writeByte(TastyFormat.NEW())
-        } + parentType + parentType // owner type written again, in place of dotc's SHAREDtype
+        } + typeTree + typeTree
         return lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectIn))
+    }
+
+    /** The class-half parent constructor call. Unchanged intern order: ctor name first, then the type. */
+    private fun classParentApply(parent: Scala3TypeRef): ByteArray {
+        requireNoTypeArguments(parent)
+        val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
+        return constructorApply(ctorRef, typeRef(parent, owner = null))
     }
 
     private fun primaryConstructor(cls: Scala3ClassDef): ByteArray {
@@ -92,7 +118,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         return lengthFramed(TastyFormat.DEFDEF(), content)
     }
 
-    private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef): ByteArray {
+    private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef?): ByteArray {
         val clause = when {
             def.params.isNotEmpty() -> concat(def.params.map { param ->
                 lengthFramed(
@@ -110,11 +136,105 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         return lengthFramed(TastyFormat.DEFDEF(), content)
     }
 
-    private fun valDef(value: Scala3ValDef, owner: Scala3ClassDef): ByteArray =
+    private fun valDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray =
         lengthFramed(
             TastyFormat.VALDEF(),
             buffer { it.writeNat(names.utf8(value.name)) } + tpt(value.type, owner),
         )
+
+    // ---- objects and modules --------------------------------------------------------------------
+
+    /**
+     * The measured `VALDEF <name> ... OBJECT` + `TYPEDEF OBJECTCLASS(<name>) TEMPLATE(...) OBJECT` pair
+     * (03-01 Shapes 4, 5 and 6).
+     *
+     * DERIVED, not byte-measured: dotc writes `TYPEREFsymbol`/`SHAREDterm`/`SHAREDtype` address
+     * back-references throughout this shape. Each is replaced here by writing the referenced node out
+     * again by name, the same substitution 03-03 proved accepted by real scalac for the class half. The
+     * proof for this shape is `ObjectShapeAcceptanceTest`, not a golden byte array — see 03-05-PLAN.md
+     * `<proposed_encoding>`.
+     *
+     * `writeReplace` (serialization support) and the `@SourceFile` annotation are deliberately omitted;
+     * 03-01 measured both as unnecessary for a consumer to typecheck against.
+     */
+    private fun pickleObject(obj: Scala3ObjectDef): ByteArray =
+        moduleValue(obj) + moduleClass(obj)
+
+    private fun moduleValue(obj: Scala3ObjectDef): ByteArray {
+        val valueNameRef = names.utf8(obj.simpleName) // interned first, like every other declaration
+        val moduleClassNameRef = moduleClassNameRef(obj)
+        val moduleType = moduleClassTypeRef(obj)
+        val tpt = buffer {
+            it.writeByte(TastyFormat.IDENTtpt())
+            it.writeNat(moduleClassNameRef)
+        } + moduleType
+        val ctorRef = names.signedRef(
+            names.utf8(CONSTRUCTOR_NAME),
+            names.objectClass(names.qualified(obj.fullName)),
+        )
+        val initializer = constructorApply(ctorRef, moduleType)
+        return lengthFramed(
+            TastyFormat.VALDEF(),
+            buffer { it.writeNat(valueNameRef) } + tpt + initializer + moduleFlags(obj),
+        )
+    }
+
+    private fun moduleClass(obj: Scala3ObjectDef): ByteArray {
+        val nameRef = moduleClassNameRef(obj)
+        val parents = classParentApply(obj.classParent) +
+            concat(obj.traitParents.map { identTpt(it, owner = null) })
+        val selfDef = buffer {
+            it.writeByte(TastyFormat.SELFDEF())
+            it.writeNat(names.utf8(SELF_NAME))
+            it.writeByte(TastyFormat.SINGLETONtpt())
+        } + moduleValueTermRef(obj)
+        val constructor = moduleConstructor()
+        val members = obj.methods.map { defDef(it, owner = null) } +
+            obj.values.map { valDef(it, owner = null) }
+        val template = lengthFramed(
+            TastyFormat.TEMPLATE(),
+            parents + selfDef + constructor + concat(members),
+        )
+        return lengthFramed(
+            TastyFormat.TYPEDEF(),
+            buffer { it.writeNat(nameRef) } + template + moduleFlags(obj),
+        )
+    }
+
+    /** `OBJECT`, then `SYNTHETIC` for the `<File>$package` facade. Measured order (03-01 Shape 6). */
+    private fun moduleFlags(obj: Scala3ObjectDef): ByteArray = buffer {
+        it.writeByte(TastyFormat.OBJECT())
+        if (obj.isSynthetic) it.writeByte(TastyFormat.SYNTHETIC())
+    }
+
+    /** A module class has no type parameters and no value parameters. */
+    private fun moduleConstructor(): ByteArray = lengthFramed(
+        TastyFormat.DEFDEF(),
+        buffer { it.writeNat(names.utf8(CONSTRUCTOR_NAME)) } +
+            buffer { it.writeByte(TastyFormat.EMPTYCLAUSE()) } +
+            typeRef(Scala3TypeRef.UNIT, owner = null) +
+            buffer { it.writeByte(TastyFormat.STABLE()) },
+    )
+
+    /** `Solo$` — an OBJECTCLASS name-table entry over the base name. */
+    private fun moduleClassNameRef(obj: Scala3ObjectDef): Int =
+        names.objectClass(names.utf8(obj.simpleName))
+
+    /** By-name replacement for dotc's `TYPEREFsymbol` reference to the module class. */
+    private fun moduleClassTypeRef(obj: Scala3ObjectDef): ByteArray = buffer {
+        it.writeByte(TastyFormat.TYPEREF())
+        it.writeNat(moduleClassNameRef(obj))
+        it.writeByte(TastyFormat.TERMREFpkg())
+        it.writeNat(names.qualified(obj.packageName))
+    }
+
+    /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. */
+    private fun moduleValueTermRef(obj: Scala3ObjectDef): ByteArray = buffer {
+        it.writeByte(TastyFormat.TERMREF())
+        it.writeNat(names.utf8(obj.simpleName))
+        it.writeByte(TastyFormat.TERMREFpkg())
+        it.writeNat(names.qualified(obj.packageName))
+    }
 
     // ---- type parameters ----------------------------------------------------------------------
 
@@ -240,5 +360,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     private companion object {
         const val CONSTRUCTOR_NAME = "<init>"
+        const val SELF_NAME = "_"
     }
 }
