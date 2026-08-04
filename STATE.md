@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-03-PLAN.md; wave 2 in progress (03-03 done, 03-04 remaining)
-last_updated: "2026-08-04T16:27:40.476Z"
-last_activity: 2026-08-04 — Completed 03-01-PLAN.md (AstDecoder, six locked Scala 3 shapes, NameTableWriter objectClass/signedRef)
+stopped_at: Completed 03-04-PLAN.md; waves 1-2 of Phase 3 complete (03-01..03-04); mapper and Gradle-wiring plans for Phase 3 not yet written
+last_updated: "2026-08-04T16:39:46.572Z"
+last_activity: 2026-08-04 — Completed 03-04-PLAN.md (KettlePluginRegistrar/IrGenerationExtension wiring + IrModuleExtractor; TYPE-01..05 still Pending)
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 14
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -20,23 +20,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — executing, wave 2 in progress (03-03 done, 03-04 remaining)
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — waves 1-2 (03-01..03-04) complete; TYPE-01..05 remain Pending in REQUIREMENTS.md. Per 03-02/03-04's own notes, Phase 3 still needs a mapper plan (KModule -> Scala3Tree, referenced as 03-05/03-06) and a Gradle/.tasty-output wiring plan (referenced as 03-07/03-08) — neither exists as a PLAN.md yet, so Phase 3 is NOT closed despite all 4 currently-known plans being done
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — executing
-Plan: 3 of 4 executed (03-01, 03-02, 03-03 done; 03-04 wave 2's remaining plan not started)
-Status: Executing Phase 3, wave 2 in progress
-Last activity: 2026-08-04 — Completed 03-03-PLAN.md (Scala3TreePickler general class/trait pickler, EmittedDependency, real-compiler TYPE-02/TYPE-03 evidence on both matrix legs)
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — executing, waves 1-2 complete, more plans still to be written
+Plan: 4 of 4 *currently planned* plans executed (03-01, 03-02, 03-03, 03-04 all done); additional plans (mapper, Gradle wiring) referenced by 03-02/03-04 do not exist on disk yet and are needed before Phase 3's TYPE-01..05 requirements can be marked complete
+Status: Executing Phase 3 — wave 1-2 done, awaiting re-planning for the mapper/Gradle-wiring waves
+Last activity: 2026-08-04 — Completed 03-04-PLAN.md (KettlePluginRegistrar/IrGenerationExtension wiring proven under a real kctfork-driven kotlinc; IrModuleExtractor turns IrModuleFragment into KModule; TYPE-01..05 deliberately left unchecked in REQUIREMENTS.md per this plan's own objective)
 
-Progress: [█████████░] 13 of 14 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 3/4)
+Progress: [█████████░] 14 of 14 *currently known* plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 4/4 known plans — but Phase 3 requirements TYPE-01..05 still Pending pending further plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: 20.3min
-- Total execution time: 3.36 hours
+- Total plans completed: 14
+- Average duration: 20.8min
+- Total execution time: 4.85 hours
 
 **By Phase:**
 
@@ -44,10 +44,11 @@ Progress: [█████████░] 13 of 14 known plans complete across 
 |-------|-------|-------|----------|
 | 01 | 5 | 98min | 19.6min |
 | 02 | 5 | 105min | 21.0min |
+| 03 | 4 | 88min | 22.0min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (25min, 3 tasks, 7 files), 02-02 (20min, 3 tasks, 4 files), 02-03 (20min, 2 tasks, 4 files), 02-04 (20min, 2 tasks, 4 files), 02-05 (20min, 2 tasks, 5 files)
-- Trend: steady (02-05 closed Phase 2: both new acceptance test classes passed on the first run against the already-implemented 02-04 emitter on both matrix legs; the only deviation was a Rule-3 test-worker heap bump needed to run the full module suite in one JVM fork)
+- Last 5 plans: 02-05 (20min, 2 tasks, 5 files), 03-01 (20min, 2 tasks, 5 files), 03-02 (12min, 2 tasks, 4 files), 03-03 (30min, 2 tasks, 4 files), 03-04 (26min, 2 tasks, 11 files)
+- Trend: steady (03-04 completed wave 2 of Phase 3: both tasks passed after two Rule-1/Rule-3 fixes surfaced by running real IR through the extractor — an INTERFACE-superClass edge case and a default-package KTypeRef edge case in test fixtures; no architectural changes. Phase 3 itself is not yet closed — mapper and Gradle-wiring plans remain to be written)
 
 *Updated after each plan completion*
 | Phase 01 P04 | 20min | 2 tasks | 3 files |
@@ -61,6 +62,7 @@ Progress: [█████████░] 13 of 14 known plans complete across 
 | Phase 03 P02 | 12min | 2 tasks | 4 files |
 | Phase 03 P01 | 20min | 2 tasks | 5 files |
 | Phase 03 P03 | 30min | 2 tasks | 4 files |
+| Phase 03 P04 | 26min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -103,6 +105,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-03: `Scala3TreePickler` generalizes Phase 2's `ClassPickler` idiom (bottom-up buffer/lengthFramed/concat, zero address bookkeeping) to arbitrary type-parameter counts, class+mixin parents, and members — every dotc address back-reference (SHAREDtype/SHAREDterm/TYPEREFdirect/TYPEREFsymbol) is replaced by writing the referenced node out again by name, confirmed still accepted by real scalac on both matrix legs
 - [Phase 03]: 03-03: variance is proven live only by a real-compiler compile/reject matrix (COVARIANT/CONTRAVARIANT/INVARIANT x widen/narrow, 6 cells), never by asserting a byte tag is present — reusable pattern for any later plan proving a semantic flag was both written and interpreted correctly
 - [Phase 03]: 03-03: TYPE-02/TYPE-03 have real-compiler evidence over hand-built `Scala3ClassDef` trees but remain deliberately unmarked `[ ]` Pending in REQUIREMENTS.md — closing them for real needs the Kotlin IR extractor (03-04) and mapper (03-06) driving the pickler with genuine Kotlin-derived trees, not fixtures
+- [Phase 03]: 03-04: KettlePluginRegistrar/CommandLineProcessor + META-INF wiring proven under a real kctfork-driven kotlinc; IrModuleExtractor turns IrModuleFragment into KModule with zero compiler types leaking out; INTERFACE kind's superClass is unconditionally null (measured: interfaces with no explicit supertype get an implicit kotlin.Any class-kind entry that the 03-02 KClassDecl invariant forbids surfacing); TYPE-01..05 remain deliberately unmarked in REQUIREMENTS.md per this plan's own objective
 
 ### Pending Todos
 
@@ -110,12 +113,13 @@ None yet.
 
 ### Blockers/Concerns
 
+- Phase 3 is NOT closed despite all 4 currently-known plans (03-01..03-04) being done: a mapper plan (KModule -> Scala3Tree, referenced in-repo as "03-05/03-06") and a Gradle/.tasty-output wiring plan (referenced as "03-07/03-08") are still needed before TYPE-01..05 can be marked complete. Neither exists as a PLAN.md yet — Phase 3 needs a re-planning pass to add these before it can be verified/closed.
 - Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
 - Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's mapping touches nullable types in practice
 
 ## Session Continuity
 
-Last session: 2026-08-04T16:27:40.473Z
-Stopped at: Completed 03-03-PLAN.md; wave 2 in progress (03-03 done, 03-04 remaining)
+Last session: 2026-08-04T16:39:46.569Z
+Stopped at: Completed 03-04-PLAN.md; waves 1-2 of Phase 3 complete (03-01..03-04); mapper and Gradle-wiring plans for Phase 3 not yet written, TYPE-01..05 still Pending
 Resume file: None
