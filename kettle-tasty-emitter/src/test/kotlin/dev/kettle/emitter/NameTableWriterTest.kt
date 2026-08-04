@@ -5,8 +5,10 @@ import dev.kettle.emitter.pickle.TastyVersionTarget
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
 import java.nio.charset.StandardCharsets
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class NameTableWriterTest {
@@ -103,5 +105,40 @@ class NameTableWriterTest {
             ),
             decode(bytes),
         )
+    }
+
+    @Test
+    fun `objectClass appends a tag 23 entry carrying the base name ref`() {
+        val names = NameTableWriter()
+        val base = names.utf8("Solo")
+        val moduleClass = names.objectClass(base)
+        assertEquals(base + 1, moduleClass, "objectClass must append immediately after the base name")
+        assertEquals(moduleClass, names.objectClass(base), "objectClass must be idempotent")
+        val bytes = names.toByteArray()
+        // last entry: tag 23, nat-encoded payload length 1 (continuation bit set: 0x80 | 1), payload = nat(base)
+        assertEquals(23, bytes[bytes.size - 3].toInt() and 0xFF)
+        assertEquals(0x80 or 1, bytes[bytes.size - 2].toInt() and 0xFF)
+        assertEquals(0x80 or base, bytes[bytes.size - 1].toInt() and 0xFF)
+    }
+
+    @Test
+    fun `signedRef and signed agree byte-for-byte for a dotted result`() {
+        val viaStrings = NameTableWriter().also { it.signed("<init>", "java.lang.Object") }.toByteArray()
+        val refs = NameTableWriter()
+        val original = refs.utf8("<init>")
+        val result = refs.qualified("java.lang.Object")
+        refs.signedRef(original, result)
+        assertArrayEquals(viaStrings, refs.toByteArray(), "ref-taking overload drifted from the string one")
+    }
+
+    @Test
+    fun `a module constructor signature can name an OBJECTCLASS result`() {
+        val names = NameTableWriter()
+        val pkg = names.qualified("kettle.emitted")
+        val simple = names.utf8("Solo")
+        val fq = names.qualified("kettle.emitted.Solo")
+        val ctor = names.signedRef(names.utf8("<init>"), names.objectClass(fq))
+        assertTrue(ctor > 0)
+        assertNotEquals(pkg, simple)
     }
 }

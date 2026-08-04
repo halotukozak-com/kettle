@@ -25,6 +25,7 @@ object TastyDump {
 
     private const val UTF8 = 1
     private const val QUALIFIED = 2
+    private const val OBJECTCLASS = 23
     private const val SIGNED = 63
 
     fun parse(bytes: ByteArray): TastyFileLayout {
@@ -113,6 +114,7 @@ object TastyDump {
                     while (reader.currentAddr() < end) params += names[reader.readNat()]
                     "$original[Signed(${params.joinToString(",")}):$result]"
                 }
+                OBJECTCLASS -> names[reader.readNat()] + "$"
                 else -> {
                     reader.readBytes(len)
                     "<tag$tag>"
