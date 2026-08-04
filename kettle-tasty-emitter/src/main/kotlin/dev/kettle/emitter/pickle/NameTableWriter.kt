@@ -62,6 +62,34 @@ class NameTableWriter {
         }
     }
 
+    /**
+     * Interns the module-class name for an already-interned base name (TASTY `OBJECTCLASS`, tag 23).
+     *
+     * `objectClass(utf8("Solo"))` is the name rendered as `Solo$` — the name of the class that backs a
+     * Scala `object Solo`. Measured during Phase 3 planning against real scalac output for
+     * `object Solo` on both matrix legs.
+     */
+    fun objectClass(baseNameRef: Int): Int =
+        intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
+
+    /**
+     * Interns a SIGNED name whose parts are already-interned name refs.
+     *
+     * [signed] can only express a result type that is a dotted name. A module constructor's result is an
+     * `OBJECTCLASS` name (`kettle.emitted.Solo$`), which has no dotted spelling — hence this ref-taking
+     * overload. Both forms produce identical bytes for identical refs.
+     *
+     * Deliberate asymmetry: [signed] and [signedRef] use *different* [Key] variants, so calling both for
+     * the same logical name produces two entries. That is acceptable — the general pickler (03-03/03-05)
+     * uses [signedRef] exclusively; [signed] stays only for Phase 2's frozen `ClassPickler`.
+     */
+    fun signedRef(originalRef: Int, resultRef: Int, paramRefs: List<Int> = emptyList()): Int =
+        intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
+            it.writeNat(originalRef)
+            it.writeNat(resultRef)
+            paramRefs.forEach { ref -> it.writeNat(ref) }
+        }
+
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     fun toByteArray(): ByteArray {
         var total = 0
@@ -94,15 +122,20 @@ class NameTableWriter {
         data class Utf8(val text: String) : Key
         data class Qualified(val dottedName: String) : Key
         data class Signed(val original: String, val result: String, val params: List<String>) : Key
+        data class ObjectClass(val baseNameRef: Int) : Key
+        data class SignedRef(val original: Int, val result: Int, val params: List<Int>) : Key
     }
 
     companion object {
         const val ASTS_SECTION_NAME: String = "ASTs"
 
-        // TastyFormat.NameTags is a Scala object with no Java static forwarder; these three values
+        // TastyFormat.NameTags is a Scala object with no Java static forwarder; these values
         // were confirmed by decoding a real scalac 3.3.8 .tasty during planning.
         internal const val UTF8: Int = 1
         internal const val QUALIFIED: Int = 2
         internal const val SIGNED: Int = 63
+
+        /** TASTY NameTags.OBJECTCLASS — the module-class name derived from a base name. */
+        internal const val OBJECTCLASS: Int = 23
     }
 }
