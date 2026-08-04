@@ -3,15 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-02-PLAN.md — kettle-model's intermediate and Scala 3 tree models done; 03-01 (wave-1 sibling) may still be executing in a concurrent session; 03-03/03-04 (wave 2) not started
-last_updated: "2026-08-04T16:07:44.309Z"
-last_activity: 2026-08-04 — Completed 03-02-PLAN.md (kettle-model gains the Kotlin-neutral intermediate model and the target-shaped Scala 3 tree model)
+stopped_at: Completed 03-01-PLAN.md; wave 1 (03-01, 03-02) fully complete; ready for wave 2 (03-03, 03-04)
+last_updated: "2026-08-04T16:10:12.321Z"
+last_activity: 2026-08-04 — Completed 03-01-PLAN.md (AstDecoder, six locked Scala 3 shapes, NameTableWriter objectClass/signedRef)
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 14
-  completed_plans: 11
-  percent: 79
+  completed_plans: 12
 ---
 
 # Project State
@@ -21,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — executing, wave 1 in progress
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — executing, wave 1 complete, wave 2 next
 
 ## Current Position
 
 Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — executing
-Plan: 1 of 4 executed (03-02 done this session; 03-01 wave-1 sibling may be executing concurrently in another session — check for its SUMMARY.md before assuming wave 1 is fully closed; 03-03/03-04 wave 2 not started)
-Status: Executing Phase 3, wave 1
-Last activity: 2026-08-04 — Completed 03-02-PLAN.md (kettle-model gains the Kotlin-neutral intermediate model and the target-shaped Scala 3 tree model)
+Plan: 2 of 4 executed (03-01, 03-02 both done — wave 1 fully closed; 03-03/03-04 wave 2 not started)
+Status: Executing Phase 3, ready to start wave 2
+Last activity: 2026-08-04 — Completed 03-01-PLAN.md (AstDecoder, six locked Scala 3 shapes, NameTableWriter objectClass/signedRef)
 
-Progress: [████████░░] 11 of 14 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 1/4)
+Progress: [█████████░] 12 of 14 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 2/4)
 
 ## Performance Metrics
 
@@ -60,6 +59,7 @@ Progress: [████████░░] 11 of 14 known plans complete across 
 | Phase 02 P04 | 20min | 2 tasks | 4 files |
 | Phase 02 P05 | 20min | 2 tasks | 5 files |
 | Phase 03 P02 | 12min | 2 tasks | 4 files |
+| Phase 03 P01 | 20min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -95,6 +95,9 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-05: kettle-tasty-emitter:test needs maxHeapSize = "3g" once real-compiler acceptance tests run alongside the rest of the module's tests in one JVM fork
 - [Phase 03]: 03-02: KotlinDecls.kt (Kotlin-neutral intermediate model) and Scala3Tree.kt (target-shaped Scala 3 tree) landed in kettle-model as plain validated data with zero cross-references to each other, the compiler, or kettle-tasty-emitter — the fixed contract 03-03/03-04/03-05/03-06 build against in parallel
 - [Phase 03]: 03-02: despite TYPE-02/03/04/05 appearing in this plan's frontmatter `requirements` field, they were deliberately NOT marked complete in REQUIREMENTS.md — the plan's own objective states it closes none of them (data shape only, no extraction/mapping/emission yet). Left `[ ]` Pending for a later plan to close for real.
+- [Phase 03]: 03-01: NameTableWriter.objectClass/signedRef are additive-only (separate Key variants, own OBJECTCLASS=23 constant); ClassPickler.kt has zero-line diff, proving Phase 2 golden bytes stayed frozen
+- [Phase 03]: 03-01: AstDecoder decodes any TASTY ASTs section purely from TastyFormat's own grammar-boundary statics (firstNatTreeTag/firstASTTreeTag/firstNatASTTreeTag/firstLengthTreeTag), never hardcoded byte ranges - a test-only instrument reused by 03-03/03-05
+- [Phase 03]: 03-01: all six measured Scala 3 TASTY shapes (trait, class+mixin, variance x3, generic ctor, object, companion pair, top-level $package module) are byte-identical between scalac 3.3.8 and 3.8.4, and TYPE-02/03/04/05 remain deliberately unmarked in REQUIREMENTS.md since this plan pins target shapes but emits no TASTY itself
 
 ### Pending Todos
 
@@ -108,6 +111,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-04T16:10:00.000Z
-Stopped at: Completed 03-02-PLAN.md — kettle-model's intermediate and Scala 3 tree models done; 03-01 (wave-1 sibling) may still be executing in a concurrent session; 03-03/03-04 (wave 2) not started
+Last session: 2026-08-04T16:10:12.317Z
+Stopped at: Completed 03-01-PLAN.md; wave 1 (03-01, 03-02) fully complete; ready for wave 2 (03-03, 03-04)
 Resume file: None

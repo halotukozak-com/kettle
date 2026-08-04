@@ -126,7 +126,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 5/5 | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core | 5/5 | Complete    | 2026-08-02 |
-| 3. Kotlin IR Extraction & Core Type Mapping | 0/TBD | Not started | - |
+| 3. Kotlin IR Extraction & Core Type Mapping | 2/4 | In Progress|  |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
 | 6. Extension Functions & Objects | 0/TBD | Not started | - |
