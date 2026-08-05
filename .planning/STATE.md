@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: "Completed 03-06-PLAN.md (kettle-mapper: KotlinToScala3Mapper + Scala3TypeMapping); TYPE-02..05 still Pending by design"
-last_updated: "2026-08-04T22:36:21.135Z"
-last_activity: "2026-08-05 — Executed 03-06: kettle-mapper/src/main/kotlin/dev/kettle/mapper/ now has Scala3TypeMapping.kt (KTypeRef -> Scala3TypeRef, 13-row builtin table, representability checks) and KotlinToScala3Mapper.kt (KModule -> MappedModule: classes/interfaces/inheritance, declaration-site variance, objects/companions renamed to their owner, the synthetic <FileBase>$package facade, and a diagnostic for every unrepresentable declaration instead of a silent drop). kettle-mapper/build.gradle.kts promoted kettle-model to an api dependency via java-library. TYPE-02..05 deliberately left `[ ]` Pending in REQUIREMENTS.md per this plan's own objective — nothing is emitted or compiled here; 03-08 closes them. `./gradlew build --continue` green across all modules."
+stopped_at: "Wave 3 of Phase 3 gap-closure complete (03-05, 03-06 both executed and confirmed); paused before Wave 4 (03-07) due to repeated API session-limit/overload errors"
+last_updated: "2026-08-05T00:50:00.000Z"
+last_activity: "2026-08-05 — Confirmed 03-05 (pickler object/companion/$package support) complete: its executor's SUMMARY.md and ROADMAP checkbox were never committed before the session hit a usage-limit interruption immediately after self-check passed. Code (2f73180) was already committed and verified intact; committed the missing SUMMARY.md + ROADMAP checkbox as bf8e44f. Wave 3 (03-05, 03-06) is now fully done and confirmed."
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 20
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — all six gap-closure plans now exist and none are executed. 03-05/03-06 (pickler object+$package support, mapper) in wave 3, 03-07 (in-compiler-plugin pipeline wiring) wave 4, 03-08 (real-scalac acceptance, closes TYPE-02..05) wave 5, 03-09 (kettle-gradle-plugin as a real KotlinCompilerPluginSupportPlugin + build-local publish repo) wave 6, 03-10 (GradleRunner functional test, closes TYPE-01) wave 7. Phase 3 is fully planned; the next action is execution, not planning.
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — Wave 3 (03-05, 03-06) done. Remaining: 03-07 (in-compiler-plugin pipeline wiring) wave 4, 03-08 (real-scalac acceptance, closes TYPE-02..05) wave 5, 03-09 (kettle-gradle-plugin) wave 6, 03-10 (GradleRunner functional test, closes TYPE-01) wave 7. Paused mid-phase due to repeated session usage-limit and server-overload errors this session — resume with `/gsd:execute-phase 03` when the session is healthy again.
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 5-6 executed
-Plan: 03-01..03-04 executed; 03-06 (kettle-mapper: KotlinToScala3Mapper + Scala3TypeMapping) executed this session; 03-05 (pickler object/companion/$package support) committed by a parallel session in wave 3, its own SUMMARY not yet confirmed; 03-07..03-10 written, validated and committed but NOT executed
-Status: Ready to execute wave 4 (03-07) once 03-05's completion is confirmed — run `/gsd:execute-phase 03`
-Last activity: 2026-08-05 — Executed 03-06: kettle-mapper/src/main/kotlin/dev/kettle/mapper/ now has Scala3TypeMapping.kt (KTypeRef -> Scala3TypeRef, 13-row builtin table, representability checks) and KotlinToScala3Mapper.kt (KModule -> MappedModule: classes/interfaces/inheritance, declaration-site variance, objects/companions renamed to their owner, the synthetic <FileBase>$package facade, and a diagnostic for every unrepresentable declaration instead of a silent drop). kettle-mapper/build.gradle.kts promoted kettle-model to an api dependency via java-library. TYPE-02..05 deliberately left `[ ]` Pending in REQUIREMENTS.md per this plan's own objective — nothing is emitted or compiled here; 03-08 closes them. `./gradlew build --continue` green across all modules.
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 6/10 executed
+Plan: 03-01..03-06 executed and confirmed (SUMMARY.md + ROADMAP checkbox both present for each); 03-07..03-10 written, validated and committed but NOT executed
+Status: Paused before wave 4 (03-07) — this session has hit the API usage limit twice and one server-overload (529) error; resume with `/gsd:execute-phase 03` once calls are succeeding reliably again
+Last activity: 2026-08-05 — Confirmed and closed out 03-05's bookkeeping gap (see stopped_at above). Wave 3 of the Phase 3 gap-closure sequence is done.
 
-Progress: [████████░░] 15 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 5/10 executed, 5 planned-but-not-executed)
+Progress: [████████░░] 16 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 6/10 executed, 4 planned-but-not-executed)
 
 ## Performance Metrics
 
