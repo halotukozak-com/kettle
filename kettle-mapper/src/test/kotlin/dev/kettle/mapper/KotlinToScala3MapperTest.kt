@@ -81,12 +81,15 @@ class KotlinToScala3MapperTest {
     }
 
     @Test
-    fun `interface with super-interfaces gets exactly those, no synthetic Object`() {
+    fun `interface with super-interfaces still gets synthetic Object first, then those interfaces`() {
+        // Corrected during 03-08 against a real scalac: a trait extending another trait needs
+        // java.lang.Object explicit in its OWN parents too, or dotc's Erasure phase rejects it with
+        // "bad parents" -- the "no synthetic Object" assumption this test previously encoded was wrong.
         val shape = KTypeRef(PKG, "Shape")
         val decl = KClassDecl(PKG, "Named", KDeclKind.INTERFACE, superInterfaces = listOf(shape))
         val unit = mapOne(decl)
         val classDef = unit.classDef!!
-        assertEquals(listOf(Scala3TypeRef(PKG, "Shape")), classDef.traitParents)
+        assertEquals(listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, "Shape")), classDef.traitParents)
     }
 
     // -- variance ---------------------------------------------------------------------------------

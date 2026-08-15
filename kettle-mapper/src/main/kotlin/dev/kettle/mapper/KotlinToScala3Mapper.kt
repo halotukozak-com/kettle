@@ -180,8 +180,12 @@ class KotlinToScala3Mapper {
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
         }
 
-        val traitParents = if (isTrait && mappedInterfaces.isEmpty()) {
-            listOf(Scala3TypeRef.OBJECT)
+        // Measured against a real scalac (03-08): a trait that itself extends another trait needs
+        // java.lang.Object explicit in ITS OWN parents list too, not only when it has no interface parent
+        // at all -- omitting it produced "bad parents" from dotc's Erasure phase for `trait Round : Shape`.
+        // The no-interface case (03-01 Shape 1) already carried this; unify both under one rule.
+        val traitParents = if (isTrait) {
+            listOf(Scala3TypeRef.OBJECT) + mappedInterfaces
         } else {
             mappedInterfaces
         }
