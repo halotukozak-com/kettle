@@ -59,11 +59,17 @@ dependencies {
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
 // they must already be in the build-local repo (configured in the root build file) when the test starts.
+//
+// kettle-gradle-plugin publishes itself too: withPluginClasspath() injection made KGP's own
+// KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
+// (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
+// Maven coordinate instead, exactly as a real consumer would.
 val kettleTestRepoPublishTasks = listOf(
     ":kettle-model",
     ":kettle-mapper",
     ":kettle-tasty-emitter",
     ":kettle-compiler-plugin",
+    ":kettle-gradle-plugin",
 ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
