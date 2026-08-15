@@ -26,8 +26,10 @@ class PluginRegistrarTest {
     }
 
     @Test
-    fun `command line processor takes no options`() {
-        assertTrue(KettleCommandLineProcessor().pluginOptions.isEmpty())
+    fun `command line processor takes exactly one option, outputDir`() {
+        val options = KettleCommandLineProcessor().pluginOptions
+        assertEquals(1, options.size)
+        assertEquals(KettleCommandLineProcessor.OUTPUT_DIR_OPTION, options.single().optionName)
     }
 
     @Test

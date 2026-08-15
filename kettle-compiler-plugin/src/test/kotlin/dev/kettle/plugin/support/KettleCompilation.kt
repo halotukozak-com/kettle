@@ -5,9 +5,11 @@ import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.KettleCommandLineProcessor
+import dev.kettle.plugin.KettleConfigurationKeys
 import dev.kettle.plugin.KettlePluginRegistrar
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.file.Path
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
 data class KettleCompilationResult(
@@ -17,6 +19,7 @@ data class KettleCompilationResult(
     val success: Boolean get() = result.exitCode == KotlinCompilation.ExitCode.OK
     val messages: String get() = result.messages
     val outputDirectory: File get() = result.outputDirectory
+    val outputDirectoryPath: Path get() = result.outputDirectory.toPath()
 }
 
 /**
@@ -32,11 +35,24 @@ data class KettleCompilationResult(
  */
 object KettleCompilation {
 
-    fun compile(vararg sources: Pair<String, String>, workingDir: File? = null): KettleCompilationResult {
+    fun compile(
+        vararg sources: Pair<String, String>,
+        workingDir: File? = null,
+        outputDir: File? = null,
+    ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation = KotlinCompilation().apply {
             this.sources = sources.map { (name, text) -> SourceFile.kotlin(name, text) }
-            compilerPluginRegistrars = listOf(KettlePluginRegistrar(onModuleExtracted = { extracted += it }))
+            compilerPluginRegistrars = listOf(
+                KettlePluginRegistrar(
+                    onModuleExtracted = { extracted.add(it) },
+                    configure = { configuration ->
+                        outputDir?.let {
+                            configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
+                        }
+                    },
+                ),
+            )
             commandLineProcessors = listOf(KettleCommandLineProcessor())
             inheritClassPath = true
             messageOutputStream = ByteArrayOutputStream()
