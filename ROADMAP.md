@@ -68,7 +68,7 @@ Plans:
   3. A Kotlin generic class with `in`/`out` variance appears with matching `-`/`+` variance in emitted TASTY
   4. A top-level Kotlin function/property is callable from Scala 3 without an exposed wrapper class
   5. A Kotlin object/companion object appears as a Scala object with correct companion linkage
-**Plans**: 8/10 plans executed
+**Plans**: 9/10 plans executed
 
 Plans:
 - [x] 03-01-PLAN.md — Ground-truth scalac shapes, grammar-driven AST decoder, additive name-table entries (wave 1)
@@ -79,7 +79,7 @@ Plans:
 - [x] 03-06-PLAN.md — kettle-mapper: KModule -> Scala3SourceUnit, with diagnostics for unrepresentable shapes (wave 3)
 - [x] 03-07-PLAN.md — Wire mapper + emitter + class-file attribution into the compiler plugin's real callback (wave 4)
 - [x] 03-08-PLAN.md — Real-scalac acceptance for TYPE-02..05 from real Kotlin source (wave 5)
-- [ ] 03-09-PLAN.md — kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin + build-local publish repo (wave 6)
+- [x] 03-09-PLAN.md — kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin + build-local publish repo (wave 6)
 - [ ] 03-10-PLAN.md — TYPE-01 acceptance: a real GradleRunner build emits .tasty beside .class (wave 7)
 
 ### Phase 4: Data Classes & Enums
