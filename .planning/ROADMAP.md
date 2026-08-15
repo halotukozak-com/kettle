@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation & Test Harness** - Module scaffolding and a three-tier verification harness (structural, semantic-diff, real-scalac round trip) proven against a placeholder artifact
 - [x] **Phase 2: TASTY Emitter Core** - A standalone pickler that turns a hand-built class tree model into TASTY a real Scala 3 compiler accepts, before any Kotlin IR is involved (completed 2026-08-02)
-- [ ] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction, mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs
+- [x] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction, mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs (completed 2026-08-15)
 - [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case classes and enums
 - [ ] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies stay exhaustiveness-checkable in Scala 3
 - [ ] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods, importable together without ambiguity
@@ -68,7 +68,7 @@ Plans:
   3. A Kotlin generic class with `in`/`out` variance appears with matching `-`/`+` variance in emitted TASTY
   4. A top-level Kotlin function/property is callable from Scala 3 without an exposed wrapper class
   5. A Kotlin object/companion object appears as a Scala object with correct companion linkage
-**Plans**: 9/10 plans executed
+**Plans**: 10/10 plans complete
 
 Plans:
 - [x] 03-01-PLAN.md — Ground-truth scalac shapes, grammar-driven AST decoder, additive name-table entries (wave 1)
@@ -80,7 +80,7 @@ Plans:
 - [x] 03-07-PLAN.md — Wire mapper + emitter + class-file attribution into the compiler plugin's real callback (wave 4)
 - [x] 03-08-PLAN.md — Real-scalac acceptance for TYPE-02..05 from real Kotlin source (wave 5)
 - [x] 03-09-PLAN.md — kettle-gradle-plugin: KotlinCompilerPluginSupportPlugin + build-local publish repo (wave 6)
-- [ ] 03-10-PLAN.md — TYPE-01 acceptance: a real GradleRunner build emits .tasty beside .class (wave 7)
+- [x] 03-10-PLAN.md — TYPE-01 acceptance: a real GradleRunner build emits .tasty beside .class (wave 7)
 
 ### Phase 4: Data Classes & Enums
 **Goal**: Kotlin data classes and enum classes translate into shapes indistinguishable in use from native Scala 3 case classes and enums.
@@ -138,7 +138,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Foundation & Test Harness | 5/5 | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core | 5/5 | Complete    | 2026-08-02 |
-| 3. Kotlin IR Extraction & Core Type Mapping | 7/10 | In Progress|  |
+| 3. Kotlin IR Extraction & Core Type Mapping | 10/10 | Complete    | 2026-08-15 |
 | 4. Data Classes & Enums | 0/TBD | Not started | - |
 | 5. Sealed Hierarchies | 0/TBD | Not started | - |
 | 6. Extension Functions & Objects | 0/TBD | Not started | - |

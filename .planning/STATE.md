@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: "Wave 6 (03-09) executed — kettle-gradle-plugin is a real KotlinCompilerPluginSupportPlugin with a build-local publish repo; TYPE-01 still Pending. Ready to resume with `/gsd:execute-phase 03` for wave 7 (03-10, closes TYPE-01)."
-stopped_at: Completed 03-09-PLAN.md (KettleGradlePlugin real Gradle plugin + build-local publish repo; TYPE-01 still Pending, closed by 03-10)
-last_updated: "2026-08-15T20:52:40.045Z"
-last_activity: "2026-08-15 — Executed 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin, registering dev.kettle:kettle-compiler-plugin by Maven coordinate on every JVM compilation, wiring outputDir from the compile task's own destinationDirectory, and chaining a kettleAttachTasty<Compilation> JavaExec task before classes/jar; build.gradle.kts publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin into build/kettle-test-repo for 03-10's GradleRunner test to resolve."
+status: "Phase 3 complete — 03-10 executed, GradleRunner functional test proves a real Gradle build produces .tasty beside .class, TYPE-01 closed. All 20 known plans across the milestone are executed. Ready for /gsd:verify-work against 03-VERIFICATION.md before closing Phase 3, then planning Phase 4."
+stopped_at: Completed 03-10-PLAN.md (GradleRunner functional test proves TYPE-01; all five Phase 3 requirements complete)
+last_updated: "2026-08-15T21:12:30.977Z"
+last_activity: "2026-08-15 — Executed 03-10: KettleGradlePluginFunctionalTest proves a real `./gradlew build` applying `id("dev.kettle")` produces `.tasty` beside `.class` with real TASTY magic bytes and an attributed sibling `.class`, is byte-for-byte idempotent on rebuild, and packages `.tasty` into the assembled jar. Fixed withPluginClasspath()'s NoClassDefFoundError (switched to the plan's documented published-plugin fallback) plus two real bugs a real Gradle build surfaced that no unit test caught (a same-task input/output cycle in applyToCompilation, and a null-classifier string-coercion bug in the attribution task's name)."
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 20
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — Wave 6 (03-09) done. Remaining: 03-10 (GradleRunner functional test, closes TYPE-01) wave 7.
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — complete. All 10 plans executed, all five requirements (TYPE-01..05) closed. Awaiting `/gsd:verify-work` against 03-VERIFICATION.md before the phase is formally closed and Phase 4 planning begins.
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 9/10 executed
-Plan: 03-01..03-09 executed and confirmed (SUMMARY.md + ROADMAP checkbox both present for each); 03-10 written, validated and committed but NOT executed
-Status: Wave 6 (03-09) executed — kettle-gradle-plugin is a real KotlinCompilerPluginSupportPlugin with a build-local publish repo; TYPE-01 still Pending. Ready to resume with `/gsd:execute-phase 03` for wave 7 (03-10, closes TYPE-01).
-Last activity: 2026-08-15 — Executed 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin, registering dev.kettle:kettle-compiler-plugin by Maven coordinate on every JVM compilation, wiring outputDir from the compile task's own destinationDirectory, and chaining a kettleAttachTasty<Compilation> JavaExec task before classes/jar; build.gradle.kts publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin into build/kettle-test-repo for 03-10's GradleRunner test to resolve.
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 10/10 executed
+Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each)
+Status: Phase 3 complete — 03-10 (GradleRunner functional test) closed TYPE-01, the last open Phase 3 requirement. Ready for `/gsd:verify-work` against 03-VERIFICATION.md, then Phase 4 planning.
+Last activity: 2026-08-15 — Executed 03-10: KettleGradlePluginFunctionalTest proves a real `./gradlew build` applying `id("dev.kettle")` produces `.tasty` beside `.class` with real TASTY magic bytes and an attributed sibling `.class`, is byte-for-byte idempotent on rebuild, and packages `.tasty` into the assembled jar. Fixed withPluginClasspath()'s NoClassDefFoundError (switched to the plan's documented published-plugin fallback) plus two real bugs a real Gradle build surfaced that no unit test caught (a same-task input/output cycle in applyToCompilation, and a null-classifier string-coercion bug in the attribution task's name).
 
-Progress: [█████████░] 19 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 9/10 executed, 1 planned-but-not-executed)
+Progress: [██████████] 20 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10)
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Progress: [█████████░] 19 of 20 known plans complete across 
 | Phase 03 P07 | 15min | 2 tasks | 15 files |
 | Phase 03 P08 | 17min | 2 tasks | 7 files |
 | Phase 03 P09 | 10min | 2 tasks | 7 files |
+| Phase 03 P10 | 25min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-08: TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on both matrix legs (InheritanceAndVarianceAcceptanceTest, TopLevelAndObjectAcceptanceTest); TYPE-01 deliberately still Pending for 03-09/03-10's Gradle wiring
 - [Phase 03]: 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin; registers dev.kettle:kettle-compiler-plugin by Maven coordinate, wires outputDir from the compile task's own destinationDirectory, chains kettleAttachTasty<Compilation> before classes/jar via dependsOn (not finalizedBy); build-local kettleTestRepo publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin; TYPE-01 remains Pending for 03-10
 - [Phase 03]: 03-09: fixed two Kotlin-DSL/compiler bugs in the plan's own literal code samples (PublishingExtension configuration block needed org.gradle.kotlin.dsl.configure<T>/create<T> extension functions; KettleGradlePluginTest needed explicit .getCompilerPluginId()/.getPluginArtifact() calls instead of property syntax, since the interface declares real fun members not val properties)
+- [Phase 03]: 03-10: withPluginClasspath() TestKit injection fails with NoClassDefFoundError on KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api is compileOnly) — switched to the fully published route (kettle-gradle-plugin publishes its own pluginMaven + dev.kettle marker into build-local kettleTestRepo), exactly the fallback the plan itself documented
+- [Phase 03]: 03-10: applyToCompilation must never derive a SubpluginOption from that same KotlinCompilation's own compile-task output property — Gradle rejects a task's own output feeding its own input at execution-prep time; removed OUTPUT_DIR_OPTION and relied on KettleTastyPipeline's existing JVMConfigurationKeys.OUTPUT_DIRECTORY fallback
+- [Phase 03]: 03-10: KotlinCompilation.disambiguatedName is unsafe for building Gradle task names — it string-concatenates a null disambiguationClassifier into the literal "nullMain" for the plain kotlin("jvm") plugin's single target; task names must be built from disambiguationClassifier.orEmpty() + compilation.name directly
 
 ### Pending Todos
 
@@ -125,7 +129,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 3 needs no further planning — the mapper (03-06), pickler object/$package support (03-05), in-plugin wiring (03-07), acceptance (03-08) and Gradle wiring (03-09/03-10) plans all exist now. 03-01..03-09 are executed; 03-10 is not. TYPE-02..05 are Complete in REQUIREMENTS.md as of 03-08; TYPE-01 remains Pending until 03-10 runs green on both matrix legs.
+- Phase 3 is complete — 03-01..03-10 all executed and confirmed. TYPE-01..05 are all Complete in REQUIREMENTS.md as of 03-10 (03-08 closed TYPE-02..05; 03-10 closed TYPE-01 with a real GradleRunner build on both matrix legs). Per 03-10's own `<output>` directive, run `/gsd:verify-work` against `03-VERIFICATION.md`'s five truths before formally closing the phase.
 - Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any planning session.
 - Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
@@ -133,6 +137,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-15T20:52:40.042Z
-Stopped at: Completed 03-09-PLAN.md (KettleGradlePlugin real Gradle plugin + build-local publish repo; TYPE-01 still Pending, closed by 03-10)
+Last session: 2026-08-15T21:12:30.973Z
+Stopped at: Completed 03-10-PLAN.md (GradleRunner functional test proves TYPE-01; all five Phase 3 requirements complete)
 Resume file: None
