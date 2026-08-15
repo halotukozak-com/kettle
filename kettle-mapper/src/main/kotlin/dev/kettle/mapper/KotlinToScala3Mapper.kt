@@ -67,6 +67,16 @@ class KotlinToScala3Mapper {
     }
 
     private fun mapFile(file: KFileDecl, units: MutableList<MappedUnit>) {
+        // Kotlin's default (unnamed) package has no measured TASTY shape in Phase 3 — every 03-01 fixture
+        // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
+        // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
+        // it; a real Kotlin/Scala interop target is expected to declare a package in practice.
+        if (file.packageName.isBlank()) {
+            diagnostics += "file ${file.fileName}: declarations in the default (unnamed) package have no " +
+                "measured TASTY representation in Phase 3"
+            return
+        }
+
         file.classes
             .filter { it.visibility == KVisibility.PUBLIC }
             .forEach { decl -> mapTopLevelClass(file.packageName, decl, units) }

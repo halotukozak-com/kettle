@@ -26,8 +26,10 @@ val scalaOracle = configurations.create("scalaOracle") {
 }
 
 dependencies {
-    compileOnly(libs.kotlin.compiler)        // SPI only — must NOT leak transitively
+    compileOnly(libs.kotlin.compiler)        // SPI only — must NOT leak transitively (INFRA-04)
     implementation(project(":kettle-model"))
+    implementation(project(":kettle-mapper"))
+    implementation(project(":kettle-tasty-emitter"))
 
     testImplementation(libs.kotlin.compiler) // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)

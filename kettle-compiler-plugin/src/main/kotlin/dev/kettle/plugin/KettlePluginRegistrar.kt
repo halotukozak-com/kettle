@@ -18,9 +18,15 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
  * lambda to observe what was extracted from a real compilation without reaching into the compiler. It
  * defaults to a no-op so ServiceLoader discovery (which requires a no-arg-compatible constructor call
  * via `Class.newInstance`) keeps working in a real kotlinc invocation.
+ *
+ * [configure] is a second test seam: kctfork constructs this registrar directly, bypassing CLI option
+ * parsing, so tests that need `KettleConfigurationKeys.OUTPUT_DIR` set (e.g. to pin where `.tasty` lands)
+ * have no other way to populate the [CompilerConfiguration] before [KettleIrGenerationExtension] reads it.
+ * It runs before the extension is registered and defaults to a no-op.
  */
 class KettlePluginRegistrar(
     private val onModuleExtracted: (KModule) -> Unit = {},
+    private val configure: (CompilerConfiguration) -> Unit = {},
 ) : CompilerPluginRegistrar() {
 
     override val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
@@ -28,6 +34,7 @@ class KettlePluginRegistrar(
     override val supportsK2: Boolean get() = true
 
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
+        configure(configuration)
         IrGenerationExtension.registerExtension(KettleIrGenerationExtension(configuration, onModuleExtracted))
     }
 }
