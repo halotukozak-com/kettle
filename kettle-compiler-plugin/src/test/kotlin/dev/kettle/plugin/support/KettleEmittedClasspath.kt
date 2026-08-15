@@ -41,8 +41,12 @@ data class KettleEmittedOutput(
 object KettleEmittedClasspath {
 
     fun from(tmp: Path, vararg sources: Pair<String, String>): KettleEmittedOutput {
-        val classesDir = Files.createDirectories(tmp.resolve("kettle-classes"))
-        val result = KettleCompilation.compile(*sources, outputDir = classesDir.toFile())
+        val classesDir = Files.createDirectories(tmp.resolve("classes"))
+        val result = KettleCompilation.compile(
+            *sources,
+            workingDir = tmp.toFile(),
+            outputDir = classesDir.toFile(),
+        )
         check(result.success) {
             "the Kotlin fixture did not compile — fix the fixture, not the assertion:\n" + result.messages
         }
