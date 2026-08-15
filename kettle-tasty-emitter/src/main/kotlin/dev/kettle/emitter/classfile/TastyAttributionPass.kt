@@ -1,0 +1,98 @@
+package dev.kettle.emitter.classfile
+
+import dotty.tools.tasty.TastyReader
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.extension
+import kotlin.io.path.nameWithoutExtension
+
+/**
+ * Makes every `.tasty` under a compiler output directory visible to `scalac`.
+ *
+ * 02-01 ground truth: a `.tasty` with no TASTY-attributed sibling `.class` is **silently ignored** by
+ * scalac 3.3.8 — no error, the file is simply never opened. So each `<Root>.tasty` needs a `<Root>.class`
+ * carrying the `TASTY` (16 uuid bytes) and `Scala` (empty) attributes.
+ *
+ * This runs AFTER compilation, which is the whole reason it is a separate component from
+ * [dev.kettle.emitter.Scala3TastyEmitter]: the compiler plugin's `IrGenerationExtension` fires before
+ * bytecode generation, so a class file kotlinc is about to write cannot be patched from there.
+ *
+ * Idempotent by construction: an already-attributed class file is left byte-for-byte alone, so running the
+ * pass twice (e.g. an incremental Gradle build) changes nothing.
+ */
+object TastyAttributionPass {
+
+    /** What the pass did. Reported by the compiler plugin / Gradle task so the work is visible. */
+    data class Report(
+        val patched: List<Path> = emptyList(),
+        val created: List<Path> = emptyList(),
+        val alreadyAttributed: List<Path> = emptyList(),
+    ) {
+        val total: Int get() = patched.size + created.size + alreadyAttributed.size
+    }
+
+    private const val TASTY_ATTRIBUTE_NAME = "TASTY"
+
+    /**
+     * The 16 uuid bytes from a `.tasty` header.
+     *
+     * Header layout, written by [dev.kettle.emitter.pickle.TastyFileWriter.assemble]: 4 magic bytes, then
+     * nat major, nat minor, nat experimental, nat toolingLength, then toolingLength raw bytes, then the
+     * uuid. Parsed rather than computed from a fixed offset because the tooling string's length is variable.
+     */
+    fun uuidOf(tastyBytes: ByteArray): ByteArray {
+        val reader = TastyReader(tastyBytes)
+        repeat(4) { reader.readByte() } // magic
+        reader.readNat() // major
+        reader.readNat() // minor
+        reader.readNat() // experimental
+        val toolingLength = reader.readNat()
+        repeat(toolingLength) { reader.readByte() }
+        return ByteArray(16) { reader.readByte().toByte() }
+    }
+
+    /** Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. */
+    fun run(rootDir: Path): Report {
+        if (!Files.isDirectory(rootDir)) return Report()
+        val patched = mutableListOf<Path>()
+        val created = mutableListOf<Path>()
+        val untouched = mutableListOf<Path>()
+        Files.walk(rootDir).use { stream ->
+            stream.filter { Files.isRegularFile(it) && it.extension == "tasty" }
+                .sorted()
+                .forEach { tasty ->
+                    val uuid = uuidOf(Files.readAllBytes(tasty))
+                    val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
+                    when {
+                        !Files.exists(classFile) -> {
+                            val internalName = rootDir.relativize(classFile).toString()
+                                .removeSuffix(".class").replace(java.io.File.separatorChar, '/')
+                            val bytes = KettleClassFileWriter.emptyClass(internalName)
+                            Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
+                            created.add(classFile)
+                        }
+                        hasTastyAttribute(Files.readAllBytes(classFile)) -> untouched.add(classFile)
+                        else -> {
+                            val bytes = Files.readAllBytes(classFile)
+                            Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
+                            patched.add(classFile)
+                        }
+                    }
+                }
+        }
+        return Report(patched, created, untouched)
+    }
+
+    /**
+     * True when [classBytes] already carries a `TASTY` attribute.
+     *
+     * Detected by scanning for the constant-pool UTF8 entry rather than by re-walking the whole class file:
+     * `CompanionClassWriter` appends `TASTY` as a fresh UTF8 constant, so its presence anywhere in the byte
+     * stream is a sufficient and cheap signal. The name is long enough (and specific enough) that a false
+     * positive would require a Kotlin declaration literally named `TASTY`, which would be harmless anyway —
+     * the pass would just skip a file that then goes unattributed, surfacing as a scalac resolution failure
+     * rather than as silently wrong TASTY.
+     */
+    private fun hasTastyAttribute(classBytes: ByteArray): Boolean =
+        String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+}
