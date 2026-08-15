@@ -33,6 +33,7 @@ dependencies {
 
     testImplementation(libs.kotlin.compiler) // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
+    testImplementation(libs.tasty.query)     // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
