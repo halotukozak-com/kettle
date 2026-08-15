@@ -85,16 +85,59 @@ class KettleGradlePluginFunctionalTest {
         )
     }
 
-    private fun build(projectDir: Path): BuildResult {
+    @Test
+    fun `a second build changes neither the tasty nor the attributed class file`(@TempDir projectDir: Path) {
         KettleSampleProject.write(projectDir)
+        val classesDir = projectDir.resolve(KettleSampleProject.CLASSES_DIR)
+            .resolve(KettleSampleProject.PACKAGE_DIR)
+
+        runner(projectDir).build()
+        val tastyAfterFirst = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
+        val classAfterFirst = Files.readAllBytes(classesDir.resolve("Widget.class"))
+
+        val second = runner(projectDir).build()
+
+        assertEquals(TaskOutcome.UP_TO_DATE, second.task(":compileKotlin")?.outcome, second.output)
+        assertEquals(
+            TaskOutcome.SUCCESS,
+            second.task(":kettleAttachTastyMain")?.outcome,
+            "attribution must re-run even when compilation is up to date\n" + second.output,
+        )
+        assertArrayEquals(tastyAfterFirst, Files.readAllBytes(classesDir.resolve("Widget.tasty")))
+        assertArrayEquals(
+            classAfterFirst,
+            Files.readAllBytes(classesDir.resolve("Widget.class")),
+            "the TASTY attributes were appended a second time — TastyAttributionPass is not idempotent " +
+                "across builds",
+        )
+    }
+
+    @Test
+    fun `the assembled jar carries the tasty files alongside the class files`(@TempDir projectDir: Path) {
+        build(projectDir)
+        val jar = projectDir.resolve("build/libs/kettle-sample.jar")
+        assertTrue(Files.exists(jar), "no jar was produced by the build")
+
+        val entries = java.util.zip.ZipFile(jar.toFile()).use { zip ->
+            zip.stream().map { it.name }.sorted().toList()
+        }
+        assertTrue("com/example/Widget.class" in entries, "jar entries: $entries")
+        assertTrue("com/example/Widget.tasty" in entries, "jar entries: $entries")
+        assertTrue("com/example/Solo\$.class" in entries, "jar entries: $entries")
+    }
+
+    private fun runner(projectDir: Path): GradleRunner =
         // No withPluginClasspath(): id("dev.kettle") is resolved by Maven coordinate from the build-local
         // test repo, exactly like a real consumer, since TestKit injection isolates the injected plugin
         // classloader from the Kotlin Gradle Plugin's own classes (see KettleSampleProject's kdoc).
-        return GradleRunner.create()
+        GradleRunner.create()
             .withProjectDir(projectDir.toFile())
             .withArguments("build", "--stacktrace")
             .forwardOutput()
-            .build()
+
+    private fun build(projectDir: Path): BuildResult {
+        KettleSampleProject.write(projectDir)
+        return runner(projectDir).build()
     }
 
     private fun outputListing(projectDir: Path): List<String> {

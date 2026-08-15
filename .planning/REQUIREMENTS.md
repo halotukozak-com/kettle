@@ -22,7 +22,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Kotlin IR Extraction & Core Type Mapping
 
-- [ ] **TYPE-01**: Kotlin compiler plugin hooks `IrGenerationExtension` and emits a `.tasty` file alongside normal `.class` output during a Gradle build
+- [x] **TYPE-01**: Kotlin compiler plugin hooks `IrGenerationExtension` and emits a `.tasty` file alongside normal `.class` output during a Gradle build
 - [x] **TYPE-02**: Generated TASTY represents regular Kotlin classes/interfaces and inheritance
 - [x] **TYPE-03**: Generated TASTY represents generics with correct declaration-site variance (`in`/`out` ↔ `-`/`+`)
 - [x] **TYPE-04**: Generated TASTY represents top-level Kotlin functions and properties without an exposed wrapper class
@@ -101,7 +101,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EMIT-01 | Phase 2 | Complete |
 | EMIT-02 | Phase 2 | Complete |
 | EMIT-03 | Phase 2 | Complete |
-| TYPE-01 | Phase 3 | Pending |
+| TYPE-01 | Phase 3 | Complete |
 | TYPE-02 | Phase 3 | Complete |
 | TYPE-03 | Phase 3 | Complete |
 | TYPE-04 | Phase 3 | Complete |
