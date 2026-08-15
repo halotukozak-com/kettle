@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: "Wave 5 (03-08) executed — TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on both matrix legs. Ready to resume with `/gsd:execute-phase 03` for wave 6 (03-09)."
-stopped_at: Completed 03-08-PLAN.md (real-scalac acceptance evidence for TYPE-02..05; TYPE-01 still Pending by design)
-last_updated: "2026-08-15T20:41:26.272Z"
-last_activity: "2026-08-15 — Executed 03-08: KettleEmittedClasspath harness plus InheritanceAndVarianceAcceptanceTest and TopLevelAndObjectAcceptanceTest prove TYPE-02..05 from real Kotlin source through a real kotlinc-plus-scalac pipeline on both matrix legs; found and fixed a trait-parents mapper bug along the way."
+status: "Wave 6 (03-09) executed — kettle-gradle-plugin is a real KotlinCompilerPluginSupportPlugin with a build-local publish repo; TYPE-01 still Pending. Ready to resume with `/gsd:execute-phase 03` for wave 7 (03-10, closes TYPE-01)."
+stopped_at: Completed 03-09-PLAN.md (KettleGradlePlugin real Gradle plugin + build-local publish repo; TYPE-01 still Pending, closed by 03-10)
+last_updated: "2026-08-15T20:52:40.045Z"
+last_activity: "2026-08-15 — Executed 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin, registering dev.kettle:kettle-compiler-plugin by Maven coordinate on every JVM compilation, wiring outputDir from the compile task's own destinationDirectory, and chaining a kettleAttachTasty<Compilation> JavaExec task before classes/jar; build.gradle.kts publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin into build/kettle-test-repo for 03-10's GradleRunner test to resolve."
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 20
-  completed_plans: 18
+  completed_plans: 19
 ---
 
 # Project State
@@ -20,16 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — Wave 5 (03-08) done. Remaining: 03-09 (kettle-gradle-plugin) wave 6, 03-10 (GradleRunner functional test, closes TYPE-01) wave 7.
+**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — Wave 6 (03-09) done. Remaining: 03-10 (GradleRunner functional test, closes TYPE-01) wave 7.
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 8/10 executed
-Plan: 03-01..03-08 executed and confirmed (SUMMARY.md + ROADMAP checkbox both present for each); 03-09..03-10 written, validated and committed but NOT executed
-Status: Wave 5 (03-08) executed — TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on both matrix legs. Ready to resume with `/gsd:execute-phase 03` for wave 6 (03-09).
-Last activity: 2026-08-15 — Executed 03-08: KettleEmittedClasspath harness plus InheritanceAndVarianceAcceptanceTest and TopLevelAndObjectAcceptanceTest prove TYPE-02..05 from real Kotlin source through a real kotlinc-plus-scalac pipeline on both matrix legs; found and fixed a trait-parents mapper bug along the way.
+Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 9/10 executed
+Plan: 03-01..03-09 executed and confirmed (SUMMARY.md + ROADMAP checkbox both present for each); 03-10 written, validated and committed but NOT executed
+Status: Wave 6 (03-09) executed — kettle-gradle-plugin is a real KotlinCompilerPluginSupportPlugin with a build-local publish repo; TYPE-01 still Pending. Ready to resume with `/gsd:execute-phase 03` for wave 7 (03-10, closes TYPE-01).
+Last activity: 2026-08-15 — Executed 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin, registering dev.kettle:kettle-compiler-plugin by Maven coordinate on every JVM compilation, wiring outputDir from the compile task's own destinationDirectory, and chaining a kettleAttachTasty<Compilation> JavaExec task before classes/jar; build.gradle.kts publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin into build/kettle-test-repo for 03-10's GradleRunner test to resolve.
 
-Progress: [█████████░] 18 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 8/10 executed, 2 planned-but-not-executed)
+Progress: [█████████░] 19 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 9/10 executed, 1 planned-but-not-executed)
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [█████████░] 18 of 20 known plans complete across 
 | Phase 03 P06 | 22min | 2 tasks | 5 files |
 | Phase 03 P07 | 15min | 2 tasks | 15 files |
 | Phase 03 P08 | 17min | 2 tasks | 7 files |
+| Phase 03 P09 | 10min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -115,6 +116,8 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-07: KotlinToScala3Mapper now reports a diagnostic and skips declarations in Kotlin's default (unnamed) package rather than mapping them -- Phase 3 has no measured TASTY shape for the empty package, and without this guard a real compilation of trivial default-package Kotlin crashed IrGenerationExtension.generate itself and failed the whole Kotlin build once the pipeline started running unconditionally.
 - [Phase 03]: 03-08: KotlinToScala3Mapper unconditionally prepends java.lang.Object to a trait's own traitParents (not only when it has no interface parent) -- measured against a real scalac, which rejected the old shape with an Erasure bad-parents assertion for trait Round : Shape
 - [Phase 03]: 03-08: TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on both matrix legs (InheritanceAndVarianceAcceptanceTest, TopLevelAndObjectAcceptanceTest); TYPE-01 deliberately still Pending for 03-09/03-10's Gradle wiring
+- [Phase 03]: 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin; registers dev.kettle:kettle-compiler-plugin by Maven coordinate, wires outputDir from the compile task's own destinationDirectory, chains kettleAttachTasty<Compilation> before classes/jar via dependsOn (not finalizedBy); build-local kettleTestRepo publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin; TYPE-01 remains Pending for 03-10
+- [Phase 03]: 03-09: fixed two Kotlin-DSL/compiler bugs in the plan's own literal code samples (PublishingExtension configuration block needed org.gradle.kotlin.dsl.configure<T>/create<T> extension functions; KettleGradlePluginTest needed explicit .getCompilerPluginId()/.getPluginArtifact() calls instead of property syntax, since the interface declares real fun members not val properties)
 
 ### Pending Todos
 
@@ -122,7 +125,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 3 needs no further planning — the mapper (03-06), pickler object/$package support (03-05), in-plugin wiring (03-07), acceptance (03-08) and Gradle wiring (03-09/03-10) plans all exist now. 03-01..03-08 are executed; 03-09..03-10 are not. TYPE-02..05 are Complete in REQUIREMENTS.md as of 03-08; TYPE-01 remains Pending until 03-10 runs green on both matrix legs.
+- Phase 3 needs no further planning — the mapper (03-06), pickler object/$package support (03-05), in-plugin wiring (03-07), acceptance (03-08) and Gradle wiring (03-09/03-10) plans all exist now. 03-01..03-09 are executed; 03-10 is not. TYPE-02..05 are Complete in REQUIREMENTS.md as of 03-08; TYPE-01 remains Pending until 03-10 runs green on both matrix legs.
 - Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any planning session.
 - Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
@@ -130,6 +133,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-15T20:41:26.269Z
-Stopped at: Completed 03-08-PLAN.md (real-scalac acceptance evidence for TYPE-02..05; TYPE-01 still Pending by design)
+Last session: 2026-08-15T20:52:40.042Z
+Stopped at: Completed 03-09-PLAN.md (KettleGradlePlugin real Gradle plugin + build-local publish repo; TYPE-01 still Pending, closed by 03-10)
 Resume file: None
