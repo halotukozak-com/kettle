@@ -23,10 +23,10 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Kotlin IR Extraction & Core Type Mapping
 
 - [ ] **TYPE-01**: Kotlin compiler plugin hooks `IrGenerationExtension` and emits a `.tasty` file alongside normal `.class` output during a Gradle build
-- [ ] **TYPE-02**: Generated TASTY represents regular Kotlin classes/interfaces and inheritance
-- [ ] **TYPE-03**: Generated TASTY represents generics with correct declaration-site variance (`in`/`out` ↔ `-`/`+`)
-- [ ] **TYPE-04**: Generated TASTY represents top-level Kotlin functions and properties without an exposed wrapper class
-- [ ] **TYPE-05**: Generated TASTY represents Kotlin objects and companion objects as Scala objects with correct companion linkage
+- [x] **TYPE-02**: Generated TASTY represents regular Kotlin classes/interfaces and inheritance
+- [x] **TYPE-03**: Generated TASTY represents generics with correct declaration-site variance (`in`/`out` ↔ `-`/`+`)
+- [x] **TYPE-04**: Generated TASTY represents top-level Kotlin functions and properties without an exposed wrapper class
+- [x] **TYPE-05**: Generated TASTY represents Kotlin objects and companion objects as Scala objects with correct companion linkage
 
 ### Data Classes & Enums
 
@@ -102,10 +102,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EMIT-02 | Phase 2 | Complete |
 | EMIT-03 | Phase 2 | Complete |
 | TYPE-01 | Phase 3 | Pending |
-| TYPE-02 | Phase 3 | Pending |
-| TYPE-03 | Phase 3 | Pending |
-| TYPE-04 | Phase 3 | Pending |
-| TYPE-05 | Phase 3 | Pending |
+| TYPE-02 | Phase 3 | Complete |
+| TYPE-03 | Phase 3 | Complete |
+| TYPE-04 | Phase 3 | Complete |
+| TYPE-05 | Phase 3 | Complete |
 | DATA-01 | Phase 4 | Pending |
 | DATA-02 | Phase 4 | Pending |
 | SEALED-01 | Phase 5 | Pending |
