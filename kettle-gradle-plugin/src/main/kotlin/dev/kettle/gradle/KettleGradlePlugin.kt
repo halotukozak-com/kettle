@@ -1,0 +1,140 @@
+package dev.kettle.gradle
+
+import dev.kettle.model.KettlePluginCoordinates
+import java.util.Properties
+import org.gradle.api.Project
+import org.gradle.api.file.Directory
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.JavaExec
+import org.gradle.process.CommandLineArgumentProvider
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
+import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
+
+/**
+ * Applies Kettle's Kotlin compiler plugin to every JVM Kotlin compilation in a project, and makes the
+ * `.tasty` files it emits visible to `scalac`.
+ *
+ * Two halves, split across the bytecode boundary (03-07 `<pipeline_facts>`):
+ *  1. **During compilation** — the compiler plugin runs inside `IrGenerationExtension.generate`, before any
+ *     `.class` exists. It writes `<Root>.tasty` and authors the class files kotlinc never produces
+ *     (`Solo$.class`, `Tops$package.class`). It is put on kotlinc's classpath by the Kotlin Gradle Plugin
+ *     itself, from [getPluginArtifact]'s Maven coordinate — this module has no code dependency on it.
+ *  2. **After compilation** — `kettleAttachTasty<Compilation>` runs `TastyAttributionPass` over the same
+ *     directory, patching the class files kotlinc did write with the `TASTY`/`Scala` attributes. Without
+ *     that, scalac 3.3.8 silently ignores every `.tasty` (02-01 ground truth) — no error, the file is just
+ *     never opened.
+ */
+class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
+
+    /**
+     * Nothing to do at apply time. Every piece of wiring is per-compilation and happens in
+     * [applyToCompilation], which the Kotlin Gradle Plugin calls for each compilation [isApplicable]
+     * accepts — including when this plugin is applied before the Kotlin plugin itself.
+     */
+    override fun apply(target: Project) = Unit
+
+    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
+        kotlinCompilation.platformType == KotlinPlatformType.jvm
+
+    override fun getCompilerPluginId(): String = KettlePluginCoordinates.PLUGIN_ID
+
+    override fun getPluginArtifact(): SubpluginArtifact = SubpluginArtifact(
+        KettlePluginCoordinates.GROUP_ID,
+        KettlePluginCoordinates.ARTIFACT_ID,
+        KETTLE_VERSION,
+    )
+
+    override fun applyToCompilation(
+        kotlinCompilation: KotlinCompilation<*>,
+    ): Provider<List<SubpluginOption>> {
+        // The compile task's own destination directory, not KotlinCompilationOutput.classesDirs: it is a
+        // single directory and it is exactly where kotlinc's .class files land, which is what
+        // "a .tasty alongside the normal .class output" means. KettleTastyPipeline prefers this option over
+        // JVMConfigurationKeys.OUTPUT_DIRECTORY (03-07).
+        val destinationDir: Provider<Directory> = kotlinCompilation.compileTaskProvider
+            .flatMap { task -> (task as KotlinCompileTool).destinationDirectory }
+
+        registerAttributionTask(kotlinCompilation, destinationDir)
+
+        return destinationDir.map { directory ->
+            listOf(
+                SubpluginOption(
+                    KettlePluginCoordinates.OUTPUT_DIR_OPTION,
+                    directory.asFile.absolutePath,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Registers the post-compile attribution task and wires it into the compilation's `classes` task.
+     *
+     * `finalizedBy` would be wrong: Gradle orders a finalizer after the finalized task but not against
+     * tasks that *depend* on it, so `jar` could legally package unattributed class files. Depending on it
+     * from [KotlinCompilation.compileAllTaskName] gives one unambiguous chain
+     * `compileKotlin -> kettleAttachTastyMain -> classes -> jar`.
+     *
+     * Run out of process because `TastyAttributionPass` reads TASTY headers with `dotty.tools.tasty`, and
+     * dragging `tasty-core`/`scala3-library` onto every consumer's buildscript classpath to do that would
+     * be a poor trade. `TastyAttributionMain` exists for exactly this (03-07).
+     */
+    private fun registerAttributionTask(
+        kotlinCompilation: KotlinCompilation<*>,
+        destinationDir: Provider<Directory>,
+    ) {
+        val project = kotlinCompilation.project
+        val taskName = ATTRIBUTION_TASK_PREFIX +
+            kotlinCompilation.disambiguatedName.replaceFirstChar { it.uppercase() }
+        if (project.tasks.names.contains(taskName)) return
+
+        val toolClasspath = project.configurations.detachedConfiguration(
+            project.dependencies.create(
+                KettlePluginCoordinates.GROUP_ID + ":" +
+                    KettlePluginCoordinates.EMITTER_ARTIFACT_ID + ":" + KETTLE_VERSION,
+            ),
+        )
+
+        val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
+            task.group = "kettle"
+            task.description =
+                "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
+            task.dependsOn(kotlinCompilation.compileTaskProvider)
+            task.classpath = toolClasspath
+            task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
+            task.argumentProviders.add(
+                CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
+            )
+            // The pass is idempotent by construction (it skips already-attributed class files), so always
+            // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
+            // from the build cache — in both cases the .class files on disk may be unattributed.
+            task.outputs.upToDateWhen { false }
+        }
+
+        project.tasks.named(kotlinCompilation.compileAllTaskName).configure { classes ->
+            classes.dependsOn(attribution)
+        }
+    }
+
+    internal companion object {
+        const val TASTY_ATTRIBUTION_MAIN_CLASS: String = "dev.kettle.emitter.classfile.TastyAttributionMain"
+        const val ATTRIBUTION_TASK_PREFIX: String = "kettleAttachTasty"
+        const val VERSION_RESOURCE: String = "/dev/kettle/gradle/kettle-version.properties"
+
+        /** This plugin's own version, which is also the version of the compiler plugin it pulls in. */
+        val KETTLE_VERSION: String by lazy {
+            val properties = Properties()
+            val stream = KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
+                ?: error(
+                    "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
+                        "task did not run before processResources",
+                )
+            stream.use { properties.load(it) }
+            properties.getProperty("version")
+                ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
+        }
+    }
+}
