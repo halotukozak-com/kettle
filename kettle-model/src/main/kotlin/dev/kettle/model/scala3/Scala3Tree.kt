@@ -187,6 +187,11 @@ data class Scala3Annotation(
  *  - a class writes [classParent] as an `APPLY` constructor call, then each [traitParents] entry as an
  *    `IDENTtpt`
  *  - a trait writes its single parent as a BARE type and has no [classParent] at all
+ *
+ * Phase 4 (04-02) adds the case-class shape ([isCase]/[ctorParams]/[caseAccessors]) and the enum-root
+ * shape ([isEnum]/[isSealed]/[isAbstract]/[annotations]), both as flags on this same type per Decision B
+ * (04-02-PLAN.md) — a new sibling type would force every downstream consumer to fan out on type at each
+ * call site, including Phase 5's sealed hierarchies, most of whose subtypes are themselves data classes.
  */
 data class Scala3ClassDef(
     val packageName: String,
@@ -197,6 +202,13 @@ data class Scala3ClassDef(
     val traitParents: List<Scala3TypeRef> = emptyList(),
     val methods: List<Scala3DefDef> = emptyList(),
     val values: List<Scala3ValDef> = emptyList(),
+    val isCase: Boolean = false,
+    val isEnum: Boolean = false,
+    val isSealed: Boolean = false,
+    val isAbstract: Boolean = false,
+    val ctorParams: List<Scala3Param> = emptyList(),
+    val caseAccessors: List<Scala3ValDef> = emptyList(),
+    val annotations: List<Scala3Annotation> = emptyList(),
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ClassDef needs a simple name" }
@@ -204,9 +216,35 @@ data class Scala3ClassDef(
             "$simpleName: a class needs exactly one classParent and a trait must have none; " +
                 "isTrait=$isTrait, classParent=${classParent?.dottedName}"
         }
+        require(!(isTrait && isCase)) { "$simpleName is a trait and cannot be a case class" }
+        require(!(isTrait && isEnum)) { "$simpleName is a trait and cannot be an enum root" }
+        require(caseAccessors.map { it.name } == ctorParams.map { it.name }) {
+            "$simpleName: case accessors must match constructor parameters one-to-one by name and order; " +
+                "accessors=${caseAccessors.map { it.name }}, params=${ctorParams.map { it.name }}"
+        }
+        require(!isCase || ctorParams.isNotEmpty()) {
+            "$simpleName is a case class with no constructor parameters; Kettle never emits the arity-0 shape " +
+                "because Kotlin data classes cannot have zero fields"
+        }
+        require(annotations.isEmpty() || isEnum || isSealed) {
+            "$simpleName carries annotations but is neither an enum root nor sealed; Phase 4 only emits @Child"
+        }
     }
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+
+    /** Number of constructor parameters / case accessors — Scala's `ProductN` arity. */
+    val arity: Int get() = ctorParams.size
+}
+
+/**
+ * One type alias in an enum's companion, e.g. `type Value = Color` — needed so enum-case `val`s can be
+ * typed against the enum root without repeating its full applied form.
+ */
+data class Scala3TypeAlias(val name: String, val target: Scala3TypeRef) {
+    init {
+        require(name.isNotBlank()) { "Scala3TypeAlias needs a name" }
+    }
 }
 
 /**
@@ -215,6 +253,9 @@ data class Scala3ClassDef(
  *
  * [isSynthetic] is true for the `<File>$package` facade that holds a Kotlin file's top-level
  * declarations; scalac flags that module `SYNTHETIC` and resolves its members as package members.
+ *
+ * Phase 4 (04-02) adds [enumCases] and [typeAliases] — an enum's companion carries one ordered
+ * `val` per case (Decision A: never a nested case class) plus any type aliases the enum needs.
  */
 data class Scala3ObjectDef(
     val packageName: String,
@@ -224,9 +265,17 @@ data class Scala3ObjectDef(
     val methods: List<Scala3DefDef> = emptyList(),
     val values: List<Scala3ValDef> = emptyList(),
     val isSynthetic: Boolean = false,
+    val enumCases: List<Scala3EnumCase> = emptyList(),
+    val typeAliases: List<Scala3TypeAlias> = emptyList(),
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }
+        require(enumCases.map { it.name }.toSet().size == enumCases.size) {
+            "$simpleName has duplicate enum case names: ${enumCases.map { it.name }}"
+        }
+        require(enumCases.map { it.ordinal } == enumCases.indices.toList()) {
+            "$simpleName's enum case ordinals must be 0..n-1 in order; got ${enumCases.map { it.ordinal }}"
+        }
     }
 
     /** The term name of the singleton value, e.g. `Solo`. */
