@@ -2,15 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Completed 03-10-PLAN.md (GradleRunner functional test proves TYPE-01; all five Phase 3 requirements complete)
-last_updated: "2026-08-15T21:19:04.931Z"
-last_activity: "2026-08-15 — Executed 03-10: KettleGradlePluginFunctionalTest proves a real `./gradlew build` applying `id("dev.kettle")` produces `.tasty` beside `.class` with real TASTY magic bytes and an attributed sibling `.class`, is byte-for-byte idempotent on rebuild, and packages `.tasty` into the assembled jar. Fixed withPluginClasspath()'s NoClassDefFoundError (switched to the plan's documented published-plugin fallback) plus two real bugs a real Gradle build surfaced that no unit test caught (a same-task input/output cycle in applyToCompilation, and a null-classifier string-coercion bug in the attribution task's name)."
+status: executing
+last_updated: "2026-08-16T14:01:48.121Z"
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 28
+  completed_plans: 21
 ---
 
 # Project State
@@ -19,109 +17,209 @@ progress:
 
 See: .planning/PROJECT.md (updated 2026-08-01)
 
-**Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — no Java-interop fallback needed.
-**Current focus:** Phase 3 (Kotlin IR Extraction & Core Type Mapping) — complete. All 10 plans executed, all five requirements (TYPE-01..05) closed. Awaiting `/gsd:verify-work` against 03-VERIFICATION.md before the phase is formally closed and Phase 4 planning begins.
+**Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and
+typechecks it directly from the generated TASTY — no Java-interop fallback needed. **Current focus:** Phase 3 (Kotlin IR
+Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) fully planned
+(8 plans, 4 waves) and ready to execute.
 
 ## Current Position
 
-Phase: 3 of 8 (Kotlin IR Extraction & Core Type Mapping) — fully planned (10 plans), 10/10 executed
-Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each)
-Status: Phase 3 complete — 03-10 (GradleRunner functional test) closed TYPE-01, the last open Phase 3 requirement. Ready for `/gsd:verify-work` against 03-VERIFICATION.md, then Phase 4 planning.
-Last activity: 2026-08-15 — Executed 03-10: KettleGradlePluginFunctionalTest proves a real `./gradlew build` applying `id("dev.kettle")` produces `.tasty` beside `.class` with real TASTY magic bytes and an attributed sibling `.class`, is byte-for-byte idempotent on rebuild, and packages `.tasty` into the assembled jar. Fixed withPluginClasspath()'s NoClassDefFoundError (switched to the plan's documented published-plugin fallback) plus two real bugs a real Gradle build surfaced that no unit test caught (a same-task input/output cycle in applyToCompilation, and a null-classifier string-coercion bug in the attribution task's name).
+Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 1/8 executed (04-02 complete; 04-01
+started but incomplete — see Blockers)
+Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-02 executed and confirmed
+(04-02-SUMMARY.md present); 04-01 in progress (Scala3TastyEmitter's CaseClassGroundTruthTest.kt has 8 failing tests,
+EnumGroundTruthTest.kt not started, no SUMMARY yet); 04-03..04-08 planned, no SUMMARY yet
+Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-02 (Scala 3
+target-model case-class/enum shape) executed 2026-08-16 — see 04-02-SUMMARY.md. `kettle-model` and `kettle-mapper`
+both build and test green against the extended model. `kettle-compiler-plugin` currently does NOT compile due to a
+pre-existing, uncommitted, out-of-scope break unrelated to 04-02 (see Blockers) — this blocks the full
+`:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate as one command; verified
+04-02 module-by-module instead. 04-01 (parallel wave-1 plan) remains incomplete. Last activity: 2026-08-16 — 04-02
+executed.
 
-Progress: [██████████] 20 of 20 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10)
+Progress: [████████░░] 21 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 1/8)
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 15
 - Average duration: 20.3min
 - Total execution time: 5.08 hours
 
 **By Phase:**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 01 | 5 | 98min | 19.6min |
-| 02 | 5 | 105min | 21.0min |
-| 03 | 5 | 103min | 20.6min |
+| Phase | Plans | Total  | Avg/Plan |
+|-------|-------|--------|----------|
+| 01    | 5     | 98min  | 19.6min  |
+| 02    | 5     | 105min | 21.0min  |
+| 03    | 5     | 103min | 20.6min  |
 
 **Recent Trend:**
-- Last 5 plans: 03-03 (30min, 2 tasks, 4 files), 03-04 (26min, 2 tasks, 11 files), 03-06 (22min, 2 tasks, 5 files), 03-07 (15min, 2 tasks, 15 files), 03-08 (17min, 2 tasks, 7 files)
-- Trend: steady (03-08 proved TYPE-02..05 from real Kotlin source through a real kotlinc-plus-scalac pipeline on both matrix legs: 5 Rule-1/Rule-3 fixes surfaced by running real acceptance tests — a trait-parents mapper bug an interface-hierarchy fixture exposed against real scalac Erasure, a missing tasty-query test dependency, illegal `[]` characters in Kotlin test names, a workingDir/output-directory mismatch that hid kotlinc's own native class output, and one of the plan's own acceptance-criteria premises (TopsKt must reject) proven factually wrong by real Java interop and replaced with a true discriminator; no architectural changes. Phase 3 now has real-compiler evidence closing TYPE-02..05 — only 03-09/03-10 remain, to close TYPE-01 via a real Gradle build)
+
+- Last 5 plans: 03-03 (30min, 2 tasks, 4 files), 03-04 (26min, 2 tasks, 11 files), 03-06 (22min, 2 tasks, 5 files),
+  03-07 (15min, 2 tasks, 15 files), 03-08 (17min, 2 tasks, 7 files)
+- Trend: steady (03-08 proved TYPE-02..05 from real Kotlin source through a real kotlinc-plus-scalac pipeline on both
+  matrix legs: 5 Rule-1/Rule-3 fixes surfaced by running real acceptance tests — a trait-parents mapper bug an
+  interface-hierarchy fixture exposed against real scalac Erasure, a missing tasty-query test dependency, illegal `[]`
+  characters in Kotlin test names, a workingDir/output-directory mismatch that hid kotlinc's own native class output,
+  and one of the plan's own acceptance-criteria premises (TopsKt must reject) proven factually wrong by real Java
+  interop and replaced with a true discriminator; no architectural changes. Phase 3 now has real-compiler evidence
+  closing TYPE-02..05 — only 03-09/03-10 remain, to close TYPE-01 via a real Gradle build)
 
 *Updated after each plan completion*
-| Phase 01 P04 | 20min | 2 tasks | 3 files |
-| Phase 01 P03 | 30min | 2 tasks | 2 files |
-| Phase 01-foundation-test-harness P05 | 20min | 2 tasks | 2 files |
-| Phase 02 P01 | 25min | 3 tasks | 7 files |
-| Phase 02 P03 | 20min | 2 tasks | 4 files |
-| Phase 02 P02 | 20min | 3 tasks | 7 files |
-| Phase 02 P04 | 20min | 2 tasks | 4 files |
-| Phase 02 P05 | 20min | 2 tasks | 5 files |
-| Phase 03 P02 | 12min | 2 tasks | 4 files |
-| Phase 03 P01 | 20min | 2 tasks | 5 files |
-| Phase 03 P03 | 30min | 2 tasks | 4 files |
-| Phase 03 P04 | 26min | 2 tasks | 11 files |
-| Phase 03 P06 | 22min | 2 tasks | 5 files |
-| Phase 03 P07 | 15min | 2 tasks | 15 files |
-| Phase 03 P08 | 17min | 2 tasks | 7 files |
-| Phase 03 P09 | 10min | 2 tasks | 7 files |
-| Phase 03 P10 | 25min | 2 tasks | 7 files |
+| Phase 01 P04 | 20min | 2 tasks | 3 files | | Phase 01 P03 | 30min | 2 tasks | 2 files | | Phase
+01-foundation-test-harness P05 | 20min | 2 tasks | 2 files | | Phase 02 P01 | 25min | 3 tasks | 7 files | | Phase 02
+P03 | 20min | 2 tasks | 4 files | | Phase 02 P02 | 20min | 3 tasks | 7 files | | Phase 02 P04 | 20min | 2 tasks | 4
+files | | Phase 02 P05 | 20min | 2 tasks | 5 files | | Phase 03 P02 | 12min | 2 tasks | 4 files | | Phase 03 P01 |
+20min | 2 tasks | 5 files | | Phase 03 P03 | 30min | 2 tasks | 4 files | | Phase 03 P04 | 26min | 2 tasks | 11 files | |
+Phase 03 P06 | 22min | 2 tasks | 5 files | | Phase 03 P07 | 15min | 2 tasks | 15 files | | Phase 03 P08 | 17min | 2
+tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 25min | 2 tasks | 7 files |
+| Phase 04 P02 | 45min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
+Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecting current work:
 
 - Roadmap: Kotlin compiler plugin ships before Scala 2 reader path (PROJECT.md)
-- Roadmap: TASTY emitter (Phase 2) built and proven standalone with hand-built fixtures before Kotlin IR extraction (Phase 3) is trusted — no public TASTY writer library exists
-- Roadmap: Data classes (Phase 4) ordered before Sealed Hierarchies (Phase 5) as a hard dependency — most real sealed subtypes (including Arrow's) are data classes
-- Roadmap: Method-body IR translation (Phase 7) placed after all shape-level features so it has realistic target shapes to translate into, but before Arrow validation (Phase 8) which needs real logic to run
-- [Phase 01]: 01-01: Gradle 9.6.1 requires included-project directories to exist before build files are added; module dirs created in Task 1 ahead of Task 2's build files
-- [Phase 01]: 01-01: checkModelPurity guard on kettle-model scans compile/runtime/testCompile/testRuntime classpaths and is proven to fail on real (including transitive) Scala/TASTY artifacts
-- [Phase 01]: 01-02: Task 3 followed strict TDD (RED test confirmed failing, then GREEN implementation) per user preference; no plan deviations needed
-- [Phase 01]: 01-04: `-Werror` works unmodified on both scala3-compiler 3.3.8 and 3.8.4 for exhaustivity checking; no `-Xfatal-warnings` fallback needed
-- [Phase 01]: 01-04: Tier-3 round trip shape (compile against extraClasspath, invokeObjectMethod, assertEquals on real value) is reusable verbatim by Phase 2+ once real Kettle-emitted TASTY replaces ScalaFixtures.placeholderSources()
-- [Phase 01]: 01-03: `TastyInspector.open(entries)` is the reusable tier-1/2 read-back entry point for Phase 2+ against real Kettle-emitted TASTY (no fixture coupling)
-- [Phase 01]: 01-03: `List<Path> + Path` is unsafe in Kotlin when appending a single path — `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so `+` silently resolves to Iterable-flattening instead of single-element append; always use `list + listOf(path)`
-- [Phase 01-foundation-test-harness]: 01-05: CI matrix axis is the Scala 3 test-dependency version (-PscalaTestVersion), not a Kotlin/Gradle toolchain axis; both legs verified BUILD SUCCESSFUL locally (16s/18s) before commit
-- [Phase 02-tasty-emitter-core]: 02-01: `ScalaOracle.compile`'s `result.output` was always empty (dotc's default reporter sources from `scala.Console`, which caches the real `System.out`/`err` before the redirect ever runs); fixed by constructing an explicit `ConsoleReporter` with a `PrintWriter` over the captured stream — reusable by Phase 2+ tests that assert on diagnostic text
-- [Phase 02-tasty-emitter-core]: 02-01: "a bare .tasty with no companion .class is invisible to scalac" is NOT universal — true on 3.3.8 (LTS floor), false on 3.8.4 (which natively resolves a lone .tasty with no companion class). The emitter still always ships a companion .class because 3.3.8 requires it; only the "true on every compiler" framing was wrong
-- [Phase 02-tasty-emitter-core]: 02-01: scalac 3.8.4 emits a 4th TASTY section, "Attributes", after Comments — absent on 3.3.8; plans 02-02/02-04 should treat this as read-only awareness, not part of the emitter's own hardcoded write target (EMIT-03)
-- [Phase 02-tasty-emitter-core]: 02-03: `scala.AnyRef` has no real class symbol in Scala 3 (it's a type alias for `java.lang.Object`); `StdlibSymbols` resolves it by aliasing to `ObjectClass` and reports `isAlias = true` rather than attempting a direct lookup that would throw
-- [Phase 02-tasty-emitter-core]: 02-03: `StdlibSymbols.open` must be given the whole `ScalaOracle.classpathEntries` list, not a single library jar — on 3.3.8 the stdlib spans `scala3-library_3` + `scala-library` 2.13, and on 3.8.4 `scala3-library_3` is an empty shim backed by `org.scala-lang:scala-library`; a truncated classpath resolves `scala.Any` but silently fails `scala.Product`, pinned by a regression test
-- [Phase 02-tasty-emitter-core]: 02-02: TastyVersionTarget hardcodes MAJOR=28/MINOR=3/EXPERIMENTAL=0 as emitter-owned constants, never TastyFormat.MajorVersion()/MinorVersion() — a permanent test asserts the library's own MinorVersion() differs from Kettle's target so the guard cannot go vacuous
-- [Phase 02-tasty-emitter-core]: 02-02: NameTableWriter's three name-tag values (UTF8=1, QUALIFIED=2, SIGNED=63) are emitter-owned constants because TastyFormat.NameTags has no Java-friendly static forwarder
-- [Phase 02-tasty-emitter-core]: 02-02: CompanionClassWriter uses hand-rolled ByteBuffer/ByteArrayOutputStream constant-pool parsing instead of adding an ASM dependency, keeping the class-file patch to two appended UTF8 constants plus two appended class attributes
-- [Phase 02-tasty-emitter-core]: 02-04: TASTY nat encoding writes the continuation bit SET on the terminal byte (`0x80 | value`), so small nat-encoded name-table indices numerically collide with real node-tag byte values (e.g. index 3 == the `TYPEDEF` tag byte); any differential/structural test over raw ASTs bytes must decode by known grammar shape, never by generic byte-range heuristics
-- [Phase 02-tasty-emitter-core]: 02-04: dotc's `SHAREDtype` back-reference for a repeated owner type can be replaced by writing the referenced `TYPEREF`/`TERMREFpkg` pair out a second time with zero address bookkeeping (`reserveAddr`/`fillAddr`); verified accepted by both scalac 3.3.8/3.8.4 and tasty-query 1.8.0 during 02-04 planning and confirmed again at execution time
-- [Phase 02-tasty-emitter-core]: 02-04: EMIT-01/EMIT-02 are still NOT complete after this plan — `ClassPickler`/`TastyEmitter` are proven byte-exact and tasty-query-readable, but the full literal EMIT-01 scope (a real scalac compile-and-execute round trip) is 02-05's job; left unchecked in REQUIREMENTS.md deliberately
-- [Phase 02]: 02-05: MinimalClassRoundTripTest + TastyHeaderVersionTest prove the full EMIT-01/EMIT-03 real-compiler round trip end-to-end on both matrix legs; EMIT-01 and EMIT-03 marked complete in REQUIREMENTS.md for the first time
-- [Phase 02]: 02-05: kettle-tasty-emitter:test needs maxHeapSize = "3g" once real-compiler acceptance tests run alongside the rest of the module's tests in one JVM fork
-- [Phase 03]: 03-02: KotlinDecls.kt (Kotlin-neutral intermediate model) and Scala3Tree.kt (target-shaped Scala 3 tree) landed in kettle-model as plain validated data with zero cross-references to each other, the compiler, or kettle-tasty-emitter — the fixed contract 03-03/03-04/03-05/03-06 build against in parallel
-- [Phase 03]: 03-02: despite TYPE-02/03/04/05 appearing in this plan's frontmatter `requirements` field, they were deliberately NOT marked complete in REQUIREMENTS.md — the plan's own objective states it closes none of them (data shape only, no extraction/mapping/emission yet). Left `[ ]` Pending for a later plan to close for real.
-- [Phase 03]: 03-01: NameTableWriter.objectClass/signedRef are additive-only (separate Key variants, own OBJECTCLASS=23 constant); ClassPickler.kt has zero-line diff, proving Phase 2 golden bytes stayed frozen
-- [Phase 03]: 03-01: AstDecoder decodes any TASTY ASTs section purely from TastyFormat's own grammar-boundary statics (firstNatTreeTag/firstASTTreeTag/firstNatASTTreeTag/firstLengthTreeTag), never hardcoded byte ranges - a test-only instrument reused by 03-03/03-05
-- [Phase 03]: 03-01: all six measured Scala 3 TASTY shapes (trait, class+mixin, variance x3, generic ctor, object, companion pair, top-level $package module) are byte-identical between scalac 3.3.8 and 3.8.4, and TYPE-02/03/04/05 remain deliberately unmarked in REQUIREMENTS.md since this plan pins target shapes but emits no TASTY itself
-- [Phase 03]: 03-03: fixed an intern-order bug in the plan's own draft pickler code — a type parameter's own name must be interned before its lower/upper bounds (TYPEBOUNDS/TYPEBOUNDStpt), not after; computing the bounds `val` first silently shifted every later name-table index off the measured golden sequence with no compile-time signal
-- [Phase 03]: 03-03: `Scala3TreePickler` generalizes Phase 2's `ClassPickler` idiom (bottom-up buffer/lengthFramed/concat, zero address bookkeeping) to arbitrary type-parameter counts, class+mixin parents, and members — every dotc address back-reference (SHAREDtype/SHAREDterm/TYPEREFdirect/TYPEREFsymbol) is replaced by writing the referenced node out again by name, confirmed still accepted by real scalac on both matrix legs
-- [Phase 03]: 03-03: variance is proven live only by a real-compiler compile/reject matrix (COVARIANT/CONTRAVARIANT/INVARIANT x widen/narrow, 6 cells), never by asserting a byte tag is present — reusable pattern for any later plan proving a semantic flag was both written and interpreted correctly
-- [Phase 03]: 03-03: TYPE-02/TYPE-03 have real-compiler evidence over hand-built `Scala3ClassDef` trees but remain deliberately unmarked `[ ]` Pending in REQUIREMENTS.md — closing them for real needs the Kotlin IR extractor (03-04) and mapper (03-06) driving the pickler with genuine Kotlin-derived trees, not fixtures
-- [Phase 03]: 03-04: KettlePluginRegistrar/CommandLineProcessor + META-INF wiring proven under a real kctfork-driven kotlinc; IrModuleExtractor turns IrModuleFragment into KModule with zero compiler types leaking out; INTERFACE kind's superClass is unconditionally null (measured: interfaces with no explicit supertype get an implicit kotlin.Any class-kind entry that the 03-02 KClassDecl invariant forbids surfacing); TYPE-01..05 remain deliberately unmarked in REQUIREMENTS.md per this plan's own objective
-- [Phase 03]: 03-06: KotlinToScala3Mapper closes the missing KModule->Scala3SourceUnit link; TYPE-02..05 remain deliberately unmarked Pending in REQUIREMENTS.md since nothing is emitted or compiled yet — 03-08 closes them
-- [Phase 03]: 03-07: KettleTastyPipeline wires KModule -> KotlinToScala3Mapper -> Scala3TastyEmitter -> disk unconditionally into KettleIrGenerationExtension; a real kotlinc compilation now writes .tasty beside .class for all five Phase 3 shapes, closing both NOT WIRED key links 03-VERIFICATION.md identified. TYPE-01..05 remain deliberately unmarked Pending in REQUIREMENTS.md per this plan's own objective.
-- [Phase 03]: 03-07: measured (03-05, reconfirmed) module class files (Solo$/Pair$/Tops$package$) never carry TASTY/Scala attributes on either matrix leg -- only the root class file does; Scala3TastyEmitter mirrors this exactly.
-- [Phase 03]: 03-07: KotlinToScala3Mapper now reports a diagnostic and skips declarations in Kotlin's default (unnamed) package rather than mapping them -- Phase 3 has no measured TASTY shape for the empty package, and without this guard a real compilation of trivial default-package Kotlin crashed IrGenerationExtension.generate itself and failed the whole Kotlin build once the pipeline started running unconditionally.
-- [Phase 03]: 03-08: KotlinToScala3Mapper unconditionally prepends java.lang.Object to a trait's own traitParents (not only when it has no interface parent) -- measured against a real scalac, which rejected the old shape with an Erasure bad-parents assertion for trait Round : Shape
-- [Phase 03]: 03-08: TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on both matrix legs (InheritanceAndVarianceAcceptanceTest, TopLevelAndObjectAcceptanceTest); TYPE-01 deliberately still Pending for 03-09/03-10's Gradle wiring
-- [Phase 03]: 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin; registers dev.kettle:kettle-compiler-plugin by Maven coordinate, wires outputDir from the compile task's own destinationDirectory, chains kettleAttachTasty<Compilation> before classes/jar via dependsOn (not finalizedBy); build-local kettleTestRepo publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin; TYPE-01 remains Pending for 03-10
-- [Phase 03]: 03-09: fixed two Kotlin-DSL/compiler bugs in the plan's own literal code samples (PublishingExtension configuration block needed org.gradle.kotlin.dsl.configure<T>/create<T> extension functions; KettleGradlePluginTest needed explicit .getCompilerPluginId()/.getPluginArtifact() calls instead of property syntax, since the interface declares real fun members not val properties)
-- [Phase 03]: 03-10: withPluginClasspath() TestKit injection fails with NoClassDefFoundError on KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api is compileOnly) — switched to the fully published route (kettle-gradle-plugin publishes its own pluginMaven + dev.kettle marker into build-local kettleTestRepo), exactly the fallback the plan itself documented
-- [Phase 03]: 03-10: applyToCompilation must never derive a SubpluginOption from that same KotlinCompilation's own compile-task output property — Gradle rejects a task's own output feeding its own input at execution-prep time; removed OUTPUT_DIR_OPTION and relied on KettleTastyPipeline's existing JVMConfigurationKeys.OUTPUT_DIRECTORY fallback
-- [Phase 03]: 03-10: KotlinCompilation.disambiguatedName is unsafe for building Gradle task names — it string-concatenates a null disambiguationClassifier into the literal "nullMain" for the plain kotlin("jvm") plugin's single target; task names must be built from disambiguationClassifier.orEmpty() + compilation.name directly
+- Roadmap: TASTY emitter (Phase 2) built and proven standalone with hand-built fixtures before Kotlin IR extraction
+  (Phase 3) is trusted — no public TASTY writer library exists
+- Roadmap: Data classes (Phase 4) ordered before Sealed Hierarchies (Phase 5) as a hard dependency — most real sealed
+  subtypes (including Arrow's) are data classes
+- Roadmap: Method-body IR translation (Phase 7) placed after all shape-level features so it has realistic target shapes
+  to translate into, but before Arrow validation (Phase 8) which needs real logic to run
+- [Phase 01]: 01-01: Gradle 9.6.1 requires included-project directories to exist before build files are added; module
+  dirs created in Task 1 ahead of Task 2's build files
+- [Phase 01]: 01-01: checkModelPurity guard on kettle-model scans compile/runtime/testCompile/testRuntime classpaths and
+  is proven to fail on real (including transitive) Scala/TASTY artifacts
+- [Phase 01]: 01-02: Task 3 followed strict TDD (RED test confirmed failing, then GREEN implementation) per user
+  preference; no plan deviations needed
+- [Phase 01]: 01-04: `-Werror` works unmodified on both scala3-compiler 3.3.8 and 3.8.4 for exhaustivity checking; no
+  `-Xfatal-warnings` fallback needed
+- [Phase 01]: 01-04: Tier-3 round trip shape (compile against extraClasspath, invokeObjectMethod, assertEquals on real
+  value) is reusable verbatim by Phase 2+ once real Kettle-emitted TASTY replaces ScalaFixtures.placeholderSources ()
+- [Phase 01]: 01-03: `TastyInspector.open(entries)` is the reusable tier-1/2 read-back entry point for Phase 2+ against
+  real Kettle-emitted TASTY (no fixture coupling)
+- [Phase 01]: 01-03: `List<Path> + Path` is unsafe in Kotlin when appending a single path — `java.nio.file.Path`
+  implements `Iterable<Path>` over its own name segments, so `+` silently resolves to Iterable-flattening instead of
+  single-element append; always use `list + listOf(path)`
+- [Phase 01-foundation-test-harness]: 01-05: CI matrix axis is the Scala 3 test-dependency version (-PscalaTestVersion),
+  not a Kotlin/Gradle toolchain axis; both legs verified BUILD SUCCESSFUL locally (16s/18s) before commit
+- [Phase 02-tasty-emitter-core]: 02-01: `ScalaOracle.compile`'s `result.output` was always empty (dotc's default
+  reporter sources from `scala.Console`, which caches the real `System.out`/`err` before the redirect ever runs); fixed
+  by constructing an explicit `ConsoleReporter` with a `PrintWriter` over the captured stream — reusable by Phase 2+
+  tests that assert on diagnostic text
+- [Phase 02-tasty-emitter-core]: 02-01: "a bare .tasty with no companion .class is invisible to scalac" is NOT
+  universal — true on 3.3.8 (LTS floor), false on 3.8.4 (which natively resolves a lone .tasty with no companion class).
+  The emitter still always ships a companion .class because 3.3.8 requires it; only the "true on every compiler" framing
+  was wrong
+- [Phase 02-tasty-emitter-core]: 02-01: scalac 3.8.4 emits a 4th TASTY section, "Attributes", after Comments — absent on
+  3.3.8; plans 02-02/02-04 should treat this as read-only awareness, not part of the emitter's own hardcoded write
+  target (EMIT-03)
+- [Phase 02-tasty-emitter-core]: 02-03: `scala.AnyRef` has no real class symbol in Scala 3 (it's a type alias for
+  `java.lang.Object`); `StdlibSymbols` resolves it by aliasing to `ObjectClass` and reports `isAlias = true` rather than
+  attempting a direct lookup that would throw
+- [Phase 02-tasty-emitter-core]: 02-03: `StdlibSymbols.open` must be given the whole `ScalaOracle.classpathEntries`
+  list, not a single library jar — on 3.3.8 the stdlib spans `scala3-library_3` + `scala-library` 2.13, and on 3.8.4
+  `scala3-library_3` is an empty shim backed by `org.scala-lang:scala-library`; a truncated classpath resolves
+  `scala.Any` but silently fails `scala.Product`, pinned by a regression test
+- [Phase 02-tasty-emitter-core]: 02-02: TastyVersionTarget hardcodes MAJOR=28/MINOR=3/EXPERIMENTAL=0 as emitter-owned
+  constants, never TastyFormat.MajorVersion ()/MinorVersion () — a permanent test asserts the library's own MinorVersion
+  () differs from Kettle's target so the guard cannot go vacuous
+- [Phase 02-tasty-emitter-core]: 02-02: NameTableWriter's three name-tag values (UTF8=1, QUALIFIED=2, SIGNED=63) are
+  emitter-owned constants because TastyFormat.NameTags has no Java-friendly static forwarder
+- [Phase 02-tasty-emitter-core]: 02-02: CompanionClassWriter uses hand-rolled ByteBuffer/ByteArrayOutputStream
+  constant-pool parsing instead of adding an ASM dependency, keeping the class-file patch to two appended UTF8 constants
+  plus two appended class attributes
+- [Phase 02-tasty-emitter-core]: 02-04: TASTY nat encoding writes the continuation bit SET on the terminal byte
+  (`0x80 | value`), so small nat-encoded name-table indices numerically collide with real node-tag byte values (e.g.
+  index 3 == the `TYPEDEF` tag byte); any differential/structural test over raw ASTs bytes must decode by known grammar
+  shape, never by generic byte-range heuristics
+- [Phase 02-tasty-emitter-core]: 02-04: dotc's `SHAREDtype` back-reference for a repeated owner type can be replaced by
+  writing the referenced `TYPEREF`/`TERMREFpkg` pair out a second time with zero address bookkeeping (`reserveAddr`/
+  `fillAddr`); verified accepted by both scalac 3.3.8/3.8.4 and tasty-query 1.8.0 during 02-04 planning and confirmed
+  again at execution time
+- [Phase 02-tasty-emitter-core]: 02-04: EMIT-01/EMIT-02 are still NOT complete after this plan — `ClassPickler`/
+  `TastyEmitter` are proven byte-exact and tasty-query-readable, but the full literal EMIT-01 scope (a real scalac
+  compile-and-execute round trip) is 02-05's job; left unchecked in REQUIREMENTS.md deliberately
+- [Phase 02]: 02-05: MinimalClassRoundTripTest + TastyHeaderVersionTest prove the full EMIT-01/EMIT-03 real-compiler
+  round trip end-to-end on both matrix legs; EMIT-01 and EMIT-03 marked complete in REQUIREMENTS.md for the first time
+- [Phase 02]: 02-05: kettle-tasty-emitter:test needs maxHeapSize = "3g" once real-compiler acceptance tests run
+  alongside the rest of the module's tests in one JVM fork
+- [Phase 03]: 03-02: KotlinDecls.kt (Kotlin-neutral intermediate model) and Scala3Tree.kt (target-shaped Scala 3 tree)
+  landed in kettle-model as plain validated data with zero cross-references to each other, the compiler, or
+  kettle-tasty-emitter — the fixed contract 03-03/03-04/03-05/03-06 build against in parallel
+- [Phase 03]: 03-02: despite TYPE-02/03/04/05 appearing in this plan's frontmatter `requirements` field, they were
+  deliberately NOT marked complete in REQUIREMENTS.md — the plan's own objective states it closes none of them (data
+  shape only, no extraction/mapping/emission yet). Left `[ ]` Pending for a later plan to close for real.
+- [Phase 03]: 03-01: NameTableWriter.objectClass/signedRef are additive-only (separate Key variants, own OBJECTCLASS=23
+  constant); ClassPickler.kt has zero-line diff, proving Phase 2 golden bytes stayed frozen
+- [Phase 03]: 03-01: AstDecoder decodes any TASTY ASTs section purely from TastyFormat's own grammar-boundary statics
+  (firstNatTreeTag/firstASTTreeTag/firstNatASTTreeTag/firstLengthTreeTag), never hardcoded byte ranges - a test-only
+  instrument reused by 03-03/03-05
+- [Phase 03]: 03-01: all six measured Scala 3 TASTY shapes (trait, class+mixin, variance x3, generic ctor, object,
+  companion pair, top-level $package module) are byte-identical between scalac 3.3.8 and 3.8.4, and TYPE-02/03/04/05
+  remain deliberately unmarked in REQUIREMENTS.md since this plan pins target shapes but emits no TASTY itself
+- [Phase 03]: 03-03: fixed an intern-order bug in the plan's own draft pickler code — a type parameter's own name must
+  be interned before its lower/upper bounds (TYPEBOUNDS/TYPEBOUNDStpt), not after; computing the bounds `val` first
+  silently shifted every later name-table index off the measured golden sequence with no compile-time signal
+- [Phase 03]: 03-03: `Scala3TreePickler` generalizes Phase 2's `ClassPickler` idiom (bottom-up
+  buffer/lengthFramed/concat, zero address bookkeeping) to arbitrary type-parameter counts, class+mixin parents, and
+  members — every dotc address back-reference (SHAREDtype/SHAREDterm/TYPEREFdirect/TYPEREFsymbol) is replaced by writing
+  the referenced node out again by name, confirmed still accepted by real scalac on both matrix legs
+- [Phase 03]: 03-03: variance is proven live only by a real-compiler compile/reject matrix
+  (COVARIANT/CONTRAVARIANT/INVARIANT x widen/narrow, 6 cells), never by asserting a byte tag is present — reusable
+  pattern for any later plan proving a semantic flag was both written and interpreted correctly
+- [Phase 03]: 03-03: TYPE-02/TYPE-03 have real-compiler evidence over hand-built `Scala3ClassDef` trees but remain
+  deliberately unmarked `[ ]` Pending in REQUIREMENTS.md — closing them for real needs the Kotlin IR extractor (03-04)
+  and mapper (03-06) driving the pickler with genuine Kotlin-derived trees, not fixtures
+- [Phase 03]: 03-04: KettlePluginRegistrar/CommandLineProcessor + META-INF wiring proven under a real kctfork-driven
+  kotlinc; IrModuleExtractor turns IrModuleFragment into KModule with zero compiler types leaking out; INTERFACE kind's
+  superClass is unconditionally null (measured: interfaces with no explicit supertype get an implicit kotlin.Any
+  class-kind entry that the 03-02 KClassDecl invariant forbids surfacing); TYPE-01..05 remain deliberately unmarked in
+  REQUIREMENTS.md per this plan's own objective
+- [Phase 03]: 03-06: KotlinToScala3Mapper closes the missing KModule->Scala3SourceUnit link; TYPE-02..05 remain
+  deliberately unmarked Pending in REQUIREMENTS.md since nothing is emitted or compiled yet — 03-08 closes them
+- [Phase 03]: 03-07: KettleTastyPipeline wires KModule -> KotlinToScala3Mapper -> Scala3TastyEmitter -> disk
+  unconditionally into KettleIrGenerationExtension; a real kotlinc compilation now writes .tasty beside .class for all
+  five Phase 3 shapes, closing both NOT WIRED key links 03-VERIFICATION.md identified. TYPE-01..05 remain deliberately
+  unmarked Pending in REQUIREMENTS.md per this plan's own objective.
+- [Phase 03]: 03-07: measured (03-05, reconfirmed) module class files (Solo$/Pair$/Tops$package$) never carry
+  TASTY/Scala attributes on either matrix leg -- only the root class file does; Scala3TastyEmitter mirrors this exactly.
+- [Phase 03]: 03-07: KotlinToScala3Mapper now reports a diagnostic and skips declarations in Kotlin's default (unnamed)
+  package rather than mapping them -- Phase 3 has no measured TASTY shape for the empty package, and without this guard
+  a real compilation of trivial default-package Kotlin crashed IrGenerationExtension.generate itself and failed the
+  whole Kotlin build once the pipeline started running unconditionally.
+- [Phase 03]: 03-08: KotlinToScala3Mapper unconditionally prepends java.lang.Object to a trait's own traitParents (not
+  only when it has no interface parent) -- measured against a real scalac, which rejected the old shape with an Erasure
+  bad-parents assertion for trait Round : Shape
+- [Phase 03]: 03-08: TYPE-02, TYPE-03, TYPE-04, TYPE-05 closed with real-kotlinc-to-real-scalac acceptance evidence on
+  both matrix legs (InheritanceAndVarianceAcceptanceTest, TopLevelAndObjectAcceptanceTest); TYPE-01 deliberately still
+  Pending for 03-09/03-10's Gradle wiring
+- [Phase 03]: 03-09: KettleGradlePlugin implements KotlinCompilerPluginSupportPlugin; registers dev.kettle:
+  kettle-compiler-plugin by Maven coordinate, wires outputDir from the compile task's own destinationDirectory, chains
+  kettleAttachTasty<Compilation> before classes/jar via dependsOn (not finalizedBy); build-local kettleTestRepo
+  publishes kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin; TYPE-01 remains Pending for 03-10
+- [Phase 03]: 03-09: fixed two Kotlin-DSL/compiler bugs in the plan's own literal code samples (PublishingExtension
+  configuration block needed org.gradle.kotlin.dsl.configure<T>/create<T> extension functions; KettleGradlePluginTest
+  needed explicit .getCompilerPluginId ()/.getPluginArtifact () calls instead of property syntax, since the interface
+  declares real fun members not val properties)
+- [Phase 03]: 03-10: withPluginClasspath () TestKit injection fails with NoClassDefFoundError on
+  KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api is compileOnly) — switched to the fully published route
+  (kettle-gradle-plugin publishes its own pluginMaven + dev.kettle marker into build-local kettleTestRepo), exactly the
+  fallback the plan itself documented
+- [Phase 03]: 03-10: applyToCompilation must never derive a SubpluginOption from that same KotlinCompilation's own
+  compile-task output property — Gradle rejects a task's own output feeding its own input at execution-prep time;
+  removed OUTPUT_DIR_OPTION and relied on KettleTastyPipeline's existing JVMConfigurationKeys.OUTPUT_DIRECTORY fallback
+- [Phase 03]: 03-10: KotlinCompilation.disambiguatedName is unsafe for building Gradle task names — it
+  string-concatenates a null disambiguationClassifier into the literal "nullMain" for the plain kotlin ("jvm") plugin's
+  single target; task names must be built from disambiguationClassifier.orEmpty () + compilation.name directly
+- [Phase 04]: 04-02: Decision A locked - every Kotlin enum entry maps to a Scala 3 simple-case (companion val), never a nested case class, for runtime-representation correctness against Kotlin's one-JVM-class enum bytecode
+- [Phase 04]: 04-02: Decision B locked - case-class/enum-ness are flags on Scala3ClassDef/Scala3ObjectDef, not sibling types, keeping kettle-mapper/kettle-tasty-emitter/Phase 5 additive
+- [Phase 04]: 04-02: KotlinToScala3Mapper needed one forced ENUM_CLASS diagnostic-only when-branch once KDeclKind.ENUM_CLASS existed (Kotlin exhaustive-when), not a scope expansion - real enum mapping remains 04-05's job
 
 ### Pending Todos
 
@@ -129,14 +227,23 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 3 is complete — 03-01..03-10 all executed and confirmed. TYPE-01..05 are all Complete in REQUIREMENTS.md as of 03-10 (03-08 closed TYPE-02..05; 03-10 closed TYPE-01 with a real GradleRunner build on both matrix legs). Per 03-10's own `<output>` directive, run `/gsd:verify-work` against `03-VERIFICATION.md`'s five truths before formally closing the phase.
-- Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any planning session.
-- Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language combination — needs careful design with explicit multi-file test fixtures during planning
-- Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own scoping pass during planning to bound the realistic control-flow subset for v1
-- Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's mapping touches nullable types in practice
+- Phase 3 is complete — 03-01..03-10 all executed and confirmed. TYPE-01..05 are all Complete in REQUIREMENTS.md as of
+  03-10 (03-08 closed TYPE-02..05; 03-10 closed TYPE-01 with a real GradleRunner build on both matrix legs). Per 03-10's
+  own `<output>` directive, run `/gsd:verify-work` against `03-VERIFICATION.md`'s five truths before formally closing
+  the phase.
+- Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git
+  until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any
+  planning session.
+- Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language
+  combination — needs careful design with explicit multi-file test fixtures during planning
+- Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own
+  scoping pass during planning to bound the realistic control-flow subset for v1
+- Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's
+  mapping touches nullable types in practice
+- kettle-compiler-plugin does not currently compile (IrModuleExtractor.kt: kotlin.ir.util.isNullable unresolved reference) - pre-existing, uncommitted, unrelated to 04-01/04-02; blocks any plan needing the full :kettle-compiler-plugin:test gate; see 04-data-classes-enums/deferred-items.md
 
 ## Session Continuity
 
-Last session: 2026-08-15T21:12:30.973Z
-Stopped at: Completed 03-10-PLAN.md (GradleRunner functional test proves TYPE-01; all five Phase 3 requirements complete)
+Last session: 2026-08-16T14:01:35.845Z
+all five Phase 3 requirements complete)
 Resume file: None
