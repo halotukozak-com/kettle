@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KotlinDeclsTest {
-
     @Test
     fun `dottedName for a packaged type`() {
         val ref = KTypeRef("kotlin", "String")
@@ -60,21 +59,23 @@ class KotlinDeclsTest {
 
     @Test
     fun `hasTopLevelDeclarations is true when a top-level function exists`() {
-        val file = KFileDecl(
-            "com.x",
-            "Tops.kt",
-            topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
-        )
+        val file =
+            KFileDecl(
+                "com.x",
+                "Tops.kt",
+                topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
+            )
         assertTrue(file.hasTopLevelDeclarations)
     }
 
     @Test
     fun `hasTopLevelDeclarations is true when a top-level property exists`() {
-        val file = KFileDecl(
-            "com.x",
-            "Tops.kt",
-            topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
-        )
+        val file =
+            KFileDecl(
+                "com.x",
+                "Tops.kt",
+                topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
+            )
         assertTrue(file.hasTopLevelDeclarations)
     }
 
@@ -104,40 +105,44 @@ class KotlinDeclsTest {
 
     @Test
     fun `isCompanion on an OBJECT is accepted and kind stays OBJECT`() {
-        val companion = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Companion",
-            kind = KDeclKind.OBJECT,
-            isCompanion = true,
-        )
+        val companion =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Companion",
+                kind = KDeclKind.OBJECT,
+                isCompanion = true,
+            )
         assertTrue(companion.isCompanion)
         assertEquals(KDeclKind.OBJECT, companion.kind)
     }
 
     @Test
     fun `companion finds the nested companion object`() {
-        val companion = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Companion",
-            kind = KDeclKind.OBJECT,
-            isCompanion = true,
-        )
-        val owner = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Foo",
-            kind = KDeclKind.CLASS,
-            nested = listOf(companion),
-        )
+        val companion =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Companion",
+                kind = KDeclKind.OBJECT,
+                isCompanion = true,
+            )
+        val owner =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Foo",
+                kind = KDeclKind.CLASS,
+                nested = listOf(companion),
+            )
         assertEquals(companion, owner.companion)
     }
 
     @Test
     fun `companion returns null when there is none`() {
-        val owner = KClassDecl(
-            packageName = "com.x",
-            simpleName = "Foo",
-            kind = KDeclKind.CLASS,
-        )
+        val owner =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Foo",
+                kind = KDeclKind.CLASS,
+            )
         assertNull(owner.companion)
     }
 
@@ -157,11 +162,12 @@ class KotlinDeclsTest {
 
     @Test
     fun `KFunctionDecl marks out-of-scope parameter kinds`() {
-        val fn = KFunctionDecl(
-            name = "extFn",
-            returnType = KTypeRef("kotlin", "Unit"),
-            skippedParameterKinds = listOf("ExtensionReceiver"),
-        )
+        val fn =
+            KFunctionDecl(
+                name = "extFn",
+                returnType = KTypeRef("kotlin", "Unit"),
+                skippedParameterKinds = listOf("ExtensionReceiver"),
+            )
         assertTrue(fn.isOutOfScope)
     }
 
@@ -169,5 +175,89 @@ class KotlinDeclsTest {
     fun `KFunctionDecl with only regular params is in scope`() {
         val fn = KFunctionDecl(name = "greet", returnType = KTypeRef("kotlin", "Unit"))
         assertFalse(fn.isOutOfScope)
+    }
+
+    // --- Phase 4: data classes (04-02) ---
+
+    @Test
+    fun `data class with primary-constructor params exposes caseFieldNames in order`() {
+        val decl =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Point",
+                kind = KDeclKind.CLASS,
+                isData = true,
+                primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+            )
+        assertEquals(listOf("x"), decl.caseFieldNames)
+    }
+
+    @Test
+    fun `data class with zero primary-constructor params is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                KClassDecl(
+                    packageName = "com.x",
+                    simpleName = "Empty",
+                    kind = KDeclKind.CLASS,
+                    isData = true,
+                    primaryConstructorParams = emptyList(),
+                )
+            }
+        assertTrue(exception.message!!.contains("data class"))
+        assertTrue(exception.message!!.contains("at least one"))
+    }
+
+    @Test
+    fun `enum entries on a non-ENUM_CLASS kind are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "NotAnEnum",
+                kind = KDeclKind.CLASS,
+                enumEntries = listOf(KEnumEntry("RED")),
+            )
+        }
+    }
+
+    // --- Phase 4: enum classes (04-02) ---
+
+    @Test
+    fun `enum entries expose their ordinal via enumEntriesWithOrdinal`() {
+        val decl =
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Color",
+                kind = KDeclKind.ENUM_CLASS,
+                enumEntries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN")),
+            )
+        val withOrdinal = decl.enumEntriesWithOrdinal
+        assertEquals(listOf(0, 1), withOrdinal.map { it.second })
+        assertEquals(listOf("RED", "GREEN"), withOrdinal.map { it.first.name })
+    }
+
+    @Test
+    fun `KEnumEntry with a body override is out of scope, a plain entry is not`() {
+        val waiting = KEnumEntry("WAITING", hasBodyOverride = true)
+        val red = KEnumEntry("RED")
+        assertTrue(waiting.isOutOfScope)
+        assertFalse(red.isOutOfScope)
+    }
+
+    @Test
+    fun `KEnumEntry requires a non-blank name`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KEnumEntry("")
+        }
+    }
+
+    // --- Phase 4 regression: existing KClassDecl construction is unaffected ---
+
+    @Test
+    fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        assertFalse(decl.isData)
+        assertTrue(decl.primaryConstructorParams.isEmpty())
+        assertTrue(decl.enumEntries.isEmpty())
     }
 }

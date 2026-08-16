@@ -8,16 +8,21 @@ package dev.kettle.model.intermediate
  * `org.jetbrains.kotlin.*` or any Scala/TASTY type — `:kettle-model:checkModelPurity` enforces that
  * mechanically (INFRA-04).
  *
- * Scope is deliberately Phase 3: classes/interfaces with inheritance, declaration-site generics,
- * objects/companions, and top-level functions/properties. Data classes, enums, sealed hierarchies and
- * extension functions arrive in Phases 4-6 and will ADD fields here rather than reshape these types.
+ * Scope was originally Phase 3: classes/interfaces with inheritance, declaration-site generics,
+ * objects/companions, and top-level functions/properties. Phase 4 ADDS data classes ([KClassDecl.isData]
+ * / [KClassDecl.primaryConstructorParams]) and enum classes ([KDeclKind.ENUM_CLASS] / [KEnumEntry]) as
+ * pure additive fields, per this file's own promise — sealed hierarchies and extension functions arrive
+ * in Phases 5-6 the same way. Decision A (04-02-PLAN.md): every Kotlin enum entry maps to a Scala 3
+ * "simple case" (a `val` in the companion), never a nested case class — Kotlin compiles an enum to ONE
+ * JVM class with static fields, so a nested-case-class TASTY shape would make `case Color.Red =>` an
+ * always-false `isInstanceOf` test against Kotlin's real bytecode.
  */
 
 /** Kotlin declaration-site variance. */
 enum class KVariance { INVARIANT, IN, OUT }
 
-/** The subset of `org.jetbrains.kotlin.descriptors.ClassKind` Phase 3 handles. */
-enum class KDeclKind { CLASS, INTERFACE, OBJECT }
+/** The subset of `org.jetbrains.kotlin.descriptors.ClassKind` Kettle handles. */
+enum class KDeclKind { CLASS, INTERFACE, OBJECT, ENUM_CLASS }
 
 /** Kotlin visibility, kept whole so later phases can filter without re-extracting. */
 enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
@@ -46,13 +51,11 @@ data class KTypeRef(
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
     val dottedName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 
-    override fun toString(): String =
-        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
+    override fun toString(): String = dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion object {
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: String): KTypeRef =
-            KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
+        fun typeParameter(name: String): KTypeRef = KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
     }
 }
 
@@ -62,12 +65,19 @@ data class KTypeParam(
     val variance: KVariance = KVariance.INVARIANT,
     val upperBounds: List<KTypeRef> = emptyList(),
 ) {
-    init { require(name.isNotBlank()) { "KTypeParam needs a name" } }
+    init {
+        require(name.isNotBlank()) { "KTypeParam needs a name" }
+    }
 }
 
 /** One regular value parameter. Receiver and context parameters are NOT represented — see KFunctionDecl. */
-data class KValueParam(val name: String, val type: KTypeRef) {
-    init { require(name.isNotBlank()) { "KValueParam needs a name" } }
+data class KValueParam(
+    val name: String,
+    val type: KTypeRef,
+) {
+    init {
+        require(name.isNotBlank()) { "KValueParam needs a name" }
+    }
 }
 
 /**
@@ -87,7 +97,9 @@ data class KFunctionDecl(
     val visibility: KVisibility = KVisibility.PUBLIC,
     val skippedParameterKinds: List<String> = emptyList(),
 ) {
-    init { require(name.isNotBlank()) { "KFunctionDecl needs a name" } }
+    init {
+        require(name.isNotBlank()) { "KFunctionDecl needs a name" }
+    }
 
     /** True when this declaration uses a Kotlin feature Phase 3 cannot represent faithfully. */
     val isOutOfScope: Boolean get() = skippedParameterKinds.isNotEmpty()
@@ -101,11 +113,27 @@ data class KPropertyDecl(
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
 ) {
-    init { require(name.isNotBlank()) { "KPropertyDecl needs a name" } }
+    init {
+        require(name.isNotBlank()) { "KPropertyDecl needs a name" }
+    }
 }
 
 /**
- * A class, interface or object.
+ * One `IrEnumEntry` of a Kotlin `enum class`.
+ *
+ * [constructorArguments] is deliberately NOT modelled: Phase 4 emits signatures only, and the entry's
+ * arguments are visible through the enum class's own properties. [hasBodyOverride] mirrors
+ * `IrEnumEntry.correspondingClass != null` — an entry with an anonymous-class body. Per 04-02's
+ * Decision A such an entry is still emitted as a plain companion `val`, losing its extra members, and
+ * the mapper (04-05) MUST report a diagnostic rather than drop it silently.
+ */
+data class KEnumEntry(val name: String, val hasBodyOverride: Boolean = false) {
+    init { require(name.isNotBlank()) { "KEnumEntry needs a name" } }
+    val isOutOfScope: Boolean get() = hasBodyOverride
+}
+
+/**
+ * A class, interface, object or enum class.
  *
  * [superClass] is Kotlin's single class parent, [superInterfaces] its interface parents. The extractor
  * partitions `IrClass.superTypes` by `IrType.isInterface()` rather than by position — 03-RESEARCH.md
@@ -114,6 +142,10 @@ data class KPropertyDecl(
  * A companion object appears as a [nested] entry of its owner with `kind == OBJECT` and
  * [isCompanion] == true. There is no back-pointer: containment IS the companion relationship, matching
  * the measured TASTY layout (03-01 `<measured_facts>` Shape 5).
+ *
+ * [isData] / [primaryConstructorParams] and [enumEntries] are Phase 4 additions (04-02): a data class's
+ * primary-constructor properties, in declaration order, and an enum class's entries, in declaration
+ * order. Both are additive and defaulted so every Phase 3 call site is unaffected.
  */
 data class KClassDecl(
     val packageName: String,
@@ -124,6 +156,9 @@ data class KClassDecl(
     val superInterfaces: List<KTypeRef> = emptyList(),
     val functions: List<KFunctionDecl> = emptyList(),
     val properties: List<KPropertyDecl> = emptyList(),
+    val isData: Boolean = false,
+    val primaryConstructorParams: List<KValueParam> = emptyList(),
+    val enumEntries: List<KEnumEntry> = emptyList(),
     val nested: List<KClassDecl> = emptyList(),
     val isCompanion: Boolean = false,
     val isAbstract: Boolean = false,
@@ -137,12 +172,32 @@ data class KClassDecl(
         require(!isCompanion || kind == KDeclKind.OBJECT) {
             "$simpleName is marked companion but its kind is $kind"
         }
+        require(!isData || primaryConstructorParams.isNotEmpty()) {
+            "$simpleName is a data class but has no primary-constructor parameters; Kotlin requires a data " +
+                "class primary constructor to have at least one parameter"
+        }
+        require(!isData || kind == KDeclKind.CLASS) {
+            "$simpleName is marked data but its kind is $kind"
+        }
+        require(enumEntries.isEmpty() || kind == KDeclKind.ENUM_CLASS) {
+            "$simpleName declares ${enumEntries.size} enum entries but its kind is $kind"
+        }
+        require(primaryConstructorParams.map { it.name }.toSet().size == primaryConstructorParams.size) {
+            "$simpleName has duplicate primary-constructor parameter names"
+        }
     }
 
     val fullName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 
     /** The companion object declared inside this class, if any. */
     val companion: KClassDecl? get() = nested.firstOrNull { it.isCompanion }
+
+    /** Primary-constructor parameter names, in declaration order — Kotlin's `componentN` order and Scala's `_N` order. */
+    val caseFieldNames: List<String> get() = primaryConstructorParams.map { it.name }
+
+    /** Enum entries paired with their zero-based ordinal, which is list position (Kotlin's own `ordinal`). */
+    val enumEntriesWithOrdinal: List<Pair<KEnumEntry, Int>>
+        get() = enumEntries.mapIndexed { index, entry -> entry to index }
 }
 
 /** Everything Kettle read out of one Kotlin source file. */
@@ -153,7 +208,9 @@ data class KFileDecl(
     val topLevelFunctions: List<KFunctionDecl> = emptyList(),
     val topLevelProperties: List<KPropertyDecl> = emptyList(),
 ) {
-    init { require(fileName.isNotBlank()) { "KFileDecl needs a file name" } }
+    init {
+        require(fileName.isNotBlank()) { "KFileDecl needs a file name" }
+    }
 
     /**
      * Base name of the Scala 3 `$package` module that will hold this file's top-level declarations.
@@ -163,12 +220,17 @@ data class KFileDecl(
      * (03-01 `<measured_facts>` Shape 6, which refutes 03-RESEARCH.md Pattern 3).
      */
     val facadeBaseName: String
-        get() = fileName.substringAfterLast('/').substringBeforeLast('.')
-            .replaceFirstChar { it.uppercaseChar() }
+        get() =
+            fileName
+                .substringAfterLast('/')
+                .substringBeforeLast('.')
+                .replaceFirstChar { it.uppercaseChar() }
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty()
 }
 
 /** Everything Kettle read out of one Kotlin compilation module. */
-data class KModule(val files: List<KFileDecl> = emptyList())
+data class KModule(
+    val files: List<KFileDecl> = emptyList(),
+)
