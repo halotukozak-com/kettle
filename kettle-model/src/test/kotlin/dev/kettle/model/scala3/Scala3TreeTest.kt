@@ -9,19 +9,20 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class Scala3TreeTest {
-
     private val pkg = "kettle.emitted"
 
-    private fun classDef(name: String) = Scala3ClassDef(
-        packageName = pkg,
-        simpleName = name,
-        classParent = Scala3TypeRef.OBJECT,
-    )
+    private fun classDef(name: String) =
+        Scala3ClassDef(
+            packageName = pkg,
+            simpleName = name,
+            classParent = Scala3TypeRef.OBJECT,
+        )
 
-    private fun objectDef(name: String) = Scala3ObjectDef(
-        packageName = pkg,
-        simpleName = name,
-    )
+    private fun objectDef(name: String) =
+        Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = name,
+        )
 
     // --- Scala3SourceUnit path derivation (Task 2 behavior bullet 1) ---
 
@@ -30,7 +31,7 @@ class Scala3TreeTest {
         val unit = Scala3SourceUnit(pkg, "Pair", classDef("Pair"), objectDef("Pair"))
         assertEquals("kettle/emitted/Pair.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Pair.class", unit.classPath)
-        assertEquals("kettle/emitted/Pair\$.class", unit.moduleClassPath)
+        assertEquals($$"kettle/emitted/Pair$.class", unit.moduleClassPath)
     }
 
     @Test
@@ -157,7 +158,7 @@ class Scala3TreeTest {
     fun `moduleValueName is the base name and moduleClassName has a dollar suffix`() {
         val obj = objectDef("Solo")
         assertEquals("Solo", obj.moduleValueName)
-        assertEquals("Solo\$", obj.moduleClassName)
+        assertEquals($$"Solo$", obj.moduleClassName)
     }
 
     // --- File layout table rows (interfaces section), one test per row ---
@@ -174,7 +175,7 @@ class Scala3TreeTest {
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
         val unit = Scala3SourceUnit(pkg, "Foo", null, objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
-        assertEquals("kettle/emitted/Foo\$.class", unit.moduleClassPath)
+        assertEquals($$"kettle/emitted/Foo$.class", unit.moduleClassPath)
     }
 
     @Test
@@ -182,15 +183,15 @@ class Scala3TreeTest {
         val unit = Scala3SourceUnit(pkg, "Foo", classDef("Foo"), objectDef("Foo"))
         assertEquals("kettle/emitted/Foo.tasty", unit.tastyPath)
         assertEquals("kettle/emitted/Foo.class", unit.classPath)
-        assertEquals("kettle/emitted/Foo\$.class", unit.moduleClassPath)
+        assertEquals($$"kettle/emitted/Foo$.class", unit.moduleClassPath)
         assertTrue(unit.isCompanionPair)
     }
 
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
-        val facade = Scala3ObjectDef(packageName = pkg, simpleName = "Tops\$package", isSynthetic = true)
-        val unit = Scala3SourceUnit(pkg, "Tops\$package", null, facade)
-        assertEquals("kettle/emitted/Tops\$package.tasty", unit.tastyPath)
-        assertEquals("kettle/emitted/Tops\$package\$.class", unit.moduleClassPath)
+        val facade = Scala3ObjectDef(packageName = pkg, simpleName = $$"Tops$package", isSynthetic = true)
+        val unit = Scala3SourceUnit(pkg, $$"Tops$package", null, facade)
+        assertEquals($$"kettle/emitted/Tops$package.tasty", unit.tastyPath)
+        assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
     }
 }
