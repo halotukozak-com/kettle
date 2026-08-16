@@ -23,13 +23,14 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
+import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
-import org.jetbrains.kotlin.ir.types.isNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
+import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -64,9 +65,7 @@ import org.jetbrains.kotlin.types.Variance
  *    ([isInterfaceType]) as instructed, so an accidental import of Kotlin's own extension cannot shadow it
  */
 class IrModuleExtractor {
-
-    fun extract(module: IrModuleFragment): KModule =
-        KModule(files = module.files.map { extractFile(it) })
+    fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
     private fun extractFile(file: IrFile): KFileDecl {
         val pkg = file.packageFqName.asString()
@@ -74,10 +73,10 @@ class IrModuleExtractor {
         val functions = mutableListOf<KFunctionDecl>()
         val properties = mutableListOf<KPropertyDecl>()
         file.declarations.forEach { decl ->
-            when {
-                decl is IrClass -> classes += extractClass(pkg, decl)
-                decl is IrSimpleFunction && decl.isEligibleMember() -> functions += extractFunction(decl)
-                decl is IrProperty -> properties += extractProperty(decl)
+            when (decl) {
+                is IrClass -> classes += extractClass(pkg, decl)
+                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl)
+                is IrProperty -> properties += extractProperty(decl)
                 else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
             }
         }
@@ -90,7 +89,10 @@ class IrModuleExtractor {
         )
     }
 
-    private fun extractClass(pkg: String, irClass: IrClass): KClassDecl {
+    private fun extractClass(
+        pkg: String,
+        irClass: IrClass,
+    ): KClassDecl {
         // superTypes is FLAT with no guaranteed ordering — partition, never index (Pitfall C).
         val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
         require(classes.size <= 1) {
@@ -115,8 +117,11 @@ class IrModuleExtractor {
             typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
             superClass = superClass,
             superInterfaces = interfaces.map { it.toKTypeRef() },
-            functions = irClass.declarations.filterIsInstance<IrSimpleFunction>()
-                .filter { it.isEligibleMember() }.map { extractFunction(it) },
+            functions =
+                irClass.declarations
+                    .filterIsInstance<IrSimpleFunction>()
+                    .filter { it.isEligibleMember() }
+                    .map { extractFunction(it) },
             properties = irClass.declarations.filterIsInstance<IrProperty>().map { extractProperty(it) },
             nested = irClass.declarations.filterIsInstance<IrClass>().map { extractClass(pkg, it) },
             isCompanion = irClass.isCompanion,
@@ -130,9 +135,10 @@ class IrModuleExtractor {
         // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
         // implicit `this`) is simply ignored; it has no representation in KFunctionDecl.
         val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
-        val skipped = function.parameters
-            .filter { it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.Context }
-            .map { it.kind.name }
+        val skipped =
+            function.parameters
+                .filter { it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.Context }
+                .map { it.kind.name }
         return KFunctionDecl(
             name = function.name.asString(),
             returnType = function.returnType.toKTypeRef(),
@@ -146,9 +152,10 @@ class IrModuleExtractor {
     }
 
     private fun extractProperty(property: IrProperty): KPropertyDecl {
-        val type = property.getter?.returnType
-            ?: property.backingField?.type
-            ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
+        val type =
+            property.getter?.returnType
+                ?: property.backingField?.type
+                ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
         return KPropertyDecl(
             name = property.name.asString(),
             type = type.toKTypeRef(),
@@ -166,46 +173,63 @@ class IrModuleExtractor {
      * so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()` call sites and
      * never reach this check.
      */
-    private fun IrSimpleFunction.isEligibleMember(): Boolean =
-        !isFakeOverride && correspondingPropertySymbol == null
+    private fun IrSimpleFunction.isEligibleMember(): Boolean = !isFakeOverride && correspondingPropertySymbol == null
 
-    private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind = when (this) {
-        ClassKind.CLASS -> KDeclKind.CLASS
-        ClassKind.INTERFACE -> KDeclKind.INTERFACE
-        ClassKind.OBJECT -> KDeclKind.OBJECT
-        ClassKind.ENUM_CLASS, ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS ->
-            throw UnsupportedOperationException(
-                "${owner.name.asString()}: ClassKind.$this is out of Phase 3 scope (Phase 4+)"
-            )
-    }
+    private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind =
+        when (this) {
+            ClassKind.CLASS -> {
+                KDeclKind.CLASS
+            }
 
-    private fun Variance.toKVariance(): KVariance = when (this) {
-        Variance.INVARIANT -> KVariance.INVARIANT
-        Variance.IN_VARIANCE -> KVariance.IN
-        Variance.OUT_VARIANCE -> KVariance.OUT
-    }
+            ClassKind.INTERFACE -> {
+                KDeclKind.INTERFACE
+            }
 
-    private fun IrTypeParameter.toKTypeParam(): KTypeParam = KTypeParam(
-        name = name.asString(),
-        variance = variance.toKVariance(),
-        upperBounds = superTypes.map { it.toKTypeRef() },
-    )
+            ClassKind.OBJECT -> {
+                KDeclKind.OBJECT
+            }
 
-    private fun IrValueParameter.toKValueParam(): KValueParam = KValueParam(
-        name = name.asString(),
-        type = type.toKTypeRef(),
-    )
+            ClassKind.ENUM_CLASS, ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS -> {
+                throw kotlin.UnsupportedOperationException(
+                    "${owner.name.asString()}: ClassKind.$this is out of Phase 3 scope (Phase 4+)",
+                )
+            }
+        }
+
+    private fun Variance.toKVariance(): KVariance =
+        when (this) {
+            Variance.INVARIANT -> KVariance.INVARIANT
+            Variance.IN_VARIANCE -> KVariance.IN
+            Variance.OUT_VARIANCE -> KVariance.OUT
+        }
+
+    private fun IrTypeParameter.toKTypeParam(): KTypeParam =
+        KTypeParam(
+            name = name.asString(),
+            variance = variance.toKVariance(),
+            upperBounds = superTypes.map { it.toKTypeRef() },
+        )
+
+    private fun IrValueParameter.toKValueParam(): KValueParam =
+        KValueParam(
+            name = name.asString(),
+            type = type.toKTypeRef(),
+        )
 
     private fun IrType.toKTypeRef(): KTypeRef {
         val classifier = classifierOrNull
         if (classifier is IrTypeParameterSymbol) {
             return KTypeRef.typeParameter(classifier.owner.name.asString())
         }
-        val classSymbol = classOrNull
-            ?: error("$this: type has neither a type-parameter nor a class classifier")
+        val classSymbol =
+            classOrNull
+                ?: error("$this: type has neither a type-parameter nor a class classifier")
         val classId = classSymbol.owner.classIdOrFail
-        val typeArguments = (this as? IrSimpleType)?.arguments.orEmpty()
-            .mapNotNull { it.typeOrNull?.toKTypeRef() } // star projections (typeOrNull == null) are dropped
+        val typeArguments =
+            (this as? IrSimpleType)
+                ?.arguments
+                .orEmpty()
+                .mapNotNull { it.typeOrNull?.toKTypeRef() } // star projections (typeOrNull == null) are dropped
         return KTypeRef(
             packageName = classId.packageFqName.asString(),
             simpleName = classId.relativeClassName.asString(),
@@ -219,13 +243,15 @@ class IrModuleExtractor {
      * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
      * import of that extension cannot silently shadow this one.
      */
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
 
-    private fun DescriptorVisibility.toKVisibility(): KVisibility = when (name) {
-        "public" -> KVisibility.PUBLIC
-        "protected" -> KVisibility.PROTECTED
-        "internal" -> KVisibility.INTERNAL
-        "private" -> KVisibility.PRIVATE
-        else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
-    }
+    private fun DescriptorVisibility.toKVisibility(): KVisibility =
+        when (name) {
+            "public" -> KVisibility.PUBLIC
+            "protected" -> KVisibility.PROTECTED
+            "internal" -> KVisibility.INTERNAL
+            "private" -> KVisibility.PRIVATE
+            else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
+        }
 }
