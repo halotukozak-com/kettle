@@ -8,6 +8,13 @@ package dev.kettle.model.scala3
  * Scala 3 declarations, never the TASTY tag numbers that encode them.
  *
  * Each type maps to a measured node sequence recorded in 03-01-PLAN.md `<measured_facts>`.
+ *
+ * Phase 4 (04-02) adds the case-class shape ([Scala3ClassDef.isCase]/[Scala3ClassDef.ctorParams]/
+ * [Scala3ClassDef.caseAccessors]) and the enum shape ([Scala3ClassDef.isEnum]/[Scala3ClassDef.isSealed]/
+ * [Scala3ObjectDef.enumCases]), all additive. Decision A (04-02-PLAN.md): every Kotlin enum entry becomes
+ * a Scala 3 "simple case" — a `val` in the companion — never a nested case class, because Kotlin compiles
+ * an enum to one JVM class with static fields; a class-case shape would make `case Color.Red =>` compile
+ * to an always-false `isInstanceOf` test against Kotlin's real bytecode.
  */
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
@@ -18,33 +25,69 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
  *
  * [isTypeParamRef] marks a reference to an enclosing declaration's type parameter, which pickles as an
  * `IDENTtpt` naming the parameter rather than a package-rooted `TYPEREF`.
+ *
+ * [owner] (04-02) marks an owner-qualified nested reference such as `scala.deriving.Mirror.Product` —
+ * a member type of another type rather than a top-level, package-rooted type. A nested ref carries an
+ * EMPTY [packageName] (the owner supplies the qualification) and a non-null [owner]; it is mutually
+ * exclusive with [isTypeParamRef].
  */
 data class Scala3TypeRef(
     val packageName: String,
     val simpleName: String,
     val typeArguments: List<Scala3TypeRef> = emptyList(),
     val isTypeParamRef: Boolean = false,
+    val owner: Scala3TypeRef? = null,
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3TypeRef needs a simple name" }
-        require(isTypeParamRef == packageName.isEmpty()) {
-            "a type-parameter ref must have an empty package; got packageName='$packageName', " +
-                "isTypeParamRef=$isTypeParamRef"
+        require(!(isTypeParamRef && owner != null)) {
+            "a type-parameter ref cannot be owner-qualified; got $simpleName under ${owner?.dottedName}"
+        }
+        require(packageName.isEmpty() == (isTypeParamRef || owner != null)) {
+            "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
+                "have none; got packageName='$packageName', isTypeParamRef=$isTypeParamRef, owner=${owner?.dottedName}"
         }
     }
 
-    val dottedName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
+    val dottedName: String
+        get() =
+            owner?.let { "${it.dottedName}.$simpleName" }
+                ?: (if (packageName.isEmpty()) simpleName else "$packageName.$simpleName")
 
-    override fun toString(): String =
-        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
+    /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
+    val isNested: Boolean get() = owner != null
+
+    /** True when this ref carries type arguments, e.g. `Array[Color]`. */
+    val isApplied: Boolean get() = typeArguments.isNotEmpty()
+
+    override fun toString(): String = dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
     companion object {
         val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", "Nothing")
         val ANY: Scala3TypeRef = Scala3TypeRef("scala", "Any")
         val UNIT: Scala3TypeRef = Scala3TypeRef("scala", "Unit")
         val OBJECT: Scala3TypeRef = Scala3TypeRef("java.lang", "Object")
-        fun typeParam(name: String): Scala3TypeRef =
-            Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
+        val INT: Scala3TypeRef = Scala3TypeRef("scala", "Int")
+        val BOOLEAN: Scala3TypeRef = Scala3TypeRef("scala", "Boolean")
+        val STRING: Scala3TypeRef = Scala3TypeRef("java.lang", "String")
+        val PRODUCT: Scala3TypeRef = Scala3TypeRef("scala", "Product")
+
+        /**
+         * [SERIALIZABLE]'s package defaults to `scala.Serializable` — the standard measured shape.
+         * 04-01-SUMMARY.md, which independently measures a real case class's SERIALIZABLE_PARENT_DOTTED_NAME,
+         * had not yet run when this plan executed; if a later plan's measurement disagrees, update this
+         * constant to match ground truth rather than the assumption recorded here.
+         */
+        val SERIALIZABLE: Scala3TypeRef = Scala3TypeRef("scala", "Serializable")
+        val REFLECT_ENUM: Scala3TypeRef = Scala3TypeRef("scala.reflect", "Enum")
+        val MIRROR: Scala3TypeRef = Scala3TypeRef("scala.deriving", "Mirror")
+        val MIRROR_PRODUCT: Scala3TypeRef = Scala3TypeRef("", "Product", owner = MIRROR)
+        val MIRROR_SUM: Scala3TypeRef = Scala3TypeRef("", "Sum", owner = MIRROR)
+        val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", "Child")
+
+        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
+
+        fun typeParam(name: String): Scala3TypeRef = Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
     }
 }
 
@@ -60,12 +103,19 @@ data class Scala3TypeParam(
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
     val upperBound: Scala3TypeRef = Scala3TypeRef.ANY,
 ) {
-    init { require(name.isNotBlank()) { "Scala3TypeParam needs a name" } }
+    init {
+        require(name.isNotBlank()) { "Scala3TypeParam needs a name" }
+    }
 }
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
-data class Scala3Param(val name: String, val type: Scala3TypeRef) {
-    init { require(name.isNotBlank()) { "Scala3Param needs a name" } }
+data class Scala3Param(
+    val name: String,
+    val type: Scala3TypeRef,
+) {
+    init {
+        require(name.isNotBlank()) { "Scala3Param needs a name" }
+    }
 }
 
 /**
@@ -95,8 +145,39 @@ data class Scala3DefDef(
 }
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
-data class Scala3ValDef(val name: String, val type: Scala3TypeRef) {
-    init { require(name.isNotBlank()) { "Scala3ValDef needs a name" } }
+data class Scala3ValDef(
+    val name: String,
+    val type: Scala3TypeRef,
+) {
+    init {
+        require(name.isNotBlank()) { "Scala3ValDef needs a name" }
+    }
+}
+
+/** One Scala 3 enum case, emitted as a `val` in the enum's companion (04-02 Decision A). */
+data class Scala3EnumCase(val name: String, val ordinal: Int, val enumType: Scala3TypeRef) {
+    init {
+        require(name.isNotBlank()) { "Scala3EnumCase needs a name" }
+        require(ordinal >= 0) { "$name has a negative ordinal $ordinal" }
+    }
+}
+
+/**
+ * An annotation on a declaration. Phase 4 needs exactly one shape: `@scala.annotation.internal.Child`
+ * on a sealed/enum root, one per case, whose single argument is a term reference to the case's own
+ * `val` in the companion. [termArgumentOwner]/[termArgumentName] describe that reference by name —
+ * the pickler never writes dotc's address back-reference (see Scala3TreePickler's class KDoc).
+ */
+data class Scala3Annotation(
+    val type: Scala3TypeRef,
+    val termArgumentOwner: Scala3TypeRef? = null,
+    val termArgumentName: String? = null,
+) {
+    init {
+        require((termArgumentOwner == null) == (termArgumentName == null)) {
+            "a term argument needs both an owner and a name; got owner=$termArgumentOwner, name=$termArgumentName"
+        }
+    }
 }
 
 /**
@@ -144,7 +225,9 @@ data class Scala3ObjectDef(
     val values: List<Scala3ValDef> = emptyList(),
     val isSynthetic: Boolean = false,
 ) {
-    init { require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" } }
+    init {
+        require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }
+    }
 
     /** The term name of the singleton value, e.g. `Solo`. */
     val moduleValueName: String get() = simpleName
