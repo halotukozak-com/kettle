@@ -194,4 +194,159 @@ class Scala3TreeTest {
         assertEquals($$"kettle/emitted/Tops$package.tasty", unit.tastyPath)
         assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
     }
+
+    // --- Phase 4 (04-02): nested/applied Scala3TypeRef ---
+
+    private val colorRef = Scala3TypeRef("kettle.sample", "Color")
+
+    @Test
+    fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
+        val ref = Scala3TypeRef(packageName = "", simpleName = "Product", owner = Scala3TypeRef("scala.deriving", "Mirror"))
+        assertEquals("scala.deriving.Mirror.Product", ref.dottedName)
+        assertTrue(ref.isNested)
+    }
+
+    @Test
+    fun `applied ref renders type arguments and isApplied is true`() {
+        val ref = Scala3TypeRef("scala", "Array", typeArguments = listOf(colorRef))
+        assertTrue(ref.isApplied)
+        assertEquals("scala.Array[kettle.sample.Color]", ref.toString())
+    }
+
+    @Test
+    fun `a type-param ref cannot also be owner-qualified`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3TypeRef(packageName = "", simpleName = "T", isTypeParamRef = true, owner = colorRef)
+        }
+    }
+
+    // --- Phase 4 (04-02): Scala3ClassDef case-class shape ---
+
+    @Test
+    fun `a case class with matching ctorParams and caseAccessors constructs and reports its arity`() {
+        val cls =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Point",
+                classParent = Scala3TypeRef.OBJECT,
+                isCase = true,
+                ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
+            )
+        assertEquals(1, cls.arity)
+    }
+
+    @Test
+    fun `case accessors that do not match ctorParams one-to-one are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Point",
+                classParent = Scala3TypeRef.OBJECT,
+                isCase = true,
+                ctorParams = emptyList(),
+                caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
+            )
+        }
+    }
+
+    @Test
+    fun `a trait cannot be a case class`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Tr",
+                isTrait = true,
+                classParent = null,
+                isCase = true,
+            )
+        }
+    }
+
+    // --- Phase 4 (04-02): Scala3ClassDef enum-root shape ---
+
+    @Test
+    fun `an enum root carries ENUM SEALED ABSTRACT flags and the scala-reflect-Enum parent`() {
+        val root =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Color",
+                classParent = Scala3TypeRef.REFLECT_ENUM,
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+            )
+        assertTrue(root.isEnum)
+        assertTrue(root.isSealed)
+        assertTrue(root.isAbstract)
+        assertEquals(Scala3TypeRef.REFLECT_ENUM, root.classParent)
+    }
+
+    // --- Phase 4 (04-02): Scala3ObjectDef enum-case companion ---
+
+    @Test
+    fun `an object with distinct contiguous enum case ordinals constructs`() {
+        val obj =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Color",
+                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 1, colorRef)),
+            )
+        assertEquals(2, obj.enumCases.size)
+    }
+
+    @Test
+    fun `duplicate enum case names are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Color",
+                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Red", 1, colorRef)),
+            )
+        }
+    }
+
+    @Test
+    fun `non-contiguous enum case ordinals are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Color",
+                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 2, colorRef)),
+            )
+        }
+    }
+
+    // --- Phase 4 (04-02): Scala3Annotation ---
+
+    @Test
+    fun `an annotation with a term argument is attachable to an enum root`() {
+        val annotation =
+            Scala3Annotation(
+                type = Scala3TypeRef.CHILD_ANNOTATION,
+                termArgumentOwner = colorRef,
+                termArgumentName = "Red",
+            )
+        val root =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Color",
+                classParent = Scala3TypeRef.REFLECT_ENUM,
+                isEnum = true,
+                isSealed = true,
+                annotations = listOf(annotation),
+            )
+        assertEquals(listOf(annotation), root.annotations)
+    }
+
+    // --- Phase 4 (04-02) regression: existing construction is unaffected ---
+
+    @Test
+    fun `plain Scala3ClassDef has all-default Phase 4 fields`() {
+        val cls = classDef("Plain")
+        assertFalse(cls.isCase)
+        assertFalse(cls.isEnum)
+        assertTrue(cls.ctorParams.isEmpty())
+        assertTrue(cls.annotations.isEmpty())
+    }
 }

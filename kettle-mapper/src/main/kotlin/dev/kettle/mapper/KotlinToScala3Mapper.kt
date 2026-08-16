@@ -7,7 +7,6 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeParam
-import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3ClassDef
@@ -17,8 +16,8 @@ import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.model.scala3.Scala3ValDef
+import dev.kettle.model.scala3.Scala3Variance
 
 /**
  * One Scala 3 source unit plus what the emitter needs to know about its class files.
@@ -56,7 +55,6 @@ data class MappedModule(
  * `<mapping_rules>`). Nothing here knows about Kotlin IR or about TASTY tag numbers.
  */
 class KotlinToScala3Mapper {
-
     private val diagnostics = mutableListOf<String>()
 
     fun map(module: KModule): MappedModule {
@@ -66,7 +64,10 @@ class KotlinToScala3Mapper {
         return MappedModule(units, diagnostics.toList())
     }
 
-    private fun mapFile(file: KFileDecl, units: MutableList<MappedUnit>) {
+    private fun mapFile(
+        file: KFileDecl,
+        units: MutableList<MappedUnit>,
+    ) {
         // Kotlin's default (unnamed) package has no measured TASTY shape in Phase 3 — every 03-01 fixture
         // pickles a named `TERMREFpkg`, and `NameTableWriter.qualified` rejects a blank dotted name outright.
         // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
@@ -82,32 +83,40 @@ class KotlinToScala3Mapper {
             .forEach { decl -> mapTopLevelClass(file.packageName, decl, units) }
 
         if (file.hasTopLevelDeclarations) {
-            val methods = file.topLevelFunctions
-                .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(file.facadeBaseName, it) }
-            val values = file.topLevelProperties
-                .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapProperty(file.facadeBaseName, it) }
+            val methods =
+                file.topLevelFunctions
+                    .filter { it.visibility == KVisibility.PUBLIC }
+                    .mapNotNull { mapFunction(file.facadeBaseName, it) }
+            val values =
+                file.topLevelProperties
+                    .filter { it.visibility == KVisibility.PUBLIC }
+                    .mapNotNull { mapProperty(file.facadeBaseName, it) }
             if (methods.isNotEmpty() || values.isNotEmpty()) {
-                val facadeName = "${file.facadeBaseName}\$package"
-                val objectDef = Scala3ObjectDef(
-                    packageName = file.packageName,
-                    simpleName = facadeName,
-                    isSynthetic = true,
-                    methods = methods,
-                    values = values,
-                )
-                val unit = Scala3SourceUnit(
-                    packageName = file.packageName,
-                    rootName = facadeName,
-                    objectDef = objectDef,
-                )
+                val facadeName = $$"$${file.facadeBaseName}$package"
+                val objectDef =
+                    Scala3ObjectDef(
+                        packageName = file.packageName,
+                        simpleName = facadeName,
+                        isSynthetic = true,
+                        methods = methods,
+                        values = values,
+                    )
+                val unit =
+                    Scala3SourceUnit(
+                        packageName = file.packageName,
+                        rootName = facadeName,
+                        objectDef = objectDef,
+                    )
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = true)
             }
         }
     }
 
-    private fun mapTopLevelClass(pkg: String, decl: KClassDecl, units: MutableList<MappedUnit>) {
+    private fun mapTopLevelClass(
+        pkg: String,
+        decl: KClassDecl,
+        units: MutableList<MappedUnit>,
+    ) {
         reportUnrepresentableNested(decl)
 
         when (decl.kind) {
@@ -116,21 +125,37 @@ class KotlinToScala3Mapper {
                 val unit = Scala3SourceUnit(packageName = pkg, rootName = decl.simpleName, objectDef = objectDef)
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
             }
+
             KDeclKind.CLASS, KDeclKind.INTERFACE -> {
                 val classDef = mapClassDef(pkg, decl) ?: return
                 val companion = decl.companion
-                val objectDef = if (companion != null) {
-                    mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return
-                } else {
-                    null
-                }
-                val unit = Scala3SourceUnit(
-                    packageName = pkg,
-                    rootName = decl.simpleName,
-                    classDef = classDef,
-                    objectDef = objectDef,
-                )
+                val objectDef =
+                    if (companion != null) {
+                        mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return
+                    } else {
+                        null
+                    }
+                val unit =
+                    Scala3SourceUnit(
+                        packageName = pkg,
+                        rootName = decl.simpleName,
+                        classDef = classDef,
+                        objectDef = objectDef,
+                    )
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
+            }
+
+            // 04-02 lands the KDeclKind.ENUM_CLASS model shape only ("nothing is mapped, nothing is
+            // wired" per its own objective); mapping to the Scala 3 case-class/enum shapes is 04-05's job.
+            // Reported as a diagnostic, not silently dropped, matching every other not-yet-supported shape.
+            KDeclKind.ENUM_CLASS -> {
+                diagnostics +=
+                    diagnostic(
+                        "class",
+                        decl.fullName,
+                        "enum classes are not mapped yet (04-02 adds the intermediate-model shape only; " +
+                            "mapping to Scala 3 arrives in 04-05)",
+                    )
             }
         }
     }
@@ -145,7 +170,10 @@ class KotlinToScala3Mapper {
         }
     }
 
-    private fun mapClassDef(pkg: String, decl: KClassDecl): Scala3ClassDef? {
+    private fun mapClassDef(
+        pkg: String,
+        decl: KClassDecl,
+    ): Scala3ClassDef? {
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
             val mapped = mapTypeParam(decl.fullName, param) ?: return null
@@ -154,21 +182,22 @@ class KotlinToScala3Mapper {
 
         val isTrait = decl.kind == KDeclKind.INTERFACE
 
-        val classParent: Scala3TypeRef? = if (isTrait) {
-            null
-        } else {
-            val superRef = decl.superClass
-            if (superRef == null) {
-                Scala3TypeRef.OBJECT
+        val classParent: Scala3TypeRef? =
+            if (isTrait) {
+                null
             } else {
-                val reason = Scala3TypeMapping.unrepresentableReason(superRef)
-                if (reason != null) {
-                    diagnostics += diagnostic("class", decl.fullName, reason)
-                    return null
+                val superRef = decl.superClass
+                if (superRef == null) {
+                    Scala3TypeRef.OBJECT
+                } else {
+                    val reason = Scala3TypeMapping.unrepresentableReason(superRef)
+                    if (reason != null) {
+                        diagnostics += diagnostic("class", decl.fullName, reason)
+                        return null
+                    }
+                    Scala3TypeMapping.toScala3(superRef)
                 }
-                Scala3TypeMapping.toScala3(superRef)
             }
-        }
 
         val mappedInterfaces = mutableListOf<Scala3TypeRef>()
         for (ref in decl.superInterfaces) {
@@ -184,18 +213,21 @@ class KotlinToScala3Mapper {
         // java.lang.Object explicit in ITS OWN parents list too, not only when it has no interface parent
         // at all -- omitting it produced "bad parents" from dotc's Erasure phase for `trait Round : Shape`.
         // The no-interface case (03-01 Shape 1) already carried this; unify both under one rule.
-        val traitParents = if (isTrait) {
-            listOf(Scala3TypeRef.OBJECT) + mappedInterfaces
-        } else {
-            mappedInterfaces
-        }
+        val traitParents =
+            if (isTrait) {
+                listOf(Scala3TypeRef.OBJECT) + mappedInterfaces
+            } else {
+                mappedInterfaces
+            }
 
-        val methods = decl.functions
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { mapFunction(decl.fullName, it) }
-        val values = decl.properties
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { mapProperty(decl.fullName, it) }
+        val methods =
+            decl.functions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapFunction(decl.fullName, it) }
+        val values =
+            decl.properties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapProperty(decl.fullName, it) }
 
         return Scala3ClassDef(
             packageName = pkg,
@@ -230,12 +262,14 @@ class KotlinToScala3Mapper {
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
         }
 
-        val methods = decl.functions
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { mapFunction(decl.fullName, it) }
-        val values = decl.properties
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .mapNotNull { mapProperty(decl.fullName, it) }
+        val methods =
+            decl.functions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapFunction(decl.fullName, it) }
+        val values =
+            decl.properties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapProperty(decl.fullName, it) }
 
         return Scala3ObjectDef(
             packageName = pkg,
@@ -247,21 +281,28 @@ class KotlinToScala3Mapper {
         )
     }
 
-    private fun mapFunction(ownerFullName: String, fn: KFunctionDecl): Scala3DefDef? {
+    private fun mapFunction(
+        ownerFullName: String,
+        fn: KFunctionDecl,
+    ): Scala3DefDef? {
         val fullName = "$ownerFullName.${fn.name}"
 
         if (fn.typeParameters.isNotEmpty()) {
-            diagnostics += diagnostic(
-                "function", fullName,
-                "declares its own type parameters, which have no measured TASTY form in Phase 3",
-            )
+            diagnostics +=
+                diagnostic(
+                    "function",
+                    fullName,
+                    "declares its own type parameters, which have no measured TASTY form in Phase 3",
+                )
             return null
         }
         if (fn.isOutOfScope) {
-            diagnostics += diagnostic(
-                "function", fullName,
-                "uses parameter kinds ${fn.skippedParameterKinds}, which are Phase 6 (EXT-01)",
-            )
+            diagnostics +=
+                diagnostic(
+                    "function",
+                    fullName,
+                    "uses parameter kinds ${fn.skippedParameterKinds}, which are Phase 6 (EXT-01)",
+                )
             return null
         }
         if (!PLAIN_IDENTIFIER.matches(fn.name)) {
@@ -276,13 +317,13 @@ class KotlinToScala3Mapper {
         }
 
         val params = mutableListOf<Scala3Param>()
-        for (valueParam in fn.valueParameters) {
-            val reason = Scala3TypeMapping.unrepresentableReason(valueParam.type)
+        for ((name, type) in fn.valueParameters) {
+            val reason = Scala3TypeMapping.unrepresentableReason(type)
             if (reason != null) {
                 diagnostics += diagnostic("function", fullName, reason)
                 return null
             }
-            params += Scala3Param(valueParam.name, Scala3TypeMapping.toScala3(valueParam.type))
+            params += Scala3Param(name, Scala3TypeMapping.toScala3(type))
         }
 
         return Scala3DefDef(
@@ -294,7 +335,10 @@ class KotlinToScala3Mapper {
         )
     }
 
-    private fun mapProperty(ownerFullName: String, prop: KPropertyDecl): Scala3ValDef? {
+    private fun mapProperty(
+        ownerFullName: String,
+        prop: KPropertyDecl,
+    ): Scala3ValDef? {
         val fullName = "$ownerFullName.${prop.name}"
         val reason = Scala3TypeMapping.unrepresentableReason(prop.type)
         if (reason != null) {
@@ -304,40 +348,58 @@ class KotlinToScala3Mapper {
         return Scala3ValDef(prop.name, Scala3TypeMapping.toScala3(prop.type))
     }
 
-    private fun mapTypeParam(ownerFullName: String, param: KTypeParam): Scala3TypeParam? {
+    private fun mapTypeParam(
+        ownerFullName: String,
+        param: KTypeParam,
+    ): Scala3TypeParam? {
         val variance = mapVariance(param.variance)
 
-        val remainingBounds = param.upperBounds.filter { bound ->
-            val reason = Scala3TypeMapping.unrepresentableReason(bound)
-            if (reason != null) {
-                diagnostics += diagnostic("type parameter", "$ownerFullName.${param.name}", reason)
-                return null
+        val remainingBounds =
+            param.upperBounds.filter { bound ->
+                val reason = Scala3TypeMapping.unrepresentableReason(bound)
+                if (reason != null) {
+                    diagnostics += diagnostic("type parameter", "$ownerFullName.${param.name}", reason)
+                    return null
+                }
+                Scala3TypeMapping.toScala3(bound).dottedName != "java.lang.Object"
             }
-            Scala3TypeMapping.toScala3(bound).dottedName != "java.lang.Object"
-        }
 
-        val upperBound = when (remainingBounds.size) {
-            0 -> Scala3TypeRef.ANY
-            1 -> Scala3TypeMapping.toScala3(remainingBounds.single())
-            else -> {
-                diagnostics += diagnostic(
-                    "type parameter", "$ownerFullName.${param.name}",
-                    "type parameter ${param.name} has multiple upper bounds",
-                )
-                return null
+        val upperBound =
+            when (remainingBounds.size) {
+                0 -> {
+                    Scala3TypeRef.ANY
+                }
+
+                1 -> {
+                    Scala3TypeMapping.toScala3(remainingBounds.single())
+                }
+
+                else -> {
+                    diagnostics +=
+                        diagnostic(
+                            "type parameter",
+                            "$ownerFullName.${param.name}",
+                            "type parameter ${param.name} has multiple upper bounds",
+                        )
+                    return null
+                }
             }
-        }
 
         return Scala3TypeParam(name = param.name, variance = variance, upperBound = upperBound)
     }
 
-    private fun mapVariance(variance: KVariance): Scala3Variance = when (variance) {
-        KVariance.INVARIANT -> Scala3Variance.INVARIANT
-        KVariance.IN -> Scala3Variance.CONTRAVARIANT
-        KVariance.OUT -> Scala3Variance.COVARIANT
-    }
+    private fun mapVariance(variance: KVariance): Scala3Variance =
+        when (variance) {
+            KVariance.INVARIANT -> Scala3Variance.INVARIANT
+            KVariance.IN -> Scala3Variance.CONTRAVARIANT
+            KVariance.OUT -> Scala3Variance.COVARIANT
+        }
 
-    private fun diagnostic(kind: String, fullName: String, reason: String): String = "$kind $fullName: $reason"
+    private fun diagnostic(
+        kind: String,
+        fullName: String,
+        reason: String,
+    ): String = "$kind $fullName: $reason"
 
     companion object {
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
