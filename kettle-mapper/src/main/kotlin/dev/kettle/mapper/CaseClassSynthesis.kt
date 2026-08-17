@@ -2,6 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
@@ -69,5 +70,27 @@ internal object CaseClassSynthesis {
         listOf(
             Scala3DefDef("apply", selfType, params = ctorParams),
             Scala3DefDef("unapply", selfType, params = listOf(Scala3Param($$"x$1", selfType))),
+        )
+
+    /**
+     * The `scala.deriving.Mirror.Product` surface: the companion's extra parent, its `MirroredMonoType`
+     * type alias, and `fromProduct`. 04-RESEARCH.md measured, byte-exactly, that a real case class's
+     * companion extends `AnyRef` AND `scala.deriving.Mirror.Product`, and declares a `SYNTHETIC`
+     * `MirroredMonoType` alias to the class plus `fromProduct` — the surface that makes
+     * `derives`/`summon[Mirror.Of[...]]` work on the Scala side. Mirrors [EnumSynthesis]'s `Mirror.Sum`
+     * half.
+     *
+     * `writeReplace` (measured `PRIVATE SYNTHETIC` on the real companion) is deliberately NOT emitted here:
+     * 03-01 already measured `writeReplace` and `@SourceFile` as unnecessary for a consumer to typecheck
+     * against, and `Scala3TreePickler`'s KDoc records that omission. Do not "complete" this inventory by
+     * adding it back without new measured evidence that a consumer actually needs it.
+     */
+    fun mirrorParent(): Scala3TypeRef = Scala3TypeRef.MIRROR_PRODUCT
+
+    fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias = Scala3TypeAlias("MirroredMonoType", selfType)
+
+    fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> =
+        listOf(
+            Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
         )
 }
