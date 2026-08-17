@@ -277,8 +277,9 @@ class KotlinToScala3Mapper {
     }
 
     /**
-     * Builds the companion for a data class: [CaseClassSynthesis.companionMembers] (`apply`/`unapply`)
-     * merged into the Kotlin companion's own mapped members if one exists, or a freshly synthesized
+     * Builds the companion for a data class: [CaseClassSynthesis.companionMembers] (`apply`/`unapply`) plus
+     * the `Mirror.Product` surface ([CaseClassSynthesis.mirrorParent]/`mirrorTypeAlias`/`mirrorMembers`,
+     * 04-07) merged into the Kotlin companion's own mapped members if one exists, or a freshly synthesized
      * companion if it does not. A name collision (the user's own `apply`/`unapply`) means the user's
      * definition wins and a diagnostic is reported rather than emitting two members of the same name.
      */
@@ -289,9 +290,19 @@ class KotlinToScala3Mapper {
         companion: KClassDecl?,
     ): Scala3ObjectDef? {
         val selfType = Scala3TypeRef(pkg, decl.simpleName)
-        val synthesized = CaseClassSynthesis.companionMembers(selfType, classDef.ctorParams)
+        val synthesized =
+            CaseClassSynthesis.companionMembers(selfType, classDef.ctorParams) +
+                CaseClassSynthesis.mirrorMembers(selfType)
+        val mirrorTraitParents = listOf(CaseClassSynthesis.mirrorParent())
+        val mirrorTypeAliases = listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
         if (companion == null) {
-            return Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
+            return Scala3ObjectDef(
+                pkg,
+                decl.simpleName,
+                traitParents = mirrorTraitParents,
+                methods = synthesized,
+                typeAliases = mirrorTypeAliases,
+            )
         }
         val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return null
         val existingNames = mapped.methods.map { it.name }.toSet()
@@ -310,7 +321,11 @@ class KotlinToScala3Mapper {
                     true
                 }
             }
-        return mapped.copy(methods = mapped.methods + toAppend)
+        return mapped.copy(
+            traitParents = mapped.traitParents + mirrorTraitParents,
+            methods = mapped.methods + toAppend,
+            typeAliases = mapped.typeAliases + mirrorTypeAliases,
+        )
     }
 
     /** Records a diagnostic for every nested non-companion class, recursing into companions too. */

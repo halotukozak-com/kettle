@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -174,5 +175,49 @@ class DataClassMappingTest {
         assertTrue(classDef.caseAccessors.isEmpty())
         assertTrue(classDef.methods.isEmpty())
         assertNull(unit.objectDef)
+    }
+
+    @Test
+    fun `data class companion carries the Mirror Product trait parent`() {
+        val unit = mapOne(pointDecl())
+        val objectDef = unit.objectDef!!
+        assertTrue(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
+    }
+
+    @Test
+    fun `data class companion carries a MirroredMonoType alias to the class`() {
+        val unit = mapOne(pointDecl())
+        val objectDef = unit.objectDef!!
+        val pointRef = Scala3TypeRef(PKG, "Point")
+        assertTrue(objectDef.typeAliases.contains(Scala3TypeAlias("MirroredMonoType", pointRef)))
+    }
+
+    @Test
+    fun `data class companion carries fromProduct`() {
+        val unit = mapOne(pointDecl())
+        val objectDef = unit.objectDef!!
+        val pointRef = Scala3TypeRef(PKG, "Point")
+        val fromProduct = objectDef.methods.single { it.name == "fromProduct" }
+        assertEquals(pointRef, fromProduct.returnType)
+        assertEquals(listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT)), fromProduct.params)
+    }
+
+    @Test
+    fun `plain non-data class companion gains none of the Mirror Product surface`() {
+        val create = KFunctionDecl("create", INT_REF)
+        val companion =
+            KClassDecl(
+                PKG,
+                "Companion",
+                KDeclKind.OBJECT,
+                isCompanion = true,
+                functions = listOf(create),
+            )
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
+        val unit = mapOne(decl)
+        val objectDef = unit.objectDef!!
+        assertFalse(objectDef.traitParents.contains(Scala3TypeRef.MIRROR_PRODUCT))
+        assertTrue(objectDef.typeAliases.none { it.name == "MirroredMonoType" })
+        assertTrue(objectDef.methods.none { it.name == "fromProduct" })
     }
 }
