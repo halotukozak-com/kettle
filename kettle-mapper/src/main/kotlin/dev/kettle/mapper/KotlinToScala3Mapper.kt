@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
@@ -53,6 +54,12 @@ data class MappedModule(
  * re-labelling; the real work is the variance flag, the class/trait/object split, companion renaming, the
  * `$package` facade, and refusing anything `Scala3TreePickler` cannot pickle (see 03-06-PLAN.md
  * `<mapping_rules>`). Nothing here knows about Kotlin IR or about TASTY tag numbers.
+ *
+ * Phase 4 adds data classes and enum classes, and for these two shapes the work stops being relabelling:
+ * [CaseClassSynthesis] invents the Scala 3 case-class member set (`copy`/`equals`/`hashCode`/`productN`/
+ * `unapply`/...) fresh from a data class's primary-constructor parameters, and [EnumSynthesis] invents the
+ * enum root/companion shape (`@Child` annotations, case vals, `values`/`valueOf`/`fromOrdinal`/`ordinal`,
+ * `Mirror.Sum`) fresh from an enum class's entries — Kotlin's own synthetic members are never reused.
  */
 class KotlinToScala3Mapper {
     private val diagnostics = mutableListOf<String>()
@@ -147,19 +154,126 @@ class KotlinToScala3Mapper {
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
             }
 
-            // 04-02 lands the KDeclKind.ENUM_CLASS model shape only ("nothing is mapped, nothing is
-            // wired" per its own objective); mapping to the Scala 3 case-class/enum shapes is 04-05's job.
-            // Reported as a diagnostic, not silently dropped, matching every other not-yet-supported shape.
+            // 04-05: a Kotlin enum class maps to a Scala 3 enum root (ENUM/SEALED/ABSTRACT, one @Child
+            // per case) plus a companion carrying the case vals and Mirror.Sum scaffolding, synthesized by
+            // EnumSynthesis exactly as CaseClassSynthesis does for data classes.
             KDeclKind.ENUM_CLASS -> {
-                diagnostics +=
-                    diagnostic(
-                        "class",
-                        decl.fullName,
-                        "enum classes are not mapped yet (04-02 adds the intermediate-model shape only; " +
-                            "mapping to Scala 3 arrives in 04-05)",
-                    )
+                mapEnumClass(pkg, decl, units)
             }
         }
+    }
+
+    /**
+     * Maps a Kotlin `enum class` to a Scala 3 enum root plus its companion. See `<synthesis_spec>` in
+     * 04-05-PLAN.md for the exact member table; [EnumSynthesis] holds the synthesis rules themselves.
+     */
+    private fun mapEnumClass(
+        pkg: String,
+        decl: KClassDecl,
+        units: MutableList<MappedUnit>,
+    ) {
+        if (decl.enumEntries.isEmpty()) {
+            diagnostics += diagnostic("enum class", decl.fullName, "has no entries")
+            return
+        }
+
+        val typeParams = mutableListOf<Scala3TypeParam>()
+        for (param in decl.typeParameters) {
+            val mapped = mapTypeParam(decl.fullName, param) ?: return
+            typeParams += mapped
+        }
+
+        val mappedCtorParams = mutableListOf<Scala3Param>()
+        for (param in decl.primaryConstructorParams) {
+            val reason = Scala3TypeMapping.unrepresentableReason(param.type)
+            if (reason != null) {
+                diagnostics += diagnostic("enum class", decl.fullName, reason)
+                return
+            }
+            mappedCtorParams += Scala3Param(param.name, Scala3TypeMapping.toScala3(param.type))
+        }
+
+        val mappedInterfaces = mutableListOf<Scala3TypeRef>()
+        for (ref in decl.superInterfaces) {
+            val reason = Scala3TypeMapping.unrepresentableReason(ref)
+            if (reason != null) {
+                diagnostics += diagnostic("enum class", decl.fullName, reason)
+                return
+            }
+            mappedInterfaces += Scala3TypeMapping.toScala3(ref)
+        }
+
+        val methods =
+            decl.functions
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapFunction(decl.fullName, it) }
+        val values =
+            decl.properties
+                .filter { it.visibility == KVisibility.PUBLIC }
+                .mapNotNull { mapProperty(decl.fullName, it) }
+
+        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+        val entryNames = decl.enumEntries.map { it.name }
+
+        // Per 04-02 Decision A every entry is a plain companion val, even one with a body override — the
+        // anonymous-class body is dropped and reported, never silently mangled into a nested TYPEDEF.
+        decl.enumEntries
+            .filter { it.hasBodyOverride }
+            .forEach { entry ->
+                diagnostics +=
+                    diagnostic(
+                        "enum entry",
+                        "${decl.fullName}.${entry.name}",
+                        "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry " +
+                            "members in Phase 4 (method bodies are Phase 7)",
+                    )
+            }
+
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = decl.simpleName,
+                typeParams = typeParams,
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM) + mappedInterfaces,
+                methods = methods,
+                values = values,
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+                ctorParams = mappedCtorParams,
+                caseAccessors = emptyList(),
+                annotations = EnumSynthesis.childAnnotations(selfType, entryNames),
+            )
+
+        val companion = decl.companion
+        val companionMethods =
+            (
+                companion
+                    ?.functions
+                    ?.filter { it.visibility == KVisibility.PUBLIC }
+                    ?.mapNotNull { mapFunction(companion.fullName, it) }
+                    ?: emptyList()
+            ) + EnumSynthesis.companionMembers(selfType)
+
+        val objectDef =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = decl.simpleName,
+                traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
+                methods = companionMethods,
+                enumCases = EnumSynthesis.enumCases(selfType, entryNames),
+                typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", selfType)),
+            )
+
+        val unit =
+            Scala3SourceUnit(
+                packageName = pkg,
+                rootName = decl.simpleName,
+                classDef = classDef,
+                objectDef = objectDef,
+            )
+        units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
     }
 
     /**
