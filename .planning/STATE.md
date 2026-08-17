@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-last_updated: "2026-08-16T14:01:48.121Z"
+status: verifying
+last_updated: "2026-08-17T09:03:24.264Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 28
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # Project State
@@ -24,21 +24,22 @@ Extraction & Core Type Mapping) — complete and formally verified passed. Phase
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 1/8 executed (04-02 complete; 04-01
-started but incomplete — see Blockers)
-Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-02 executed and confirmed
-(04-02-SUMMARY.md present); 04-01 in progress (Scala3TastyEmitter's CaseClassGroundTruthTest.kt has 8 failing tests,
-EnumGroundTruthTest.kt not started, no SUMMARY yet); 04-03..04-08 planned, no SUMMARY yet
-Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-02 (Scala 3
-target-model case-class/enum shape) executed 2026-08-16 — see 04-02-SUMMARY.md. `kettle-model` and `kettle-mapper`
-both build and test green against the extended model. `kettle-compiler-plugin` currently does NOT compile due to a
-pre-existing, uncommitted, out-of-scope break unrelated to 04-02 (see Blockers) — this blocks the full
-`:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate as one command; verified
-04-02 module-by-module instead. 04-01 (parallel wave-1 plan) remains incomplete. Last activity: 2026-08-16 — 04-02
-executed.
+Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 2/8 executed (04-01 and 04-02 complete)
+Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
+(04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
+(04-02-SUMMARY.md present); 04-03..04-08 planned, no SUMMARY yet
+Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-01 (case-class
+and enum TASTY ground truth) executed 2026-08-17 after five prior interrupted attempts — see 04-01-SUMMARY.md.
+`CaseClassGroundTruthTest`/`EnumGroundTruthTest` both pass in full on `-PscalaTestVersion=3.8.4` and `=3.3.8`; two
+shared-test-instrument bugs in `AstDecoder`/`TastyDump` (present since 03-01, only surfaced by real case-class/enum
+TASTY) were fixed along the way. 04-02 (Scala 3 target-model case-class/enum shape) executed 2026-08-16 — see
+04-02-SUMMARY.md. `kettle-model` and `kettle-mapper` both build and test green against the extended model.
+`kettle-compiler-plugin`'s previously-blocking compile break (IrModuleExtractor.kt isNullable) has since been fixed
+(commit 2fc552d, out of scope for 04-01/04-02). Wave-1 of Phase 4 (04-01, 04-02) is now fully complete; 04-03 onward
+can proceed. Last activity: 2026-08-17 — 04-01 executed.
 
-Progress: [████████░░] 21 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 1/8)
+Progress: [████████░░] 22 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 2/8)
 
 ## Performance Metrics
 
@@ -77,6 +78,7 @@ files | | Phase 02 P05 | 20min | 2 tasks | 5 files | | Phase 03 P02 | 12min | 2 
 Phase 03 P06 | 22min | 2 tasks | 5 files | | Phase 03 P07 | 15min | 2 tasks | 15 files | | Phase 03 P08 | 17min | 2
 tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 25min | 2 tasks | 7 files |
 | Phase 04 P02 | 45min | 2 tasks | 5 files |
+| Phase 04-data-classes-enums P01 | 70min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -220,6 +222,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04]: 04-02: Decision A locked - every Kotlin enum entry maps to a Scala 3 simple-case (companion val), never a nested case class, for runtime-representation correctness against Kotlin's one-JVM-class enum bytecode
 - [Phase 04]: 04-02: Decision B locked - case-class/enum-ness are flags on Scala3ClassDef/Scala3ObjectDef, not sibling types, keeping kettle-mapper/kettle-tasty-emitter/Phase 5 additive
 - [Phase 04]: 04-02: KotlinToScala3Mapper needed one forced ENUM_CLASS diagnostic-only when-branch once KDeclKind.ENUM_CLASS existed (Kotlin exhaustive-when), not a scope expansion - real enum mapping remains 04-05's job
+- [Phase 04-data-classes-enums]: 04-01: case-accessor fields are TEMPLATE-level PARAM nodes carrying just CASEaccessor (not a 4-flag body VALDEF); CASE_ACCESSOR_FLAG_TAGS corrected to [CASEaccessor] against real scalac measurement
+- [Phase 04-data-classes-enums]: 04-01: 04-RESEARCH.md's arity-0 case-class unapply claim was wrong - Empty()'s unapply still takes one scrutinee PARAM and returns the true.type singleton, not a parameterless Boolean
+- [Phase 04-data-classes-enums]: 04-01: AstDecoder.NAME_FIRST was missing BIND/TERMREFin/TYPEREFin/REFINEDtype and lacked signed-literal handling for INTconst et al - both are general shared-test-instrument bugs (present since 03-01), fixed and reusable by all later ground-truth tests
 
 ### Pending Todos
 
@@ -240,10 +245,11 @@ None yet.
   scoping pass during planning to bound the realistic control-flow subset for v1
 - Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's
   mapping touches nullable types in practice
-- kettle-compiler-plugin does not currently compile (IrModuleExtractor.kt: kotlin.ir.util.isNullable unresolved reference) - pre-existing, uncommitted, unrelated to 04-01/04-02; blocks any plan needing the full :kettle-compiler-plugin:test gate; see 04-data-classes-enums/deferred-items.md
+- RESOLVED (commit 2fc552d, prior session): kettle-compiler-plugin's IrModuleExtractor.kt isNullable compile break is
+  fixed. `compileKotlin`/`compileTestKotlin` now succeed across every module — the full
+  `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
 
 ## Session Continuity
 
-Last session: 2026-08-16T14:01:35.845Z
-all five Phase 3 requirements complete)
+Last session: 2026-08-17T11:00:16+02:00 — 04-01 (case-class and enum TASTY ground truth) executed and confirmed
 Resume file: None
