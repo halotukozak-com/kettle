@@ -23,3 +23,18 @@ Out-of-scope issues discovered during plan execution but not fixed, per the exec
 Neither item blocks 04-02: `kettle-model` and `kettle-mapper` both build and test green with the one
 necessary, in-scope `KDeclKind.ENUM_CLASS` exhaustiveness fix (see 04-02-SUMMARY.md Deviations). Both items
 should be picked up when 04-01 and/or the compiler-plugin refactor are resumed/finished.
+
+## Found during 04-03 execution
+
+3. **Uncommitted, out-of-order enum-mapping WIP already present in the working tree** at session start:
+   `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` (a `mapEnumClass` method),
+   `kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt` (new, untracked), and
+   `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` — all reading like
+   an in-progress, unfinished implementation of 04-05 (enum-class-to-Scala3 mapping), which has not been
+   executed yet (no 04-04/04-05-SUMMARY.md exists as of this plan). Confirmed via `git diff`/`git status`:
+   none of it was touched by 04-03, none of it is referenced by 04-03's own files, and it compiles cleanly
+   alongside 04-03's changes (`:kettle-compiler-plugin:test` pulls in `kettle-mapper`/`kettle-tasty-emitter`
+   as dependencies and built green throughout this plan). 04-03's own scope is `kettle-compiler-plugin`
+   only; this stray work was left untouched and uncommitted exactly as found. Whoever executes 04-04/04-05
+   should check this WIP before writing fresh code — it may be reusable, or may need to be reconciled with
+   whatever that plan's own PLAN.md specifies.
