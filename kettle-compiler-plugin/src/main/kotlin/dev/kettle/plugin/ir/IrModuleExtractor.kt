@@ -79,6 +79,17 @@ import org.jetbrains.kotlin.types.Variance
  * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest].
  */
 class IrModuleExtractor {
+    companion object {
+        private val COMPONENT_N = Regex("^component[0-9]+$")
+        private val DATA_CLASS_OVERRIDABLE = setOf("equals", "hashCode", "toString")
+        private val ENUM_SYNTHETIC_NAMES = setOf("values", "valueOf", "entries")
+
+        // Measured against a real kotlinc, not assumed (04-RESEARCH.md Open Question 1) — see
+        // dev.kettle.plugin.DataClassIrOriginTest.SYNTHESIZED_MEMBER_ORIGIN_NAME, which this string must
+        // never drift apart from unnoticed.
+        private const val SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"
+    }
+
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
     private fun extractFile(file: IrFile): KFileDecl {
@@ -202,14 +213,47 @@ class IrModuleExtractor {
     }
 
     /**
-     * Excludes compiler-generated members Phase 3 does not model: fake overrides (a member inherited
-     * unchanged from a supertype, materialised into every subclass's IR) and property accessors, which
-     * are read from [IrProperty.getGetter]/[IrProperty.getSetter] by [extractProperty] instead of being
-     * double-counted here. Constructors are `IrConstructor`, a distinct IR type from `IrSimpleFunction`,
-     * so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()` call sites and
-     * never reach this check.
+     * Excludes compiler-generated members Phase 3/4 do not model: fake overrides (a member inherited
+     * unchanged from a supertype, materialised into every subclass's IR), property accessors (read from
+     * [IrProperty.getGetter]/[IrProperty.getSetter] by [extractProperty] instead of being double-counted
+     * here), Kotlin's synthesized data-class members ([isSynthesizedDataClassMember]) and enum statics
+     * ([isSynthesizedEnumMember]). Constructors are `IrConstructor`, a distinct IR type from
+     * `IrSimpleFunction`, so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()`
+     * call sites and never reach this check.
      */
-    private fun IrSimpleFunction.isEligibleMember(): Boolean = !isFakeOverride && correspondingPropertySymbol == null
+    private fun IrSimpleFunction.isEligibleMember(): Boolean =
+        !isFakeOverride &&
+            correspondingPropertySymbol == null &&
+            !isSynthesizedDataClassMember() &&
+            !isSynthesizedEnumMember()
+
+    /**
+     * Kotlin's Fir2Ir generates equals/hashCode/toString with bodies (origin
+     * GENERATED_DATA_CLASS_MEMBER) and copy/componentN as ordinary declarations whose bodies are filled in
+     * later. Kettle discards ALL of them and synthesizes the Scala-shaped members instead (04-RESEARCH.md
+     * "Kotlin Data Class IR Shape"): the two languages' generated members differ in name, arity convention
+     * and protocol surface, so copying Kotlin's would produce a class that is not a case class.
+     *
+     * copy/componentN are discarded unconditionally because Kotlin forbids overriding them. equals/
+     * hashCode/toString are discarded ONLY when the origin says Kotlin synthesized them — a user override
+     * is real user logic and is preserved (its body is Phase 7's problem, its signature is not).
+     */
+    private fun IrSimpleFunction.isSynthesizedDataClassMember(): Boolean {
+        val owner = parent as? IrClass ?: return false
+        if (!owner.isData) return false
+        val simple = name.asString()
+        if (simple == "copy" || COMPONENT_N.matches(simple)) return true
+        return simple in DATA_CLASS_OVERRIDABLE && origin.toString() == SYNTHESIZED_MEMBER_ORIGIN
+    }
+
+    /**
+     * `values`/`valueOf`/`entries` are Kotlin's own enum statics; Scala 3's equivalents are synthesized
+     * fresh by the mapper.
+     */
+    private fun IrSimpleFunction.isSynthesizedEnumMember(): Boolean {
+        val owner = parent as? IrClass ?: return false
+        return owner.kind == ClassKind.ENUM_CLASS && name.asString() in ENUM_SYNTHETIC_NAMES
+    }
 
     private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind =
         when (this) {
@@ -225,9 +269,13 @@ class IrModuleExtractor {
                 KDeclKind.OBJECT
             }
 
-            ClassKind.ENUM_CLASS, ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS -> {
+            ClassKind.ENUM_CLASS -> {
+                KDeclKind.ENUM_CLASS
+            }
+
+            ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS -> {
                 throw kotlin.UnsupportedOperationException(
-                    "${owner.name.asString()}: ClassKind.$this is out of Phase 3 scope (Phase 4+)",
+                    "${owner.name.asString()}: ClassKind.$this is out of Phase 4 scope",
                 )
             }
         }
