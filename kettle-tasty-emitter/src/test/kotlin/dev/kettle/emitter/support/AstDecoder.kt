@@ -34,19 +34,60 @@ data class AstNode(
  * Deliberately a TEST instrument: the emitter never reads TASTY back in production.
  */
 object AstDecoder {
-
-    /** Tags whose length-framed content starts with a name ref rather than a child tree. */
-    private val NAME_FIRST: Set<Int> = setOf(
-        TastyFormat.TYPEDEF(), TastyFormat.VALDEF(), TastyFormat.DEFDEF(),
-        TastyFormat.TYPEPARAM(), TastyFormat.PARAM(), TastyFormat.SELECTin(),
-    )
+    /**
+     * Tags whose length-framed content starts with a name ref rather than a child tree. Grammar-sourced
+     * (every `Length NameRef ...`/`Length possiblySigned_NameRef ...` production in TastyFormat.scala's
+     * own tree grammar comment), not just the tags the case-class/enum fixtures happen to exercise —
+     * `BIND` (`case class` synthesized pattern binder) is the one this set was originally missing,
+     * confirmed by a real decode overrun; `TERMREFin`/`TYPEREFin`/`REFINEDtype` are the same shape and
+     * added preemptively since a future fixture can hit them with no other warning.
+     */
+    private val NAME_FIRST: Set<Int> =
+        setOf(
+            TastyFormat.TYPEDEF(),
+            TastyFormat.VALDEF(),
+            TastyFormat.DEFDEF(),
+            TastyFormat.TYPEPARAM(),
+            TastyFormat.PARAM(),
+            TastyFormat.SELECTin(),
+            TastyFormat.BIND(),
+            TastyFormat.TERMREFin(),
+            TastyFormat.TYPEREFin(),
+            TastyFormat.REFINEDtype(),
+        )
 
     /** Length-framed tags whose content is `resultType (nat name, tree)*`. */
-    private val PARAM_PAIR_TAGS: Set<Int> = setOf(
-        TastyFormat.POLYtype(), TastyFormat.METHODtype(), TastyFormat.TYPELAMBDAtype(),
-    )
+    private val PARAM_PAIR_TAGS: Set<Int> =
+        setOf(
+            TastyFormat.POLYtype(),
+            TastyFormat.METHODtype(),
+            TastyFormat.TYPELAMBDAtype(),
+        )
 
-    fun decode(asts: ByteArray, names: List<String> = emptyList()): List<AstNode> {
+    /**
+     * Category-2 (`tag Nat`) tags whose operand is a signed 2's-complement literal value, read via
+     * `TastyReader.readLongInt()`, never a plain unsigned `readNat()`. Confirmed from `TastyReader`'s
+     * own doc comments: `readNat()` explicitly rejects any value needing more than 31 unsigned bits,
+     * while `readInt()`/`readLongInt()` use a different sign-extended encoding for the same byte stream.
+     * A real case class's synthesized `hashCode` body embeds a negative MurmurHash seed as an `INTconst`
+     * literal — invisible on the trait/class/generic fixtures measured before this plan, since none of
+     * them had a case-class-only synthetic member reaching this code path.
+     */
+    private val LITERAL_CONST_TAGS: Set<Int> =
+        setOf(
+            TastyFormat.BYTEconst(),
+            TastyFormat.SHORTconst(),
+            TastyFormat.CHARconst(),
+            TastyFormat.INTconst(),
+            TastyFormat.LONGconst(),
+            TastyFormat.FLOATconst(),
+            TastyFormat.DOUBLEconst(),
+        )
+
+    fun decode(
+        asts: ByteArray,
+        names: List<String> = emptyList(),
+    ): List<AstNode> {
         val reader = TastyReader(asts)
         val roots = mutableListOf<AstNode>()
         while (!reader.isAtEnd) roots += readNode(reader, names)
@@ -56,23 +97,43 @@ object AstDecoder {
     /** Flat pre-order list of tag values — the cheapest structural assertion. */
     fun tags(asts: ByteArray): List<Int> = mutableListOf<Int>().also { collect(decode(asts), it) }
 
-    private fun collect(nodes: List<AstNode>, into: MutableList<Int>) {
-        nodes.forEach { into += it.tag; collect(it.children, into) }
+    private fun collect(
+        nodes: List<AstNode>,
+        into: MutableList<Int>,
+    ) {
+        nodes.forEach {
+            into += it.tag
+            collect(it.children, into)
+        }
     }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
-    fun render(asts: ByteArray, names: List<String> = emptyList()): String =
-        buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
+    fun render(
+        asts: ByteArray,
+        names: List<String> = emptyList(),
+    ): String = buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
 
-    private fun renderNode(node: AstNode, indent: Int, sb: StringBuilder) {
-        sb.append("  ".repeat(indent)).append(node.tagName).append('(').append(node.tag).append(')')
+    private fun renderNode(
+        node: AstNode,
+        indent: Int,
+        sb: StringBuilder,
+    ) {
+        sb
+            .append("  ".repeat(indent))
+            .append(node.tagName)
+            .append('(')
+            .append(node.tag)
+            .append(')')
         node.declaredLength?.let { sb.append(" len=").append(it) }
         node.name?.let { sb.append(" name=\"").append(it).append('"') }
         sb.append('\n')
         node.children.forEach { renderNode(it, indent + 1, sb) }
     }
 
-    private fun readNode(reader: TastyReader, names: List<String>): AstNode {
+    private fun readNode(
+        reader: TastyReader,
+        names: List<String>,
+    ): AstNode {
         val tag = reader.readByte()
         val tagName = runCatching { TastyFormat.astTagToString(tag) }.getOrElse { "tag$tag" }
         return when {
@@ -96,17 +157,31 @@ object AstDecoder {
                 }
                 AstNode(tag, tagName, length, nameRef, nameRef?.let { names.getOrNull(it) }, children)
             }
+
             tag >= TastyFormat.firstNatASTTreeTag() -> {
                 val nameRef = reader.readNat()
                 AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), listOf(readNode(reader, names)))
             }
-            tag >= TastyFormat.firstASTTreeTag() ->
+
+            tag >= TastyFormat.firstASTTreeTag() -> {
                 AstNode(tag, tagName, null, null, null, listOf(readNode(reader, names)))
+            }
+
+            tag in LITERAL_CONST_TAGS -> {
+                // Consumes the correct number of bytes for a signed 2's-complement literal; not a
+                // name-table ref, so nameRef/name stay null (see LITERAL_CONST_TAGS doc).
+                reader.readLongInt()
+                AstNode(tag, tagName, null, null, null, emptyList())
+            }
+
             tag >= TastyFormat.firstNatTreeTag() -> {
                 val nat = reader.readNat()
                 AstNode(tag, tagName, null, nat, names.getOrNull(nat), emptyList())
             }
-            else -> AstNode(tag, tagName, null, null, null, emptyList())
+
+            else -> {
+                AstNode(tag, tagName, null, null, null, emptyList())
+            }
         }
     }
 }
