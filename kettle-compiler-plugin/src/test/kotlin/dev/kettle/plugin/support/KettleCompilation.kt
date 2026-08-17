@@ -10,6 +10,7 @@ import dev.kettle.plugin.KettlePluginRegistrar
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Path
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
 data class KettleCompilationResult(
@@ -38,6 +39,7 @@ object KettleCompilation {
         vararg sources: Pair<String, String>,
         workingDir: File? = null,
         outputDir: File? = null,
+        onIrModule: (IrModuleFragment) -> Unit = {},
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation =
@@ -52,6 +54,7 @@ object KettleCompilation {
                                     configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
                                 }
                             },
+                            onIrModule = onIrModule,
                         ),
                     )
                 commandLineProcessors = listOf(KettleCommandLineProcessor())
