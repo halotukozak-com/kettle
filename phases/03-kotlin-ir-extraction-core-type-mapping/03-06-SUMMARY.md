@@ -45,7 +45,9 @@ completed: 2026-08-05
 
 # Phase 3 Plan 06: Kotlin-to-Scala-3 Mapper Summary
 
-**Pure-data KModule -> Scala3SourceUnit mapper (Scala3TypeMapping + KotlinToScala3Mapper) closing the missing link 03-VERIFICATION.md found between IrModuleExtractor's output and Scala3TreePickler's input, with zero Kotlin-compiler or TASTY dependency.**
+**Pure-data KModule -> Scala3SourceUnit mapper (Scala3TypeMapping + KotlinToScala3Mapper) closing the missing link
+03-VERIFICATION.md found between IrModuleExtractor's output and Scala3TreePickler's input, with zero Kotlin-compiler or
+TASTY dependency.**
 
 ## Performance
 
@@ -56,14 +58,24 @@ completed: 2026-08-05
 - **Files modified:** 5 (1 build file, 2 main sources, 2 test sources)
 
 ## Accomplishments
-- `Scala3TypeMapping` translates every Kotlin builtin (13 rows) to its documented Scala 3 target, maps user types identity, maps type-parameter references, and refuses (with diagnostic text) any reference `Scala3TreePickler` cannot pickle — applied generics and dotted nested-class names
-- `KotlinToScala3Mapper.map(KModule)` produces `Scala3SourceUnit` values for classes with inheritance (class vs. interface-as-trait, correct classParent/traitParents), declaration-site variance (exhaustive `KVariance` -> `Scala3Variance` mapping), standalone objects, companions renamed to their owner and merged into one unit, and the synthetic `<FileBase>$package` facade for top-level declarations
-- Every unsupported declaration (own type parameters on a function, out-of-scope parameter kinds, non-identifier names, applied generics, nested-class type references, nested non-companion classes, multi-bound type parameters, unrepresentable class parents) produces a diagnostic naming it — nothing is silently dropped or mis-mapped
-- `kettle-mapper` promoted to an `api`-exposing, `java-library` module while staying as dependency-pure as `kettle-model` (no compiler/TASTY imports)
+
+- `Scala3TypeMapping` translates every Kotlin builtin (13 rows) to its documented Scala 3 target, maps user types
+  identity, maps type-parameter references, and refuses (with diagnostic text) any reference `Scala3TreePickler` cannot
+  pickle — applied generics and dotted nested-class names
+- `KotlinToScala3Mapper.map(KModule)` produces `Scala3SourceUnit` values for classes with inheritance (class vs.
+  interface-as-trait, correct classParent/traitParents), declaration-site variance (exhaustive `KVariance` ->
+  `Scala3Variance` mapping), standalone objects, companions renamed to their owner and merged into one unit, and the
+  synthetic `<FileBase>$package` facade for top-level declarations
+- Every unsupported declaration (own type parameters on a function, out-of-scope parameter kinds, non-identifier names,
+  applied generics, nested-class type references, nested non-companion classes, multi-bound type parameters,
+  unrepresentable class parents) produces a diagnostic naming it — nothing is silently dropped or mis-mapped
+- `kettle-mapper` promoted to an `api`-exposing, `java-library` module while staying as dependency-pure as
+  `kettle-model` (no compiler/TASTY imports)
 
 ## Task Commits
 
-Each task was committed atomically, following strict TDD (RED test confirmed failing to compile, then GREEN implementation):
+Each task was committed atomically, following strict TDD (RED test confirmed failing to compile, then GREEN
+implementation):
 
 1. **Task 1: The Kotlin-to-Scala-3 type mapping** - `1e8a0b7` (feat)
 2. **Task 2: KModule to Scala3SourceUnit, with diagnostics instead of silent drops** - `3e20668` (feat)
@@ -71,21 +83,37 @@ Each task was committed atomically, following strict TDD (RED test confirmed fai
 **Plan metadata:** (this commit, following SUMMARY/STATE/ROADMAP updates)
 
 ## Files Created/Modified
-- `kettle-mapper/build.gradle.kts` - `java-library` plugin added, `kettle-model` dependency promoted from `implementation` to `api`
-- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` - `toScala3`/`unrepresentableReason` over `KTypeRef`, 13-row builtin table
-- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` - `MappedUnit`/`MappedModule` result types and `KotlinToScala3Mapper.map(KModule)`
-- `kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt` - 11 tests covering every builtin row, identity mapping, type-parameter refs, nullability discard, and both unrepresentable-reference rules
-- `kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt` - 25 tests covering classes/interfaces/inheritance, variance, type-parameter bounds, objects/companions, the top-level facade, every skip rule (each asserting both "no unit" and "diagnostic present"), and property mapping
+
+- `kettle-mapper/build.gradle.kts` - `java-library` plugin added, `kettle-model` dependency promoted from
+  `implementation` to `api`
+- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` - `toScala3`/`unrepresentableReason` over
+  `KTypeRef`, 13-row builtin table
+- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` - `MappedUnit`/`MappedModule` result types
+  and `KotlinToScala3Mapper.map(KModule)`
+- `kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt` - 11 tests covering every builtin row,
+  identity mapping, type-parameter refs, nullability discard, and both unrepresentable-reference rules
+- `kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt` - 25 tests covering
+  classes/interfaces/inheritance, variance, type-parameter bounds, objects/companions, the top-level facade, every skip
+  rule (each asserting both "no unit" and "diagnostic present"), and property mapping
 
 ## Decisions Made
-See `key-decisions` in frontmatter. All decisions were specified explicitly by the plan's `<mapping_rules>` section and implemented as written; no independent design choices were required beyond ordinary Kotlin idiom (e.g., using `filter { ... }.mapNotNull { ... }` sequencing so non-public declarations are dropped before the skip-rule diagnostics path is reached, matching "non-public declarations get no diagnostic" exactly).
+
+See `key-decisions` in frontmatter. All decisions were specified explicitly by the plan's `<mapping_rules>` section and
+implemented as written; no independent design choices were required beyond ordinary Kotlin idiom (e.g., using
+`filter { ... }.mapNotNull { ... }` sequencing so non-public declarations are dropped before the skip-rule diagnostics
+path is reached, matching "non-public declarations get no diagnostic" exactly).
 
 ## Deviations from Plan
 
-None - plan executed exactly as written. All 11 acceptance-criteria greps for Task 1 and all 10 for Task 2 pass; `./gradlew build --continue` is green across all modules; `grep -rn 'org.jetbrains.kotlin\|dotty\|tastyquery\|dev.kettle.emitter' kettle-mapper/src/main/` returns nothing.
+None - plan executed exactly as written. All 11 acceptance-criteria greps for Task 1 and all 10 for Task 2 pass;
+`./gradlew build --continue` is green across all modules;
+`grep -rn 'org.jetbrains.kotlin\|dotty\|tastyquery\|dev.kettle.emitter' kettle-mapper/src/main/` returns nothing.
 
 ## Issues Encountered
-None. Both tasks followed strict TDD: the test file was written and confirmed to fail to compile (RED, since the production type did not exist) before the corresponding implementation file was written, after which the same test run went green with no further changes needed.
+
+None. Both tasks followed strict TDD: the test file was written and confirmed to fail to compile (RED, since the
+production type did not exist) before the corresponding implementation file was written, after which the same test run
+went green with no further changes needed.
 
 ## User Setup Required
 
@@ -93,7 +121,10 @@ None - no external service configuration required.
 
 ## Next Phase Readiness
 
-`kettle-mapper` now performs the full `KModule -> Scala3SourceUnit` translation `03-07` needs to wire into the compiler plugin pipeline. Per this plan's own objective, TYPE-02/TYPE-03/TYPE-04/TYPE-05 remain `[ ]` Pending in REQUIREMENTS.md — nothing is emitted or compiled by this plan; `03-08`'s real-scalac acceptance test is what closes them. No blockers for `03-07`.
+`kettle-mapper` now performs the full `KModule -> Scala3SourceUnit` translation `03-07` needs to wire into the compiler
+plugin pipeline. Per this plan's own objective, TYPE-02/TYPE-03/TYPE-04/TYPE-05 remain `[ ]` Pending in
+REQUIREMENTS.md — nothing is emitted or compiled by this plan; `03-08`'s real-scalac acceptance test is what closes
+them. No blockers for `03-07`.
 
 ---
 *Phase: 03-kotlin-ir-extraction-core-type-mapping*

@@ -47,7 +47,9 @@ completed: 2026-08-04
 
 # Phase 3 Plan 01: Ground-Truth Shapes and Name-Table Extensions Summary
 
-**Six Scala 3 TASTY shapes (trait, multi-parent class, variance, generic constructor, object, companion pair, top-level `$package`) locked as permanent two-leg regression tests via a new grammar-driven `AstDecoder`, plus `NameTableWriter.objectClass`/`signedRef` additions Phase 2's API couldn't express.**
+**Six Scala 3 TASTY shapes (trait, multi-parent class, variance, generic constructor, object, companion pair, top-level
+`$package`) locked as permanent two-leg regression tests via a new grammar-driven `AstDecoder`, plus
+`NameTableWriter.objectClass`/`signedRef` additions Phase 2's API couldn't express.**
 
 ## Performance
 
@@ -58,10 +60,17 @@ completed: 2026-08-04
 - **Files modified:** 4 (1 created new test-support file, 1 created new test file, 2 modified, 1 modified test)
 
 ## Accomplishments
-- `AstDecoder` decodes any TASTY `ASTs` section purely from `TastyFormat`'s own grammar-boundary statics — no hardcoded tag ranges anywhere in the decoder
-- `NameTableWriter` can now intern `OBJECTCLASS` (tag 23) and ref-based `SIGNED` (tag 63) names, unblocking the module/companion encoding the general pickler needs, with Phase 2's golden bytes and `ClassPickler` completely untouched (verified via `git diff --stat` showing zero lines changed)
-- Six Scala 3 shapes — trait, class+mixin, `+`/`-`/invariant generics, generic-constructor `TYPEBOUNDStpt` re-declaration, standalone object, class+companion pair, and top-level `def`/`val` `$package` module — are now permanent, named, two-matrix-leg regression tests instead of prose in a planning doc
-- 03-RESEARCH.md's "top-level defs never produce a facade in TASTY" claim is explicitly refuted by an executable, named test (`top-level defs live in a dollar-package MODULE, refuting the no-facade research claim`)
+
+- `AstDecoder` decodes any TASTY `ASTs` section purely from `TastyFormat`'s own grammar-boundary statics — no hardcoded
+  tag ranges anywhere in the decoder
+- `NameTableWriter` can now intern `OBJECTCLASS` (tag 23) and ref-based `SIGNED` (tag 63) names, unblocking the
+  module/companion encoding the general pickler needs, with Phase 2's golden bytes and `ClassPickler` completely
+  untouched (verified via `git diff --stat` showing zero lines changed)
+- Six Scala 3 shapes — trait, class+mixin, `+`/`-`/invariant generics, generic-constructor `TYPEBOUNDStpt`
+  re-declaration, standalone object, class+companion pair, and top-level `def`/`val` `$package` module — are now
+  permanent, named, two-matrix-leg regression tests instead of prose in a planning doc
+- 03-RESEARCH.md's "top-level defs never produce a facade in TASTY" claim is explicitly refuted by an executable, named
+  test (`top-level defs live in a dollar-package MODULE, refuting the no-facade research claim`)
 
 ## Task Commits
 
@@ -71,24 +80,42 @@ completed: 2026-08-04
 **Plan metadata:** (this commit) `docs(03-01): complete ground-truth shapes and name-table extensions plan`
 
 ## Files Created/Modified
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt` - new grammar-driven ASTs decoder (`AstNode`, `AstDecoder.tags/decode/render`)
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt` - new: six locked Scala 3 TASTY shapes, 8 tests, both matrix legs
-- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/NameTableWriter.kt` - additive: `objectClass(baseNameRef)`, `signedRef(originalRef, resultRef, paramRefs)`, `Key.ObjectClass`/`Key.SignedRef`, `OBJECTCLASS` constant
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt` - additive: 3 new tests for `objectClass`/`signedRef`
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt` - additive: `OBJECTCLASS` decode branch (`names[nat] + "$"`) so module-class names no longer throw
+
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt` - new grammar-driven ASTs decoder
+  (`AstNode`, `AstDecoder.tags/decode/render`)
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt` - new: six locked Scala 3
+  TASTY shapes, 8 tests, both matrix legs
+- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/NameTableWriter.kt` - additive:
+  `objectClass(baseNameRef)`, `signedRef(originalRef, resultRef, paramRefs)`, `Key.ObjectClass`/`Key.SignedRef`,
+  `OBJECTCLASS` constant
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt` - additive: 3 new tests for
+  `objectClass`/`signedRef`
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt` - additive: `OBJECTCLASS` decode branch
+  (`names[nat] + "$"`) so module-class names no longer throw
 
 ## Decisions Made
-- Kept `objectClass`/`signedRef` on genuinely separate `Key` variants from `signed`/`qualified`, per the plan's explicit note, so `signed`+`signedRef` for the same logical name intentionally produce two name-table entries — acceptable because the general pickler (03-03/03-05) will use `signedRef` exclusively and Phase 2's `ClassPickler` keeps using `signed`
-- Rendered the object/companion/`$package` shapes via a temporary, uncommitted scratch test to capture `AstDecoder.render` output for this summary (see Ground Truth Renderings below), then deleted the scratch file — it added no value beyond this document and wasn't part of the plan's `files_modified`
+
+- Kept `objectClass`/`signedRef` on genuinely separate `Key` variants from `signed`/`qualified`, per the plan's explicit
+  note, so `signed`+`signedRef` for the same logical name intentionally produce two name-table entries — acceptable
+  because the general pickler (03-03/03-05) will use `signedRef` exclusively and Phase 2's `ClassPickler` keeps using
+  `signed`
+- Rendered the object/companion/`$package` shapes via a temporary, uncommitted scratch test to capture
+  `AstDecoder.render` output for this summary (see Ground Truth Renderings below), then deleted the scratch file — it
+  added no value beyond this document and wasn't part of the plan's `files_modified`
 
 ## Deviations from Plan
 
 ### Auto-fixed Issues
 
 **1. [Rule 1 - Bug] Fixed a nat-encoding assumption in the plan's own `objectClass` byte-golden test**
+
 - **Found during:** Task 1
-- **Issue:** The plan's test asserted `assertEquals(1, bytes[bytes.size - 2].toInt() and 0xFF)` for the OBJECTCLASS entry's payload-length byte, assuming a literal length value. TASTY nat encoding always sets the continuation bit on the terminal byte (`0x80 | value`, per 02-04's own recorded finding), so a payload length of 1 encodes as `0x81` (129), not `1`. First run failed with `expected: <1> but was: <129>`.
-- **Fix:** Changed the assertion to `assertEquals(0x80 or 1, ...)`, matching the same nat-encoding convention already used one line below for the payload byte itself.
+- **Issue:** The plan's test asserted `assertEquals(1, bytes[bytes.size - 2].toInt() and 0xFF)` for the OBJECTCLASS
+  entry's payload-length byte, assuming a literal length value. TASTY nat encoding always sets the continuation bit on
+  the terminal byte (`0x80 | value`, per 02-04's own recorded finding), so a payload length of 1 encodes as `0x81`
+  (129), not `1`. First run failed with `expected: <1> but was: <129>`.
+- **Fix:** Changed the assertion to `assertEquals(0x80 or 1, ...)`, matching the same nat-encoding convention already
+  used one line below for the payload byte itself.
 - **Files modified:** `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt`
 - **Verification:** Both matrix legs green after the fix.
 - **Committed in:** `cf80f93` (Task 1 commit)
@@ -96,17 +123,27 @@ completed: 2026-08-04
 ---
 
 **Total deviations:** 1 auto-fixed (1 bug fix in test code, caught on first run)
-**Impact on plan:** Purely a test-assertion correction consistent with the project's own documented nat-encoding behavior; no production code or shape semantics changed.
+**Impact on plan:** Purely a test-assertion correction consistent with the project's own documented nat-encoding
+behavior; no production code or shape semantics changed.
 
 ## Issues Encountered
 
-- The plan's own acceptance-criteria check `grep -c 'Tops.package' ... at least 3` uses a single-character regex wildcard, but the source uses the two-character Kotlin escape `\$` (e.g. `Tops\$package`), so the literal pattern needs two wildcard characters (`grep -c 'Tops..package'`) to match — that variant returns 4, satisfying the acceptance criteria's intent. No code change needed; documenting so this grep spec isn't re-run verbatim and reported as a false failure later.
+- The plan's own acceptance-criteria check `grep -c 'Tops.package' ... at least 3` uses a single-character regex
+  wildcard, but the source uses the two-character Kotlin escape `\$` (e.g. `Tops\$package`), so the literal pattern
+  needs two wildcard characters (`grep -c 'Tops..package'`) to match — that variant returns 4, satisfying the acceptance
+  criteria's intent. No code change needed; documenting so this grep spec isn't re-run verbatim and reported as a false
+  failure later.
 
 ## Ground Truth Renderings (per Task 2's action instructions)
 
-Captured via a temporary scratch test (`AstDecoder.render`), then removed — not part of the committed deliverables. Structurally identical between scalac 3.3.8 and 3.8.4 (differing only in the embedded source-file temp-path string inside the `SourceFile` annotation). Note per `AstDecoder`'s own documented caveat: `SHAREDtype`/`SHAREDterm` nodes' `name` field is a coincidental resolution of a byte address against the name table, not a real name reference — ignore those names below.
+Captured via a temporary scratch test (`AstDecoder.render`), then removed — not part of the committed deliverables.
+Structurally identical between scalac 3.3.8 and 3.8.4 (differing only in the embedded source-file temp-path string
+inside the `SourceFile` annotation). Note per `AstDecoder`'s own documented caveat: `SHAREDtype`/`SHAREDterm` nodes'
+`name` field is a coincidental resolution of a byte address against the name table, not a real name reference — ignore
+those names below.
 
 **Shape 4 — `object Solo`:**
+
 ```
 PACKAGE(128) len=99
   TERMREFpkg(64) name="kettle.ref"
@@ -136,6 +173,7 @@ PACKAGE(128) len=99
 ```
 
 **Shape 5 — `class Pair; object Pair`:**
+
 ```
 PACKAGE(128) len=137
   TERMREFpkg(64) name="kettle.ref"
@@ -157,9 +195,12 @@ PACKAGE(128) len=137
     OBJECT(19)
     ANNOTATION(173) len=14 (@SourceFile)
 ```
-Order confirmed: `TYPEDEF "Pair"`, then `VALDEF "Pair"`, then `TYPEDEF "Pair$"` — no explicit companion-link node anywhere.
+
+Order confirmed: `TYPEDEF "Pair"`, then `VALDEF "Pair"`, then `TYPEDEF "Pair$"` — no explicit companion-link node
+anywhere.
 
 **Shape 6 — top-level `def topFun`/`val topVal` (`Tops.scala`):**
+
 ```
 PACKAGE(128) len=127
   TERMREFpkg(64) name="kettle.ref"
@@ -183,7 +224,10 @@ PACKAGE(128) len=127
     OBJECT(19) SYNTHETIC(23)
     ANNOTATION(173) len=16 (@SourceFile)
 ```
-No top-level `DEFDEF`/`VALDEF` sits directly under `PACKAGE` — `topFun`/`topVal` are members of the `TYPEDEF "Tops$package$"`'s `TEMPLATE`, confirming 03-RESEARCH.md's "no facade" claim is wrong: the `$package` module **is** materialized in TASTY.
+
+No top-level `DEFDEF`/`VALDEF` sits directly under `PACKAGE` — `topFun`/`topVal` are members of the
+`TYPEDEF "Tops$package$"`'s `TEMPLATE`, confirming 03-RESEARCH.md's "no facade" claim is wrong: the `$package` module
+**is** materialized in TASTY.
 
 ## User Setup Required
 
@@ -191,7 +235,9 @@ None - no external service configuration required.
 
 ## Next Phase Readiness
 
-- `AstDecoder` and the six locked shapes give plans 03-03/03-05 a structural spec to pickle against instead of prose or opaque byte diffs — no further ground-truth measurement is needed for the general pickler's core class/generic/object/companion/top-level shapes
+- `AstDecoder` and the six locked shapes give plans 03-03/03-05 a structural spec to pickle against instead of prose or
+  opaque byte diffs — no further ground-truth measurement is needed for the general pickler's core
+  class/generic/object/companion/top-level shapes
 - `NameTableWriter.objectClass`/`signedRef` are ready for the general pickler's module/companion encoding
 - No blockers. Wave 1 (03-01, 03-02) does not block Wave 2 (03-03, 03-04) on anything beyond both wave-1 plans landing.
 

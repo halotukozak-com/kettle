@@ -54,7 +54,11 @@ completed: 2026-08-15
 
 # Phase 3 Plan 09: KettleGradlePlugin (kettle-gradle-plugin) Summary
 
-**A real `KotlinCompilerPluginSupportPlugin` under id `dev.kettle` that registers Kettle's compiler plugin by Maven coordinate on every JVM Kotlin compilation, passes the compilation's own destination directory as `outputDir`, and chains a post-compile `TastyAttributionMain` JavaExec task ahead of `classes`/`jar` — plus a build-local `maven-publish` repository so a real consumer Gradle build can resolve `dev.kettle:kettle-compiler-plugin` and its three runtime modules by coordinate.**
+**A real `KotlinCompilerPluginSupportPlugin` under id `dev.kettle` that registers Kettle's compiler plugin by Maven
+coordinate on every JVM Kotlin compilation, passes the compilation's own destination directory as `outputDir`, and
+chains a post-compile `TastyAttributionMain` JavaExec task ahead of `classes`/`jar` — plus a build-local `maven-publish`
+repository so a real consumer Gradle build can resolve `dev.kettle:kettle-compiler-plugin` and its three runtime modules
+by coordinate.**
 
 ## Performance
 
@@ -65,9 +69,16 @@ completed: 2026-08-15
 - **Files modified:** 8 (4 created, 4 modified; 1 stub `.gitkeep` removed)
 
 ## Accomplishments
-- `kettle-gradle-plugin` is no longer an empty stub — `KettleGradlePlugin` implements the full `KotlinCompilerPluginSupportPlugin` SPI contract (id, plugin artifact, applicability, per-compilation options, attribution task wiring)
-- `KettlePluginCoordinates` in `kettle-model` is now the single source of truth for the Gradle plugin id, the emitter artifact id, and the `outputDir` option name, matching the pre-existing compiler-plugin/artifact-id constants
-- `build/kettle-test-repo` now exists as a real Maven repository publishing `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter` and `kettle-compiler-plugin` — verified to contain jars, poms and `.module` files, with the `kettle-compiler-plugin` pom listing `kettle-tasty-emitter` as a runtime dependency and zero `kotlin-compiler` entries (INFRA-04 intact)
+
+- `kettle-gradle-plugin` is no longer an empty stub — `KettleGradlePlugin` implements the full
+  `KotlinCompilerPluginSupportPlugin` SPI contract (id, plugin artifact, applicability, per-compilation options,
+  attribution task wiring)
+- `KettlePluginCoordinates` in `kettle-model` is now the single source of truth for the Gradle plugin id, the emitter
+  artifact id, and the `outputDir` option name, matching the pre-existing compiler-plugin/artifact-id constants
+- `build/kettle-test-repo` now exists as a real Maven repository publishing `kettle-model`, `kettle-mapper`,
+  `kettle-tasty-emitter` and `kettle-compiler-plugin` — verified to contain jars, poms and `.module` files, with the
+  `kettle-compiler-plugin` pom listing `kettle-tasty-emitter` as a runtime dependency and zero `kotlin-compiler` entries
+  (INFRA-04 intact)
 - Full `./gradlew build --continue` is green on both matrix legs (`scala3Latest` default and `-PscalaTestVersion=3.3.8`)
 
 ## Task Commits
@@ -75,38 +86,69 @@ completed: 2026-08-15
 Each task was committed atomically:
 
 1. **Task 1: Shared constants and a build-local Maven repo a consumer build can resolve** - `291dfac` (feat)
-2. **Task 2: The KettleGradlePlugin — compiler-plugin registration, outputDir option, attribution task** - `88bf6e8` (feat)
+2. **Task 2: The KettleGradlePlugin — compiler-plugin registration, outputDir option, attribution task** - `88bf6e8`
+   (feat)
 
 **Plan metadata:** pending (this summary commit)
 
 ## Files Created/Modified
-- `kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt` - added `GRADLE_PLUGIN_ID`, `EMITTER_ARTIFACT_ID`, `OUTPUT_DIR_OPTION` constants
-- `kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt` - pins all six constants and the `PLUGIN_ID`/`GRADLE_PLUGIN_ID` namespace relationship
-- `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt` - `OUTPUT_DIR_OPTION` now derives from `KettlePluginCoordinates.OUTPUT_DIR_OPTION` instead of restating the literal
-- `build.gradle.kts` - publishes `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin` into `build/kettle-test-repo` via a `kettleTestRepo` maven-publish repository, applied only to modules that apply the Kotlin JVM plugin
-- `kettle-gradle-plugin/build.gradle.kts` - `java-gradle-plugin` + `gradlePlugin { }` block registering id `dev.kettle`; `WriteProperties`-generated `kettle-version.properties` resource; `compileOnly` on `kotlin-gradle-plugin-api`; `tasks.test` depends on the four publish tasks and exposes `kettle.version`/`kettle.testRepo`/`kettle.kotlinVersion` system properties
-- `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt` (new) - the `KotlinCompilerPluginSupportPlugin` implementation
-- `kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt` (new) - 5 unit tests covering id/artifact/version-resource/descriptor and no-Kotlin-plugin safety
+
+- `kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt` - added `GRADLE_PLUGIN_ID`,
+  `EMITTER_ARTIFACT_ID`, `OUTPUT_DIR_OPTION` constants
+- `kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt` - pins all six constants and the
+  `PLUGIN_ID`/`GRADLE_PLUGIN_ID` namespace relationship
+- `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt` - `OUTPUT_DIR_OPTION` now
+  derives from `KettlePluginCoordinates.OUTPUT_DIR_OPTION` instead of restating the literal
+- `build.gradle.kts` - publishes `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin` into
+  `build/kettle-test-repo` via a `kettleTestRepo` maven-publish repository, applied only to modules that apply the
+  Kotlin JVM plugin
+- `kettle-gradle-plugin/build.gradle.kts` - `java-gradle-plugin` + `gradlePlugin { }` block registering id `dev.kettle`;
+  `WriteProperties`-generated `kettle-version.properties` resource; `compileOnly` on `kotlin-gradle-plugin-api`;
+  `tasks.test` depends on the four publish tasks and exposes `kettle.version`/`kettle.testRepo`/`kettle.kotlinVersion`
+  system properties
+- `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt` (new) - the
+  `KotlinCompilerPluginSupportPlugin` implementation
+- `kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt` (new) - 5 unit tests covering
+  id/artifact/version-resource/descriptor and no-Kotlin-plugin safety
 
 ## Decisions Made
-- 03-07 placed `OUTPUT_DIR_OPTION` in `KettleCommandLineProcessor`'s companion object, not in `KettlePluginCoordinates` — Task 1 re-pointed only its initializer, per the plan's documented first case.
-- `(task as KotlinCompileTool).destinationDirectory` compiled exactly as the plan's javap-verified interface predicted; no re-probe against the jar was needed.
+
+- 03-07 placed `OUTPUT_DIR_OPTION` in `KettleCommandLineProcessor`'s companion object, not in
+  `KettlePluginCoordinates` — Task 1 re-pointed only its initializer, per the plan's documented first case.
+- `(task as KotlinCompileTool).destinationDirectory` compiled exactly as the plan's javap-verified interface predicted;
+  no re-probe against the jar was needed.
 
 ## Deviations from Plan
 
 ### Auto-fixed Issues
 
-**1. [Rule 1 - Bug] root `build.gradle.kts`'s `PublishingExtension` configuration block as literally written in the plan does not compile**
-- **Found during:** Task 1 verification (`./gradlew :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository`)
-- **Issue:** `extensions.configure(PublishingExtension::class.java) { publishing -> ... }` and the nested `publications.create("maven", MavenPublication::class.java) { publication -> ... }` / `repositories.maven { repository -> ... }` calls hit Kotlin DSL overload-resolution ambiguity: `Action<T>` SAM-converts to a `T.() -> Unit` receiver lambda, which is incompatible with an explicit named lambda parameter.
-- **Fix:** Switched to the `org.gradle.kotlin.dsl.configure<PublishingExtension> { }` and `publications.create<MavenPublication>("maven") { }` extension functions, with implicit-receiver lambda bodies (`from(...)`, `name = ...`, `setUrl(...)` instead of `publishing.` / `publication.` / `repository.` prefixes).
+**1. [Rule 1 - Bug] root `build.gradle.kts`'s `PublishingExtension` configuration block as literally written in the plan
+does not compile**
+
+- **Found during:** Task 1 verification
+  (`./gradlew :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository`)
+- **Issue:** `extensions.configure(PublishingExtension::class.java) { publishing -> ... }` and the nested
+  `publications.create("maven", MavenPublication::class.java) { publication -> ... }` /
+  `repositories.maven { repository -> ... }` calls hit Kotlin DSL overload-resolution ambiguity: `Action<T>`
+  SAM-converts to a `T.() -> Unit` receiver lambda, which is incompatible with an explicit named lambda parameter.
+- **Fix:** Switched to the `org.gradle.kotlin.dsl.configure<PublishingExtension> { }` and
+  `publications.create<MavenPublication>("maven") { }` extension functions, with implicit-receiver lambda bodies
+  (`from(...)`, `name = ...`, `setUrl(...)` instead of `publishing.` / `publication.` / `repository.` prefixes).
 - **Files modified:** `build.gradle.kts`
-- **Verification:** `./gradlew :kettle-model:test :kettle-model:checkModelPurity :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository` and the four-module publish run both succeed; `build/kettle-test-repo` contains the expected jars/poms.
+- **Verification:**
+  `./gradlew :kettle-model:test :kettle-model:checkModelPurity :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository`
+  and the four-module publish run both succeed; `build/kettle-test-repo` contains the expected jars/poms.
 - **Committed in:** `291dfac` (Task 1 commit)
 
-**2. [Rule 1 - Bug] `KettleGradlePluginTest` as written calls interface methods via Kotlin property syntax, which does not compile**
+**2. [Rule 1 - Bug] `KettleGradlePluginTest` as written calls interface methods via Kotlin property syntax, which does
+not compile**
+
 - **Found during:** Task 2, RED-to-GREEN transition (`./gradlew :kettle-gradle-plugin:test`)
-- **Issue:** The plan's test body calls `KettleGradlePlugin().compilerPluginId` and `.pluginArtifact`, but `KotlinCompilerPluginSupportPlugin.getCompilerPluginId()`/`getPluginArtifact()` are real Kotlin `fun` declarations (confirmed because `override fun getCompilerPluginId(): String = ...` compiles cleanly against the interface — overriding a `val` with a `fun` would not). Kotlin only synthesizes property-call syntax for Java-declared getters, not Kotlin ones, so the property-style calls fail to resolve.
+- **Issue:** The plan's test body calls `KettleGradlePlugin().compilerPluginId` and `.pluginArtifact`, but
+  `KotlinCompilerPluginSupportPlugin.getCompilerPluginId()`/`getPluginArtifact()` are real Kotlin `fun` declarations
+  (confirmed because `override fun getCompilerPluginId(): String = ...` compiles cleanly against the interface —
+  overriding a `val` with a `fun` would not). Kotlin only synthesizes property-call syntax for Java-declared getters,
+  not Kotlin ones, so the property-style calls fail to resolve.
 - **Fix:** Changed the two call sites to explicit method calls, `.getCompilerPluginId()` and `.getPluginArtifact()`.
 - **Files modified:** `kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt`
 - **Verification:** `./gradlew :kettle-gradle-plugin:test` — all 5 tests pass.
@@ -115,17 +157,24 @@ Each task was committed atomically:
 ---
 
 **Total deviations:** 2 auto-fixed (2 Rule 1 — Kotlin-DSL/compiler bugs in the plan's own literal code samples)
-**Impact on plan:** Both fixes are mechanical Kotlin-syntax corrections with zero behavioral or architectural change from what the plan specified; no scope creep.
+**Impact on plan:** Both fixes are mechanical Kotlin-syntax corrections with zero behavioral or architectural change
+from what the plan specified; no scope creep.
 
 ## Issues Encountered
+
 None beyond the two auto-fixed compile issues above.
 
 ## User Setup Required
+
 None - no external service configuration required.
 
 ## Next Phase Readiness
-- `kettle-gradle-plugin` is a real, tested Gradle plugin and `build/kettle-test-repo` resolves all four `dev.kettle` artifacts by coordinate — 03-10 can now run a real `GradleRunner` build in a temp directory, apply `id("dev.kettle")`, and prove `.tasty` lands beside `.class` in a genuine Gradle build, which is what finally closes TYPE-01.
-- Generated task names confirmed for 03-10 to depend on directly: `publishAllPublicationsToKettleTestRepoRepository` (per module) and `kettleAttachTasty<Compilation>` (e.g. `kettleAttachTastyMain`).
+
+- `kettle-gradle-plugin` is a real, tested Gradle plugin and `build/kettle-test-repo` resolves all four `dev.kettle`
+  artifacts by coordinate — 03-10 can now run a real `GradleRunner` build in a temp directory, apply `id("dev.kettle")`,
+  and prove `.tasty` lands beside `.class` in a genuine Gradle build, which is what finally closes TYPE-01.
+- Generated task names confirmed for 03-10 to depend on directly: `publishAllPublicationsToKettleTestRepoRepository`
+  (per module) and `kettleAttachTasty<Compilation>` (e.g. `kettleAttachTastyMain`).
 - TYPE-01 deliberately left `[ ]` Pending in REQUIREMENTS.md, confirmed unchanged after this plan's execution.
 
 ---

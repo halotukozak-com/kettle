@@ -46,7 +46,10 @@ completed: 2026-08-01
 
 # Phase 1 Plan 5: Version-Matrix CI + README Summary
 
-**GitHub Actions now builds and tests Kettle on every push/PR against a single pinned Kotlin 2.4.0 and both the Scala 3 LTS floor (3.3.8) and latest (3.8.4), and README.md documents the six modules, every pinned version, and the three verification tiers with their real class names — both matrix legs proven green locally (16s and 18s) before this plan closed.**
+**GitHub Actions now builds and tests Kettle on every push/PR against a single pinned Kotlin 2.4.0 and both the Scala 3
+LTS floor (3.3.8) and latest (3.8.4), and README.md documents the six modules, every pinned version, and the three
+verification tiers with their real class names — both matrix legs proven green locally (16s and 18s) before this plan
+closed.**
 
 ## Performance
 
@@ -55,13 +58,29 @@ completed: 2026-08-01
 - **Files modified:** 2 (both created)
 
 ## Accomplishments
-- `.github/workflows/ci.yml`: `ubuntu-latest`, JDK 21 (temurin) via `actions/setup-java@v4`, `gradle/actions/setup-gradle@v4`, a `fail-fast: false` matrix over `scala3-version: ["3.3.8", "3.8.4"]` threaded through as `-PscalaTestVersion`, a pin-assertion step (`grep` against `gradle/libs.versions.toml` for `kotlin = "2.4.0"`, `scala3Lts = "3.3.8"`, `scala3Latest = "3.8.4"`), a resolved-version assertion step (`:kettle-testkit:dependencies --configuration scalaOracle` must contain `scala3-compiler_3:<matrix-version>`), the real `./gradlew build --continue -PscalaTestVersion=...` build/test step, and a test-report upload step. No Kotlin matrix axis — Kotlin stays pinned to 2.4.0 via the version catalog on both legs.
-- `README.md`: one-paragraph project description, `## Modules` table (all six modules with role + dependency rule), `## Toolchain and pinned versions` table (Gradle 9.6.1, JDK 21, Kotlin 2.4.0, Scala 3 3.3.8/3.8.4, tasty-query 1.8.0, tasty-core 3.8.4, JUnit 5.14.4, kctfork 0.13.0 — with a note that ranges are banned because a range would pull JUnit 6.x), `## Verification tiers` (Tier 1/2 via `TastyInspector`/`TastyQueryReadBackTest`, Tier 3 via `ScalaOracle`/`RealCompilerRoundTripTest`, noting the isolated-`URLClassLoader` version guarantee), `## Running the build` with the exact CI-reproduction commands, `## CI` and `## Status` sections.
+
+- `.github/workflows/ci.yml`: `ubuntu-latest`, JDK 21 (temurin) via `actions/setup-java@v4`,
+  `gradle/actions/setup-gradle@v4`, a `fail-fast: false` matrix over `scala3-version: ["3.3.8", "3.8.4"]` threaded
+  through as `-PscalaTestVersion`, a pin-assertion step (`grep` against `gradle/libs.versions.toml` for
+  `kotlin = "2.4.0"`, `scala3Lts = "3.3.8"`, `scala3Latest = "3.8.4"`), a resolved-version assertion step
+  (`:kettle-testkit:dependencies --configuration scalaOracle` must contain `scala3-compiler_3:<matrix-version>`), the
+  real `./gradlew build --continue -PscalaTestVersion=...` build/test step, and a test-report upload step. No Kotlin
+  matrix axis — Kotlin stays pinned to 2.4.0 via the version catalog on both legs.
+- `README.md`: one-paragraph project description, `## Modules` table (all six modules with role + dependency rule),
+  `## Toolchain and pinned versions` table (Gradle 9.6.1, JDK 21, Kotlin 2.4.0, Scala 3 3.3.8/3.8.4, tasty-query 1.8.0,
+  tasty-core 3.8.4, JUnit 5.14.4, kctfork 0.13.0 — with a note that ranges are banned because a range would pull JUnit
+  6.x), `## Verification tiers` (Tier 1/2 via `TastyInspector`/`TastyQueryReadBackTest`, Tier 3 via `ScalaOracle`/
+  `RealCompilerRoundTripTest`, noting the isolated-`URLClassLoader` version guarantee), `## Running the build` with the
+  exact CI-reproduction commands, `## CI` and `## Status` sections.
 - Verified locally with the exact commands the workflow itself runs (not merely "it should work"):
-  - `./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.3.8` resolved `scala3-compiler_3:3.3.8`
-  - `./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.8.4` resolved `scala3-compiler_3:3.8.4`
-  - `./gradlew clean build --continue -PscalaTestVersion=3.3.8` → **BUILD SUCCESSFUL in 16s**, 18 actionable tasks, all 12 kettle-testkit tests passing
-  - `./gradlew clean build --continue -PscalaTestVersion=3.8.4` → **BUILD SUCCESSFUL in 18s**, 18 actionable tasks, all 12 kettle-testkit tests passing
+    - `./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.3.8` resolved
+      `scala3-compiler_3:3.3.8`
+    - `./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.8.4` resolved
+      `scala3-compiler_3:3.8.4`
+    - `./gradlew clean build --continue -PscalaTestVersion=3.3.8` → **BUILD SUCCESSFUL in 16s**, 18 actionable tasks,
+      all 12 kettle-testkit tests passing
+    - `./gradlew clean build --continue -PscalaTestVersion=3.8.4` → **BUILD SUCCESSFUL in 18s**, 18 actionable tasks,
+      all 12 kettle-testkit tests passing
 
 ## Task Commits
 
@@ -73,24 +92,41 @@ Each task was committed atomically:
 **Plan metadata:** (this commit) `docs(01-05): complete version-matrix CI + README plan`
 
 ## Files Created/Modified
-- `.github/workflows/ci.yml` - GitHub Actions matrix workflow: JDK 21 + Gradle wrapper, pin assertions, resolved-version assertion, `./gradlew build --continue -PscalaTestVersion=<leg>`, test-report upload
-- `README.md` - Module map, pinned-version table, verification-tier documentation with real class names (`TastyInspector`, `ScalaOracle`, `RealCompilerRoundTripTest`, `checkModelPurity`), and local CI-reproduction commands
+
+- `.github/workflows/ci.yml` - GitHub Actions matrix workflow: JDK 21 + Gradle wrapper, pin assertions, resolved-version
+  assertion, `./gradlew build --continue -PscalaTestVersion=<leg>`, test-report upload
+- `README.md` - Module map, pinned-version table, verification-tier documentation with real class names
+  (`TastyInspector`, `ScalaOracle`, `RealCompilerRoundTripTest`, `checkModelPurity`), and local CI-reproduction commands
 
 ## Decisions Made
-- None beyond the plan's own content — both files were created verbatim from the plan's literal code blocks; every acceptance-criteria grep and both full local build legs passed without modification.
+
+- None beyond the plan's own content — both files were created verbatim from the plan's literal code blocks; every
+  acceptance-criteria grep and both full local build legs passed without modification.
 
 ## Deviations from Plan
 
-None - plan executed exactly as written. `.github/workflows/ci.yml` and `README.md` match the plan's literal content; all acceptance-criteria greps passed, and both Scala 3 matrix legs were verified `BUILD SUCCESSFUL` locally using the exact commands the workflow runs.
+None - plan executed exactly as written. `.github/workflows/ci.yml` and `README.md` match the plan's literal content;
+all acceptance-criteria greps passed, and both Scala 3 matrix legs were verified `BUILD SUCCESSFUL` locally using the
+exact commands the workflow runs.
 
 ## Issues Encountered
 
-None. `JAVA_HOME` was set to a JDK 25 (`/usr/libexec/java_home -v 25`) to launch the Gradle daemon per the established Phase 1 pattern; compilation and tests ran on the JDK 21 toolchain as configured. Both `clean build` runs completed in under 20 seconds each (partial Gradle build-cache reuse on `kettle-testkit:compileKotlin`/`compileTestKotlin` — `clean` removes `build/` output directories but not the Gradle build cache), well within the environment note's "slow cold Gradle" expectation; no multi-minute cold-JVM stall was observed this run.
+None. `JAVA_HOME` was set to a JDK 25 (`/usr/libexec/java_home -v 25`) to launch the Gradle daemon per the established
+Phase 1 pattern; compilation and tests ran on the JDK 21 toolchain as configured. Both `clean build` runs completed in
+under 20 seconds each (partial Gradle build-cache reuse on `kettle-testkit:compileKotlin`/`compileTestKotlin` — `clean`
+removes `build/` output directories but not the Gradle build cache), well within the environment note's "slow cold
+Gradle" expectation; no multi-minute cold-JVM stall was observed this run.
 
 ## Next Phase Readiness
-- INFRA-01 is closed: CI enforces the two-leg Scala 3 matrix against a single pinned Kotlin version, self-asserts its own version pins, and both legs are proven green with the exact commands CI runs.
-- Phase 1 (Foundation & Test Harness) is now complete: all five plans (scaffold, acceptance oracle, tasty-query read-back, real-compiler round trip, version-matrix CI + README) are done, and README.md gives Phase 2 (and any future session) a self-contained reproduction path without reading `.planning/`.
-- No blockers identified for Phase 2 (TASTY Emitter Core) beyond the pre-existing note in STATE.md that no public TASTY writer library exists and `dotc`'s `TastyPickler.scala`/`TreePickler.scala` need direct inspection during Phase 2 planning.
+
+- INFRA-01 is closed: CI enforces the two-leg Scala 3 matrix against a single pinned Kotlin version, self-asserts its
+  own version pins, and both legs are proven green with the exact commands CI runs.
+- Phase 1 (Foundation & Test Harness) is now complete: all five plans (scaffold, acceptance oracle, tasty-query
+  read-back, real-compiler round trip, version-matrix CI + README) are done, and README.md gives Phase 2 (and any future
+  session) a self-contained reproduction path without reading `.planning/`.
+- No blockers identified for Phase 2 (TASTY Emitter Core) beyond the pre-existing note in STATE.md that no public TASTY
+  writer library exists and `dotc`'s `TastyPickler.scala`/`TreePickler.scala` need direct inspection during Phase 2
+  planning.
 
 ---
 *Phase: 01-foundation-test-harness*
@@ -98,4 +134,5 @@ None. `JAVA_HOME` was set to a JDK 25 (`/usr/libexec/java_home -v 25`) to launch
 
 ## Self-Check: PASSED
 
-Both created files verified present on disk (`.github/workflows/ci.yml`, `README.md`); both task commits (`3a483f3`, `2e9c4b7`) verified present in git history.
+Both created files verified present on disk (`.github/workflows/ci.yml`, `README.md`); both task commits (`3a483f3`,
+`2e9c4b7`) verified present in git history.

@@ -1,7 +1,8 @@
 # Requirements: Kettle
 
-**Defined:** 2026-08-01
-**Core Value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and typechecks it directly from the generated TASTY — extension methods, data classes, and sealed class hierarchies behave as if they were native Scala 3 constructs, with no Java-interop fallback needed.
+**Defined:** 2026-08-01 **Core Value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency,
+and `scalac` resolves and typechecks it directly from the generated TASTY — extension methods, data classes, and sealed
+class hierarchies behave as if they were native Scala 3 constructs, with no Java-interop fallback needed.
 
 ## v1 Requirements
 
@@ -9,51 +10,71 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Foundation & Test Harness
 
-- [x] **INFRA-01**: Developer can run a CI pipeline that compiles Kettle against a pinned Kotlin version and both a pinned minimum (LTS-floor) and latest Scala 3 version
-- [x] **INFRA-02**: Developer can verify emitted TASTY structurally by loading it back with `tasty-query` and inspecting the resulting semantic model
-- [x] **INFRA-03**: Developer can verify emitted TASTY via a real `scalac`/Scala 3 compile-and-execute round trip against a hand-written Scala 3 consumer file, not structural parsing alone
-- [x] **INFRA-04**: Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`) with no cross-module compiler-dependency leaks
+- [x] **INFRA-01**: Developer can run a CI pipeline that compiles Kettle against a pinned Kotlin version and both a
+  pinned minimum (LTS-floor) and latest Scala 3 version
+- [x] **INFRA-02**: Developer can verify emitted TASTY structurally by loading it back with `tasty-query` and inspecting
+  the resulting semantic model
+- [x] **INFRA-03**: Developer can verify emitted TASTY via a real `scalac`/Scala 3 compile-and-execute round trip
+  against a hand-written Scala 3 consumer file, not structural parsing alone
+- [x] **INFRA-04**: Project is scaffolded as separate modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
+  `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`) with no cross-module compiler-dependency leaks
 
 ### TASTY Emitter Core
 
-- [x] **EMIT-01**: Kettle can pickle a hand-built minimal class tree model into valid TASTY bytes that a real Scala 3 compiler accepts as a classpath dependency (pickler lands in plan 02-04, proven end-to-end in 02-05)
-- [x] **EMIT-02**: Kettle resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
-- [x] **EMIT-03**: Kettle targets a documented, fixed minimum Scala 3 TASTY minor version, chosen for maximum downstream `scalac` compatibility (version hardcoded in 02-02; downstream compatibility proven end-to-end in 02-05)
+- [x] **EMIT-01**: Kettle can pickle a hand-built minimal class tree model into valid TASTY bytes that a real Scala 3
+  compiler accepts as a classpath dependency (pickler lands in plan 02-04, proven end-to-end in 02-05)
+- [x] **EMIT-02**: Kettle resolves external stdlib references (`scala.Any`, `scala.Product`, etc.) via read-only
+  `tasty-query` lookup against a real `scala3-library` jar, not hand-encoded shapes
+- [x] **EMIT-03**: Kettle targets a documented, fixed minimum Scala 3 TASTY minor version, chosen for maximum downstream
+  `scalac` compatibility (version hardcoded in 02-02; downstream compatibility proven end-to-end in 02-05)
 
 ### Kotlin IR Extraction & Core Type Mapping
 
-- [x] **TYPE-01**: Kotlin compiler plugin hooks `IrGenerationExtension` and emits a `.tasty` file alongside normal `.class` output during a Gradle build
+- [x] **TYPE-01**: Kotlin compiler plugin hooks `IrGenerationExtension` and emits a `.tasty` file alongside normal
+  `.class` output during a Gradle build
 - [x] **TYPE-02**: Generated TASTY represents regular Kotlin classes/interfaces and inheritance
 - [x] **TYPE-03**: Generated TASTY represents generics with correct declaration-site variance (`in`/`out` ↔ `-`/`+`)
 - [x] **TYPE-04**: Generated TASTY represents top-level Kotlin functions and properties without an exposed wrapper class
-- [x] **TYPE-05**: Generated TASTY represents Kotlin objects and companion objects as Scala objects with correct companion linkage
+- [x] **TYPE-05**: Generated TASTY represents Kotlin objects and companion objects as Scala objects with correct
+  companion linkage
 
 ### Data Classes & Enums
 
-- [ ] **DATA-01**: Generated TASTY represents Kotlin data classes as genuine Scala 3 case classes (correct `copy`/`equals`/`hashCode`/`unapply` shape, not a copy of Kotlin's synthetic methods)
+- [ ] **DATA-01**: Generated TASTY represents Kotlin data classes as genuine Scala 3 case classes (correct `copy`/
+  `equals`/`hashCode`/`unapply` shape, not a copy of Kotlin's synthetic methods)
 - [ ] **DATA-02**: Generated TASTY represents Kotlin enum classes as Scala 3 enums
 
 ### Sealed Hierarchies
 
-- [ ] **SEALED-01**: Generated TASTY represents Kotlin sealed classes/interfaces as Scala 3 sealed trait + case-class hierarchies (not Scala 3 `enum`)
-- [ ] **SEALED-02**: Sealed hierarchy subclass discovery is complete across multiple Kotlin files within the same module before TASTY is emitted (two-pass whole-module analysis)
-- [ ] **SEALED-03**: Nested/multi-level Kotlin sealed hierarchies remain exhaustiveness-checkable on the Scala 3 side at every level, not just the root
+- [ ] **SEALED-01**: Generated TASTY represents Kotlin sealed classes/interfaces as Scala 3 sealed trait + case-class
+  hierarchies (not Scala 3 `enum`)
+- [ ] **SEALED-02**: Sealed hierarchy subclass discovery is complete across multiple Kotlin files within the same module
+  before TASTY is emitted (two-pass whole-module analysis)
+- [ ] **SEALED-03**: Nested/multi-level Kotlin sealed hierarchies remain exhaustiveness-checkable on the Scala 3 side at
+  every level, not just the root
 
 ### Extension Functions & Objects
 
-- [ ] **EXT-01**: Generated TASTY represents Kotlin extension functions as Scala 3 extension methods with correct `Extension` tagging so dot-syntax resolves
-- [ ] **EXT-02**: Multiple generated extension methods sharing a name can be imported together in one Scala 3 file without spurious ambiguity errors
+- [ ] **EXT-01**: Generated TASTY represents Kotlin extension functions as Scala 3 extension methods with correct
+  `Extension` tagging so dot-syntax resolves
+- [ ] **EXT-02**: Multiple generated extension methods sharing a name can be imported together in one Scala 3 file
+  without spurious ambiguity errors
 
 ### Method-Body IR Translation
 
-- [ ] **BODY-01**: Generated TASTY translates Kotlin method control flow (`if`, calls) faithfully enough for a real Scala 3 caller to get correct typechecking and runtime behavior
-- [ ] **BODY-02**: A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with working exhaustiveness checking
+- [ ] **BODY-01**: Generated TASTY translates Kotlin method control flow (`if`, calls) faithfully enough for a real
+  Scala 3 caller to get correct typechecking and runtime behavior
+- [ ] **BODY-02**: A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with
+  working exhaustiveness checking
 
 ### Arrow Real-World Validation
 
-- [ ] **ARROW-01**: A real Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves/typechecks it via generated TASTY with no Java-interop fallback (end-to-end acceptance test)
-- [ ] **ARROW-02**: Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics-with-variance), excluding `Raise`/context-receiver APIs
-- [ ] **ARROW-03**: Comprehensive automated test suite covers each supported Kotlin feature individually, not just happy-path cases (explicit user priority)
+- [ ] **ARROW-01**: A real Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
+  resolves/typechecks it via generated TASTY with no Java-interop fallback (end-to-end acceptance test)
+- [ ] **ARROW-02**: Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension
+  functions, generics-with-variance), excluding `Raise`/context-receiver APIs
+- [ ] **ARROW-03**: Comprehensive automated test suite covers each supported Kotlin feature individually, not just
+  happy-path cases (explicit user priority)
 
 ## v2 Requirements
 
@@ -63,7 +84,8 @@ Deferred to future release. Tracked but not in current roadmap.
 
 - **FIDELITY-01**: Default and named parameters translated from Kotlin to Scala 3
 - **FIDELITY-02**: Operator overloading translated (Kotlin `operator fun` → Scala symbolic methods)
-- **FIDELITY-03**: Nullable type (`T?`) fidelity — resolve `T | Null` vs. plain-type decision once a real downstream consumer exists to validate against
+- **FIDELITY-03**: Nullable type (`T?`) fidelity — resolve `T | Null` vs. plain-type decision once a real downstream
+  consumer exists to validate against
 - **FIDELITY-04**: Delegated properties exposed as plain get/set-backed members
 - **FIDELITY-05**: Companion factory patterns re-exposed as Scala 3 `apply`
 
@@ -78,48 +100,49 @@ Deferred to future release. Tracked but not in current roadmap.
 
 Explicitly excluded. Documented to prevent scope creep.
 
-| Feature | Reason |
-|---------|--------|
-| Coroutines/`suspend` semantic translation | No Scala 3 equivalent exists; open-ended continuation-passing-style transform, closer to a second project than a feature |
-| Kotlin Multiplatform constructs (`expect`/`actual`) | Project is explicitly JVM-only |
+| Feature                                                                 | Reason                                                                                                                       |
+|-------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| Coroutines/`suspend` semantic translation                               | No Scala 3 equivalent exists; open-ended continuation-passing-style transform, closer to a second project than a feature     |
+| Kotlin Multiplatform constructs (`expect`/`actual`)                     | Project is explicitly JVM-only                                                                                               |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | These target `javac`-facing interop, a different consumer than Scala 3; translating from Kotlin's own semantic model instead |
-| Context receivers / `Raise` DSL | Still experimental and evolving in Kotlin itself; validate against Arrow's stable surface instead |
-| HKT emulation (`Kind<F, A>`) | Historical, pre-0.11 Arrow pattern; not used by current maintained Arrow |
-| Scala 2 → TASTY generation | Sequencing choice — Kotlin path ships first and must be proven before this milestone begins |
-| Byte-for-bit Scala `lazy val` reconstruction for delegated properties | Plain forwarding getter/setter is functionally correct; not worth the internal-bytecode-shape complexity |
+| Context receivers / `Raise` DSL                                         | Still experimental and evolving in Kotlin itself; validate against Arrow's stable surface instead                            |
+| HKT emulation (`Kind<F, A>`)                                            | Historical, pre-0.11 Arrow pattern; not used by current maintained Arrow                                                     |
+| Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first and must be proven before this milestone begins                                  |
+| Byte-for-bit Scala `lazy val` reconstruction for delegated properties   | Plain forwarding getter/setter is functionally correct; not worth the internal-bytecode-shape complexity                     |
 
 ## Traceability
 
 Which phases cover which requirements. Updated during roadmap creation.
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| INFRA-01 | Phase 1 | Complete |
-| INFRA-02 | Phase 1 | Complete |
-| INFRA-03 | Phase 1 | Complete |
-| INFRA-04 | Phase 1 | Complete |
-| EMIT-01 | Phase 2 | Complete |
-| EMIT-02 | Phase 2 | Complete |
-| EMIT-03 | Phase 2 | Complete |
-| TYPE-01 | Phase 3 | Complete |
-| TYPE-02 | Phase 3 | Complete |
-| TYPE-03 | Phase 3 | Complete |
-| TYPE-04 | Phase 3 | Complete |
-| TYPE-05 | Phase 3 | Complete |
-| DATA-01 | Phase 4 | Pending |
-| DATA-02 | Phase 4 | Pending |
-| SEALED-01 | Phase 5 | Pending |
-| SEALED-02 | Phase 5 | Pending |
-| SEALED-03 | Phase 5 | Pending |
-| EXT-01 | Phase 6 | Pending |
-| EXT-02 | Phase 6 | Pending |
-| BODY-01 | Phase 7 | Pending |
-| BODY-02 | Phase 7 | Pending |
-| ARROW-01 | Phase 8 | Pending |
-| ARROW-02 | Phase 8 | Pending |
-| ARROW-03 | Phase 8 | Pending |
+| Requirement | Phase   | Status   |
+|-------------|---------|----------|
+| INFRA-01    | Phase 1 | Complete |
+| INFRA-02    | Phase 1 | Complete |
+| INFRA-03    | Phase 1 | Complete |
+| INFRA-04    | Phase 1 | Complete |
+| EMIT-01     | Phase 2 | Complete |
+| EMIT-02     | Phase 2 | Complete |
+| EMIT-03     | Phase 2 | Complete |
+| TYPE-01     | Phase 3 | Complete |
+| TYPE-02     | Phase 3 | Complete |
+| TYPE-03     | Phase 3 | Complete |
+| TYPE-04     | Phase 3 | Complete |
+| TYPE-05     | Phase 3 | Complete |
+| DATA-01     | Phase 4 | Pending  |
+| DATA-02     | Phase 4 | Pending  |
+| SEALED-01   | Phase 5 | Pending  |
+| SEALED-02   | Phase 5 | Pending  |
+| SEALED-03   | Phase 5 | Pending  |
+| EXT-01      | Phase 6 | Pending  |
+| EXT-02      | Phase 6 | Pending  |
+| BODY-01     | Phase 7 | Pending  |
+| BODY-02     | Phase 7 | Pending  |
+| ARROW-01    | Phase 8 | Pending  |
+| ARROW-02    | Phase 8 | Pending  |
+| ARROW-03    | Phase 8 | Pending  |
 
 **Coverage:**
+
 - v1 requirements: 24 total
 - Mapped to phases: 24
 - Unmapped: 0 ✓
