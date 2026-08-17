@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-17T10:30:11.896Z"
+last_updated: "2026-08-17T10:33:35.810Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 28
-  completed_plans: 24
+  completed_plans: 25
 ---
 
 # Project State
@@ -24,14 +24,15 @@ Extraction & Core Type Mapping) — complete and formally verified passed. Phase
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 4/8 executed (04-01, 04-02, 04-03,
-04-05 complete)
+Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 5/8 executed (04-01, 04-02, 04-03,
+04-04, 04-05 complete)
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
 module green including PluginRegistrarTest unedited); 04-05 executed and confirmed (04-05-SUMMARY.md present, both
-tasks green on the whole `:kettle-mapper:test` module); 04-04 has an in-progress `wip` commit from a separate
-interrupted session (no SUMMARY yet — NOT complete); 04-06..04-08 planned, no SUMMARY yet
+tasks green on the whole `:kettle-mapper:test` module); 04-04 executed and confirmed (04-04-SUMMARY.md present,
+whole `:kettle-tasty-emitter:test` module green on both matrix legs, ClassPickler.kt zero-line diff); 04-06..04-08
+planned, no SUMMARY yet
 Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-01 (case-class
 and enum TASTY ground truth) executed 2026-08-17 after five prior interrupted attempts — see 04-01-SUMMARY.md.
 `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both pass in full on `-PscalaTestVersion=3.8.4` and `=3.3.8`; two
@@ -49,15 +50,19 @@ enum-class IR extraction) executed 2026-08-17 across two session-limit interrupt
 `enumEntries` from real IR, and excludes Kotlin's synthesized data-class/enum members using the measured
 `IrDeclarationOrigin` ground truth (`GENERATED_DATA_CLASS_MEMBER`/`DEFINED`) frozen in `DataClassIrOriginTest`; whole
 `:kettle-compiler-plugin:test` module green (including `PluginRegistrarTest`, unedited); `DATA-01`/`DATA-02`
-deliberately left `[ ]` Pending per the plan's own scope. Wave-1 of Phase 4 (04-01, 04-02) is fully complete; 04-03
-and 04-05 (both wave 2, depending only on 04-02) are also now complete. 04-04 remains mid-flight from a separate
-session — check its own wip commit (`66d37b7`) before resuming. Uncommitted working-tree leftovers from a prior
-04-05 session (`.planning/phases/04-data-classes-enums/04-05-SUMMARY.md` untracked, plus a modified
-`kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt`) were left untouched by 04-03's
-execution — review before next executing 04-04/04-05. Last activity: 2026-08-17 — 04-03 executed.
+deliberately left `[ ]` Pending per the plan's own scope. 04-04 (case-class TASTY shape: constructor value
+parameters, case-accessor PARAM fields flagged CASEaccessor, the CASE flag, owner-qualified `Mirror.Product` and
+applied `Array[Color]` type references) resumed and completed 2026-08-17 after a session-limit interruption left its
+production code committed but unverified (`66d37b7`, wip) — see 04-04-SUMMARY.md. `CaseClassShapeAcceptanceTest` (6
+tests, both matrix legs) proves a hand-built case class typechecks, is callable, destructures, and correctly rejects
+an undeclared member; `Scala3TreePicklerTest` grew 12 new tests and had 2 stale throw-based tests repaired;
+`ClassPickler.kt` stayed a zero-line diff and `GOLDEN_BOX_ASTS` stayed byte-identical; `DATA-01` deliberately left
+`[ ]` Pending per the plan's own scope (hand-built fixtures only — 04-07/04-09 close it for real). Wave-1 of Phase 4
+(04-01, 04-02) is fully complete; 04-03, 04-04 and 04-05 (all wave 2, depending only on 04-02) are also now complete.
+04-06..04-08 remain to plan/execute. Last activity: 2026-08-17 — 04-04 executed.
 
-Progress: [█████████░] 24 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 4/8)
+Progress: [█████████░] 25 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 5/8)
 
 ## Performance Metrics
 
@@ -99,6 +104,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P01 | 70min | 2 tasks | 4 files |
 | Phase 04 P05 | 77min | 2 tasks | 5 files |
 | Phase 04-data-classes-enums P03 | 77min | 2 tasks | 3 files |
+| Phase 04-data-classes-enums P04 | 25min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -249,6 +255,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-05: a companion apply/unapply name collision with a user-declared member keeps the user's definition and reports a diagnostic rather than emitting a duplicate
 - [Phase 04-data-classes-enums]: 04-05: every enum entry -- including one with a dropped anonymous-class body override -- becomes a plain companion val per 04-02 Decision A; a body override still produces a diagnostic naming the drop
 - [Phase 04-data-classes-enums]: 04-03: IrEnumEntry nodes do not survive past IrGenerationExtension.generate -- backend enum-class lowering rewrites each into a static IrField before compile() returns, so onIrModule test seams must snapshot needed IR shape synchronously inside the callback, not inspect a held IrClass reference afterward
+- [Phase 04-data-classes-enums]: 04-04: case-accessor flag set is exactly [CASEaccessor]; owner-qualified refs recurse via TYPEREF-THIS-TYPEREF-TERMREFpkg; applied-type tag is APPLIEDtpt (162); no defDef change needed for case-class companion apply/unapply
 
 ### Pending Todos
 
@@ -275,5 +282,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-17T10:30:11.893Z
+Last session: 2026-08-17T10:33:35.808Z
 Resume file: None
