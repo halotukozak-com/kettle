@@ -12,8 +12,6 @@ import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -67,6 +65,52 @@ class DataClassIrOriginTest {
             ?: error("no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations())
 
     private fun IrClass.describeDeclarations(): String = declarations.joinToString("\n") { it.describe() }
+
+    /**
+     * `IrEnumEntry` nodes are NOT stable across the rest of the compile pipeline the way member functions
+     * are: [KettleCompilation.compile] runs `IrGenerationExtension.generate` and then keeps going through
+     * real backend lowering (enum-class lowering rewrites each `IrEnumEntry` into a static `IrField`,
+     * origin `FIELD_FOR_ENUM_ENTRY`, before code generation). By the time a test method resumes after
+     * `compile()` returns, `IrClass.declarations` no longer contains any `IrEnumEntry` at all — measured
+     * directly (both enum tests failed with an empty entry list before this fix). So entry shape must be
+     * read and captured to a plain data snapshot INSIDE the [onIrModule] callback, synchronously, before
+     * `generate()` returns and lowering gets a chance to run.
+     */
+    private data class CapturedEnumEntry(
+        val name: String,
+        val hasInitializer: Boolean,
+        val hasCorrespondingClass: Boolean,
+    )
+
+    private fun captureEnumEntries(
+        fileName: String,
+        source: String,
+        className: String,
+    ): List<CapturedEnumEntry> {
+        var captured: List<CapturedEnumEntry>? = null
+        try {
+            KettleCompilation.compile(
+                fileName to source,
+                onIrModule = { module ->
+                    val owner = module.findClass(className)
+                    captured =
+                        owner.declarations.filterIsInstance<IrEnumEntry>().map {
+                            CapturedEnumEntry(
+                                name = it.name.asString(),
+                                hasInitializer = it.initializerExpression != null,
+                                hasCorrespondingClass = it.correspondingClass != null,
+                            )
+                        }
+                },
+            )
+        } catch (_: Throwable) {
+            // IrModuleExtractor may still throw for ClassKind.ENUM_CLASS (04-03 Task 2 fixes this); the
+            // onIrModule callback above already fired and captured the snapshot before that throw could
+            // happen.
+        }
+        return captured
+            ?: error("onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source")
+    }
 
     private fun IrDeclaration.describe(): String {
         val name = (this as? IrDeclarationWithName)?.name?.asString() ?: this::class.simpleName.orEmpty()
@@ -165,54 +209,47 @@ class DataClassIrOriginTest {
 
     @Test
     fun `an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body`() {
-        val module =
-            captureIrModule(
-                "Color.kt",
-                """
-                package kettle.sample
-                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
-                """.trimIndent(),
-            )
-        val color = module.findClass("Color")
-        assertEquals(ClassKind.ENUM_CLASS, color.kind)
+        val module = captureIrModule("Color.kt", "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }")
+        assertEquals(ClassKind.ENUM_CLASS, module.findClass("Color").kind)
 
-        val entries = color.declarations.filterIsInstance<IrEnumEntry>()
+        val entries =
+            captureEnumEntries(
+                "Color.kt",
+                "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }",
+                "Color",
+            )
         assertEquals(
             listOf("RED", "GREEN"),
-            entries.map { it.name.asString() },
-            "enum entries were not RED, GREEN in that order; full declaration list:\n" + color.describeDeclarations(),
+            entries.map { it.name },
+            "enum entries were not RED, GREEN in that order; captured entries were:\n$entries",
         )
         for (entry in entries) {
-            assertNotNull(entry.initializerExpression, "${entry.name.asString()}.initializerExpression was null")
-            assertNull(
-                entry.correspondingClass,
-                "${entry.name.asString()}.correspondingClass was non-null for an entry with no anonymous body",
+            assertTrue(entry.hasInitializer, "${entry.name}.initializerExpression was null")
+            assertFalse(
+                entry.hasCorrespondingClass,
+                "${entry.name}.correspondingClass was non-null for an entry with no anonymous body",
             )
         }
     }
 
     @Test
     fun `enum entries with a per-entry anonymous body have a non-null correspondingClass`() {
-        val module =
-            captureIrModule(
-                "State.kt",
-                """
-                package kettle.sample
-                enum class State {
-                    WAITING { override fun signal(): State = TALKING },
-                    TALKING { override fun signal(): State = WAITING };
-                    abstract fun signal(): State
-                }
-                """.trimIndent(),
-            )
-        val state = module.findClass("State")
-        val entries = state.declarations.filterIsInstance<IrEnumEntry>()
-        assertEquals(listOf("WAITING", "TALKING"), entries.map { it.name.asString() })
+        val source =
+            """
+            package kettle.sample
+            enum class State {
+                WAITING { override fun signal(): State = TALKING },
+                TALKING { override fun signal(): State = WAITING };
+                abstract fun signal(): State
+            }
+            """.trimIndent()
+        val entries = captureEnumEntries("State.kt", source, "State")
+        assertEquals(listOf("WAITING", "TALKING"), entries.map { it.name })
 
         for (entry in entries) {
-            assertNotNull(
-                entry.correspondingClass,
-                "${entry.name.asString()}.correspondingClass was null for an entry with an anonymous body override",
+            assertTrue(
+                entry.hasCorrespondingClass,
+                "${entry.name}.correspondingClass was null for an entry with an anonymous body override",
             )
         }
     }

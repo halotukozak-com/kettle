@@ -5,9 +5,11 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
@@ -244,5 +246,142 @@ class IrModuleExtractorTest {
         val valueProp = wrapper.properties.single { it.name == "value" }
         assertTrue(valueProp.type.isTypeParameterRef)
         assertEquals("T", valueProp.type.simpleName)
+    }
+
+    @Test
+    fun `a data class extracts isData true, ordered primary-constructor params, and matching caseFieldNames`() {
+        val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
+        val point = file.classes.single()
+        assertTrue(point.isData)
+        assertEquals(
+            listOf("x" to "kotlin.Int", "y" to "kotlin.Int"),
+            point.primaryConstructorParams.map { it.name to it.type.dottedName },
+        )
+        assertEquals(listOf("x", "y"), point.caseFieldNames)
+    }
+
+    @Test
+    fun `a data class's synthesized equals, hashCode, toString, copy and componentN never reach functions`() {
+        val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
+        val point = file.classes.single()
+        val functionNames = point.functions.map { it.name }
+        for (synthesized in listOf("equals", "hashCode", "toString", "copy", "component1", "component2")) {
+            assertFalse(
+                functionNames.contains(synthesized),
+                "expected $synthesized to be excluded from functions, but functions were: $functionNames",
+            )
+        }
+    }
+
+    @Test
+    fun `a user-authored toString override on a data class is preserved while the other synthesized members are still excluded`() {
+        val file =
+            extract(
+                "Named.kt",
+                """
+                package kettle.sample
+                data class Named(val n: String) {
+                    override fun toString(): String = n
+                }
+                """.trimIndent(),
+            )
+        val named = file.classes.single()
+        val functionNames = named.functions.map { it.name }
+        assertTrue(functionNames.contains("toString"), "expected user-authored toString to be preserved: $functionNames")
+        for (synthesized in listOf("equals", "hashCode", "copy", "component1")) {
+            assertFalse(
+                functionNames.contains(synthesized),
+                "expected $synthesized to still be excluded from functions, but functions were: $functionNames",
+            )
+        }
+    }
+
+    @Test
+    fun `a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes`() {
+        val file = extract("Plain.kt", "package kettle.sample\nclass Plain(val x: Int)")
+        val plain = file.classes.single()
+        assertFalse(plain.isData)
+        assertEquals(
+            listOf("x" to "kotlin.Int"),
+            plain.primaryConstructorParams.map { it.name to it.type.dottedName },
+        )
+    }
+
+    @Test
+    fun `a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw`() {
+        val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED, GREEN, BLUE }")
+        val color = file.classes.single()
+        assertEquals(KDeclKind.ENUM_CLASS, color.kind)
+        assertEquals(listOf("RED", "GREEN", "BLUE"), color.enumEntries.map { it.name })
+        assertTrue(color.enumEntries.all { !it.hasBodyOverride })
+    }
+
+    @Test
+    fun `an enum class with a constructor extracts entries, primaryConstructorParams and a matching property`() {
+        val file =
+            extract(
+                "Color.kt",
+                """
+                package kettle.sample
+                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+                """.trimIndent(),
+            )
+        val color = file.classes.single()
+        assertEquals(2, color.enumEntries.size)
+        assertEquals(
+            listOf("rgb" to "kotlin.Int"),
+            color.primaryConstructorParams.map { it.name to it.type.dottedName },
+        )
+        assertTrue(color.properties.any { it.name == "rgb" })
+    }
+
+    @Test
+    fun `an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested`() {
+        val file =
+            extract(
+                "State.kt",
+                """
+                package kettle.sample
+                enum class State {
+                    WAITING { override fun signal(): State = TALKING },
+                    TALKING { override fun signal(): State = WAITING };
+                    abstract fun signal(): State
+                }
+                """.trimIndent(),
+            )
+        val state = file.classes.single()
+        assertEquals(listOf("WAITING", "TALKING"), state.enumEntries.map { it.name })
+        assertTrue(state.enumEntries.all { it.hasBodyOverride })
+        assertTrue(
+            state.nested.isEmpty(),
+            "anonymous per-entry body classes must not surface as nested classes, got: " +
+                state.nested.map { it.simpleName },
+        )
+    }
+
+    @Test
+    fun `a bare enum class has no values, valueOf or entries in functions -- Kotlin's own enum statics are excluded`() {
+        val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
+        val color = file.classes.single()
+        val functionNames = color.functions.map { it.name }
+        for (synthetic in listOf("values", "valueOf", "entries")) {
+            assertFalse(
+                functionNames.contains(synthetic),
+                "expected $synthetic to be excluded from functions, but functions were: $functionNames",
+            )
+        }
+    }
+
+    @Test
+    fun `an annotation class is still out of Phase 4 scope and throws loudly, naming ANNOTATION_CLASS`() {
+        val ex =
+            assertThrows<Throwable> {
+                extract("Marker.kt", "package kettle.sample\nannotation class Marker")
+            }
+        val message = generateSequence(ex) { it.cause }.map { it.message.orEmpty() }.joinToString(" | ")
+        assertTrue(
+            message.contains("ANNOTATION_CLASS"),
+            "expected the failure chain to mention ANNOTATION_CLASS, got: $message",
+        )
     }
 }
