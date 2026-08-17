@@ -29,6 +29,16 @@ import dotty.tools.tasty.TastyFormat
  * `<proposed_encoding>`), and its proof is `ObjectShapeAcceptanceTest`'s real-scalac round trip rather
  * than a golden byte comparison.
  *
+ * Phase 4 (04-04) adds constructor value parameters, case-accessor fields and the `CASE` flag, so a
+ * [Scala3ClassDef] with `isCase = true` pickles into a genuine Scala 3 case class. Every one of these
+ * shapes — including the surprising ones (case accessors are `PARAM` nodes directly in `TEMPLATE`, not
+ * body `VALDEF`s; a primary-constructor `PARAM`'s own type is `IDENTtpt`; `Product`/`Serializable` are
+ * `SELECTtpt`, not `IDENTtpt`) — is measured against real scalac 3.3.8/3.8.4 in `CaseClassGroundTruthTest`
+ * (04-01). Where this pickler's own encoding diverges from what dotc itself writes (e.g. constructor
+ * parameter types stay `TYPEREF`, not `IDENTtpt`), that divergence is a deliberate, real-scalac-accepted
+ * simplification — see `CaseClassShapeAcceptanceTest` (04-04) for the real-compiler proof, not a byte
+ * comparison against the ground truth.
+ *
  * Phase 3 emits signatures only. Method bodies and value initialisers are Phase 7 (BODY-01); a body-less
  * `DEFDEF`/`VALDEF` was measured to be accepted.
  */
@@ -61,7 +71,11 @@ class Scala3TreePickler(
 
     private fun pickleClass(cls: Scala3ClassDef): ByteArray {
         val nameRef = names.utf8(cls.simpleName)
+        // Evaluated top to bottom on purpose, matching the measured TEMPLATE child order
+        // (CaseClassGroundTruthTest, 04-01): case-accessor PARAMs precede the parents, which precede the
+        // primary constructor DEFDEF, which precedes the remaining members.
         val typeParams = cls.typeParams.map { classLevelTypeParam(it, cls) }
+        val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
         val members = cls.methods.map { defDef(it, cls) } + cls.values.map { valDef(it, cls) }
@@ -69,9 +83,13 @@ class Scala3TreePickler(
         val template =
             lengthFramed(
                 TastyFormat.TEMPLATE(),
-                concat(typeParams) + parents + constructor + concat(members),
+                concat(typeParams) + concat(caseAccessors) + parents + constructor + concat(members),
             )
-        val flags = buffer { if (cls.isTrait) it.writeByte(TastyFormat.TRAIT()) }
+        val flags =
+            buffer {
+                if (cls.isTrait) it.writeByte(TastyFormat.TRAIT())
+                if (cls.isCase) it.writeByte(TastyFormat.CASE())
+            }
         return lengthFramed(TastyFormat.TYPEDEF(), buffer { it.writeNat(nameRef) } + template + flags)
     }
 
@@ -111,20 +129,67 @@ class Scala3TreePickler(
 
     /** The class-half parent constructor call. Unchanged intern order: ctor name first, then the type. */
     private fun classParentApply(parent: Scala3TypeRef): ByteArray {
-        requireNoTypeArguments(parent)
+        requireSupportedReference(parent)
         val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
         return constructorApply(ctorRef, typeRef(parent, owner = null))
     }
 
+    /**
+     * `EMPTYCLAUSE` when there are no constructor value parameters; otherwise one `PARAM` per
+     * [Scala3ClassDef.ctorParams], in order. Measured (04-01, `CaseClassGroundTruthTest`) accepted shape
+     * for `case class Point(x: Int, y: Int)`'s `<init>`. [owner] is passed to each parameter's `tpt` so a
+     * generic case class's `Box[A](value: A)` resolves `A` through the existing type-parameter path.
+     */
     private fun primaryConstructor(cls: Scala3ClassDef): ByteArray {
+        val nameRef = names.utf8(CONSTRUCTOR_NAME)
+        val typeParams = concat(cls.typeParams.map { constructorLevelTypeParam(it) })
+        val clause =
+            if (cls.ctorParams.isEmpty()) {
+                buffer { it.writeByte(TastyFormat.EMPTYCLAUSE()) }
+            } else {
+                concat(
+                    cls.ctorParams.map { param ->
+                        lengthFramed(
+                            TastyFormat.PARAM(),
+                            // Measured (CaseClassGroundTruthTest, 04-01): the primary constructor's own
+                            // PARAM types itself via IDENTtpt (name-only), unlike the already-resolved
+                            // case-accessor PARAM (typeRef/TYPEREF) — the two param lists are pickled
+                            // differently even though they describe the same field.
+                            buffer { it.writeNat(names.utf8(param.name)) } + identTpt(param.type, cls),
+                        )
+                    },
+                )
+            }
         val content =
-            buffer { it.writeNat(names.utf8(CONSTRUCTOR_NAME)) } +
-                concat(cls.typeParams.map { constructorLevelTypeParam(it) }) +
-                buffer { it.writeByte(TastyFormat.EMPTYCLAUSE()) } +
+            buffer { it.writeNat(nameRef) } + typeParams + clause +
                 typeRef(Scala3TypeRef.UNIT, owner = null) +
                 buffer { it.writeByte(TastyFormat.STABLE()) }
         return lengthFramed(TastyFormat.DEFDEF(), content)
     }
+
+    /**
+     * A case-accessor field: a `PARAM` node written directly as a `TEMPLATE` child (sibling of the primary
+     * constructor `DEFDEF`, NOT a body `VALDEF` and NOT nested inside the constructor) carrying exactly
+     * the [caseAccessorFlags] flag set. This is real scalac's own measured shape (`CaseClassGroundTruthTest`,
+     * 04-01) — `04-RESEARCH.md`'s VALDEF assumption was wrong; see that plan's key-decisions.
+     */
+    private fun caseAccessor(
+        value: Scala3ValDef,
+        owner: Scala3ClassDef,
+    ): ByteArray {
+        val nameRef = names.utf8(value.name)
+        return lengthFramed(
+            TastyFormat.PARAM(),
+            buffer { it.writeNat(nameRef) } + typeRef(value.type, owner) + caseAccessorFlags(),
+        )
+    }
+
+    /**
+     * The measured case-accessor flag set (`CaseClassGroundTruthTest.CASE_ACCESSOR_FLAG_TAGS`, 04-01):
+     * exactly one flag, `CASEaccessor`. There is no `PARAMaccessor` accessor on `TastyFormat` — confirmed
+     * absent, javap-verified during 04-01 — so `CASEaccessor` is the whole set.
+     */
+    private fun caseAccessorFlags(): ByteArray = buffer { it.writeByte(TastyFormat.CASEaccessor()) }
 
     private fun defDef(
         def: Scala3DefDef,
@@ -353,7 +418,15 @@ class Scala3TreePickler(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
     ): ByteArray {
-        requireNoTypeArguments(ref)
+        requireSupportedReference(ref)
+        if (ref.isApplied) return appliedType(ref, owner)
+        val refOwner = ref.owner
+        if (refOwner != null) {
+            return buffer {
+                it.writeByte(TastyFormat.TYPEREF())
+                it.writeNat(names.utf8(ref.simpleName))
+            } + ownerReference(refOwner)
+        }
         if (!ref.isTypeParamRef) {
             return buffer {
                 it.writeByte(TastyFormat.TYPEREF())
@@ -377,10 +450,61 @@ class Scala3TreePickler(
         }
     }
 
-    private fun requireNoTypeArguments(ref: Scala3TypeRef) {
-        require(ref.typeArguments.isEmpty()) {
-            "applied generic type '$ref' is not supported in Phase 3; only unapplied references were " +
-                "measured. Extend Scala3TreePickler with APPLIEDtype once a ground-truth measurement exists."
+    /**
+     * `APPLIEDtpt(tycon, arg*)` — an applied generic type such as `scala.Array[Color]`. Tag measured by
+     * 04-01 (`EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`) as the tag a *declared* result type uses (as
+     * opposed to `APPLIEDtype`, which real scalac reserves for an already-resolved field's own type — not
+     * a distinction this pickler's tree-position-only writer needs to make).
+     */
+    private fun appliedType(
+        ref: Scala3TypeRef,
+        owner: Scala3ClassDef?,
+    ): ByteArray {
+        val head = ref.copy(typeArguments = emptyList())
+        return lengthFramed(
+            APPLIED_TYPE_TAG,
+            typeRef(head, owner) + concat(ref.typeArguments.map { typeRef(it, owner) }),
+        )
+    }
+
+    /**
+     * The `THIS(TYPEREF <owner>$ -> <owner's own qualifier>)` prefix for an owner-qualified reference such
+     * as `scala.deriving.Mirror.Product`. Measured (04-01, `EnumGroundTruthTest`'s `Mirror.Sum` KDoc):
+     * `TYPEREF Sum -> THIS -> TYPEREF Mirror$ -> TERMREFpkg scala.deriving`. Recurses through
+     * [ownerModuleTypeRef] so an arbitrarily deep owner chain works, not just depth 1.
+     */
+    private fun ownerReference(owner: Scala3TypeRef): ByteArray = buffer { it.writeByte(TastyFormat.THIS()) } + ownerModuleTypeRef(owner)
+
+    /**
+     * `TYPEREF <owner>$ -> (TERMREFpkg <pkg> | THIS(...))` — the owner's own module-class reference,
+     * package-qualified if it is itself top-level, or recursively owner-qualified if it is nested.
+     */
+    private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
+        val moduleNameRef = names.objectClass(names.utf8(owner.simpleName))
+        val ownerOfOwner = owner.owner
+        val qualifier =
+            if (ownerOfOwner != null) {
+                buffer { it.writeByte(TastyFormat.THIS()) } + ownerModuleTypeRef(ownerOfOwner)
+            } else {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(owner.packageName))
+                }
+            }
+        return buffer {
+            it.writeByte(TastyFormat.TYPEREF())
+            it.writeNat(moduleNameRef)
+        } + qualifier
+    }
+
+    /**
+     * Applied types are legal (see [appliedType]); only an applied *type-parameter* reference has no
+     * measured TASTY form and stays unsupported (higher-kinded types are out of scope for Phase 4).
+     */
+    private fun requireSupportedReference(ref: Scala3TypeRef) {
+        require(!(ref.isTypeParamRef && ref.typeArguments.isNotEmpty())) {
+            "applied type-parameter reference '$ref' has no measured TASTY form; higher-kinded types are out " +
+                "of scope for Phase 4"
         }
     }
 
@@ -416,5 +540,13 @@ class Scala3TreePickler(
     private companion object {
         const val CONSTRUCTOR_NAME = "<init>"
         const val SELF_NAME = "_"
+
+        /**
+         * TASTY `APPLIEDtpt` — the tag a *declared* applied-generic type uses (`scala.Array[Color]`'s own
+         * result-type annotation), measured by 04-01 as `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`.
+         * `TastyFormat` has no accessor usable from a `const val` (it is a Scala method, not a Java static
+         * final field), so the literal is hardcoded here exactly as `ENUM_VALUES_APPLIED_TAG` is.
+         */
+        const val APPLIED_TYPE_TAG: Int = 162 // TastyFormat.APPLIEDtpt()
     }
 }

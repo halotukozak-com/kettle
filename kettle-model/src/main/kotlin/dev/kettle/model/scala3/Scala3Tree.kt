@@ -218,9 +218,12 @@ data class Scala3ClassDef(
         }
         require(!(isTrait && isCase)) { "$simpleName is a trait and cannot be a case class" }
         require(!(isTrait && isEnum)) { "$simpleName is a trait and cannot be an enum root" }
-        require(caseAccessors.map { it.name } == ctorParams.map { it.name }) {
+        require(!isCase || caseAccessors.map { it.name } == ctorParams.map { it.name }) {
             "$simpleName: case accessors must match constructor parameters one-to-one by name and order; " +
                 "accessors=${caseAccessors.map { it.name }}, params=${ctorParams.map { it.name }}"
+        }
+        require(isCase || caseAccessors.isEmpty()) {
+            "$simpleName carries caseAccessors but is not a case class; only a case class synthesizes them"
         }
         require(!isCase || ctorParams.isNotEmpty()) {
             "$simpleName is a case class with no constructor parameters; Kettle never emits the arity-0 shape " +
