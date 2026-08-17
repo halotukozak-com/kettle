@@ -1,9 +1,12 @@
 package dev.kettle.emitter.pickle
 
+import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
@@ -41,6 +44,15 @@ import dotty.tools.tasty.TastyFormat
  *
  * Phase 3 emits signatures only. Method bodies and value initialisers are Phase 7 (BODY-01); a body-less
  * `DEFDEF`/`VALDEF` was measured to be accepted.
+ *
+ * Phase 4 (04-06) adds enum roots: a [Scala3ClassDef] with `isEnum = true` pickles the `ENUM | SEALED |
+ * ABSTRACT` flag set plus one `@scala.annotation.internal.Child` [Scala3Annotation] per case (measured,
+ * `EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS`, 04-01), and its companion [Scala3ObjectDef] pickles one
+ * flagged `val` per [Scala3EnumCase] plus any [Scala3TypeAlias]. Real dotc wraps the `@Child` argument in
+ * an address-based `APPLY`/`TYPEAPPLY`/`SELECTin`/`NEW` chain over a `TERMREFsymbol`; per invariant 1 this
+ * pickler writes the same semantic reference by name instead — a deliberate simplification, proven
+ * real-scalac-accepted by `EnumShapeAcceptanceTest` (04-06), not asserted byte-for-byte against dotc's own
+ * wrapped shape.
  */
 class Scala3TreePickler(
     private val names: NameTableWriter,
@@ -89,8 +101,39 @@ class Scala3TreePickler(
             buffer {
                 if (cls.isTrait) it.writeByte(TastyFormat.TRAIT())
                 if (cls.isCase) it.writeByte(TastyFormat.CASE())
+                // Measured order (EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS, 04-01): ENUM, SEALED, ABSTRACT.
+                if (cls.isEnum) it.writeByte(TastyFormat.ENUM())
+                if (cls.isSealed) it.writeByte(TastyFormat.SEALED())
+                if (cls.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
             }
-        return lengthFramed(TastyFormat.TYPEDEF(), buffer { it.writeNat(nameRef) } + template + flags)
+        val annotations = concat(cls.annotations.map { annotation(it, cls) })
+        return lengthFramed(TastyFormat.TYPEDEF(), buffer { it.writeNat(nameRef) } + template + flags + annotations)
+    }
+
+    /**
+     * Phase 4's one annotation shape: `@scala.annotation.internal.Child` on an enum/sealed root, one per
+     * case. [ann]'s tycon is written as an ordinary by-name type reference; its term argument — the case's
+     * own companion `val` — is written as a by-name `TERMREF <name> -> <owner reference>` rather than
+     * dotc's address-based `TERMREFsymbol` (invariant 1). [ownerReference] already exists for exactly this
+     * "select a member of another declaration by name" shape (it backs the `Mirror.Sum`/`Mirror.Product`
+     * owner-qualified type references), so it is reused here for a term position instead of a type one.
+     */
+    private fun annotation(
+        ann: Scala3Annotation,
+        owner: Scala3ClassDef?,
+    ): ByteArray {
+        val typeTree = typeRef(ann.type, owner)
+        val termArgumentName = ann.termArgumentName
+        val argument =
+            if (termArgumentName == null) {
+                ByteArray(0)
+            } else {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREF())
+                    it.writeNat(names.utf8(termArgumentName))
+                } + ownerReference(requireNotNull(ann.termArgumentOwner))
+            }
+        return lengthFramed(TastyFormat.ANNOTATION(), typeTree + argument)
     }
 
     /**
@@ -285,7 +328,8 @@ class Scala3TreePickler(
         val constructor = moduleConstructor()
         val members =
             obj.methods.map { defDef(it, owner = null) } +
-                obj.values.map { valDef(it, owner = null) }
+                obj.values.map { valDef(it, owner = null) } +
+                obj.typeAliases.map { typeAlias(it) }
         val template =
             lengthFramed(
                 TastyFormat.TEMPLATE(),
@@ -294,6 +338,22 @@ class Scala3TreePickler(
         return lengthFramed(
             TastyFormat.TYPEDEF(),
             buffer { it.writeNat(nameRef) } + template + moduleFlags(obj),
+        )
+    }
+
+    /**
+     * A type alias member: a `TYPEDEF <name> <bare type>` — no `TEMPLATE`, which is what distinguishes a
+     * type alias from a class/module `TYPEDEF`. 04-07 needs this to give a case-class companion its
+     * `MirroredMonoType` alias to `scala.deriving.Mirror.Product`'s `MirroredMonoType`; 04-06 reuses it
+     * verbatim for an enum companion's own `MirroredMonoType` alias to `scala.deriving.Mirror.Sum`'s.
+     * [owner] is always `null` here because every [Scala3TypeAlias] target measured so far (04-01) is
+     * either a package-rooted or owner-qualified [Scala3TypeRef], never a type-parameter reference.
+     */
+    private fun typeAlias(alias: Scala3TypeAlias): ByteArray {
+        val nameRef = names.utf8(alias.name)
+        return lengthFramed(
+            TastyFormat.TYPEDEF(),
+            buffer { it.writeNat(nameRef) } + typeRef(alias.target, owner = null),
         )
     }
 

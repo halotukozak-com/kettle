@@ -7,11 +7,14 @@ import dev.kettle.emitter.pickle.TastyFileWriter
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
+import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeAlias
 import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
@@ -20,6 +23,7 @@ import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -381,6 +385,9 @@ class Scala3TreePicklerTest {
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
+
+    /** Direct-child flag tags: single-byte category-0 tags, same definition `EnumGroundTruthTest` uses. */
+    private fun AstNode.measuredFlagTags(): List<Int> = children.filter { it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag() }.map { it.tag }
 
     @Test
     fun `a standalone object pickles a VALDEF then an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF`() {
