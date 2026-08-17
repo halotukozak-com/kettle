@@ -2,6 +2,7 @@ package dev.kettle.plugin.ir
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumEntry
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -15,6 +16,7 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -31,6 +33,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.isNullable
+import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -63,6 +66,17 @@ import org.jetbrains.kotlin.types.Variance
  *    stale; use the member directly
  *  - `org.jetbrains.kotlin.ir.util.IrUtilsKt.isInterface(IrClass)` exists but is named distinctly here
  *    ([isInterfaceType]) as instructed, so an accidental import of Kotlin's own extension cannot shadow it
+ *
+ * Phase 4 additions (04-03): a class's primary-constructor parameters are now always extracted into
+ * [KClassDecl.primaryConstructorParams] (needed by Phase 5's sealed subtypes, not just data classes);
+ * `IrClass.isData` is read straight into [KClassDecl.isData]; `ClassKind.ENUM_CLASS` no longer throws and
+ * its [IrEnumEntry] declarations are read into [KClassDecl.enumEntries]. Kotlin's own synthetic
+ * data-class members (`equals`/`hashCode`/`toString` when Fir2Ir-generated, `copy`, `componentN`) and enum
+ * statics (`values`/`valueOf`/`entries`) are deliberately excluded — Kettle synthesizes the Scala-shaped
+ * equivalents fresh instead of copying Kotlin's, which differ in name, arity convention and protocol
+ * surface (04-RESEARCH.md "Kotlin Data Class IR Shape"). The synthesized-vs-user-authored discriminator
+ * for equals/hashCode/toString was measured, not assumed, against a real kotlinc — see
+ * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest].
  */
 class IrModuleExtractor {
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
@@ -110,6 +124,25 @@ class IrModuleExtractor {
         // empty and `superClass` is null — callers must treat null as "implicitly kotlin.Any", the same
         // way plain `class Foo` (no declared supertypes at all) resolves to an explicit Any here.
         val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toKTypeRef()
+        // Extracted for every class, not just data classes — Phase 5's sealed subtypes need primary-
+        // constructor parameters too, and a non-data class's parameters are otherwise unreachable.
+        val ctorParams =
+            irClass.primaryConstructor
+                ?.parameters
+                .orEmpty()
+                .filter { it.kind == IrParameterKind.Regular }
+                .map { it.toKValueParam() }
+        // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
+        // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
+        // order is IR declaration order, which is Kotlin's ordinal order.
+        val entries =
+            if (kind == KDeclKind.ENUM_CLASS) {
+                irClass.declarations.filterIsInstance<IrEnumEntry>().map {
+                    KEnumEntry(name = it.name.asString(), hasBodyOverride = it.correspondingClass != null)
+                }
+            } else {
+                emptyList()
+            }
         return KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
@@ -123,6 +156,9 @@ class IrModuleExtractor {
                     .filter { it.isEligibleMember() }
                     .map { extractFunction(it) },
             properties = irClass.declarations.filterIsInstance<IrProperty>().map { extractProperty(it) },
+            isData = irClass.isData,
+            primaryConstructorParams = ctorParams,
+            enumEntries = entries,
             nested = irClass.declarations.filterIsInstance<IrClass>().map { extractClass(pkg, it) },
             isCompanion = irClass.isCompanion,
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.kind == ClassKind.INTERFACE,
