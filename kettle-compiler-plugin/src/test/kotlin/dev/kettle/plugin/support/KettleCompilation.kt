@@ -34,30 +34,31 @@ data class KettleCompilationResult(
  * keeps this test harness from re-implementing registration.
  */
 object KettleCompilation {
-
     fun compile(
         vararg sources: Pair<String, String>,
         workingDir: File? = null,
         outputDir: File? = null,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
-        val compilation = KotlinCompilation().apply {
-            this.sources = sources.map { (name, text) -> SourceFile.kotlin(name, text) }
-            compilerPluginRegistrars = listOf(
-                KettlePluginRegistrar(
-                    onModuleExtracted = { extracted.add(it) },
-                    configure = { configuration ->
-                        outputDir?.let {
-                            configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
-                        }
-                    },
-                ),
-            )
-            commandLineProcessors = listOf(KettleCommandLineProcessor())
-            inheritClassPath = true
-            messageOutputStream = ByteArrayOutputStream()
-            workingDir?.let { this.workingDir = it }
-        }
+        val compilation =
+            KotlinCompilation().apply {
+                this.sources = sources.map { (name, text) -> SourceFile.kotlin(name, text) }
+                compilerPluginRegistrars =
+                    listOf(
+                        KettlePluginRegistrar(
+                            onModuleExtracted = { extracted.add(it) },
+                            configure = { configuration ->
+                                outputDir?.let {
+                                    configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
+                                }
+                            },
+                        ),
+                    )
+                commandLineProcessors = listOf(KettleCommandLineProcessor())
+                inheritClassPath = true
+                messageOutputStream = ByteArrayOutputStream()
+                workingDir?.let { this.workingDir = it }
+            }
         return KettleCompilationResult(compilation.compile(), extracted)
     }
 }

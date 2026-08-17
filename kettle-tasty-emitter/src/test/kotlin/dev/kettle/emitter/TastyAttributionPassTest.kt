@@ -11,16 +11,15 @@ import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 class TastyAttributionPassTest {
-
     @Test
     fun `uuidOf recovers exactly the uuid TastyFileWriter wrote into the header`() {
         val names = NameTableWriter()
@@ -35,7 +34,9 @@ class TastyAttributionPassTest {
     }
 
     @Test
-    fun `run patches an unattributed sibling class file and reports it as patched`(@TempDir tmp: Path) {
+    fun `run patches an unattributed sibling class file and reports it as patched`(
+        @TempDir tmp: Path,
+    ) {
         val written = Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
         val tastyBytes = Files.readAllBytes(written.first { it.toString().endsWith(".tasty") })
         val uuid = TastyAttributionPass.uuidOf(tastyBytes)
@@ -55,7 +56,9 @@ class TastyAttributionPassTest {
     }
 
     @Test
-    fun `run creates a class file when none exists and reports it as created`(@TempDir tmp: Path) {
+    fun `run creates a class file when none exists and reports it as created`(
+        @TempDir tmp: Path,
+    ) {
         Files.createDirectories(tmp.resolve("kettle/emitted"))
         val tastyPath = tmp.resolve("kettle/emitted/Foo.tasty")
         val names = NameTableWriter()
@@ -71,7 +74,9 @@ class TastyAttributionPassTest {
     }
 
     @Test
-    fun `run twice is a no-op the second time and leaves bytes byte-for-byte unchanged`(@TempDir tmp: Path) {
+    fun `run twice is a no-op the second time and leaves bytes byte-for-byte unchanged`(
+        @TempDir tmp: Path,
+    ) {
         Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
         val classPath = tmp.resolve("kettle/emitted/Solo.class")
         Files.write(
@@ -89,7 +94,9 @@ class TastyAttributionPassTest {
     }
 
     @Test
-    fun `run recurses into package subdirectories and ignores non-tasty files`(@TempDir tmp: Path) {
+    fun `run recurses into package subdirectories and ignores non-tasty files`(
+        @TempDir tmp: Path,
+    ) {
         val nested = tmp.resolve("a/b/c")
         Files.createDirectories(nested)
         Files.writeString(nested.resolve("notes.txt"), "not a tasty file")
@@ -103,13 +110,17 @@ class TastyAttributionPassTest {
     }
 
     @Test
-    fun `run on a nonexistent directory returns an empty report rather than throwing`(@TempDir tmp: Path) {
+    fun `run on a nonexistent directory returns an empty report rather than throwing`(
+        @TempDir tmp: Path,
+    ) {
         val report = TastyAttributionPass.run(tmp.resolve("does/not/exist"))
         assertEquals(0, report.total)
     }
 
     @Test
-    fun `production emission plus attribution compose against a real Scala 3 compiler`(@TempDir tmp: Path) {
+    fun `production emission plus attribution compose against a real Scala 3 compiler`(
+        @TempDir tmp: Path,
+    ) {
         val dep = tmp.resolve("dep")
         Scala3TastyEmitter().writeTo(SOLO, dep, createRootClassFile = false)
 
@@ -122,28 +133,31 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(dep)
         assertEquals(1, report.patched.size, "report was: $report")
 
-        val result = ScalaOracle.compile(
-            mapOf(
-                "C.scala" to
-                    "package kettle.consumer\n\nobject C {\n" +
-                    "  val s: String = kettle.emitted.Solo.greet()\n}\n",
-            ),
-            tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
-        )
+        val result =
+            ScalaOracle.compile(
+                mapOf(
+                    "C.scala" to
+                        "package kettle.consumer\n\nobject C {\n" +
+                        "  val s: String = kettle.emitted.Solo.greet()\n}\n",
+                ),
+                tmp.resolve("out"),
+                extraClasspath = listOf(dep),
+                options = listOf("-Werror"),
+            )
         assertTrue(result.success, "scalac rejected the attributed, production-emitted Solo:\n" + result.output)
     }
 
     private companion object {
-        val SOLO = Scala3SourceUnit(
-            packageName = "kettle.emitted",
-            rootName = "Solo",
-            objectDef = Scala3ObjectDef(
+        val SOLO =
+            Scala3SourceUnit(
                 packageName = "kettle.emitted",
-                simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
-            ),
-        )
+                rootName = "Solo",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = "kettle.emitted",
+                        simpleName = "Solo",
+                        methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
+                    ),
+            )
     }
 }

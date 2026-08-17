@@ -1,25 +1,26 @@
 package dev.kettle.testkit
 
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 class ScalaOracleSmokeTest {
-
     @Test
     fun `oracle jars match the requested scala 3 version`() {
         val version = ScalaOracle.scalaVersion
-        assertTrue(version == "3.3.8" || version == "3.8.4", "unexpected -PscalaTestVersion: " + version)
-        assertEquals("scala3-compiler_3-" + version + ".jar", ScalaOracle.scala3CompilerJar.fileName.toString())
-        assertEquals("scala3-library_3-" + version + ".jar", ScalaOracle.scala3LibraryJar.fileName.toString())
+        assertTrue(version == "3.3.8" || version == "3.8.4", "unexpected -PscalaTestVersion: $version")
+        assertEquals("scala3-compiler_3-$version.jar", ScalaOracle.scala3CompilerJar.fileName.toString())
+        assertEquals("scala3-library_3-$version.jar", ScalaOracle.scala3LibraryJar.fileName.toString())
     }
 
     @Test
-    fun `compiles the placeholder fixture and writes tasty beside class output`(@TempDir tmp: Path) {
+    fun `compiles the placeholder fixture and writes tasty beside class output`(
+        @TempDir tmp: Path,
+    ) {
         val outDir = tmp.resolve("out")
         val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), outDir)
 
@@ -30,14 +31,17 @@ class ScalaOracleSmokeTest {
     }
 
     @Test
-    fun `reports errors for source that does not typecheck`(@TempDir tmp: Path) {
-        val broken = """
+    fun `reports errors for source that does not typecheck`(
+        @TempDir tmp: Path,
+    ) {
+        val broken =
+            """
             package kettle.fixture.broken
 
             object Broken {
               val x: Int = "not an int"
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val result = ScalaOracle.compile(mapOf("Broken.scala" to broken), tmp.resolve("out"))
 

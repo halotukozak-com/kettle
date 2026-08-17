@@ -2,19 +2,21 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
-import java.nio.ByteBuffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.ByteBuffer
 
 /**
  * [KettleClassFileWriter] produces the minimal carrier class file that
  * [CompanionClassWriter.addTastyAttributes] then attributes with `TASTY` + `Scala`.
  */
 class KettleClassFileWriterTest {
-
-    private fun utf8At(buffer: ByteBuffer, constantIndex: Int): String {
+    private fun utf8At(
+        buffer: ByteBuffer,
+        constantIndex: Int,
+    ): String {
         // Constant pool is 1-indexed and starts right after the 10-byte header (magic+minor+major+count).
         buffer.position(10)
         var index = 1
@@ -36,7 +38,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass returns bytes with the correct magic, major version, this_class and super_class`() {
-        val bytes = KettleClassFileWriter.emptyClass("kettle/emitted/Solo\$")
+        val bytes = KettleClassFileWriter.emptyClass($$"kettle/emitted/Solo$")
         val buffer = ByteBuffer.wrap(bytes)
         assertEquals(-0x35014542, buffer.int) // 0xCAFEBABE
         buffer.short // minor
@@ -62,13 +64,13 @@ class KettleClassFileWriterTest {
         assertEquals(2, thisClass)
         assertEquals(4, superClass)
 
-        assertEquals("kettle/emitted/Solo\$", utf8At(ByteBuffer.wrap(bytes), 1))
+        assertEquals($$"kettle/emitted/Solo$", utf8At(ByteBuffer.wrap(bytes), 1))
         assertEquals("java/lang/Object", utf8At(ByteBuffer.wrap(bytes), 3))
     }
 
     @Test
     fun `emptyClass accepts a name containing a dollar sign and a name with no package`() {
-        assertTrue(KettleClassFileWriter.emptyClass("kettle/emitted/Tops\$package\$").isNotEmpty())
+        assertTrue(KettleClassFileWriter.emptyClass($$"kettle/emitted/Tops$package$").isNotEmpty())
         assertTrue(KettleClassFileWriter.emptyClass("NoPackage").isNotEmpty())
     }
 
@@ -81,7 +83,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `CompanionClassWriter can attribute an emptyClass output with TASTY and Scala`() {
-        val bytes = KettleClassFileWriter.emptyClass("kettle/emitted/Solo\$")
+        val bytes = KettleClassFileWriter.emptyClass($$"kettle/emitted/Solo$")
         val uuid = ByteArray(16) { it.toByte() }
         val result = CompanionClassWriter.addTastyAttributes(bytes, uuid)
         val text = String(result, Charsets.ISO_8859_1)
@@ -91,7 +93,7 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `internalName joins package and simple name with slashes, or returns the bare name`() {
-        assertEquals("kettle/emitted/Solo\$", KettleClassFileWriter.internalName("kettle.emitted", "Solo\$"))
+        assertEquals($$"kettle/emitted/Solo$", KettleClassFileWriter.internalName("kettle.emitted", $$"Solo$"))
         assertEquals("Solo", KettleClassFileWriter.internalName("", "Solo"))
     }
 }

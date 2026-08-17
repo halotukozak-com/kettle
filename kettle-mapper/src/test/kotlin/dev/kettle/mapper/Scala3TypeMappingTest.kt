@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class Scala3TypeMappingTest {
-
     @Test
     fun `kotlin Int maps to scala Int`() {
         val result = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int"))
@@ -31,21 +30,22 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `every builtin maps to its documented Scala 3 target`() {
-        val expected = mapOf(
-            "kotlin.Any" to "java.lang.Object",
-            "kotlin.Unit" to "scala.Unit",
-            "kotlin.Nothing" to "scala.Nothing",
-            "kotlin.Int" to "scala.Int",
-            "kotlin.Long" to "scala.Long",
-            "kotlin.Short" to "scala.Short",
-            "kotlin.Byte" to "scala.Byte",
-            "kotlin.Boolean" to "scala.Boolean",
-            "kotlin.Char" to "scala.Char",
-            "kotlin.Float" to "scala.Float",
-            "kotlin.Double" to "scala.Double",
-            "kotlin.String" to "java.lang.String",
-            "kotlin.CharSequence" to "java.lang.CharSequence",
-        )
+        val expected =
+            mapOf(
+                "kotlin.Any" to "java.lang.Object",
+                "kotlin.Unit" to "scala.Unit",
+                "kotlin.Nothing" to "scala.Nothing",
+                "kotlin.Int" to "scala.Int",
+                "kotlin.Long" to "scala.Long",
+                "kotlin.Short" to "scala.Short",
+                "kotlin.Byte" to "scala.Byte",
+                "kotlin.Boolean" to "scala.Boolean",
+                "kotlin.Char" to "scala.Char",
+                "kotlin.Float" to "scala.Float",
+                "kotlin.Double" to "scala.Double",
+                "kotlin.String" to "java.lang.String",
+                "kotlin.CharSequence" to "java.lang.CharSequence",
+            )
         assertEquals(expected.keys, Scala3TypeMapping.builtinNames, "the builtin table drifted")
         expected.forEach { (kotlinName, scalaName) ->
             val ref = KTypeRef(kotlinName.substringBeforeLast('.'), kotlinName.substringAfterLast('.'))

@@ -1,12 +1,12 @@
 package dev.kettle.emitter.stdlib
 
 import dev.kettle.emitter.model.QualifiedRef
-import java.net.URI
-import java.nio.file.FileSystems
-import java.nio.file.Path
 import tastyquery.Contexts
 import tastyquery.Symbols
 import tastyquery.jdk.ClasspathLoaders
+import java.net.URI
+import java.nio.file.FileSystems
+import java.nio.file.Path
 
 /**
  * Read-only view over a real Scala 3 standard library, used to confirm the shape of every external
@@ -20,16 +20,17 @@ class StdlibSymbols private constructor(
     private val context: Contexts.Context,
     private val classpathSize: Int,
 ) {
-
     /** Resolves [ref] into a verified shape, or throws [StdlibResolutionException]. */
     fun resolve(ref: QualifiedRef): ResolvedStdlibRef {
-        val symbol = try {
-            lookup(ref.dottedName)
-        } catch (e: Throwable) {
-            throw StdlibResolutionException(ref.dottedName, classpathSize, e)
-        }
-        val owner = symbol.owner()
-            ?: throw StdlibResolutionException(ref.dottedName, classpathSize)
+        val symbol =
+            try {
+                lookup(ref.dottedName)
+            } catch (e: Throwable) {
+                throw StdlibResolutionException(ref.dottedName, classpathSize, e)
+            }
+        val owner =
+            symbol.owner()
+                ?: throw StdlibResolutionException(ref.dottedName, classpathSize)
         require(owner is Symbols.PackageSymbol) {
             "Phase 2 only supports package-owned stdlib references; '${ref.dottedName}' is owned by $owner"
         }
@@ -47,20 +48,25 @@ class StdlibSymbols private constructor(
     private fun lookup(dottedName: String): Symbols.ClassSymbol =
         when (dottedName) {
             "scala.Any" -> context.defn().AnyClass()
+
             // `scala.AnyRef` is a type alias for java.lang.Object in Scala 3; there is no AnyRef class
             // symbol to find, and dotc itself pickles java.lang.Object. Verified during planning.
             "scala.AnyRef", "java.lang.Object" -> context.defn().ObjectClass()
+
             "scala.AnyVal" -> context.defn().AnyValClass()
+
             "scala.Unit" -> context.defn().UnitClass()
+
             "scala.Product" -> context.defn().ProductClass()
+
             "java.lang.String" -> context.defn().StringClass()
+
             else -> context.findTopLevelClass(dottedName)
         }
 
     companion object {
         /** The JDK's own `java.base` module, required to resolve `java.lang.*`. */
-        fun javaBaseModulePath(): Path =
-            FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
+        fun javaBaseModulePath(): Path = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
 
         /**
          * Opens a resolver over [classpathEntries].

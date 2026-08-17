@@ -21,7 +21,6 @@ import kotlin.io.path.nameWithoutExtension
  * pass twice (e.g. an incremental Gradle build) changes nothing.
  */
 object TastyAttributionPass {
-
     /** What the pass did. Reported by the compiler plugin / Gradle task so the work is visible. */
     data class Report(
         val patched: List<Path> = emptyList(),
@@ -58,20 +57,29 @@ object TastyAttributionPass {
         val created = mutableListOf<Path>()
         val untouched = mutableListOf<Path>()
         Files.walk(rootDir).use { stream ->
-            stream.filter { Files.isRegularFile(it) && it.extension == "tasty" }
+            stream
+                .filter { Files.isRegularFile(it) && it.extension == "tasty" }
                 .sorted()
                 .forEach { tasty ->
                     val uuid = uuidOf(Files.readAllBytes(tasty))
                     val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
                     when {
                         !Files.exists(classFile) -> {
-                            val internalName = rootDir.relativize(classFile).toString()
-                                .removeSuffix(".class").replace(java.io.File.separatorChar, '/')
+                            val internalName =
+                                rootDir
+                                    .relativize(classFile)
+                                    .toString()
+                                    .removeSuffix(".class")
+                                    .replace(java.io.File.separatorChar, '/')
                             val bytes = KettleClassFileWriter.emptyClass(internalName)
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                             created.add(classFile)
                         }
-                        hasTastyAttribute(Files.readAllBytes(classFile)) -> untouched.add(classFile)
+
+                        hasTastyAttribute(Files.readAllBytes(classFile)) -> {
+                            untouched.add(classFile)
+                        }
+
                         else -> {
                             val bytes = Files.readAllBytes(classFile)
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
@@ -93,6 +101,5 @@ object TastyAttributionPass {
      * the pass would just skip a file that then goes unattributed, surfacing as a scalac resolution failure
      * rather than as silently wrong TASTY.
      */
-    private fun hasTastyAttribute(classBytes: ByteArray): Boolean =
-        String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+    private fun hasTastyAttribute(classBytes: ByteArray): Boolean = String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
 }

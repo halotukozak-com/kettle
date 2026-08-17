@@ -28,7 +28,6 @@ class KettlePluginRegistrar(
     private val onModuleExtracted: (KModule) -> Unit = {},
     private val configure: (CompilerConfiguration) -> Unit = {},
 ) : CompilerPluginRegistrar() {
-
     override val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
 
     override val supportsK2: Boolean get() = true

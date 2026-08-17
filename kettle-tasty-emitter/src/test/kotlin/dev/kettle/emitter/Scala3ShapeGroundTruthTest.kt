@@ -5,13 +5,13 @@ import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * The Scala 3 TASTY shapes Kettle's general pickler (03-03, 03-05) must reproduce.
@@ -20,14 +20,42 @@ import org.junit.jupiter.api.Test
  * if one of these fails after a Scala 3 bump, the pickler — not the test — is what has to change.
  */
 class Scala3ShapeGroundTruthTest {
-
-    private data class Compiled(val names: List<String>, val asts: ByteArray, val outDir: Path) {
+    private data class Compiled(
+        val names: List<String>,
+        val asts: ByteArray,
+        val outDir: Path,
+    ) {
         val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
         val root: AstNode get() = tree.single()
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Compiled) return false
+
+            if (names != other.names) return false
+            if (!asts.contentEquals(other.asts)) return false
+            if (outDir != other.outDir) return false
+            if (tree != other.tree) return false
+            if (root != other.root) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = names.hashCode()
+            result = 31 * result + asts.contentHashCode()
+            result = 31 * result + outDir.hashCode()
+            result = 31 * result + tree.hashCode()
+            result = 31 * result + root.hashCode()
+            return result
+        }
     }
 
     /** Compiles [source] and decodes the ASTs of the `.tasty` at [tastyRelPath]. */
-    private fun compile(fileName: String, source: String, tastyRelPath: String): Compiled {
+    private fun compile(
+        fileName: String,
+        source: String,
+        tastyRelPath: String,
+    ): Compiled {
         val out = Files.createTempDirectory("kettle-shape")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
         check(result.success) { "reference compile failed:\n" + result.output }
@@ -49,7 +77,8 @@ class Scala3ShapeGroundTruthTest {
         assertTrue(typeDef.hasFlag(TastyFormat.TRAIT()), "TRAIT flag missing:\n" + AstDecoder.render(c.asts, c.names))
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
         assertEquals(
-            TastyFormat.TYPEREF(), template.children.first().tag,
+            TastyFormat.TYPEREF(),
+            template.children.first().tag,
             "a trait's parent must be a bare TYPEREF, not an APPLY:\n" + AstDecoder.render(c.asts, c.names),
         )
         assertFalse(template.children.any { it.tag == TastyFormat.APPLY() })
@@ -57,11 +86,12 @@ class Scala3ShapeGroundTruthTest {
 
     @Test
     fun `a class parent is an APPLY and every mixin parent is an IDENTtpt, in declaration order`() {
-        val c = compile(
-            "Sub.scala",
-            "package kettle.ref\n\nclass Base\ntrait M1\nclass Sub extends Base with M1\n",
-            "kettle/ref/Sub.tasty",
-        )
+        val c =
+            compile(
+                "Sub.scala",
+                "package kettle.ref\n\nclass Base\ntrait M1\nclass Sub extends Base with M1\n",
+                "kettle/ref/Sub.tasty",
+            )
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         assertEquals(TastyFormat.APPLY(), template.children[0].tag, "first parent must be a constructor APPLY")
         assertEquals(TastyFormat.IDENTtpt(), template.children[1].tag, "mixin parent must be an IDENTtpt")
@@ -78,7 +108,8 @@ class Scala3ShapeGroundTruthTest {
         fun classTypeParam(c: Compiled): AstNode {
             val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
             assertEquals(
-                TastyFormat.TYPEPARAM(), template.children.first().tag,
+                TastyFormat.TYPEPARAM(),
+                template.children.first().tag,
                 "TYPEPARAM must be the TEMPLATE's FIRST child, before parents:\n" + AstDecoder.render(c.asts, c.names),
             )
             return template.children.first()
@@ -128,15 +159,17 @@ class Scala3ShapeGroundTruthTest {
             template.child(TastyFormat.SELFDEF()),
             "SELFDEF links the module class to its module value; without it dotc fails at Erasure",
         )
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Solo\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Solo$.class")))
     }
 
     @Test
     fun `a companion pair shares one tasty file and carries no explicit link node`() {
         val c = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
-        val order = c.root.children.filter {
-            it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
-        }.map { it.tag to it.name }
+        val order =
+            c.root.children
+                .filter {
+                    it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
+                }.map { it.tag to it.name }
         assertEquals(
             listOf(
                 TastyFormat.TYPEDEF() to "Pair",
@@ -147,7 +180,7 @@ class Scala3ShapeGroundTruthTest {
             "companion layout drifted:\n" + AstDecoder.render(c.asts, c.names),
         )
         assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Pair\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Pair$.class")))
     }
 
     @Test
@@ -155,23 +188,24 @@ class Scala3ShapeGroundTruthTest {
         // 03-RESEARCH.md Pattern 3 / Pitfall A claim Scala 3 puts top-level def/val directly under
         // PACKAGE and synthesises the `$package` class only during bytecode generation. Measured false:
         // the module is materialised in TASTY and the top-level members are ITS members.
-        val c = compile(
-            "Tops.scala",
-            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            "kettle/ref/Tops\$package.tasty",
-        )
+        val c =
+            compile(
+                "Tops.scala",
+                "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+                $$"kettle/ref/Tops$package.tasty",
+            )
         assertFalse(
             c.root.children.any { it.tag == TastyFormat.DEFDEF() },
             "no top-level DEFDEF may sit directly under PACKAGE:\n" + AstDecoder.render(c.asts, c.names),
         )
         val moduleClass = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Tops\$package$", moduleClass.name)
+        assertEquals($$"Tops$package$", moduleClass.name)
         assertTrue(moduleClass.hasFlag(TastyFormat.OBJECT()) && moduleClass.hasFlag(TastyFormat.SYNTHETIC()))
         val members = moduleClass.child(TastyFormat.TEMPLATE())!!.children
         assertTrue(members.any { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" })
         assertTrue(members.any { it.tag == TastyFormat.VALDEF() && it.name == "topVal" })
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Tops\$package.class")))
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Tops\$package\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package$.class")))
     }
 
     @Test
@@ -181,23 +215,24 @@ class Scala3ShapeGroundTruthTest {
 
         val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
         val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
-        val tops = compile(
-            "Tops.scala",
-            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            "kettle/ref/Tops\$package.tasty",
-        )
+        val tops =
+            compile(
+                "Tops.scala",
+                "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+                $$"kettle/ref/Tops$package.tasty",
+            )
 
         // The root class file — the one whose base name matches the .tasty — always carries the attribute.
         assertTrue(carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")))
         assertTrue(carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package.class")))
+        assertTrue(carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package.class")))
 
         // Record, do not assume, whether the module class file carries it too. Whatever this prints is
         // what Kettle's emitter must mirror; paste the three booleans into the plan summary.
         println(
-            "TASTY-attribute placement: Solo\$=" + carriesTasty(solo.outDir.resolve("kettle/ref/Solo\$.class")) +
-                " Pair\$=" + carriesTasty(pair.outDir.resolve("kettle/ref/Pair\$.class")) +
-                " Tops\$package\$=" + carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package\$.class")),
+            $$"TASTY-attribute placement: Solo$=" + carriesTasty(solo.outDir.resolve($$"kettle/ref/Solo$.class")) +
+                $$" Pair$=" + carriesTasty(pair.outDir.resolve($$"kettle/ref/Pair$.class")) +
+                $$" Tops$package$=" + carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package$.class")),
         )
     }
 

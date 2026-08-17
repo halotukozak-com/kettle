@@ -8,16 +8,15 @@ import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
-import java.nio.file.Files
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 
 class ClassPicklerTest {
-
     companion object {
         private lateinit var stdlib: StdlibSymbols
 
@@ -28,13 +27,41 @@ class ClassPicklerTest {
         }
 
         /** Golden ASTs bytes measured during planning for `package kettle.emitted; class Bar`. */
-        val GOLDEN_ASTS: ByteArray = byteArrayOf(
-            0x80.toByte(), 0x9e.toByte(), 0x40, 0x83.toByte(), 0x83.toByte(), 0x9a.toByte(),
-            0x84.toByte(), 0x9c.toByte(), 0x97.toByte(), 0x88.toByte(), 0x8c.toByte(),
-            0xb0.toByte(), 0x8a.toByte(), 0x8b.toByte(), 0x5f, 0x75, 0x89.toByte(), 0x40,
-            0x88.toByte(), 0x75, 0x89.toByte(), 0x40, 0x88.toByte(), 0x82.toByte(),
-            0x87.toByte(), 0x85.toByte(), 0x2d, 0x75, 0x8c.toByte(), 0x40, 0x8d.toByte(), 0x20,
-        )
+        val GOLDEN_ASTS: ByteArray =
+            byteArrayOf(
+                0x80.toByte(),
+                0x9e.toByte(),
+                0x40,
+                0x83.toByte(),
+                0x83.toByte(),
+                0x9a.toByte(),
+                0x84.toByte(),
+                0x9c.toByte(),
+                0x97.toByte(),
+                0x88.toByte(),
+                0x8c.toByte(),
+                0xb0.toByte(),
+                0x8a.toByte(),
+                0x8b.toByte(),
+                0x5f,
+                0x75,
+                0x89.toByte(),
+                0x40,
+                0x88.toByte(),
+                0x75,
+                0x89.toByte(),
+                0x40,
+                0x88.toByte(),
+                0x82.toByte(),
+                0x87.toByte(),
+                0x85.toByte(),
+                0x2d,
+                0x75,
+                0x8c.toByte(),
+                0x40,
+                0x8d.toByte(),
+                0x20,
+            )
 
         val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
     }
@@ -56,11 +83,13 @@ class ClassPicklerTest {
      */
     private fun coreTagSequence(asts: ByteArray): List<Int> {
         var i = 0
+
         fun readByte(): Int {
             val b = asts[i].toInt() and 0xFF
             i++
             return b
         }
+
         fun readNat(): Int {
             var x = 0
             while (true) {
@@ -69,6 +98,7 @@ class ClassPicklerTest {
                 if (b and 0x80 != 0) return x
             }
         }
+
         // TYPEREF -> TERMREFpkg, the only nested-tree shape used by this grammar's TYPEREFs.
         fun skipTypeRefTree(tags: MutableList<Int>) {
             tags += readByte() // TYPEREF
@@ -103,8 +133,14 @@ class ClassPicklerTest {
                 readByte() // TERMREFpkg
                 readNat()
             }
-            TastyFormat.SHAREDtype() -> readNat()
-            else -> error("unexpected owner-type tag $ownerTag at byte ${i - 1}")
+
+            TastyFormat.SHAREDtype() -> {
+                readNat()
+            }
+
+            else -> {
+                error("unexpected owner-type tag $ownerTag at byte ${i - 1}")
+            }
         }
 
         tags += readByte() // DEFDEF (primary constructor)
@@ -151,37 +187,41 @@ class ClassPicklerTest {
     fun `more than one parent is rejected`() {
         val twoParents = BAR.copy(parents = listOf(QualifiedRef.OBJECT, QualifiedRef.PRODUCT))
         val resolved = twoParents.parents.map { stdlib.resolve(it) }
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
+            }
         assertTrue(error.message!!.contains("kettle.emitted.Bar"), "message was: " + error.message)
     }
 
     @Test
     fun `a trait parent is rejected`() {
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            ClassPickler(NameTableWriter()).pickle(
-                BAR.copy(parents = listOf(QualifiedRef.PRODUCT)),
-                listOf(stdlib.resolve(QualifiedRef.PRODUCT)),
-            )
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                ClassPickler(NameTableWriter()).pickle(
+                    BAR.copy(parents = listOf(QualifiedRef.PRODUCT)),
+                    listOf(stdlib.resolve(QualifiedRef.PRODUCT)),
+                )
+            }
         assertTrue(error.message!!.contains("trait"), "message was: " + error.message)
     }
 
     @Test
     fun `Kettle's tag sequence matches real scalac's, modulo SHAREDtype and the SourceFile annotation`() {
         val out = Files.createTempDirectory("kettle-pickler-ref")
-        val result = ScalaOracle.compile(
-            mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
-            out,
-        )
+        val result =
+            ScalaOracle.compile(
+                mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
+                out,
+            )
         check(result.success) { "reference compile failed:\n" + result.output }
         val reference = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty")))
         val referenceTags = coreTagSequence(reference.section("ASTs")!!.bytes)
 
-        val kettleTags = coreTagSequence(
-            ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT))),
-        )
+        val kettleTags =
+            coreTagSequence(
+                ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT))),
+            )
 
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated
         // TYPEREF/TERMREFpkg pair vs. scalac's SHAREDtype back-reference) and any trailing content after
@@ -189,7 +229,7 @@ class ClassPicklerTest {
         assertEquals(
             referenceTags,
             kettleTags,
-            "Kettle tag sequence: " + kettleTags + "\nscalac tag sequence: " + referenceTags,
+            "Kettle tag sequence: $kettleTags\nscalac tag sequence: $referenceTags",
         )
     }
 }

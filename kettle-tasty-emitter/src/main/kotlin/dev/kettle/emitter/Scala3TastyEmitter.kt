@@ -16,11 +16,12 @@ data class EmittedSourceUnit(
     val uuid: ByteArray,
 ) {
     override fun equals(other: Any?): Boolean =
-        this === other || (other is EmittedSourceUnit && unit == other.unit &&
-            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid))
+        this === other || (
+            other is EmittedSourceUnit && unit == other.unit &&
+                tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
+        )
 
-    override fun hashCode(): Int =
-        31 * (31 * unit.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
+    override fun hashCode(): Int = 31 * (31 * unit.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
 }
 
 /**
@@ -36,7 +37,6 @@ data class EmittedSourceUnit(
  * [dev.kettle.emitter.classfile.TastyAttributionPass]'s job, after compilation.
  */
 class Scala3TastyEmitter {
-
     /** Pickles [unit] into complete `.tasty` bytes plus the uuid its carrier class file must carry. */
     fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
         val names = NameTableWriter()
@@ -57,7 +57,11 @@ class Scala3TastyEmitter {
      *   `TopsKt.class` instead. Comes straight from `MappedUnit.kettleMustCreateRootClassFile`; do not
      *   re-derive it here.
      */
-    fun writeTo(unit: Scala3SourceUnit, outDir: Path, createRootClassFile: Boolean): List<Path> {
+    fun writeTo(
+        unit: Scala3SourceUnit,
+        outDir: Path,
+        createRootClassFile: Boolean,
+    ): List<Path> {
         val emitted = emit(unit)
         val written = mutableListOf<Path>()
 
@@ -68,9 +72,10 @@ class Scala3TastyEmitter {
 
         if (createRootClassFile) {
             // Attributed straight away: nothing else will ever write this file.
-            val bytes = KettleClassFileWriter.emptyClass(
-                KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
-            )
+            val bytes =
+                KettleClassFileWriter.emptyClass(
+                    KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
+                )
             val path = outDir.resolve(unit.classPath)
             Files.write(path, CompanionClassWriter.addTastyAttributes(bytes, emitted.uuid))
             written.add(path)

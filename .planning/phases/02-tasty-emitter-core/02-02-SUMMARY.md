@@ -45,15 +45,39 @@ metrics:
 
 # Phase 2 Plan 2: TASTY Container Assembly and Companion-Class Attributes Summary
 
-Built the version-pinned TASTY container writer (`NameTableWriter` + `TastyFileWriter`) and the companion-`.class` attribute writer (`CompanionClassWriter`) that together make a Kettle-emitted `.tasty` file byte-identical in header/UUID shape to real scalac output and visible to `scalac` at all — closing the gap where a `.tasty` without `TASTY`/`Scala` class attributes is silently ignored.
+Built the version-pinned TASTY container writer (`NameTableWriter` + `TastyFileWriter`) and the companion-`.class`
+attribute writer (`CompanionClassWriter`) that together make a Kettle-emitted `.tasty` file byte-identical in
+header/UUID shape to real scalac output and visible to `scalac` at all — closing the gap where a `.tasty` without
+`TASTY`/`Scala` class attributes is silently ignored.
 
 ## What Was Built
 
-**Task 1 — `TastyVersionTarget` + `NameTableWriter` (TDD).** Wrote `NameTableWriterTest` first against unresolved `dev.kettle.emitter.pickle` symbols (RED, confirmed compile failure), then implemented both files. `TastyVersionTarget` hardcodes the 28.3-0 target with a permanent drift-assertion test against `tasty-core`'s own `TastyFormat.MinorVersion()` (28.8-0). `NameTableWriter` interns UTF8/QUALIFIED/SIGNED entries with `"ASTs"` always landing at index 0 (matching real dotc output), recursive left-associative dotted-name nesting, and signed-method-name entries whose payload references are written in the exact order real scalac produced. All 5 tests pass, including the byte-exact 85-byte reference table for the `Bar` fixture.
+**Task 1 — `TastyVersionTarget` + `NameTableWriter` (TDD).** Wrote `NameTableWriterTest` first against unresolved
+`dev.kettle.emitter.pickle` symbols (RED, confirmed compile failure), then implemented both files. `TastyVersionTarget`
+hardcodes the 28.3-0 target with a permanent drift-assertion test against `tasty-core`'s own
+`TastyFormat.MinorVersion()` (28.8-0). `NameTableWriter` interns UTF8/QUALIFIED/SIGNED entries with `"ASTs"` always
+landing at index 0 (matching real dotc output), recursive left-associative dotted-name nesting, and signed-method-name
+entries whose payload references are written in the exact order real scalac produced. All 5 tests pass, including the
+byte-exact 85-byte reference table for the `Bar` fixture.
 
-**Task 2 — `TastyFileWriter` (TDD).** Wrote `TastyFileWriterTest` first against unresolved `TastyFileWriter` (RED), then implemented header + UUID + name-table + `ASTs`-section assembly per the plan's measured byte offsets (magic, 3 version nats, tooling string, 16 UUID bytes, name-table length + bytes, then each `nat(nameRef) nat(length) bytes` section). `uuidBytes()` calls `TastyHash.pjwHash64` (never reimplementing the hash) to compute `high = pjwHash64(nameTable) xor pjwHash64(ASTs)`, `low = xor of any other sections`. The decisive test recompiles `class Foo` with the real Scala 3 oracle, decodes it with `TastyDump`, and recomputes its own stamped UUID purely from its own name-table/section bytes — proving Kettle's algorithm is scalac's algorithm, not just self-consistent. Both matrix legs green (3.3.8: 7s, 3.8.4: 7s), 4/4 tests each.
+**Task 2 — `TastyFileWriter` (TDD).** Wrote `TastyFileWriterTest` first against unresolved `TastyFileWriter` (RED), then
+implemented header + UUID + name-table + `ASTs`-section assembly per the plan's measured byte offsets (magic, 3 version
+nats, tooling string, 16 UUID bytes, name-table length + bytes, then each `nat(nameRef) nat(length) bytes` section).
+`uuidBytes()` calls `TastyHash.pjwHash64` (never reimplementing the hash) to compute
+`high = pjwHash64(nameTable) xor pjwHash64(ASTs)`, `low = xor of any other sections`. The decisive test recompiles
+`class Foo` with the real Scala 3 oracle, decodes it with `TastyDump`, and recomputes its own stamped UUID purely from
+its own name-table/section bytes — proving Kettle's algorithm is scalac's algorithm, not just self-consistent. Both
+matrix legs green (3.3.8: 7s, 3.8.4: 7s), 4/4 tests each.
 
-**Task 3 — `CompanionClassWriter` (TDD).** Wrote `CompanionClassWriterTest` first against unresolved `dev.kettle.emitter.classfile` (RED), then implemented `addTastyAttributes()`: a `ByteBuffer` walk of the constant pool (using a fixed-size lookup table for all non-UTF8 tags, correctly double-stepping the entry index past `CONSTANT_Long`/`CONSTANT_Double`) to find the constant-pool and class-attribute boundaries, then a `ByteArrayOutputStream` rebuild that appends two new UTF8 constants (`"TASTY"`, `"Scala"`) and two new class attributes (`TASTY` with the 16-byte UUID payload, `Scala` empty) without touching field/method tables. Verified: patched output still loads and instantiates via a real `URLClassLoader`; a non-16-byte UUID throws `IllegalArgumentException`; and — the regression test that pins the whole contract — a real scalac-compiled `Foo.class`'s embedded `TASTY` attribute bytes are found to equal `Foo.tasty`'s own header UUID byte-for-byte. Both matrix legs green (3.3.8: 8s, 3.8.4: 20s), 4/4 tests each.
+**Task 3 — `CompanionClassWriter` (TDD).** Wrote `CompanionClassWriterTest` first against unresolved
+`dev.kettle.emitter.classfile` (RED), then implemented `addTastyAttributes()`: a `ByteBuffer` walk of the constant pool
+(using a fixed-size lookup table for all non-UTF8 tags, correctly double-stepping the entry index past `CONSTANT_Long`/
+`CONSTANT_Double`) to find the constant-pool and class-attribute boundaries, then a `ByteArrayOutputStream` rebuild that
+appends two new UTF8 constants (`"TASTY"`, `"Scala"`) and two new class attributes (`TASTY` with the 16-byte UUID
+payload, `Scala` empty) without touching field/method tables. Verified: patched output still loads and instantiates via
+a real `URLClassLoader`; a non-16-byte UUID throws `IllegalArgumentException`; and — the regression test that pins the
+whole contract — a real scalac-compiled `Foo.class`'s embedded `TASTY` attribute bytes are found to equal `Foo.tasty`'s
+own header UUID byte-for-byte. Both matrix legs green (3.3.8: 8s, 3.8.4: 20s), 4/4 tests each.
 
 ## Deviations from Plan
 
@@ -61,14 +85,23 @@ None — plan executed exactly as written, byte-for-byte matching the provided f
 
 ### Transient Infrastructure Note (not a deviation, not fixed)
 
-During full-module verification (`./gradlew :kettle-tasty-emitter:test`, no test filter), the aggregate test task twice failed with `NoSuchFileException` on `build/test-results/test/binary/in-progress-results-generic.bin` *after* every individual test (including all of plan 02-02's and the concurrently-landing 02-03's `StdlibSymbolsTest`) had already reported `PASSED`. This is a Gradle test-result-file race from two concurrent `./gradlew` invocations (this plan and the concurrently-executing 02-03) writing into the same module's shared `build/` directory at once — not caused by any code in this plan. A subsequent retry (no code changes) produced a clean `BUILD SUCCESSFUL`. Logged here per the scope-boundary rule rather than "fixed."
+During full-module verification (`./gradlew :kettle-tasty-emitter:test`, no test filter), the aggregate test task twice
+failed with `NoSuchFileException` on `build/test-results/test/binary/in-progress-results-generic.bin` *after* every
+individual test (including all of plan 02-02's and the concurrently-landing 02-03's `StdlibSymbolsTest`) had already
+reported `PASSED`. This is a Gradle test-result-file race from two concurrent `./gradlew` invocations (this plan and the
+concurrently-executing 02-03) writing into the same module's shared `build/` directory at once — not caused by any code
+in this plan. A subsequent retry (no code changes) produced a clean `BUILD SUCCESSFUL`. Logged here per the
+scope-boundary rule rather than "fixed."
 
 ## Verification
 
 - `./gradlew :kettle-tasty-emitter:test --tests "*NameTableWriterTest*"` — BUILD SUCCESSFUL, 5/5 passing
-- `./gradlew :kettle-tasty-emitter:test --tests "*TastyFileWriterTest*"` on both legs — BUILD SUCCESSFUL, 4/4 passing each (3.3.8: 7s, 3.8.4: 7s)
-- `./gradlew :kettle-tasty-emitter:test --tests "*CompanionClassWriterTest*"` on both legs — BUILD SUCCESSFUL, 4/4 passing each (3.3.8: 8s, 3.8.4: 20s)
-- `./gradlew :kettle-tasty-emitter:test` (full module, default 3.8.4 leg) — BUILD SUCCESSFUL, all tests incl. concurrently-added `StdlibSymbolsTest` passing
+- `./gradlew :kettle-tasty-emitter:test --tests "*TastyFileWriterTest*"` on both legs — BUILD SUCCESSFUL, 4/4 passing
+  each (3.3.8: 7s, 3.8.4: 7s)
+- `./gradlew :kettle-tasty-emitter:test --tests "*CompanionClassWriterTest*"` on both legs — BUILD SUCCESSFUL, 4/4
+  passing each (3.3.8: 8s, 3.8.4: 20s)
+- `./gradlew :kettle-tasty-emitter:test` (full module, default 3.8.4 leg) — BUILD SUCCESSFUL, all tests incl.
+  concurrently-added `StdlibSymbolsTest` passing
 - `./gradlew :kettle-tasty-emitter:test -PscalaTestVersion=3.3.8` (full module, LTS leg) — BUILD SUCCESSFUL
 - `./gradlew build --continue` — BUILD SUCCESSFUL across all modules
 - `grep -rc 'TastyFormat.MinorVersion' kettle-tasty-emitter/src/main/` — 0 in every file

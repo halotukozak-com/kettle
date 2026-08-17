@@ -17,18 +17,24 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
 class KettleCommandLineProcessor : CommandLineProcessor {
     override val pluginId: String = KettlePluginCoordinates.PLUGIN_ID
 
-    override val pluginOptions: Collection<AbstractCliOption> = listOf(
-        CliOption(
-            optionName = OUTPUT_DIR_OPTION,
-            valueDescription = "<path>",
-            description = "Directory to write .tasty output into, normally the Kotlin classes output directory",
-            required = false,
-        ),
-    )
+    override val pluginOptions: Collection<AbstractCliOption> =
+        listOf(
+            CliOption(
+                optionName = OUTPUT_DIR_OPTION,
+                valueDescription = "<path>",
+                description = "Directory to write .tasty output into, normally the Kotlin classes output directory",
+                required = false,
+            ),
+        )
 
-    override fun processOption(option: AbstractCliOption, value: String, configuration: CompilerConfiguration) {
+    override fun processOption(
+        option: AbstractCliOption,
+        value: String,
+        configuration: CompilerConfiguration,
+    ) {
         when (option.optionName) {
             OUTPUT_DIR_OPTION -> configuration.put(KettleConfigurationKeys.OUTPUT_DIR, value)
+
             else -> throw CliOptionProcessingException(
                 "Unknown option for ${KettlePluginCoordinates.PLUGIN_ID}: ${option.optionName}",
             )

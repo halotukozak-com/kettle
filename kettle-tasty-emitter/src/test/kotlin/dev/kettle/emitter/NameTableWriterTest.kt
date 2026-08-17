@@ -4,15 +4,14 @@ import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.TastyVersionTarget
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
-import java.nio.charset.StandardCharsets
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.charset.StandardCharsets
 
 class NameTableWriterTest {
-
     private fun decode(nameTable: ByteArray): List<String> {
         val reader = TastyReader(nameTable)
         val names = mutableListOf<String>()
@@ -20,25 +19,31 @@ class NameTableWriterTest {
             val tag = reader.readByte()
             val len = reader.readNat()
             val end = reader.currentAddr() + len
-            names += when (tag) {
-                1 -> String(reader.readBytes(len), StandardCharsets.UTF_8)
-                2 -> {
-                    val qualifier = names[reader.readNat()]
-                    val selector = names[reader.readNat()]
-                    "$qualifier.$selector"
+            names +=
+                when (tag) {
+                    1 -> {
+                        String(reader.readBytes(len), StandardCharsets.UTF_8)
+                    }
+
+                    2 -> {
+                        val qualifier = names[reader.readNat()]
+                        val selector = names[reader.readNat()]
+                        "$qualifier.$selector"
+                    }
+
+                    63 -> {
+                        val original = names[reader.readNat()]
+                        val result = names[reader.readNat()]
+                        val params = mutableListOf<String>()
+                        while (reader.currentAddr() < end) params += names[reader.readNat()]
+                        "$original[Signed(${params.joinToString(",")}):$result]"
+                    }
+
+                    else -> {
+                        reader.readBytes(len)
+                        "<tag$tag>"
+                    }
                 }
-                63 -> {
-                    val original = names[reader.readNat()]
-                    val result = names[reader.readNat()]
-                    val params = mutableListOf<String>()
-                    while (reader.currentAddr() < end) params += names[reader.readNat()]
-                    "$original[Signed(${params.joinToString(",")}):$result]"
-                }
-                else -> {
-                    reader.readBytes(len)
-                    "<tag$tag>"
-                }
-            }
         }
         return names
     }
@@ -79,8 +84,14 @@ class NameTableWriterTest {
         val decoded = decode(names.toByteArray())
         assertEquals(
             listOf(
-                "ASTs", "scala", "annotation", "scala.annotation", "internal",
-                "scala.annotation.internal", "SourceFile", "scala.annotation.internal.SourceFile",
+                "ASTs",
+                "scala",
+                "annotation",
+                "scala.annotation",
+                "internal",
+                "scala.annotation.internal",
+                "SourceFile",
+                "scala.annotation.internal.SourceFile",
             ),
             decoded,
         )
@@ -99,9 +110,20 @@ class NameTableWriterTest {
         assertEquals(85, bytes.size, "name table byte length drifted from the planning reference")
         assertEquals(
             listOf(
-                "ASTs", "kettle", "emitted", "kettle.emitted", "Bar", "<init>",
-                "java", "lang", "java.lang", "Object", "java.lang.Object",
-                "<init>[Signed():java.lang.Object]", "Unit", "scala",
+                "ASTs",
+                "kettle",
+                "emitted",
+                "kettle.emitted",
+                "Bar",
+                "<init>",
+                "java",
+                "lang",
+                "java.lang",
+                "Object",
+                "java.lang.Object",
+                "<init>[Signed():java.lang.Object]",
+                "Unit",
+                "scala",
             ),
             decode(bytes),
         )

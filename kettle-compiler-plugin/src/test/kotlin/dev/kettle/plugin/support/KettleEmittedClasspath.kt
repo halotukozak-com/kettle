@@ -13,7 +13,8 @@ data class KettleEmittedOutput(
     /** Relative paths of every file in [classesDir], sorted — the whole observable outcome, for assertions. */
     val files: List<String> by lazy {
         Files.walk(classesDir).use { stream ->
-            stream.filter { Files.isRegularFile(it) }
+            stream
+                .filter { Files.isRegularFile(it) }
                 .map { classesDir.relativize(it).toString().replace('\\', '/') }
                 .sorted()
                 .toList()
@@ -39,14 +40,17 @@ data class KettleEmittedOutput(
  * acceptance test below would pass for entirely the wrong reason.
  */
 object KettleEmittedClasspath {
-
-    fun from(tmp: Path, vararg sources: Pair<String, String>): KettleEmittedOutput {
+    fun from(
+        tmp: Path,
+        vararg sources: Pair<String, String>,
+    ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
-        val result = KettleCompilation.compile(
-            *sources,
-            workingDir = tmp.toFile(),
-            outputDir = classesDir.toFile(),
-        )
+        val result =
+            KettleCompilation.compile(
+                *sources,
+                workingDir = tmp.toFile(),
+                outputDir = classesDir.toFile(),
+            )
         check(result.success) {
             "the Kotlin fixture did not compile — fix the fixture, not the assertion:\n" + result.messages
         }

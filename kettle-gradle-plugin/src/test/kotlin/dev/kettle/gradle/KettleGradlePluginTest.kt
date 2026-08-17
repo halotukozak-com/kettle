@@ -1,18 +1,18 @@
 package dev.kettle.gradle
 
 import dev.kettle.model.KettlePluginCoordinates
-import java.util.Properties
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.Properties
 
 class KettleGradlePluginTest {
-
-    private val expectedVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-        "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-    }
+    private val expectedVersion: String =
+        requireNotNull(System.getProperty("kettle.version")) {
+            "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
 
     @Test
     fun `the compiler plugin id is the shared constant, not a literal`() {
@@ -29,8 +29,9 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the generated version resource ships inside the plugin jar`() {
-        val stream = KettleGradlePlugin::class.java
-            .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
+        val stream =
+            KettleGradlePlugin::class.java
+                .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
         assertNotNull(stream, "${KettleGradlePlugin.VERSION_RESOURCE} missing from the runtime classpath")
         val properties = Properties().also { p -> stream!!.use { p.load(it) } }
         assertEquals(expectedVersion, properties.getProperty("version"))
@@ -38,9 +39,10 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the gradle plugin descriptor is generated for exactly GRADLE_PLUGIN_ID`() {
-        val descriptor = javaClass.getResource(
-            "/META-INF/gradle-plugins/${KettlePluginCoordinates.GRADLE_PLUGIN_ID}.properties",
-        )
+        val descriptor =
+            javaClass.getResource(
+                "/META-INF/gradle-plugins/${KettlePluginCoordinates.GRADLE_PLUGIN_ID}.properties",
+            )
         assertNotNull(
             descriptor,
             "no descriptor for id '${KettlePluginCoordinates.GRADLE_PLUGIN_ID}' — the gradlePlugin { } " +

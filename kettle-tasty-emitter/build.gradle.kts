@@ -1,5 +1,4 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -15,15 +14,16 @@ val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: 
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle =
+    configurations.create("scalaOracle") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
 
 dependencies {
     implementation(project(":kettle-model"))
-    implementation(libs.tasty.core)          // org.scala-lang:tasty-core_3:3.8.4 — buffer/tag/hash primitives
-    implementation(libs.tasty.query)         // ch.epfl.scala:tasty-query_3:1.8.0 — EMIT-02 stdlib symbol lookup
+    implementation(libs.tasty.core) // org.scala-lang:tasty-core_3:3.8.4 — buffer/tag/hash primitives
+    implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — EMIT-02 stdlib symbol lookup
 
     testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
@@ -43,7 +43,7 @@ tasks.test {
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
             )
-        }
+        },
     )
     testLogging {
         events("passed", "failed", "skipped")

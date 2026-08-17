@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class KettlePluginCoordinatesTest {
-
     @Test
     fun `coordinates are the exact strings the Gradle plugin and the compiler plugin both hardcode`() {
         assertEquals("dev.kettle.kettle-compiler-plugin", KettlePluginCoordinates.PLUGIN_ID)

@@ -8,8 +8,9 @@ package dev.kettle.emitter.model
  * `TERMREFpkg` naming the package — so both halves are needed separately, which is why they
  * are split here rather than carried as one dotted string.
  */
-data class QualifiedRef(val dottedName: String) {
-
+data class QualifiedRef(
+    val dottedName: String,
+) {
     init {
         require(dottedName.contains('.')) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
         require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }

@@ -27,10 +27,11 @@ gradlePlugin {
 // drift from the version this build actually publishes.
 val kettleVersionResourceDir = layout.buildDirectory.dir("generated/kettle-version-resources")
 
-val kettleVersionResource = tasks.register<WriteProperties>("kettleVersionResource") {
-    destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
-    property("version", project.version.toString())
-}
+val kettleVersionResource =
+    tasks.register<WriteProperties>("kettleVersionResource") {
+        destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
+        property("version", project.version.toString())
+    }
 
 sourceSets.named("main") {
     resources.srcDir(kettleVersionResourceDir)
@@ -52,7 +53,7 @@ dependencies {
     // (ARCHITECTURE.md Anti-Pattern 3).
 
     testImplementation(gradleTestKit())
-    testImplementation(libs.kotlin.gradle.plugin.api)  // the SPI types the unit test stubs and asserts on
+    testImplementation(libs.kotlin.gradle.plugin.api) // the SPI types the unit test stubs and asserts on
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
@@ -64,20 +65,24 @@ dependencies {
 // KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
 // (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
 // Maven coordinate instead, exactly as a real consumer would.
-val kettleTestRepoPublishTasks = listOf(
-    ":kettle-model",
-    ":kettle-mapper",
-    ":kettle-tasty-emitter",
-    ":kettle-compiler-plugin",
-    ":kettle-gradle-plugin",
-).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
+val kettleTestRepoPublishTasks =
+    listOf(
+        ":kettle-model",
+        ":kettle-mapper",
+        ":kettle-tasty-emitter",
+        ":kettle-compiler-plugin",
+        ":kettle-gradle-plugin",
+    ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
     useJUnitPlatform()
     dependsOn(kettleTestRepoPublishTasks)
     systemProperty(
         "kettle.testRepo",
-        rootProject.layout.buildDirectory.dir("kettle-test-repo").get().asFile.absolutePath,
+        rootProject.layout.buildDirectory
+            .dir("kettle-test-repo")
+            .get()
+            .asFile.absolutePath,
     )
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", libs.versions.kotlin.get())
