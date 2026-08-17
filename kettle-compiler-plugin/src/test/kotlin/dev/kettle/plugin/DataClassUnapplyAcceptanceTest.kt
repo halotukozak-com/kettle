@@ -1,0 +1,185 @@
+package dev.kettle.plugin
+
+import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.KettleEmittedOutput
+import dev.kettle.testkit.ScalaCompileResult
+import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * DATA-01's identity-`unapply` half, proven the way ROADMAP.md words it: real Kotlin data-class source,
+ * through the real Kettle compiler plugin, destructured by a real Scala 3 compiler both by `val` and by
+ * pattern match — including the negative legs (wrong arity, wrong types) that prove the arity Scala reads
+ * really comes from the emitted TASTY, not merely that some `unapply` compiles.
+ *
+ * Test 5 is the direct, unambiguous discriminator that Kettle emits Scala 3's identity `unapply` shape
+ * (`def unapply(x$1: T): T`) and NOT Scala 2's `Option[T]`-wrapping one: `Point.unapply(p): Point`
+ * typechecks ONLY for the identity shape — with an `Option`-returning `unapply` this exact assignment would
+ * fail to compile.
+ *
+ * **What this test proves:** DATA-01's TASTY-representation half for destructuring — real Kotlin source,
+ * through the real plugin, into TASTY a real scalac resolves for `val` destructuring, pattern matching, and
+ * a direct `unapply` call.
+ *
+ * **What this test does NOT prove:** runtime behaviour. `Point.unapply(p)` typechecks here but would throw
+ * `NoSuchMethodError` if actually EXECUTED, because Kettle authors `Point$.class` as an empty carrier with
+ * no real `unapply` body. 04-09 is the plan that gives the companion a real runtime backing and makes these
+ * calls actually runnable.
+ *
+ * DATA-01 therefore stays `[ ]` Pending in REQUIREMENTS.md after this plan.
+ */
+class DataClassUnapplyAcceptanceTest {
+    private fun consumerResult(
+        out: KettleEmittedOutput,
+        tmp: Path,
+        source: String,
+    ): ScalaCompileResult =
+        ScalaOracle.compile(
+            mapOf("C.scala" to source),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
+
+    /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
+    private fun consumerResultWithoutWerror(
+        out: KettleEmittedOutput,
+        tmp: Path,
+        source: String,
+    ): ScalaCompileResult =
+        ScalaOracle.compile(
+            mapOf("D.scala" to source),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+        )
+
+    private fun pointFixture(tmp: Path): KettleEmittedOutput =
+        KettleEmittedClasspath.from(
+            tmp,
+            "Point.kt" to "package kettle.sample\n\ndata class Point(val x: Int, val y: Int)\n",
+        )
+
+    private fun shapesFixture(tmp: Path): KettleEmittedOutput =
+        KettleEmittedClasspath.from(
+            tmp,
+            "Shapes.kt" to (
+                "package kettle.sample\n\n" +
+                    "data class Point(val x: Int, val y: Int)\n" +
+                    "data class Line(val from: Point, val to: Point)\n"
+            ),
+        )
+
+    @Test
+    fun `a val destructuring binds both fields`(
+        @TempDir tmp: Path,
+    ) {
+        val out = pointFixture(tmp)
+        val consumer =
+            "package kettle.consumer\n\nobject C {\n" +
+                "  val p = kettle.sample.Point(1, 2)\n" +
+                "  val kettle.sample.Point(a, b) = p: @unchecked\n" +
+                "  val sum: Int = a + b\n}\n"
+        val ok = consumerResult(out, tmp, consumer)
+        assertTrue(ok.success, "scalac rejected a val-destructuring of the emitted data class:\n" + ok.output)
+    }
+
+    @Test
+    fun `a pattern match destructures the data class`(
+        @TempDir tmp: Path,
+    ) {
+        val out = pointFixture(tmp)
+        val consumer =
+            "package kettle.consumer\n\nobject C {\n" +
+                "  val p = kettle.sample.Point(1, 2)\n" +
+                "  val sum: Int = p match {\n" +
+                "    case kettle.sample.Point(a, b) => a + b\n" +
+                "  }\n}\n"
+        val ok = consumerResult(out, tmp, consumer)
+        assertTrue(ok.success, "scalac rejected pattern-matching the emitted data class:\n" + ok.output)
+    }
+
+    @Test
+    fun `a match with the wrong arity does not compile`(
+        @TempDir tmp: Path,
+    ) {
+        val out = pointFixture(tmp)
+        val bad =
+            consumerResultWithoutWerror(
+                out,
+                tmp,
+                "package kettle.consumer.bad\n\nobject D {\n" +
+                    "  val p = kettle.sample.Point(1, 2)\n" +
+                    "  val a: Int = p match {\n" +
+                    "    case kettle.sample.Point(x) => x\n" +
+                    "  }\n}\n",
+            )
+        assertFalse(bad.success, "a wrong-arity pattern must be rejected:\n" + bad.output)
+        assertTrue(bad.errorCount >= 1)
+    }
+
+    // Measured against a real scalac: `case Point(a: String, b) =>` -- a typed sub-pattern naming an
+    // unrelated type -- TYPECHECKS with only an "unreachable"-style warning, never a hard error. Scala's
+    // pattern-typing leniency for `isInstanceOf`-style type tests applies uniformly to every case class
+    // (Kettle-emitted or hand-authored), so it is not a usable discriminator for "the TASTY's real field
+    // types are being read" -- it would pass for a stub `unapply` too. The honest discriminator is a plain
+    // assignment of the DESTRUCTURED field to an incompatible type: `val bad: String = a` where `a` was
+    // bound from Point's `x: Int` is an unconditional compile error in Scala (no isInstanceOf leniency for
+    // ordinary assignment), so it only compiles if `a`'s inferred type genuinely came from TASTY as `Int`.
+    @Test
+    fun `a destructured field keeps its real TASTY type, not Any`(
+        @TempDir tmp: Path,
+    ) {
+        val out = pointFixture(tmp)
+        val bad =
+            consumerResultWithoutWerror(
+                out,
+                tmp,
+                "package kettle.consumer.bad\n\nobject D {\n" +
+                    "  val p = kettle.sample.Point(1, 2)\n" +
+                    "  val kettle.sample.Point(a, b) = p: @unchecked\n" +
+                    "  val bad: String = a\n}\n",
+            )
+        assertFalse(bad.success, "a destructured Int field must not be assignable to String:\n" + bad.output)
+        assertTrue(bad.errorCount >= 1)
+    }
+
+    @Test
+    fun `unapply is callable directly and returns the class itself`(
+        @TempDir tmp: Path,
+    ) {
+        val out = pointFixture(tmp)
+        val consumer =
+            "package kettle.consumer\n\nobject C {\n" +
+                "  val p = kettle.sample.Point(1, 2)\n" +
+                "  val q: kettle.sample.Point = kettle.sample.Point.unapply(p)\n}\n"
+        val ok = consumerResult(out, tmp, consumer)
+        assertTrue(
+            ok.success,
+            "scalac rejected calling unapply directly as an identity function returning Point:\n" + ok.output,
+        )
+    }
+
+    @Test
+    fun `nested destructuring works`(
+        @TempDir tmp: Path,
+    ) {
+        val out = shapesFixture(tmp)
+        assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Line.tasty"), "files were: " + out.files)
+
+        val consumer =
+            "package kettle.consumer\n\nobject C {\n" +
+                "  val line = kettle.sample.Line(kettle.sample.Point(1, 2), kettle.sample.Point(3, 4))\n" +
+                "  val sum: Int = line match {\n" +
+                "    case kettle.sample.Line(kettle.sample.Point(x1, y1), kettle.sample.Point(x2, y2)) =>\n" +
+                "      x1 + y1 + x2 + y2\n" +
+                "  }\n}\n"
+        val ok = consumerResult(out, tmp, consumer)
+        assertTrue(ok.success, "scalac rejected nested destructuring of the emitted data classes:\n" + ok.output)
+    }
+}
