@@ -1,0 +1,73 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3TypeRef
+
+/**
+ * Synthesizes the Scala 3 case-class member set from scratch, given only the primary-constructor
+ * parameters — never by relabelling Kotlin's `componentN`/`copy`/`equals`/`hashCode`/`toString`.
+ *
+ * 04-RESEARCH.md's central finding is that Kotlin's data-class protocol and Scala's case-class protocol
+ * are DIFFERENT PROTOCOLS, not different spellings: Kotlin's shape is missing `Product`, `Mirror`,
+ * `canEqual` and the identity-`unapply` convention entirely. `KotlinToScala3Mapper` discards Kotlin's
+ * versions at extraction time (04-03); this object invents the Scala ones.
+ *
+ * Stateless and independently testable — the mapper's own traversal never needs to be running for these
+ * rules to be exercised.
+ */
+internal object CaseClassSynthesis {
+    /**
+     * The ten-plus-N Scala 3 case-class members, derived from primary-constructor parameters ONLY, in the
+     * exact order 04-01 measured and 04-04 pickles: `copy`, `equals`, `hashCode`, `toString`, `canEqual`,
+     * `productArity`, `productPrefix`, `productElement`, `productElementName`, then `_1` .. `_N`.
+     */
+    fun classMembers(
+        selfType: Scala3TypeRef,
+        ctorParams: List<Scala3Param>,
+    ): List<Scala3DefDef> {
+        val positional =
+            ctorParams.mapIndexed { index, param ->
+                Scala3DefDef(
+                    name = "_${index + 1}",
+                    returnType = param.type,
+                    hasParamClause = false,
+                )
+            }
+        return listOf(
+            Scala3DefDef("copy", selfType, params = ctorParams),
+            Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+            Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+            Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
+            Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
+            Scala3DefDef(
+                "productElement",
+                Scala3TypeRef.ANY,
+                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+            ),
+            Scala3DefDef(
+                "productElementName",
+                Scala3TypeRef.STRING,
+                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+            ),
+        ) + positional
+    }
+
+    /**
+     * `apply` and `unapply` for the companion.
+     *
+     * `unapply` is the IDENTITY shape — `def unapply(x$1: Point): Point`, NEVER `Option[Point]`.
+     * 04-RESEARCH.md "State of the Art": Scala 3 relies on the irrefutable product-match protocol; only
+     * Scala 2's own stdlib case classes use the `Option`-wrapping form, and Kettle never emits those.
+     */
+    fun companionMembers(
+        selfType: Scala3TypeRef,
+        ctorParams: List<Scala3Param>,
+    ): List<Scala3DefDef> =
+        listOf(
+            Scala3DefDef("apply", selfType, params = ctorParams),
+            Scala3DefDef("unapply", selfType, params = listOf(Scala3Param($$"x$1", selfType))),
+        )
+}

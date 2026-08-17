@@ -1,0 +1,178 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeRef
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "kettle.sample"
+
+private val INT_REF = KTypeRef("kotlin", "Int")
+private val ANY_REF = KTypeRef("kotlin", "Any")
+
+class DataClassMappingTest {
+    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+
+    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+
+    private fun mapOne(vararg classes: KClassDecl): Scala3SourceUnit {
+        val result = mapModule(fileWith(*classes))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        return result.units.single().unit
+    }
+
+    private fun pointDecl(superClass: KTypeRef? = null): KClassDecl =
+        KClassDecl(
+            PKG,
+            "Point",
+            KDeclKind.CLASS,
+            superClass = superClass,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("x", INT_REF), KValueParam("y", INT_REF)),
+        )
+
+    @Test
+    fun `data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents`() {
+        val unit = mapOne(pointDecl())
+        val classDef = unit.classDef!!
+        assertTrue(classDef.isCase)
+        assertEquals(listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)), classDef.ctorParams)
+        assertEquals(
+            listOf("x" to Scala3TypeRef.INT, "y" to Scala3TypeRef.INT),
+            classDef.caseAccessors.map { it.name to it.type },
+        )
+        assertEquals(Scala3TypeRef.PRODUCT, classDef.traitParents[0])
+        assertEquals(Scala3TypeRef.SERIALIZABLE, classDef.traitParents[1])
+    }
+
+    @Test
+    fun `data class method list is exactly the ten synthesized case-class members`() {
+        val unit = mapOne(pointDecl())
+        assertEquals(
+            listOf(
+                "copy", "equals", "hashCode", "toString", "canEqual", "productArity", "productPrefix",
+                "productElement", "productElementName", "_1", "_2",
+            ),
+            unit.classDef!!.methods.map { it.name },
+        )
+    }
+
+    @Test
+    fun `synthesized member signatures match spec`() {
+        val unit = mapOne(pointDecl())
+        val methods = unit.classDef!!.methods.associateBy { it.name }
+        assertEquals(
+            listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+            methods.getValue("copy").params,
+        )
+        assertEquals(Scala3TypeRef.INT, methods.getValue("_1").returnType)
+        assertFalse(methods.getValue("_1").hasParamClause)
+        assertEquals(Scala3TypeRef.ANY, methods.getValue("productElement").returnType)
+        assertEquals(Scala3TypeRef.ANY, methods.getValue("equals").params.single().type)
+    }
+
+    @Test
+    fun `companion carries apply and unapply with identity shape unapply`() {
+        val unit = mapOne(pointDecl())
+        val objectDef = unit.objectDef
+        assertNotNull(objectDef)
+        val names = objectDef!!.methods.map { it.name }
+        assertTrue(names.contains("apply"))
+        assertTrue(names.contains("unapply"))
+        val unapply = objectDef.methods.single { it.name == "unapply" }
+        assertEquals(1, unapply.params.size)
+        assertEquals(Scala3TypeRef(PKG, "Point"), unapply.params.single().type)
+        assertEquals(Scala3TypeRef(PKG, "Point"), unapply.returnType)
+    }
+
+    @Test
+    fun `data class with a kotlin superclass maps classParent and still appends Product Serializable`() {
+        val superRef = KTypeRef(PKG, "Base")
+        val unit = mapOne(pointDecl(superClass = superRef))
+        val classDef = unit.classDef!!
+        assertEquals(Scala3TypeRef(PKG, "Base"), classDef.classParent)
+        assertTrue(classDef.traitParents.contains(Scala3TypeRef.PRODUCT))
+        assertTrue(classDef.traitParents.contains(Scala3TypeRef.SERIALIZABLE))
+    }
+
+    @Test
+    fun `data class with unrepresentable field type produces no unit and one diagnostic`() {
+        val listOfString = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        val decl =
+            KClassDecl(
+                PKG,
+                "Bad",
+                KDeclKind.CLASS,
+                isData = true,
+                primaryConstructorParams = listOf(KValueParam("things", listOfString)),
+            )
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.units.isEmpty())
+        assertEquals(1, result.diagnostics.size)
+        assertTrue(result.diagnostics.single().contains("applied generic type"))
+        assertTrue(result.diagnostics.single().contains("kettle.sample.Bad"))
+    }
+
+    @Test
+    fun `data class with an existing companion merges apply and unapply alongside user members`() {
+        val create = KFunctionDecl("create", INT_REF)
+        val companion =
+            KClassDecl(
+                PKG,
+                "Companion",
+                KDeclKind.OBJECT,
+                isCompanion = true,
+                functions = listOf(create),
+            )
+        val decl = pointDecl().copy(nested = listOf(companion))
+        val unit = mapOne(decl)
+        val names = unit.objectDef!!.methods.map { it.name }
+        assertTrue(names.contains("create"))
+        assertTrue(names.contains("apply"))
+        assertTrue(names.contains("unapply"))
+    }
+
+    @Test
+    fun `data class companion already declaring apply keeps the user's apply and reports a diagnostic`() {
+        val userApply = KFunctionDecl("apply", KTypeRef(PKG, "Point"))
+        val companion =
+            KClassDecl(
+                PKG,
+                "Companion",
+                KDeclKind.OBJECT,
+                isCompanion = true,
+                functions = listOf(userApply),
+            )
+        val decl = pointDecl().copy(nested = listOf(companion))
+        val result = mapModule(fileWith(decl))
+        val unit = result.units.single().unit
+        assertEquals(1, unit.objectDef!!.methods.count { it.name == "apply" })
+        assertTrue(
+            result.diagnostics.any { it.contains("apply") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `plain non-data class has isCase false and empty caseAccessors, methods unaffected`() {
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF)
+        val unit = mapOne(decl)
+        val classDef = unit.classDef!!
+        assertFalse(classDef.isCase)
+        assertTrue(classDef.caseAccessors.isEmpty())
+        assertTrue(classDef.methods.isEmpty())
+        assertNull(unit.objectDef)
+    }
+}
