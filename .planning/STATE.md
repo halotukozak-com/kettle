@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-17T09:03:47.323Z"
+last_updated: "2026-08-17T10:27:23.570Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 28
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -24,10 +24,13 @@ Extraction & Core Type Mapping) — complete and formally verified passed. Phase
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 2/8 executed (04-01 and 04-02 complete)
+Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 3/8 executed (04-01, 04-02, 04-05
+complete)
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
-(04-02-SUMMARY.md present); 04-03..04-08 planned, no SUMMARY yet
+(04-02-SUMMARY.md present); 04-05 executed and confirmed (04-05-SUMMARY.md present, both tasks green on the whole
+`:kettle-mapper:test` module); 04-03 and 04-04 have in-progress `wip` commits from a separate interrupted session
+(no SUMMARY yet — NOT complete); 04-06..04-08 planned, no SUMMARY yet
 Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-01 (case-class
 and enum TASTY ground truth) executed 2026-08-17 after five prior interrupted attempts — see 04-01-SUMMARY.md.
 `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both pass in full on `-PscalaTestVersion=3.8.4` and `=3.3.8`; two
@@ -35,11 +38,16 @@ shared-test-instrument bugs in `AstDecoder`/`TastyDump` (present since 03-01, on
 TASTY) were fixed along the way. 04-02 (Scala 3 target-model case-class/enum shape) executed 2026-08-16 — see
 04-02-SUMMARY.md. `kettle-model` and `kettle-mapper` both build and test green against the extended model.
 `kettle-compiler-plugin`'s previously-blocking compile break (IrModuleExtractor.kt isNullable) has since been fixed
-(commit 2fc552d, out of scope for 04-01/04-02). Wave-1 of Phase 4 (04-01, 04-02) is now fully complete; 04-03 onward
-can proceed. Last activity: 2026-08-17 — 04-01 executed.
+(commit 2fc552d, out of scope for 04-01/04-02). 04-05 (data-class case-class synthesis + enum synthesis in
+`KotlinToScala3Mapper`) executed 2026-08-17 across several session-limit interruptions — see 04-05-SUMMARY.md.
+`CaseClassSynthesis`/`EnumSynthesis` both proven by 9 behavior tests apiece (`DataClassMappingTest`,
+`EnumMappingTest`); whole `:kettle-mapper:test` module green (54 tests, 0 failures); `DATA-01`/`DATA-02` deliberately
+left `[ ]` Pending per the plan's own scope (model values only, no TASTY emission yet). Wave-1 of Phase 4 (04-01,
+04-02) is fully complete; 04-05 (wave 2, depends only on 04-02) is also now complete. 04-03/04-04 remain mid-flight
+from a separate session — check their own wip commits before resuming. Last activity: 2026-08-17 — 04-05 executed.
 
-Progress: [████████░░] 22 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 2/8)
+Progress: [████████░░] 23 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 3/8)
 
 ## Performance Metrics
 
@@ -79,6 +87,7 @@ Phase 03 P06 | 22min | 2 tasks | 5 files | | Phase 03 P07 | 15min | 2 tasks | 15
 tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 25min | 2 tasks | 7 files |
 | Phase 04 P02 | 45min | 2 tasks | 5 files |
 | Phase 04-data-classes-enums P01 | 70min | 2 tasks | 4 files |
+| Phase 04 P05 | 77min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -225,6 +234,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-01: case-accessor fields are TEMPLATE-level PARAM nodes carrying just CASEaccessor (not a 4-flag body VALDEF); CASE_ACCESSOR_FLAG_TAGS corrected to [CASEaccessor] against real scalac measurement
 - [Phase 04-data-classes-enums]: 04-01: 04-RESEARCH.md's arity-0 case-class unapply claim was wrong - Empty()'s unapply still takes one scrutinee PARAM and returns the true.type singleton, not a parameterless Boolean
 - [Phase 04-data-classes-enums]: 04-01: AstDecoder.NAME_FIRST was missing BIND/TERMREFin/TYPEREFin/REFINEDtype and lacked signed-literal handling for INTconst et al - both are general shared-test-instrument bugs (present since 03-01), fixed and reusable by all later ground-truth tests
+- [Phase 04-data-classes-enums]: 04-05: unapply is always the identity shape (T => T), never Option[T]-wrapping -- Scala 2 stdlib-only convention, never emitted by Kettle
+- [Phase 04-data-classes-enums]: 04-05: a companion apply/unapply name collision with a user-declared member keeps the user's definition and reports a diagnostic rather than emitting a duplicate
+- [Phase 04-data-classes-enums]: 04-05: every enum entry -- including one with a dropped anonymous-class body override -- becomes a plain companion val per 04-02 Decision A; a body override still produces a diagnostic naming the drop
 
 ### Pending Todos
 
@@ -251,5 +263,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-17T11:00:16+02:00 — 04-01 (case-class and enum TASTY ground truth) executed and confirmed
+Last session: 2026-08-17T10:27:23.567Z
 Resume file: None
