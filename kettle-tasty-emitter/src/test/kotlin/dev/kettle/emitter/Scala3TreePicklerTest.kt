@@ -191,6 +191,182 @@ class Scala3TreePicklerTest {
         assertFalse(tags.contains(TastyFormat.TYPEREFsymbol())) { AstDecoder.render(asts) }
     }
 
+    // ---- case classes (04-04 Task 1) ---------------------------------------------------------
+
+    /**
+     * Measured (CaseClassGroundTruthTest, 04-01): case accessors are `PARAM` nodes written directly as
+     * `TEMPLATE` children (not body `VALDEF`s), and `Product`/`Serializable` pickle via this pickler's own
+     * `identTpt` encoding (see [Scala3TreePickler]'s class KDoc for why that diverges from dotc's own
+     * `SELECTtpt` — a deliberate, real-scalac-accepted simplification proved by `CaseClassShapeAcceptanceTest`).
+     */
+    private fun pointCaseClass(
+        isCase: Boolean = true,
+        ctorParams: List<Scala3Param> = listOf(Scala3Param("x", INT), Scala3Param("y", INT)),
+        caseAccessors: List<Scala3ValDef> = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT)),
+    ): Scala3SourceUnit {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Point",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
+                isCase = isCase,
+                ctorParams = ctorParams,
+                caseAccessors = if (isCase) caseAccessors else emptyList(),
+            )
+        return Scala3SourceUnit(PKG, "Point", classDef = cls)
+    }
+
+    /** [templateOf]/[typedefOf] equivalents that resolve name refs, needed by every test below that reads `.name`. */
+    private fun namedTypedefOf(
+        asts: ByteArray,
+        names: List<String>,
+    ): AstNode {
+        val root = AstDecoder.decode(asts, names).single()
+        return root.children.first { it.tag == TastyFormat.TYPEDEF() }
+    }
+
+    private fun namedTemplateOf(
+        asts: ByteArray,
+        names: List<String>,
+    ): AstNode = namedTypedefOf(asts, names).children.first { it.tag == TastyFormat.TEMPLATE() }
+
+    @Test
+    fun `a case class TYPEDEF carries the CASE flag`() {
+        val (asts, names) = pickled(pointCaseClass())
+        assertTrue(namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE())) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `the primary constructor DEFDEF has exactly two PARAM children x y in order and no EMPTYCLAUSE`() {
+        val (asts, names) = pickled(pointCaseClass())
+        val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
+        val params = ctor.children.filter { it.tag == TastyFormat.PARAM() }
+        assertEquals(listOf("x", "y"), params.map { it.name }) { AstDecoder.render(asts, names) }
+        assertFalse(ctor.children.any { it.tag == TastyFormat.EMPTYCLAUSE() }) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `the TEMPLATE carries two case-accessor PARAM children named x y flagged CASEaccessor`() {
+        val (asts, names) = pickled(pointCaseClass())
+        val template = namedTemplateOf(asts, names)
+        val accessors = template.children.filter { it.tag == TastyFormat.PARAM() && it.name in setOf("x", "y") }
+        assertEquals(2, accessors.size) { AstDecoder.render(asts, names) }
+        accessors.forEach { p -> assertTrue(p.hasFlag(TastyFormat.CASEaccessor())) { AstDecoder.render(asts, names) } }
+    }
+
+    @Test
+    fun `the parent sequence is APPLY then two IDENTtpt naming Product and Serializable`() {
+        val (asts, names) = pickled(pointCaseClass())
+        val parentNodes =
+            namedTemplateOf(asts, names).children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
+        assertEquals(TastyFormat.APPLY(), parentNodes.first().tag) { AstDecoder.render(asts, names) }
+        val identNames = parentNodes.filter { it.tag == TastyFormat.IDENTtpt() }.map { it.name }
+        assertEquals(listOf("Product", "Serializable"), identNames) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an isCase false class with empty ctorParams still pickles the golden Box bytes byte-for-byte`() {
+        // BOX_UNIT is isCase=false with empty ctorParams already — proves the change is additive.
+        val (asts, names) = pickle(BOX_UNIT)
+        assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
+        assertEquals(19, names.size)
+    }
+
+    @Test
+    fun `a class with ctorParams but isCase false produces PARAM nodes and no CASE flag`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "PlainCtor",
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param("a", INT)),
+            )
+        val unit = Scala3SourceUnit(PKG, "PlainCtor", classDef = cls)
+        val (asts, names) = pickled(unit)
+        assertFalse(namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE())) { AstDecoder.render(asts, names) }
+        val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
+        assertEquals(listOf("a"), ctor.children.filter { it.tag == TastyFormat.PARAM() }.map { it.name }) {
+            AstDecoder.render(asts, names)
+        }
+    }
+
+    // ---- owner-qualified and applied type references (04-04 Task 2) -------------------------
+
+    /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
+    private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
+        val obj = Scala3ObjectDef(PKG, "TypeRefs", methods = listOf(Scala3DefDef("get", returnType, hasParamClause = false)))
+        val unit = Scala3SourceUnit(PKG, "TypeRefs", objectDef = obj)
+        val (asts, names) = pickled(unit)
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"TypeRefs$" }
+        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val get = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "get" }
+        return get.children.first()
+    }
+
+    @Test
+    fun `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg naming Mirror Product`() {
+        // Measured (EnumGroundTruthTest, 04-01): TYPEREF(Sum) THIS TYPEREF(Mirror$) TERMREFpkg(scala.deriving);
+        // reproduced here with Product instead of Sum.
+        val resultType = pickleObjectMethodResultType(Scala3TypeRef.MIRROR_PRODUCT)
+        assertEquals(TastyFormat.TYPEREF(), resultType.tag)
+        assertEquals("Product", resultType.name)
+        val thisNode = resultType.children.first()
+        assertEquals(TastyFormat.THIS(), thisNode.tag)
+        val moduleRef = thisNode.children.first()
+        assertEquals(TastyFormat.TYPEREF(), moduleRef.tag)
+        assertEquals($$"Mirror$", moduleRef.name)
+        val pkgRef = moduleRef.children.first()
+        assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
+        assertEquals("scala.deriving", pkgRef.name)
+    }
+
+    @Test
+    fun `an applied type reference pickles APPLIEDtpt with an Array head and one type argument`() {
+        val resultType = pickleObjectMethodResultType(Scala3TypeRef.array(Scala3TypeRef(PKG, "Color")))
+        assertEquals(TastyFormat.APPLIEDtpt(), resultType.tag)
+        val head = resultType.children[0]
+        assertEquals(TastyFormat.TYPEREF(), head.tag)
+        assertEquals("Array", head.name)
+        val arg = resultType.children[1]
+        assertEquals(TastyFormat.TYPEREF(), arg.tag)
+        assertEquals("Color", arg.name)
+    }
+
+    @Test
+    fun `a two-level owner chain recurses through both owners, not just depth 1`() {
+        val root = Scala3TypeRef("a.b", "Root")
+        val mid = Scala3TypeRef("", "Mid", owner = root)
+        val leaf = Scala3TypeRef("", "Leaf", owner = mid)
+        val resultType = pickleObjectMethodResultType(leaf)
+        assertEquals("Leaf", resultType.name)
+
+        val thisNode1 = resultType.children.first()
+        assertEquals(TastyFormat.THIS(), thisNode1.tag)
+        val midModuleRef = thisNode1.children.first()
+        assertEquals($$"Mid$", midModuleRef.name)
+
+        val thisNode2 = midModuleRef.children.first()
+        assertEquals(TastyFormat.THIS(), thisNode2.tag)
+        val rootModuleRef = thisNode2.children.first()
+        assertEquals($$"Root$", rootModuleRef.name)
+        assertEquals(TastyFormat.TERMREFpkg(), rootModuleRef.children.first().tag)
+        assertEquals("a.b", rootModuleRef.children.first().name)
+    }
+
+    @Test
+    fun `an applied type-parameter reference still throws naming the reference`() {
+        val ref = Scala3TypeRef.typeParam("T").copy(typeArguments = listOf(Scala3TypeRef.ANY))
+        val obj = Scala3ObjectDef(PKG, "BadTypeParam", methods = listOf(Scala3DefDef("get", ref)))
+        val unit = Scala3SourceUnit(PKG, "BadTypeParam", objectDef = obj)
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3TreePickler(NameTableWriter()).pickle(unit)
+            }
+        assertTrue(error.message!!.contains("T")) { "unexpected message: ${error.message}" }
+    }
+
     // ---- rejections --------------------------------------------------------------------------
 
     // ---- objects, companions and the $package facade ----------------------------------------
@@ -303,15 +479,14 @@ class Scala3TreePicklerTest {
     }
 
     @Test
-    fun `pickling an object with an applied generic member type throws naming the reference`() {
+    fun `pickling an object with an applied generic member type no longer throws — it pickles APPLIEDtpt`() {
+        // 04-04 Task 2: requireNoTypeArguments was replaced with requireSupportedReference, which only
+        // rejects an applied TYPE-PARAMETER reference (see the throwing test below).
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
         val obj = Scala3ObjectDef(PKG, "Generic", methods = listOf(Scala3DefDef("get", appliedRef)))
         val unit = Scala3SourceUnit(PKG, "Generic", objectDef = obj)
-        val error =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3TreePickler(NameTableWriter()).pickle(unit)
-            }
-        assertTrue(error.message!!.contains(appliedRef.toString())) { "unexpected message: ${error.message}" }
+        val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
+        assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
     }
 
     @Test
@@ -333,7 +508,7 @@ class Scala3TreePicklerTest {
     // ---- rejections --------------------------------------------------------------------------
 
     @Test
-    fun `pickling a unit with an applied generic type argument throws naming the reference`() {
+    fun `pickling a unit with an applied generic type argument no longer throws — it pickles APPLIEDtpt`() {
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
         val cls =
             Scala3ClassDef(
@@ -343,11 +518,8 @@ class Scala3TreePicklerTest {
                 methods = listOf(Scala3DefDef("get", appliedRef)),
             )
         val unit = Scala3SourceUnit(PKG, "Generic", classDef = cls)
-        val error =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3TreePickler(NameTableWriter()).pickle(unit)
-            }
-        assertTrue(error.message!!.contains(appliedRef.toString())) { "unexpected message: ${error.message}" }
+        val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
+        assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
     }
 
     companion object {
