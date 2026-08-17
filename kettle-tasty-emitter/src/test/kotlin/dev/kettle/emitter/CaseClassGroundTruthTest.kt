@@ -76,23 +76,38 @@ class CaseClassGroundTruthTest {
         private val EMPTY_SOURCE = "package kettle.ref\n\ncase class Empty()\n"
 
         /**
-         * Measured flag tag list on the `x` case-accessor VALDEF of `case class Point(x: Int, y: Int)`.
-         * There is no `PARAMaccessor` accessor on `TastyFormat` (confirmed absent, javap-verified) — this
-         * is the actual set the decoder reports, hardcoded so a future compiler change breaks this test.
+         * Measured flag tag list on the `x` case-accessor field of `case class Point(x: Int, y: Int)`.
+         * Real scalac (3.8.4) does NOT pickle the case-accessor field as a `VALDEF` in the template body
+         * as originally assumed — it is a `PARAM` node written directly as a `TEMPLATE` child (sibling of
+         * the primary constructor `DEFDEF`, not nested inside it), carrying exactly one extra flag beyond
+         * its type. There is no `PARAMaccessor` accessor on `TastyFormat` (confirmed absent,
+         * javap-verified) — `CASEaccessor` is the whole set, hardcoded so a future compiler change breaks
+         * this test rather than silently drifting.
          */
         val CASE_ACCESSOR_FLAG_TAGS: List<Int> =
             listOf(
                 TastyFormat.CASEaccessor(),
-                TastyFormat.PARAMalias(),
-                TastyFormat.PRIVATE(),
-                TastyFormat.LOCAL(),
             )
 
         /**
          * Exact package+simple name the decoder reports for the `Serializable` parent. 04-RESEARCH.md
          * renders this as `scala._root_.Serializable`; recorded here as what the decode actually shows.
+         * The node carrying it is a `SELECTtpt` (`scala.Serializable` selected via `_root_`/`scala`), not
+         * an `IDENTtpt` as originally assumed — `Product`/`Serializable` are referenced by full path, not
+         * as a bare imported name.
          */
         const val SERIALIZABLE_PARENT_DOTTED_NAME: String = "Serializable"
+
+        /**
+         * Compiler-internal synthetic member names to exclude from the "synthetic member inventory"
+         * measurement. Real scalac emits two zero-arg `DEFDEF`s named `<tag11>` (an
+         * `@uncheckedVariance`-annotated type tag, no params, `SYNTHETIC`) supporting the `_1`/`_2`
+         * Product-element accessors' variance-safe casts — an implementation-detail artifact of dotc's
+         * own numbered `NameKinds` counter, not a named, semantically-meaningful member of the
+         * Product/Mirror surface Kettle's pickler (04-04) needs to reproduce. Matched by pattern since the
+         * exact number is allocated per-compile and is not guaranteed stable across sources or versions.
+         */
+        private val COMPILER_INTERNAL_TAG_NAME: Regex = Regex("^<tag\\d+>$")
     }
 
     @Test
@@ -103,13 +118,15 @@ class CaseClassGroundTruthTest {
         assertTrue(typeDef.hasFlag(TastyFormat.CASE()), "CASE flag missing:\n" + AstDecoder.render(c.asts, c.names))
 
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
-        val parentNames = template.children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
+        // Measured: Product/Serializable are written as SELECTtpt (fully-qualified path selection), not
+        // IDENTtpt (bare name) as originally assumed.
+        val parentNames = template.children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.SELECTtpt() }
         assertTrue(
             parentNames.isNotEmpty() && parentNames.first().tag == TastyFormat.APPLY(),
             "first parent must be the Object constructor APPLY:\n" + AstDecoder.render(c.asts, c.names),
         )
-        val identtptParents = template.childrenWith(TastyFormat.IDENTtpt())
-        val parentSimpleNames = identtptParents.mapNotNull { it.name }
+        val selecttptParents = template.childrenWith(TastyFormat.SELECTtpt())
+        val parentSimpleNames = selecttptParents.mapNotNull { it.name }
         assertTrue(
             parentSimpleNames.any { it == "Product" },
             "Product parent missing:\n" + AstDecoder.render(c.asts, c.names),
@@ -127,10 +144,14 @@ class CaseClassGroundTruthTest {
         val ctor = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "<init>" }
         val params = ctor.childrenWith(TastyFormat.PARAM())
         assertEquals(listOf("x", "y"), params.map { it.name }, "constructor param order:\n" + AstDecoder.render(c.asts, c.names))
+        // Measured: the primary constructor's own PARAM nodes type themselves via IDENTtpt (an
+        // unresolved-by-symbol, name-only type reference), not TYPEREF as originally assumed. The
+        // already-resolved case-accessor field PARAMs (Test 3) use TYPEREF/SHAREDtype instead — the two
+        // param lists are pickled differently even though they describe the same `x`/`y`.
         params.forEach { p ->
-            val tref = p.child(TastyFormat.TYPEREF())
-            assertNotNull(tref, "each PARAM must have a TYPEREF type:\n" + AstDecoder.render(c.asts, c.names))
-            assertEquals("Int", tref!!.name)
+            val identtpt = p.child(TastyFormat.IDENTtpt())
+            assertNotNull(identtpt, "each PARAM must have an IDENTtpt type:\n" + AstDecoder.render(c.asts, c.names))
+            assertEquals("Int", identtpt!!.name)
         }
         assertFalse(
             ctor.hasFlag(TastyFormat.EMPTYCLAUSE()),
@@ -139,18 +160,26 @@ class CaseClassGroundTruthTest {
     }
 
     @Test
-    fun `each constructor parameter also appears as a field VALDEF in the class body, with measured flags`() {
+    fun `each constructor parameter also appears as a case-accessor PARAM directly in the TEMPLATE, with measured flags`() {
+        // Measured: real scalac does NOT re-declare x/y as VALDEFs in the class body. It writes them as
+        // PARAM nodes that are direct TEMPLATE children (siblings of the primary constructor DEFDEF, not
+        // nested inside it) — the same tag category as a constructor formal, distinguished only by the
+        // CASEaccessor flag. This is the case-accessor field Kettle's pickler (04-04) must reproduce.
         val c = compile("Point.scala", POINT_SOURCE, "kettle/ref/Point.tasty")
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         val fieldNames = setOf("x", "y")
-        val fieldValDefs = template.childrenWith(TastyFormat.VALDEF()).filter { it.name in fieldNames }
-        assertEquals(2, fieldValDefs.size, "expected x and y field VALDEFs:\n" + AstDecoder.render(c.asts, c.names))
+        val fieldParams = template.childrenWith(TastyFormat.PARAM()).filter { it.name in fieldNames }
+        assertEquals(2, fieldParams.size, "expected x and y case-accessor PARAMs directly in TEMPLATE:\n" + AstDecoder.render(c.asts, c.names))
 
-        val xValDef = fieldValDefs.single { it.name == "x" }
-        val measuredFlags = xValDef.children.map { it.tag }.filter { it !in setOf(TastyFormat.TYPEREF()) }
+        val xParam = fieldParams.single { it.name == "x" }
+        assertTrue(
+            xParam.hasFlag(TastyFormat.CASEaccessor()),
+            "case-accessor PARAM must carry CASEaccessor:\n" + AstDecoder.render(c.asts, c.names),
+        )
+        val measuredFlags = xParam.children.map { it.tag }.filter { it != TastyFormat.TYPEREF() && it != TastyFormat.SHAREDtype() }
         assertEquals(
             CASE_ACCESSOR_FLAG_TAGS,
-            measuredFlags.filter { it in CASE_ACCESSOR_FLAG_TAGS },
+            measuredFlags,
             "case-accessor flag set drifted:\n" + AstDecoder.render(c.asts, c.names),
         )
     }
@@ -159,7 +188,14 @@ class CaseClassGroundTruthTest {
     fun `the synthetic member inventory is exactly the ten members dotc synthesises`() {
         val c = compile("Point.scala", POINT_SOURCE, "kettle/ref/Point.tasty")
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
-        val defDefNames = template.childrenWith(TastyFormat.DEFDEF()).mapNotNull { it.name }.filter { it != "<init>" }.toSet()
+        // Measured: two additional zero-arg DEFDEFs named `<tag11>` are also present (dotc's own
+        // compiler-internal `@uncheckedVariance` cast support for `_1`/`_2`) — excluded by name pattern,
+        // see COMPILER_INTERNAL_TAG_NAME kdoc.
+        val defDefNames =
+            template.childrenWith(TastyFormat.DEFDEF())
+                .mapNotNull { it.name }
+                .filter { it != "<init>" && !COMPILER_INTERNAL_TAG_NAME.matches(it) }
+                .toSet()
         val expected = setOf("hashCode", "equals", "toString", "canEqual", "productArity", "productPrefix", "productElement", "productElementName", "copy", "_1", "_2")
         assertEquals(expected, defDefNames, "synthetic member inventory drifted:\n" + AstDecoder.render(c.asts, c.names))
     }
@@ -194,9 +230,18 @@ class CaseClassGroundTruthTest {
         val unapply = moduleTemplate.childrenWith(TastyFormat.DEFDEF()).single { it.name == "unapply" }
         val params = unapply.childrenWith(TastyFormat.PARAM())
         assertEquals(1, params.size, "unapply must have exactly one PARAM:\n" + AstDecoder.render(c.asts, c.names))
-        val resultTref = unapply.child(TastyFormat.TYPEREF())
-        assertNotNull(resultTref, "unapply result type must be a TYPEREF:\n" + AstDecoder.render(c.asts, c.names))
-        assertEquals("Point", resultTref!!.name, "unapply result type must name Point exactly")
+        // Measured: unapply's result type is a SHAREDtype back-reference (dotc reuses the already-written
+        // Point type node rather than re-emitting a fresh TYPEREF), not a literal TYPEREF as originally
+        // assumed. AstDecoder does not resolve SHAREDtype's byte-address back-reference to the node it
+        // points at (test-only instrument, no address bookkeeping needed elsewhere in this codebase), so
+        // the strongest available check is the tag itself plus the negative Option-name assertion below.
+        val resultType = unapply.children.getOrNull(params.size)
+        assertNotNull(resultType, "unapply must have a result type node:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            TastyFormat.SHAREDtype(),
+            resultType!!.tag,
+            "unapply result type must be a SHAREDtype back-reference to the already-written Point type:\n" + AstDecoder.render(c.asts, c.names),
+        )
         // Explicit negative assertion: unapply must NOT name Option anywhere in its own subtree.
         fun collectNames(node: AstNode, into: MutableList<String>) {
             node.name?.let { into += it }
@@ -223,7 +268,11 @@ class CaseClassGroundTruthTest {
     }
 
     @Test
-    fun `the zero-field case class Empty compiles and its unapply returns Boolean`() {
+    fun `the zero-field case class Empty compiles and its unapply always returns the true singleton`() {
+        // Measured: 04-RESEARCH.md's claim that an arity-0 unapply is parameterless and returns plain
+        // Boolean does NOT hold on real scalac 3.8.4. It still takes exactly one PARAM (the scrutinee
+        // instance) and its result is the literal singleton type `true.type` (SINGLETONtpt wrapping
+        // TRUEconst), with a TRUEconst body — i.e. "always matches", not "returns a Boolean value".
         val c = compile("Empty.scala", EMPTY_SOURCE, "kettle/ref/Empty.tasty")
         val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
         assertEquals("Empty", typeDef.name)
@@ -231,6 +280,17 @@ class CaseClassGroundTruthTest {
         val moduleClass = c.root.childrenWith(TastyFormat.TYPEDEF()).single { it.name == "Empty\$" }
         val moduleTemplate = moduleClass.child(TastyFormat.TEMPLATE())!!
         val unapply = moduleTemplate.childrenWith(TastyFormat.DEFDEF()).single { it.name == "unapply" }
-        assertTrue(unapply.childrenWith(TastyFormat.PARAM()).isEmpty(), "arity-0 unapply takes no params")
+        val params = unapply.childrenWith(TastyFormat.PARAM())
+        assertEquals(1, params.size, "arity-0 unapply still takes exactly one (scrutinee) param:\n" + AstDecoder.render(c.asts, c.names))
+        val resultType = unapply.children.getOrNull(params.size)
+        assertNotNull(resultType, "unapply must have a result type node:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            TastyFormat.SINGLETONtpt(),
+            resultType!!.tag,
+            "arity-0 unapply result type must be the true.type singleton:\n" + AstDecoder.render(c.asts, c.names),
+        )
+        assertEquals(TastyFormat.TRUEconst(), resultType.child(TastyFormat.TRUEconst())?.tag, "SINGLETONtpt must wrap TRUEconst")
+        val rhs = unapply.children.getOrNull(params.size + 1)
+        assertEquals(TastyFormat.TRUEconst(), rhs?.tag, "unapply body must be the literal true:\n" + AstDecoder.render(c.asts, c.names))
     }
 }
