@@ -6,18 +6,17 @@ import dev.kettle.emitter.stdlib.StdlibSymbols
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** EMIT-03: the emitted TASTY version is a Kettle decision, not a property of the local toolchain. */
 class TastyHeaderVersionTest {
-
     companion object {
         private lateinit var emitter: TastyEmitter
 
@@ -63,12 +62,15 @@ class TastyHeaderVersionTest {
     }
 
     @Test
-    fun `Kettle emits the LTS floor while the oracle stamps its own version`(@TempDir tmp: Path) {
+    fun `Kettle emits the LTS floor while the oracle stamps its own version`(
+        @TempDir tmp: Path,
+    ) {
         val out = tmp.resolve("ref")
-        val result = ScalaOracle.compile(
-            mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
-            out,
-        )
+        val result =
+            ScalaOracle.compile(
+                mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
+                out,
+            )
         check(result.success) { "reference compile failed:\n" + result.output }
         val scalacMinor = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty"))).minorVersion
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion

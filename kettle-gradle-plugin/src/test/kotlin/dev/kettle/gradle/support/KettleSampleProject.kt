@@ -15,7 +15,6 @@ import java.nio.file.Path
  * `KotlinCompilerPluginSupportPlugin`; see 03-10-SUMMARY.md.)
  */
 object KettleSampleProject {
-
     const val PACKAGE_DIR: String = "com/example"
 
     /** Where the Kotlin compile task writes, and therefore where every `.tasty` must land. */
@@ -23,15 +22,18 @@ object KettleSampleProject {
 
     fun write(
         projectDir: Path,
-        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {
-            "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        },
-        kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-            "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        },
-        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")) {
-            "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        },
+        testRepo: String =
+            requireNotNull(System.getProperty("kettle.testRepo")) {
+                "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
+        kotlinVersion: String =
+            requireNotNull(System.getProperty("kettle.kotlinVersion")) {
+                "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
+        kettleVersion: String =
+            requireNotNull(System.getProperty("kettle.version")) {
+                "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
 
@@ -107,7 +109,10 @@ object KettleSampleProject {
         return projectDir
     }
 
-    private fun write(file: Path, content: String) {
+    private fun write(
+        file: Path,
+        content: String,
+    ) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

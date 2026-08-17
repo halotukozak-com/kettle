@@ -10,12 +10,12 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Proves TYPE-04 and TYPE-05 through a real Scala 3 compiler over hand-built [Scala3SourceUnit] values:
@@ -29,20 +29,22 @@ import org.junit.jupiter.api.io.TempDir
  * cannot resolve anything from.
  */
 class ObjectShapeAcceptanceTest {
-
     @Test
-    fun `a standalone object round-trips through a real Scala 3 compiler`(@TempDir tmp: Path) {
+    fun `a standalone object round-trips through a real Scala 3 compiler`(
+        @TempDir tmp: Path,
+    ) {
         val dep = EmittedDependency.write(listOf(SOLO), tmp.resolve("dep"))
-        val ok = ScalaOracle.compile(
-            mapOf(
-                "C.scala" to
-                    "package kettle.consumer\n\nobject C {\n" +
-                    "  val s: String = kettle.emitted.Solo.greet()\n}\n",
-            ),
-            tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
-        )
+        val ok =
+            ScalaOracle.compile(
+                mapOf(
+                    "C.scala" to
+                        "package kettle.consumer\n\nobject C {\n" +
+                        "  val s: String = kettle.emitted.Solo.greet()\n}\n",
+                ),
+                tmp.resolve("out"),
+                extraClasspath = listOf(dep),
+                options = listOf("-Werror"),
+            )
         assertTrue(ok.success, "scalac rejected the emitted object:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
@@ -54,58 +56,67 @@ class ObjectShapeAcceptanceTest {
     }
 
     @Test
-    fun `the emitted tasty is really read, not silently ignored`(@TempDir tmp: Path) {
+    fun `the emitted tasty is really read, not silently ignored`(
+        @TempDir tmp: Path,
+    ) {
         val dep = EmittedDependency.write(listOf(SOLO), tmp.resolve("dep"))
-        val bad = ScalaOracle.compile(
-            mapOf(
-                "D.scala" to
-                    "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val s: String = kettle.emitted.Solo.notDeclared()\n}\n",
-            ),
-            tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-        )
+        val bad =
+            ScalaOracle.compile(
+                mapOf(
+                    "D.scala" to
+                        "package kettle.consumer.bad\n\nobject D {\n" +
+                        "  val s: String = kettle.emitted.Solo.notDeclared()\n}\n",
+                ),
+                tmp.resolve("out"),
+                extraClasspath = listOf(dep),
+            )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
 
     @Test
-    fun `a class and its companion object are linked`(@TempDir tmp: Path) {
+    fun `a class and its companion object are linked`(
+        @TempDir tmp: Path,
+    ) {
         val dep = EmittedDependency.write(listOf(PAIR), tmp.resolve("dep"))
-        val ok = ScalaOracle.compile(
-            mapOf(
-                "C.scala" to
-                    "package kettle.consumer\n\nobject C {\n" +
-                    "  val direct: kettle.emitted.Pair = new kettle.emitted.Pair\n" +
-                    "  val viaCompanion: kettle.emitted.Pair = kettle.emitted.Pair.make()\n}\n",
-            ),
-            tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
-        )
+        val ok =
+            ScalaOracle.compile(
+                mapOf(
+                    "C.scala" to
+                        "package kettle.consumer\n\nobject C {\n" +
+                        "  val direct: kettle.emitted.Pair = new kettle.emitted.Pair\n" +
+                        "  val viaCompanion: kettle.emitted.Pair = kettle.emitted.Pair.make()\n}\n",
+                ),
+                tmp.resolve("out"),
+                extraClasspath = listOf(dep),
+                options = listOf("-Werror"),
+            )
         assertTrue(ok.success, "scalac rejected the companion pair:\n" + ok.output)
         // One .tasty holds both halves (03-01 Shape 5) — assert the file layout, not just the compile.
         assertTrue(Files.exists(dep.resolve("kettle/emitted/Pair.tasty")))
-        assertFalse(Files.exists(dep.resolve("kettle/emitted/Pair\$.tasty")))
+        assertFalse(Files.exists(dep.resolve($$"kettle/emitted/Pair$.tasty")))
     }
 
     @Test
-    fun `top-level defs resolve through the package, with no wrapper class named`(@TempDir tmp: Path) {
+    fun `top-level defs resolve through the package, with no wrapper class named`(
+        @TempDir tmp: Path,
+    ) {
         val dep = EmittedDependency.write(listOf(TOPS), tmp.resolve("dep"))
         val consumer =
             "package kettle.consumer\n\nimport kettle.emitted.*\n\nobject C {\n" +
                 "  val a: Int = topFun(1)\n" +
                 "  val b: Int = topVal\n}\n"
-        val ok = ScalaOracle.compile(
-            mapOf("C.scala" to consumer),
-            tmp.resolve("out"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
-        )
+        val ok =
+            ScalaOracle.compile(
+                mapOf("C.scala" to consumer),
+                tmp.resolve("out"),
+                extraClasspath = listOf(dep),
+                options = listOf("-Werror"),
+            )
         assertTrue(ok.success, "scalac could not resolve top-level defs through the package:\n" + ok.output)
         // TYPE-04's actual ask: no wrapper class is exposed to the consumer.
         assertFalse(consumer.contains("Tops"), "the consumer must not name the facade module at all")
-        assertTrue(Files.exists(dep.resolve("kettle/emitted/Tops\$package.tasty")))
+        assertTrue(Files.exists(dep.resolve($$"kettle/emitted/Tops$package.tasty")))
     }
 
     private companion object {
@@ -113,33 +124,47 @@ class ObjectShapeAcceptanceTest {
         val STRING = Scala3TypeRef("java.lang", "String")
         val INT = Scala3TypeRef("scala", "Int")
 
-        val SOLO = Scala3SourceUnit(
-            packageName = PKG, rootName = "Solo",
-            objectDef = Scala3ObjectDef(
-                packageName = PKG, simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", STRING)),
-            ),
-        )
+        val SOLO =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = "Solo",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = "Solo",
+                        methods = listOf(Scala3DefDef("greet", STRING)),
+                    ),
+            )
 
         // A class and its companion share ONE .tasty (03-01 Shape 5).
-        val PAIR = Scala3SourceUnit(
-            packageName = PKG, rootName = "Pair",
-            classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
-            objectDef = Scala3ObjectDef(
-                packageName = PKG, simpleName = "Pair",
-                methods = listOf(Scala3DefDef("make", Scala3TypeRef(PKG, "Pair"))),
-            ),
-        )
+        val PAIR =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = "Pair",
+                classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = "Pair",
+                        methods = listOf(Scala3DefDef("make", Scala3TypeRef(PKG, "Pair"))),
+                    ),
+            )
 
-        val TOPS = Scala3SourceUnit(
-            packageName = PKG, rootName = "Tops\$package",
-            objectDef = Scala3ObjectDef(
-                packageName = PKG, simpleName = "Tops\$package", isSynthetic = true,
-                methods = listOf(
-                    Scala3DefDef("topFun", INT, params = listOf(Scala3Param("x", INT))),
-                ),
-                values = listOf(Scala3ValDef("topVal", INT)),
-            ),
-        )
+        val TOPS =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = $$"Tops$package",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = $$"Tops$package",
+                        isSynthetic = true,
+                        methods =
+                            listOf(
+                                Scala3DefDef("topFun", INT, params = listOf(Scala3Param("x", INT))),
+                            ),
+                        values = listOf(Scala3ValDef("topVal", INT)),
+                    ),
+            )
     }
 }

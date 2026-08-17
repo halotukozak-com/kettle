@@ -15,23 +15,40 @@ import java.nio.ByteBuffer
  * Scala (0 bytes).
  */
 object CompanionClassWriter {
-
     private const val CONSTANT_UTF8 = 1
     private const val CONSTANT_LONG = 5
     private const val CONSTANT_DOUBLE = 6
 
     /** Constant-pool tag -> fixed payload size in bytes (UTF8 is variable and handled separately). */
-    private val FIXED_SIZE = mapOf(
-        3 to 4, 4 to 4, 5 to 8, 6 to 8, 7 to 2, 8 to 2, 9 to 4, 10 to 4, 11 to 4,
-        12 to 4, 15 to 3, 16 to 2, 17 to 4, 18 to 4, 19 to 2, 20 to 2,
-    )
+    private val FIXED_SIZE =
+        mapOf(
+            3 to 4,
+            4 to 4,
+            5 to 8,
+            6 to 8,
+            7 to 2,
+            8 to 2,
+            9 to 4,
+            10 to 4,
+            11 to 4,
+            12 to 4,
+            15 to 3,
+            16 to 2,
+            17 to 4,
+            18 to 4,
+            19 to 2,
+            20 to 2,
+        )
 
     /**
      * Returns [classBytes] with `TASTY` (payload [uuid16]) and `Scala` (empty) class attributes added.
      * [uuid16] must be exactly the 16 UUID bytes from the matching `.tasty` header — see
      * `TastyFileWriter.uuidBytes`.
      */
-    fun addTastyAttributes(classBytes: ByteArray, uuid16: ByteArray): ByteArray {
+    fun addTastyAttributes(
+        classBytes: ByteArray,
+        uuid16: ByteArray,
+    ): ByteArray {
         require(uuid16.size == 16) { "TASTY attribute payload must be exactly 16 bytes, got ${uuid16.size}" }
         val buffer = ByteBuffer.wrap(classBytes)
         require(buffer.int == -0x35014542) { "not a class file (bad magic)" } // 0xCAFEBABE
@@ -56,7 +73,8 @@ object CompanionClassWriter {
         buffer.position(buffer.position() + 6) // access_flags, this_class, super_class
         val interfaceCount = buffer.short.toInt() and 0xFFFF
         buffer.position(buffer.position() + 2 * interfaceCount)
-        repeat(2) { // fields, then methods — identical layout
+        repeat(2) {
+            // fields, then methods — identical layout
             val count = buffer.short.toInt() and 0xFFFF
             repeat(count) {
                 buffer.position(buffer.position() + 6) // access_flags, name_index, descriptor_index
@@ -75,13 +93,13 @@ object CompanionClassWriter {
         val scalaNameIndex = constantPoolCount + 1
 
         val out = ByteArrayOutputStream(classBytes.size + 64)
-        out.write(classBytes, 0, 8)                                   // magic + version
-        out.writeShort(constantPoolCount + 2)                         // grown constant pool
-        out.write(classBytes, 10, constantPoolEnd - 10)               // existing constant pool entries
+        out.write(classBytes, 0, 8) // magic + version
+        out.writeShort(constantPoolCount + 2) // grown constant pool
+        out.write(classBytes, 10, constantPoolEnd - 10) // existing constant pool entries
         out.writeUtf8Constant("TASTY")
         out.writeUtf8Constant("Scala")
         out.write(classBytes, constantPoolEnd, classAttributesCountOffset - constantPoolEnd)
-        out.writeShort(classAttributeCount + 2)                       // grown class attribute count
+        out.writeShort(classAttributeCount + 2) // grown class attribute count
         out.write(
             classBytes,
             classAttributesCountOffset + 2,

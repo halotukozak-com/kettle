@@ -1,5 +1,4 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -15,10 +14,11 @@ val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: 
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle =
+    configurations.create("scalaOracle") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -40,7 +40,7 @@ tasks.test {
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
             )
-        }
+        },
     )
     testLogging {
         events("passed", "failed", "skipped")

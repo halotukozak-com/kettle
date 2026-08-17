@@ -5,8 +5,6 @@ package dev.kettle.plugin
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.support.KettleCompilation
-import java.nio.file.Files
-import java.nio.file.Path
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
@@ -21,6 +19,8 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Closes the two "NOT WIRED" key links 03-VERIFICATION.md identified: extractor -> mapper -> pickler, and
@@ -29,7 +29,6 @@ import org.junit.jupiter.api.io.TempDir
  * the emitter in isolation.
  */
 class KettleTastyPipelineTest {
-
     // --- Configuration-resolution unit tests: no compiler invocation needed ---
 
     @Test
@@ -45,18 +44,20 @@ class KettleTastyPipelineTest {
         val processor = KettleCommandLineProcessor()
         val configuration = CompilerConfiguration()
         processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
-        assertEquals("/some/path", configuration.get(KettleConfigurationKeys.OUTPUT_DIR))
+        assertEquals("/some/path", configuration[KettleConfigurationKeys.OUTPUT_DIR])
 
-        val unknown = object : org.jetbrains.kotlin.compiler.plugin.AbstractCliOption {
-            override val optionName = "notARealOption"
-            override val valueDescription = ""
-            override val description = ""
-            override val required = false
-            override val allowMultipleOccurrences = false
-        }
-        val ex = assertThrows(CliOptionProcessingException::class.java) {
-            processor.processOption(unknown, "x", configuration)
-        }
+        val unknown =
+            object : org.jetbrains.kotlin.compiler.plugin.AbstractCliOption {
+                override val optionName = "notARealOption"
+                override val valueDescription = ""
+                override val description = ""
+                override val required = false
+                override val allowMultipleOccurrences = false
+            }
+        val ex =
+            assertThrows(CliOptionProcessingException::class.java) {
+                processor.processOption(unknown, "x", configuration)
+            }
         assertTrue(ex.message!!.contains("notARealOption"), ex.message)
     }
 
@@ -78,17 +79,20 @@ class KettleTastyPipelineTest {
     @Test
     fun `with no resolvable output directory the pipeline warns once, writes nothing, and never throws`() {
         val messages = mutableListOf<Pair<CompilerMessageSeverity, String>>()
-        val collector = object : MessageCollector {
-            override fun clear() {}
-            override fun hasErrors(): Boolean = false
-            override fun report(
-                severity: CompilerMessageSeverity,
-                message: String,
-                location: CompilerMessageSourceLocation?,
-            ) {
-                messages += severity to message
+        val collector =
+            object : MessageCollector {
+                override fun clear() {}
+
+                override fun hasErrors(): Boolean = false
+
+                override fun report(
+                    severity: CompilerMessageSeverity,
+                    message: String,
+                    location: CompilerMessageSourceLocation?,
+                ) {
+                    messages += severity to message
+                }
             }
-        }
         val configuration = CompilerConfiguration()
         configuration.put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, collector)
 
@@ -105,7 +109,9 @@ class KettleTastyPipelineTest {
     // --- Real-compiler tests: every Phase 3 shape, through kctfork ---
 
     @Test
-    fun `a plain class produces a tasty beside its class file, and the compilation reports OK`(@TempDir tmp: Path) {
+    fun `a plain class produces a tasty beside its class file, and the compilation reports OK`(
+        @TempDir tmp: Path,
+    ) {
         val (result, files) = compileAndList(tmp, "Widget.kt" to "package a.b\n\nclass Widget\n")
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Widget.class"), "kotlinc's own output must still be there: $files")
@@ -113,71 +119,90 @@ class KettleTastyPipelineTest {
     }
 
     @Test
-    fun `an interface hierarchy produces a tasty per declaration`(@TempDir tmp: Path) {
-        val (result, files) = compileAndList(
-            tmp,
-            "Shapes.kt" to "package a.b\n\ninterface Shape\nclass Circle : Shape\n",
-        )
+    fun `an interface hierarchy produces a tasty per declaration`(
+        @TempDir tmp: Path,
+    ) {
+        val (result, files) =
+            compileAndList(
+                tmp,
+                "Shapes.kt" to "package a.b\n\ninterface Shape\nclass Circle : Shape\n",
+            )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Shape.tasty"), "files were: $files")
         assertTrue(files.contains("a/b/Circle.tasty"), "files were: $files")
     }
 
     @Test
-    fun `a variance-annotated generic class produces a tasty`(@TempDir tmp: Path) {
+    fun `a variance-annotated generic class produces a tasty`(
+        @TempDir tmp: Path,
+    ) {
         val (result, files) = compileAndList(tmp, "Box.kt" to "package a.b\n\nclass Box<out A>\n")
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Box.tasty"), "files were: $files")
     }
 
     @Test
-    fun `an object produces a tasty and a Kettle-authored module class`(@TempDir tmp: Path) {
-        val (result, files) = compileAndList(
-            tmp,
-            "Solo.kt" to "package a.b\n\nobject Solo {\n  fun greet(): String = \"\"\n}\n",
-        )
+    fun `an object produces a tasty and a Kettle-authored module class`(
+        @TempDir tmp: Path,
+    ) {
+        val (result, files) =
+            compileAndList(
+                tmp,
+                "Solo.kt" to "package a.b\n\nobject Solo {\n  fun greet(): String = \"\"\n}\n",
+            )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Solo.tasty"), "files were: $files")
-        assertTrue(files.contains("a/b/Solo\$.class"), "files were: $files")
+        assertTrue(files.contains($$"a/b/Solo$.class"), "files were: $files")
     }
 
     @Test
-    fun `a companion pair produces exactly one tasty plus a module class file`(@TempDir tmp: Path) {
-        val (result, files) = compileAndList(
-            tmp,
-            "Pair.kt" to
-                "package a.b\n\nclass Pair {\n  companion object {\n    fun make(): Pair = Pair()\n  }\n}\n",
-        )
+    fun `a companion pair produces exactly one tasty plus a module class file`(
+        @TempDir tmp: Path,
+    ) {
+        val (result, files) =
+            compileAndList(
+                tmp,
+                "Pair.kt" to
+                    "package a.b\n\nclass Pair {\n  companion object {\n    fun make(): Pair = Pair()\n  }\n}\n",
+            )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Pair.tasty"), "files were: $files")
-        assertFalse(files.any { it == "a/b/Pair\$.tasty" }, "a companion must not get its own .tasty: $files")
-        assertTrue(files.contains("a/b/Pair\$.class"), "files were: $files")
+        assertFalse(files.any { it == $$"a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
+        assertTrue(files.contains($$"a/b/Pair$.class"), "files were: $files")
     }
 
     @Test
     fun `top-level declarations produce the package facade while kotlinc's own facade is untouched`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) = compileAndList(
-            tmp,
-            "Tops.kt" to "package a.b\n\nfun topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-        )
+        val (result, files) =
+            compileAndList(
+                tmp,
+                "Tops.kt" to "package a.b\n\nfun topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+            )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains("a/b/Tops\$package.tasty"), "files were: $files")
-        val classBytes = Files.readAllBytes(
-            resolveOutDir(tmp).resolve("a/b/Tops\$package.class"),
+        assertTrue(files.contains($$"a/b/Tops$package.tasty"), "files were: $files")
+        val classBytes =
+            Files.readAllBytes(
+                resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
+            )
+        assertTrue(
+            String(classBytes, Charsets.ISO_8859_1).contains("TASTY"),
+            "the facade root class must be attributed",
         )
-        assertTrue(String(classBytes, Charsets.ISO_8859_1).contains("TASTY"), "the facade root class must be attributed")
-        assertTrue(files.contains("a/b/Tops\$package\$.class"), "files were: $files")
+        assertTrue(files.contains($$"a/b/Tops$package$.class"), "files were: $files")
         assertTrue(files.contains("a/b/TopsKt.class"), "kotlinc's own facade must be left alone: $files")
     }
 
     @Test
-    fun `an unrepresentable declaration is reported as a warning and does not fail the build`(@TempDir tmp: Path) {
-        val (result, _) = compileAndList(
-            tmp,
-            "G.kt" to "package a.b\n\nclass G {\n  fun <T> id(x: T): T = x\n}\n",
-        )
+    fun `an unrepresentable declaration is reported as a warning and does not fail the build`(
+        @TempDir tmp: Path,
+    ) {
+        val (result, _) =
+            compileAndList(
+                tmp,
+                "G.kt" to "package a.b\n\nclass G {\n  fun <T> id(x: T): T = x\n}\n",
+            )
         assertTrue(result.success, result.messages)
         assertTrue(result.messages.contains("Kettle:"), "messages were:\n" + result.messages)
     }
@@ -193,9 +218,14 @@ class KettleTastyPipelineTest {
         val out = resolveOutDir(tmp).also { Files.createDirectories(it) }
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
         check(result.success) { "compilation failed:\n" + result.messages }
-        val listing = Files.walk(out).use { s ->
-            s.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
-        }
+        val listing =
+            Files.walk(out).use { s ->
+                s
+                    .filter { Files.isRegularFile(it) }
+                    .map { out.relativize(it).toString() }
+                    .sorted()
+                    .toList()
+            }
         return result to listing
     }
 }

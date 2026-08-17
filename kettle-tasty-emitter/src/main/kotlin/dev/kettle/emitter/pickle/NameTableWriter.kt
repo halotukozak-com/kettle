@@ -10,7 +10,6 @@ import dotty.tools.tasty.TastyBuffer
  * Indices are assigned in write order starting at 0.
  */
 class NameTableWriter {
-
     private val entries = mutableListOf<ByteArray>()
     private val interned = mutableMapOf<Key, Int>()
 
@@ -24,7 +23,12 @@ class NameTableWriter {
 
     /** Interns a plain UTF-8 name, returning its name-table index. */
     fun utf8(text: String): Int =
-        intern(Key.Utf8(text), UTF8) { it.writeBytes(text.toByteArray(Charsets.UTF_8), text.toByteArray(Charsets.UTF_8).size) }
+        intern(Key.Utf8(text), UTF8) {
+            it.writeBytes(
+                text.toByteArray(Charsets.UTF_8),
+                text.toByteArray(Charsets.UTF_8).size,
+            )
+        }
 
     /**
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
@@ -69,8 +73,7 @@ class NameTableWriter {
      * Scala `object Solo`. Measured during Phase 3 planning against real scalac output for
      * `object Solo` on both matrix legs.
      */
-    fun objectClass(baseNameRef: Int): Int =
-        intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
+    fun objectClass(baseNameRef: Int): Int = intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
 
     /**
      * Interns a SIGNED name whose parts are already-interned name refs.
@@ -83,7 +86,11 @@ class NameTableWriter {
      * the same logical name produces two entries. That is acceptable — the general pickler (03-03/03-05)
      * uses [signedRef] exclusively; [signed] stays only for Phase 2's frozen `ClassPickler`.
      */
-    fun signedRef(originalRef: Int, resultRef: Int, paramRefs: List<Int> = emptyList()): Int =
+    fun signedRef(
+        originalRef: Int,
+        resultRef: Int,
+        paramRefs: List<Int> = emptyList(),
+    ): Int =
         intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
             it.writeNat(originalRef)
             it.writeNat(resultRef)
@@ -103,7 +110,11 @@ class NameTableWriter {
         return out
     }
 
-    private fun intern(key: Key, tag: Int, writePayload: (TastyBuffer) -> Unit): Int {
+    private fun intern(
+        key: Key,
+        tag: Int,
+        writePayload: (TastyBuffer) -> Unit,
+    ): Int {
         interned[key]?.let { return it }
         val payloadBuffer = TastyBuffer(64)
         writePayload(payloadBuffer)
@@ -119,11 +130,29 @@ class NameTableWriter {
     }
 
     private sealed interface Key {
-        data class Utf8(val text: String) : Key
-        data class Qualified(val dottedName: String) : Key
-        data class Signed(val original: String, val result: String, val params: List<String>) : Key
-        data class ObjectClass(val baseNameRef: Int) : Key
-        data class SignedRef(val original: Int, val result: Int, val params: List<Int>) : Key
+        data class Utf8(
+            val text: String,
+        ) : Key
+
+        data class Qualified(
+            val dottedName: String,
+        ) : Key
+
+        data class Signed(
+            val original: String,
+            val result: String,
+            val params: List<String>,
+        ) : Key
+
+        data class ObjectClass(
+            val baseNameRef: Int,
+        ) : Key
+
+        data class SignedRef(
+            val original: Int,
+            val result: Int,
+            val params: List<Int>,
+        ) : Key
     }
 
     companion object {

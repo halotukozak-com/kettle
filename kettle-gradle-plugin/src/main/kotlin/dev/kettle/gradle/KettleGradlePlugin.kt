@@ -1,7 +1,6 @@
 package dev.kettle.gradle
 
 import dev.kettle.model.KettlePluginCoordinates
-import java.util.Properties
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
@@ -13,6 +12,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
+import java.util.Properties
 
 /**
  * Applies Kettle's Kotlin compiler plugin to every JVM Kotlin compilation in a project, and makes the
@@ -29,7 +29,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
  *     never opened.
  */
 class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
-
     /**
      * Nothing to do at apply time. Every piece of wiring is per-compilation and happens in
      * [applyToCompilation], which the Kotlin Gradle Plugin calls for each compilation [isApplicable]
@@ -37,25 +36,24 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
      */
     override fun apply(target: Project) = Unit
 
-    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
-        kotlinCompilation.platformType == KotlinPlatformType.jvm
+    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean = kotlinCompilation.platformType == KotlinPlatformType.jvm
 
     override fun getCompilerPluginId(): String = KettlePluginCoordinates.PLUGIN_ID
 
-    override fun getPluginArtifact(): SubpluginArtifact = SubpluginArtifact(
-        KettlePluginCoordinates.GROUP_ID,
-        KettlePluginCoordinates.ARTIFACT_ID,
-        KETTLE_VERSION,
-    )
+    override fun getPluginArtifact(): SubpluginArtifact =
+        SubpluginArtifact(
+            KettlePluginCoordinates.GROUP_ID,
+            KettlePluginCoordinates.ARTIFACT_ID,
+            KETTLE_VERSION,
+        )
 
-    override fun applyToCompilation(
-        kotlinCompilation: KotlinCompilation<*>,
-    ): Provider<List<SubpluginOption>> {
+    override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> {
         // The compile task's own destination directory, not KotlinCompilationOutput.classesDirs: it is a
         // single directory and it is exactly where kotlinc's .class files land, which is what
         // "a .tasty alongside the normal .class output" means.
-        val destinationDir: Provider<Directory> = kotlinCompilation.compileTaskProvider
-            .flatMap { task -> (task as KotlinCompileTool).destinationDirectory }
+        val destinationDir: Provider<Directory> =
+            kotlinCompilation.compileTaskProvider
+                .flatMap { task -> (task as KotlinCompileTool).destinationDirectory }
 
         registerAttributionTask(kotlinCompilation, destinationDir)
 
@@ -95,32 +93,35 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // ProjectBuilder stub of 03-09 never exercised a real KotlinCompilation instance). Multiplatform
         // targets still disambiguate correctly since a non-null classifier is used as-is.
         val classifier = kotlinCompilation.target.disambiguationClassifier.orEmpty()
-        val taskName = ATTRIBUTION_TASK_PREFIX + classifier +
-            kotlinCompilation.name.replaceFirstChar { it.uppercase() }
+        val taskName =
+            ATTRIBUTION_TASK_PREFIX + classifier +
+                kotlinCompilation.name.replaceFirstChar { it.uppercase() }
         if (project.tasks.names.contains(taskName)) return
 
-        val toolClasspath = project.configurations.detachedConfiguration(
-            project.dependencies.create(
-                KettlePluginCoordinates.GROUP_ID + ":" +
-                    KettlePluginCoordinates.EMITTER_ARTIFACT_ID + ":" + KETTLE_VERSION,
-            ),
-        )
-
-        val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
-            task.group = "kettle"
-            task.description =
-                "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
-            task.dependsOn(kotlinCompilation.compileTaskProvider)
-            task.classpath = toolClasspath
-            task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
-            task.argumentProviders.add(
-                CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
+        val toolClasspath =
+            project.configurations.detachedConfiguration(
+                project.dependencies.create(
+                    KettlePluginCoordinates.GROUP_ID + ":" +
+                        KettlePluginCoordinates.EMITTER_ARTIFACT_ID + ":" + KETTLE_VERSION,
+                ),
             )
-            // The pass is idempotent by construction (it skips already-attributed class files), so always
-            // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
-            // from the build cache — in both cases the .class files on disk may be unattributed.
-            task.outputs.upToDateWhen { false }
-        }
+
+        val attribution =
+            project.tasks.register(taskName, JavaExec::class.java) { task ->
+                task.group = "kettle"
+                task.description =
+                    "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
+                task.dependsOn(kotlinCompilation.compileTaskProvider)
+                task.classpath = toolClasspath
+                task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
+                task.argumentProviders.add(
+                    CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
+                )
+                // The pass is idempotent by construction (it skips already-attributed class files), so always
+                // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
+                // from the build cache — in both cases the .class files on disk may be unattributed.
+                task.outputs.upToDateWhen { false }
+            }
 
         project.tasks.named(kotlinCompilation.compileAllTaskName).configure { classes ->
             classes.dependsOn(attribution)
@@ -135,11 +136,12 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         /** This plugin's own version, which is also the version of the compiler plugin it pulls in. */
         val KETTLE_VERSION: String by lazy {
             val properties = Properties()
-            val stream = KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
-                ?: error(
-                    "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
-                        "task did not run before processResources",
-                )
+            val stream =
+                KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
+                    ?: error(
+                        "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
+                            "task did not run before processResources",
+                    )
             stream.use { properties.load(it) }
             properties.getProperty("version")
                 ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")

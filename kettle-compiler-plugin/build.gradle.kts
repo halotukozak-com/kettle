@@ -1,5 +1,4 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -20,20 +19,21 @@ kotlin {
 // edit to this file in a later wave.
 val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: libs.versions.scala3Latest.get()
 
-val scalaOracle = configurations.create("scalaOracle") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val scalaOracle =
+    configurations.create("scalaOracle") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
 
 dependencies {
-    compileOnly(libs.kotlin.compiler)        // SPI only — must NOT leak transitively (INFRA-04)
+    compileOnly(libs.kotlin.compiler) // SPI only — must NOT leak transitively (INFRA-04)
     implementation(project(":kettle-model"))
     implementation(project(":kettle-mapper"))
     implementation(project(":kettle-tasty-emitter"))
 
     testImplementation(libs.kotlin.compiler) // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
-    testImplementation(libs.tasty.query)     // TastyInspector's ClassSymbol return type is otherwise unresolvable
+    testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -44,7 +44,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    maxHeapSize = "4g"                       // kctfork runs a full kotlinc in-process
+    maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
@@ -52,7 +52,7 @@ tasks.test {
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
             )
-        }
+        },
     )
     testLogging {
         events("passed", "failed", "skipped")

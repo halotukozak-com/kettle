@@ -8,14 +8,14 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * [Scala3TastyEmitter] is the production counterpart of `EmittedDependency` (03-05's test helper): every
@@ -23,7 +23,6 @@ import org.junit.jupiter.api.io.TempDir
  * never a second implementation.
  */
 class Scala3TastyEmitterTest {
-
     @Test
     fun `emit produces bytes with the tasty magic header and the matching uuid`() {
         val emitted = Scala3TastyEmitter().emit(CLASS_UNIT)
@@ -66,7 +65,9 @@ class Scala3TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo a class unit writes exactly the tasty and no class file`(@TempDir tmp: Path) {
+    fun `writeTo a class unit writes exactly the tasty and no class file`(
+        @TempDir tmp: Path,
+    ) {
         val written = Scala3TastyEmitter().writeTo(CLASS_UNIT, tmp, createRootClassFile = false)
 
         assertTrue(Files.exists(tmp.resolve("kettle/emitted/Widget.tasty")))
@@ -75,11 +76,13 @@ class Scala3TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo an object unit writes the tasty plus an unattributed module class`(@TempDir tmp: Path) {
+    fun `writeTo an object unit writes the tasty plus an unattributed module class`(
+        @TempDir tmp: Path,
+    ) {
         val written = Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
 
         assertTrue(Files.exists(tmp.resolve("kettle/emitted/Solo.tasty")))
-        val moduleClassPath = tmp.resolve("kettle/emitted/Solo\$.class")
+        val moduleClassPath = tmp.resolve($$"kettle/emitted/Solo$.class")
         assertTrue(Files.exists(moduleClassPath))
         assertFalse(
             String(Files.readAllBytes(moduleClassPath), Charsets.ISO_8859_1).contains("TASTY"),
@@ -92,12 +95,14 @@ class Scala3TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo a facade unit writes an attributed root class plus tasty plus module class`(@TempDir tmp: Path) {
+    fun `writeTo a facade unit writes an attributed root class plus tasty plus module class`(
+        @TempDir tmp: Path,
+    ) {
         val written = Scala3TastyEmitter().writeTo(TOPS, tmp, createRootClassFile = true)
 
-        val tastyPath = tmp.resolve("kettle/emitted/Tops\$package.tasty")
-        val classPath = tmp.resolve("kettle/emitted/Tops\$package.class")
-        val moduleClassPath = tmp.resolve("kettle/emitted/Tops\$package\$.class")
+        val tastyPath = tmp.resolve($$"kettle/emitted/Tops$package.tasty")
+        val classPath = tmp.resolve($$"kettle/emitted/Tops$package.class")
+        val moduleClassPath = tmp.resolve($$"kettle/emitted/Tops$package$.class")
         assertTrue(Files.exists(tastyPath))
         assertTrue(Files.exists(classPath))
         assertTrue(Files.exists(moduleClassPath))
@@ -110,7 +115,9 @@ class Scala3TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo creates missing package directories`(@TempDir tmp: Path) {
+    fun `writeTo creates missing package directories`(
+        @TempDir tmp: Path,
+    ) {
         val outDir = tmp.resolve("does/not/exist/yet")
         Scala3TastyEmitter().writeTo(CLASS_UNIT, outDir, createRootClassFile = false)
         assertTrue(Files.exists(outDir.resolve("kettle/emitted/Widget.tasty")))
@@ -119,31 +126,36 @@ class Scala3TastyEmitterTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val CLASS_UNIT = Scala3SourceUnit(
-            packageName = PKG,
-            rootName = "Widget",
-            classDef = Scala3ClassDef(PKG, "Widget", classParent = Scala3TypeRef.OBJECT),
-        )
-
-        val SOLO = Scala3SourceUnit(
-            packageName = PKG,
-            rootName = "Solo",
-            objectDef = Scala3ObjectDef(
+        val CLASS_UNIT =
+            Scala3SourceUnit(
                 packageName = PKG,
-                simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
-            ),
-        )
+                rootName = "Widget",
+                classDef = Scala3ClassDef(PKG, "Widget", classParent = Scala3TypeRef.OBJECT),
+            )
 
-        val TOPS = Scala3SourceUnit(
-            packageName = PKG,
-            rootName = "Tops\$package",
-            objectDef = Scala3ObjectDef(
+        val SOLO =
+            Scala3SourceUnit(
                 packageName = PKG,
-                simpleName = "Tops\$package",
-                isSynthetic = true,
-                methods = listOf(Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))),
-            ),
-        )
+                rootName = "Solo",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = "Solo",
+                        methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
+                    ),
+            )
+
+        val TOPS =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = $$"Tops$package",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = $$"Tops$package",
+                        isSynthetic = true,
+                        methods = listOf(Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))),
+                    ),
+            )
     }
 }

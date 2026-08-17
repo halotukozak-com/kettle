@@ -1,8 +1,3 @@
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.create
-
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
 }
@@ -24,17 +19,18 @@ allprojects {
 // up a freshly republished jar instead of one cached from an earlier run of this same test.
 val kettleTestRepoDir = layout.buildDirectory.dir("kettle-test-repo")
 
-val publishableModules = setOf(
-    "kettle-model",
-    "kettle-mapper",
-    "kettle-tasty-emitter",
-    "kettle-compiler-plugin",
-    // 03-10: withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
-    // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
-    // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
-    // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
-    "kettle-gradle-plugin",
-)
+val publishableModules =
+    setOf(
+        "kettle-model",
+        "kettle-mapper",
+        "kettle-tasty-emitter",
+        "kettle-compiler-plugin",
+        // 03-10: withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
+        // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
+        // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
+        // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
+        "kettle-gradle-plugin",
+    )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
 // its own "pluginMaven" publication and the dev.kettle marker publication automatically. Creating a second
@@ -59,7 +55,7 @@ subprojects {
                 }
                 repositories.maven {
                     name = "kettleTestRepo"
-                    setUrl(kettleTestRepoDir.get().asFile.toURI())
+                    url = kettleTestRepoDir.get().asFile.toURI()
                 }
             }
         }

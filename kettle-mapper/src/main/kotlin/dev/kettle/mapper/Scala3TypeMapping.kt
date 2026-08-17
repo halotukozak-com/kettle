@@ -25,27 +25,27 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * omission.
  */
 object Scala3TypeMapping {
-
     /**
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object` (03-01 Shapes 1/2); `kotlin.String -> java.lang.String`
      * because Scala's `String` is a `Predef` alias for exactly that.
      */
-    private val BUILTINS: Map<String, Scala3TypeRef> = mapOf(
-        "kotlin.Any" to Scala3TypeRef.OBJECT,
-        "kotlin.Unit" to Scala3TypeRef.UNIT,
-        "kotlin.Nothing" to Scala3TypeRef.NOTHING,
-        "kotlin.Int" to Scala3TypeRef("scala", "Int"),
-        "kotlin.Long" to Scala3TypeRef("scala", "Long"),
-        "kotlin.Short" to Scala3TypeRef("scala", "Short"),
-        "kotlin.Byte" to Scala3TypeRef("scala", "Byte"),
-        "kotlin.Boolean" to Scala3TypeRef("scala", "Boolean"),
-        "kotlin.Char" to Scala3TypeRef("scala", "Char"),
-        "kotlin.Float" to Scala3TypeRef("scala", "Float"),
-        "kotlin.Double" to Scala3TypeRef("scala", "Double"),
-        "kotlin.String" to Scala3TypeRef("java.lang", "String"),
-        "kotlin.CharSequence" to Scala3TypeRef("java.lang", "CharSequence"),
-    )
+    private val BUILTINS: Map<String, Scala3TypeRef> =
+        mapOf(
+            "kotlin.Any" to Scala3TypeRef.OBJECT,
+            "kotlin.Unit" to Scala3TypeRef.UNIT,
+            "kotlin.Nothing" to Scala3TypeRef.NOTHING,
+            "kotlin.Int" to Scala3TypeRef("scala", "Int"),
+            "kotlin.Long" to Scala3TypeRef("scala", "Long"),
+            "kotlin.Short" to Scala3TypeRef("scala", "Short"),
+            "kotlin.Byte" to Scala3TypeRef("scala", "Byte"),
+            "kotlin.Boolean" to Scala3TypeRef("scala", "Boolean"),
+            "kotlin.Char" to Scala3TypeRef("scala", "Char"),
+            "kotlin.Float" to Scala3TypeRef("scala", "Float"),
+            "kotlin.Double" to Scala3TypeRef("scala", "Double"),
+            "kotlin.String" to Scala3TypeRef("java.lang", "String"),
+            "kotlin.CharSequence" to Scala3TypeRef("java.lang", "CharSequence"),
+        )
 
     /** Exposed for the test that pins every row of the table. */
     internal val builtinNames: Set<String> get() = BUILTINS.keys
@@ -55,13 +55,20 @@ object Scala3TypeMapping {
      *
      * The returned text is used verbatim as part of a `MappedModule.diagnostics` line.
      */
-    fun unrepresentableReason(ref: KTypeRef): String? = when {
-        ref.typeArguments.isNotEmpty() ->
-            "applied generic type ${ref.dottedName} is not representable in Phase 3"
-        ref.simpleName.contains('.') ->
-            "nested-class reference ${ref.dottedName} is not representable in Phase 3"
-        else -> null
-    }
+    fun unrepresentableReason(ref: KTypeRef): String? =
+        when {
+            ref.typeArguments.isNotEmpty() -> {
+                "applied generic type ${ref.dottedName} is not representable in Phase 3"
+            }
+
+            ref.simpleName.contains('.') -> {
+                "nested-class reference ${ref.dottedName} is not representable in Phase 3"
+            }
+
+            else -> {
+                null
+            }
+        }
 
     /** Translates [ref]. Nullability is dropped; see the class KDoc. */
     fun toScala3(ref: KTypeRef): Scala3TypeRef {

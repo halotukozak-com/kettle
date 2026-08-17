@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
  * discovery and calls Kettle's `IrGenerationExtension` exactly once per module.
  */
 class PluginRegistrarTest {
-
     @Test
     fun `plugin id is the single shared constant`() {
         assertEquals(KettlePluginCoordinates.PLUGIN_ID, KettlePluginRegistrar().pluginId)
@@ -55,12 +54,16 @@ class PluginRegistrarTest {
 
     @Test
     fun `META-INF service files register the registrar and processor by fully-qualified name`() {
-        val registrarService = PluginRegistrarTest::class.java.classLoader
-            .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar")
-            ?.readText()?.trim()
-        val processorService = PluginRegistrarTest::class.java.classLoader
-            .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor")
-            ?.readText()?.trim()
+        val registrarService =
+            PluginRegistrarTest::class.java.classLoader
+                .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar")
+                ?.readText()
+                ?.trim()
+        val processorService =
+            PluginRegistrarTest::class.java.classLoader
+                .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor")
+                ?.readText()
+                ?.trim()
         assertEquals("dev.kettle.plugin.KettlePluginRegistrar", registrarService)
         assertEquals("dev.kettle.plugin.KettleCommandLineProcessor", processorService)
     }

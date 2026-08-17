@@ -1,15 +1,14 @@
 package dev.kettle.testkit
 
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 class TastyQueryReadBackTest {
-
     companion object {
         private lateinit var outDir: Path
         private lateinit var inspector: TastyInspector
@@ -36,7 +35,7 @@ class TastyQueryReadBackTest {
     @Test
     fun `exposes declared members from the semantic model`() {
         val names = inspector.declaredNames(inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS))
-        assertTrue(names.containsAll(listOf("label", "count", "describe", "copy")), "declared members were: " + names)
+        assertTrue(names.containsAll(listOf("label", "count", "describe", "copy")), "declared members were: $names")
     }
 
     @Test
@@ -49,14 +48,14 @@ class TastyQueryReadBackTest {
     fun `exposes companion object members`() {
         val companion = inspector.moduleClass(ScalaFixtures.PLACEHOLDER_CLASS)
         val names = inspector.declaredNames(companion)
-        assertTrue(names.contains("Default"), "companion members were: " + names)
+        assertTrue(names.contains("Default"), "companion members were: $names")
     }
 
     @Test
     fun `exposes sealed hierarchy parent linkage`() {
         val markerA = inspector.topLevelClass(ScalaFixtures.MARKER_A_CLASS)
         val parents = inspector.parentNames(markerA)
-        assertTrue(parents.any { it.contains("Marker") }, "parents were: " + parents)
+        assertTrue(parents.any { it.contains("Marker") }, "parents were: $parents")
     }
 
     @Test

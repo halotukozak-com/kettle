@@ -26,8 +26,11 @@ data class ResolvedStdlibRef(
 }
 
 /** Raised when a [dev.kettle.emitter.model.QualifiedRef] cannot be resolved against the given classpath. */
-class StdlibResolutionException(dottedName: String, classpathSize: Int, cause: Throwable? = null) :
-    RuntimeException(
+class StdlibResolutionException(
+    dottedName: String,
+    classpathSize: Int,
+    cause: Throwable? = null,
+) : RuntimeException(
         "cannot resolve stdlib reference '$dottedName' against $classpathSize classpath entries; " +
             "the emitter refuses to hand-encode an unverified reference",
         cause,

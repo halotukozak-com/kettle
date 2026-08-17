@@ -23,7 +23,6 @@ import java.io.ByteArrayOutputStream
  *   4 Class -> 3
  */
 object KettleClassFileWriter {
-
     private const val MAGIC = 0xCAFEBABE.toInt()
     private const val MAJOR_VERSION = 52 // Java 8 — universally accepted by every JVM/scalac in scope
     private const val CONSTANT_UTF8 = 1
@@ -59,8 +58,10 @@ object KettleClassFileWriter {
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
-    fun internalName(packageName: String, simpleName: String): String =
-        if (packageName.isEmpty()) simpleName else packageName.replace('.', '/') + "/" + simpleName
+    fun internalName(
+        packageName: String,
+        simpleName: String,
+    ): String = if (packageName.isEmpty()) simpleName else packageName.replace('.', '/') + "/" + simpleName
 
     private fun ByteArrayOutputStream.writeShort(value: Int) {
         write((value ushr 8) and 0xFF)

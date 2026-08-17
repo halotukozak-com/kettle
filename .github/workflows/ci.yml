@@ -2,8 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
-  pull_request: {}
+    branches: [ master, main ]
+  pull_request: { }
 
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         # INFRA-01: LTS floor and latest. Keep in sync with scala3Lts / scala3Latest in gradle/libs.versions.toml.
-        scala3-version: ["3.3.8", "3.8.4"]
+        scala3-version: [ "3.3.8", "3.8.4" ]
     steps:
       - uses: actions/checkout@v4
 

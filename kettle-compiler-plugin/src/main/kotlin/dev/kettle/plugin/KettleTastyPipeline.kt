@@ -3,12 +3,12 @@ package dev.kettle.plugin
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.model.intermediate.KModule
-import java.nio.file.Path
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
+import java.nio.file.Path
 
 /**
  * The map-and-emit half of Kettle: a [KModule] in, `.tasty` files on disk out.
@@ -20,10 +20,15 @@ import org.jetbrains.kotlin.config.JVMConfigurationKeys
  * the compiler's own [MessageCollector] and skipped; failing the user's Kotlin build because Kettle cannot
  * describe one declaration in Scala 3 terms would be the wrong trade.
  */
-class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
-
+class KettleTastyPipeline(
+    private val configuration: CompilerConfiguration,
+) {
     /** What one module produced. Returned so tests can assert without reading the filesystem. */
-    data class Report(val writtenFiles: List<Path>, val diagnostics: List<String>, val skippedNoOutputDir: Boolean)
+    data class Report(
+        val writtenFiles: List<Path>,
+        val diagnostics: List<String>,
+        val skippedNoOutputDir: Boolean,
+    )
 
     fun run(module: KModule): Report {
         val outDir = resolveOutputDir()
@@ -37,13 +42,14 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
         val mapped = KotlinToScala3Mapper().map(module)
         mapped.diagnostics.forEach { warn(it) }
         val emitter = Scala3TastyEmitter()
-        val written = mapped.units.flatMap { mappedUnit ->
-            emitter.writeTo(
-                unit = mappedUnit.unit,
-                outDir = outDir,
-                createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
-            )
-        }
+        val written =
+            mapped.units.flatMap { mappedUnit ->
+                emitter.writeTo(
+                    unit = mappedUnit.unit,
+                    outDir = outDir,
+                    createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
+                )
+            }
         return Report(written, mapped.diagnostics, skippedNoOutputDir = false)
     }
 
@@ -53,12 +59,13 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
      * `OUTPUT_DIRECTORY` is whatever the invocation happened to set.
      */
     internal fun resolveOutputDir(): Path? =
-        configuration.get(KettleConfigurationKeys.OUTPUT_DIR)?.let { Path.of(it) }
-            ?: configuration.get(JVMConfigurationKeys.OUTPUT_DIRECTORY)?.toPath()
+        configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let { Path.of(it) }
+            ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
 
     private fun warn(message: String) {
-        val collector = configuration.get(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY)
-            ?: MessageCollector.NONE
+        val collector =
+            configuration[CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY]
+                ?: MessageCollector.NONE
         collector.report(CompilerMessageSeverity.WARNING, "Kettle: $message", null)
     }
 }

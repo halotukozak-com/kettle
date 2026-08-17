@@ -16,11 +16,12 @@ data class EmittedClass(
     val uuid: ByteArray,
 ) {
     override fun equals(other: Any?): Boolean =
-        this === other || (other is EmittedClass && classDef == other.classDef &&
-            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid))
+        this === other || (
+            other is EmittedClass && classDef == other.classDef &&
+                tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
+        )
 
-    override fun hashCode(): Int =
-        31 * (31 * classDef.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
+    override fun hashCode(): Int = 31 * (31 * classDef.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
 }
 
 /**
@@ -31,8 +32,9 @@ data class EmittedClass(
  * expensive and, from Phase 3 on, the classpath comes from the Kotlin compiler plugin's configuration
  * rather than from a test fixture.
  */
-class TastyEmitter(private val stdlib: StdlibSymbols) {
-
+class TastyEmitter(
+    private val stdlib: StdlibSymbols,
+) {
     /** Pickles [classDef] into complete `.tasty` bytes. */
     fun emit(classDef: MinimalClassDef): EmittedClass {
         val names = NameTableWriter()
@@ -55,7 +57,11 @@ class TastyEmitter(private val stdlib: StdlibSymbols) {
      *
      * @return the path of the written `.tasty`
      */
-    fun writeTo(classDef: MinimalClassDef, outDir: Path, companionClassBytes: ByteArray): Path {
+    fun writeTo(
+        classDef: MinimalClassDef,
+        outDir: Path,
+        companionClassBytes: ByteArray,
+    ): Path {
         val emitted = emit(classDef)
         val tastyPath = outDir.resolve(classDef.tastyPath)
         val classPath = outDir.resolve(classDef.classPath)

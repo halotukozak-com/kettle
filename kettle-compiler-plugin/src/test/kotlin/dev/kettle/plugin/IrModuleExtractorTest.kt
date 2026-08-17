@@ -14,11 +14,16 @@ import org.junit.jupiter.api.Test
  * produced, never a hand-built fragment (03-04 Task 2).
  */
 class IrModuleExtractorTest {
-
-    private fun extract(fileName: String, source: String): KFileDecl {
+    private fun extract(
+        fileName: String,
+        source: String,
+    ): KFileDecl {
         val result = KettleCompilation.compile(fileName to source)
         check(result.success) { "compilation failed:\n" + result.messages }
-        return result.extractedModules.single().files.single { it.fileName == fileName }
+        return result.extractedModules
+            .single()
+            .files
+            .single { it.fileName == fileName }
     }
 
     @Test
@@ -35,14 +40,15 @@ class IrModuleExtractorTest {
 
     @Test
     fun `an interface is extracted as INTERFACE and a class implementing it lists it as a super-interface`() {
-        val file = extract(
-            "Bar.kt",
-            """
-            package t
-            interface Bar
-            class Baz : Bar
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Bar.kt",
+                """
+                package t
+                interface Bar
+                class Baz : Bar
+                """.trimIndent(),
+            )
         val bar = file.classes.single { it.simpleName == "Bar" }
         assertEquals(KDeclKind.INTERFACE, bar.kind)
         assertNull(bar.superClass)
@@ -59,15 +65,16 @@ class IrModuleExtractorTest {
     @Test
     fun `superClass and superInterfaces are partitioned correctly regardless of declaration order`() {
         // M1 declared FIRST so a wrong `superTypes[0]` assumption would fail this test (Pitfall C).
-        val file = extract(
-            "Sub.kt",
-            """
-            package t
-            interface M1
-            open class Base
-            class Sub : M1, Base()
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Sub.kt",
+                """
+                package t
+                interface M1
+                open class Base
+                class Sub : M1, Base()
+                """.trimIndent(),
+            )
         val sub = file.classes.single { it.simpleName == "Sub" }
         assertEquals("Base", sub.superClass?.simpleName)
         assertEquals(listOf("M1"), sub.superInterfaces.map { it.simpleName })
@@ -75,25 +82,38 @@ class IrModuleExtractorTest {
 
     @Test
     fun `declaration-site variance survives extraction for out, in and invariant type parameters`() {
-        val file = extract(
-            "Variance.kt",
-            """
-            class Box<out A>
-            class Sink<in A>
-            class Inv<A>
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Variance.kt",
+                """
+                class Box<out A>
+                class Sink<in A>
+                class Inv<A>
+                """.trimIndent(),
+            )
         assertEquals(
             KVariance.OUT,
-            file.classes.single { it.simpleName == "Box" }.typeParameters.single().variance,
+            file.classes
+                .single { it.simpleName == "Box" }
+                .typeParameters
+                .single()
+                .variance,
         )
         assertEquals(
             KVariance.IN,
-            file.classes.single { it.simpleName == "Sink" }.typeParameters.single().variance,
+            file.classes
+                .single { it.simpleName == "Sink" }
+                .typeParameters
+                .single()
+                .variance,
         )
         assertEquals(
             KVariance.INVARIANT,
-            file.classes.single { it.simpleName == "Inv" }.typeParameters.single().variance,
+            file.classes
+                .single { it.simpleName == "Inv" }
+                .typeParameters
+                .single()
+                .variance,
         )
     }
 
@@ -107,14 +127,15 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a companion object is nested, OBJECT-kinded and marked companion, reachable via KClassDecl-companion`() {
-        val file = extract(
-            "Host.kt",
-            """
-            class Host {
-                companion object
-            }
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Host.kt",
+                """
+                class Host {
+                    companion object
+                }
+                """.trimIndent(),
+            )
         val host = file.classes.single { it.simpleName == "Host" }
         val companion = host.companion
         assertTrue(companion != null, "expected a companion nested inside Host")
@@ -125,13 +146,14 @@ class IrModuleExtractorTest {
 
     @Test
     fun `top-level functions and properties are extracted directly and not nested in any class`() {
-        val file = extract(
-            "Tops.kt",
-            """
-            fun topFun(x: Int): Int = x
-            val topVal: Int = 2
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Tops.kt",
+                """
+                fun topFun(x: Int): Int = x
+                val topVal: Int = 2
+                """.trimIndent(),
+            )
         assertEquals(listOf("topFun"), file.topLevelFunctions.map { it.name })
         assertEquals(listOf("topVal"), file.topLevelProperties.map { it.name })
         assertTrue(file.hasTopLevelDeclarations)
@@ -144,16 +166,21 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a member function only sees Regular parameters, and an extension receiver is recorded as skipped`() {
-        val file = extract(
-            "Ext.kt",
-            """
-            class Widget {
-                fun member(a: Int, b: Int): Int = a + b
-            }
-            fun Int.ext(): Int = this
-            """.trimIndent(),
-        )
-        val member = file.classes.single().functions.single { it.name == "member" }
+        val file =
+            extract(
+                "Ext.kt",
+                """
+                class Widget {
+                    fun member(a: Int, b: Int): Int = a + b
+                }
+                fun Int.ext(): Int = this
+                """.trimIndent(),
+            )
+        val member =
+            file.classes
+                .single()
+                .functions
+                .single { it.name == "member" }
         assertEquals(listOf("a", "b"), member.valueParameters.map { it.name })
         assertTrue(member.skippedParameterKinds.isEmpty())
         assertTrue(!member.isOutOfScope)
@@ -166,16 +193,17 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a zero-parameter function still has a parameter clause, and var vs val controls isMutable`() {
-        val file = extract(
-            "Greet.kt",
-            """
-            class Person {
-                var mutableName: String = "a"
-                val fixedName: String = "b"
-                fun greet(): String = "hi"
-            }
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Greet.kt",
+                """
+                class Person {
+                    var mutableName: String = "a"
+                    val fixedName: String = "b"
+                    fun greet(): String = "hi"
+                }
+                """.trimIndent(),
+            )
         val person = file.classes.single()
         val greet = person.functions.single { it.name == "greet" }
         assertTrue(greet.hasParameterClause)
@@ -187,14 +215,15 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a nested non-companion class is attached to its owner, not to the file`() {
-        val file = extract(
-            "Outer.kt",
-            """
-            class Outer {
-                class Inner
-            }
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Outer.kt",
+                """
+                class Outer {
+                    class Inner
+                }
+                """.trimIndent(),
+            )
         assertTrue(file.classes.none { it.simpleName == "Inner" })
         val outer = file.classes.single { it.simpleName == "Outer" }
         assertEquals(listOf("Inner"), outer.nested.map { it.simpleName })
@@ -203,12 +232,13 @@ class IrModuleExtractorTest {
 
     @Test
     fun `generic classes carry declaration-site type parameters through to KTypeRef type-parameter refs`() {
-        val file = extract(
-            "Generic.kt",
-            """
-            class Wrapper<T>(val value: T)
-            """.trimIndent(),
-        )
+        val file =
+            extract(
+                "Generic.kt",
+                """
+                class Wrapper<T>(val value: T)
+                """.trimIndent(),
+            )
         val wrapper = file.classes.single()
         assertEquals("T", wrapper.typeParameters.single().name)
         val valueProp = wrapper.properties.single { it.name == "value" }

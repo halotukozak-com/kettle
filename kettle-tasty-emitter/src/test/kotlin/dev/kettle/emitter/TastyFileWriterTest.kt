@@ -6,14 +6,13 @@ import dev.kettle.emitter.pickle.TastyVersionTarget
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyHash
-import java.nio.file.Files
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 
 class TastyFileWriterTest {
-
     companion object {
         private lateinit var referenceTasty: ByteArray
 

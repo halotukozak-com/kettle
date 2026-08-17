@@ -3,17 +3,16 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 class TastyGroundTruthTest {
-
     companion object {
         const val REFERENCE_SOURCE: String = "package kettle.ref\n\nclass Foo\n"
         const val CONSUMER_SOURCE: String =
@@ -47,45 +46,52 @@ class TastyGroundTruthTest {
         // scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. scalac 3.8.4 additionally emits a
         // trailing "Attributes" section (an addition made after 3.3.8 was cut) — empirically confirmed
         // here rather than assumed, since the plan's byte-level reference sample predates it.
-        val expectedSections = if (ScalaOracle.scalaVersion == "3.3.8") {
-            listOf("ASTs", "Positions", "Comments")
-        } else {
-            listOf("ASTs", "Positions", "Comments", "Attributes")
-        }
+        val expectedSections =
+            if (ScalaOracle.scalaVersion == "3.3.8") {
+                listOf("ASTs", "Positions", "Comments")
+            } else {
+                listOf("ASTs", "Positions", "Comments", "Attributes")
+            }
         assertEquals(expectedSections, layout.sectionNames)
         assertEquals("ASTs", layout.names[0])
         assertEquals(0, layout.sections[0].nameRef)
     }
 
     @Test
-    fun `an ASTs-only tasty next to a javac class is accepted under -Werror`(@TempDir tmp: Path) {
+    fun `an ASTs-only tasty next to a javac class is accepted under -Werror`(
+        @TempDir tmp: Path,
+    ) {
         val dep = tmp.resolve("dep")
         JavaClassStub.compile("kettle.ref", "Foo", dep)
         val stripped = TastyDump.retainSections(referenceTasty, setOf("ASTs"))
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), stripped)
         assertTrue(stripped.size < referenceTasty.size, "stripping removed nothing")
 
-        val result = ScalaOracle.compile(
-            sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
-            outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dep),
-            options = listOf("-Werror"),
-        )
+        val result =
+            ScalaOracle.compile(
+                sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
+                outDir = tmp.resolve("consumer"),
+                extraClasspath = listOf(dep),
+                options = listOf("-Werror"),
+            )
         assertTrue(result.success, "ASTs-only tasty was rejected:\n" + result.output)
         assertEquals(0, result.errorCount)
     }
 
     @Test
-    fun `companion-class requirement for a bare tasty is version-dependent, so the emitter must always ship one`(@TempDir tmp: Path) {
+    fun `companion-class requirement for a bare tasty is version-dependent, so the emitter must always ship one`(
+        @TempDir tmp: Path,
+    ) {
         val dep = tmp.resolve("dep")
         Files.createDirectories(dep.resolve("kettle/ref"))
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), TastyDump.retainSections(referenceTasty, setOf("ASTs")))
 
-        val result = ScalaOracle.compile(
-            sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
-            outDir = tmp.resolve("consumer"),
-            extraClasspath = listOf(dep),
-        )
+        val result =
+            ScalaOracle.compile(
+                sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
+                outDir = tmp.resolve("consumer"),
+                extraClasspath = listOf(dep),
+            )
         if (ScalaOracle.scalaVersion == "3.3.8") {
             // Empirically confirmed: on the 3.3.8 LTS floor, a bare .tasty with no companion .class is
             // invisible — scalac's classpath scanner only considers a package member present when a
@@ -98,7 +104,10 @@ class TastyGroundTruthTest {
             // companion .class at all (a capability added after the 3.3.8 LTS was cut). This means the
             // "ship a companion .class" rule is NOT a universal TASTY-format requirement — it is required
             // to support the 3.3.8 floor this project also targets, so the emitter still always ships one.
-            assertTrue(result.success, "expected 3.8.4 to resolve a bare .tasty with no companion class:\n" + result.output)
+            assertTrue(
+                result.success,
+                "expected 3.8.4 to resolve a bare .tasty with no companion class:\n" + result.output,
+            )
             assertEquals(0, result.errorCount)
         }
     }

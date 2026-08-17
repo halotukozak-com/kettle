@@ -17,9 +17,11 @@ import java.nio.file.Path
  * [KettleClassFileWriter] the real emitter will use.
  */
 object EmittedDependency {
-
     /** Writes [unit] into [outDir] and returns [outDir], ready to pass as `extraClasspath`. */
-    fun write(unit: Scala3SourceUnit, outDir: Path): Path {
+    fun write(
+        unit: Scala3SourceUnit,
+        outDir: Path,
+    ): Path {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
         val nameTable = names.toByteArray()
@@ -33,9 +35,10 @@ object EmittedDependency {
         // The root class file carries the TASTY + Scala attributes; without them scalac 3.3.8 never opens
         // the sibling .tasty at all (02-01 ground truth). Measured placement (Scala3ShapeGroundTruthTest):
         // the root class file is the ONLY carrier — module class files get none.
-        val rootBytes = KettleClassFileWriter.emptyClass(
-            KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
-        )
+        val rootBytes =
+            KettleClassFileWriter.emptyClass(
+                KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
+            )
         Files.write(outDir.resolve(unit.classPath), CompanionClassWriter.addTastyAttributes(rootBytes, uuid))
 
         // Kotlin/Scala module classes (`Solo$`, `Tops$package$`) exist as class files in real scalac output
@@ -53,7 +56,10 @@ object EmittedDependency {
     }
 
     /** Writes every [units] entry into the same [outDir] — e.g. a class and an unrelated dependency. */
-    fun write(units: List<Scala3SourceUnit>, outDir: Path): Path {
+    fun write(
+        units: List<Scala3SourceUnit>,
+        outDir: Path,
+    ): Path {
         units.forEach { write(it, outDir) }
         return outDir
     }

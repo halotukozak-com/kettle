@@ -8,8 +8,6 @@ import dev.kettle.emitter.support.JavaClassStub
 import dev.kettle.emitter.support.TastyDump
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -17,9 +15,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 class TastyEmitterTest {
-
     companion object {
         private lateinit var emitter: TastyEmitter
 
@@ -61,7 +60,9 @@ class TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo lays out both files where MinimalClassDef says they go`(@TempDir tmp: Path) {
+    fun `writeTo lays out both files where MinimalClassDef says they go`(
+        @TempDir tmp: Path,
+    ) {
         val outDir = tmp.resolve("out")
         val tastyPath = emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 
@@ -77,7 +78,9 @@ class TastyEmitterTest {
     }
 
     @Test
-    fun `tasty-query reads the emitted class back as a real symbol`(@TempDir tmp: Path) {
+    fun `tasty-query reads the emitted class back as a real symbol`(
+        @TempDir tmp: Path,
+    ) {
         val outDir = tmp.resolve("out")
         emitter.writeTo(BAR, outDir, stubClassBytes(tmp))
 

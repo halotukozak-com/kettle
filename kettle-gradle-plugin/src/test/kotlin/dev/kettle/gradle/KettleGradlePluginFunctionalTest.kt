@@ -1,10 +1,6 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.support.KettleSampleProject
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.streams.toList
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
@@ -13,6 +9,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * TYPE-01 / ROADMAP Success Criterion 1: "Running a Gradle build on a Kotlin module with the plugin applied
@@ -23,12 +22,13 @@ import org.junit.jupiter.api.io.TempDir
  * kotlinc's classpath, passes the right output directory, or orders the attribution task correctly.
  */
 class KettleGradlePluginFunctionalTest {
-
     /** TASTY magic, as written by TastyFileWriter.assemble. */
     private val tastyMagic = byteArrayOf(0x5C, 0xA1.toByte(), 0xAB.toByte(), 0x1F)
 
     @Test
-    fun `a gradle build produces a tasty file beside every class file`(@TempDir projectDir: Path) {
+    fun `a gradle build produces a tasty file beside every class file`(
+        @TempDir projectDir: Path,
+    ) {
         val result = build(projectDir)
 
         assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlin")?.outcome, result.output)
@@ -46,14 +46,18 @@ class KettleGradlePluginFunctionalTest {
         assertTrue("com/example/Circle.tasty" in produced, "produced: $produced")
         assertTrue("com/example/Solo.tasty" in produced, "produced: $produced")
         // Kettle authors the module class kotlinc never emits.
-        assertTrue("com/example/Solo\$.class" in produced, "produced: $produced")
+        assertTrue($$"com/example/Solo$.class" in produced, "produced: $produced")
     }
 
     @Test
-    fun `the emitted tasty is a real TASTY file and its class file was attributed`(@TempDir projectDir: Path) {
+    fun `the emitted tasty is a real TASTY file and its class file was attributed`(
+        @TempDir projectDir: Path,
+    ) {
         build(projectDir)
-        val classesDir = projectDir.resolve(KettleSampleProject.CLASSES_DIR)
-            .resolve(KettleSampleProject.PACKAGE_DIR)
+        val classesDir =
+            projectDir
+                .resolve(KettleSampleProject.CLASSES_DIR)
+                .resolve(KettleSampleProject.PACKAGE_DIR)
 
         val tasty = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
         assertArrayEquals(
@@ -62,10 +66,11 @@ class KettleGradlePluginFunctionalTest {
             "not a TASTY file — first bytes were " + tasty.take(4).joinToString { "%02X".format(it) },
         )
 
-        val widgetClass = String(
-            Files.readAllBytes(classesDir.resolve("Widget.class")),
-            StandardCharsets.ISO_8859_1,
-        )
+        val widgetClass =
+            String(
+                Files.readAllBytes(classesDir.resolve("Widget.class")),
+                StandardCharsets.ISO_8859_1,
+            )
         assertTrue(
             widgetClass.contains("TASTY"),
             "kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty",
@@ -73,7 +78,9 @@ class KettleGradlePluginFunctionalTest {
     }
 
     @Test
-    fun `no declaration in the sample is reported as unrepresentable`(@TempDir projectDir: Path) {
+    fun `no declaration in the sample is reported as unrepresentable`(
+        @TempDir projectDir: Path,
+    ) {
         val result = build(projectDir)
         // "Kettle:" alone is too broad a substring: TastyAttributionMain also logs a benign "Kettle:
         // attributed ... patched=N created=N unchanged=N" success line on every run, which is not a
@@ -86,10 +93,14 @@ class KettleGradlePluginFunctionalTest {
     }
 
     @Test
-    fun `a second build changes neither the tasty nor the attributed class file`(@TempDir projectDir: Path) {
+    fun `a second build changes neither the tasty nor the attributed class file`(
+        @TempDir projectDir: Path,
+    ) {
         KettleSampleProject.write(projectDir)
-        val classesDir = projectDir.resolve(KettleSampleProject.CLASSES_DIR)
-            .resolve(KettleSampleProject.PACKAGE_DIR)
+        val classesDir =
+            projectDir
+                .resolve(KettleSampleProject.CLASSES_DIR)
+                .resolve(KettleSampleProject.PACKAGE_DIR)
 
         runner(projectDir).build()
         val tastyAfterFirst = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
@@ -113,24 +124,32 @@ class KettleGradlePluginFunctionalTest {
     }
 
     @Test
-    fun `the assembled jar carries the tasty files alongside the class files`(@TempDir projectDir: Path) {
+    fun `the assembled jar carries the tasty files alongside the class files`(
+        @TempDir projectDir: Path,
+    ) {
         build(projectDir)
         val jar = projectDir.resolve("build/libs/kettle-sample.jar")
         assertTrue(Files.exists(jar), "no jar was produced by the build")
 
-        val entries = java.util.zip.ZipFile(jar.toFile()).use { zip ->
-            zip.stream().map { it.name }.sorted().toList()
-        }
+        val entries =
+            java.util.zip.ZipFile(jar.toFile()).use { zip ->
+                zip
+                    .stream()
+                    .map { it.name }
+                    .sorted()
+                    .toList()
+            }
         assertTrue("com/example/Widget.class" in entries, "jar entries: $entries")
         assertTrue("com/example/Widget.tasty" in entries, "jar entries: $entries")
-        assertTrue("com/example/Solo\$.class" in entries, "jar entries: $entries")
+        assertTrue($$"com/example/Solo$.class" in entries, "jar entries: $entries")
     }
 
     private fun runner(projectDir: Path): GradleRunner =
         // No withPluginClasspath(): id("dev.kettle") is resolved by Maven coordinate from the build-local
         // test repo, exactly like a real consumer, since TestKit injection isolates the injected plugin
         // classloader from the Kotlin Gradle Plugin's own classes (see KettleSampleProject's kdoc).
-        GradleRunner.create()
+        GradleRunner
+            .create()
             .withProjectDir(projectDir.toFile())
             .withArguments("build", "--stacktrace")
             .forwardOutput()
@@ -143,7 +162,8 @@ class KettleGradlePluginFunctionalTest {
     private fun outputListing(projectDir: Path): List<String> {
         val classesDir = projectDir.resolve(KettleSampleProject.CLASSES_DIR)
         return Files.walk(classesDir).use { stream ->
-            stream.filter { Files.isRegularFile(it) }
+            stream
+                .filter { Files.isRegularFile(it) }
                 .map { classesDir.relativize(it).toString().replace('\\', '/') }
                 .sorted()
                 .toList()

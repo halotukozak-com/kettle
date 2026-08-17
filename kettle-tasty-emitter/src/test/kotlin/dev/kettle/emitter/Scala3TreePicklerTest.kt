@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.Scala3TreePicklerTest.Companion.BOX_UNIT
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
@@ -30,7 +31,6 @@ import org.junit.jupiter.api.Test
  * the plan's own instruction to keep failure output readable.
  */
 class Scala3TreePicklerTest {
-
     private fun pickle(unit: Scala3SourceUnit): Pair<ByteArray, NameTableWriter> {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
@@ -38,13 +38,13 @@ class Scala3TreePicklerTest {
     }
 
     /** The TYPEDEF -> TEMPLATE node of [asts]'s single class. */
-    private fun templateOf(asts: ByteArray): dev.kettle.emitter.support.AstNode {
+    private fun templateOf(asts: ByteArray): AstNode {
         val root = AstDecoder.decode(asts).single()
         val typedef = root.children.first { it.tag == TastyFormat.TYPEDEF() }
         return typedef.children.first { it.tag == TastyFormat.TEMPLATE() }
     }
 
-    private fun typedefOf(asts: ByteArray): dev.kettle.emitter.support.AstNode {
+    private fun typedefOf(asts: ByteArray): AstNode {
         val root = AstDecoder.decode(asts).single()
         return root.children.first { it.tag == TastyFormat.TYPEDEF() }
     }
@@ -102,15 +102,19 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `COVARIANT CONTRAVARIANT and INVARIANT differ by exactly one tag and only the named two are emitted`() {
-        fun varianceUnit(name: String, variance: Scala3Variance) = Scala3SourceUnit(
+        fun varianceUnit(
+            name: String,
+            variance: Scala3Variance,
+        ) = Scala3SourceUnit(
             PKG,
             name,
-            classDef = Scala3ClassDef(
-                PKG,
-                name,
-                typeParams = listOf(Scala3TypeParam("A", variance)),
-                classParent = Scala3TypeRef.OBJECT,
-            ),
+            classDef =
+                Scala3ClassDef(
+                    PKG,
+                    name,
+                    typeParams = listOf(Scala3TypeParam("A", variance)),
+                    classParent = Scala3TypeRef.OBJECT,
+                ),
         )
 
         val (cov, _) = pickle(varianceUnit("Cov", Scala3Variance.COVARIANT))
@@ -130,8 +134,7 @@ class Scala3TreePicklerTest {
     // ---- parameter clauses ------------------------------------------------------------------
 
     /** The second DEFDEF under the class's TEMPLATE — index 0 is always the primary constructor. */
-    private fun methodDefDef(asts: ByteArray): dev.kettle.emitter.support.AstNode =
-        templateOf(asts).children.filter { it.tag == TastyFormat.DEFDEF() }[1]
+    private fun methodDefDef(asts: ByteArray): AstNode = templateOf(asts).children.filter { it.tag == TastyFormat.DEFDEF() }[1]
 
     @Test
     fun `a method with no parameter clause emits neither EMPTYCLAUSE nor PARAM`() {
@@ -153,18 +156,22 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a method with parameters emits one PARAM per parameter and no EMPTYCLAUSE`() {
-        val method = Scala3DefDef(
-            "withParams",
-            Scala3TypeRef.UNIT,
-            params = listOf(Scala3Param("x", Scala3TypeRef.UNIT), Scala3Param("y", Scala3TypeRef.UNIT)),
-        )
+        val method =
+            Scala3DefDef(
+                "withParams",
+                Scala3TypeRef.UNIT,
+                params = listOf(Scala3Param("x", Scala3TypeRef.UNIT), Scala3Param("y", Scala3TypeRef.UNIT)),
+            )
         val (asts, _) = pickle(unitWithMethod("WithParams", method))
         val childTags = methodDefDef(asts).children.map { it.tag }
         assertEquals(2, childTags.count { it == TastyFormat.PARAM() }) { AstDecoder.render(asts) }
         assertFalse(childTags.contains(TastyFormat.EMPTYCLAUSE())) { AstDecoder.render(asts) }
     }
 
-    private fun unitWithMethod(className: String, method: Scala3DefDef): Scala3SourceUnit =
+    private fun unitWithMethod(
+        className: String,
+        method: Scala3DefDef,
+    ): Scala3SourceUnit =
         Scala3SourceUnit(
             PKG,
             className,
@@ -196,6 +203,7 @@ class Scala3TreePicklerTest {
     }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
+
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     @Test
@@ -254,9 +262,11 @@ class Scala3TreePicklerTest {
     fun `a companion pair pickles TYPEDEF then VALDEF then TYPEDEF, resolving to Pair and Pair-dollar`() {
         val (asts, names) = pickled(PAIR)
         val root = AstDecoder.decode(asts, names).single()
-        val order = root.children.filter {
-            it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
-        }.map { it.tag to it.name }
+        val order =
+            root.children
+                .filter {
+                    it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
+                }.map { it.tag to it.name }
         assertEquals(
             listOf(
                 TastyFormat.TYPEDEF() to "Pair",
@@ -297,22 +307,26 @@ class Scala3TreePicklerTest {
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
         val obj = Scala3ObjectDef(PKG, "Generic", methods = listOf(Scala3DefDef("get", appliedRef)))
         val unit = Scala3SourceUnit(PKG, "Generic", objectDef = obj)
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            Scala3TreePickler(NameTableWriter()).pickle(unit)
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3TreePickler(NameTableWriter()).pickle(unit)
+            }
         assertTrue(error.message!!.contains(appliedRef.toString())) { "unexpected message: ${error.message}" }
     }
 
     @Test
     fun `pickling an object with a member typed as a type parameter throws naming the parameter`() {
-        val obj = Scala3ObjectDef(
-            PKG, "NoTypeParam",
-            methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("T"))),
-        )
+        val obj =
+            Scala3ObjectDef(
+                PKG,
+                "NoTypeParam",
+                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("T"))),
+            )
         val unit = Scala3SourceUnit(PKG, "NoTypeParam", objectDef = obj)
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            Scala3TreePickler(NameTableWriter()).pickle(unit)
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3TreePickler(NameTableWriter()).pickle(unit)
+            }
         assertTrue(error.message!!.contains("T")) { "unexpected message: ${error.message}" }
     }
 
@@ -321,74 +335,96 @@ class Scala3TreePicklerTest {
     @Test
     fun `pickling a unit with an applied generic type argument throws naming the reference`() {
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
-        val cls = Scala3ClassDef(
-            PKG,
-            "Generic",
-            classParent = Scala3TypeRef.OBJECT,
-            methods = listOf(Scala3DefDef("get", appliedRef)),
-        )
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Generic",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(Scala3DefDef("get", appliedRef)),
+            )
         val unit = Scala3SourceUnit(PKG, "Generic", classDef = cls)
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            Scala3TreePickler(NameTableWriter()).pickle(unit)
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3TreePickler(NameTableWriter()).pickle(unit)
+            }
         assertTrue(error.message!!.contains(appliedRef.toString())) { "unexpected message: ${error.message}" }
     }
 
     companion object {
         private const val PKG = "kettle.emitted"
 
-        private val BOX_UNIT = Scala3SourceUnit(
-            PKG,
-            "Box",
-            classDef = Scala3ClassDef(
+        private val BOX_UNIT =
+            Scala3SourceUnit(
                 PKG,
                 "Box",
-                typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
-                values = listOf(Scala3ValDef("stored", Scala3TypeRef.typeParam("A"))),
-            ),
-        )
+                classDef =
+                    Scala3ClassDef(
+                        PKG,
+                        "Box",
+                        typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
+                        classParent = Scala3TypeRef.OBJECT,
+                        methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
+                        values = listOf(Scala3ValDef("stored", Scala3TypeRef.typeParam("A"))),
+                    ),
+            )
 
         /** The measured 86-byte ASTs section for [BOX_UNIT] (03-03-PLAN.md `<ground_truth>`). */
-        private val GOLDEN_BOX_ASTS: ByteArray = hexToBytes(
-            "80 d4 40 83 83 d0 84 9c cd 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
-                "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8b 91 2d 6f " +
-                "85 75 85 5a 75 84 40 83 81 8a 92 6f 85 75 85 5a 75 84 40 83",
-        )
+        private val GOLDEN_BOX_ASTS: ByteArray =
+            hexToBytes(
+                "80 d4 40 83 83 d0 84 9c cd 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
+                    "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8b 91 2d 6f " +
+                    "85 75 85 5a 75 84 40 83 81 8a 92 6f 85 75 85 5a 75 84 40 83",
+            )
 
         // ---- object / companion / $package fixtures (03-05) ----------------------------------
 
         private val STRING = Scala3TypeRef("java.lang", "String")
         private val INT = Scala3TypeRef("scala", "Int")
 
-        private val SOLO = Scala3SourceUnit(
-            packageName = PKG, rootName = "Solo",
-            objectDef = Scala3ObjectDef(
-                packageName = PKG, simpleName = "Solo",
-                methods = listOf(Scala3DefDef("greet", STRING)),
-            ),
-        )
-        private val PAIR = Scala3SourceUnit(
-            packageName = PKG, rootName = "Pair",
-            classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
-            objectDef = Scala3ObjectDef(PKG, "Pair"),
-        )
-        private val TOPS = Scala3SourceUnit(
-            packageName = PKG, rootName = "Tops\$package",
-            objectDef = Scala3ObjectDef(
-                packageName = PKG, simpleName = "Tops\$package", isSynthetic = true,
-                methods = listOf(
-                    Scala3DefDef(
-                        "topFun", INT,
-                        params = listOf(Scala3Param("x", INT)),
+        private val SOLO =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = "Solo",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = "Solo",
+                        methods = listOf(Scala3DefDef("greet", STRING)),
                     ),
-                ),
-                values = listOf(Scala3ValDef("topVal", INT)),
-            ),
-        )
+            )
+        private val PAIR =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = "Pair",
+                classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
+                objectDef = Scala3ObjectDef(PKG, "Pair"),
+            )
+        private val TOPS =
+            Scala3SourceUnit(
+                packageName = PKG,
+                rootName = $$"Tops$package",
+                objectDef =
+                    Scala3ObjectDef(
+                        packageName = PKG,
+                        simpleName = $$"Tops$package",
+                        isSynthetic = true,
+                        methods =
+                            listOf(
+                                Scala3DefDef(
+                                    "topFun",
+                                    INT,
+                                    params = listOf(Scala3Param("x", INT)),
+                                ),
+                            ),
+                        values = listOf(Scala3ValDef("topVal", INT)),
+                    ),
+            )
 
         private fun hexToBytes(hex: String): ByteArray =
-            hex.trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray()
+            hex
+                .trim()
+                .split(Regex("\\s+"))
+                .map { it.toInt(16).toByte() }
+                .toByteArray()
     }
 }

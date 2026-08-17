@@ -20,12 +20,14 @@ class KettleIrGenerationExtension(
     private val configuration: CompilerConfiguration,
     private val onModuleExtracted: (KModule) -> Unit = {},
 ) : IrGenerationExtension {
-
     /** The most recent pipeline result, for tests that assert without touching the filesystem. */
     var lastReport: KettleTastyPipeline.Report? = null
         private set
 
-    override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
+    override fun generate(
+        moduleFragment: IrModuleFragment,
+        pluginContext: IrPluginContext,
+    ) {
         val module = IrModuleExtractor().extract(moduleFragment)
         onModuleExtracted(module)
         lastReport = KettleTastyPipeline(configuration).run(module)
