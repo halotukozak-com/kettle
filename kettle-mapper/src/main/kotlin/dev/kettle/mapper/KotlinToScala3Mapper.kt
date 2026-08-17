@@ -130,7 +130,9 @@ class KotlinToScala3Mapper {
                 val classDef = mapClassDef(pkg, decl) ?: return
                 val companion = decl.companion
                 val objectDef =
-                    if (companion != null) {
+                    if (decl.isData) {
+                        mapDataClassCompanion(pkg, decl, classDef, companion) ?: return
+                    } else if (companion != null) {
                         mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return
                     } else {
                         null
@@ -158,6 +160,43 @@ class KotlinToScala3Mapper {
                     )
             }
         }
+    }
+
+    /**
+     * Builds the companion for a data class: [CaseClassSynthesis.companionMembers] (`apply`/`unapply`)
+     * merged into the Kotlin companion's own mapped members if one exists, or a freshly synthesized
+     * companion if it does not. A name collision (the user's own `apply`/`unapply`) means the user's
+     * definition wins and a diagnostic is reported rather than emitting two members of the same name.
+     */
+    private fun mapDataClassCompanion(
+        pkg: String,
+        decl: KClassDecl,
+        classDef: Scala3ClassDef,
+        companion: KClassDecl?,
+    ): Scala3ObjectDef? {
+        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+        val synthesized = CaseClassSynthesis.companionMembers(selfType, classDef.ctorParams)
+        if (companion == null) {
+            return Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
+        }
+        val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false) ?: return null
+        val existingNames = mapped.methods.map { it.name }.toSet()
+        val toAppend =
+            synthesized.filter { member ->
+                if (member.name in existingNames) {
+                    diagnostics +=
+                        diagnostic(
+                            "data class",
+                            decl.fullName,
+                            "its companion already declares '${member.name}'; Kettle's synthesized " +
+                                "case-class ${member.name} was not emitted",
+                        )
+                    false
+                } else {
+                    true
+                }
+            }
+        return mapped.copy(methods = mapped.methods + toAppend)
     }
 
     /** Records a diagnostic for every nested non-companion class, recursing into companions too. */
@@ -220,7 +259,19 @@ class KotlinToScala3Mapper {
                 mappedInterfaces
             }
 
-        val methods =
+        val mappedCtorParams = mutableListOf<Scala3Param>()
+        for (param in decl.primaryConstructorParams) {
+            val reason = Scala3TypeMapping.unrepresentableReason(param.type)
+            if (reason != null) {
+                diagnostics += diagnostic("class", decl.fullName, reason)
+                return null
+            }
+            mappedCtorParams += Scala3Param(param.name, Scala3TypeMapping.toScala3(param.type))
+        }
+
+        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+
+        var methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .mapNotNull { mapFunction(decl.fullName, it) }
@@ -229,15 +280,38 @@ class KotlinToScala3Mapper {
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .mapNotNull { mapProperty(decl.fullName, it) }
 
+        // Data classes (04-05): synthesize the full Scala 3 case-class member set fresh from the
+        // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
+        // 04-RESEARCH.md's central finding is that the two languages' shapes are different protocols, not
+        // different spellings.
+        val finalTraitParents =
+            if (decl.isData) {
+                listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE) + traitParents
+            } else {
+                traitParents
+            }
+        if (decl.isData) {
+            methods = methods + CaseClassSynthesis.classMembers(selfType, mappedCtorParams)
+        }
+        val caseAccessors =
+            if (decl.isData) {
+                mappedCtorParams.map { Scala3ValDef(it.name, it.type) }
+            } else {
+                emptyList()
+            }
+
         return Scala3ClassDef(
             packageName = pkg,
             simpleName = decl.simpleName,
             isTrait = isTrait,
             typeParams = typeParams,
             classParent = classParent,
-            traitParents = traitParents,
+            traitParents = finalTraitParents,
             methods = methods,
             values = values,
+            isCase = decl.isData,
+            ctorParams = mappedCtorParams,
+            caseAccessors = caseAccessors,
         )
     }
 
