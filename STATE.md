@@ -279,6 +279,16 @@ None yet.
 - RESOLVED (commit 2fc552d, prior session): kettle-compiler-plugin's IrModuleExtractor.kt isNullable compile break is
   fixed. `compileKotlin`/`compileTestKotlin` now succeed across every module — the full
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
+- **Phase 4 planning gap discovered during 04-07 execution (2026-08-17): a 9th plan (04-09) is required and does not
+  exist.** Both 04-07-PLAN.md and 04-08-PLAN.md explicitly say DATA-01/DATA-02 are NOT closeable by the 8 planned
+  plans alone — 04-07/04-08 only prove real Kotlin data classes/enums TYPECHECK against real scalac; Kettle currently
+  emits empty carrier companion classes (`Point$.class`, `Color$.class`) with no real method bodies, so
+  `Point.apply(1,2)`, `.unapply(p)`, `._1`, `.productArity`, `Color.RED`, `Color.values` etc. would all throw
+  `NoSuchMethodError` if EXECUTED. Both plans' own text names "04-09" as the plan that adds runtime backing (real
+  method bodies for synthesized case-class/enum companion members) and closes DATA-01/DATA-02 for real — but
+  ROADMAP.md still says "Plans: TBD" for Phase 4 and no 04-09-PLAN.md was ever created. Must run `/gsd:plan-phase 4`
+  (or equivalent) to add plan 04-09 before Phase 4 can pass verification — do NOT let a verifier tick DATA-01/DATA-02
+  based on 04-07/04-08 evidence alone.
 
 ## Session Continuity
 
