@@ -373,6 +373,21 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    fun `a bare enum class has no entries property -- entries is a synthesized property, not a function`() {
+        // Regression guard (04-08 finding): entries is a PROPERTY (`val entries: EnumEntries<T>`), not a
+        // function, so the values/valueOf/entries function-only filter above did not exclude it -- it leaked
+        // into color.properties, and the mapper has no representation for `kotlin.enums.EnumEntries`, so
+        // every real Kotlin enum reported a spurious diagnostic.
+        val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
+        val color = file.classes.single()
+        val propertyNames = color.properties.map { it.name }
+        assertFalse(
+            propertyNames.contains("entries"),
+            "expected entries to be excluded from properties, but properties were: $propertyNames",
+        )
+    }
+
+    @Test
     fun `an annotation class is still out of Phase 4 scope and throws loudly, naming ANNOTATION_CLASS`() {
         val ex =
             assertThrows<Throwable> {
