@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-17T10:33:35.810Z"
+last_updated: "2026-08-19T15:00:46.561Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 28
-  completed_plans: 25
+  completed_plans: 27
 ---
 
 # Project State
@@ -24,15 +24,19 @@ Extraction & Core Type Mapping) — complete and formally verified passed. Phase
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — fully planned (8 plans across 4 waves), 5/8 executed (04-01, 04-02, 04-03,
-04-04, 04-05 complete)
+Phase: 4 of 8 (Data Classes & Enums) — 8 plans planned across 4 waves, but a 9th plan (04-09, runtime backing)
+is required and not yet planned (see Blockers); 7/8 planned plans executed (04-01, 04-02, 04-03, 04-04, 04-05,
+04-06, 04-07 complete)
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
 module green including PluginRegistrarTest unedited); 04-05 executed and confirmed (04-05-SUMMARY.md present, both
 tasks green on the whole `:kettle-mapper:test` module); 04-04 executed and confirmed (04-04-SUMMARY.md present,
-whole `:kettle-tasty-emitter:test` module green on both matrix legs, ClassPickler.kt zero-line diff); 04-06..04-08
-planned, no SUMMARY yet
+whole `:kettle-tasty-emitter:test` module green on both matrix legs, ClassPickler.kt zero-line diff); 04-07
+executed and confirmed (04-07-SUMMARY.md present, Mirror.Product surface plus real-Kotlin-through-real-pipeline
+DATA-01 acceptance); 04-06 executed and confirmed 2026-08-19 (04-06-SUMMARY.md present, enum-root and
+enum-companion TASTY pickling plus a real-scalac exhaustivity proof); 04-08 planned, no SUMMARY yet; 04-09 not
+yet planned (see Blockers)
 Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-01 (case-class
 and enum TASTY ground truth) executed 2026-08-17 after five prior interrupted attempts — see 04-01-SUMMARY.md.
 `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both pass in full on `-PscalaTestVersion=3.8.4` and `=3.3.8`; two
@@ -57,12 +61,28 @@ production code committed but unverified (`66d37b7`, wip) — see 04-04-SUMMARY.
 tests, both matrix legs) proves a hand-built case class typechecks, is callable, destructures, and correctly rejects
 an undeclared member; `Scala3TreePicklerTest` grew 12 new tests and had 2 stale throw-based tests repaired;
 `ClassPickler.kt` stayed a zero-line diff and `GOLDEN_BOX_ASTS` stayed byte-identical; `DATA-01` deliberately left
-`[ ]` Pending per the plan's own scope (hand-built fixtures only — 04-07/04-09 close it for real). Wave-1 of Phase 4
-(04-01, 04-02) is fully complete; 04-03, 04-04 and 04-05 (all wave 2, depending only on 04-02) are also now complete.
-04-06..04-08 remain to plan/execute. Last activity: 2026-08-17 — 04-04 executed.
+`[ ]` Pending per the plan's own scope (hand-built fixtures only — 04-07/04-09 close it for real). 04-07 (Mirror.Product
+surface plus DATA-01 pipeline acceptance) executed 2026-08-17 — see 04-07-SUMMARY.md; surfaced the Phase 4 planning
+gap now tracked as a Blocker below. 04-06 (enum root/companion TASTY pickling: `ENUM|SEALED|ABSTRACT` flags,
+`scala.reflect.Enum` parent, `@Child` annotations, companion case `val`s, `MirroredMonoType`, `values`/`valueOf`/
+`fromOrdinal`/`ordinal` scaffolding) resumed and completed 2026-08-19 after three prior interruptions (one machine
+sleep landed the flag/annotation production code as `wip` commit `1d68652`, a session-limit interruption, and a
+second machine sleep) — see 04-06-SUMMARY.md. Real-scalac `EnumShapeAcceptanceTest` (6 tests, both matrix legs)
+proves a hand-built enum typechecks, its companion scaffolding is callable, and — the plan's core payoff — an
+exhaustive match compiles clean under `-Werror` while a non-exhaustive one is genuinely diagnosed
+(`E029 Pattern Match Exhaustivity Warning`). TDD surfaced one real defect in the already-landed `wip` annotation
+code: `@Child`'s case reference must be a `TERMREF` in `TYPEAPPLY` type-argument position
+(`APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), TERMREF <case>))`, i.e. `new Child[Red.type]`), not a flat
+term-level `ANNOTATION(tycon, TERMREF)` pair — the flat form typechecks but crashes real dotc's own
+`Annotation.Child.unapply` exhaustivity extractor with `scala.MatchError`; fixed and reverified on both matrix
+legs. `ClassPickler.kt` stayed a zero-line diff; `GOLDEN_BOX_ASTS` and the new `SOLO_PRE_ENUM_ASTS` both stayed
+byte-identical. `DATA-02` deliberately left `[ ]` Pending per the plan's own scope (hand-built fixtures only —
+04-08/04-09 close it for real). Wave-1 of Phase 4 (04-01, 04-02) is fully complete; 04-03, 04-04, 04-05, 04-06 and
+04-07 (wave 2/3) are also now complete. 04-08 remains to execute, and 04-09 remains to be planned before Phase 4 can
+close (see Blockers). Last activity: 2026-08-19 — 04-06 executed.
 
-Progress: [█████████░] 25 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 5/8)
+Progress: [██████████] 27 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 7/8) — NOTE: the milestone total of 28 does not yet include the still-unplanned 04-09
 
 ## Performance Metrics
 
@@ -105,6 +125,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04 P05 | 77min | 2 tasks | 5 files |
 | Phase 04-data-classes-enums P03 | 77min | 2 tasks | 3 files |
 | Phase 04-data-classes-enums P04 | 25min | 3 tasks | 4 files |
+| Phase 04-data-classes-enums P06 | 55min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -256,6 +277,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-05: every enum entry -- including one with a dropped anonymous-class body override -- becomes a plain companion val per 04-02 Decision A; a body override still produces a diagnostic naming the drop
 - [Phase 04-data-classes-enums]: 04-03: IrEnumEntry nodes do not survive past IrGenerationExtension.generate -- backend enum-class lowering rewrites each into a static IrField before compile() returns, so onIrModule test seams must snapshot needed IR shape synchronously inside the callback, not inspect a held IrClass reference afterward
 - [Phase 04-data-classes-enums]: 04-04: case-accessor flag set is exactly [CASEaccessor]; owner-qualified refs recurse via TYPEREF-THIS-TYPEREF-TERMREFpkg; applied-type tag is APPLIEDtpt (162); no defDef change needed for case-class companion apply/unapply
+- [Phase 04-data-classes-enums]: 04-06: @Child annotation's case reference must be written as a TERMREF in TYPEAPPLY type-argument position (APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), TERMREF <case>))), never a flat term-level ANNOTATION(tycon, TERMREF) pair -- the flat form typechecks but crashes real dotc's Annotation.Child.unapply exhaustivity extractor with scala.MatchError
 
 ### Pending Todos
 
@@ -292,5 +314,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-17T10:33:35.808Z
+Last session: 2026-08-19T15:00:46.558Z
 Resume file: None
