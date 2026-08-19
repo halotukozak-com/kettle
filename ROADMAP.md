@@ -24,7 +24,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction,
   mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs (completed 2026-08-15)
 - [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case
-  classes and enums
+  classes and enums (8/8 planned plans executed 2026-08-19; a 9th plan, 04-09 runtime backing, is required and not
+  yet planned — see STATE.md Blockers — phase is NOT complete)
 - [ ] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies
   stay exhaustiveness-checkable in Scala 3
 - [ ] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods,
@@ -122,7 +123,8 @@ classes and enums. **Depends on**: Phase 3 **Requirements**: DATA-01, DATA-02 **
 1. A Kotlin data class is usable from Scala 3 as a genuine case class — `copy`/`equals`/`hashCode`/`unapply` all behave
    correctly, not just structurally present
 2. A Kotlin enum class is usable from Scala 3 as a genuine Scala 3 `enum`
-   **Plans**: TBD
+   **Plans**: 8/8 planned plans executed (04-01..04-08); a 9th plan (04-09, runtime backing for
+   DATA-01/DATA-02) is required and not yet planned — see STATE.md Blockers
 
 ### Phase 5: Sealed Hierarchies
 
@@ -181,7 +183,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Foundation & Test Harness                | 5/5            | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core                       | 5/5            | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
-| 4. Data Classes & Enums                     | 7/8 | In Progress|  |
+| 4. Data Classes & Enums                     | 8/8 planned (9th plan needed) | In Progress | - |
 | 5. Sealed Hierarchies                       | 0/TBD          | Not started | -          |
 | 6. Extension Functions & Objects            | 0/TBD          | Not started | -          |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |

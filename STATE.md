@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-19T15:00:46.561Z"
+last_updated: "2026-08-19T15:50:16.358Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 28
-  completed_plans: 27
+  completed_plans: 28
 ---
 
 # Project State
@@ -19,14 +19,14 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and
 typechecks it directly from the generated TASTY — no Java-interop fallback needed. **Current focus:** Phase 3 (Kotlin IR
-Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) fully planned
-(8 plans, 4 waves) and ready to execute.
+Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — all 8
+currently-planned plans executed; blocked on planning and executing 04-09 (runtime backing) before it can close.
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — 8 plans planned across 4 waves, but a 9th plan (04-09, runtime backing)
-is required and not yet planned (see Blockers); 7/8 planned plans executed (04-01, 04-02, 04-03, 04-04, 04-05,
-04-06, 04-07 complete)
+Phase: 4 of 8 (Data Classes & Enums) — 8 plans planned across 4 waves, all 8 now executed (04-01..04-08
+complete), but a 9th plan (04-09, runtime backing) is required and not yet planned (see Blockers) — phase is
+NOT complete until 04-09 is planned and executed
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -35,8 +35,9 @@ tasks green on the whole `:kettle-mapper:test` module); 04-04 executed and confi
 whole `:kettle-tasty-emitter:test` module green on both matrix legs, ClassPickler.kt zero-line diff); 04-07
 executed and confirmed (04-07-SUMMARY.md present, Mirror.Product surface plus real-Kotlin-through-real-pipeline
 DATA-01 acceptance); 04-06 executed and confirmed 2026-08-19 (04-06-SUMMARY.md present, enum-root and
-enum-companion TASTY pickling plus a real-scalac exhaustivity proof); 04-08 planned, no SUMMARY yet; 04-09 not
-yet planned (see Blockers)
+enum-companion TASTY pickling plus a real-scalac exhaustivity proof); 04-08 executed and confirmed 2026-08-19
+(04-08-SUMMARY.md present, real-Kotlin-through-real-pipeline DATA-02 acceptance for enums, both matrix legs
+green); 04-09 not yet planned (see Blockers)
 Status: Phase 3 complete and verified (03-VERIFICATION.md: passed, 5/5 truths, 2026-08-15T21:17Z). 04-01 (case-class
 and enum TASTY ground truth) executed 2026-08-17 after five prior interrupted attempts — see 04-01-SUMMARY.md.
 `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both pass in full on `-PscalaTestVersion=3.8.4` and `=3.3.8`; two
@@ -77,12 +78,26 @@ term-level `ANNOTATION(tycon, TERMREF)` pair — the flat form typechecks but cr
 `Annotation.Child.unapply` exhaustivity extractor with `scala.MatchError`; fixed and reverified on both matrix
 legs. `ClassPickler.kt` stayed a zero-line diff; `GOLDEN_BOX_ASTS` and the new `SOLO_PRE_ENUM_ASTS` both stayed
 byte-identical. `DATA-02` deliberately left `[ ]` Pending per the plan's own scope (hand-built fixtures only —
-04-08/04-09 close it for real). Wave-1 of Phase 4 (04-01, 04-02) is fully complete; 04-03, 04-04, 04-05, 04-06 and
-04-07 (wave 2/3) are also now complete. 04-08 remains to execute, and 04-09 remains to be planned before Phase 4 can
-close (see Blockers). Last activity: 2026-08-19 — 04-06 executed.
+04-08/04-09 close it for real). 04-08 (real-Kotlin-through-real-pipeline DATA-02 acceptance for enums)
+executed 2026-08-19, resuming after a machine-sleep interruption that had left `SimpleEnumAcceptanceTest.kt`
+as an uncommitted, never-run draft (`wip` commit `b79e18d`) — see 04-08-SUMMARY.md. `SimpleEnumAcceptanceTest`
+(9 tests) and `EnumClassCaseAcceptanceTest` (7 tests) both green on both matrix legs: real Kotlin enums
+(parameterless, with constructor arguments, and with per-entry anonymous-body overrides) compile through the
+real plugin into TASTY a real scalac resolves, typechecks, and genuinely enforces exhaustivity for (the
+non-exhaustive-match diagnostic fired correctly for a Kotlin-derived enum, mirroring 04-06's hand-built
+finding — no gap to carry into 04-09). Running these tests for the first time against real scalac surfaced
+one real bug in already-landed 04-03 production code: `IrModuleExtractor` excluded Kotlin's synthesized enum
+statics (`values`/`valueOf`/`entries`) from `IrSimpleFunction` extraction only, but `entries` is actually an
+`IrProperty` (`val entries: EnumEntries<T>`), so it leaked into `KClassDecl.properties` and the mapper
+reported a spurious diagnostic for every real Kotlin enum; fixed and reverified on both matrix legs. `DATA-02`
+deliberately still left `[ ]` Pending per this plan's own scope — TYPECHECKING only, not runtime; 04-09
+closes it for real. Wave-1 of Phase 4 (04-01, 04-02) is fully complete; 04-03 through 04-08 (waves 2-4) are
+also now complete — all 8 currently-planned Phase 4 plans are executed. 04-09 (runtime backing) remains to be
+planned before Phase 4 can close (see Blockers). Last activity: 2026-08-19 — 04-08 executed.
 
-Progress: [██████████] 27 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 7/8) — NOTE: the milestone total of 28 does not yet include the still-unplanned 04-09
+Progress: [██████████] 28 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
+Phase 4: 8/8 planned plans) — NOTE: the milestone total of 28 does not yet include the still-unplanned 04-09,
+and Phase 4 itself is NOT complete until 04-09 is planned and executed (see Blockers)
 
 ## Performance Metrics
 
@@ -126,6 +141,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P03 | 77min | 2 tasks | 3 files |
 | Phase 04-data-classes-enums P04 | 25min | 3 tasks | 4 files |
 | Phase 04-data-classes-enums P06 | 55min | 3 tasks | 3 files |
+| Phase 04-data-classes-enums P08 | 20min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -278,6 +294,8 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-03: IrEnumEntry nodes do not survive past IrGenerationExtension.generate -- backend enum-class lowering rewrites each into a static IrField before compile() returns, so onIrModule test seams must snapshot needed IR shape synchronously inside the callback, not inspect a held IrClass reference afterward
 - [Phase 04-data-classes-enums]: 04-04: case-accessor flag set is exactly [CASEaccessor]; owner-qualified refs recurse via TYPEREF-THIS-TYPEREF-TERMREFpkg; applied-type tag is APPLIEDtpt (162); no defDef change needed for case-class companion apply/unapply
 - [Phase 04-data-classes-enums]: 04-06: @Child annotation's case reference must be written as a TERMREF in TYPEAPPLY type-argument position (APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), TERMREF <case>))), never a flat term-level ANNOTATION(tycon, TERMREF) pair -- the flat form typechecks but crashes real dotc's Annotation.Child.unapply exhaustivity extractor with scala.MatchError
+- [Phase 04-data-classes-enums]: 04-08: EnumClassCaseAcceptanceTest asserts absence of a Kettle-authored State$WAITING.tasty only, not .class -- kotlinc legitimately compiles the per-entry anonymous body override into its own .class independent of Kettle
+- [Phase 04-data-classes-enums]: 04-08: fixed IrModuleExtractor -- Kotlin's synthesized enum 'entries' is an IrProperty, not an IrSimpleFunction, so ENUM_SYNTHETIC_NAMES must also filter properties or the mapper reports a spurious kotlin.enums.EnumEntries-not-representable diagnostic on every real enum
 
 ### Pending Todos
 
@@ -302,17 +320,20 @@ None yet.
   fixed. `compileKotlin`/`compileTestKotlin` now succeed across every module — the full
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
 - **Phase 4 planning gap discovered during 04-07 execution (2026-08-17): a 9th plan (04-09) is required and does not
-  exist.** Both 04-07-PLAN.md and 04-08-PLAN.md explicitly say DATA-01/DATA-02 are NOT closeable by the 8 planned
-  plans alone — 04-07/04-08 only prove real Kotlin data classes/enums TYPECHECK against real scalac; Kettle currently
-  emits empty carrier companion classes (`Point$.class`, `Color$.class`) with no real method bodies, so
-  `Point.apply(1,2)`, `.unapply(p)`, `._1`, `.productArity`, `Color.RED`, `Color.values` etc. would all throw
-  `NoSuchMethodError` if EXECUTED. Both plans' own text names "04-09" as the plan that adds runtime backing (real
-  method bodies for synthesized case-class/enum companion members) and closes DATA-01/DATA-02 for real — but
-  ROADMAP.md still says "Plans: TBD" for Phase 4 and no 04-09-PLAN.md was ever created. Must run `/gsd:plan-phase 4`
-  (or equivalent) to add plan 04-09 before Phase 4 can pass verification — do NOT let a verifier tick DATA-01/DATA-02
-  based on 04-07/04-08 evidence alone.
+  exist. Still true after 04-08 executed (2026-08-19) — all 8 currently-planned Phase 4 plans are now complete, and
+  the gap is the ONLY thing blocking Phase 4 closure.** Both 04-07-PLAN.md and 04-08-PLAN.md explicitly say
+  DATA-01/DATA-02 are NOT closeable by the 8 planned plans alone — 04-07/04-08 only prove real Kotlin data
+  classes/enums TYPECHECK against real scalac; Kettle currently emits empty carrier companion classes
+  (`Point$.class`, `Color$.class`) with no real method bodies, so `Point.apply(1,2)`, `.unapply(p)`, `._1`,
+  `.productArity`, `Color.RED`, `Color.values` etc. would all throw `NoSuchMethodError` if EXECUTED. Both plans' own
+  text names "04-09" as the plan that adds runtime backing (real method bodies for synthesized case-class/enum
+  companion members) and closes DATA-01/DATA-02 for real — but ROADMAP.md still says `**Plans**: TBD` for Phase 4's
+  success-criteria block and no 04-09-PLAN.md was ever created. Must run `/gsd:plan-phase 4` (or equivalent) to add
+  plan 04-09 before Phase 4 can pass verification — do NOT let a verifier tick DATA-01/DATA-02 or the Phase 4
+  checkbox based on 04-07/04-08 evidence alone, even though 04-08's own SUMMARY confirms the non-exhaustive-match
+  diagnostic genuinely fires for a real Kotlin-derived enum (no additional gap for 04-09 to worry about there).
 
 ## Session Continuity
 
-Last session: 2026-08-19T15:00:46.558Z
+Last session: 2026-08-19T15:50:16.355Z
 Resume file: None
