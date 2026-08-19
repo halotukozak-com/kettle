@@ -166,7 +166,17 @@ class IrModuleExtractor {
                     .filterIsInstance<IrSimpleFunction>()
                     .filter { it.isEligibleMember() }
                     .map { extractFunction(it) },
-            properties = irClass.declarations.filterIsInstance<IrProperty>().map { extractProperty(it) },
+            // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
+            // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the
+            // property leaked straight into the mapper, which has no representation for the generic
+            // `kotlin.enums.EnumEntries` type and reported a diagnostic on every real Kotlin enum (04-08
+            // finding). Reuses ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never
+            // occur as property names.
+            properties =
+                irClass.declarations
+                    .filterIsInstance<IrProperty>()
+                    .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
+                    .map { extractProperty(it) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             enumEntries = entries,
