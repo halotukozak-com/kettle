@@ -112,11 +112,21 @@ class Scala3TreePickler(
 
     /**
      * Phase 4's one annotation shape: `@scala.annotation.internal.Child` on an enum/sealed root, one per
-     * case. [ann]'s tycon is written as an ordinary by-name type reference; its term argument — the case's
-     * own companion `val` — is written as a by-name `TERMREF <name> -> <owner reference>` rather than
-     * dotc's address-based `TERMREFsymbol` (invariant 1). [ownerReference] already exists for exactly this
-     * "select a member of another declaration by name" shape (it backs the `Mirror.Sum`/`Mirror.Product`
-     * owner-qualified type references), so it is reused here for a term position instead of a type one.
+     * case.
+     *
+     * A bare `ANNOTATION(tycon, TERMREF <case>)` — this pickler's first attempt — typechecks fine but
+     * **crashes real dotc's own exhaustivity machinery** with `scala.MatchError` inside
+     * `Annotation.Child.unapply` (measured during 04-06 Task 3's real-scalac acceptance test): that
+     * extractor pattern-matches the annotation's *tree shape*, not merely its resolved type, and requires
+     * `Apply(TypeApply(Select(New(tycon), <init>), <singleton-type arg>), Nil)` — i.e. `new Child[Red.type]`
+     * — not a bare term-level `Child(Red)` call. [ann]'s tycon is written as an ordinary by-name type
+     * reference (per invariant 1); the case reference is written as a by-name `TERMREF <name> ->
+     * <owner reference>` used **in type-argument position** inside a `TYPEAPPLY`, which is how TASTY
+     * encodes a term reference denoting its own singleton type — the exact node `TastyFormat.TERMREF()`
+     * measured verbatim in this position by `EnumGroundTruthTest`'s recorded `@Child` KDoc (there written
+     * `TERMREFsymbol`, an address form; here written by name, per invariant 1). [ownerReference] already
+     * exists for exactly this "select a member of another declaration by name" shape (it backs the
+     * `Mirror.Sum`/`Mirror.Product` owner-qualified type references), so it is reused here too.
      */
     private fun annotation(
         ann: Scala3Annotation,
@@ -124,16 +134,26 @@ class Scala3TreePickler(
     ): ByteArray {
         val typeTree = typeRef(ann.type, owner)
         val termArgumentName = ann.termArgumentName
-        val argument =
+        val body =
             if (termArgumentName == null) {
                 ByteArray(0)
             } else {
-                buffer {
-                    it.writeByte(TastyFormat.TERMREF())
-                    it.writeNat(names.utf8(termArgumentName))
-                } + ownerReference(requireNotNull(ann.termArgumentOwner))
+                val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(ann.type.dottedName))
+                val selectIn =
+                    buffer {
+                        it.writeNat(ctorRef)
+                        it.writeByte(TastyFormat.NEW())
+                    } + typeTree + typeTree
+                val ctorSelect = lengthFramed(TastyFormat.SELECTin(), selectIn)
+                val typeArgument =
+                    buffer {
+                        it.writeByte(TastyFormat.TERMREF())
+                        it.writeNat(names.utf8(termArgumentName))
+                    } + ownerReference(requireNotNull(ann.termArgumentOwner))
+                val typeApply = lengthFramed(TastyFormat.TYPEAPPLY(), ctorSelect + typeArgument)
+                lengthFramed(TastyFormat.APPLY(), typeApply)
             }
-        return lengthFramed(TastyFormat.ANNOTATION(), typeTree + argument)
+        return lengthFramed(TastyFormat.ANNOTATION(), typeTree + body)
     }
 
     /**
