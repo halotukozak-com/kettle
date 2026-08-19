@@ -23,6 +23,7 @@ import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -295,6 +296,105 @@ class Scala3TreePicklerTest {
         }
     }
 
+    // ---- enum roots (04-06 Task 1) -----------------------------------------------------------
+
+    @Test
+    fun `an enum root pickles exactly the measured ENUM SEALED ABSTRACT flag set`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Color",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+            )
+        val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
+        val (asts, names) = pickled(unit)
+        assertEquals(
+            EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS,
+            namedTypedefOf(asts, names).measuredFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an enum root's TEMPLATE parents include an IDENTtpt naming Enum resolved under scala reflect`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Color",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+            )
+        val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
+        val (asts, names) = pickled(unit)
+        val template = namedTemplateOf(asts, names)
+        val enumParent = template.children.firstOrNull { it.tag == TastyFormat.IDENTtpt() && it.name == "Enum" }
+        assertNotNull(enumParent) { AstDecoder.render(asts, names) }
+        val typeRefNode = enumParent!!.children.first { it.tag == TastyFormat.TYPEREF() }
+        val pkgRef = typeRefNode.children.first { it.tag == TastyFormat.TERMREFpkg() }
+        assertEquals("scala.reflect", pkgRef.name) { AstDecoder.render(asts, names) }
+        assertFalse(pkgRef.name == "scala")
+    }
+
+    @Test
+    fun `three Child annotations pickle in order each naming Child and carrying a by-name term reference`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Color",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+                annotations =
+                    listOf("RED", "GREEN", "BLUE").map {
+                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = COLOR_REF, termArgumentName = it)
+                    },
+            )
+        val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
+        val (asts, names) = pickled(unit)
+        val typeDef = namedTypedefOf(asts, names)
+        val annotations = typeDef.children.filter { it.tag == TastyFormat.ANNOTATION() }
+        assertEquals(3, annotations.size) { AstDecoder.render(asts, names) }
+        annotations.forEachIndexed { i, ann ->
+            val childRef = ann.children.first { it.tag == TastyFormat.TYPEREF() }
+            assertEquals("Child", childRef.name) { AstDecoder.render(asts, names) }
+            val termRef = ann.children.first { it.tag == TastyFormat.TERMREF() }
+            assertEquals(listOf("RED", "GREEN", "BLUE")[i], termRef.name) { AstDecoder.render(asts, names) }
+        }
+    }
+
+    @Test
+    fun `a class with isEnum false writes no ENUM SEALED ABSTRACT flag and no annotation node`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Plain",
+                classParent = Scala3TypeRef.OBJECT,
+                isEnum = false,
+            )
+        val unit = Scala3SourceUnit(PKG, "Plain", classDef = cls)
+        val (asts, names) = pickled(unit)
+        val typeDef = namedTypedefOf(asts, names)
+        assertFalse(typeDef.hasFlag(TastyFormat.ENUM())) { AstDecoder.render(asts, names) }
+        assertFalse(typeDef.hasFlag(TastyFormat.SEALED())) { AstDecoder.render(asts, names) }
+        assertFalse(typeDef.hasFlag(TastyFormat.ABSTRACT())) { AstDecoder.render(asts, names) }
+        assertTrue(typeDef.children.none { it.tag == TastyFormat.ANNOTATION() }) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `GOLDEN_BOX_ASTS is still byte-identical after enum-root support was added`() {
+        val (asts, names) = pickle(BOX_UNIT)
+        assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
+        assertEquals(19, names.size)
+    }
+
     // ---- owner-qualified and applied type references (04-04 Task 2) -------------------------
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
@@ -559,6 +659,7 @@ class Scala3TreePicklerTest {
 
         private val STRING = Scala3TypeRef("java.lang", "String")
         private val INT = Scala3TypeRef("scala", "Int")
+        private val COLOR_REF = Scala3TypeRef(PKG, "Color")
 
         private val SOLO =
             Scala3SourceUnit(
