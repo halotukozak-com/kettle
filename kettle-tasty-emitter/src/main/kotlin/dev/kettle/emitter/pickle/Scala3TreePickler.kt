@@ -290,6 +290,10 @@ class Scala3TreePickler(
      *
      * `writeReplace` (serialization support) and the `@SourceFile` annotation are deliberately omitted;
      * 03-01 measured both as unnecessary for a consumer to typecheck against.
+     *
+     * Phase 4 (04-06) adds enum companions: [Scala3ObjectDef.enumCases] pickles one flagged `val` per case
+     * (never a nested case class — Decision A, 04-02-PLAN.md, locked for runtime-representation correctness
+     * against Kotlin's one-JVM-class enum bytecode) plus any [Scala3ObjectDef.typeAliases].
      */
     private fun pickleObject(obj: Scala3ObjectDef): ByteArray = moduleValue(obj) + moduleClass(obj)
 
@@ -327,7 +331,8 @@ class Scala3TreePickler(
             } + moduleValueTermRef(obj)
         val constructor = moduleConstructor()
         val members =
-            obj.methods.map { defDef(it, owner = null) } +
+            obj.enumCases.map { enumCaseValDef(it) } +
+                obj.methods.map { defDef(it, owner = null) } +
                 obj.values.map { valDef(it, owner = null) } +
                 obj.typeAliases.map { typeAlias(it) }
         val template =
@@ -340,6 +345,31 @@ class Scala3TreePickler(
             buffer { it.writeNat(nameRef) } + template + moduleFlags(obj),
         )
     }
+
+    /**
+     * An enum case's companion `val`: a `VALDEF <name> <enum type> [CASE, STATIC, ENUM]` — deliberately NO
+     * initializer. Real dotc writes `$new(<ordinal>, "<name>")` there; Phase 4 emits signatures only, and a
+     * body-less `VALDEF` was measured accepted (03-03). The runtime value comes from the real forwarder
+     * 04-09 generates into the enum's companion `.class`, not from TASTY.
+     *
+     * Flag order is the measured set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`, 04-01): `CASE`,
+     * `STATIC`, `ENUM`.
+     */
+    private fun enumCaseValDef(case: Scala3EnumCase): ByteArray {
+        val nameRef = names.utf8(case.name)
+        return lengthFramed(
+            TastyFormat.VALDEF(),
+            buffer { it.writeNat(nameRef) } + typeRef(case.enumType, owner = null) + enumCaseFlags(),
+        )
+    }
+
+    /** The measured enum-case VALDEF flag set (`EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS`, 04-01). */
+    private fun enumCaseFlags(): ByteArray =
+        buffer {
+            it.writeByte(TastyFormat.CASE())
+            it.writeByte(TastyFormat.STATIC())
+            it.writeByte(TastyFormat.ENUM())
+        }
 
     /**
      * A type alias member: a `TYPEDEF <name> <bare type>` — no `TEMPLATE`, which is what distinguishes a

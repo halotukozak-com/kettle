@@ -395,6 +395,90 @@ class Scala3TreePicklerTest {
         assertEquals(19, names.size)
     }
 
+    // ---- enum companions (04-06 Task 2) ------------------------------------------------------
+
+    private fun colorEnumObject(
+        enumCases: List<Scala3EnumCase> =
+            listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(n, i, COLOR_REF) },
+        typeAliases: List<Scala3TypeAlias> = emptyList(),
+        methods: List<Scala3DefDef> = emptyList(),
+    ): Scala3SourceUnit {
+        val obj =
+            Scala3ObjectDef(
+                PKG,
+                "Color",
+                traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
+                methods = methods,
+                enumCases = enumCases,
+                typeAliases = typeAliases,
+            )
+        return Scala3SourceUnit(PKG, "Color", objectDef = obj)
+    }
+
+    private fun moduleClassTemplateOf(
+        asts: ByteArray,
+        names: List<String>,
+        moduleClassName: String,
+    ): AstNode {
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == moduleClassName }
+        return moduleClass.child(TastyFormat.TEMPLATE())!!
+    }
+
+    @Test
+    fun `enum cases pickle three VALDEFs in ordinal order typed as the enum and flagged CASE STATIC ENUM`() {
+        val (asts, names) = pickled(colorEnumObject())
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
+        val caseNames = listOf("RED", "GREEN", "BLUE")
+        val valDefs = template.children.filter { it.tag == TastyFormat.VALDEF() && it.name in caseNames }
+        assertEquals(caseNames, valDefs.map { it.name }) { AstDecoder.render(asts, names) }
+        valDefs.forEach { v ->
+            assertEquals(
+                EnumGroundTruthTest.ENUM_CASE_VALDEF_FLAG_TAGS,
+                v.measuredFlagTags(),
+            ) { AstDecoder.render(asts, names) }
+            val typeRefNode = v.children.first { it.tag == TastyFormat.TYPEREF() }
+            assertEquals("Color", typeRefNode.name) { AstDecoder.render(asts, names) }
+        }
+    }
+
+    @Test
+    fun `a MirroredMonoType type alias pickles a TYPEDEF whose body is a bare type reference, not a TEMPLATE`() {
+        val (asts, names) = pickled(colorEnumObject(typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", COLOR_REF))))
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
+        val alias = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "MirroredMonoType" }
+        assertNull(alias.child(TastyFormat.TEMPLATE())) { AstDecoder.render(asts, names) }
+        val typeRefNode = alias.children.first { it.tag == TastyFormat.TYPEREF() }
+        assertEquals("Color", typeRefNode.name) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an enum companion's values method pickles the applied-type result node`() {
+        val values = Scala3DefDef("values", Scala3TypeRef.array(COLOR_REF), hasParamClause = false)
+        val (asts, names) = pickled(colorEnumObject(methods = listOf(values)))
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
+        val valuesDefDef = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "values" }
+        val resultType = valuesDefDef.children.first()
+        assertEquals(EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG, resultType.tag) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an enum companion's Mirror Sum trait parent decodes as naming Sum under Mirror`() {
+        val (asts, names) = pickled(colorEnumObject())
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
+        val sumParent = template.children.first { it.tag == TastyFormat.IDENTtpt() && it.name == "Sum" }
+        val typeRefNode = sumParent.children.first { it.tag == TastyFormat.TYPEREF() }
+        val thisNode = typeRefNode.children.first { it.tag == TastyFormat.THIS() }
+        val mirrorRef = thisNode.children.first { it.tag == TastyFormat.TYPEREF() }
+        assertEquals($$"Mirror$", mirrorRef.name) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an object with empty enumCases and empty typeAliases pickles byte-identically to before this task`() {
+        val (asts, _) = pickle(SOLO)
+        assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
+    }
+
     // ---- owner-qualified and applied type references (04-04 Task 2) -------------------------
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
@@ -698,6 +782,18 @@ class Scala3TreePicklerTest {
                             ),
                         values = listOf(Scala3ValDef("topVal", INT)),
                     ),
+            )
+
+        /**
+         * The [SOLO] ASTs section as pickled immediately before 04-06 Task 2 (enum companion support)
+         * was added — captured the same way [GOLDEN_BOX_ASTS] freezes the class half, proving
+         * `obj.enumCases`/`obj.typeAliases` being empty is a true no-op for a plain object.
+         */
+        private val SOLO_PRE_ENUM_ASTS: ByteArray =
+            hexToBytes(
+                "80 c6 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 aa 85 9c " +
+                    "a6 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
+                    "86 93 2d 75 94 40 8c 13",
             )
 
         private fun hexToBytes(hex: String): ByteArray =
