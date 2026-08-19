@@ -365,7 +365,13 @@ class Scala3TreePicklerTest {
         annotations.forEachIndexed { i, ann ->
             val childRef = ann.children.first { it.tag == TastyFormat.TYPEREF() }
             assertEquals("Child", childRef.name) { AstDecoder.render(asts, names) }
-            val termRef = ann.children.first { it.tag == TastyFormat.TERMREF() }
+            // The case reference lives inside APPLY(TYPEAPPLY(SELECTin(NEW(...), <init>), TERMREF <case>))
+            // — a type-ARGUMENT position (Child[Red.type]), not a bare term child of ANNOTATION. See
+            // this pickler's own `annotation` KDoc for why: a flatter shape typechecks but crashes real
+            // dotc's exhaustivity extractor.
+            val apply = ann.children.first { it.tag == TastyFormat.APPLY() }
+            val typeApply = apply.children.first { it.tag == TastyFormat.TYPEAPPLY() }
+            val termRef = typeApply.children.first { it.tag == TastyFormat.TERMREF() }
             assertEquals(listOf("RED", "GREEN", "BLUE")[i], termRef.name) { AstDecoder.render(asts, names) }
         }
     }
