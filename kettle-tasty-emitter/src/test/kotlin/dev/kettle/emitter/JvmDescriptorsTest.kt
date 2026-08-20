@@ -1,0 +1,152 @@
+package dev.kettle.emitter
+
+import dev.kettle.emitter.classfile.JvmDescriptors
+import dev.kettle.model.scala3.Scala3TypeRef
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
+
+/**
+ * Pins [JvmDescriptors] — the erasure table that turns any [Scala3TypeRef] Kettle can pickle into the
+ * exact JVM descriptor its erasure uses.
+ */
+class JvmDescriptorsTest {
+    @ParameterizedTest
+    @MethodSource("primitiveTable")
+    fun `every primitive erases to its exact one-letter descriptor`(
+        dottedName: String,
+        expected: String,
+    ) {
+        val (pkg, simple) = dottedName.split(".")
+        assertEquals(expected, JvmDescriptors.descriptorOf(Scala3TypeRef(pkg, simple)))
+    }
+
+    @Test
+    fun `java lang String erases to its binary-name descriptor`() {
+        assertEquals("Ljava/lang/String;", JvmDescriptors.descriptorOf(Scala3TypeRef("java.lang", "String")))
+    }
+
+    @Test
+    fun `scala Any and java lang Object both erase to Object`() {
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.ANY))
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.OBJECT))
+    }
+
+    @Test
+    fun `an array of a reference type erases to its bracketed element descriptor`() {
+        val color = Scala3TypeRef("kettle.sample", "Color")
+        assertEquals("[Lkettle/sample/Color;", JvmDescriptors.descriptorOf(Scala3TypeRef.array(color)))
+    }
+
+    @Test
+    fun `a plain reference type erases to its slash-qualified descriptor`() {
+        assertEquals("Lkettle/sample/Point;", JvmDescriptors.descriptorOf(Scala3TypeRef("kettle.sample", "Point")))
+    }
+
+    @Test
+    fun `a type-parameter ref erases to Object, the erasure of an unbounded parameter`() {
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.typeParam("T")))
+    }
+
+    @Test
+    fun `an owner-qualified nested ref throws naming the ref`() {
+        val ex =
+            assertThrows(IllegalArgumentException::class.java) {
+                JvmDescriptors.descriptorOf(Scala3TypeRef.MIRROR_PRODUCT)
+            }
+        assertTrue(ex.message!!.contains("Mirror.Product"), "message was: ${ex.message}")
+    }
+
+    @Test
+    fun `an applied type whose simpleName is not Array throws`() {
+        val notArray = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))
+        val ex =
+            assertThrows(IllegalArgumentException::class.java) {
+                JvmDescriptors.descriptorOf(notArray)
+            }
+        assertTrue(ex.message!!.contains("Box"), "message was: ${ex.message}")
+    }
+
+    @Test
+    fun `an array with other-than-one type argument throws`() {
+        val badArray = Scala3TypeRef("scala", "Array", typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
+        assertThrows(IllegalArgumentException::class.java) {
+            JvmDescriptors.descriptorOf(badArray)
+        }
+    }
+
+    @Test
+    fun `methodDescriptor composes parameter descriptors and a return descriptor`() {
+        val point = Scala3TypeRef("kettle.sample", "Point")
+        assertEquals(
+            "(II)Lkettle/sample/Point;",
+            JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.INT, Scala3TypeRef.INT), point),
+        )
+    }
+
+    @Test
+    fun `methodDescriptor with no params still composes correctly`() {
+        assertEquals(
+            "()Ljava/lang/String;",
+            JvmDescriptors.methodDescriptor(emptyList(), Scala3TypeRef.STRING),
+        )
+    }
+
+    @Test
+    fun `internalNameOf returns the slash-qualified internal name`() {
+        assertEquals("kettle/sample/Point", JvmDescriptors.internalNameOf(Scala3TypeRef("kettle.sample", "Point")))
+    }
+
+    @Test
+    fun `isPrimitive is true for a one-letter descriptor and false for a reference descriptor`() {
+        assertTrue(JvmDescriptors.isPrimitive("I"))
+        assertFalse(JvmDescriptors.isPrimitive("Ljava/lang/String;"))
+    }
+
+    @Test
+    fun `boxedInternalName maps every primitive to its box type and null for a reference descriptor`() {
+        assertEquals("java/lang/Boolean", JvmDescriptors.boxedInternalName("Z"))
+        assertEquals("java/lang/Byte", JvmDescriptors.boxedInternalName("B"))
+        assertEquals("java/lang/Character", JvmDescriptors.boxedInternalName("C"))
+        assertEquals("java/lang/Short", JvmDescriptors.boxedInternalName("S"))
+        assertEquals("java/lang/Integer", JvmDescriptors.boxedInternalName("I"))
+        assertEquals("java/lang/Long", JvmDescriptors.boxedInternalName("J"))
+        assertEquals("java/lang/Float", JvmDescriptors.boxedInternalName("F"))
+        assertEquals("java/lang/Double", JvmDescriptors.boxedInternalName("D"))
+        assertNull(JvmDescriptors.boxedInternalName("Ljava/lang/String;"))
+    }
+
+    @Test
+    fun `boxesRunTimeUnboxMethod maps every primitive and null for a reference descriptor`() {
+        assertEquals("unboxToBoolean", JvmDescriptors.boxesRunTimeUnboxMethod("Z"))
+        assertEquals("unboxToByte", JvmDescriptors.boxesRunTimeUnboxMethod("B"))
+        assertEquals("unboxToChar", JvmDescriptors.boxesRunTimeUnboxMethod("C"))
+        assertEquals("unboxToShort", JvmDescriptors.boxesRunTimeUnboxMethod("S"))
+        assertEquals("unboxToInt", JvmDescriptors.boxesRunTimeUnboxMethod("I"))
+        assertEquals("unboxToLong", JvmDescriptors.boxesRunTimeUnboxMethod("J"))
+        assertEquals("unboxToFloat", JvmDescriptors.boxesRunTimeUnboxMethod("F"))
+        assertEquals("unboxToDouble", JvmDescriptors.boxesRunTimeUnboxMethod("D"))
+        assertNull(JvmDescriptors.boxesRunTimeUnboxMethod("Ljava/lang/String;"))
+    }
+
+    companion object {
+        @JvmStatic
+        fun primitiveTable(): List<Array<Any>> =
+            listOf(
+                arrayOf("scala.Int", "I"),
+                arrayOf("scala.Long", "J"),
+                arrayOf("scala.Short", "S"),
+                arrayOf("scala.Byte", "B"),
+                arrayOf("scala.Boolean", "Z"),
+                arrayOf("scala.Char", "C"),
+                arrayOf("scala.Float", "F"),
+                arrayOf("scala.Double", "D"),
+                arrayOf("scala.Unit", "V"),
+            )
+    }
+}

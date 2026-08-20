@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.core) // org.scala-lang:tasty-core_3:3.8.4 — buffer/tag/hash primitives
     implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — EMIT-02 stdlib symbol lookup
+    implementation(libs.asm) // org.ow2.asm:asm:9.10.1 — ClassFileEditor only (see its file KDoc)
 
     testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
