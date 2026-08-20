@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.CompanionClassWriter
 import dev.kettle.emitter.classfile.KettleClassFileWriter
+import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.emitter.pickle.NameTableWriter
 import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.emitter.pickle.TastyFileWriter
@@ -56,6 +57,14 @@ class Scala3TastyEmitter {
      *   [Scala3SourceUnit.rootName] — i.e. the `<FileBase>$package` facade, for which kotlinc emits
      *   `TopsKt.class` instead. Comes straight from `MappedUnit.kettleMustCreateRootClassFile`; do not
      *   re-derive it here.
+     *
+     * For a case-class or enum [unit] this also writes a `<Root>.kettle-backing` sidecar
+     * ([RuntimeBackingSpec]) beside the `.tasty`. The sidecar exists because runtime backing (real
+     * `apply`/`copy`/`productElement`/... method bodies, real enum `values`/`valueOf`/... bodies) needs
+     * kotlinc's own real `.class` file, which does not exist yet at `IrGenerationExtension` time — this
+     * method runs before kotlinc has emitted any bytecode at all. `TastyAttributionPass` (04-11/04-12)
+     * consumes the sidecar after compilation, when the real class file exists, and deletes it — it never
+     * reaches a jar.
      */
     fun writeTo(
         unit: Scala3SourceUnit,
@@ -97,6 +106,13 @@ class Scala3TastyEmitter {
             )
             written.add(path)
         }
+
+        RuntimeBackingSpec.of(unit)?.let { spec ->
+            val path = outDir.resolve(unit.tastyPath.removeSuffix(".tasty") + "." + RuntimeBackingSpec.SIDECAR_EXTENSION)
+            Files.writeString(path, RuntimeBackingSpec.render(spec))
+            written.add(path)
+        }
+
         return written
     }
 }
