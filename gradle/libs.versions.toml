@@ -6,6 +6,7 @@ tastyQuery = "1.8.0"
 junit = "5.14.4"
 junitPlatform = "1.14.4"
 kctfork = "0.13.0"
+asm = "9.10.1"
 
 [libraries]
 kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "kotlin" }
@@ -15,6 +16,7 @@ tasty-query = { module = "ch.epfl.scala:tasty-query_3", version.ref = "tastyQuer
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
 kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

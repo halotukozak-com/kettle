@@ -23,6 +23,7 @@ val scalaOracle =
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
+    implementation(libs.asm)
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
