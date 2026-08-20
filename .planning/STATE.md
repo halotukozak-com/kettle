@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-20T09:06:57.055Z"
+last_updated: "2026-08-20T09:40:19.316Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 33
-  completed_plans: 29
+  completed_plans: 30
 ---
 
 # Project State
@@ -21,7 +21,8 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 typechecks it directly from the generated TASTY — no Java-interop fallback needed. **Current focus:** Phase 3 (Kotlin IR
 Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — a 5-plan
 gap-closure round (04-09..04-13) is underway to close DATA-01/DATA-02 runtime backing; 04-09 (measurement-only,
-freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10..04-13 remain before the phase can close.
+freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure:
+JvmDescriptors/RuntimeBackingSpec/ClassFileEditor) executed 2026-08-20; 04-11..04-13 remain before the phase can close.
 
 ## Current Position
 
@@ -29,7 +30,9 @@ Phase: 4 of 8 (Data Classes & Enums) — 8 originally-planned plans executed (04
 gap-closure round (04-09..04-13) planned 2026-08-20 to close DATA-01/DATA-02 runtime backing
 (04-VERIFICATION.md found `KettleClassFileWriter.emptyClass()` hard-codes zero methods/fields for every
 emitted class). 04-09 (measurement-only: ClassFileFacts + RuntimeContract, zero production bytecode)
-executed 2026-08-20 — see 04-09-SUMMARY.md. Phase is NOT complete until 04-10..04-13 are also executed.
+executed 2026-08-20 — see 04-09-SUMMARY.md. 04-10 (shared JVM bytecode infrastructure: JvmDescriptors
+erasure table, RuntimeBackingSpec + .kettle-backing sidecar, ClassFileEditor ASM primitives) executed
+2026-08-20 — see 04-10-SUMMARY.md. Phase is NOT complete until 04-11..04-13 are also executed.
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -100,12 +103,20 @@ deliberately still left `[ ]` Pending per this plan's own scope — TYPECHECKING
 `missingFrom()` frozen from a real scalac compile against real Kettle TASTY output) executed 2026-08-20 —
 see 04-09-SUMMARY.md. Confirms the gap is real and non-empty today (`Point$`/`Color$` are 0-method,
 0-field carriers); zero production code touched; `DATA-01`/`DATA-02` deliberately still `[ ]` Pending —
-only 04-13 may close them. 04-10..04-13 remain to be executed before Phase 4 can close. Last activity:
-2026-08-20 — 04-09 executed.
+only 04-13 may close them. 04-10 (shared JVM bytecode infrastructure, `gap_closure: true`, zero
+case-class/enum-specific bytecode generated) executed 2026-08-20 — see 04-10-SUMMARY.md. `JvmDescriptors`
+(Scala3TypeRef -> exact JVM descriptor/internal name), `RuntimeBackingSpec` + the `.kettle-backing`
+sidecar (case-class/enum semantics carried from IR-generation time to post-compile time via
+`Scala3TastyEmitter.writeTo`), and `ClassFileEditor` (ASM `augment()`/`moduleClass()` with
+`COMPUTE_FRAMES`, proven on a real JVM including a branching `tableswitch` method) all landed with the
+whole `:kettle-tasty-emitter:test` module green on both matrix legs; ASM import confined to
+`ClassFileEditor.kt` (grep-verified); `ClassPickler.kt`/`CompanionClassWriter.kt` both zero-line diff;
+`DATA-01`/`DATA-02` deliberately still `[ ]` Pending — only 04-13 may close them. 04-11..04-13 remain to
+be executed before Phase 4 can close. Last activity: 2026-08-20 — 04-10 executed.
 
-Progress: [█████████░] 29 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 9/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
-NOT complete until 04-10..04-13 are also executed
+Progress: [█████████░] 30 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 10/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
+NOT complete until 04-11..04-13 are also executed
 
 ## Performance Metrics
 
@@ -151,6 +162,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P06 | 55min | 3 tasks | 3 files |
 | Phase 04-data-classes-enums P08 | 20min | 2 tasks | 4 files |
 | Phase 04 P09 | 35min | 3 tasks | 8 files |
+| Phase 04 P10 | 20min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -307,6 +319,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-08: fixed IrModuleExtractor -- Kotlin's synthesized enum 'entries' is an IrProperty, not an IrSimpleFunction, so ENUM_SYNTHETIC_NAMES must also filter properties or the mapper reports a spurious kotlin.enums.EnumEntries-not-representable diagnostic on every real enum
 - [Phase 04]: 04-09: ClassFileFacts (ASM-backed) and RuntimeContract.REQUIRED/missingFrom() frozen from real scalac + real Kettle-emitted bytecode; proves Point$/Color$ are empty carriers today (0 methods, 0 fields), zero production code touched, DATA-01/DATA-02 remain Pending
 - [Phase 04]: 04-09: p match { case Point(x,y) => ... } against Kettle TASTY measured to compile to _1()/_2() calls on some real-pipeline runs and not others with byte-identical source; excluded from RuntimeContract.REQUIRED as an unstable reference, flagged for 04-11 re-measurement once runtime backing lands
+- [Phase 04-data-classes-enums]: 04-10: JvmDescriptors/RuntimeBackingSpec/ClassFileEditor landed as shared infrastructure for 04-11/04-12; ASM's getCommonSuperClass never calls super (avoids Class.forName on target-classpath types); augment() idempotency achieved via a pre-pass declared-member set, not post-hoc dedup
 
 ### Pending Todos
 
@@ -332,18 +345,22 @@ None yet.
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
 - RESOLVED (2026-08-20): the Phase 4 planning gap discovered during 04-07 execution (2026-08-17) is closed —
   04-09..04-13-PLAN.md now exist (`docs(phase-04)` commit `07d6c65`), a 5-plan gap-closure round for
-  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only) is executed; 04-10..04-13 remain.
+  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only) and 04-10 (shared infrastructure) are executed;
+  04-11..04-13 remain.
 - **Phase 4 gap-closure round in progress (04-09..04-13): DATA-01/DATA-02 are still NOT closeable — do NOT let a
-  verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 (this session, 2026-08-20)
-  froze the measurement ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and
-  `RuntimeContract.missingFrom()` prove Kettle's emitted `Point$`/`Color$` are still 0-method, 0-field carriers
-  today, exactly the defect `04-VERIFICATION.md` named in `KettleClassFileWriter.emptyClass()`. A real, reproducible
-  instability was also found and documented (not fixed, out of this plan's scope): `p match { case Point(x, y) =>
-  ... }` compiled against Kettle's current TASTY sometimes emits `_1()/_2()` calls and sometimes doesn't, across
-  byte-identical repeated real-pipeline compiles — flagged for 04-11's attention once real method bodies land.
-  04-10..04-13 must drive `RuntimeContract.missingFrom()` to empty; only 04-13 may tick DATA-01/DATA-02.
+  verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 froze the measurement
+  ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and `RuntimeContract.missingFrom()`
+  prove Kettle's emitted `Point$`/`Color$` are still 0-method, 0-field carriers today, exactly the defect
+  `04-VERIFICATION.md` named in `KettleClassFileWriter.emptyClass()`. A real, reproducible instability was also
+  found and documented (not fixed, out of 04-09's scope): `p match { case Point(x, y) => ... }` compiled against
+  Kettle's current TASTY sometimes emits `_1()/_2()` calls and sometimes doesn't, across byte-identical repeated
+  real-pipeline compiles — flagged for 04-11's attention once real method bodies land. 04-10 (this session,
+  2026-08-20) landed `JvmDescriptors`/`RuntimeBackingSpec` + `.kettle-backing` sidecar/`ClassFileEditor` as shared
+  infrastructure — zero case-class/enum-specific bytecode generated yet, `RuntimeContract.missingFrom()` is still
+  non-empty by design. 04-11/04-12 must drive `RuntimeContract.missingFrom()` to empty using this infrastructure;
+  only 04-13 may tick DATA-01/DATA-02.
 
 ## Session Continuity
 
-Last session: 2026-08-20T09:06:57.052Z
+Last session: 2026-08-20T09:40:19.313Z
 Resume file: None
