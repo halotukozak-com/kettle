@@ -65,39 +65,31 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * UPDATED by 04-11: case-class runtime backing landed, so `Point`/`Point$` no longer report missing —
-     * the two `Point`-owned labels this test originally asserted were REPORTED MISSING now assert the
-     * opposite (still stable substitutes for "the case-class protocol is really present", not a weakened
-     * check). The enum half (`Color`/`Color$`) is untouched by this plan (04-12's job) and stays asserted
-     * missing, so `missingFrom()` stays non-empty today exactly as this plan's own `<verification>`
-     * requires. Fully inverted (a non-empty-gap assertion no longer needed at all) only once 04-12 lands.
+     * UPDATED by 04-12: enum runtime backing landed alongside 04-11's case-class runtime backing, so
+     * `RuntimeContract.missingFrom()` is now EMPTY for Point+Color together — the whole gap
+     * 04-VERIFICATION.md found is closed at the reflection-execution level (only 04-13's real-scalac
+     * round trip remains). This test previously asserted a non-empty gap (the enum half); it now asserts
+     * the opposite for every previously-named label, both Point- and Color-owned, as a stable substitute
+     * for "the whole runtime protocol is really present" — not a weakened check.
      */
     @Test
-    fun `case-class runtime backing closed the Point half of the contract, enum half still missing`(
+    fun `case-class and enum runtime backing together close the whole contract`(
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        assertTrue(missing.isNotEmpty(), "expected a non-empty gap today (enum half), got none")
+        assertTrue(missing.isEmpty(), "expected an empty gap after 04-11+04-12, still missing: $missing")
         listOf(
             "kettle/sample/Color\$.MODULE\$",
             "kettle/sample/Color\$.values",
-        ).forEach { label ->
-            val (owner, name) = label.split(".", limit = 2)
-            assertTrue(
-                missing.any { it.ownerInternalName == owner && it.name == name },
-                "expected $label to be reported missing, missing was: $missing",
-            )
-        }
-        listOf(
             "kettle/sample/Point\$.apply",
             "kettle/sample/Point.canEqual",
         ).forEach { label ->
             val (owner, name) = label.split(".", limit = 2)
             assertTrue(
                 missing.none { it.ownerInternalName == owner && it.name == name },
-                "expected $label to now be PROVIDED by runtime backing, missing was: $missing",
+                "expected $label to be PROVIDED by runtime backing, missing was: $missing",
             )
         }
     }
@@ -120,17 +112,17 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * UPDATED by 04-11: `Point$` is no longer an empty carrier (case-class runtime backing landed);
-     * `Color$` still is (enum runtime backing is 04-12's job).
+     * UPDATED by 04-12: neither companion class file is an empty carrier any more — `Point$` since 04-11
+     * (case-class runtime backing), `Color$` since this plan (enum runtime backing).
      */
     @Test
-    fun `Color companion class file is still an empty carrier today, Point companion is not`(
+    fun `neither companion class file is an empty carrier any more`(
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
         val colorCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Color$.class"))
-        assertTrue(colorCompanion.methods.isEmpty(), "expected zero methods, got: " + colorCompanion.methodSignatures)
-        assertTrue(colorCompanion.fields.isEmpty(), "expected zero fields, got: " + colorCompanion.fields)
+        assertTrue(colorCompanion.methods.isNotEmpty(), "expected Color\$ to carry real methods after 04-12")
+        assertTrue(colorCompanion.fields.isNotEmpty(), "expected Color\$ to carry real fields after 04-12")
 
         val pointCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Point$.class"))
         assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point\$ to carry real methods after 04-11")
