@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-19T15:50:16.358Z"
+last_updated: "2026-08-20T09:06:57.055Z"
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 28
-  completed_plans: 28
+  total_plans: 33
+  completed_plans: 29
 ---
 
 # Project State
@@ -19,14 +19,17 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and
 typechecks it directly from the generated TASTY — no Java-interop fallback needed. **Current focus:** Phase 3 (Kotlin IR
-Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — all 8
-currently-planned plans executed; blocked on planning and executing 04-09 (runtime backing) before it can close.
+Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — a 5-plan
+gap-closure round (04-09..04-13) is underway to close DATA-01/DATA-02 runtime backing; 04-09 (measurement-only,
+freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10..04-13 remain before the phase can close.
 
 ## Current Position
 
-Phase: 4 of 8 (Data Classes & Enums) — 8 plans planned across 4 waves, all 8 now executed (04-01..04-08
-complete), but a 9th plan (04-09, runtime backing) is required and not yet planned (see Blockers) — phase is
-NOT complete until 04-09 is planned and executed
+Phase: 4 of 8 (Data Classes & Enums) — 8 originally-planned plans executed (04-01..04-08), plus a 5-plan
+gap-closure round (04-09..04-13) planned 2026-08-20 to close DATA-01/DATA-02 runtime backing
+(04-VERIFICATION.md found `KettleClassFileWriter.emptyClass()` hard-codes zero methods/fields for every
+emitted class). 04-09 (measurement-only: ClassFileFacts + RuntimeContract, zero production bytecode)
+executed 2026-08-20 — see 04-09-SUMMARY.md. Phase is NOT complete until 04-10..04-13 are also executed.
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -90,14 +93,19 @@ one real bug in already-landed 04-03 production code: `IrModuleExtractor` exclud
 statics (`values`/`valueOf`/`entries`) from `IrSimpleFunction` extraction only, but `entries` is actually an
 `IrProperty` (`val entries: EnumEntries<T>`), so it leaked into `KClassDecl.properties` and the mapper
 reported a spurious diagnostic for every real Kotlin enum; fixed and reverified on both matrix legs. `DATA-02`
-deliberately still left `[ ]` Pending per this plan's own scope — TYPECHECKING only, not runtime; 04-09
-closes it for real. Wave-1 of Phase 4 (04-01, 04-02) is fully complete; 04-03 through 04-08 (waves 2-4) are
-also now complete — all 8 currently-planned Phase 4 plans are executed. 04-09 (runtime backing) remains to be
-planned before Phase 4 can close (see Blockers). Last activity: 2026-08-19 — 04-08 executed.
+deliberately still left `[ ]` Pending per this plan's own scope — TYPECHECKING only, not runtime; the
+04-09..04-13 gap-closure round closes it for real. Wave-1 of Phase 4 (04-01, 04-02) is fully complete;
+04-03 through 04-08 (waves 2-4) are also complete — all 8 originally-planned Phase 4 plans executed.
+04-09 (measurement-only: `ClassFileFacts`, an ASM-backed test instrument, plus `RuntimeContract.REQUIRED`/
+`missingFrom()` frozen from a real scalac compile against real Kettle TASTY output) executed 2026-08-20 —
+see 04-09-SUMMARY.md. Confirms the gap is real and non-empty today (`Point$`/`Color$` are 0-method,
+0-field carriers); zero production code touched; `DATA-01`/`DATA-02` deliberately still `[ ]` Pending —
+only 04-13 may close them. 04-10..04-13 remain to be executed before Phase 4 can close. Last activity:
+2026-08-20 — 04-09 executed.
 
-Progress: [██████████] 28 of 28 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10,
-Phase 4: 8/8 planned plans) — NOTE: the milestone total of 28 does not yet include the still-unplanned 04-09,
-and Phase 4 itself is NOT complete until 04-09 is planned and executed (see Blockers)
+Progress: [█████████░] 29 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 9/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
+NOT complete until 04-10..04-13 are also executed
 
 ## Performance Metrics
 
@@ -142,6 +150,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P04 | 25min | 3 tasks | 4 files |
 | Phase 04-data-classes-enums P06 | 55min | 3 tasks | 3 files |
 | Phase 04-data-classes-enums P08 | 20min | 2 tasks | 4 files |
+| Phase 04 P09 | 35min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -296,6 +305,8 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-06: @Child annotation's case reference must be written as a TERMREF in TYPEAPPLY type-argument position (APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), TERMREF <case>))), never a flat term-level ANNOTATION(tycon, TERMREF) pair -- the flat form typechecks but crashes real dotc's Annotation.Child.unapply exhaustivity extractor with scala.MatchError
 - [Phase 04-data-classes-enums]: 04-08: EnumClassCaseAcceptanceTest asserts absence of a Kettle-authored State$WAITING.tasty only, not .class -- kotlinc legitimately compiles the per-entry anonymous body override into its own .class independent of Kettle
 - [Phase 04-data-classes-enums]: 04-08: fixed IrModuleExtractor -- Kotlin's synthesized enum 'entries' is an IrProperty, not an IrSimpleFunction, so ENUM_SYNTHETIC_NAMES must also filter properties or the mapper reports a spurious kotlin.enums.EnumEntries-not-representable diagnostic on every real enum
+- [Phase 04]: 04-09: ClassFileFacts (ASM-backed) and RuntimeContract.REQUIRED/missingFrom() frozen from real scalac + real Kettle-emitted bytecode; proves Point$/Color$ are empty carriers today (0 methods, 0 fields), zero production code touched, DATA-01/DATA-02 remain Pending
+- [Phase 04]: 04-09: p match { case Point(x,y) => ... } against Kettle TASTY measured to compile to _1()/_2() calls on some real-pipeline runs and not others with byte-identical source; excluded from RuntimeContract.REQUIRED as an unstable reference, flagged for 04-11 re-measurement once runtime backing lands
 
 ### Pending Todos
 
@@ -319,21 +330,20 @@ None yet.
 - RESOLVED (commit 2fc552d, prior session): kettle-compiler-plugin's IrModuleExtractor.kt isNullable compile break is
   fixed. `compileKotlin`/`compileTestKotlin` now succeed across every module — the full
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
-- **Phase 4 planning gap discovered during 04-07 execution (2026-08-17): a 9th plan (04-09) is required and does not
-  exist. Still true after 04-08 executed (2026-08-19) — all 8 currently-planned Phase 4 plans are now complete, and
-  the gap is the ONLY thing blocking Phase 4 closure.** Both 04-07-PLAN.md and 04-08-PLAN.md explicitly say
-  DATA-01/DATA-02 are NOT closeable by the 8 planned plans alone — 04-07/04-08 only prove real Kotlin data
-  classes/enums TYPECHECK against real scalac; Kettle currently emits empty carrier companion classes
-  (`Point$.class`, `Color$.class`) with no real method bodies, so `Point.apply(1,2)`, `.unapply(p)`, `._1`,
-  `.productArity`, `Color.RED`, `Color.values` etc. would all throw `NoSuchMethodError` if EXECUTED. Both plans' own
-  text names "04-09" as the plan that adds runtime backing (real method bodies for synthesized case-class/enum
-  companion members) and closes DATA-01/DATA-02 for real — but ROADMAP.md still says `**Plans**: TBD` for Phase 4's
-  success-criteria block and no 04-09-PLAN.md was ever created. Must run `/gsd:plan-phase 4` (or equivalent) to add
-  plan 04-09 before Phase 4 can pass verification — do NOT let a verifier tick DATA-01/DATA-02 or the Phase 4
-  checkbox based on 04-07/04-08 evidence alone, even though 04-08's own SUMMARY confirms the non-exhaustive-match
-  diagnostic genuinely fires for a real Kotlin-derived enum (no additional gap for 04-09 to worry about there).
+- RESOLVED (2026-08-20): the Phase 4 planning gap discovered during 04-07 execution (2026-08-17) is closed —
+  04-09..04-13-PLAN.md now exist (`docs(phase-04)` commit `07d6c65`), a 5-plan gap-closure round for
+  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only) is executed; 04-10..04-13 remain.
+- **Phase 4 gap-closure round in progress (04-09..04-13): DATA-01/DATA-02 are still NOT closeable — do NOT let a
+  verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 (this session, 2026-08-20)
+  froze the measurement ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and
+  `RuntimeContract.missingFrom()` prove Kettle's emitted `Point$`/`Color$` are still 0-method, 0-field carriers
+  today, exactly the defect `04-VERIFICATION.md` named in `KettleClassFileWriter.emptyClass()`. A real, reproducible
+  instability was also found and documented (not fixed, out of this plan's scope): `p match { case Point(x, y) =>
+  ... }` compiled against Kettle's current TASTY sometimes emits `_1()/_2()` calls and sometimes doesn't, across
+  byte-identical repeated real-pipeline compiles — flagged for 04-11's attention once real method bodies land.
+  04-10..04-13 must drive `RuntimeContract.missingFrom()` to empty; only 04-13 may tick DATA-01/DATA-02.
 
 ## Session Continuity
 
-Last session: 2026-08-19T15:50:16.355Z
+Last session: 2026-08-20T09:06:57.052Z
 Resume file: None
