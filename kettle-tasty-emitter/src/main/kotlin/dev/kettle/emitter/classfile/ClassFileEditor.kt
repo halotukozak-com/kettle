@@ -18,7 +18,15 @@ import org.objectweb.asm.Opcodes
  * object exposes — but [CaseClassRuntimeBacking] still only ever calls into [augment]/[moduleClass] to
  * actually build a class, never constructs its own `ClassWriter`. [CompanionClassWriter]'s hand-rolled constant-pool patcher
  * stays exactly as it is (02-02) — this is a different order of problem, because real method bodies with
- * branches need verifier-satisfying `StackMapTable` frames.
+ * branches need verifier-satisfying `StackMapTable` frames. 04-12 added [EnumRuntimeBacking] as a third
+ * ASM-importing file, for the identical reason.
+ *
+ * [Emitter.appendToClinit] is a 04-12 addition: [moduleClass] defers writing `<clinit>`'s `RETURN` until
+ * every registered append has run, letting a caller assign extra static fields (e.g. `Color$`'s
+ * case-aliasing `RED`/`GREEN`/`BLUE`) right after `MODULE$` is constructed. It is only meaningful inside
+ * [moduleClass]'s own `build` block — [augment] never reads the registered appends, so calling it inside
+ * [augment]'s `build` is a silent no-op by design (augmenting an existing class's `<clinit>` is out of
+ * scope for both 04-10 and 04-12).
  *
  * `COMPUTE_FRAMES` is used throughout because case-class/enum companion bodies
  * (`productElement`/`productElementName`/`fromOrdinal`/...) are branching by nature, and class-file major
@@ -41,6 +49,8 @@ object ClassFileEditor {
         private val cv: ClassVisitor,
         private val declared: MutableSet<String>,
     ) {
+        private val clinitAppends = mutableListOf<MethodVisitor.() -> Unit>()
+
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
         fun alreadyDeclares(
             name: String,
@@ -78,6 +88,17 @@ object ClassFileEditor {
             cv.visitField(access, name, descriptor, null, null)
             declared += memberKey(name, descriptor)
         }
+
+        /**
+         * Registers [body] to run inside `<clinit>`, after `MODULE$` is constructed and assigned, in
+         * registration order. See the object KDoc: only [moduleClass] consumes these appends.
+         */
+        fun appendToClinit(body: MethodVisitor.() -> Unit) {
+            clinitAppends += body
+        }
+
+        /** [moduleClass]'s own read of what [appendToClinit] registered. */
+        internal fun clinitAppends(): List<MethodVisitor.() -> Unit> = clinitAppends
 
         private fun memberKey(
             name: String,
@@ -206,18 +227,23 @@ object ClassFileEditor {
         init.visitMaxs(0, 0)
         init.visitEnd()
 
+        // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
+        // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
+        // emitted — see the object KDoc.
+        val declared = mutableSetOf("<init>()V", "<clinit>()V", "MODULE\$" + selfDescriptor)
+        val emitter = Emitter(writer, declared)
+        emitter.build()
+
         val clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
         clinit.visitCode()
         clinit.visitTypeInsn(Opcodes.NEW, internalName)
         clinit.visitInsn(Opcodes.DUP)
         clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
         clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
+        emitter.clinitAppends().forEach { append -> clinit.append() }
         clinit.visitInsn(Opcodes.RETURN)
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
-
-        val declared = mutableSetOf("<init>()V", "<clinit>()V", "MODULE\$" + selfDescriptor)
-        Emitter(writer, declared).build()
 
         writer.visitEnd()
         return writer.toByteArray()
