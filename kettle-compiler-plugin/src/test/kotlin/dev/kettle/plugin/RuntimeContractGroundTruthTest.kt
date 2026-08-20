@@ -65,23 +65,22 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * This assertion is INVERTED by 04-13 once runtime backing lands. Do not delete the test; flip it.
+     * UPDATED by 04-11: case-class runtime backing landed, so `Point`/`Point$` no longer report missing —
+     * the two `Point`-owned labels this test originally asserted were REPORTED MISSING now assert the
+     * opposite (still stable substitutes for "the case-class protocol is really present", not a weakened
+     * check). The enum half (`Color`/`Color$`) is untouched by this plan (04-12's job) and stays asserted
+     * missing, so `missingFrom()` stays non-empty today exactly as this plan's own `<verification>`
+     * requires. Fully inverted (a non-empty-gap assertion no longer needed at all) only once 04-12 lands.
      */
     @Test
-    fun `Kettle emitted class files do not yet satisfy the contract`(
+    fun `case-class runtime backing closed the Point half of the contract, enum half still missing`(
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        assertTrue(missing.isNotEmpty(), "expected a non-empty gap today, got none")
-        // NOTE: the plan's own <behavior> named "kettle/sample/Point._1" here, but _1 was measured
-        // (see SUMMARY) to be an unstable reference -- excluded from RuntimeContract.REQUIRED entirely, so
-        // missingFrom() can never report it. "canEqual" is a stable substitute proving the same point:
-        // Point's Scala-protocol members are absent from Kettle's emitted bytecode today.
+        assertTrue(missing.isNotEmpty(), "expected a non-empty gap today (enum half), got none")
         listOf(
-            "kettle/sample/Point\$.apply",
-            "kettle/sample/Point.canEqual",
             "kettle/sample/Color\$.MODULE\$",
             "kettle/sample/Color\$.values",
         ).forEach { label ->
@@ -89,6 +88,16 @@ class RuntimeContractGroundTruthTest {
             assertTrue(
                 missing.any { it.ownerInternalName == owner && it.name == name },
                 "expected $label to be reported missing, missing was: $missing",
+            )
+        }
+        listOf(
+            "kettle/sample/Point\$.apply",
+            "kettle/sample/Point.canEqual",
+        ).forEach { label ->
+            val (owner, name) = label.split(".", limit = 2)
+            assertTrue(
+                missing.none { it.ownerInternalName == owner && it.name == name },
+                "expected $label to now be PROVIDED by runtime backing, missing was: $missing",
             )
         }
     }
@@ -110,14 +119,20 @@ class RuntimeContractGroundTruthTest {
         }
     }
 
+    /**
+     * UPDATED by 04-11: `Point$` is no longer an empty carrier (case-class runtime backing landed);
+     * `Color$` still is (enum runtime backing is 04-12's job).
+     */
     @Test
-    fun `Kettle emitted companion class files are empty carriers today`(
+    fun `Color companion class file is still an empty carrier today, Point companion is not`(
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
-        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Point$.class"))
+        val colorCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Color$.class"))
+        assertTrue(colorCompanion.methods.isEmpty(), "expected zero methods, got: " + colorCompanion.methodSignatures)
+        assertTrue(colorCompanion.fields.isEmpty(), "expected zero fields, got: " + colorCompanion.fields)
 
-        assertTrue(pointCompanion.methods.isEmpty(), "expected zero methods, got: " + pointCompanion.methodSignatures)
-        assertTrue(pointCompanion.fields.isEmpty(), "expected zero fields, got: " + pointCompanion.fields)
+        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Point$.class"))
+        assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point\$ to carry real methods after 04-11")
     }
 }
