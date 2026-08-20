@@ -1,0 +1,74 @@
+package dev.kettle.emitter.classfile
+
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * The sidecar-driven post-compile step: finds every `.kettle-backing` sidecar under a compiler output
+ * directory, applies the runtime backing it describes to the REAL class file(s) kotlinc wrote, and always
+ * deletes the sidecar afterwards — so a `.kettle-backing` file can never reach a jar, and running the pass
+ * again is a clean no-op.
+ *
+ * [TastyAttributionPass] runs this FIRST, before attribution: an ASM `ClassReader`->`ClassWriter` round
+ * trip ([ClassFileEditor.augment]) drops the non-standard `TASTY`/`Scala` attributes, so attributing
+ * before backing would silently un-attribute every augmented class.
+ */
+object RuntimeBackingPass {
+    /** What the pass did. [backed] lists every class file rewritten (root and module); [skipped] is
+     * human-readable reasons, safe to print in a build log. */
+    data class Report(
+        val backed: List<Path> = emptyList(),
+        val skipped: List<String> = emptyList(),
+    )
+
+    /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
+    fun run(rootDir: Path): Report {
+        if (!Files.isDirectory(rootDir)) return Report()
+
+        val backedFiles = mutableListOf<Path>()
+        val skippedReasons = mutableListOf<String>()
+
+        val sidecars =
+            Files.walk(rootDir).use { stream ->
+                stream
+                    .filter { Files.isRegularFile(it) && it.toString().endsWith("." + RuntimeBackingSpec.SIDECAR_EXTENSION) }
+                    .sorted()
+                    .toList()
+            }
+
+        for (sidecar in sidecars) {
+            try {
+                val spec = RuntimeBackingSpec.parse(Files.readString(sidecar))
+                val rootClassFile = rootDir.resolve(spec.rootInternalName + ".class")
+                if (!Files.exists(rootClassFile)) {
+                    skippedReasons += "kettle: ${spec.rootInternalName}.class not found; runtime backing skipped"
+                } else {
+                    when (spec.kind) {
+                        RuntimeBackingKind.CASE_CLASS -> {
+                            val result = CaseClassRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is CaseClassRuntimeBacking.BackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                Files.createDirectories(moduleClassFile.parent)
+                                Files.write(moduleClassFile, result.moduleBytes)
+                                backedFiles.add(rootClassFile)
+                                backedFiles.add(moduleClassFile)
+                            } else if (result is CaseClassRuntimeBacking.BackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
+                        }
+
+                        // Filled in by 04-12 — an explicit, reported no-op, never a silent one.
+                        RuntimeBackingKind.ENUM -> {
+                            skippedReasons += "kettle: enum runtime backing is not implemented yet (04-12): ${spec.rootInternalName}"
+                        }
+                    }
+                }
+            } finally {
+                Files.deleteIfExists(sidecar)
+            }
+        }
+
+        return Report(backedFiles, skippedReasons)
+    }
+}
