@@ -58,9 +58,18 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        // Filled in by 04-12 — an explicit, reported no-op, never a silent one.
                         RuntimeBackingKind.ENUM -> {
-                            skippedReasons += "kettle: enum runtime backing is not implemented yet (04-12): ${spec.rootInternalName}"
+                            val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is EnumRuntimeBacking.EnumBackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                Files.createDirectories(moduleClassFile.parent)
+                                Files.write(moduleClassFile, result.moduleBytes)
+                                backedFiles.add(rootClassFile)
+                                backedFiles.add(moduleClassFile)
+                            } else if (result is EnumRuntimeBacking.EnumBackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
                         }
                     }
                 }

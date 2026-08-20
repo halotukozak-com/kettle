@@ -1,6 +1,5 @@
 package dev.kettle.emitter
 
-import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingPass
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -111,31 +110,119 @@ class RuntimeBackingPassTest {
         assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point\$.class")))
     }
 
+    private val colorSpec =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.ENUM,
+            rootInternalName = "kettle/sample/Color",
+            moduleInternalName = "kettle/sample/Color\$",
+            simpleName = "Color",
+            entryNames = listOf("RED", "GREEN", "BLUE"),
+        )
+
+    /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
+    private fun stubColorBytes(): ByteArray {
+        val internalName = "kettle/sample/Color"
+        val descriptor = "L$internalName;"
+        val arrayDescriptor = "[$descriptor"
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER or Opcodes.ACC_ENUM,
+            internalName,
+            "Ljava/lang/Enum<L$internalName;>;",
+            "java/lang/Enum",
+            null,
+        )
+        val entryNames = listOf("RED", "GREEN", "BLUE")
+        entryNames.forEach { name ->
+            cw.visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_ENUM,
+                name,
+                descriptor,
+                null,
+                null,
+            )
+        }
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC, "\$VALUES", arrayDescriptor, null, null)
+
+        val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 1)
+        init.visitVarInsn(Opcodes.ILOAD, 2)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        entryNames.forEachIndexed { index, name ->
+            clinit.visitTypeInsn(Opcodes.NEW, internalName)
+            clinit.visitInsn(Opcodes.DUP)
+            clinit.visitLdcInsn(name)
+            clinit.visitLdcInsn(index)
+            clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "(Ljava/lang/String;I)V", false)
+            clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, name, descriptor)
+        }
+        clinit.visitLdcInsn(entryNames.size)
+        clinit.visitTypeInsn(Opcodes.ANEWARRAY, internalName)
+        entryNames.forEachIndexed { index, name ->
+            clinit.visitInsn(Opcodes.DUP)
+            clinit.visitLdcInsn(index)
+            clinit.visitFieldInsn(Opcodes.GETSTATIC, internalName, name, descriptor)
+            clinit.visitInsn(Opcodes.AASTORE)
+        }
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "\$VALUES", arrayDescriptor)
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        val values = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
+        values.visitCode()
+        values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
+        values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
+        values.visitTypeInsn(Opcodes.CHECKCAST, arrayDescriptor)
+        values.visitInsn(Opcodes.ARETURN)
+        values.visitMaxs(0, 0)
+        values.visitEnd()
+
+        val valueOf = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)$descriptor", null, null)
+        valueOf.visitCode()
+        valueOf.visitLdcInsn(org.objectweb.asm.Type.getObjectType(internalName))
+        valueOf.visitVarInsn(Opcodes.ALOAD, 0)
+        valueOf.visitMethodInsn(
+            Opcodes.INVOKESTATIC,
+            "java/lang/Enum",
+            "valueOf",
+            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+            false,
+        )
+        valueOf.visitTypeInsn(Opcodes.CHECKCAST, internalName)
+        valueOf.visitInsn(Opcodes.ARETURN)
+        valueOf.visitMaxs(0, 0)
+        valueOf.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
     @Test
-    fun `an ENUM-kind sidecar yields exactly one skipped entry mentioning 04-12`(
+    fun `an ENUM-kind sidecar backs both the root and module class files`(
         @TempDir tmp: Path,
     ) {
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.ENUM,
-                rootInternalName = "kettle/sample/Color",
-                moduleInternalName = "kettle/sample/Color\$",
-                simpleName = "Color",
-                entryNames = listOf("RED", "GREEN", "BLUE"),
-            )
         Files.createDirectories(tmp.resolve("kettle/sample"))
-        Files.writeString(tmp.resolve("kettle/sample/Color.kettle-backing"), RuntimeBackingSpec.render(spec))
-        Files.write(
-            tmp.resolve("kettle/sample/Color.class"),
-            KettleClassFileWriter.emptyClass("kettle/sample/Color"),
-        )
+        Files.writeString(tmp.resolve("kettle/sample/Color.kettle-backing"), RuntimeBackingSpec.render(colorSpec))
+        Files.write(tmp.resolve("kettle/sample/Color.class"), stubColorBytes())
 
         val report = RuntimeBackingPass.run(tmp)
 
-        assertEquals(0, report.backed.size)
-        assertEquals(1, report.skipped.size, "report was: $report")
-        assertTrue(report.skipped.single().contains("04-12"), "reason was: ${report.skipped.single()}")
+        assertEquals(2, report.backed.size, "report was: $report")
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         assertFalse(Files.exists(tmp.resolve("kettle/sample/Color.kettle-backing")))
+
+        val moduleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Color\$.class"))
+        assertTrue(moduleFacts.methods.isNotEmpty(), "Color\$ has no methods")
     }
 
     @Test
