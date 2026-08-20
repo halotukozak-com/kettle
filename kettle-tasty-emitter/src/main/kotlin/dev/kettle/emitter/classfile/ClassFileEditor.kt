@@ -1,0 +1,222 @@
+package dev.kettle.emitter.classfile
+
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
+/**
+ * ASM primitives: augment an existing class file with new interfaces/methods without disturbing
+ * anything else, and build a module class (`Foo$`) from scratch with a working `MODULE$`.
+ *
+ * The ONLY file in Kettle allowed to import `org.objectweb.asm` — every other file (including
+ * [JvmDescriptors] and [RuntimeBackingSpec]) describes shapes in Kettle's own vocabulary; this is where
+ * that vocabulary finally becomes bytecode. [CompanionClassWriter]'s hand-rolled constant-pool patcher
+ * stays exactly as it is (02-02) — this is a different order of problem, because real method bodies with
+ * branches need verifier-satisfying `StackMapTable` frames.
+ *
+ * `COMPUTE_FRAMES` is used throughout because case-class/enum companion bodies
+ * (`productElement`/`productElementName`/`fromOrdinal`/...) are branching by nature, and class-file major
+ * version 52+ requires those frames for any branching method. Hand-rolling frame inference is not a
+ * defensible trade against one ASM flag.
+ *
+ * [getCommonSuperClass][NonLoadingClassWriter.getCommonSuperClass] is overridden and NEVER calls `super`:
+ * `COMPUTE_FRAMES` asks the writer to merge reference types when computing frames, and the default
+ * implementation does so via `Class.forName` — which throws `TypeNotPresentException` for classes like
+ * `kettle/sample/Point` or `scala/Product` that live only on the TARGET compilation's classpath, never on
+ * Kettle's own. Returning `java.lang.Object` for any non-identical pair is conservative but always
+ * verifiable: the JVM verifier only needs an actual common supertype, and `Object` always is one.
+ */
+object ClassFileEditor {
+    private const val CLASS_VERSION = Opcodes.V1_8
+    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
+
+    /** Builder handed to callers so no other file needs ASM types in its signature. */
+    class Emitter internal constructor(
+        private val cv: ClassVisitor,
+        private val declared: MutableSet<String>,
+    ) {
+        /** True when a member named [name] with [descriptor] is already declared on the class being built. */
+        fun alreadyDeclares(
+            name: String,
+            descriptor: String,
+        ): Boolean = memberKey(name, descriptor) in declared
+
+        /**
+         * Emits a public method unless [name]+[descriptor] is already declared. Returns true when emitted.
+         * [body] runs between `visitCode()` and `visitMaxs(0, 0)`/`visitEnd()` — with `COMPUTE_FRAMES` the
+         * `visitMaxs` arguments are ignored but the call is still required by the ASM contract.
+         */
+        fun method(
+            name: String,
+            descriptor: String,
+            access: Int = Opcodes.ACC_PUBLIC,
+            body: MethodVisitor.() -> Unit,
+        ): Boolean {
+            if (alreadyDeclares(name, descriptor)) return false
+            val mv = cv.visitMethod(access, name, descriptor, null, null)
+            mv.visitCode()
+            mv.body()
+            mv.visitMaxs(0, 0)
+            mv.visitEnd()
+            declared += memberKey(name, descriptor)
+            return true
+        }
+
+        /** Emits a field unless [name]+[descriptor] is already declared. */
+        fun field(
+            name: String,
+            descriptor: String,
+            access: Int,
+        ) {
+            if (alreadyDeclares(name, descriptor)) return
+            cv.visitField(access, name, descriptor, null, null)
+            declared += memberKey(name, descriptor)
+        }
+
+        private fun memberKey(
+            name: String,
+            descriptor: String,
+        ): String = "$name$descriptor"
+    }
+
+    /**
+     * A [ClassWriter] whose frame computation never triggers classloading. See the object KDoc for why
+     * `super.getCommonSuperClass` must never run inside the compiler plugin.
+     */
+    private class NonLoadingClassWriter : ClassWriter {
+        constructor(reader: ClassReader, flags: Int) : super(reader, flags)
+        constructor(flags: Int) : super(flags)
+
+        override fun getCommonSuperClass(
+            type1: String,
+            type2: String,
+        ): String = if (type1 == type2) type1 else OBJECT_INTERNAL_NAME
+    }
+
+    /** name+descriptor pairs already declared on [reader]'s class, gathered without visiting any code. */
+    private fun declaredMembersOf(reader: ClassReader): MutableSet<String> {
+        val declared = mutableSetOf<String>()
+        reader.accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    declared += "$name$descriptor"
+                    return null
+                }
+
+                override fun visitField(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    value: Any?,
+                ): FieldVisitor? {
+                    declared += "$name$descriptor"
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return declared
+    }
+
+    /**
+     * Returns [classBytes] with [addInterfaces] added and [build] run against the result. All original
+     * methods/fields/annotations are copied faithfully (the reader is visited with no `SKIP_*` flags); a
+     * member [build] tries to emit whose name+descriptor is already declared is silently skipped, so
+     * augmenting the same class twice with the same builder is a no-op the second time.
+     */
+    fun augment(
+        classBytes: ByteArray,
+        addInterfaces: List<String> = emptyList(),
+        build: Emitter.() -> Unit,
+    ): ByteArray {
+        val reader = ClassReader(classBytes)
+        val declared = declaredMembersOf(reader)
+
+        val writer = NonLoadingClassWriter(reader, ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        val visitor =
+            object : ClassVisitor(Opcodes.ASM9, writer) {
+                override fun visit(
+                    version: Int,
+                    access: Int,
+                    name: String,
+                    signature: String?,
+                    superName: String?,
+                    interfaces: Array<out String>?,
+                ) {
+                    val merged = ((interfaces?.toList() ?: emptyList()) + addInterfaces).distinct().toTypedArray()
+                    super.visit(version, access, name, signature, superName, merged)
+                }
+
+                override fun visitEnd() {
+                    Emitter(this, declared).build()
+                    super.visitEnd()
+                }
+            }
+        reader.accept(visitor, 0)
+        return writer.toByteArray()
+    }
+
+    /**
+     * Builds a `public final` module class extending `java.lang.Object` from scratch: a public static
+     * final `MODULE$` field, a private no-arg `<init>`, a `<clinit>` assigning `MODULE$`, then [build] for
+     * the caller's own members.
+     */
+    fun moduleClass(
+        internalName: String,
+        interfaces: List<String>,
+        build: Emitter.() -> Unit,
+    ): ByteArray {
+        val selfDescriptor = "L$internalName;"
+        val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        writer.visit(
+            CLASS_VERSION,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            OBJECT_INTERNAL_NAME,
+            interfaces.toTypedArray(),
+        )
+
+        writer.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "MODULE$",
+            selfDescriptor,
+            null,
+            null,
+        )
+
+        val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, OBJECT_INTERNAL_NAME, "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, internalName)
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "MODULE$", selfDescriptor)
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        val declared = mutableSetOf("<init>()V", "<clinit>()V", "MODULE\$" + selfDescriptor)
+        Emitter(writer, declared).build()
+
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+}
