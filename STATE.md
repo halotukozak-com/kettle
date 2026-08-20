@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-20T10:05:18.178Z"
+last_updated: "2026-08-20T10:27:57.310Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 33
-  completed_plans: 31
+  completed_plans: 32
 ---
 
 # Project State
@@ -23,7 +23,9 @@ Extraction & Core Type Mapping) — complete and formally verified passed. Phase
 gap-closure round (04-09..04-13) is underway to close DATA-01/DATA-02 runtime backing; 04-09 (measurement-only,
 freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure:
 JvmDescriptors/RuntimeBackingSpec/ClassFileEditor) executed 2026-08-20; 04-11 (case-class runtime backing: real
-Point$/Point JVM bytecode) executed 2026-08-20; 04-12..04-13 remain before the phase can close.
+Point$/Point JVM bytecode) executed 2026-08-20; 04-12 (enum runtime backing: real Color$/Color JVM bytecode,
+RuntimeContract.missingFrom now empty for Point+Color together) executed 2026-08-20; only 04-13 remains before the
+phase can close.
 
 ## Current Position
 
@@ -35,7 +37,9 @@ executed 2026-08-20 — see 04-09-SUMMARY.md. 04-10 (shared JVM bytecode infrast
 erasure table, RuntimeBackingSpec + .kettle-backing sidecar, ClassFileEditor ASM primitives) executed
 2026-08-20 — see 04-10-SUMMARY.md. 04-11 (case-class runtime backing: real Point$/Point JVM bytecode,
 proven by direct reflection through the real pipeline) executed 2026-08-20 — see 04-11-SUMMARY.md.
-Phase is NOT complete until 04-12..04-13 are also executed.
+04-12 (enum runtime backing: real Color$/Color JVM bytecode, proven by direct reflection through the
+real pipeline, RuntimeContract.missingFrom now empty for Point+Color together) executed 2026-08-20 —
+see 04-12-SUMMARY.md. Phase is NOT complete until 04-13 is also executed.
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -127,16 +131,32 @@ BEFORE its own TASTY-attribution walk (an ASM round trip drops the TASTY/Scala a
 real Kotlin `data class Point` compiled through the real kotlinc + Kettle plugin now EXECUTES correctly
 on a real JVM (`DataClassRuntimeBackingTest`) — `apply`/`_1`/`_2`/`x`/`productArity`/`productElement`/
 `productElementName`/`productPrefix`/`canEqual`/`copy`/`unapply` all proven by real reflective
-invocation, not byte inspection. `RuntimeContract.missingFrom()` is now down to exactly the 7
-`Color$`-owned entries (enum backing is 04-12's job); no `kettle/sample/Point`-owned entry remains
-missing. `RuntimeContractGroundTruthTest` (04-09) updated accordingly per this plan's own
-`<verification>` item 5, rather than deleted. `DATA-01`/`DATA-02` deliberately still `[ ]` Pending — only
-04-13 may close them. 04-12..04-13 remain to be executed before Phase 4 can close. Last activity:
-2026-08-20 — 04-11 executed.
+invocation, not byte inspection. `RuntimeContract.missingFrom()` was down to exactly the 7
+`Color$`-owned entries after 04-11 (enum backing was 04-12's job); no `kettle/sample/Point`-owned entry
+remained missing. `RuntimeContractGroundTruthTest` (04-09) updated accordingly per that plan's own
+`<verification>` item 5, rather than deleted. 04-12 (enum runtime backing) executed 2026-08-20 — see
+04-12-SUMMARY.md. `EnumRuntimeBacking.moduleClass()` builds a real `Color$` (`MODULE$`, case-aliasing
+`RED`/`GREEN`/`BLUE` fields assigned in `<clinit>` to kotlinc's own real enum constants,
+`values`/`valueOf`/`fromOrdinal`/`ordinal`+bridge, implementing `scala.deriving.Mirror$Sum`/
+`Serializable`); `EnumRuntimeBacking.apply()` augments kotlinc's real `Color.class` with
+`canEqual`/`productArity`/`productElement`/`productPrefix`, implementing `scala.Product`/
+`scala.reflect.Enum` (`productPrefix` delegates to `java.lang.Enum`'s own final `name()` — `scala.Product`'s
+DEFAULT `productPrefix` silently returns `""`, a real correctness gap the plan's own review flagged and
+this implementation avoids). `ClassFileEditor.Emitter` gained `appendToClinit` so `moduleClass()` can
+assign extra static fields right after `MODULE$` is constructed. `RuntimeBackingPass`'s `ENUM` branch
+now performs real backing (was 04-11's explicit not-implemented skip), symmetric with `CASE_CLASS`. A
+real Kotlin `enum class Color { RED, GREEN, BLUE }` compiled through the real kotlinc + Kettle plugin now
+EXECUTES correctly on a real JVM (`EnumRuntimeBackingTest`, kettle-compiler-plugin). `RuntimeContract.missingFrom()`
+is now EMPTY for Point+Color compiled together — the whole gap `04-VERIFICATION.md` found is closed at
+the reflection-execution level. `RuntimeContractGroundTruthTest` updated again (the two Color-owned
+"still missing"/"empty carrier" assertions now assert the opposite). Parameterized-enum runtime
+execution remains explicitly untouched (`Scala3EnumCase` carries no per-case accessor data). `DATA-01`/
+`DATA-02` deliberately still `[ ]` Pending — only 04-13 may close them. 04-13 remains to be executed
+before Phase 4 can close. Last activity: 2026-08-20 — 04-12 executed.
 
-Progress: [█████████░] 31 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 11/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
-NOT complete until 04-12..04-13 are also executed
+Progress: [██████████] 32 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 12/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
+NOT complete until 04-13 is also executed
 
 ## Performance Metrics
 
@@ -184,6 +204,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04 P09 | 35min | 3 tasks | 8 files |
 | Phase 04 P10 | 20min | 3 tasks | 8 files |
 | Phase 04-data-classes-enums P11 | 35 | 3 tasks | 9 files |
+| Phase 04 P12 | 25min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -344,6 +365,10 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-11: CaseClassRuntimeBacking gives Point$/Point real, executable JVM bytecode (moduleClass + augment root class); descriptor safety rule resolves accessors/ctor against the REAL kotlinc class file, never the sidecar, returning Skipped(reason) on mismatch
 - [Phase 04-data-classes-enums]: 04-11: RuntimeBackingPass runs FIRST inside TastyAttributionPass.run, before TASTY attribution, because an ASM ClassReader->ClassWriter round trip drops the TASTY/Scala attributes; sidecars are always deleted whether backed or skipped
 - [Phase 04-data-classes-enums]: 04-11: RuntimeContract.missingFrom() is now down to exactly the 7 Color$-owned entries (enum backing is 04-12's job); no kettle/sample/Point-owned entry remains missing; DATA-01/DATA-02 remain [ ] Pending, only 04-13 may close them
+- [Phase 04-data-classes-enums]: 04-12: EnumRuntimeBacking gives Color$/Color real, executable JVM bytecode (moduleClass + augment root class); Color$'s case fields alias kotlinc's own real, already-constructed enum constants via GETSTATIC/PUTSTATIC in <clinit> (never NEW'd) since Kettle enum cases are plain companion vals, not per-case anonymous subclasses (04-02 Decision A)
+- [Phase 04-data-classes-enums]: 04-12: ClassFileEditor.Emitter.appendToClinit (new) lets moduleClass() defer its own <clinit> RETURN until every registered append has run, so a caller can assign static fields right after MODULE$ is constructed; augment() never consumes these appends, by design
+- [Phase 04-data-classes-enums]: 04-12: productPrefix must be explicitly overridden to delegate to java.lang.Enum's own final name() -- scala.Product's DEFAULT productPrefix silently returns "" rather than the case name, a real correctness gap flagged by plan review; ordinal/equals/hashCode are NOT re-emitted since final-inherited methods already satisfy the relevant Scala interfaces under normal JVM dispatch
+- [Phase 04-data-classes-enums]: 04-12: RuntimeContract.missingFrom() is now EMPTY for Point+Color together -- the whole gap 04-VERIFICATION.md found is closed at the reflection-execution level; DATA-01/DATA-02 remain [ ] Pending, only 04-13 may close them; parameterized-enum runtime execution remains untouched (Scala3EnumCase carries no per-case accessor data)
 
 ### Pending Todos
 
@@ -369,8 +394,8 @@ None yet.
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
 - RESOLVED (2026-08-20): the Phase 4 planning gap discovered during 04-07 execution (2026-08-17) is closed —
   04-09..04-13-PLAN.md now exist (`docs(phase-04)` commit `07d6c65`), a 5-plan gap-closure round for
-  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only), 04-10 (shared infrastructure), and 04-11
-  (case-class runtime backing) are executed; 04-12..04-13 remain.
+  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only), 04-10 (shared infrastructure), 04-11
+  (case-class runtime backing), and 04-12 (enum runtime backing) are executed; only 04-13 remains.
 - **Phase 4 gap-closure round in progress (04-09..04-13): DATA-01/DATA-02 are still NOT closeable — do NOT let a
   verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 froze the measurement
   ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and `RuntimeContract.missingFrom()`
@@ -386,10 +411,15 @@ None yet.
   pipeline, `DataClassRuntimeBackingTest`), and `RuntimeBackingPass` wires it into `TastyAttributionPass.run`
   ahead of TASTY attribution. The `_1`/`_2` pattern-match instability flagged above was NOT re-triggered or
   resolved by this — `_1`/`_2` are now real, correct methods, but `RuntimeContractGroundTruthTest`'s frozen
-  contract (which already excludes them) still passes unchanged. 04-12 must drive the remaining 7 `Color$`
-  entries to empty using the identical infrastructure; only 04-13 may tick DATA-01/DATA-02.
+  contract (which already excludes them) still passes unchanged. 04-12 (2026-08-20) drove the remaining 7
+  `Color$`-owned entries to empty using the identical infrastructure: `EnumRuntimeBacking` gives `Color$`/`Color`
+  real, executable JVM bytecode (proven by real reflective invocation through the real kotlinc + Kettle plugin
+  pipeline, `EnumRuntimeBackingTest`), and `RuntimeBackingPass`'s `ENUM` branch is now symmetric with
+  `CASE_CLASS`. `RuntimeContract.missingFrom()` is now EMPTY for Point+Color compiled together — the whole gap
+  `04-VERIFICATION.md` found is closed at the reflection-execution level. Only 04-13 (a real Scala 3 consumer
+  compiled and executed against this output) may tick DATA-01/DATA-02.
 
 ## Session Continuity
 
-Last session: 2026-08-20T10:05:18.175Z
+Last session: 2026-08-20T10:27:57.308Z
 Resume file: None
