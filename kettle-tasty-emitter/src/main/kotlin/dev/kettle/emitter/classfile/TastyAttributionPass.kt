@@ -19,6 +19,13 @@ import kotlin.io.path.nameWithoutExtension
  *
  * Idempotent by construction: an already-attributed class file is left byte-for-byte alone, so running the
  * pass twice (e.g. an incremental Gradle build) changes nothing.
+ *
+ * [RuntimeBackingPass] runs FIRST, at the top of [run], before any TASTY attribution happens. This order
+ * is mandatory, not incidental: runtime backing rewrites class files through ASM
+ * ([ClassFileEditor.augment]), and an ASM `ClassReader`->`ClassWriter` round trip drops the non-standard
+ * `TASTY`/`Scala` attributes this pass writes. Attributing first and backing second would silently
+ * un-attribute every augmented class — the `.tasty` would then be invisible to scalac (02-01 ground truth)
+ * even though the class file itself looked correctly augmented.
  */
 object TastyAttributionPass {
     /** What the pass did. Reported by the compiler plugin / Gradle task so the work is visible. */
@@ -26,6 +33,7 @@ object TastyAttributionPass {
         val patched: List<Path> = emptyList(),
         val created: List<Path> = emptyList(),
         val alreadyAttributed: List<Path> = emptyList(),
+        val runtimeBacking: RuntimeBackingPass.Report = RuntimeBackingPass.Report(),
     ) {
         val total: Int get() = patched.size + created.size + alreadyAttributed.size
     }
@@ -53,6 +61,7 @@ object TastyAttributionPass {
     /** Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. */
     fun run(rootDir: Path): Report {
         if (!Files.isDirectory(rootDir)) return Report()
+        val backing = RuntimeBackingPass.run(rootDir)
         val patched = mutableListOf<Path>()
         val created = mutableListOf<Path>()
         val untouched = mutableListOf<Path>()
@@ -88,7 +97,7 @@ object TastyAttributionPass {
                     }
                 }
         }
-        return Report(patched, created, untouched)
+        return Report(patched, created, untouched, backing)
     }
 
     /**
