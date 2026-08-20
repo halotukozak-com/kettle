@@ -11,9 +11,12 @@ import org.objectweb.asm.Opcodes
  * ASM primitives: augment an existing class file with new interfaces/methods without disturbing
  * anything else, and build a module class (`Foo$`) from scratch with a working `MODULE$`.
  *
- * The ONLY file in Kettle allowed to import `org.objectweb.asm` — every other file (including
- * [JvmDescriptors] and [RuntimeBackingSpec]) describes shapes in Kettle's own vocabulary; this is where
- * that vocabulary finally becomes bytecode. [CompanionClassWriter]'s hand-rolled constant-pool patcher
+ * Through 04-10 this was the ONLY file in Kettle allowed to import `org.objectweb.asm`; [JvmDescriptors]
+ * and [RuntimeBackingSpec] still describe shapes in Kettle's own vocabulary with no ASM import. 04-11 added
+ * one more ASM-importing file, [CaseClassRuntimeBacking]: its method BODIES for a branching runtime
+ * protocol need `Type`/`Label`/`Opcodes` directly, not just the declaration-level [Emitter] surface this
+ * object exposes — but [CaseClassRuntimeBacking] still only ever calls into [augment]/[moduleClass] to
+ * actually build a class, never constructs its own `ClassWriter`. [CompanionClassWriter]'s hand-rolled constant-pool patcher
  * stays exactly as it is (02-02) — this is a different order of problem, because real method bodies with
  * branches need verifier-satisfying `StackMapTable` frames.
  *
