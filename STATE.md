@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-20T09:40:19.316Z"
+last_updated: "2026-08-20T10:05:18.178Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 33
-  completed_plans: 30
+  completed_plans: 31
 ---
 
 # Project State
@@ -22,7 +22,8 @@ typechecks it directly from the generated TASTY — no Java-interop fallback nee
 Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — a 5-plan
 gap-closure round (04-09..04-13) is underway to close DATA-01/DATA-02 runtime backing; 04-09 (measurement-only,
 freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure:
-JvmDescriptors/RuntimeBackingSpec/ClassFileEditor) executed 2026-08-20; 04-11..04-13 remain before the phase can close.
+JvmDescriptors/RuntimeBackingSpec/ClassFileEditor) executed 2026-08-20; 04-11 (case-class runtime backing: real
+Point$/Point JVM bytecode) executed 2026-08-20; 04-12..04-13 remain before the phase can close.
 
 ## Current Position
 
@@ -32,7 +33,9 @@ gap-closure round (04-09..04-13) planned 2026-08-20 to close DATA-01/DATA-02 run
 emitted class). 04-09 (measurement-only: ClassFileFacts + RuntimeContract, zero production bytecode)
 executed 2026-08-20 — see 04-09-SUMMARY.md. 04-10 (shared JVM bytecode infrastructure: JvmDescriptors
 erasure table, RuntimeBackingSpec + .kettle-backing sidecar, ClassFileEditor ASM primitives) executed
-2026-08-20 — see 04-10-SUMMARY.md. Phase is NOT complete until 04-11..04-13 are also executed.
+2026-08-20 — see 04-10-SUMMARY.md. 04-11 (case-class runtime backing: real Point$/Point JVM bytecode,
+proven by direct reflection through the real pipeline) executed 2026-08-20 — see 04-11-SUMMARY.md.
+Phase is NOT complete until 04-12..04-13 are also executed.
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -111,12 +114,29 @@ sidecar (case-class/enum semantics carried from IR-generation time to post-compi
 `COMPUTE_FRAMES`, proven on a real JVM including a branching `tableswitch` method) all landed with the
 whole `:kettle-tasty-emitter:test` module green on both matrix legs; ASM import confined to
 `ClassFileEditor.kt` (grep-verified); `ClassPickler.kt`/`CompanionClassWriter.kt` both zero-line diff;
-`DATA-01`/`DATA-02` deliberately still `[ ]` Pending — only 04-13 may close them. 04-11..04-13 remain to
-be executed before Phase 4 can close. Last activity: 2026-08-20 — 04-10 executed.
+`DATA-01`/`DATA-02` deliberately still `[ ]` Pending — only 04-13 may close them. 04-11 (case-class
+runtime backing) executed 2026-08-20 — see 04-11-SUMMARY.md. `CaseClassRuntimeBacking.moduleClass()`
+builds a real `Point$` (`MODULE$`, `apply`/`unapply`/`toString`/`fromProduct`+bridge, implementing
+`scala.deriving.Mirror$Product`/`Serializable`); `CaseClassRuntimeBacking.apply()` augments kotlinc's
+real `Point.class` with `x`/`y`/`_1`/`_2`/`copy`/`canEqual`/`productArity`/`productPrefix`/
+`productElement`/`productElementName`/`productIterator`/`productElementNames`, implementing
+`scala.Product`/`Serializable`, enforcing a descriptor-safety rule that reads accessor/constructor
+descriptors from the REAL class file (never the sidecar) and returns `Skipped(reason)` on mismatch;
+`RuntimeBackingPass` (new) is the sidecar-driven post-compile step, wired into `TastyAttributionPass.run`
+BEFORE its own TASTY-attribution walk (an ASM round trip drops the TASTY/Scala attributes otherwise); a
+real Kotlin `data class Point` compiled through the real kotlinc + Kettle plugin now EXECUTES correctly
+on a real JVM (`DataClassRuntimeBackingTest`) — `apply`/`_1`/`_2`/`x`/`productArity`/`productElement`/
+`productElementName`/`productPrefix`/`canEqual`/`copy`/`unapply` all proven by real reflective
+invocation, not byte inspection. `RuntimeContract.missingFrom()` is now down to exactly the 7
+`Color$`-owned entries (enum backing is 04-12's job); no `kettle/sample/Point`-owned entry remains
+missing. `RuntimeContractGroundTruthTest` (04-09) updated accordingly per this plan's own
+`<verification>` item 5, rather than deleted. `DATA-01`/`DATA-02` deliberately still `[ ]` Pending — only
+04-13 may close them. 04-12..04-13 remain to be executed before Phase 4 can close. Last activity:
+2026-08-20 — 04-11 executed.
 
-Progress: [█████████░] 30 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 10/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
-NOT complete until 04-11..04-13 are also executed
+Progress: [█████████░] 31 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 11/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
+NOT complete until 04-12..04-13 are also executed
 
 ## Performance Metrics
 
@@ -163,6 +183,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P08 | 20min | 2 tasks | 4 files |
 | Phase 04 P09 | 35min | 3 tasks | 8 files |
 | Phase 04 P10 | 20min | 3 tasks | 8 files |
+| Phase 04-data-classes-enums P11 | 35 | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -320,6 +341,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04]: 04-09: ClassFileFacts (ASM-backed) and RuntimeContract.REQUIRED/missingFrom() frozen from real scalac + real Kettle-emitted bytecode; proves Point$/Color$ are empty carriers today (0 methods, 0 fields), zero production code touched, DATA-01/DATA-02 remain Pending
 - [Phase 04]: 04-09: p match { case Point(x,y) => ... } against Kettle TASTY measured to compile to _1()/_2() calls on some real-pipeline runs and not others with byte-identical source; excluded from RuntimeContract.REQUIRED as an unstable reference, flagged for 04-11 re-measurement once runtime backing lands
 - [Phase 04-data-classes-enums]: 04-10: JvmDescriptors/RuntimeBackingSpec/ClassFileEditor landed as shared infrastructure for 04-11/04-12; ASM's getCommonSuperClass never calls super (avoids Class.forName on target-classpath types); augment() idempotency achieved via a pre-pass declared-member set, not post-hoc dedup
+- [Phase 04-data-classes-enums]: 04-11: CaseClassRuntimeBacking gives Point$/Point real, executable JVM bytecode (moduleClass + augment root class); descriptor safety rule resolves accessors/ctor against the REAL kotlinc class file, never the sidecar, returning Skipped(reason) on mismatch
+- [Phase 04-data-classes-enums]: 04-11: RuntimeBackingPass runs FIRST inside TastyAttributionPass.run, before TASTY attribution, because an ASM ClassReader->ClassWriter round trip drops the TASTY/Scala attributes; sidecars are always deleted whether backed or skipped
+- [Phase 04-data-classes-enums]: 04-11: RuntimeContract.missingFrom() is now down to exactly the 7 Color$-owned entries (enum backing is 04-12's job); no kettle/sample/Point-owned entry remains missing; DATA-01/DATA-02 remain [ ] Pending, only 04-13 may close them
 
 ### Pending Todos
 
@@ -345,8 +369,8 @@ None yet.
   `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` downstream gate is no longer blocked.
 - RESOLVED (2026-08-20): the Phase 4 planning gap discovered during 04-07 execution (2026-08-17) is closed —
   04-09..04-13-PLAN.md now exist (`docs(phase-04)` commit `07d6c65`), a 5-plan gap-closure round for
-  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only) and 04-10 (shared infrastructure) are executed;
-  04-11..04-13 remain.
+  DATA-01/DATA-02 runtime backing. 04-09 (measurement-only), 04-10 (shared infrastructure), and 04-11
+  (case-class runtime backing) are executed; 04-12..04-13 remain.
 - **Phase 4 gap-closure round in progress (04-09..04-13): DATA-01/DATA-02 are still NOT closeable — do NOT let a
   verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 froze the measurement
   ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and `RuntimeContract.missingFrom()`
@@ -354,13 +378,18 @@ None yet.
   `04-VERIFICATION.md` named in `KettleClassFileWriter.emptyClass()`. A real, reproducible instability was also
   found and documented (not fixed, out of 04-09's scope): `p match { case Point(x, y) => ... }` compiled against
   Kettle's current TASTY sometimes emits `_1()/_2()` calls and sometimes doesn't, across byte-identical repeated
-  real-pipeline compiles — flagged for 04-11's attention once real method bodies land. 04-10 (this session,
-  2026-08-20) landed `JvmDescriptors`/`RuntimeBackingSpec` + `.kettle-backing` sidecar/`ClassFileEditor` as shared
-  infrastructure — zero case-class/enum-specific bytecode generated yet, `RuntimeContract.missingFrom()` is still
-  non-empty by design. 04-11/04-12 must drive `RuntimeContract.missingFrom()` to empty using this infrastructure;
-  only 04-13 may tick DATA-01/DATA-02.
+  real-pipeline compiles — flagged for 04-11's attention once real method bodies land. 04-10 (2026-08-20) landed
+  `JvmDescriptors`/`RuntimeBackingSpec` + `.kettle-backing` sidecar/`ClassFileEditor` as shared infrastructure —
+  zero case-class/enum-specific bytecode generated yet. 04-11 (2026-08-20) drove `RuntimeContract.missingFrom()`
+  down to exactly the 7 `kettle/sample/Color$`-owned entries: `CaseClassRuntimeBacking` gives `Point$`/`Point`
+  real, executable JVM bytecode (proven by real reflective invocation through the real kotlinc + Kettle plugin
+  pipeline, `DataClassRuntimeBackingTest`), and `RuntimeBackingPass` wires it into `TastyAttributionPass.run`
+  ahead of TASTY attribution. The `_1`/`_2` pattern-match instability flagged above was NOT re-triggered or
+  resolved by this — `_1`/`_2` are now real, correct methods, but `RuntimeContractGroundTruthTest`'s frozen
+  contract (which already excludes them) still passes unchanged. 04-12 must drive the remaining 7 `Color$`
+  entries to empty using the identical infrastructure; only 04-13 may tick DATA-01/DATA-02.
 
 ## Session Continuity
 
-Last session: 2026-08-20T09:40:19.313Z
+Last session: 2026-08-20T10:05:18.175Z
 Resume file: None
