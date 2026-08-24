@@ -65,12 +65,15 @@ class RuntimeContractGroundTruthTest {
     }
 
     /**
-     * UPDATED by 04-12: enum runtime backing landed alongside 04-11's case-class runtime backing, so
-     * `RuntimeContract.missingFrom()` is now EMPTY for Point+Color together — the whole gap
-     * 04-VERIFICATION.md found is closed at the reflection-execution level (only 04-13's real-scalac
-     * round trip remains). This test previously asserted a non-empty gap (the enum half); it now asserts
-     * the opposite for every previously-named label, both Point- and Color-owned, as a stable substitute
-     * for "the whole runtime protocol is really present" — not a weakened check.
+     * Runtime backing (04-11 for case classes, 04-12 for enums) now provides every contract entry:
+     * `RuntimeContract.missingFrom()` is EMPTY for Point+Color together — the whole gap
+     * 04-VERIFICATION.md found is closed at the reflection-execution level, and 04-13's real-scalac
+     * round trip (`DataClassRuntimeRoundTripTest`/`EnumRuntimeRoundTripTest`) proves the same contract
+     * holds when a real Scala 3 consumer is compiled and EXECUTED, not just reflectively probed.
+     *
+     * If this test ever fails again, something regressed a previously-fixed member — do NOT silently
+     * re-invert it back to expecting a non-empty set without first adding a matching entry to
+     * STATE.md's Blockers/Concerns section explaining what regressed and why.
      */
     @Test
     fun `case-class and enum runtime backing together close the whole contract`(
