@@ -40,9 +40,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Data Classes & Enums
 
-- [ ] **DATA-01**: Generated TASTY represents Kotlin data classes as genuine Scala 3 case classes (correct `copy`/
+- [x] **DATA-01**: Generated TASTY represents Kotlin data classes as genuine Scala 3 case classes (correct `copy`/
   `equals`/`hashCode`/`unapply` shape, not a copy of Kotlin's synthetic methods)
-- [ ] **DATA-02**: Generated TASTY represents Kotlin enum classes as Scala 3 enums
+- [x] **DATA-02**: Generated TASTY represents Kotlin enum classes as Scala 3 enums
 
 ### Sealed Hierarchies
 
@@ -128,8 +128,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TYPE-03     | Phase 3 | Complete |
 | TYPE-04     | Phase 3 | Complete |
 | TYPE-05     | Phase 3 | Complete |
-| DATA-01     | Phase 4 | Pending  |
-| DATA-02     | Phase 4 | Pending  |
+| DATA-01     | Phase 4 | Complete |
+| DATA-02     | Phase 4 | Complete |
 | SEALED-01   | Phase 5 | Pending  |
 | SEALED-02   | Phase 5 | Pending  |
 | SEALED-03   | Phase 5 | Pending  |
