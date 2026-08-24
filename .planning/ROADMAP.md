@@ -23,10 +23,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   Scala 3 compiler accepts, before any Kotlin IR is involved (completed 2026-08-02)
 - [x] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction,
   mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs (completed 2026-08-15)
-- [ ] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case
-  classes and enums (8/8 originally-planned plans executed 2026-08-19; a 5-plan gap-closure round 04-09..04-13 for
-  runtime backing is in progress — 04-09 executed 2026-08-20, 04-10..04-13 remain — see STATE.md Blockers —
-  phase is NOT complete)
+- [x] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case
+  classes and enums (8/8 originally-planned plans executed 2026-08-19, plus a 5-plan gap-closure round 04-09..04-13
+  for runtime backing, completed 2026-08-24 — see 04-13-SUMMARY.md; DATA-01/DATA-02 both Complete in
+  REQUIREMENTS.md) (completed 2026-08-24)
 - [ ] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies
   stay exhaustiveness-checkable in Scala 3
 - [ ] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods,
@@ -124,9 +124,9 @@ classes and enums. **Depends on**: Phase 3 **Requirements**: DATA-01, DATA-02 **
 1. A Kotlin data class is usable from Scala 3 as a genuine case class — `copy`/`equals`/`hashCode`/`unapply` all behave
    correctly, not just structurally present
 2. A Kotlin enum class is usable from Scala 3 as a genuine Scala 3 `enum`
-   **Plans**: 8/8 originally-planned plans executed (04-01..04-08); a 5-plan gap-closure round
-   (04-09..04-13, runtime backing for DATA-01/DATA-02) is in progress — 04-09 (measurement-only)
-   executed 2026-08-20, 04-10..04-13 remain — see STATE.md Blockers
+   **Plans**: 13/13 plans complete — 8/8 originally-planned plans (04-01..04-08, executed 2026-08-19)
+   plus the 5-plan gap-closure round for runtime backing (04-09..04-13, completed 2026-08-24 — see
+   04-13-SUMMARY.md). DATA-01/DATA-02 both `[x]` Complete in REQUIREMENTS.md.
 
 ### Phase 5: Sealed Hierarchies
 
@@ -185,7 +185,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Foundation & Test Harness                | 5/5            | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core                       | 5/5            | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
-| 4. Data Classes & Enums                     | 12/13 | In Progress|  |
+| 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
 | 5. Sealed Hierarchies                       | 0/TBD          | Not started | -          |
 | 6. Extension Functions & Objects            | 0/TBD          | Not started | -          |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |

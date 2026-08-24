@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-20T10:27:57.310Z"
+last_updated: "2026-08-24T20:50:05.251Z"
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 33
-  completed_plans: 32
+  completed_plans: 33
 ---
 
 # Project State
@@ -19,13 +19,15 @@ See: .planning/PROJECT.md (updated 2026-08-01)
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and
 typechecks it directly from the generated TASTY — no Java-interop fallback needed. **Current focus:** Phase 3 (Kotlin IR
-Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — a 5-plan
-gap-closure round (04-09..04-13) is underway to close DATA-01/DATA-02 runtime backing; 04-09 (measurement-only,
-freezes ClassFileFacts + RuntimeContract) executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure:
-JvmDescriptors/RuntimeBackingSpec/ClassFileEditor) executed 2026-08-20; 04-11 (case-class runtime backing: real
-Point$/Point JVM bytecode) executed 2026-08-20; 04-12 (enum runtime backing: real Color$/Color JVM bytecode,
-RuntimeContract.missingFrom now empty for Point+Color together) executed 2026-08-20; only 04-13 remains before the
-phase can close.
+Extraction & Core Type Mapping) — complete and formally verified passed. Phase 4 (Data Classes & Enums) — the 5-plan
+gap-closure round (04-09..04-13) is now COMPLETE; 04-09 (measurement-only, freezes ClassFileFacts + RuntimeContract)
+executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure: JvmDescriptors/RuntimeBackingSpec/ClassFileEditor)
+executed 2026-08-20; 04-11 (case-class runtime backing: real Point$/Point JVM bytecode) executed 2026-08-20; 04-12
+(enum runtime backing: real Color$/Color JVM bytecode, RuntimeContract.missingFrom now empty for Point+Color
+together) executed 2026-08-20; 04-13 (real-scalac compile-and-execute round trip for Point and Color, closing
+DATA-01/DATA-02 in REQUIREMENTS.md) executed 2026-08-24. Recommended next step: re-run `/gsd:verify-work` (or a
+fresh phase-goal verifier) against `04-VERIFICATION.md`'s original two success criteria before formally advancing
+past Phase 4.
 
 ## Current Position
 
@@ -39,7 +41,13 @@ erasure table, RuntimeBackingSpec + .kettle-backing sidecar, ClassFileEditor ASM
 proven by direct reflection through the real pipeline) executed 2026-08-20 — see 04-11-SUMMARY.md.
 04-12 (enum runtime backing: real Color$/Color JVM bytecode, proven by direct reflection through the
 real pipeline, RuntimeContract.missingFrom now empty for Point+Color together) executed 2026-08-20 —
-see 04-12-SUMMARY.md. Phase is NOT complete until 04-13 is also executed.
+see 04-12-SUMMARY.md. 04-13 (real-scalac compile-and-execute round trip: a real Scala 3 consumer of
+Point and of Color, compiled by real scalac against Kettle's real emitted output, EXECUTED on a real
+JVM via ScalaOracle.invokeObjectMethod, every individually-checked operation returning the correct
+value on both matrix legs) executed 2026-08-24 — see 04-13-SUMMARY.md. DATA-01/DATA-02 are now `[x]`
+Complete in REQUIREMENTS.md. Phase 4's gap-closure round is complete; recommend re-running
+`/gsd:verify-work` against `04-VERIFICATION.md`'s two success criteria before formally closing the
+phase.
 Plan: 03-01..03-10 executed and confirmed (SUMMARY.md present for each); 04-01 executed and confirmed
 (04-01-SUMMARY.md present, both wave-1 plan's tasks complete on both matrix legs); 04-02 executed and confirmed
 (04-02-SUMMARY.md present); 04-03 executed and confirmed (04-03-SUMMARY.md present, whole `:kettle-compiler-plugin:test`
@@ -205,6 +213,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04 P10 | 20min | 3 tasks | 8 files |
 | Phase 04-data-classes-enums P11 | 35 | 3 tasks | 9 files |
 | Phase 04 P12 | 25min | 3 tasks | 7 files |
+| Phase 04 P13 | 35 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -369,6 +378,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04-data-classes-enums]: 04-12: ClassFileEditor.Emitter.appendToClinit (new) lets moduleClass() defer its own <clinit> RETURN until every registered append has run, so a caller can assign static fields right after MODULE$ is constructed; augment() never consumes these appends, by design
 - [Phase 04-data-classes-enums]: 04-12: productPrefix must be explicitly overridden to delegate to java.lang.Enum's own final name() -- scala.Product's DEFAULT productPrefix silently returns "" rather than the case name, a real correctness gap flagged by plan review; ordinal/equals/hashCode are NOT re-emitted since final-inherited methods already satisfy the relevant Scala interfaces under normal JVM dispatch
 - [Phase 04-data-classes-enums]: 04-12: RuntimeContract.missingFrom() is now EMPTY for Point+Color together -- the whole gap 04-VERIFICATION.md found is closed at the reflection-execution level; DATA-01/DATA-02 remain [ ] Pending, only 04-13 may close them; parameterized-enum runtime execution remains untouched (Scala3EnumCase carries no per-case accessor data)
+- [Phase 04]: 04-13: Task 1's substantive inversion (missingFrom.isEmpty, Point$/Color$ non-empty) had already landed as 04-11/04-12 deviations; this plan only finalized the required KDoc plain-prose + re-invert warning
+- [Phase 04]: 04-13: DataClassRuntimeRoundTripTest/EnumRuntimeRoundTripTest compile real, assertion-friendly Scala3 consumers (not RuntimeContract.CONSUMER_SOURCE, which stays owned by 04-09) with real scalac against Kettle output and EXECUTE via ScalaOracle.invokeObjectMethod, proving the third and final evidence rung for DATA-01/DATA-02
+- [Phase 04]: 04-13: EnumRuntimeRoundTripTest needed the running test JVM's own kotlin-stdlib jar added to ScalaOracle.invokeObjectMethod's classpath (Color.<clinit> calls kotlin.enums.EnumEntriesKt) -- same fix 04-12 already established, reused verbatim
 
 ### Pending Todos
 
@@ -396,8 +408,17 @@ None yet.
   04-09..04-13-PLAN.md now exist (`docs(phase-04)` commit `07d6c65`), a 5-plan gap-closure round for
   DATA-01/DATA-02 runtime backing. 04-09 (measurement-only), 04-10 (shared infrastructure), 04-11
   (case-class runtime backing), and 04-12 (enum runtime backing) are executed; only 04-13 remains.
-- **Phase 4 gap-closure round in progress (04-09..04-13): DATA-01/DATA-02 are still NOT closeable — do NOT let a
-  verifier tick either requirement or the Phase 4 checkbox until 04-13 executes.** 04-09 froze the measurement
+- RESOLVED (2026-08-24): Phase 4's gap-closure round (04-09..04-13) is COMPLETE. `DATA-01`/`DATA-02` are `[x]`
+  Complete in REQUIREMENTS.md as of 04-13 (see 04-13-SUMMARY.md) — a real Scala 3 consumer of `Point` and
+  `Color`, compiled by real `scalac` against Kettle's real emitted output, EXECUTES correctly on a real JVM
+  (`DataClassRuntimeRoundTripTest`/`EnumRuntimeRoundTripTest`), both matrix legs, plus the whole downstream
+  gate and `:kettle-gradle-plugin:test`. **Recommended next step: re-run `/gsd:verify-work` (or a fresh
+  phase-goal verifier) against `04-VERIFICATION.md`'s original two success criteria before formally closing
+  Phase 4** — `04-VERIFICATION.md` predates the gap-closure round and its criteria should be re-checked
+  against the now-complete state, not assumed satisfied purely because the two requirements are ticked.
+- Historical note (superseded by the RESOLVED entry above, kept for context): the gap-closure round in
+  progress (04-09..04-13) originally read "DATA-01/DATA-02 are still NOT closeable — do NOT let a
+  verifier tick either requirement or the Phase 4 checkbox until 04-13 executes." 04-09 froze the measurement
   ground truth: `RuntimeContract.REQUIRED` (21 real-scalac-measured JVM members) and `RuntimeContract.missingFrom()`
   prove Kettle's emitted `Point$`/`Color$` are still 0-method, 0-field carriers today, exactly the defect
   `04-VERIFICATION.md` named in `KettleClassFileWriter.emptyClass()`. A real, reproducible instability was also
@@ -417,9 +438,10 @@ None yet.
   pipeline, `EnumRuntimeBackingTest`), and `RuntimeBackingPass`'s `ENUM` branch is now symmetric with
   `CASE_CLASS`. `RuntimeContract.missingFrom()` is now EMPTY for Point+Color compiled together — the whole gap
   `04-VERIFICATION.md` found is closed at the reflection-execution level. Only 04-13 (a real Scala 3 consumer
-  compiled and executed against this output) may tick DATA-01/DATA-02.
+  compiled and executed against this output) may tick DATA-01/DATA-02. 04-13 has since executed (2026-08-24)
+  and DATA-01/DATA-02 are now `[x]` Complete — see the RESOLVED entry above.
 
 ## Session Continuity
 
-Last session: 2026-08-20T10:27:57.308Z
+Last session: 2026-08-24T20:50:05.248Z
 Resume file: None
