@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-25T08:02:28.789Z"
+last_updated: "2026-08-25T11:24:47.374Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 39
-  completed_plans: 36
+  completed_plans: 37
 ---
 
 # Project State
@@ -194,9 +194,29 @@ Expr needed a second child (`Neg`) since Scala 3 has no syntactically valid "zer
 diagnose. `SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per this plan's own scope —
 only 05-06 (real Kotlin source) may close them. Depended on 05-01 (Wave 2).
 
+05-05 (Wave 3, hand-built-fixture rung of SEALED-03: nested/multi-level sealed hierarchy exhaustiveness)
+executed 2026-08-25 — see 05-05-SUMMARY.md. `NestedSealedExhaustivenessAcceptanceTest` (8 tests, both matrix
+legs) proves real scalac descends into an intermediate sealed node's own `@Child` list at every level of a
+hand-built, Kettle-emitted multi-level hierarchy: a root-level match covering only the intermediate node is
+exhaustive; a root-level match that EXPANDS the intermediate node into its own leaves (never mentioning the
+intermediate node's own type) is exhaustive — the load-bearing proof that scalac read the intermediate
+node's OWN `@Child` list two levels up from the root — with the same match minus one leaf genuinely
+diagnosed; the intermediate node is separately exhaustiveness-checked in its own right; and the same descent
+holds three levels deep (`kettle.emitted.deep`: `L1`/`L2`/`L3`/`XLeaf`/`YLeaf`/`ZLeaf`), directly verifying
+PITFALLS.md Pitfall 4's warning that `sealed` is not transitive. A real, informational diagnostic-wording
+difference was measured between scalac 3.3.8 (`Pattern Match Exhaustivity Error`, single `1 error found`
+line) and 3.8.4 (`Pattern Match Exhaustivity Warning` plus `No warnings can be incurred under -Werror`, both
+`1 warning found` and `1 error found` lines) for the identical fixture — same `E029` code and message body,
+neither test's assertion depends on the exact wording. Zero deviations; zero production code touched. Ran in
+parallel (Wave 3, different files — this plan touches only `kettle-tasty-emitter` test sources) alongside
+05-04 (the sealed-hierarchy mapper, `kettle-mapper`), which was mid-execution in the same working tree;
+05-04's in-progress changes were confirmed untouched by both of this plan's task commits.
+`SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per this plan's own scope — only 05-06
+(real Kotlin source) may close them. Depended on 05-03.
+
 Progress: [██████████] 32 of 33 originally-known Phase 1-4 plans complete (Phase 1: 5/5, Phase 2: 5/5,
 Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round — Phase 4 is fully complete);
-Phase 5 (Sealed Hierarchies) has 05-01, 05-02 and 05-03 executed (05-04/05-05/05-06 remain)
+Phase 5 (Sealed Hierarchies) has 05-01, 05-02, 05-03 and 05-05 executed (05-04/05-06 remain)
 
 ## Performance Metrics
 
@@ -249,6 +269,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05 P01 | 35min | 2 tasks | 1 files |
 | Phase 05 P02 | 30min | 2 tasks | 4 files |
 | Phase 05-sealed-hierarchies P03 | 70min | 3 tasks | 5 files |
+| Phase 05-sealed-hierarchies P05 | 30min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -426,6 +447,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05]: 05-03: Scala 3 has no syntactically valid "zero branch" match {} (parser error, not a semantic exhaustivity diagnostic) -- the sealed-abstract-class acceptance fixture needed a second child (Neg) so a real non-exhaustive-but-valid match could be diagnosed; documented as a Rule-1 deviation in 05-03-SUMMARY.md
 - [Phase 05]: 05-03: SEALED-01/02/03 deliberately remain [ ] Pending in REQUIREMENTS.md -- hand-built fixtures only, only 05-06 (real Kotlin source) may close them
 - [Phase 05]: 05-03: a concurrent process in this working directory repeatedly overwrote several tracked files' on-disk (working-tree only, never committed) content back to an older pre-Phase-5 state mid-execution, including STATE.md/ROADMAP.md/Scala3TreePicklerTest.kt -- restored the files this plan depends on via `git checkout HEAD --` (multiple times) before continuing; flagged for the orchestrator, since something outside git is repeatedly writing stale content into this working directory
+- [Phase 05-sealed-hierarchies]: 05-05: root-level match expanding an intermediate sealed node into its own leaves is exhaustive (load-bearing proof scalac reads the intermediate node's OWN @Child list two levels up from the root); same descent proven three levels deep per PITFALLS.md Pitfall 4; SEALED-01/02/03 remain [ ] Pending, only 05-06 may close them
 
 ### Pending Todos
 
@@ -488,5 +510,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-25T08:02:28.786Z
+Last session: 2026-08-25T11:24:47.370Z
 Resume file: None
