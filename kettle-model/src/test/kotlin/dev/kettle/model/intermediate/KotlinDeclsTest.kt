@@ -260,4 +260,93 @@ class KotlinDeclsTest {
         assertTrue(decl.primaryConstructorParams.isEmpty())
         assertTrue(decl.enumEntries.isEmpty())
     }
+
+    // --- Phase 5 (05-02): sealed hierarchies ---
+
+    @Test
+    fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        assertFalse(decl.isSealed)
+        assertTrue(decl.sealedSubclasses.isEmpty())
+    }
+
+    @Test
+    fun `a sealed CLASS with sealedSubclasses constructs and exposes both children in declaration order`() {
+        val circle = KSealedSubclass(KTypeRef("kettle.sample", "Circle"))
+        val square = KSealedSubclass(KTypeRef("kettle.sample", "Square"))
+        val decl =
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Shape",
+                kind = KDeclKind.CLASS,
+                isSealed = true,
+                sealedSubclasses = listOf(circle, square),
+            )
+        assertTrue(decl.isSealed)
+        assertEquals(listOf(circle, square), decl.sealedSubclasses)
+    }
+
+    @Test
+    fun `a sealed INTERFACE constructs -- Kotlin allows sealed interface`() {
+        val decl =
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Shape",
+                kind = KDeclKind.INTERFACE,
+                isSealed = true,
+                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+            )
+        assertTrue(decl.isSealed)
+    }
+
+    @Test
+    fun `a sealed OBJECT is rejected -- Kotlin has no sealed object`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Foo",
+                kind = KDeclKind.OBJECT,
+                isSealed = true,
+            )
+        }
+    }
+
+    @Test
+    fun `a sealed ENUM_CLASS is rejected -- enum classes are modelled by enumEntries, never sealedSubclasses`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Foo",
+                kind = KDeclKind.ENUM_CLASS,
+                isSealed = true,
+            )
+        }
+    }
+
+    @Test
+    fun `sealedSubclasses without isSealed is rejected -- children without sealedness is a contradiction`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KClassDecl(
+                packageName = "kettle.sample",
+                simpleName = "Shape",
+                kind = KDeclKind.CLASS,
+                isSealed = false,
+                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+            )
+        }
+    }
+
+    @Test
+    fun `KSealedSubclass defaults to isObject false and isTopLevel true`() {
+        val subclass = KSealedSubclass(KTypeRef("kettle.sample", "Circle"))
+        assertFalse(subclass.isObject)
+        assertTrue(subclass.isTopLevel)
+    }
+
+    @Test
+    fun `KSealedSubclass rejects a type-parameter ref -- a subclass is always a named type`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            KSealedSubclass(KTypeRef.typeParameter("T"))
+        }
+    }
 }
