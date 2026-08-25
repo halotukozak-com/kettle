@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-25T07:32:08.104Z"
+last_updated: "2026-08-25T08:02:28.789Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 39
-  completed_plans: 35
+  completed_plans: 36
 ---
 
 # Project State
@@ -180,9 +180,23 @@ Kotlin `sealed class` now extracts `isAbstract = true`. `SEALED-01`/`SEALED-02`/
 remain `[ ]` Pending per this plan's own scope — only 05-06 may close them. Ran in parallel (Wave 1,
 different files, no conflict) alongside 05-01.
 
+05-03 (sealed-hierarchy pickler: Scala3Annotation's two new @Child argument shapes, Scala3TreePickler's
+childArgument() branch, and the settled SEALED-before-TRAIT flag order) executed 2026-08-25 — see
+05-03-SUMMARY.md. `Scala3Annotation` gained `typeArgument` (class-shaped @Child) and
+`termArgumentPackage`+`termArgumentName` (top-level object-shaped @Child), additive alongside the
+unchanged Phase 4 `termArgumentOwner` shape. `pickleClass()`'s flags block reordered to `CASE, ENUM,
+SEALED, TRAIT, ABSTRACT` per 05-01's measurement, with `GOLDEN_BOX_ASTS`/`SOLO_PRE_ENUM_ASTS` and a frozen
+pre-change enum-`@Child` byte constant proving zero change to any already-emitted shape. `ClassPickler.kt`
+stayed zero-diff. `SealedShapeAcceptanceTest` (6 tests, both matrix legs) proves real scalac accepts and
+genuinely exhaustiveness-checks a sealed trait, a sealed ABSTRACT CLASS root, and a top-level object child
+— zero deviation from 05-RESEARCH.md Pitfall 1's predicted class-child `TYPEREF` shape. One Rule-1 deviation:
+Expr needed a second child (`Neg`) since Scala 3 has no syntactically valid "zero branch" `match { }` to
+diagnose. `SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per this plan's own scope —
+only 05-06 (real Kotlin source) may close them. Depended on 05-01 (Wave 2).
+
 Progress: [██████████] 32 of 33 originally-known Phase 1-4 plans complete (Phase 1: 5/5, Phase 2: 5/5,
 Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round — Phase 4 is fully complete);
-Phase 5 (Sealed Hierarchies) has begun with 05-01 and 05-02 executed
+Phase 5 (Sealed Hierarchies) has 05-01, 05-02 and 05-03 executed (05-04/05-05/05-06 remain)
 
 ## Performance Metrics
 
@@ -234,6 +248,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04 P13 | 35 | 3 tasks | 4 files |
 | Phase 05 P01 | 35min | 2 tasks | 1 files |
 | Phase 05 P02 | 30min | 2 tasks | 4 files |
+| Phase 05-sealed-hierarchies P03 | 70min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -404,6 +419,13 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05]: SEALED_TRAIT_ROOT_FLAG_TAGS confirmed [SEALED, TRAIT] (SEALED precedes TRAIT), SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS confirmed [SEALED, ABSTRACT], CLASS_CHILD_ARGUMENT_TAGS confirmed [TYPEREF, TERMREFpkg], INTERMEDIATE_SEALED_FLAG_TAGS equals the root flag set, and OBJECT_CHILD_ARGUMENT_TAGS confirmed a plain by-name TERMREF (not TERMREFsymbol) -- all five frozen against real scalac 3.3.8/3.8.4 in SealedGroundTruthTest.kt, zero production code touched
 - [Phase 05]: 05-02: IrClass.sealedSubclasses found complete for the multi-file fixture on the first run -- no deviation from 05-RESEARCH.md Pattern 1; a Kotlin sealed class now extracts isAbstract=true
 - [Phase 05]: 05-02: SEALED-01/02/03 deliberately left [ ] Pending in REQUIREMENTS.md -- this plan produces no TASTY/Scala 3 shape, only 05-06 may tick those boxes
+- [Phase 05]: 05-03: flag order VERDICT reordered pickleClass() to CASE, ENUM, SEALED, TRAIT, ABSTRACT (SEALED precedes TRAIT, exactly as 05-01 measured and 05-RESEARCH.md predicted); no already-emitted shape combines TRAIT with any other flag, so GOLDEN_BOX_ASTS/SOLO_PRE_ENUM_ASTS and a frozen pre-change enum-@Child byte constant all stayed byte-identical
+- [Phase 05]: 05-03: Scala3Annotation.typeArgument (class-shaped @Child, TYPEREF -> TERMREFpkg) and termArgumentPackage+termArgumentName (top-level object-shaped @Child, TERMREF -> TERMREFpkg) landed additively alongside the unchanged Phase 4 termArgumentOwner shape; Scala3TreePickler.childArgument() branches annotation()'s TYPEAPPLY-position node on all three shapes with the same shared SELECTin/TYPEAPPLY/APPLY scaffolding and intern order
+- [Phase 05]: 05-03: both new @Child argument shapes proven accepted by real scalac on both matrix legs with genuinely LIVE exhaustiveness (SealedShapeAcceptanceTest) for a sealed trait, a sealed ABSTRACT CLASS root (not a trait), and a top-level object child -- zero deviation from 05-RESEARCH.md Pitfall 1's predicted TYPEREF class-child shape
+- [Phase 05]: 05-03: a case class extending a sealed abstract class parents through the classParent slot itself (e.g. Num's classParent = Expr), distinct from a case class extending a sealed trait (classParent = Object plus a traitParents mixin entry)
+- [Phase 05]: 05-03: Scala 3 has no syntactically valid "zero branch" match {} (parser error, not a semantic exhaustivity diagnostic) -- the sealed-abstract-class acceptance fixture needed a second child (Neg) so a real non-exhaustive-but-valid match could be diagnosed; documented as a Rule-1 deviation in 05-03-SUMMARY.md
+- [Phase 05]: 05-03: SEALED-01/02/03 deliberately remain [ ] Pending in REQUIREMENTS.md -- hand-built fixtures only, only 05-06 (real Kotlin source) may close them
+- [Phase 05]: 05-03: a concurrent process in this working directory repeatedly overwrote several tracked files' on-disk (working-tree only, never committed) content back to an older pre-Phase-5 state mid-execution, including STATE.md/ROADMAP.md/Scala3TreePicklerTest.kt -- restored the files this plan depends on via `git checkout HEAD --` (multiple times) before continuing; flagged for the orchestrator, since something outside git is repeatedly writing stale content into this working directory
 
 ### Pending Todos
 
@@ -466,5 +488,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-25T07:32:08.101Z
+Last session: 2026-08-25T08:02:28.786Z
 Resume file: None
