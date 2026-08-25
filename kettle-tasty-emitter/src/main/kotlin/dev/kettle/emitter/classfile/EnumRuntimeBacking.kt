@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
+import dev.kettle.emitter.classfile.EnumRuntimeBacking.throwIndexOutOfBounds
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor

@@ -1,5 +1,6 @@
 package dev.kettle.plugin
 
+import dev.kettle.plugin.DataClassRuntimeRoundTripTest.Companion.CONSUMER_SOURCE
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
 import dev.kettle.testkit.ScalaOracle
