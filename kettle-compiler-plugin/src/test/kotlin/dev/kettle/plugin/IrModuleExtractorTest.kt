@@ -1,9 +1,11 @@
 package dev.kettle.plugin
 
+import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.KettleCompilationResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -401,5 +403,128 @@ class IrModuleExtractorTest {
             message.contains("ANNOTATION_CLASS"),
             "expected the failure chain to mention ANNOTATION_CLASS, got: $message",
         )
+    }
+
+    // --- Phase 5 (05-02): sealed hierarchies ---
+
+    private fun allClasses(compileResult: KettleCompilationResult): List<KClassDecl> =
+        compileResult.extractedModules.single().files.flatMap { it.classes }
+
+    @Test
+    fun `sealed interface subclasses declared in different files are discovered complete regardless of visit order`() {
+        val result =
+            KettleCompilation.compile(
+                "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
+                "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
+                "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val shape = allClasses(result).single { it.simpleName == "Shape" }
+        assertTrue(shape.isSealed)
+        assertEquals(
+            setOf("kettle.sample.Circle", "kettle.sample.Square"),
+            shape.sealedSubclasses.map { it.type.dottedName }.toSet(),
+        )
+    }
+
+    @Test
+    fun `sealed subclass discovery does not depend on file visit order`() {
+        val result =
+            KettleCompilation.compile(
+                "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
+                "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
+                "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val shape = allClasses(result).single { it.simpleName == "Shape" }
+        assertTrue(shape.isSealed)
+        assertEquals(
+            setOf("kettle.sample.Circle", "kettle.sample.Square"),
+            shape.sealedSubclasses.map { it.type.dottedName }.toSet(),
+        )
+    }
+
+    @Test
+    fun `a sealed class root whose subclasses live in other files extracts isSealed and isAbstract true`() {
+        val result =
+            KettleCompilation.compile(
+                "Expr.kt" to "package kettle.sample\n\nsealed class Expr\n",
+                "Lit.kt" to "package kettle.sample\n\nclass Lit(val value: Int) : Expr()\n",
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val expr = allClasses(result).single { it.simpleName == "Expr" }
+        assertTrue(expr.isSealed)
+        assertTrue(expr.isAbstract)
+        assertEquals(setOf("kettle.sample.Lit"), expr.sealedSubclasses.map { it.type.dottedName }.toSet())
+    }
+
+    @Test
+    fun `a two-level sealed hierarchy reports direct children only at every level`() {
+        val result =
+            KettleCompilation.compile(
+                "Nested.kt" to "package kettle.sample\n\nsealed interface Nested\n",
+                "NestedChild.kt" to "package kettle.sample\n\nsealed interface NestedChild : Nested\n",
+                "NestedLeaf.kt" to "package kettle.sample\n\ndata class NestedLeaf(val v: Int) : NestedChild\n",
+                "OtherChild.kt" to "package kettle.sample\n\ndata class OtherChild(val v: Int) : Nested\n",
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val classes = allClasses(result)
+        val nested = classes.single { it.simpleName == "Nested" }
+        val nestedChild = classes.single { it.simpleName == "NestedChild" }
+        assertEquals(
+            setOf("kettle.sample.NestedChild", "kettle.sample.OtherChild"),
+            nested.sealedSubclasses.map { it.type.dottedName }.toSet(),
+        )
+        assertEquals(
+            setOf("kettle.sample.NestedLeaf"),
+            nestedChild.sealedSubclasses.map { it.type.dottedName }.toSet(),
+        )
+        assertTrue(
+            nested.sealedSubclasses.none { it.type.dottedName == "kettle.sample.NestedLeaf" },
+            "NestedLeaf must never appear under Nested, its grandparent",
+        )
+    }
+
+    @Test
+    fun `an object sealed subclass is reported isObject true and a data class subclass isObject false`() {
+        val result =
+            KettleCompilation.compile(
+                "Result.kt" to "package kettle.sample\n\nsealed interface Result\n",
+                "Loading.kt" to "package kettle.sample\n\nobject Loading : Result\n",
+                "Loaded.kt" to "package kettle.sample\n\ndata class Loaded(val value: Int) : Result\n",
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val resultDecl = allClasses(result).single { it.simpleName == "Result" }
+        val loading = resultDecl.sealedSubclasses.single { it.type.simpleName == "Loading" }
+        val loaded = resultDecl.sealedSubclasses.single { it.type.simpleName == "Loaded" }
+        assertTrue(loading.isObject)
+        assertFalse(loaded.isObject)
+    }
+
+    @Test
+    fun `a sealed subclass declared inside the parent's own body is reported isTopLevel false`() {
+        val result =
+            KettleCompilation.compile(
+                "Wrapper.kt" to
+                    """
+                    package kettle.sample
+
+                    sealed interface Wrapper {
+                        class Inner : Wrapper
+                    }
+                    """.trimIndent(),
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val wrapper = allClasses(result).single { it.simpleName == "Wrapper" }
+        val inner = wrapper.sealedSubclasses.single { it.type.simpleName.endsWith("Inner") }
+        assertFalse(inner.isTopLevel)
+    }
+
+    @Test
+    fun `a non-sealed class still yields isSealed false and an empty sealedSubclasses`() {
+        val file = extract("Plain2.kt", "package kettle.sample\nclass Plain2(val x: Int)")
+        val plain = file.classes.single()
+        assertFalse(plain.isSealed)
+        assertTrue(plain.sealedSubclasses.isEmpty())
     }
 }
