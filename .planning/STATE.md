@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-24T21:00:44.268Z"
+last_updated: "2026-08-25T07:32:08.104Z"
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 33
-  completed_plans: 33
+  total_plans: 39
+  completed_plans: 35
 ---
 
 # Project State
@@ -162,9 +162,27 @@ execution remains explicitly untouched (`Scala3EnumCase` carries no per-case acc
 `DATA-02` deliberately still `[ ]` Pending — only 04-13 may close them. 04-13 remains to be executed
 before Phase 4 can close. Last activity: 2026-08-20 — 04-12 executed.
 
-Progress: [██████████] 32 of 33 known plans complete across the milestone (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 12/13 plans, including the 04-09..04-13 gap-closure round) — Phase 4 itself is
-NOT complete until 04-13 is also executed
+Phase 4 has since closed for real (see the RESOLVED Blockers/Concerns entry below — 04-13 executed
+2026-08-24, DATA-01/DATA-02 are `[x]` Complete). Phase 5 (Sealed Hierarchies) is now underway. 05-01
+(measurement-only: SealedGroundTruthTest.kt, freezing SEALED_TRAIT_ROOT_FLAG_TAGS,
+SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS, INTERMEDIATE_SEALED_FLAG_TAGS, CLASS_CHILD_ARGUMENT_TAGS,
+OBJECT_CHILD_ARGUMENT_TAGS against real scalac 3.3.8/3.8.4) executed 2026-08-25 — see 05-01-SUMMARY.md.
+Zero production code touched; `SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per
+this plan's own scope — only 05-06 may close them. Ran in parallel (Wave 1, different files, no conflict)
+alongside 05-02 (KotlinDecls sealed-hierarchy model changes).
+
+05-02 (KotlinDecls + IrModuleExtractor sealed-hierarchy reading) executed 2026-08-25 — see
+05-02-SUMMARY.md. `KSealedSubclass` and `KClassDecl.isSealed`/`sealedSubclasses` landed in kettle-model as
+pure additive, validated fields; `IrModuleExtractor` now reads `irClass.modality == Modality.SEALED` and
+`irClass.sealedSubclasses` directly (no hand-built discovery pass), proven complete and order-independent
+by a real 3-file kotlinc compilation on the FIRST run — zero deviation from 05-RESEARCH.md Pattern 1. A
+Kotlin `sealed class` now extracts `isAbstract = true`. `SEALED-01`/`SEALED-02`/`SEALED-03` deliberately
+remain `[ ]` Pending per this plan's own scope — only 05-06 may close them. Ran in parallel (Wave 1,
+different files, no conflict) alongside 05-01.
+
+Progress: [██████████] 32 of 33 originally-known Phase 1-4 plans complete (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round — Phase 4 is fully complete);
+Phase 5 (Sealed Hierarchies) has begun with 05-01 and 05-02 executed
 
 ## Performance Metrics
 
@@ -214,6 +232,8 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 04-data-classes-enums P11 | 35 | 3 tasks | 9 files |
 | Phase 04 P12 | 25min | 3 tasks | 7 files |
 | Phase 04 P13 | 35 | 3 tasks | 4 files |
+| Phase 05 P01 | 35min | 2 tasks | 1 files |
+| Phase 05 P02 | 30min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -381,6 +401,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 04]: 04-13: Task 1's substantive inversion (missingFrom.isEmpty, Point$/Color$ non-empty) had already landed as 04-11/04-12 deviations; this plan only finalized the required KDoc plain-prose + re-invert warning
 - [Phase 04]: 04-13: DataClassRuntimeRoundTripTest/EnumRuntimeRoundTripTest compile real, assertion-friendly Scala3 consumers (not RuntimeContract.CONSUMER_SOURCE, which stays owned by 04-09) with real scalac against Kettle output and EXECUTE via ScalaOracle.invokeObjectMethod, proving the third and final evidence rung for DATA-01/DATA-02
 - [Phase 04]: 04-13: EnumRuntimeRoundTripTest needed the running test JVM's own kotlin-stdlib jar added to ScalaOracle.invokeObjectMethod's classpath (Color.<clinit> calls kotlin.enums.EnumEntriesKt) -- same fix 04-12 already established, reused verbatim
+- [Phase 05]: SEALED_TRAIT_ROOT_FLAG_TAGS confirmed [SEALED, TRAIT] (SEALED precedes TRAIT), SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS confirmed [SEALED, ABSTRACT], CLASS_CHILD_ARGUMENT_TAGS confirmed [TYPEREF, TERMREFpkg], INTERMEDIATE_SEALED_FLAG_TAGS equals the root flag set, and OBJECT_CHILD_ARGUMENT_TAGS confirmed a plain by-name TERMREF (not TERMREFsymbol) -- all five frozen against real scalac 3.3.8/3.8.4 in SealedGroundTruthTest.kt, zero production code touched
+- [Phase 05]: 05-02: IrClass.sealedSubclasses found complete for the multi-file fixture on the first run -- no deviation from 05-RESEARCH.md Pattern 1; a Kotlin sealed class now extracts isAbstract=true
+- [Phase 05]: 05-02: SEALED-01/02/03 deliberately left [ ] Pending in REQUIREMENTS.md -- this plan produces no TASTY/Scala 3 shape, only 05-06 may tick those boxes
 
 ### Pending Todos
 
@@ -443,5 +466,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-24T20:50:05.248Z
+Last session: 2026-08-25T07:32:08.101Z
 Resume file: None
