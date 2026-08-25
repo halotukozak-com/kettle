@@ -50,25 +50,38 @@ completed: 2026-08-17
 
 # Phase 4 Plan 01: Case Class and Enum TASTY Ground Truth Summary
 
-**CaseClassGroundTruthTest (8 tests) and EnumGroundTruthTest (7 tests) measure the exact TASTY node/flag sequences real scalac 3.8.4/3.3.8 emit for Scala 3 case classes and enums, correcting six 04-RESEARCH.md assumptions (case-accessor shape, arity-0 unapply, parent-reference tags, constructor-param type tags, unapply result type, synthetic member inventory) against real compiler output, plus two general AstDecoder bugs the fixtures newly exposed.**
+**CaseClassGroundTruthTest (8 tests) and EnumGroundTruthTest (7 tests) measure the exact TASTY node/flag sequences real
+scalac 3.8.4/3.3.8 emit for Scala 3 case classes and enums, correcting six 04-RESEARCH.md assumptions (case-accessor
+shape, arity-0 unapply, parent-reference tags, constructor-param type tags, unapply result type, synthetic member
+inventory) against real compiler output, plus two general AstDecoder bugs the fixtures newly exposed.**
 
 ## Performance
 
-- **Duration:** ~70 min across a resumed session (5 prior attempts were interrupted before any commit — session usage limit, agent hang, and three machine-sleep interruptions; this session started from a stale WIP `CaseClassGroundTruthTest.kt` with 8 known-failing tests and no `EnumGroundTruthTest.kt`)
+- **Duration:** ~70 min across a resumed session (5 prior attempts were interrupted before any commit — session usage
+  limit, agent hang, and three machine-sleep interruptions; this session started from a stale WIP
+  `CaseClassGroundTruthTest.kt` with 8 known-failing tests and no `EnumGroundTruthTest.kt`)
 - **Completed:** 2026-08-17
 - **Tasks:** 2/2 complete
 - **Files modified:** 4 (2 new ground-truth test files, 2 shared test-instrument fixes)
 
 ## Accomplishments
-- `CaseClassGroundTruthTest` passes all 8 tests, byte-identical, on both `-PscalaTestVersion=3.8.4` (default) and `-PscalaTestVersion=3.3.8` (LTS floor)
-- `EnumGroundTruthTest` passes all 7 tests on both matrix legs, with one documented, deliberately-loose cross-version finding (see below)
-- Fixed two real bugs in `AstDecoder` (a shared test instrument used by 03-01 and every later ground-truth test) that made it crash on any real case class's TASTY: a missing `BIND` entry in `NAME_FIRST`, and unsigned-vs-signed nat decoding for literal-constant tags (`INTconst` et al.)
-- Fixed `TastyDump.decodeNames` to fall back to a `<refN>` placeholder instead of throwing when a `SIGNED` name's param-signature slot holds a non-index sentinel (surfaced by `$asInstanceOf$`'s erased type parameter)
-- `CASE_ACCESSOR_FLAG_TAGS`, `SERIALIZABLE_PARENT_DOTTED_NAME`, `ENUM_ROOT_FLAG_TAGS`, `ENUM_CASE_VALDEF_FLAG_TAGS`, `ENUM_VALUES_APPLIED_TAG` are all frozen literal constants, each asserted against a live measurement
+
+- `CaseClassGroundTruthTest` passes all 8 tests, byte-identical, on both `-PscalaTestVersion=3.8.4` (default) and
+  `-PscalaTestVersion=3.3.8` (LTS floor)
+- `EnumGroundTruthTest` passes all 7 tests on both matrix legs, with one documented, deliberately-loose cross-version
+  finding (see below)
+- Fixed two real bugs in `AstDecoder` (a shared test instrument used by 03-01 and every later ground-truth test) that
+  made it crash on any real case class's TASTY: a missing `BIND` entry in `NAME_FIRST`, and unsigned-vs-signed nat
+  decoding for literal-constant tags (`INTconst` et al.)
+- Fixed `TastyDump.decodeNames` to fall back to a `<refN>` placeholder instead of throwing when a `SIGNED` name's
+  param-signature slot holds a non-index sentinel (surfaced by `$asInstanceOf$`'s erased type parameter)
+- `CASE_ACCESSOR_FLAG_TAGS`, `SERIALIZABLE_PARENT_DOTTED_NAME`, `ENUM_ROOT_FLAG_TAGS`, `ENUM_CASE_VALDEF_FLAG_TAGS`,
+  `ENUM_VALUES_APPLIED_TAG` are all frozen literal constants, each asserted against a live measurement
 
 ## Task Commits
 
-Each task was committed atomically (plus one prerequisite fix commit Task 1 required before its tests could even decode):
+Each task was committed atomically (plus one prerequisite fix commit Task 1 required before its tests could even
+decode):
 
 1. **Fix: AstDecoder crashes decoding real case-class TASTY** - `21a27ee` (fix)
 2. **Task 1: Measure the Scala 3 case-class TASTY shape** - `04be385` (test)
@@ -77,38 +90,64 @@ Each task was committed atomically (plus one prerequisite fix commit Task 1 requ
 **Plan metadata:** (this commit)
 
 ## Files Created/Modified
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassGroundTruthTest.kt` - 8 tests measuring `case class Point(x: Int, y: Int)` and `case class Empty()` against real scalac
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumGroundTruthTest.kt` - 7 tests measuring `enum Color: case Red, Green, Blue` and `enum Level(val rank: Int): case Low extends Level(1); case High extends Level(2)` against real scalac
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt` - `NAME_FIRST` extended with `BIND`/`TERMREFin`/`TYPEREFin`/`REFINEDtype`; `LITERAL_CONST_TAGS` added for signed 2's-complement literal operands
-- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt` - `decodeNames` no longer throws on a `SIGNED` name's non-index sentinel operand
+
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassGroundTruthTest.kt` - 8 tests measuring
+  `case class Point(x: Int, y: Int)` and `case class Empty()` against real scalac
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumGroundTruthTest.kt` - 7 tests measuring
+  `enum Color: case Red, Green, Blue` and
+  `enum Level(val rank: Int): case Low extends Level(1); case High extends Level(2)` against real scalac
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt` - `NAME_FIRST` extended with `BIND`/
+  `TERMREFin`/`TYPEREFin`/`REFINEDtype`; `LITERAL_CONST_TAGS` added for signed 2's-complement literal operands
+- `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt` - `decodeNames` no longer throws on a
+  `SIGNED` name's non-index sentinel operand
 
 ## Decisions Made
-See `key-decisions` in frontmatter — six corrections to originally-assumed TASTY shapes, all now backed by a live, re-measured-on-every-run assertion instead of recollection or `04-RESEARCH.md`.
+
+See `key-decisions` in frontmatter — six corrections to originally-assumed TASTY shapes, all now backed by a live,
+re-measured-on-every-run assertion instead of recollection or `04-RESEARCH.md`.
 
 ## Deviations from Plan
 
 ### Auto-fixed Issues
 
 **1. [Rule 1 - Bug] AstDecoder.NAME_FIRST missing BIND (and TERMREFin/TYPEREFin/REFINEDtype)**
+
 - **Found during:** Task 1, first real-compile run of `CaseClassGroundTruthTest`
-- **Issue:** `AstDecoder` (a shared, `03-01`-authored test instrument) misdecoded any case class's synthesized `equals` body, which contains a `BIND` node — a length-framed tag whose content starts with a `NameRef`, per `TastyFormat.scala`'s own grammar comment, but `NAME_FIRST` only listed `TYPEDEF`/`VALDEF`/`DEFDEF`/`TYPEPARAM`/`PARAM`/`SELECTin`. Decoding the name-ref byte as a child node's tag byte instead desynchronized every subsequent length-framed boundary, overrunning the `ASTs` section (`ArrayIndexOutOfBoundsException`).
-- **Fix:** Added `BIND`, `TERMREFin`, `TYPEREFin`, `REFINEDtype` to `NAME_FIRST` (all four are `Length NameRef ...` productions per the grammar; only `BIND` was actually exercised by this plan's fixtures, the other three added preemptively since the same class of bug would otherwise recur silently on the next fixture that happens to hit them)
+- **Issue:** `AstDecoder` (a shared, `03-01`-authored test instrument) misdecoded any case class's synthesized `equals`
+  body, which contains a `BIND` node — a length-framed tag whose content starts with a `NameRef`, per
+  `TastyFormat.scala`'s own grammar comment, but `NAME_FIRST` only listed `TYPEDEF`/`VALDEF`/`DEFDEF`/`TYPEPARAM`/
+  `PARAM`/`SELECTin`. Decoding the name-ref byte as a child node's tag byte instead desynchronized every subsequent
+  length-framed boundary, overrunning the `ASTs` section (`ArrayIndexOutOfBoundsException`).
+- **Fix:** Added `BIND`, `TERMREFin`, `TYPEREFin`, `REFINEDtype` to `NAME_FIRST` (all four are `Length NameRef ...`
+  productions per the grammar; only `BIND` was actually exercised by this plan's fixtures, the other three added
+  preemptively since the same class of bug would otherwise recur silently on the next fixture that happens to hit them)
 - **Files modified:** `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt`
-- **Verification:** `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both decode without exception on real compiled TASTY; `Scala3ShapeGroundTruthTest` (03-01, unrelated to case classes/enums) still passes unchanged
+- **Verification:** `CaseClassGroundTruthTest`/`EnumGroundTruthTest` both decode without exception on real compiled
+  TASTY; `Scala3ShapeGroundTruthTest` (03-01, unrelated to case classes/enums) still passes unchanged
 - **Committed in:** `21a27ee`
 
 **2. [Rule 1 - Bug] AstDecoder read INTconst (and siblings) as an unsigned nat**
+
 - **Found during:** Task 1, same run
-- **Issue:** Category-2 (`tag Nat`) literal-constant tags (`BYTEconst`/`SHORTconst`/`CHARconst`/`INTconst`/`LONGconst`/`FLOATconst`/`DOUBLEconst`) carry a signed 2's-complement operand per `TastyFormat.scala`, but the decoder read every category-2 tag via the plain unsigned `TastyReader.readNat()`, which throws `UnpickleException("Expected a 31-bit nat")` on any value whose magnitude needs the sign bit — which a case class's synthesized `hashCode` reliably does (its MurmurHash seed is negative).
+- **Issue:** Category-2 (`tag Nat`) literal-constant tags (`BYTEconst`/`SHORTconst`/`CHARconst`/`INTconst`/`LONGconst`/
+  `FLOATconst`/`DOUBLEconst`) carry a signed 2's-complement operand per `TastyFormat.scala`, but the decoder read every
+  category-2 tag via the plain unsigned `TastyReader.readNat()`, which throws
+  `UnpickleException("Expected a 31-bit nat")` on any value whose magnitude needs the sign bit — which a case class's
+  synthesized `hashCode` reliably does (its MurmurHash seed is negative).
 - **Fix:** Added `LITERAL_CONST_TAGS`; those tags are now read via `TastyReader.readLongInt()`
 - **Files modified:** `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt`
 - **Verification:** Same as above
 - **Committed in:** `21a27ee`
 
 **3. [Rule 1 - Bug] TastyDump.decodeNames threw on a SIGNED name's non-index operand**
+
 - **Found during:** Task 1, decoding the name table for `Point.tasty`
-- **Issue:** `decodeNames`'s `SIGNED` case indexed the `names` list directly by every nat it read as a param-signature slot; dotc's `Signature.ParamSig` encoding for erased/polymorphic synthetic methods (e.g. `$asInstanceOf$`'s type parameter) packs a non-index sentinel into that same slot, causing an unguarded `ArrayIndexOutOfBoundsException`.
-- **Fix:** Added a `resolveRef` fallback that renders `<refN>` instead of indexing directly when the ref is out of bounds, keeping the decoder read-only/never-throwing without needing to reverse-engineer the sentinel encoding (no ground-truth assertion in this repo depends on that specific name resolving correctly)
+- **Issue:** `decodeNames`'s `SIGNED` case indexed the `names` list directly by every nat it read as a param-signature
+  slot; dotc's `Signature.ParamSig` encoding for erased/polymorphic synthetic methods (e.g. `$asInstanceOf$`'s type
+  parameter) packs a non-index sentinel into that same slot, causing an unguarded `ArrayIndexOutOfBoundsException`.
+- **Fix:** Added a `resolveRef` fallback that renders `<refN>` instead of indexing directly when the ref is out of
+  bounds, keeping the decoder read-only/never-throwing without needing to reverse-engineer the sentinel encoding (no
+  ground-truth assertion in this repo depends on that specific name resolving correctly)
 - **Files modified:** `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt`
 - **Verification:** `CaseClassGroundTruthTest` decodes `Point.tasty`'s full name table without exception
 - **Committed in:** `04be385` (bundled with Task 1's test commit; the fix and the test that needed it landed together)
@@ -116,11 +155,17 @@ See `key-decisions` in frontmatter — six corrections to originally-assumed TAS
 ---
 
 **Total deviations:** 3 auto-fixed (all Rule 1 - bugs in shared test infrastructure, not plan scope creep)
-**Impact on plan:** All three were strictly blocking — none of Task 1's 8 tests could even reach their own assertions without them. No architectural changes; all fixes are internal to test-only decode instruments the emitter itself never uses.
+**Impact on plan:** All three were strictly blocking — none of Task 1's 8 tests could even reach their own assertions
+without them. No architectural changes; all fixes are internal to test-only decode instruments the emitter itself never
+uses.
 
 ## Issues Encountered
 
-`04-RESEARCH.md` was wrong on two specific, previously-unverified claims (case-accessor-as-VALDEF, arity-0 unapply-is-parameterless-and-returns-Boolean) and silent on four more shape details it never measured (parent-reference tag, constructor-param type tag, unapply result-type tag, the exact synthetic member set). Per this plan's own `<ground_truth_warnings>`, every test assertion was corrected to match the real, live-measured scalac output rather than the research document or original guesses — see `key-decisions`.
+`04-RESEARCH.md` was wrong on two specific, previously-unverified claims (case-accessor-as-VALDEF, arity-0
+unapply-is-parameterless-and-returns-Boolean) and silent on four more shape details it never measured (parent-reference
+tag, constructor-param type tag, unapply result-type tag, the exact synthetic member set). Per this plan's own
+`<ground_truth_warnings>`, every test assertion was corrected to match the real, live-measured scalac output rather than
+the research document or original guesses — see `key-decisions`.
 
 ## User Setup Required
 
@@ -128,14 +173,19 @@ None - no external service configuration required.
 
 ## Next Phase Readiness
 
-- `CASE_ACCESSOR_FLAG_TAGS`, `SERIALIZABLE_PARENT_DOTTED_NAME`, `ENUM_ROOT_FLAG_TAGS`, `ENUM_CASE_VALDEF_FLAG_TAGS`, `ENUM_VALUES_APPLIED_TAG` are ready for 04-04 (case-class pickling) and 04-06 (enum pickling) to pickle against directly
-- The `@Child` annotation node sequence and the `Mirror.Sum` nested-type-reference node sequence are recorded verbatim in `EnumGroundTruthTest`'s class KDoc (see below) — the only written reference for either shape in this repo
-- DATA-01/DATA-02 remain deliberately unmarked `[ ]` Pending in `.planning/REQUIREMENTS.md` per this plan's own objective — this plan measures shapes only, emits/maps nothing
+- `CASE_ACCESSOR_FLAG_TAGS`, `SERIALIZABLE_PARENT_DOTTED_NAME`, `ENUM_ROOT_FLAG_TAGS`, `ENUM_CASE_VALDEF_FLAG_TAGS`,
+  `ENUM_VALUES_APPLIED_TAG` are ready for 04-04 (case-class pickling) and 04-06 (enum pickling) to pickle against
+  directly
+- The `@Child` annotation node sequence and the `Mirror.Sum` nested-type-reference node sequence are recorded verbatim
+  in `EnumGroundTruthTest`'s class KDoc (see below) — the only written reference for either shape in this repo
+- DATA-01/DATA-02 remain deliberately unmarked `[ ]` Pending in `.planning/REQUIREMENTS.md` per this plan's own
+  objective — this plan measures shapes only, emits/maps nothing
 - 04-03..04-08 (wave 2+) can now proceed with real, re-verified-on-every-run TASTY shapes instead of assumptions
 
 ### Measured node sequences (reproduced verbatim, per this plan's `<output>` directive)
 
 **Case-class TYPEDEF+TEMPLATE header** (`case class Point(x: Int, y: Int)`, scalac 3.8.4):
+
 ```
 TYPEDEF(131) len=679 name="Point"
   TEMPLATE(156) len=654
@@ -176,6 +226,7 @@ TYPEDEF(131) len=679 name="Point"
 ```
 
 **Case-accessor "field" — a PARAM, not a VALDEF** (isolated):
+
 ```
 PARAM(134) len=6 name="x"
   TYPEREF(117) name="Int"
@@ -183,7 +234,9 @@ PARAM(134) len=6 name="x"
   CASEaccessor(27)
 ```
 
-**`@Child` annotation** (on the enum root `TYPEDEF`, one per case — first occurrence is a fresh subtree; later cases reuse it via `SHAREDtype` back-reference):
+**`@Child` annotation** (on the enum root `TYPEDEF`, one per case — first occurrence is a fresh subtree; later cases
+reuse it via `SHAREDtype` back-reference):
+
 ```
 ANNOTATION(173) len=25
   TYPEREF(117) name="Child"
@@ -201,6 +254,7 @@ ANNOTATION(173) len=25
 ```
 
 **`Mirror.Sum` parent** (on the enum companion module class `TEMPLATE`):
+
 ```
 TYPEREF(117) name="Sum"
   THIS(90)
@@ -209,6 +263,7 @@ TYPEREF(117) name="Sum"
 ```
 
 **Enum companion `values` result type**:
+
 ```
 DEFDEF(130) len=24 name="values"
   APPLIEDtpt(162) len=7                 // NOT APPLIEDtype (161) — that's $values's own field type
@@ -222,7 +277,10 @@ DEFDEF(130) len=24 name="values"
       SHAREDtype(61)
   SYNTHETIC(23)
 ```
-Cross-version finding: on 3.3.8 (LTS floor) the `Array` tycon inside `APPLIEDtpt` is itself a `SHAREDtype` back-reference rather than a fresh `TYPEREF` (dotc's own interning-order choice differs between compiler versions for this one node) — `EnumGroundTruthTest` accepts either, since this is not a shape Kettle's pickler needs to replicate.
+
+Cross-version finding: on 3.3.8 (LTS floor) the `Array` tycon inside `APPLIEDtpt` is itself a `SHAREDtype`
+back-reference rather than a fresh `TYPEREF` (dotc's own interning-order choice differs between compiler versions for
+this one node) — `EnumGroundTruthTest` accepts either, since this is not a shape Kettle's pickler needs to replicate.
 
 ---
 *Phase: 04-data-classes-enums*

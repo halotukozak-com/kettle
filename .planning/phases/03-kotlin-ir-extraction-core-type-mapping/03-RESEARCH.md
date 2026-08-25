@@ -569,8 +569,8 @@ proves TYPE-01 end-to-end — kctfork alone proves the compiler-plugin half but 
 - [ ] `kettle-model` — no test infra exists yet at all (module is currently empty besides `.gitkeep`); needs its own
   `src/test` scaffold for the new intermediate/scala3tree data types
 - [ ] Ground-truth measurement tests for generics-with-variance and object/companion TASTY shapes (Open Questions 1 and
-  4) — new `TastyGroundTruthTest`-style fixtures in `kettle-tasty-emitter`, extending (not replacing) Phase 2's existing
-  one
+    4) — new `TastyGroundTruthTest`-style fixtures in `kettle-tasty-emitter`, extending (not replacing) Phase 2's
+       existing one
 - [ ] Framework install: none needed — JUnit 5, kctfork, `tasty-query`, and `scala3-compiler` (via `ScalaOracle`) are
   all already resolvable from every relevant module's existing `build.gradle.kts`
 

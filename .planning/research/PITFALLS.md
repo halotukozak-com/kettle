@@ -9,6 +9,7 @@ documented anywhere — flagged LOW where noted)
 ## Critical Pitfalls
 
 ### Pitfall 1: No library exists to
+
 *write* TASTY — you are reimplementing scalac's internal pickler format, not a public API
 
 **What goes wrong:**
@@ -136,7 +137,9 @@ tests. Flag for deeper research when planning this phase.
 ---
 
 ### Pitfall 4:
-`match` exhaustiveness is a warning in Scala by default, an error in Kotlin — asymmetric strictness creates false confidence
+
+`match` exhaustiveness is a warning in Scala by default, an error in Kotlin — asymmetric strictness creates false
+confidence
 
 **What goes wrong:**
 Kotlin (since 1.7) makes non-exhaustive `when` over a sealed type a hard compile **error** when used as an expression.
@@ -175,6 +178,7 @@ scalac's default warning behavior); MEDIUM for exact current scalac wording.
 ---
 
 ### Pitfall 5: Kotlin nullable `T?` is not Scala
+
 `Option[T]` at the runtime/ABI level — mapping it that way breaks binary layout and JVM interop simultaneously
 
 **What goes wrong:**
@@ -222,6 +226,7 @@ recommendation to prefer `T | Null` over `Option[T]` for this translation is rea
 ---
 
 ### Pitfall 6: Kotlin's interface-default-method conflict resolution is not equivalent to Scala trait linearization — naive
+
 `extends X with A with B` translation can silently change method dispatch order
 
 **What goes wrong:**

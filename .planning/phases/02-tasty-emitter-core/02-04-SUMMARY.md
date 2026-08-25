@@ -133,7 +133,7 @@ separately since the plan defines one commit per task, not per RED/GREEN step._
   as the `TYPEDEF` tag. Running the differential test (`Kettle's tag sequence matches real scalac's...`) against the
   actual byte streams produced desynced, garbled tag lists that did not match after the plan's proposed index-arithmetic
   normalisation, and the `scala.Any` test's declared size assertion also failed (it compared the wrong array, see item
-  2)
+    2)
 - **Fix:** Replaced `tagSequence` with `coreTagSequence`, a small recursive-descent decoder that knows the fixed grammar
   of the minimal-class shape (documented in the plan's own ground truth) and skips operands by their known shape rather
   than guessing from byte value. It normalises away the owner-type node (Kettle's duplicated `TYPEREF`/`TERMREFpkg` pair

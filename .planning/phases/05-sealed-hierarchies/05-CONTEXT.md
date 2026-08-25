@@ -9,7 +9,8 @@ Kotlin sealed class/interface hierarchies — including hierarchies whose subcla
 within the same module, and hierarchies nested more than one level deep — translate into genuine Scala 3 `sealed trait`
 (or `sealed abstract class`) + case-class-subtype hierarchies, never a Scala 3 `enum`. A Scala 3 `match` over any level
 of such a hierarchy must be exhaustiveness-checked correctly by `scalac`. This phase builds on Phase 4's data-class
-runtime-backing infrastructure (`ClassFileEditor`, `RuntimeBackingSpec`, `.kettle-backing` sidecar, `RuntimeBackingPass`)
+runtime-backing infrastructure (`ClassFileEditor`, `RuntimeBackingSpec`, `.kettle-backing` sidecar,
+`RuntimeBackingPass`)
 since most real sealed subtypes are themselves data classes (e.g. Arrow's `Either.Left`/`Right`).
 
 </domain>
@@ -24,9 +25,9 @@ criteria (same category as Phases 1-4, all of which used Claude's Discretion). A
 Claude's discretion, guided by:
 
 - Research findings in `.planning/research/FEATURES.md`: sealed hierarchies must map to a **sealed trait/abstract class
-  + case-class subtypes**, not a Scala 3 `enum` — Kotlin sealed classes impose none of the constraints Scala 3 `enum`
-  requires (subclasses can be `data class`, plain `class`, or nested `object`; can live in separate files since Kotlin
-  1.5; can carry arbitrary extra members per subtype)
+    + case-class subtypes**, not a Scala 3 `enum` — Kotlin sealed classes impose none of the constraints Scala 3 `enum`
+      requires (subclasses can be `data class`, plain `class`, or nested `object`; can live in separate files since
+      Kotlin 1.5; can carry arbitrary extra members per subtype)
 - Explicit dependency noted in FEATURES.md: "Data classes → case classes is a prerequisite for sealed-hierarchy
   fidelity, not an independent feature" — Phase 4's case-class runtime backing (module class + `Product`/`Equals`
   bytecode augmentation) is the direct foundation for sealed-subtype-that-is-a-data-class shapes here
@@ -36,8 +37,8 @@ Claude's discretion, guided by:
   subclasses may legally live in separate files. A per-file/per-class IR-generation hook that emits TASTY before all
   sibling files are resolved will silently under-report children, producing either false non-exhaustiveness or a
   false-safe `match` with a real runtime `MatchError` risk. This phase requires a genuine two-pass whole-module
-  discovery step (find all direct subclasses across the entire module before emitting the sealed supertype's TASTY),
-  not an incremental/streaming approach
+  discovery step (find all direct subclasses across the entire module before emitting the sealed supertype's TASTY), not
+  an incremental/streaming approach
 - Nested/multi-level hierarchies (a sealed subtype that is itself sealed) must remain exhaustiveness-checkable at every
   level, not just the root — this is SEALED-03's explicit success criterion and should inform how the subclass-discovery
   and `@Child`-encoding logic is structured (recursive, not root-only)
@@ -54,9 +55,9 @@ Claude's discretion, guided by:
   (`kettle-tasty-emitter`) — this phase adds sealed-hierarchy-specific extraction/mapping/pickling rules on top
 - Phase 4's `ClassFileEditor` (ASM-based JVM bytecode editing), `RuntimeBackingSpec` + `.kettle-backing` sidecar
   protocol, and `RuntimeBackingPass` (wired into `TastyAttributionPass`, running before TASTY attribution) — sealed
-  subtypes that are data classes reuse `CaseClassRuntimeBacking` directly; the sidecar mechanism generalizes to
-  carrying sealed-hierarchy semantics (parent/children linkage) from IR-generation time to post-compile time the same
-  way it already carries case-class/enum semantics
+  subtypes that are data classes reuse `CaseClassRuntimeBacking` directly; the sidecar mechanism generalizes to carrying
+  sealed-hierarchy semantics (parent/children linkage) from IR-generation time to post-compile time the same way it
+  already carries case-class/enum semantics
 - `kettle-testkit` (`ScalaOracle`, `TastyInspector`, `KettleEmittedClasspath`) — reuse for acceptance tests, same
   pattern as every prior phase; the "three rungs of evidence" pattern established in Phase 4 (typecheck-only →
   reflection-execution → real-scalac-compile-and-execute) is directly applicable here too, especially for proving
