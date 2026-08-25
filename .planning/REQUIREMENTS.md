@@ -46,11 +46,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Sealed Hierarchies
 
-- [ ] **SEALED-01**: Generated TASTY represents Kotlin sealed classes/interfaces as Scala 3 sealed trait + case-class
+- [x] **SEALED-01**: Generated TASTY represents Kotlin sealed classes/interfaces as Scala 3 sealed trait + case-class
   hierarchies (not Scala 3 `enum`)
-- [ ] **SEALED-02**: Sealed hierarchy subclass discovery is complete across multiple Kotlin files within the same module
+- [x] **SEALED-02**: Sealed hierarchy subclass discovery is complete across multiple Kotlin files within the same module
   before TASTY is emitted (two-pass whole-module analysis)
-- [ ] **SEALED-03**: Nested/multi-level Kotlin sealed hierarchies remain exhaustiveness-checkable on the Scala 3 side at
+- [x] **SEALED-03**: Nested/multi-level Kotlin sealed hierarchies remain exhaustiveness-checkable on the Scala 3 side at
   every level, not just the root
 
 ### Extension Functions & Objects
@@ -130,9 +130,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TYPE-05     | Phase 3 | Complete |
 | DATA-01     | Phase 4 | Complete |
 | DATA-02     | Phase 4 | Complete |
-| SEALED-01   | Phase 5 | Pending  |
-| SEALED-02   | Phase 5 | Pending  |
-| SEALED-03   | Phase 5 | Pending  |
+| SEALED-01   | Phase 5 | Complete |
+| SEALED-02   | Phase 5 | Complete |
+| SEALED-03   | Phase 5 | Complete |
 | EXT-01      | Phase 6 | Pending  |
 | EXT-02      | Phase 6 | Pending  |
 | BODY-01     | Phase 7 | Pending  |
@@ -149,4 +149,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-08-01*
-*Last updated: 2026-08-01 after initial definition*
+*Last updated: 2026-08-25 after 05-06 closed SEALED-01/02/03*
