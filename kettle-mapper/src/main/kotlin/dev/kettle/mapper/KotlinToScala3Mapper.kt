@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
@@ -60,12 +61,25 @@ data class MappedModule(
  * `unapply`/...) fresh from a data class's primary-constructor parameters, and [EnumSynthesis] invents the
  * enum root/companion shape (`@Child` annotations, case vals, `values`/`valueOf`/`fromOrdinal`/`ordinal`,
  * `Mirror.Sum`) fresh from an enum class's entries — Kotlin's own synthetic members are never reused.
+ *
+ * Phase 5 (05-04) adds [SealedHierarchySynthesis], applied uniformly to a sealed root AND to an
+ * intermediate sealed node (no root-detection anywhere): a Kotlin sealed class/interface maps to a Scala 3
+ * `sealed trait`/`sealed abstract class` carrying one `@Child` per direct subclass, UNLESS any subclass
+ * cannot itself be emitted — nested inside another class body, or otherwise unrepresentable — in which
+ * case the hierarchy is emitted as an ordinary open type with a diagnostic, rather than risk a Scala 3
+ * consumer trusting a false-safe exhaustive `match`.
  */
 class KotlinToScala3Mapper {
     private val diagnostics = mutableListOf<String>()
 
+    /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
+     * [map] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
+     * which may live in a different file than its sealed parent. */
+    private var topLevelDeclsByFullName: Map<String, KClassDecl> = emptyMap()
+
     fun map(module: KModule): MappedModule {
         diagnostics.clear()
+        topLevelDeclsByFullName = module.files.flatMap { it.classes }.associateBy { it.fullName }
         val units = mutableListOf<MappedUnit>()
         module.files.forEach { file -> mapFile(file, units) }
         return MappedModule(units, diagnostics.toList())
@@ -429,6 +443,17 @@ class KotlinToScala3Mapper {
                 emptyList()
             }
 
+        // SEALED-01/SEALED-02. The child list comes from Kotlin's own whole-module frontend analysis
+        // (IrClass.sealedSubclasses, read by IrModuleExtractor in 05-02) — Kettle runs no discovery pass
+        // of its own. Applied uniformly to a root and to an intermediate sealed node; there is
+        // deliberately no root detection here (SEALED-03).
+        val sealedReason =
+            if (decl.isSealed) SealedHierarchySynthesis.unrepresentableReason(decl, ::sealedChildMappingFailureReason) else null
+        if (sealedReason != null) {
+            diagnostics += diagnostic(if (isTrait) "sealed interface" else "sealed class", decl.fullName, sealedReason)
+        }
+        val emitSealed = decl.isSealed && sealedReason == null
+
         return Scala3ClassDef(
             packageName = pkg,
             simpleName = decl.simpleName,
@@ -441,7 +466,55 @@ class KotlinToScala3Mapper {
             isCase = decl.isData,
             ctorParams = mappedCtorParams,
             caseAccessors = caseAccessors,
+            isSealed = emitSealed,
+            isAbstract = decl.isAbstract && !isTrait,
+            annotations = if (emitSealed) SealedHierarchySynthesis.childAnnotations(decl.sealedSubclasses) else emptyList(),
         )
+    }
+
+    /**
+     * Why sealed subclass [sub] would itself fail to map to Scala 3, for a reason UNRELATED to sealedness
+     * (its position is already checked by [SealedHierarchySynthesis.unrepresentableReason] itself), or
+     * null when it maps cleanly.
+     *
+     * Sealing a hierarchy around a child Kettle cannot actually emit is exactly as unsafe whether the
+     * child is nested (already handled) or simply unrepresentable for some other reason — e.g. an
+     * unrepresentable constructor-parameter type. Checked directly against the child's own declared
+     * supertypes/constructor-parameter/type-parameter shapes, the same representability rules
+     * [mapClassDef]/[mapObjectDef] themselves apply, rather than by a recursive trial mapping — this
+     * cannot loop even through a chain of intermediate sealed nodes.
+     */
+    private fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? {
+        val childDecl =
+            topLevelDeclsByFullName[sub.type.dottedName]
+                ?: return "no public top-level declaration named ${sub.type.dottedName} was found in this module"
+        if (childDecl.visibility != KVisibility.PUBLIC) {
+            return "${sub.type.dottedName} is not public"
+        }
+        val typeRefs =
+            buildList {
+                childDecl.superClass?.let { add(it) }
+                addAll(childDecl.superInterfaces)
+                addAll(childDecl.primaryConstructorParams.map { it.type })
+            }
+        typeRefs.forEach { ref ->
+            val reason = Scala3TypeMapping.unrepresentableReason(ref)
+            if (reason != null) return reason
+        }
+        if (childDecl.typeParameters.any { !typeParamIsMappable(it) }) {
+            return "one of ${sub.type.dottedName}'s type parameters is not representable"
+        }
+        return null
+    }
+
+    /**
+     * Mirrors [mapTypeParam]'s own success condition without reporting diagnostics — used only to predict
+     * whether a sealed child's own type parameter would map cleanly.
+     */
+    private fun typeParamIsMappable(param: KTypeParam): Boolean {
+        if (param.upperBounds.any { Scala3TypeMapping.unrepresentableReason(it) != null }) return false
+        val remaining = param.upperBounds.filter { Scala3TypeMapping.toScala3(it).dottedName != "java.lang.Object" }
+        return remaining.size <= 1
     }
 
     /**
