@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-25T11:24:47.374Z"
+last_updated: "2026-08-25T11:31:32.693Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 39
-  completed_plans: 37
+  completed_plans: 38
 ---
 
 # Project State
@@ -214,9 +214,26 @@ parallel (Wave 3, different files — this plan touches only `kettle-tasty-emitt
 `SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per this plan's own scope — only 05-06
 (real Kotlin source) may close them. Depended on 05-03.
 
+05-04 (Wave 3, the sealed-hierarchy mapper) executed 2026-08-25 — see 05-04-SUMMARY.md. New
+`SealedHierarchySynthesis` (mirrors `EnumSynthesis`) provides `childAnnotations()`/`unrepresentableReason()`;
+`KotlinToScala3Mapper.mapClassDef` wires `isSealed`/`isAbstract`/`annotations` uniformly for a sealed root
+AND an intermediate sealed node with no root-detection logic anywhere (proven by a `Root`->`Nested`->`Leaf`
+test). `mapObjectDef` now reads `decl.superClass` so an object sealed subtype of a sealed CLASS keeps that
+class as its Scala 3 parent instead of always defaulting to `java.lang.Object` — no `kettle-tasty-emitter`
+change needed (`Scala3TreePickler.moduleClass()` already honours `classParent`). One Rule-2 deviation,
+explicitly called out by this plan's own orchestrator note: `unrepresentableReason` was extended with an
+optional `childMappingFailureReason` lambda so a TOP-LEVEL sealed child that itself fails to map (bad
+superClass/superInterfaces/ctorParams/type parameters, missing from the module, or non-public) also
+refuses to seal, closing a real, reachable gap the plan-checker flagged rather than merely documenting it
+as accepted risk. 15 new tests in `SealedMappingTest.kt`; whole `:kettle-mapper:test` module green (74
+tests), plus `:kettle-model:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test` all green.
+`SEALED-01`/`SEALED-02`/`SEALED-03` deliberately remain `[ ]` Pending per this plan's own scope — only
+05-06 (real Kotlin source) may close them. Ran in parallel (Wave 3, different files — this plan touches
+only `kettle-mapper`) alongside 05-05 (`kettle-tasty-emitter` test sources only). Depended on 05-02/05-03.
+
 Progress: [██████████] 32 of 33 originally-known Phase 1-4 plans complete (Phase 1: 5/5, Phase 2: 5/5,
 Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round — Phase 4 is fully complete);
-Phase 5 (Sealed Hierarchies) has 05-01, 05-02, 05-03 and 05-05 executed (05-04/05-06 remain)
+Phase 5 (Sealed Hierarchies) has 05-01, 05-02, 05-03, 05-04 and 05-05 executed (05-06 remains)
 
 ## Performance Metrics
 
@@ -270,6 +287,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05 P02 | 30min | 2 tasks | 4 files |
 | Phase 05-sealed-hierarchies P03 | 70min | 3 tasks | 5 files |
 | Phase 05-sealed-hierarchies P05 | 30min | 2 tasks | 1 files |
+| Phase 05 P04 | 45min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -447,6 +465,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05]: 05-03: Scala 3 has no syntactically valid "zero branch" match {} (parser error, not a semantic exhaustivity diagnostic) -- the sealed-abstract-class acceptance fixture needed a second child (Neg) so a real non-exhaustive-but-valid match could be diagnosed; documented as a Rule-1 deviation in 05-03-SUMMARY.md
 - [Phase 05]: 05-03: SEALED-01/02/03 deliberately remain [ ] Pending in REQUIREMENTS.md -- hand-built fixtures only, only 05-06 (real Kotlin source) may close them
 - [Phase 05]: 05-03: a concurrent process in this working directory repeatedly overwrote several tracked files' on-disk (working-tree only, never committed) content back to an older pre-Phase-5 state mid-execution, including STATE.md/ROADMAP.md/Scala3TreePicklerTest.kt -- restored the files this plan depends on via `git checkout HEAD --` (multiple times) before continuing; flagged for the orchestrator, since something outside git is repeatedly writing stale content into this working directory
+- [Phase 05]: 05-04: SealedHierarchySynthesis (mirrors EnumSynthesis) applied uniformly to a sealed root and to an intermediate sealed node via KotlinToScala3Mapper.mapClassDef, with zero root-detection logic anywhere; mapObjectDef now reads decl.superClass so an object sealed subtype of a sealed CLASS keeps that class as its Scala 3 parent (previously always java.lang.Object) -- no kettle-tasty-emitter change needed since Scala3TreePickler.moduleClass() already honours classParent
+- [Phase 05]: 05-04: extended unrepresentableReason with an optional childMappingFailureReason lambda so a TOP-LEVEL sealed child that itself fails to map (bad superClass/superInterfaces/ctorParams/type parameters, missing from the module, or non-public) also unseals the hierarchy -- closes a real, reachable plan-checker-flagged gap (a top-level child CAN be reported as a sealed subclass and still fail mapClassDef/mapObjectDef) rather than merely documenting it as accepted risk; the check re-derives success/failure from the child's own declared shape rather than a recursive trial mapping, so it cannot loop through intermediate sealed nodes
+- [Phase 05]: 05-04: SEALED-01/02/03 deliberately remain [ ] Pending in REQUIREMENTS.md -- hand-built fixtures only, only 05-06 (real Kotlin source) may close them
 - [Phase 05-sealed-hierarchies]: 05-05: root-level match expanding an intermediate sealed node into its own leaves is exhaustive (load-bearing proof scalac reads the intermediate node's OWN @Child list two levels up from the root); same descent proven three levels deep per PITFALLS.md Pitfall 4; SEALED-01/02/03 remain [ ] Pending, only 05-06 may close them
 
 ### Pending Todos
@@ -510,5 +531,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-25T11:24:47.370Z
+Last session: 2026-08-25T11:31:32.690Z
 Resume file: None

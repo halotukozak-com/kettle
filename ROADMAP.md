@@ -149,9 +149,9 @@ Plans:
   with a real multi-file discovery test (wave 1)
 - [x] 05-03-PLAN.md — `Scala3Annotation` type/term argument shapes, pickler `@Child` branch + flag order, hand-built
   real-scalac `SealedShapeAcceptanceTest` (wave 2)
-- [ ] 05-04-PLAN.md — `SealedHierarchySynthesis` + mapper wiring, including the refuse-to-seal safety rule and object
+- [x] 05-04-PLAN.md — `SealedHierarchySynthesis` + mapper wiring, including the refuse-to-seal safety rule and object
   subtypes keeping their sealed parent (wave 3)
-- [ ] 05-05-PLAN.md — `NestedSealedExhaustivenessAcceptanceTest`: hand-built two- and three-level exhaustiveness
+- [x] 05-05-PLAN.md — `NestedSealedExhaustivenessAcceptanceTest`: hand-built two- and three-level exhaustiveness
   proven live at every level (wave 3)
 - [ ] 05-06-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (SEALED-01/02/03) and requirements bookkeeping
   (wave 4)
@@ -201,7 +201,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. TASTY Emitter Core                       | 5/5            | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
-| 5. Sealed Hierarchies                       | 4/6 | In Progress|  |
+| 5. Sealed Hierarchies                       | 5/6 | In Progress|  |
 | 6. Extension Functions & Objects            | 0/TBD          | Not started | -          |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
