@@ -167,21 +167,46 @@ data class Scala3EnumCase(
 }
 
 /**
- * An annotation on a declaration. Phase 4 needs exactly one shape: `@scala.annotation.internal.Child`
- * on a sealed/enum root, one per case, whose single argument is a term reference to the case's own
- * `val` in the companion. [termArgumentOwner]/[termArgumentName] describe that reference by name —
- * the pickler never writes dotc's address back-reference (see Scala3TreePickler's class KDoc).
+ * An annotation on a declaration. Kettle emits exactly one: `@scala.annotation.internal.Child` on an
+ * enum or sealed root, one per child, whose single argument identifies that child.
+ *
+ * The argument has THREE mutually exclusive shapes, because dotc's own `Annotations.Child` builds it as
+ * `sym.owner.thisType.select(sym.name, sym)` — which is a `TermRef` for a term symbol and a `TypeRef` for
+ * a type symbol:
+ *  - [termArgumentOwner] + [termArgumentName]: a member term of another declaration, e.g. an enum case
+ *    `val` in the enum's companion (Phase 4, 04-06). Pickles as `TERMREF <name> -> THIS -> TYPEREF <owner>$`.
+ *  - [termArgumentPackage] + [termArgumentName]: a TOP-LEVEL term, e.g. a Kotlin `object` sealed subtype
+ *    (Phase 5, 05-03). Pickles as `TERMREF <name> -> TERMREFpkg <package>`.
+ *  - [typeArgument]: a TYPE child, e.g. a case-class sealed subtype (Phase 5, 05-03). Pickles as the
+ *    ordinary `TYPEREF <simple> -> TERMREFpkg <package>` pair — measured by 05-01's
+ *    CLASS_CHILD_ARGUMENT_TAGS.
+ *
+ * Reusing the enum (term) shape for a class child would emit a `TERMREF` where dotc expects a `TYPEREF`
+ * (05-RESEARCH.md Pitfall 1). Every shape is described BY NAME; the pickler never writes dotc's address
+ * back-references (see Scala3TreePickler's class KDoc, invariant 1).
  */
 data class Scala3Annotation(
     val type: Scala3TypeRef,
     val termArgumentOwner: Scala3TypeRef? = null,
     val termArgumentName: String? = null,
+    val typeArgument: Scala3TypeRef? = null,
+    val termArgumentPackage: String? = null,
 ) {
     init {
-        require((termArgumentOwner == null) == (termArgumentName == null)) {
-            "a term argument needs both an owner and a name; got owner=$termArgumentOwner, name=$termArgumentName"
+        require(!(termArgumentOwner != null && termArgumentPackage != null)) {
+            "a term argument has exactly one qualifier; got owner=$termArgumentOwner and package='$termArgumentPackage'"
+        }
+        require((termArgumentOwner != null || termArgumentPackage != null) == (termArgumentName != null)) {
+            "a term argument needs both a qualifier and a name; got owner=$termArgumentOwner, " +
+                "package='$termArgumentPackage', name=$termArgumentName"
+        }
+        require(typeArgument == null || termArgumentName == null) {
+            "an annotation argument is either a type or a term, never both; got type=$typeArgument, name=$termArgumentName"
         }
     }
+
+    /** True when this annotation's argument is a type reference (a class child) rather than a term. */
+    val hasTypeArgument: Boolean get() = typeArgument != null
 }
 
 /**
@@ -234,7 +259,8 @@ data class Scala3ClassDef(
                 "because Kotlin data classes cannot have zero fields"
         }
         require(annotations.isEmpty() || isEnum || isSealed) {
-            "$simpleName carries annotations but is neither an enum root nor sealed; Phase 4 only emits @Child"
+            "$simpleName carries annotations but is neither an enum root nor sealed; Kettle only emits @Child, " +
+                "on an enum root (Phase 4) or a sealed root (Phase 5)"
         }
     }
 
