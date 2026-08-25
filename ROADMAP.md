@@ -139,7 +139,22 @@ pattern-matchable from Scala 3 at every level. **Depends on**: Phase 4 **Require
 2. Subclasses of a sealed hierarchy declared across multiple files within the same module are all discovered before
    TASTY emission (two-pass whole-module analysis, not per-file)
 3. A Scala 3 `match` over a nested/multi-level Kotlin sealed hierarchy is exhaustiveness-checked correctly at every
-   level, not just the root **Plans**: TBD
+   level, not just the root **Plans**: 6 plans in 4 waves
+
+Plans:
+
+- [ ] 05-01-PLAN.md — Real-scalac ground truth: sealed trait / sealed abstract class flag order, class-shaped and
+  object-shaped `@Child` arguments, multi-level direct-children-only scoping (wave 1, measurement only)
+- [ ] 05-02-PLAN.md — `KClassDecl.isSealed`/`sealedSubclasses` + `IrModuleExtractor` reading `IrClass.sealedSubclasses`,
+  with a real multi-file discovery test (wave 1)
+- [ ] 05-03-PLAN.md — `Scala3Annotation` type/term argument shapes, pickler `@Child` branch + flag order, hand-built
+  real-scalac `SealedShapeAcceptanceTest` (wave 2)
+- [ ] 05-04-PLAN.md — `SealedHierarchySynthesis` + mapper wiring, including the refuse-to-seal safety rule and object
+  subtypes keeping their sealed parent (wave 3)
+- [ ] 05-05-PLAN.md — `NestedSealedExhaustivenessAcceptanceTest`: hand-built two- and three-level exhaustiveness
+  proven live at every level (wave 3)
+- [ ] 05-06-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (SEALED-01/02/03) and requirements bookkeeping
+  (wave 4)
 
 ### Phase 6: Extension Functions & Objects
 
@@ -186,7 +201,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. TASTY Emitter Core                       | 5/5            | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
-| 5. Sealed Hierarchies                       | 0/TBD          | Not started | -          |
+| 5. Sealed Hierarchies                       | 0/6            | Planned     | -          |
 | 6. Extension Functions & Objects            | 0/TBD          | Not started | -          |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
