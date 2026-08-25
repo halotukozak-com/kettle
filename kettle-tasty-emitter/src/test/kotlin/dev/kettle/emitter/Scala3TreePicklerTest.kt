@@ -23,6 +23,7 @@ import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -406,6 +407,127 @@ class Scala3TreePicklerTest {
         val (asts, names) = pickle(BOX_UNIT)
         assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
         assertEquals(19, names.size)
+    }
+
+    // ---- Phase 5 (05-03): sealed roots and class-shaped @Child --------------------------------
+
+    @Test
+    fun `a sealed trait root's flag order matches SealedGroundTruthTest's measured order`() {
+        val cls = Scala3ClassDef(PKG, "Shape", isTrait = true, isSealed = true)
+        val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
+        val (asts, names) = pickled(unit)
+        assertEquals(
+            SealedGroundTruthTest.SEALED_TRAIT_ROOT_FLAG_TAGS,
+            namedTypedefOf(asts, names).measuredFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `a sealed abstract class root's flag order matches SealedGroundTruthTest's measured order`() {
+        val cls = Scala3ClassDef(PKG, "Expr", isTrait = false, classParent = Scala3TypeRef.OBJECT, isSealed = true, isAbstract = true)
+        val unit = Scala3SourceUnit(PKG, "Expr", classDef = cls)
+        val (asts, names) = pickled(unit)
+        assertEquals(
+            SealedGroundTruthTest.SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS,
+            namedTypedefOf(asts, names).measuredFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an enum root's flag order still matches EnumGroundTruthTest's measured order after the reorder`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Color",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+            )
+        val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
+        val (asts, names) = pickled(unit)
+        assertEquals(
+            EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS,
+            namedTypedefOf(asts, names).measuredFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `a class-shaped Child argument pickles TYPEREF then TERMREFpkg, never TERMREF`() {
+        val circleRef = Scala3TypeRef(PKG, "Circle")
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Shape",
+                isTrait = true,
+                isSealed = true,
+                annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
+            )
+        val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
+        val (asts, names) = pickled(unit)
+        val typeDef = namedTypedefOf(asts, names)
+        val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
+        val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
+        val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
+        assertEquals(
+            SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS,
+            listOf(argNode.tag, argNode.children.single().tag),
+        ) { AstDecoder.render(asts, names) }
+        assertEquals("Circle", argNode.name) { AstDecoder.render(asts, names) }
+        assertNotEquals(TastyFormat.TERMREF(), argNode.tag) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `a top-level term-shaped Child argument pickles TERMREF then TERMREFpkg`() {
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Result",
+                isTrait = true,
+                isSealed = true,
+                annotations =
+                    listOf(
+                        Scala3Annotation(
+                            Scala3TypeRef.CHILD_ANNOTATION,
+                            termArgumentPackage = PKG,
+                            termArgumentName = "Loading",
+                        ),
+                    ),
+            )
+        val unit = Scala3SourceUnit(PKG, "Result", classDef = cls)
+        val (asts, names) = pickled(unit)
+        val typeDef = namedTypedefOf(asts, names)
+        val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
+        val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
+        val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
+        assertEquals(TastyFormat.TERMREF(), argNode.tag) { AstDecoder.render(asts, names) }
+        assertEquals("Loading", argNode.name) { AstDecoder.render(asts, names) }
+        val qualifier = argNode.children.single()
+        assertEquals(TastyFormat.TERMREFpkg(), qualifier.tag) { AstDecoder.render(asts, names) }
+        assertEquals(PKG, qualifier.name) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `the Phase 4 companion-owned Child argument pickles byte-identically to before 05-03`() {
+        val colorRef = Scala3TypeRef(PKG, "Color")
+        val cls =
+            Scala3ClassDef(
+                PKG,
+                "Color",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+                isEnum = true,
+                isSealed = true,
+                isAbstract = true,
+                annotations =
+                    listOf(
+                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = colorRef, termArgumentName = "RED"),
+                    ),
+            )
+        val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
+        val (asts, _) = pickle(unit)
+        assertArrayEquals(ENUM_CHILD_PRE_05_03_ASTS, asts) { "expected byte-identical Phase 4 @Child bytes, got:\n" + AstDecoder.render(asts) }
     }
 
     // ---- enum companions (04-06 Task 2) ------------------------------------------------------
@@ -823,6 +945,18 @@ class Scala3TreePicklerTest {
                 "80 c6 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 aa 85 9c " +
                     "a6 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
                     "86 93 2d 75 94 40 8c 13",
+            )
+
+        /**
+         * The ASTs bytes for a `Color` enum root carrying exactly one companion-owned `@Child` annotation
+         * (`termArgumentOwner`/`termArgumentName`), captured immediately BEFORE 05-03's `childArgument()`
+         * refactor touched `annotation()` -- proves the Phase 4 term-argument path is untouched byte-for-byte.
+         */
+        private val ENUM_CHILD_PRE_05_03_ASTS: ByteArray =
+            hexToBytes(
+                "80 c4 40 83 83 c0 84 9c 9d 88 8c b0 8a 8b 5f 75 89 40 88 75 89 40 88 6f 8c 75 8c 40 8f 82 87 85 " +
+                    "2d 75 90 40 8d 20 15 0b 09 ad 9b 75 91 40 95 88 95 89 93 b0 8a 97 5f 75 91 40 95 75 91 40 95 73 " +
+                    "98 5a 75 99 40 83",
             )
 
         private fun hexToBytes(hex: String): ByteArray =

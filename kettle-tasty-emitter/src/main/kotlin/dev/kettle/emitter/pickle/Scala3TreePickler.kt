@@ -53,6 +53,18 @@ import dotty.tools.tasty.TastyFormat
  * pickler writes the same semantic reference by name instead — a deliberate simplification, proven
  * real-scalac-accepted by `EnumShapeAcceptanceTest` (04-06), not asserted byte-for-byte against dotc's own
  * wrapped shape.
+ *
+ * Phase 5 (05-03) adds sealed roots (a plain `sealed trait` or `sealed abstract class`, not necessarily an
+ * enum): a [Scala3ClassDef] with `isSealed = true` pickles the `SEALED` flag plus one `@Child`
+ * [Scala3Annotation] per direct child (`SealedGroundTruthTest.SEALED_TRAIT_ROOT_FLAG_TAGS` /
+ * `SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS`, 05-01). A CLASS child (a case class or plain class, the common
+ * case) uses [Scala3Annotation.typeArgument] and pickles the ordinary `TYPEREF <simple> -> TERMREFpkg
+ * <package>` shape; a top-level `object` child uses [Scala3Annotation.termArgumentPackage] +
+ * [Scala3Annotation.termArgumentName] and pickles `TERMREF <name> -> TERMREFpkg <package>` — both measured
+ * by 05-01 (`CLASS_CHILD_ARGUMENT_TAGS` / `OBJECT_CHILD_ARGUMENT_TAGS`). The `@Child` tree shape itself is
+ * unchanged from 04-06's `APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), <arg>))`, which dotc's own
+ * `Annotation.Child.unapply` extractor pattern-matches structurally — only the argument node in
+ * `TYPEAPPLY` type-argument position varies, branched by [childArgument].
  */
 class Scala3TreePickler(
     private val names: NameTableWriter,
@@ -99,11 +111,18 @@ class Scala3TreePickler(
             )
         val flags =
             buffer {
-                if (cls.isTrait) it.writeByte(TastyFormat.TRAIT())
+                // One order satisfies every measured combination:
+                //   case class      -> CASE                     (CaseClassGroundTruthTest, 04-01)
+                //   enum root       -> ENUM, SEALED, ABSTRACT   (EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS, 04-01)
+                //   sealed trait    -> SEALED, TRAIT            (SealedGroundTruthTest.SEALED_TRAIT_ROOT_FLAG_TAGS, 05-01)
+                //   sealed abstract -> SEALED, ABSTRACT         (SealedGroundTruthTest.SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS, 05-01)
+                //   plain trait     -> TRAIT                    (03-01 Shape 1)
+                // Moving TRAIT after SEALED changes no already-emitted shape, because no Phase 3/4 shape
+                // carries TRAIT together with any other flag.
                 if (cls.isCase) it.writeByte(TastyFormat.CASE())
-                // Measured order (EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS, 04-01): ENUM, SEALED, ABSTRACT.
                 if (cls.isEnum) it.writeByte(TastyFormat.ENUM())
                 if (cls.isSealed) it.writeByte(TastyFormat.SEALED())
+                if (cls.isTrait) it.writeByte(TastyFormat.TRAIT())
                 if (cls.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
             }
         val annotations = concat(cls.annotations.map { annotation(it, cls) })
@@ -133,9 +152,8 @@ class Scala3TreePickler(
         owner: Scala3ClassDef?,
     ): ByteArray {
         val typeTree = typeRef(ann.type, owner)
-        val termArgumentName = ann.termArgumentName
         val body =
-            if (termArgumentName == null) {
+            if (ann.typeArgument == null && ann.termArgumentName == null) {
                 ByteArray(0)
             } else {
                 val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(ann.type.dottedName))
@@ -145,15 +163,43 @@ class Scala3TreePickler(
                         it.writeByte(TastyFormat.NEW())
                     } + typeTree + typeTree
                 val ctorSelect = lengthFramed(TastyFormat.SELECTin(), selectIn)
-                val typeArgument =
-                    buffer {
-                        it.writeByte(TastyFormat.TERMREF())
-                        it.writeNat(names.utf8(termArgumentName))
-                    } + ownerReference(requireNotNull(ann.termArgumentOwner))
-                val typeApply = lengthFramed(TastyFormat.TYPEAPPLY(), ctorSelect + typeArgument)
+                val typeApply = lengthFramed(TastyFormat.TYPEAPPLY(), ctorSelect + childArgument(ann, owner))
                 lengthFramed(TastyFormat.APPLY(), typeApply)
             }
         return lengthFramed(TastyFormat.ANNOTATION(), typeTree + body)
+    }
+
+    /**
+     * The `@Child` argument, in TYPEAPPLY type-argument position. Three shapes, one per
+     * [Scala3Annotation] argument kind:
+     *  - a TYPE child (a case class or plain class, the common sealed-hierarchy case): the ordinary
+     *    `TYPEREF <simple> -> TERMREFpkg <package>` pair [typeRef] already produces — measured as
+     *    `SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS` (05-01)
+     *  - a TOP-LEVEL term child (a Kotlin `object` subtype): `TERMREF <name> -> TERMREFpkg <package>`
+     *  - a member term child (an enum case `val` in a companion): `TERMREF <name> -> THIS -> TYPEREF
+     *    <owner>$ ...`, Phase 4's shape, unchanged
+     */
+    private fun childArgument(
+        ann: Scala3Annotation,
+        owner: Scala3ClassDef?,
+    ): ByteArray {
+        ann.typeArgument?.let { return typeRef(it, owner) }
+        val name = requireNotNull(ann.termArgumentName) { "annotation ${ann.type.dottedName} has no argument" }
+        val head =
+            buffer {
+                it.writeByte(TastyFormat.TERMREF())
+                it.writeNat(names.utf8(name))
+            }
+        val pkg = ann.termArgumentPackage
+        return if (pkg != null) {
+            head +
+                buffer {
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(pkg))
+                }
+        } else {
+            head + ownerReference(requireNotNull(ann.termArgumentOwner))
+        }
     }
 
     /**
