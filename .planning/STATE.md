@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-25T11:31:32.693Z"
+last_updated: "2026-08-25T11:54:09.051Z"
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 39
-  completed_plans: 38
+  completed_plans: 39
 ---
 
 # Project State
@@ -25,9 +25,12 @@ executed 2026-08-20; 04-10 (shared JVM bytecode infrastructure: JvmDescriptors/R
 executed 2026-08-20; 04-11 (case-class runtime backing: real Point$/Point JVM bytecode) executed 2026-08-20; 04-12
 (enum runtime backing: real Color$/Color JVM bytecode, RuntimeContract.missingFrom now empty for Point+Color
 together) executed 2026-08-20; 04-13 (real-scalac compile-and-execute round trip for Point and Color, closing
-DATA-01/DATA-02 in REQUIREMENTS.md) executed 2026-08-24. Recommended next step: re-run `/gsd:verify-work` (or a
-fresh phase-goal verifier) against `04-VERIFICATION.md`'s original two success criteria before formally advancing
-past Phase 4.
+DATA-01/DATA-02 in REQUIREMENTS.md) executed 2026-08-24. Phase 5 (Sealed Hierarchies) is now COMPLETE as of
+05-06 (2026-08-25), which closed SEALED-01/SEALED-02/SEALED-03 in REQUIREMENTS.md with real-Kotlin-through-
+real-pipeline acceptance tests against real scalac on both matrix legs. Recommended next step: re-run
+`/gsd:verify-work` (or a fresh phase-goal verifier) against `04-VERIFICATION.md`'s original two success
+criteria before formally advancing past Phase 4, and similarly verify Phase 5 against its own success
+criteria before formally advancing to Phase 6 (Extension Functions & Objects).
 
 ## Current Position
 
@@ -231,9 +234,26 @@ tests), plus `:kettle-model:test :kettle-tasty-emitter:test :kettle-compiler-plu
 05-06 (real Kotlin source) may close them. Ran in parallel (Wave 3, different files — this plan touches
 only `kettle-mapper`) alongside 05-05 (`kettle-tasty-emitter` test sources only). Depended on 05-02/05-03.
 
-Progress: [██████████] 32 of 33 originally-known Phase 1-4 plans complete (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round — Phase 4 is fully complete);
-Phase 5 (Sealed Hierarchies) has 05-01, 05-02, 05-03, 05-04 and 05-05 executed (05-06 remains)
+05-06 (Wave 4, the real-pipeline sealed-hierarchy acceptance round, depends_on 05-04/05-05) executed
+2026-08-25 — see 05-06-SUMMARY.md. Three new acceptance test classes (`SealedHierarchyAcceptanceTest`,
+`MultiFileSealedHierarchyAcceptanceTest`, `NestedSealedHierarchyAcceptanceTest`; 19 tests total) drive real
+Kotlin `sealed interface`/`sealed class`/object-subtype/nested-refuse-to-seal fixtures, a 3-/4-file
+multi-file discovery fixture, and a real two-level (`Nested`/`NestedChild`/leaves) hierarchy fixture, all
+through a real kotlinc with the real Kettle plugin attached, into TASTY a real scalac 3.3.8/3.8.4 resolves,
+typechecks, and genuinely exhaustiveness-checks at every level. Zero production code was touched — SEALED-01/
+02/03 close purely on the strength of 05-02/05-03/05-04's already-landed production code, exercised here
+end-to-end with genuine Kotlin source for the first time. One test-fixture correction: the "intermediate node
+does not claim its parent's other child" assertion measured an `[E030] Match case Unreachable` WARNING (not a
+hard error) on both matrix legs, so the assertion was switched to compile under `-Werror`, matching every
+other negative assertion's own idiom. The full downstream gate
+(`:kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+:kettle-gradle-plugin:test`) passed green on both matrix legs, plus `:kettle-model:checkModelPurity`, before
+`SEALED-01`/`SEALED-02`/`SEALED-03` were marked `[x]` Complete in REQUIREMENTS.md — the only plan in Phase 5
+permitted to do so. Phase 5 (Sealed Hierarchies) is now fully complete (05-01..05-06, 6/6 plans).
+
+Progress: [██████████] 39 of 39 originally-known Phase 1-5 plans complete (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6) — Phase 5 (Sealed
+Hierarchies) is now fully complete
 
 ## Performance Metrics
 
@@ -288,6 +308,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05-sealed-hierarchies P03 | 70min | 3 tasks | 5 files |
 | Phase 05-sealed-hierarchies P05 | 30min | 2 tasks | 1 files |
 | Phase 05 P04 | 45min | 2 tasks | 3 files |
+| Phase 05 P06 | 45 | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -469,6 +490,10 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05]: 05-04: extended unrepresentableReason with an optional childMappingFailureReason lambda so a TOP-LEVEL sealed child that itself fails to map (bad superClass/superInterfaces/ctorParams/type parameters, missing from the module, or non-public) also unseals the hierarchy -- closes a real, reachable plan-checker-flagged gap (a top-level child CAN be reported as a sealed subclass and still fail mapClassDef/mapObjectDef) rather than merely documenting it as accepted risk; the check re-derives success/failure from the child's own declared shape rather than a recursive trial mapping, so it cannot loop through intermediate sealed nodes
 - [Phase 05]: 05-04: SEALED-01/02/03 deliberately remain [ ] Pending in REQUIREMENTS.md -- hand-built fixtures only, only 05-06 (real Kotlin source) may close them
 - [Phase 05-sealed-hierarchies]: 05-05: root-level match expanding an intermediate sealed node into its own leaves is exhaustive (load-bearing proof scalac reads the intermediate node's OWN @Child list two levels up from the root); same descent proven three levels deep per PITFALLS.md Pitfall 4; SEALED-01/02/03 remain [ ] Pending, only 05-06 may close them
+- [Phase 05-sealed-hierarchies]: 05-06: three real-pipeline acceptance test classes (SealedHierarchyAcceptanceTest, MultiFileSealedHierarchyAcceptanceTest, NestedSealedHierarchyAcceptanceTest; 19 tests) drive genuine Kotlin sealed interface/sealed class/object-subtype/nested-refuse-to-seal, multi-file, and multi-level fixtures through the real kotlinc + Kettle plugin + real scalac pipeline on both matrix legs; zero production code touched -- SEALED-01/02/03 close on the strength of 05-02/05-03/05-04's already-landed code
+- [Phase 05-sealed-hierarchies]: 05-06: measured (both matrix legs) that a match over an intermediate sealed node with an extra case naming its parent's OTHER child compiles clean without -Werror, reporting only [E030] Match case Unreachable as a WARNING, not a hard error -- the corresponding acceptance test asserts this under -Werror instead
+- [Phase 05-sealed-hierarchies]: 05-06: SEALED-01/SEALED-02/SEALED-03 are now [x] Complete in REQUIREMENTS.md, closing Phase 5 (Sealed Hierarchies) at the requirements level -- all 6 Phase 5 plans (05-01..05-06) are executed
+- [Phase 05]: 05-06: SEALED-01/02/03 marked Complete in REQUIREMENTS.md against a fully green two-matrix-leg downstream gate; zero production code touched, only real-pipeline acceptance tests added
 
 ### Pending Todos
 
@@ -483,8 +508,21 @@ None yet.
 - Bookkeeping hazard confirmed real: every phase-3 PLAN.md (03-01..03-08) and 03-VERIFICATION.md was untracked in git
   until 2026-08-05 — earlier sessions committed only SUMMARY files. Verify `git status .planning/` is clean after any
   planning session.
-- Phase 5 (Sealed Hierarchies): two-pass whole-module analysis design has no prior art for this exact cross-language
-  combination — needs careful design with explicit multi-file test fixtures during planning
+- RESOLVED (2026-08-25): Phase 5 (Sealed Hierarchies) is COMPLETE. All 6 plans (05-01..05-06) executed.
+  `SEALED-01`/`SEALED-02`/`SEALED-03` are `[x]` Complete in REQUIREMENTS.md as of 05-06 (see 05-06-SUMMARY.md)
+  — real Kotlin `sealed interface`/`sealed class`/object-subtype/nested-hierarchy fixtures, compiled by a
+  real kotlinc with the real Kettle plugin attached, into TASTY a real scalac 3.3.8/3.8.4 resolves,
+  typechecks, and genuinely exhaustiveness-checks at every level, plus the full downstream gate green on both
+  matrix legs. Recommended next step: re-run `/gsd:verify-work` (or a fresh phase-goal verifier) against
+  Phase 5's own success criteria before formally advancing to Phase 6 (Extension Functions & Objects), the
+  same discipline the Phase 4 gap-closure round established.
+- Historical note (superseded by the RESOLVED entry above, kept for context): Phase 5 (Sealed Hierarchies)'s
+  two-pass whole-module analysis design had no prior art for this exact cross-language combination —
+  05-RESEARCH.md/05-01/05-02 addressed this directly: Kotlin's own K2 frontend
+  (`FirSealedClassInheritorsProcessor`) already performs the whole-module two-pass analysis before
+  `IrGenerationExtension.generate` runs, so Kettle simply reads `IrClass.sealedSubclasses` rather than
+  building its own discovery pass — proven complete and order-independent by real multi-file kotlinc
+  compilations in 05-02 and again, end-to-end, in 05-06.
 - Phase 7 (Method-Body IR Translation): largest, least-scoped item in the whole feature set — likely needs its own
   scoping pass during planning to bound the realistic control-flow subset for v1
 - Nullable-type target (`T | Null` vs plain type, FIDELITY-03 in v2) needs an explicit decision before any phase's
@@ -531,5 +569,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-25T11:31:32.690Z
+Last session: 2026-08-25T11:54:03.026Z
 Resume file: None
