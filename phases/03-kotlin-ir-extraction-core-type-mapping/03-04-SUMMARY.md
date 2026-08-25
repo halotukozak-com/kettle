@@ -107,8 +107,10 @@ per the plan's own instruction to fold a working stub into Task 1 and complete r
   `IrGenerationExtension` hook
 - `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt` - `IrModuleFragment -> KModule`
 -
+
 `kettle-compiler-plugin/src/main/resources/META-INF/services/org.jetbrains.kotlin.compiler.plugin.{CompilerPluginRegistrar,CommandLineProcessor}` -
 ServiceLoader wiring
+
 - `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt` - kctfork wrapper, real
   registrar attached
 - `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/PluginRegistrarTest.kt` - 7 tests

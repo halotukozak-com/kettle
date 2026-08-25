@@ -152,6 +152,7 @@ Phase 7's method-body translation and is out of this phase's scope, but should n
 explicit limitation if hit before Phase 7 lands).
 
 ### Kotlin's own synthesis rules (official docs, HIGH confidence —
+
 `kotlinlang.org/docs/data-classes.html`, fetched directly)
 
 - "The primary constructor must have at least one parameter." — **Kotlin data classes cannot have zero fields.** (Scala
@@ -396,6 +397,7 @@ implementation inside dotc itself — the work is transcription into TASTY tree 
 ## Common Pitfalls
 
 ### Pitfall 1: Scala 3's
+
 `case` keyword shorthand cannot express a per-entry body override — but Kotlin can, for any entry
 
 **What goes wrong:** Assuming "Kotlin allows `WAITING { override fun signal() = ... }` with zero constructor args, so
@@ -423,6 +425,7 @@ shape; verify via hand-constructed TASTY + `tasty-query` read-back + real-`scala
 project's existing three-tier verification discipline.
 
 ### Pitfall 2: A printer bug in `scala3-compiler_3:3.8.4`'s own `TastyPrinter`/
+
 `-Yprint-tasty` crashes on any case-class-with-fields tree — do not treat this as a Kettle-side signal
 
 **What goes wrong:** During this research, `-Yprint-tasty` (and the standalone
@@ -454,6 +457,7 @@ working; use `TastyInspector`/`tasty-query` assertions plus the real-`scalac` ro
 existing verification pyramid) as the acceptance bar, exactly as `PITFALLS.md`'s Pitfall 10 already prescribes.
 
 ### Pitfall 3: Kotlin's default `hashCode`/
+
 `equals` algorithm differs from Scala's — this is fine, and not what "genuine case class" is actually about
 
 **What goes wrong:** Worrying that Kotlin's per-field `31 * result + field.hashCode()`-style hash (Java convention)
@@ -550,7 +554,7 @@ emit it for Kotlin-derived case classes.
 
 - [ ] `kettle-tasty-emitter/src/test/kotlin/.../CaseClassGroundTruthTest.kt` — extends Phase 2's `TastyGroundTruthTest`
   pattern with a multi-field case class fixture, using `TastyInspector`/`tasty-query` (not `-Yprint-tasty`, per Pitfall
-  2) to confirm `Product`/`Mirror.Product` membership and `canEqual`/`unapply` shape
+    2) to confirm `Product`/`Mirror.Product` membership and `canEqual`/`unapply` shape
 - [ ] `kettle-tasty-emitter/src/test/kotlin/.../EnumGroundTruthTest.kt` — same, for both a simple-case and a class-case
   enum fixture
 - [ ] `kettle-compiler-plugin/src/test/kotlin/.../DataClassIrOriginTest.kt` — resolves Open Question 1

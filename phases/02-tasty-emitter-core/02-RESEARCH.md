@@ -357,6 +357,7 @@ resolve via direct jar inspection, not a sign the whole approach is wrong.
 ## Code Examples
 
 ### Minimal `TastyBuffer`-level assembly (shape, not exact Kotlin — verify import paths against actually-resolved
+
 `tasty-core_3:3.8.4` classes)
 
 ```kotlin

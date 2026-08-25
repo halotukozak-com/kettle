@@ -95,7 +95,7 @@ Ran the actual module test suite (not just static file checks) to confirm claims
 - `./gradlew :kettle-tasty-emitter:test` (default leg, Scala 3.8.4): all 9 test classes, 0 failures, 0 errors (45 tests
   total: TastyGroundTruthTest 4, CompanionClassWriterTest 4, ClassPicklerTest 6, StdlibSymbolsTest 8,
   TastyHeaderVersionTest 4, TastyEmitterTest 6, NameTableWriterTest 5, TastyFileWriterTest 4, MinimalClassRoundTripTest
-  4)
+    4)
 - `./gradlew :kettle-tasty-emitter:test -PscalaTestVersion=3.3.8 --rerun` (LTS floor leg): all tests re-ran and passed,
   including `MinimalClassRoundTripTest`, `TastyHeaderVersionTest`, and `StdlibSymbolsTest`
 
