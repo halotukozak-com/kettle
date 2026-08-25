@@ -1,8 +1,8 @@
 ---
 phase: 5
 slug: sealed-hierarchies
-status: draft
-nyquist_compliant: false
+status: planned
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-08-25
 ---
@@ -65,11 +65,13 @@ created: 2026-08-25
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency acceptable (real-compiler round trips dominate, consistent with Phase 4)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies — confirmed by gsd-plan-checker across all 14 tasks in the 6 plans (05-01/05-02 fill the Wave 0 gaps this file lists; every dependent plan `depends_on` them)
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify — confirmed by gsd-plan-checker
+- [x] Wave 0 covers all MISSING references — 05-01 (ground truth) and 05-02 (extractor) resolve every open item listed above
+- [x] No watch-mode flags
+- [x] Feedback latency acceptable (real-compiler round trips dominate, consistent with Phase 4)
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-08-25 (gsd-plan-checker: 0 blockers, 2 non-blocking warnings — see 05-04/05-06 SUMMARYs for resolution)
+
+**Note:** Per-Task Verification Map rows above still show `❌ W0` / "no tasks executed yet" — that reflects pre-execution state (test files don't exist on disk yet), not a planning gap. Update those rows to ✅ as each plan's SUMMARY lands.
