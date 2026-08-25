@@ -239,4 +239,64 @@ class SealedMappingTest {
         )
     }
 
+    // --- Phase 5 (05-04): object subtypes ---
+
+    @Test
+    fun `object extending a sealed interface keeps java lang Object as classParent`() {
+        val resultIface = KClassDecl(PKG, "Result", KDeclKind.INTERFACE)
+        val loading = KClassDecl(PKG, "Loading", KDeclKind.OBJECT, superInterfaces = listOf(KTypeRef(PKG, "Result")))
+        val mapped = mapModule(fileWith(resultIface, loading))
+        assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
+        val loadingUnit = mapped.units.first { it.unit.rootName == "Loading" }.unit
+        assertEquals(Scala3TypeRef.OBJECT, loadingUnit.objectDef!!.classParent)
+        assertEquals(listOf(Scala3TypeRef(PKG, "Result")), loadingUnit.objectDef!!.traitParents)
+    }
+
+    @Test
+    fun `object extending a sealed class keeps that class as its classParent`() {
+        val expr = KClassDecl(PKG, "Expr", KDeclKind.CLASS)
+        val zero = KClassDecl(PKG, "Zero", KDeclKind.OBJECT, superClass = KTypeRef(PKG, "Expr"))
+        val mapped = mapModule(fileWith(expr, zero))
+        assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
+        val zeroUnit = mapped.units.first { it.unit.rootName == "Zero" }.unit
+        assertEquals(Scala3TypeRef(PKG, "Expr"), zeroUnit.objectDef!!.classParent)
+        assertTrue(zeroUnit.objectDef!!.traitParents.isEmpty())
+    }
+
+    @Test
+    fun `a plain object with no supertypes still maps classParent to java lang Object`() {
+        val solo = KClassDecl(PKG, "Solo", KDeclKind.OBJECT)
+        val unit = mapOne(solo)
+        assertEquals(Scala3TypeRef.OBJECT, unit.objectDef!!.classParent)
+    }
+
+    @Test
+    fun `a companion object reads its own superClass, not its owner's`() {
+        val companion = KClassDecl(PKG, "Companion", KDeclKind.OBJECT, isCompanion = true)
+        val foo =
+            KClassDecl(
+                PKG,
+                "Foo",
+                KDeclKind.CLASS,
+                superClass = KTypeRef(PKG, "SomeBase"),
+                nested = listOf(companion),
+            )
+        val mapped = mapModule(fileWith(foo))
+        assertTrue(mapped.diagnostics.isEmpty(), "unexpected diagnostics: " + mapped.diagnostics)
+        val fooUnit = mapped.units.single().unit
+        assertEquals(Scala3TypeRef(PKG, "SomeBase"), fooUnit.classDef!!.classParent)
+        assertEquals(Scala3TypeRef.OBJECT, fooUnit.objectDef!!.classParent)
+    }
+
+    @Test
+    fun `an object with an unrepresentable superClass produces a diagnostic and maps to null`() {
+        val badSuper = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        val badObj = KClassDecl(PKG, "BadObj", KDeclKind.OBJECT, superClass = badSuper)
+        val result = mapModule(fileWith(badObj))
+        assertTrue(result.units.isEmpty())
+        assertTrue(
+            result.diagnostics.any { it.contains("applied generic type") },
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
 }

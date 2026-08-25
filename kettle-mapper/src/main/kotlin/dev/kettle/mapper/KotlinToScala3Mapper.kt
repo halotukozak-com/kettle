@@ -538,6 +538,24 @@ class KotlinToScala3Mapper {
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
         }
 
+        // A Kotlin `object` can be a sealed subtype of a sealed CLASS, not only of a sealed interface
+        // (05-04). Before Phase 5 this was silently dropped: every module class was parented to
+        // java.lang.Object, so a `@Child` on the sealed class would have pointed at an object that is not
+        // actually a subtype and real scalac would reject the hierarchy. Mirrors mapClassDef's own
+        // superClass handling, including its diagnostic-and-bail behaviour.
+        val superRef = decl.superClass
+        val classParent: Scala3TypeRef =
+            if (superRef == null) {
+                Scala3TypeRef.OBJECT
+            } else {
+                val reason = Scala3TypeMapping.unrepresentableReason(superRef)
+                if (reason != null) {
+                    diagnostics += diagnostic("object", decl.fullName, reason)
+                    return null
+                }
+                Scala3TypeMapping.toScala3(superRef)
+            }
+
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -550,6 +568,7 @@ class KotlinToScala3Mapper {
         return Scala3ObjectDef(
             packageName = pkg,
             simpleName = simpleName,
+            classParent = classParent,
             traitParents = mappedInterfaces,
             methods = methods,
             values = values,
