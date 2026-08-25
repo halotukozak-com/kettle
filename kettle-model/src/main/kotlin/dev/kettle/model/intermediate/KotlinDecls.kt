@@ -15,7 +15,10 @@ package dev.kettle.model.intermediate
  * in Phases 5-6 the same way. Decision A (04-02-PLAN.md): every Kotlin enum entry maps to a Scala 3
  * "simple case" (a `val` in the companion), never a nested case class — Kotlin compiles an enum to ONE
  * JVM class with static fields, so a nested-case-class TASTY shape would make `case Color.Red =>` an
- * always-false `isInstanceOf` test against Kotlin's real bytecode.
+ * always-false `isInstanceOf` test against Kotlin's real bytecode. Phase 5 (05-02) adds
+ * [KClassDecl.isSealed] / [KClassDecl.sealedSubclasses] / [KSealedSubclass] as pure additive fields,
+ * populated directly from `IrClass.sealedSubclasses` — Kotlin's frontend already ran the whole-module
+ * two-pass analysis, so Kettle performs no discovery pass of its own.
  */
 
 /** Kotlin declaration-site variance. */
@@ -139,6 +142,33 @@ data class KEnumEntry(
 }
 
 /**
+ * One DIRECT subclass of a Kotlin sealed class/interface, as reported by the Kotlin frontend's own
+ * whole-module analysis (`FirSealedClassInheritorsProcessor` -> `IrClass.sealedSubclasses`).
+ *
+ * Direct children only, at every level: a grandchild is recorded against its own immediate sealed parent
+ * and never against an ancestor, so no transitive-closure computation is needed or wanted (SEALED-03).
+ *
+ * [isObject] distinguishes a `object Bar : Shape` subtype from a class subtype: the two need DIFFERENT
+ * `@scala.annotation.internal.Child` argument shapes on the Scala 3 side (a term reference versus a type
+ * reference — 05-01's measured CLASS_CHILD_ARGUMENT_TAGS vs OBJECT_CHILD_ARGUMENT_TAGS).
+ *
+ * [isTopLevel] is false when the subclass is declared INSIDE another class's body. Kettle emits one
+ * `.tasty` per top-level declaration and reports a diagnostic for every nested non-companion class, so a
+ * non-top-level child is one Kettle cannot emit — the mapper must then refuse to seal the hierarchy at
+ * all rather than emit a `@Child` pointing at a type that will never exist (which would give a Scala 3
+ * consumer a false-safe exhaustive `match` and a real runtime `MatchError` risk).
+ */
+data class KSealedSubclass(
+    val type: KTypeRef,
+    val isObject: Boolean = false,
+    val isTopLevel: Boolean = true,
+) {
+    init {
+        require(!type.isTypeParameterRef) { "a sealed subclass must be a named type, got ${type.dottedName}" }
+    }
+}
+
+/**
  * A class, interface, object or enum class.
  *
  * [superClass] is Kotlin's single class parent, [superInterfaces] its interface parents. The extractor
@@ -165,6 +195,8 @@ data class KClassDecl(
     val isData: Boolean = false,
     val primaryConstructorParams: List<KValueParam> = emptyList(),
     val enumEntries: List<KEnumEntry> = emptyList(),
+    val isSealed: Boolean = false,
+    val sealedSubclasses: List<KSealedSubclass> = emptyList(),
     val nested: List<KClassDecl> = emptyList(),
     val isCompanion: Boolean = false,
     val isAbstract: Boolean = false,
@@ -190,6 +222,15 @@ data class KClassDecl(
         }
         require(primaryConstructorParams.map { it.name }.toSet().size == primaryConstructorParams.size) {
             "$simpleName has duplicate primary-constructor parameter names"
+        }
+        require(!isSealed || kind == KDeclKind.CLASS || kind == KDeclKind.INTERFACE) {
+            "$simpleName is marked sealed but its kind is $kind; Kotlin seals only classes and interfaces"
+        }
+        require(sealedSubclasses.isEmpty() || isSealed) {
+            "$simpleName declares ${sealedSubclasses.size} sealed subclasses but is not sealed"
+        }
+        require(sealedSubclasses.map { it.type.dottedName }.toSet().size == sealedSubclasses.size) {
+            "$simpleName has duplicate sealed subclasses: ${sealedSubclasses.map { it.type.dottedName }}"
         }
     }
 
