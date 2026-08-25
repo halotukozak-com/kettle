@@ -49,7 +49,10 @@ class DataClassMappingTest {
         val unit = mapOne(pointDecl())
         val classDef = unit.classDef!!
         assertTrue(classDef.isCase)
-        assertEquals(listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)), classDef.ctorParams)
+        assertEquals(
+            listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+            classDef.ctorParams,
+        )
         assertEquals(
             listOf("x" to Scala3TypeRef.INT, "y" to Scala3TypeRef.INT),
             classDef.caseAccessors.map { it.name to it.type },
@@ -63,8 +66,17 @@ class DataClassMappingTest {
         val unit = mapOne(pointDecl())
         assertEquals(
             listOf(
-                "copy", "equals", "hashCode", "toString", "canEqual", "productArity", "productPrefix",
-                "productElement", "productElementName", "_1", "_2",
+                "copy",
+                "equals",
+                "hashCode",
+                "toString",
+                "canEqual",
+                "productArity",
+                "productPrefix",
+                "productElement",
+                "productElementName",
+                "_1",
+                "_2",
             ),
             unit.classDef!!.methods.map { it.name },
         )
@@ -81,7 +93,14 @@ class DataClassMappingTest {
         assertEquals(Scala3TypeRef.INT, methods.getValue("_1").returnType)
         assertFalse(methods.getValue("_1").hasParamClause)
         assertEquals(Scala3TypeRef.ANY, methods.getValue("productElement").returnType)
-        assertEquals(Scala3TypeRef.ANY, methods.getValue("equals").params.single().type)
+        assertEquals(
+            Scala3TypeRef.ANY,
+            methods
+                .getValue("equals")
+                .params
+                .single()
+                .type,
+        )
     }
 
     @Test

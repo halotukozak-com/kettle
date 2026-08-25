@@ -29,6 +29,7 @@ class CaseClassGroundTruthTest {
     ) {
         val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
         val root: AstNode get() = tree.single()
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Compiled) return false
@@ -120,7 +121,8 @@ class CaseClassGroundTruthTest {
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
         // Measured: Product/Serializable are written as SELECTtpt (fully-qualified path selection), not
         // IDENTtpt (bare name) as originally assumed.
-        val parentNames = template.children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.SELECTtpt() }
+        val parentNames =
+            template.children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.SELECTtpt() }
         assertTrue(
             parentNames.isNotEmpty() && parentNames.first().tag == TastyFormat.APPLY(),
             "first parent must be the Object constructor APPLY:\n" + AstDecoder.render(c.asts, c.names),
@@ -143,7 +145,11 @@ class CaseClassGroundTruthTest {
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         val ctor = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "<init>" }
         val params = ctor.childrenWith(TastyFormat.PARAM())
-        assertEquals(listOf("x", "y"), params.map { it.name }, "constructor param order:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            listOf("x", "y"),
+            params.map { it.name },
+            "constructor param order:\n" + AstDecoder.render(c.asts, c.names),
+        )
         // Measured: the primary constructor's own PARAM nodes type themselves via IDENTtpt (an
         // unresolved-by-symbol, name-only type reference), not TYPEREF as originally assumed. The
         // already-resolved case-accessor field PARAMs (Test 3) use TYPEREF/SHAREDtype instead — the two
@@ -169,14 +175,19 @@ class CaseClassGroundTruthTest {
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         val fieldNames = setOf("x", "y")
         val fieldParams = template.childrenWith(TastyFormat.PARAM()).filter { it.name in fieldNames }
-        assertEquals(2, fieldParams.size, "expected x and y case-accessor PARAMs directly in TEMPLATE:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            2,
+            fieldParams.size,
+            "expected x and y case-accessor PARAMs directly in TEMPLATE:\n" + AstDecoder.render(c.asts, c.names),
+        )
 
         val xParam = fieldParams.single { it.name == "x" }
         assertTrue(
             xParam.hasFlag(TastyFormat.CASEaccessor()),
             "case-accessor PARAM must carry CASEaccessor:\n" + AstDecoder.render(c.asts, c.names),
         )
-        val measuredFlags = xParam.children.map { it.tag }.filter { it != TastyFormat.TYPEREF() && it != TastyFormat.SHAREDtype() }
+        val measuredFlags =
+            xParam.children.map { it.tag }.filter { it != TastyFormat.TYPEREF() && it != TastyFormat.SHAREDtype() }
         assertEquals(
             CASE_ACCESSOR_FLAG_TAGS,
             measuredFlags,
@@ -192,12 +203,30 @@ class CaseClassGroundTruthTest {
         // compiler-internal `@uncheckedVariance` cast support for `_1`/`_2`) — excluded by name pattern,
         // see COMPILER_INTERNAL_TAG_NAME kdoc.
         val defDefNames =
-            template.childrenWith(TastyFormat.DEFDEF())
+            template
+                .childrenWith(TastyFormat.DEFDEF())
                 .mapNotNull { it.name }
                 .filter { it != "<init>" && !COMPILER_INTERNAL_TAG_NAME.matches(it) }
                 .toSet()
-        val expected = setOf("hashCode", "equals", "toString", "canEqual", "productArity", "productPrefix", "productElement", "productElementName", "copy", "_1", "_2")
-        assertEquals(expected, defDefNames, "synthetic member inventory drifted:\n" + AstDecoder.render(c.asts, c.names))
+        val expected =
+            setOf(
+                "hashCode",
+                "equals",
+                "toString",
+                "canEqual",
+                "productArity",
+                "productPrefix",
+                "productElement",
+                "productElementName",
+                "copy",
+                "_1",
+                "_2",
+            )
+        assertEquals(
+            expected,
+            defDefNames,
+            "synthetic member inventory drifted:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 
     @Test
@@ -240,16 +269,25 @@ class CaseClassGroundTruthTest {
         assertEquals(
             TastyFormat.SHAREDtype(),
             resultType!!.tag,
-            "unapply result type must be a SHAREDtype back-reference to the already-written Point type:\n" + AstDecoder.render(c.asts, c.names),
+            "unapply result type must be a SHAREDtype back-reference to the already-written Point type:\n" +
+                AstDecoder.render(c.asts, c.names),
         )
+
         // Explicit negative assertion: unapply must NOT name Option anywhere in its own subtree.
-        fun collectNames(node: AstNode, into: MutableList<String>) {
+        fun collectNames(
+            node: AstNode,
+            into: MutableList<String>,
+        ) {
             node.name?.let { into += it }
             node.children.forEach { collectNames(it, into) }
         }
+
         val names = mutableListOf<String>()
         collectNames(unapply, names)
-        assertFalse(names.any { it == "Option" }, "unapply must not name Option:\n" + AstDecoder.render(c.asts, c.names))
+        assertFalse(
+            names.any { it == "Option" },
+            "unapply must not name Option:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 
     @Test
@@ -281,7 +319,11 @@ class CaseClassGroundTruthTest {
         val moduleTemplate = moduleClass.child(TastyFormat.TEMPLATE())!!
         val unapply = moduleTemplate.childrenWith(TastyFormat.DEFDEF()).single { it.name == "unapply" }
         val params = unapply.childrenWith(TastyFormat.PARAM())
-        assertEquals(1, params.size, "arity-0 unapply still takes exactly one (scrutinee) param:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            1,
+            params.size,
+            "arity-0 unapply still takes exactly one (scrutinee) param:\n" + AstDecoder.render(c.asts, c.names),
+        )
         val resultType = unapply.children.getOrNull(params.size)
         assertNotNull(resultType, "unapply must have a result type node:\n" + AstDecoder.render(c.asts, c.names))
         assertEquals(
@@ -289,8 +331,16 @@ class CaseClassGroundTruthTest {
             resultType!!.tag,
             "arity-0 unapply result type must be the true.type singleton:\n" + AstDecoder.render(c.asts, c.names),
         )
-        assertEquals(TastyFormat.TRUEconst(), resultType.child(TastyFormat.TRUEconst())?.tag, "SINGLETONtpt must wrap TRUEconst")
+        assertEquals(
+            TastyFormat.TRUEconst(),
+            resultType.child(TastyFormat.TRUEconst())?.tag,
+            "SINGLETONtpt must wrap TRUEconst",
+        )
         val rhs = unapply.children.getOrNull(params.size + 1)
-        assertEquals(TastyFormat.TRUEconst(), rhs?.tag, "unapply body must be the literal true:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            TastyFormat.TRUEconst(),
+            rhs?.tag,
+            "unapply body must be the literal true:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 }

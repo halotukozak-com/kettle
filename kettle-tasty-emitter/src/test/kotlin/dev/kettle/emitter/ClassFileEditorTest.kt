@@ -37,10 +37,11 @@ class ClassFileEditorTest {
         return Class.forName(internalName.replace('/', '.'), true, loader)
     }
 
-    private fun answerBody(value: Int): MethodVisitor.() -> Unit = {
-        visitIntInsn(Opcodes.BIPUSH, value)
-        visitInsn(Opcodes.IRETURN)
-    }
+    private fun answerBody(value: Int): MethodVisitor.() -> Unit =
+        {
+            visitIntInsn(Opcodes.BIPUSH, value)
+            visitInsn(Opcodes.IRETURN)
+        }
 
     @Test
     fun `augmenting a class adds interfaces and methods and keeps the originals`() {

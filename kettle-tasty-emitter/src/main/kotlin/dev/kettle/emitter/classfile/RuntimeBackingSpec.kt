@@ -26,7 +26,10 @@ data class RuntimeBackingSpec(
     val entryNames: List<String> = emptyList(),
 ) {
     /** One case-class accessor: its name and its JVM descriptor. */
-    data class Accessor(val name: String, val descriptor: String)
+    data class Accessor(
+        val name: String,
+        val descriptor: String,
+    )
 
     companion object {
         const val SIDECAR_EXTENSION: String = "kettle-backing"
@@ -48,7 +51,7 @@ data class RuntimeBackingSpec(
             val moduleInternalName = KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName)
 
             return when {
-                classDef.isCase ->
+                classDef.isCase -> {
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.CASE_CLASS,
                         rootInternalName = rootInternalName,
@@ -57,8 +60,9 @@ data class RuntimeBackingSpec(
                         accessors =
                             classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
                     )
+                }
 
-                classDef.isEnum ->
+                classDef.isEnum -> {
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.ENUM,
                         rootInternalName = rootInternalName,
@@ -66,8 +70,11 @@ data class RuntimeBackingSpec(
                         simpleName = unit.rootName,
                         entryNames = objectDef.enumCases.sortedBy { it.ordinal }.map { it.name },
                     )
+                }
 
-                else -> null
+                else -> {
+                    null
+                }
             }
         }
 
@@ -111,18 +118,31 @@ data class RuntimeBackingSpec(
                             }
                     }
 
-                    line.startsWith("root ") -> root = line.removePrefix("root ")
-                    line.startsWith("module ") -> module = line.removePrefix("module ")
-                    line.startsWith("simple ") -> simple = line.removePrefix("simple ")
+                    line.startsWith("root ") -> {
+                        root = line.removePrefix("root ")
+                    }
+
+                    line.startsWith("module ") -> {
+                        module = line.removePrefix("module ")
+                    }
+
+                    line.startsWith("simple ") -> {
+                        simple = line.removePrefix("simple ")
+                    }
+
                     line.startsWith("accessor ") -> {
                         val parts = line.removePrefix("accessor ").split(" ")
                         require(parts.size == 2) { "malformed accessor line '$line'" }
                         accessors += Accessor(parts[0], parts[1])
                     }
 
-                    line.startsWith("entry ") -> entries += line.removePrefix("entry ")
+                    line.startsWith("entry ") -> {
+                        entries += line.removePrefix("entry ")
+                    }
 
-                    else -> throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
+                    else -> {
+                        throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
+                    }
                 }
             }
 

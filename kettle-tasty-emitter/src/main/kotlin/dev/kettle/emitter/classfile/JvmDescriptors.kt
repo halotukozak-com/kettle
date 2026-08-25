@@ -64,7 +64,14 @@ object JvmDescriptors {
     /** The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref. */
     fun internalNameOf(ref: Scala3TypeRef): String {
         require(!ref.isNested) { "internalNameOf: owner-qualified ref ${ref.dottedName} has no internal name" }
-        return if (ref.packageName.isEmpty()) ref.simpleName else ref.packageName.replace('.', '/') + "/" + ref.simpleName
+        return if (ref.packageName.isEmpty()) {
+            ref.simpleName
+        } else {
+            ref.packageName.replace(
+                '.',
+                '/',
+            ) + "/" + ref.simpleName
+        }
     }
 
     /** The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails. */

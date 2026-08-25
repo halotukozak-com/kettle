@@ -20,7 +20,11 @@ data class MemberRef(
 )
 
 /** One member a class file DECLARES. [access] is the raw JVM access_flags value. */
-data class DeclaredMember(val name: String, val descriptor: String, val access: Int)
+data class DeclaredMember(
+    val name: String,
+    val descriptor: String,
+    val access: Int,
+)
 
 data class ClassFacts(
     val internalName: String,

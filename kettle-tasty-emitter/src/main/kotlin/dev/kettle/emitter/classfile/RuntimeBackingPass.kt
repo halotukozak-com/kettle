@@ -31,8 +31,9 @@ object RuntimeBackingPass {
         val sidecars =
             Files.walk(rootDir).use { stream ->
                 stream
-                    .filter { Files.isRegularFile(it) && it.toString().endsWith("." + RuntimeBackingSpec.SIDECAR_EXTENSION) }
-                    .sorted()
+                    .filter {
+                        Files.isRegularFile(it) && it.toString().endsWith("." + RuntimeBackingSpec.SIDECAR_EXTENSION)
+                    }.sorted()
                     .toList()
             }
 

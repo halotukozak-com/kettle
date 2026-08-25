@@ -18,8 +18,8 @@ class ClassFileFactsTest {
                     mapOf(
                         "Point.scala" to
                             "package kettle.factsfixture\n\n" +
-                                "case class Point(x: Int, y: Int)\n" +
-                                "object Use { val p = Point(1, 2); val a = p.x + p._1 }\n",
+                            "case class Point(x: Int, y: Int)\n" +
+                            "object Use { val p = Point(1, 2); val a = p.x + p._1 }\n",
                     ),
                 outDir = outDir,
             )
@@ -115,11 +115,11 @@ class ClassFileFactsTest {
                     mapOf(
                         "MirrorConsumer.scala" to
                             "package kettle.factsfixture\n\n" +
-                                "case class Point(x: Int, y: Int)\n" +
-                                "object MirrorUse {\n" +
-                                "  val mp = summon[scala.deriving.Mirror.ProductOf[Point]]\n" +
-                                "  val fp = mp.fromProduct(Tuple2(7, 8))\n" +
-                                "}\n",
+                            "case class Point(x: Int, y: Int)\n" +
+                            "object MirrorUse {\n" +
+                            "  val mp = summon[scala.deriving.Mirror.ProductOf[Point]]\n" +
+                            "  val fp = mp.fromProduct(Tuple2(7, 8))\n" +
+                            "}\n",
                     ),
                 outDir = outDir,
             )
@@ -133,7 +133,8 @@ class ClassFileFactsTest {
     ) {
         val outDir = compileFixture(tmp)
         val txt = outDir.resolve("kettle/factsfixture/notes.txt")
-        java.nio.file.Files.writeString(txt, "not a class file")
+        java.nio.file.Files
+            .writeString(txt, "not a class file")
 
         val all = ClassFileFacts.readAll(outDir)
 

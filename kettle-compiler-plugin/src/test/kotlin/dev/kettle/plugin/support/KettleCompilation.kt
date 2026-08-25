@@ -7,10 +7,10 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.KettleCommandLineProcessor
 import dev.kettle.plugin.KettleConfigurationKeys
 import dev.kettle.plugin.KettlePluginRegistrar
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Path
-import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
 data class KettleCompilationResult(

@@ -49,7 +49,14 @@ class CaseClassRuntimeBackingTest {
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Point", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
 
@@ -93,7 +100,14 @@ class CaseClassRuntimeBackingTest {
 
     private fun stubNamedBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Named", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Named",
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "name", "Ljava/lang/String;", null, null)
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
@@ -191,7 +205,10 @@ class CaseClassRuntimeBackingTest {
 
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
-        val instance = moduleClass.getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(module, 1, 2)
+        val instance =
+            moduleClass
+                .getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(module, 1, 2)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
         assertEquals(1, pointClass.getMethod("getX").invoke(instance))
@@ -209,7 +226,8 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
         val pointClass = loader.loadClass("kettle.sample.Point")
-        val instance = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(5, 6)
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(5, 6)
 
         val result = moduleClass.getMethod("unapply", pointClass).invoke(module, instance)
 
@@ -313,11 +331,15 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
 
         assertEquals(1, pointClass.getMethod("x").invoke(instance))
         assertEquals(2, pointClass.getMethod("_2").invoke(instance))
-        val copy = pointClass.getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(instance, 3, 4)
+        val copy =
+            pointClass
+                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(instance, 3, 4)
         assertEquals(3, pointClass.getMethod("x").invoke(copy))
         assertEquals(4, pointClass.getMethod("y").invoke(copy))
         assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance))
@@ -333,7 +355,8 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
         val method = pointClass.getMethod("productElement", Int::class.javaPrimitiveType)
 
         val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, 5) }
@@ -345,7 +368,8 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
         val method = pointClass.getMethod("productElementName", Int::class.javaPrimitiveType)
 
         val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, -1) }
@@ -357,7 +381,8 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (loader, pointClass, _) = backedFixture(tmp)
-        val instance = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
 
         val iterator = pointClass.getMethod("productIterator").invoke(instance)
         val iteratorClass = loader.loadClass("scala.collection.Iterator")
@@ -391,7 +416,14 @@ class CaseClassRuntimeBackingTest {
     fun `apply returns Skipped with the field name when a declared accessor has no matching field`() {
         // stub Point that is missing the 'y' field entirely.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Point", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
         init.visitCode()
@@ -415,7 +447,14 @@ class CaseClassRuntimeBackingTest {
     fun `apply returns Skipped when no constructor matches the real field descriptors`() {
         // stub Point whose <init> descriptor does not match (I I) built from the real fields.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Point", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)

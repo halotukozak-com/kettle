@@ -29,7 +29,8 @@ class EnumRuntimeBackingTest {
         val out = colorOutput(tmp)
 
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "unexpected skips: ${out.attribution.runtimeBacking.skipped}",
         )
         assertTrue(
@@ -72,7 +73,10 @@ class EnumRuntimeBackingTest {
         // kotlinc compiles Color's synthesized 'entries' val into a call to kotlin.enums.EnumEntriesKt --
         // absent from ScalaOracle's own (scala-only) classpath, so it is located directly from this
         // already-running Kotlin test module's own classloader and added explicitly.
-        val kotlinStdlibUrl = Class.forName("kotlin.enums.EnumEntriesKt").protectionDomain.codeSource.location
+        val kotlinStdlibUrl =
+            Class
+                .forName("kotlin.enums.EnumEntriesKt")
+                .protectionDomain.codeSource.location
         val urls =
             (listOf(out.classesDir) + ScalaOracle.classpathEntries)
                 .map { it.toUri().toURL() }
@@ -106,7 +110,10 @@ class EnumRuntimeBackingTest {
     ) {
         val out = colorOutput(tmp)
 
-        val missing = RuntimeContract.missingFrom(out.classesDir).filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
+        val missing =
+            RuntimeContract
+                .missingFrom(out.classesDir)
+                .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
         assertTrue(missing.isEmpty(), "Color-owned members still missing: $missing")
     }
@@ -119,6 +126,9 @@ class EnumRuntimeBackingTest {
 
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        assertTrue(missing.isEmpty(), "expected the whole RuntimeContract.REQUIRED set to be provided, still missing: $missing")
+        assertTrue(
+            missing.isEmpty(),
+            "expected the whole RuntimeContract.REQUIRED set to be provided, still missing: $missing",
+        )
     }
 }

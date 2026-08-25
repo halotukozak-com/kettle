@@ -39,10 +39,15 @@ internal object CaseClassRuntimeBacking {
     /** What [apply] produced. */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class. */
-        data class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : BackingResult
+        data class Backed(
+            val rootBytes: ByteArray,
+            val moduleBytes: ByteArray,
+        ) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(val reason: String) : BackingResult
+        data class Skipped(
+            val reason: String,
+        ) : BackingResult
     }
 
     // ---- shared bytecode-shape helpers ----
@@ -196,7 +201,10 @@ internal object CaseClassRuntimeBacking {
     // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
-    private data class RootShape(val fieldDescriptors: Map<String, String>, val ctorDescriptors: Set<String>)
+    private data class RootShape(
+        val fieldDescriptors: Map<String, String>,
+        val ctorDescriptors: Set<String>,
+    )
 
     /** Reads [rootClassBytes]' declared fields and constructors without visiting any code — the "descriptor safety rule". */
     private fun readRootShape(rootClassBytes: ByteArray): RootShape {

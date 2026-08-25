@@ -287,7 +287,10 @@ class IrModuleExtractorTest {
             )
         val named = file.classes.single()
         val functionNames = named.functions.map { it.name }
-        assertTrue(functionNames.contains("toString"), "expected user-authored toString to be preserved: $functionNames")
+        assertTrue(
+            functionNames.contains("toString"),
+            "expected user-authored toString to be preserved: $functionNames",
+        )
         for (synthesized in listOf("equals", "hashCode", "copy", "component1")) {
             assertFalse(
                 functionNames.contains(synthesized),

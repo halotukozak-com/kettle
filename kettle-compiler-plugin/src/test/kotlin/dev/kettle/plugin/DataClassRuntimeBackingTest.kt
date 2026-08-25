@@ -28,7 +28,8 @@ class DataClassRuntimeBackingTest {
         val out = pointOutput(tmp)
 
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "unexpected skips: ${out.attribution.runtimeBacking.skipped}",
         )
         assertTrue(
@@ -87,7 +88,10 @@ class DataClassRuntimeBackingTest {
         assertEquals("Point", pointClass.getMethod("productPrefix").invoke(result))
         assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(result, result))
 
-        val copy = pointClass.getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(result, 3, 4)
+        val copy =
+            pointClass
+                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(result, 3, 4)
         assertEquals(3, pointClass.getMethod("_1").invoke(copy))
 
         val unapplied = moduleClass.getMethod("unapply", pointClass).invoke(module, result)
@@ -100,7 +104,10 @@ class DataClassRuntimeBackingTest {
     ) {
         val out = pointOutput(tmp)
 
-        val missing = RuntimeContract.missingFrom(out.classesDir).filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
+        val missing =
+            RuntimeContract
+                .missingFrom(out.classesDir)
+                .filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
         assertTrue(missing.isEmpty(), "Point-owned members still missing: $missing")
     }

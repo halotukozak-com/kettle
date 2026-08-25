@@ -38,8 +38,7 @@ class RuntimeContractGroundTruthTest {
             )
     }
 
-    private fun kettleOutput(tmp: Path) =
-        KettleEmittedClasspath.from(tmp, RuntimeContract.POINT_SOURCE, RuntimeContract.COLOR_SOURCE)
+    private fun kettleOutput(tmp: Path) = KettleEmittedClasspath.from(tmp, RuntimeContract.POINT_SOURCE, RuntimeContract.COLOR_SOURCE)
 
     @Test
     fun `real scalac compiling against Kettle TASTY emits exactly the frozen contract`(

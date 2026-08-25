@@ -66,7 +66,12 @@ object RuntimeContract {
         setOf(
             MemberRef(RefKind.FIELD, "kettle/sample/Point$", "MODULE$", "Lkettle/sample/Point$;"),
             MemberRef(RefKind.METHOD, "kettle/sample/Point$", "apply", "(II)Lkettle/sample/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point$", "unapply", "(Lkettle/sample/Point;)Lkettle/sample/Point;"),
+            MemberRef(
+                RefKind.METHOD,
+                "kettle/sample/Point$",
+                "unapply",
+                "(Lkettle/sample/Point;)Lkettle/sample/Point;",
+            ),
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "x", "()I"),
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "y", "()I"),
             MemberRef(RefKind.METHOD, "kettle/sample/Point", "copy", "(II)Lkettle/sample/Point;"),

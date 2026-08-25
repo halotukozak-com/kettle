@@ -127,8 +127,14 @@ data class KPropertyDecl(
  * Decision A such an entry is still emitted as a plain companion `val`, losing its extra members, and
  * the mapper (04-05) MUST report a diagnostic rather than drop it silently.
  */
-data class KEnumEntry(val name: String, val hasBodyOverride: Boolean = false) {
-    init { require(name.isNotBlank()) { "KEnumEntry needs a name" } }
+data class KEnumEntry(
+    val name: String,
+    val hasBodyOverride: Boolean = false,
+) {
+    init {
+        require(name.isNotBlank()) { "KEnumEntry needs a name" }
+    }
+
     val isOutOfScope: Boolean get() = hasBodyOverride
 }
 
