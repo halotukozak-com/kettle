@@ -62,7 +62,8 @@ class RuntimeBackingSpecTest {
 
     private val enumUnit = Scala3SourceUnit(pkg, "Color", enumClassDef, enumObjectDef)
 
-    private val plainClassDef = Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT)
+    private val plainClassDef =
+        Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT)
     private val plainObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Widget")
     private val plainClassUnit = Scala3SourceUnit(pkg, "Widget", plainClassDef, plainObjectDef)
 
@@ -195,7 +196,12 @@ class RuntimeBackingSpecTest {
         val written = Scala3TastyEmitter().writeTo(plainClassUnit, tmp, createRootClassFile = false)
 
         assertTrue(written.none { it.toString().endsWith(".kettle-backing") })
-        assertTrue(Files.list(tmp.resolve("kettle/sample")).use { it.toList() }.none { it.toString().endsWith(".kettle-backing") })
+        assertTrue(
+            Files
+                .list(tmp.resolve("kettle/sample"))
+                .use { it.toList() }
+                .none { it.toString().endsWith(".kettle-backing") },
+        )
     }
 
     @Test

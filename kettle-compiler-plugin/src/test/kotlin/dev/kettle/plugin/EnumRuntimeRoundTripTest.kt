@@ -56,7 +56,12 @@ class EnumRuntimeRoundTripTest {
          * `EnumRuntimeBackingTest`.
          */
         private val kotlinStdlibJar: Path by lazy {
-            Paths.get(Class.forName("kotlin.enums.EnumEntriesKt").protectionDomain.codeSource.location.toURI())
+            Paths.get(
+                Class
+                    .forName("kotlin.enums.EnumEntriesKt")
+                    .protectionDomain.codeSource.location
+                    .toURI(),
+            )
         }
     }
 
@@ -145,7 +150,9 @@ class EnumRuntimeRoundTripTest {
         val out = colorOutput(tmp)
 
         val missing =
-            RuntimeContract.missingFrom(out.classesDir).filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
+            RuntimeContract
+                .missingFrom(out.classesDir)
+                .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
         assertTrue(missing.isEmpty(), "Color-owned members still missing after real-scalac execution: $missing")
     }

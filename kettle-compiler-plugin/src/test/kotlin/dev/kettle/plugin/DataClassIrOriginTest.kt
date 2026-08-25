@@ -55,8 +55,7 @@ class DataClassIrOriginTest {
             .firstOrNull { it.name.asString() == simpleName }
             ?: error("no class named $simpleName in module; top-level declarations were: " + describeDeclarations())
 
-    private fun IrModuleFragment.describeDeclarations(): String =
-        files.flatMap { it.declarations }.joinToString("\n") { it.describe() }
+    private fun IrModuleFragment.describeDeclarations(): String = files.flatMap { it.declarations }.joinToString("\n") { it.describe() }
 
     private fun IrClass.member(simpleName: String): IrSimpleFunction =
         declarations
@@ -176,7 +175,11 @@ class DataClassIrOriginTest {
 
     @Test
     fun `copy and component1 carry the same origin whether or not the class also overrides toString`() {
-        val point = captureIrModule("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)").findClass("Point")
+        val point =
+            captureIrModule(
+                "Point.kt",
+                "package kettle.sample\ndata class Point(val x: Int, val y: Int)",
+            ).findClass("Point")
         val named =
             captureIrModule(
                 "Named.kt",
@@ -209,7 +212,11 @@ class DataClassIrOriginTest {
 
     @Test
     fun `an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body`() {
-        val module = captureIrModule("Color.kt", "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }")
+        val module =
+            captureIrModule(
+                "Color.kt",
+                "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }",
+            )
         assertEquals(ClassKind.ENUM_CLASS, module.findClass("Color").kind)
 
         val entries =

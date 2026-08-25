@@ -164,7 +164,14 @@ class CaseClassShapeAcceptanceTest {
         // unapply is the Scala 3 identity shape (T => T, an irrefutable product match), never
         // Option-wrapping — 04-RESEARCH.md's "State of the Art" and CaseClassGroundTruthTest (04-01) both
         // confirm this is what real scalac itself emits for a case class's default unapply.
-        assertFalse(UNIT.objectDef!!.methods.single { it.name == "unapply" }.returnType.toString().contains("Option"))
+        assertFalse(
+            UNIT.objectDef!!
+                .methods
+                .single { it.name == "unapply" }
+                .returnType
+                .toString()
+                .contains("Option"),
+        )
     }
 
     private fun writeUnit(tmp: Path): Path {

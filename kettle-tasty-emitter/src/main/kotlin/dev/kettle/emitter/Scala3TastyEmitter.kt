@@ -108,7 +108,8 @@ class Scala3TastyEmitter {
         }
 
         RuntimeBackingSpec.of(unit)?.let { spec ->
-            val path = outDir.resolve(unit.tastyPath.removeSuffix(".tasty") + "." + RuntimeBackingSpec.SIDECAR_EXTENSION)
+            val path =
+                outDir.resolve(unit.tastyPath.removeSuffix(".tasty") + "." + RuntimeBackingSpec.SIDECAR_EXTENSION)
             Files.writeString(path, RuntimeBackingSpec.render(spec))
             written.add(path)
         }

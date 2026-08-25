@@ -264,7 +264,10 @@ class Scala3TreePicklerTest {
     fun `the parent sequence is APPLY then two IDENTtpt naming Product and Serializable`() {
         val (asts, names) = pickled(pointCaseClass())
         val parentNodes =
-            namedTemplateOf(asts, names).children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
+            namedTemplateOf(
+                asts,
+                names,
+            ).children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
         assertEquals(TastyFormat.APPLY(), parentNodes.first().tag) { AstDecoder.render(asts, names) }
         val identNames = parentNodes.filter { it.tag == TastyFormat.IDENTtpt() }.map { it.name }
         assertEquals(listOf("Product", "Serializable"), identNames) { AstDecoder.render(asts, names) }
@@ -354,7 +357,11 @@ class Scala3TreePicklerTest {
                 isAbstract = true,
                 annotations =
                     listOf("RED", "GREEN", "BLUE").map {
-                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = COLOR_REF, termArgumentName = it)
+                        Scala3Annotation(
+                            Scala3TypeRef.CHILD_ANNOTATION,
+                            termArgumentOwner = COLOR_REF,
+                            termArgumentName = it,
+                        )
                     },
             )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
@@ -450,7 +457,18 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a MirroredMonoType type alias pickles a TYPEDEF whose body is a bare type reference, not a TEMPLATE`() {
-        val (asts, names) = pickled(colorEnumObject(typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", COLOR_REF))))
+        val (asts, names) =
+            pickled(
+                colorEnumObject(
+                    typeAliases =
+                        listOf(
+                            Scala3TypeAlias(
+                                "MirroredMonoType",
+                                COLOR_REF,
+                            ),
+                        ),
+                ),
+            )
         val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val alias = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "MirroredMonoType" }
         assertNull(alias.child(TastyFormat.TEMPLATE())) { AstDecoder.render(asts, names) }
@@ -489,7 +507,8 @@ class Scala3TreePicklerTest {
 
     /** The decoded result-type node of a synthetic zero-arg `get` method on a throwaway object. */
     private fun pickleObjectMethodResultType(returnType: Scala3TypeRef): AstNode {
-        val obj = Scala3ObjectDef(PKG, "TypeRefs", methods = listOf(Scala3DefDef("get", returnType, hasParamClause = false)))
+        val obj =
+            Scala3ObjectDef(PKG, "TypeRefs", methods = listOf(Scala3DefDef("get", returnType, hasParamClause = false)))
         val unit = Scala3SourceUnit(PKG, "TypeRefs", objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
@@ -577,7 +596,11 @@ class Scala3TreePicklerTest {
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     /** Direct-child flag tags: single-byte category-0 tags, same definition `EnumGroundTruthTest` uses. */
-    private fun AstNode.measuredFlagTags(): List<Int> = children.filter { it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag() }.map { it.tag }
+    private fun AstNode.measuredFlagTags(): List<Int> =
+        children
+            .filter {
+                it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag()
+            }.map { it.tag }
 
     @Test
     fun `a standalone object pickles a VALDEF then an OBJECTCLASS TYPEDEF, both flagged OBJECT, with a SELFDEF`() {

@@ -63,6 +63,7 @@ class EnumGroundTruthTest {
     ) {
         val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
         val root: AstNode get() = tree.single()
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Compiled) return false
@@ -106,11 +107,16 @@ class EnumGroundTruthTest {
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     /** Direct-child flag tags: single-byte category-0 tags (`tag < firstNatTreeTag`, no operand, no children). */
-    private fun AstNode.measuredFlagTags(): List<Int> = children.filter { it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag() }.map { it.tag }
+    private fun AstNode.measuredFlagTags(): List<Int> =
+        children
+            .filter {
+                it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag()
+            }.map { it.tag }
 
     /** All non-null `.name` values reachable from [node], including through nested children. */
     private fun collectNames(node: AstNode): List<String> {
         val into = mutableListOf<String>()
+
         fun visit(n: AstNode) {
             n.name?.let { into += it }
             n.children.forEach { visit(it) }
@@ -121,7 +127,8 @@ class EnumGroundTruthTest {
 
     companion object {
         private val COLOR_SOURCE = "package kettle.ref\n\nenum Color:\n  case Red, Green, Blue\n"
-        private val LEVEL_SOURCE = "package kettle.ref\n\nenum Level(val rank: Int):\n  case Low extends Level(1)\n  case High extends Level(2)\n"
+        private val LEVEL_SOURCE =
+            "package kettle.ref\n\nenum Level(val rank: Int):\n  case Low extends Level(1)\n  case High extends Level(2)\n"
 
         /**
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
@@ -194,10 +201,17 @@ class EnumGroundTruthTest {
         val caseNames = setOf("Red", "Green", "Blue")
 
         val valDefs = moduleTemplate.childrenWith(TastyFormat.VALDEF()).filter { it.name in caseNames }
-        assertEquals(caseNames, valDefs.map { it.name }.toSet(), "expected Red/Green/Blue as companion VALDEFs:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            caseNames,
+            valDefs.map { it.name }.toSet(),
+            "expected Red/Green/Blue as companion VALDEFs:\n" + AstDecoder.render(c.asts, c.names),
+        )
 
         val typeDefs = moduleTemplate.childrenWith(TastyFormat.TYPEDEF()).mapNotNull { it.name }
-        assertTrue(caseNames.none { it in typeDefs }, "cases must NOT be nested TYPEDEFs:\n" + AstDecoder.render(c.asts, c.names))
+        assertTrue(
+            caseNames.none { it in typeDefs },
+            "cases must NOT be nested TYPEDEFs:\n" + AstDecoder.render(c.asts, c.names),
+        )
 
         val redFlags = valDefs.single { it.name == "Red" }.measuredFlagTags()
         assertEquals(
@@ -215,7 +229,11 @@ class EnumGroundTruthTest {
             typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
                 collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
             }
-        assertEquals(3, childAnnotations.size, "expected one @Child annotation per case:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            3,
+            childAnnotations.size,
+            "expected one @Child annotation per case:\n" + AstDecoder.render(c.asts, c.names),
+        )
 
         // The full node structure of the first @Child annotation is a fresh (non-back-referenced)
         // subtree — recorded verbatim in this class's KDoc.
@@ -232,7 +250,11 @@ class EnumGroundTruthTest {
             typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
                 collectNames(ann).any { it.contains(SOURCE_FILE_CTOR_MARKER) }
             }
-        assertEquals(1, nonChildAnnotations.size, "expected exactly one SourceFile annotation:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            1,
+            nonChildAnnotations.size,
+            "expected exactly one SourceFile annotation:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 
     @Test
@@ -273,10 +295,15 @@ class EnumGroundTruthTest {
         // own documented caveat) and its coincidentally-resolved `.name` is meaningless.
         assertTrue(
             arrayTycon!!.tag == TastyFormat.TYPEREF() || arrayTycon.tag == TastyFormat.SHAREDtype(),
-            "values result type's tycon must be Array (TYPEREF) or a back-reference to it (SHAREDtype):\n" + AstDecoder.render(c.asts, c.names),
+            "values result type's tycon must be Array (TYPEREF) or a back-reference to it (SHAREDtype):\n" +
+                AstDecoder.render(c.asts, c.names),
         )
         if (arrayTycon.tag == TastyFormat.TYPEREF()) {
-            assertEquals("Array", arrayTycon.name, "values must return Array[Color]:\n" + AstDecoder.render(c.asts, c.names))
+            assertEquals(
+                "Array",
+                arrayTycon.name,
+                "values must return Array[Color]:\n" + AstDecoder.render(c.asts, c.names),
+            )
         }
     }
 
@@ -291,7 +318,10 @@ class EnumGroundTruthTest {
         val thisNode = sumParent!!.child(TastyFormat.THIS())
         assertNotNull(thisNode, "Sum parent's prefix must be THIS:\n" + AstDecoder.render(c.asts, c.names))
         val mirrorTypeRef = thisNode!!.child(TastyFormat.TYPEREF())
-        assertNotNull(mirrorTypeRef, "THIS must reference the Mirror$ module class:\n" + AstDecoder.render(c.asts, c.names))
+        assertNotNull(
+            mirrorTypeRef,
+            "THIS must reference the Mirror$ module class:\n" + AstDecoder.render(c.asts, c.names),
+        )
         assertEquals("Mirror\$", mirrorTypeRef!!.name)
         val mirrorPkg = mirrorTypeRef.child(TastyFormat.TERMREFpkg())
         assertNotNull(mirrorPkg, "Mirror$ must be package-qualified:\n" + AstDecoder.render(c.asts, c.names))
@@ -312,12 +342,20 @@ class EnumGroundTruthTest {
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
         val ctor = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "<init>" }
         val ctorParams = ctor.childrenWith(TastyFormat.PARAM())
-        assertEquals(listOf("rank"), ctorParams.map { it.name }, "primary constructor must have one PARAM named rank:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            listOf("rank"),
+            ctorParams.map { it.name },
+            "primary constructor must have one PARAM named rank:\n" + AstDecoder.render(c.asts, c.names),
+        )
 
         val moduleClass = c.root.childrenWith(TastyFormat.TYPEDEF()).single { it.name == "Level\$" }
         val moduleTemplate = moduleClass.child(TastyFormat.TEMPLATE())!!
         val caseNames = setOf("Low", "High")
         val valDefs = moduleTemplate.childrenWith(TastyFormat.VALDEF()).filter { it.name in caseNames }
-        assertEquals(caseNames, valDefs.map { it.name }.toSet(), "expected Low/High as companion VALDEFs:\n" + AstDecoder.render(c.asts, c.names))
+        assertEquals(
+            caseNames,
+            valDefs.map { it.name }.toSet(),
+            "expected Low/High as companion VALDEFs:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 }

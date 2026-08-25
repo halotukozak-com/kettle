@@ -193,7 +193,11 @@ class EnumShapeAcceptanceTest {
                 isAbstract = true,
                 annotations =
                     listOf("RED", "GREEN", "BLUE").map {
-                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, termArgumentOwner = COLOR, termArgumentName = it)
+                        Scala3Annotation(
+                            Scala3TypeRef.CHILD_ANNOTATION,
+                            termArgumentOwner = COLOR,
+                            termArgumentName = it,
+                        )
                     },
             )
 

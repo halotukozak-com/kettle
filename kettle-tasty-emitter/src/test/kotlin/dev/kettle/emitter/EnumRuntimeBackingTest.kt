@@ -67,7 +67,13 @@ class EnumRuntimeBackingTest {
                 null,
             )
         }
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC, "\$VALUES", arrayDescriptor, null, null)
+        cw.visitField(
+            Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
+            "\$VALUES",
+            arrayDescriptor,
+            null,
+            null,
+        )
 
         // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
         val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)
@@ -103,7 +109,8 @@ class EnumRuntimeBackingTest {
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
 
-        val values = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
+        val values =
+            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
         values.visitCode()
         values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
         values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
@@ -112,9 +119,19 @@ class EnumRuntimeBackingTest {
         values.visitMaxs(0, 0)
         values.visitEnd()
 
-        val valueOf = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)$descriptor", null, null)
+        val valueOf =
+            cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                "valueOf",
+                "(Ljava/lang/String;)$descriptor",
+                null,
+                null,
+            )
         valueOf.visitCode()
-        valueOf.visitLdcInsn(org.objectweb.asm.Type.getObjectType(internalName))
+        valueOf.visitLdcInsn(
+            org.objectweb.asm.Type
+                .getObjectType(internalName),
+        )
         valueOf.visitVarInsn(Opcodes.ALOAD, 0)
         valueOf.visitMethodInsn(
             Opcodes.INVOKESTATIC,

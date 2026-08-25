@@ -155,7 +155,11 @@ data class Scala3ValDef(
 }
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion (04-02 Decision A). */
-data class Scala3EnumCase(val name: String, val ordinal: Int, val enumType: Scala3TypeRef) {
+data class Scala3EnumCase(
+    val name: String,
+    val ordinal: Int,
+    val enumType: Scala3TypeRef,
+) {
     init {
         require(name.isNotBlank()) { "Scala3EnumCase needs a name" }
         require(ordinal >= 0) { "$name has a negative ordinal $ordinal" }
@@ -244,7 +248,10 @@ data class Scala3ClassDef(
  * One type alias in an enum's companion, e.g. `type Value = Color` — needed so enum-case `val`s can be
  * typed against the enum root without repeating its full applied form.
  */
-data class Scala3TypeAlias(val name: String, val target: Scala3TypeRef) {
+data class Scala3TypeAlias(
+    val name: String,
+    val target: Scala3TypeRef,
+) {
     init {
         require(name.isNotBlank()) { "Scala3TypeAlias needs a name" }
     }

@@ -27,6 +27,7 @@ class Scala3ShapeGroundTruthTest {
     ) {
         val tree: List<AstNode> get() = AstDecoder.decode(asts, names)
         val root: AstNode get() = tree.single()
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Compiled) return false

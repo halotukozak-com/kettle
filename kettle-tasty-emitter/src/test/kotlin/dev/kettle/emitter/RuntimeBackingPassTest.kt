@@ -44,7 +44,14 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Point", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "y", "I", null, null)
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(II)V", null, null)
@@ -143,7 +150,13 @@ class RuntimeBackingPassTest {
                 null,
             )
         }
-        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC, "\$VALUES", arrayDescriptor, null, null)
+        cw.visitField(
+            Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC,
+            "\$VALUES",
+            arrayDescriptor,
+            null,
+            null,
+        )
 
         val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null)
         init.visitCode()
@@ -178,7 +191,8 @@ class RuntimeBackingPassTest {
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
 
-        val values = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
+        val values =
+            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
         values.visitCode()
         values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
         values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
@@ -187,9 +201,19 @@ class RuntimeBackingPassTest {
         values.visitMaxs(0, 0)
         values.visitEnd()
 
-        val valueOf = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)$descriptor", null, null)
+        val valueOf =
+            cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                "valueOf",
+                "(Ljava/lang/String;)$descriptor",
+                null,
+                null,
+            )
         valueOf.visitCode()
-        valueOf.visitLdcInsn(org.objectweb.asm.Type.getObjectType(internalName))
+        valueOf.visitLdcInsn(
+            org.objectweb.asm.Type
+                .getObjectType(internalName),
+        )
         valueOf.visitVarInsn(Opcodes.ALOAD, 0)
         valueOf.visitMethodInsn(
             Opcodes.INVOKESTATIC,

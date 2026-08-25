@@ -59,10 +59,15 @@ internal object EnumRuntimeBacking {
     /** What [apply] produced. */
     sealed interface EnumBackingResult {
         /** [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class. */
-        data class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : EnumBackingResult
+        data class Backed(
+            val rootBytes: ByteArray,
+            val moduleBytes: ByteArray,
+        ) : EnumBackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(val reason: String) : EnumBackingResult
+        data class Skipped(
+            val reason: String,
+        ) : EnumBackingResult
     }
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----

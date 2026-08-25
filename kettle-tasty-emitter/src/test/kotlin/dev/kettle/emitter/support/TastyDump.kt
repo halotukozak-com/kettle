@@ -45,6 +45,7 @@ data class TastyFileLayout(
     val sectionNames: List<String> get() = sections.map { it.name }
 
     fun section(name: String): TastySection? = sections.firstOrNull { it.name == name }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is TastyFileLayout) return false
