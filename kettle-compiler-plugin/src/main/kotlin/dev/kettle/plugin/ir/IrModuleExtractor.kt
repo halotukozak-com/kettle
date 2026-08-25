@@ -7,6 +7,7 @@ import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -24,6 +25,7 @@ import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -154,6 +156,16 @@ class IrModuleExtractor {
             } else {
                 emptyList()
             }
+        // SEALED-02 is satisfied by READING, not by building an analysis pass. Kotlin's K2 frontend runs
+        // FirSealedClassInheritorsProcessor (FirResolvePhase.SEALED_CLASS_INHERITORS) as a genuine
+        // two-pass collector/transformer over EVERY FirFile in the module, and Fir2Ir copies the result
+        // onto IrClass.sealedSubclasses — all strictly before IrGenerationExtension.generate is invoked.
+        // The list is DIRECT children only, at every nesting level (a grandchild is attached to its own
+        // immediate sealed parent, never to an ancestor), which is exactly the per-level scoping
+        // SEALED-03 needs. Kotlin's own JVM backend trusts this same field to emit the Java 17+
+        // PermittedSubclasses attribute (ClassCodegen.generatePermittedSubclasses).
+        val isSealed = irClass.modality == Modality.SEALED
+        val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else emptyList()
         return KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
@@ -180,9 +192,13 @@ class IrModuleExtractor {
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             enumEntries = entries,
+            isSealed = isSealed,
+            sealedSubclasses = sealedChildren,
             nested = irClass.declarations.filterIsInstance<IrClass>().map { extractClass(pkg, it) },
             isCompanion = irClass.isCompanion,
-            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.kind == ClassKind.INTERFACE,
+            // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
+            // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
+            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED || irClass.kind == ClassKind.INTERFACE,
             visibility = irClass.visibility.toKVisibility(),
         )
     }
@@ -339,6 +355,27 @@ class IrModuleExtractor {
      */
     @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
+
+    /**
+     * `IrBindableSymbol.getOwner()` is annotated `@UnsafeDuringIrConstructionAPI` (javap-verified against
+     * the pinned kotlin-compiler 2.4.0), so this opt-in is required exactly as it already is for
+     * [isInterfaceType]. Safe here: `IrGenerationExtension.generate` runs after IR construction is
+     * complete, and every symbol in `sealedSubclasses` was bound during Fir2Ir.
+     */
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrClassSymbol.toKSealedSubclass(): KSealedSubclass {
+        val subclass = owner
+        val classId = subclass.classIdOrFail
+        return KSealedSubclass(
+            type =
+                KTypeRef(
+                    packageName = classId.packageFqName.asString(),
+                    simpleName = classId.relativeClassName.asString(),
+                ),
+            isObject = subclass.kind == ClassKind.OBJECT,
+            isTopLevel = subclass.parent is IrFile,
+        )
+    }
 
     private fun DescriptorVisibility.toKVisibility(): KVisibility =
         when (name) {
