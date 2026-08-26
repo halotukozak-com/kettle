@@ -18,7 +18,11 @@ package dev.kettle.model.intermediate
  * always-false `isInstanceOf` test against Kotlin's real bytecode. Phase 5 (05-02) adds
  * [KClassDecl.isSealed] / [KClassDecl.sealedSubclasses] / [KSealedSubclass] as pure additive fields,
  * populated directly from `IrClass.sealedSubclasses` — Kotlin's frontend already ran the whole-module
- * two-pass analysis, so Kettle performs no discovery pass of its own.
+ * two-pass analysis, so Kettle performs no discovery pass of its own. Phase 6 (06-02) adds
+ * [KFunctionDecl.extensionReceiver] as a pure additive, defaulted field — 06-RESEARCH.md measured that
+ * Scala 3 desugars `extension (x: T) { ... }` into ordinary, INDEPENDENT `DEFDEF`s with the receiver as
+ * parameter clause 1 plus a single `EXTENSION` modifier byte, so no grouping construct and no new
+ * declaration type is needed.
  */
 
 /** Kotlin declaration-site variance. */
@@ -86,15 +90,18 @@ data class KValueParam(
 /**
  * A function declaration — signature only. Bodies arrive in Phase 7 (BODY-01/BODY-02).
  *
- * [valueParameters] holds only `IrParameterKind.Regular` parameters. Extension receivers and context
- * parameters are Phase 6 (EXT-01/EXT-02) and must be surfaced by the extractor via [skippedParameterKinds]
- * rather than silently dropped, so an unsupported declaration is visible instead of quietly wrong.
+ * [valueParameters] holds only `IrParameterKind.Regular` parameters. [extensionReceiver] (Phase 6,
+ * EXT-01) now carries the extension receiver — it reuses [KValueParam] verbatim because a receiver is
+ * structurally identical to a regular value parameter and differs only positionally and flag-wise.
+ * [skippedParameterKinds] is now reserved for Kotlin `Context` parameters only (deferred, FUTURE-02),
+ * so an unsupported declaration is still visible instead of quietly wrong.
  */
 data class KFunctionDecl(
     val name: String,
     val returnType: KTypeRef,
     val typeParameters: List<KTypeParam> = emptyList(),
     val valueParameters: List<KValueParam> = emptyList(),
+    val extensionReceiver: KValueParam? = null,
     val hasParameterClause: Boolean = true,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
@@ -102,13 +109,26 @@ data class KFunctionDecl(
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
+        require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {
+            "$name's extension receiver is named '${extensionReceiver?.name}', which collides with one of " +
+                "its own value parameters"
+        }
     }
 
     /** True when this declaration uses a Kotlin feature Phase 3 cannot represent faithfully. */
     val isOutOfScope: Boolean get() = skippedParameterKinds.isNotEmpty()
+
+    /** True when this is a Kotlin extension function — it declares an extension receiver. */
+    val isExtension: Boolean get() = extensionReceiver != null
 }
 
-/** A property declaration — type only, no initialiser (Phase 7). */
+/**
+ * A property declaration — type only, no initialiser (Phase 7).
+ *
+ * Kotlin extension PROPERTIES are a distinct construct with no coverage in EXT-01/EXT-02's wording and
+ * no measured shape (06-RESEARCH.md Pitfall 4) — they remain unrepresented and out of scope. Do not
+ * conflate them with [KFunctionDecl.extensionReceiver].
+ */
 data class KPropertyDecl(
     val name: String,
     val type: KTypeRef,

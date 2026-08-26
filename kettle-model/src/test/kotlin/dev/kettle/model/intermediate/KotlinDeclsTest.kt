@@ -349,4 +349,63 @@ class KotlinDeclsTest {
             KSealedSubclass(KTypeRef.typeParameter("T"))
         }
     }
+
+    // --- Phase 6 (06-02): KFunctionDecl.extensionReceiver ---
+
+    @Test
+    fun `a KFunctionDecl with an extensionReceiver constructs and reports isExtension true`() {
+        val fn =
+            KFunctionDecl(
+                name = "double",
+                returnType = KTypeRef("kotlin", "Int"),
+                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            )
+        assertTrue(fn.isExtension)
+    }
+
+    @Test
+    fun `a KFunctionDecl with no extensionReceiver reports isExtension false`() {
+        val fn = KFunctionDecl(name = "greet", returnType = KTypeRef("kotlin", "Unit"))
+        assertFalse(fn.isExtension)
+    }
+
+    @Test
+    fun `an extensionReceiver whose name collides with a value parameter is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                KFunctionDecl(
+                    name = "double",
+                    returnType = KTypeRef("kotlin", "Int"),
+                    valueParameters = listOf(KValueParam("self", KTypeRef("kotlin", "Int"))),
+                    extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+                )
+            }
+        assertTrue(exception.message!!.contains("double"))
+        assertTrue(exception.message!!.contains("self"))
+    }
+
+    @Test
+    fun `an extension function with a represented receiver and no skipped kinds is not out of scope`() {
+        val fn =
+            KFunctionDecl(
+                name = "double",
+                returnType = KTypeRef("kotlin", "Int"),
+                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            )
+        assertTrue(fn.isExtension)
+        assertFalse(fn.isOutOfScope)
+    }
+
+    @Test
+    fun `an extension function that also carries a Context parameter is both extension and out of scope`() {
+        val fn =
+            KFunctionDecl(
+                name = "double",
+                returnType = KTypeRef("kotlin", "Int"),
+                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+                skippedParameterKinds = listOf("Context"),
+            )
+        assertTrue(fn.isExtension)
+        assertTrue(fn.isOutOfScope)
+    }
 }
