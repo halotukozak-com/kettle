@@ -184,6 +184,145 @@ class Scala3TreePicklerTest {
             classDef = Scala3ClassDef(PKG, className, classParent = Scala3TypeRef.OBJECT, methods = listOf(method)),
         )
 
+    // ---- extension methods (06-03 Task 1) ----------------------------------------------------
+
+    private fun unitWithObjectMethods(
+        objectName: String,
+        methods: List<Scala3DefDef>,
+    ): Scala3SourceUnit =
+        Scala3SourceUnit(
+            PKG,
+            objectName,
+            objectDef = Scala3ObjectDef(PKG, objectName, methods = methods),
+        )
+
+    /** The single module-class TEMPLATE of [asts]'s only object. */
+    private fun soleModuleClassTemplateOf(
+        asts: ByteArray,
+        names: List<String>,
+    ): AstNode {
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() }
+        return moduleClass.child(TastyFormat.TEMPLATE())!!
+    }
+
+    /** The parameter-clause marker tags of a DEFDEF, in written order: PARAM, EMPTYCLAUSE, SPLITCLAUSE only. */
+    private fun AstNode.clauseTags(): List<Int> =
+        children
+            .map { it.tag }
+            .filter {
+                it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
+            }
+
+    @Test
+    fun `an extension with a receiver and no own params pickles the zero-own-params clause shape with EXTENSION last`() {
+        val boxRef = Scala3TypeRef(PKG, "Box")
+        val method = Scala3DefDef("double", INT, receiverParam = Scala3Param("self", boxRef))
+        val (asts, names) = pickled(unitWithObjectMethods("DoubleExt", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "double" }
+
+        assertEquals(
+            ExtensionGroundTruthTest.EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS,
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        assertEquals(ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG, defDefNode.children.last().tag) {
+            AstDecoder.render(asts, names)
+        }
+        val receiverParam = defDefNode.children.first { it.tag == TastyFormat.PARAM() }
+        assertEquals("self", receiverParam.name)
+        assertEquals("Box", receiverParam.child(TastyFormat.TYPEREF())?.name) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an extension with a receiver and one own param pickles PARAM SPLITCLAUSE PARAM with receiver first`() {
+        val boxRef = Scala3TypeRef(PKG, "Box")
+        val method =
+            Scala3DefDef(
+                "plus",
+                INT,
+                receiverParam = Scala3Param("self", boxRef),
+                params = listOf(Scala3Param("n", INT)),
+            )
+        val (asts, names) = pickled(unitWithObjectMethods("PlusExt", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "plus" }
+
+        assertEquals(
+            ExtensionGroundTruthTest.EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS,
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
+        assertEquals(listOf("self", "n"), params.map { it.name }) { AstDecoder.render(asts, names) }
+        assertEquals(ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG, defDefNode.children.last().tag) {
+            AstDecoder.render(asts, names)
+        }
+    }
+
+    @Test
+    fun `the EXTENSION byte is written after the return-type tree, not before it`() {
+        val boxRef = Scala3TypeRef(PKG, "Box")
+        val method = Scala3DefDef("double", INT, receiverParam = Scala3Param("self", boxRef))
+        val (asts, names) = pickled(unitWithObjectMethods("DoubleExt2", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "double" }
+
+        assertEquals(ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG, defDefNode.children.last().tag)
+        val secondToLast = defDefNode.children[defDefNode.children.size - 2]
+        assertTrue(
+            secondToLast.tag != TastyFormat.PARAM() &&
+                secondToLast.tag != TastyFormat.EMPTYCLAUSE() &&
+                secondToLast.tag != TastyFormat.SPLITCLAUSE(),
+            "expected the return-type tree between the last clause marker and EXTENSION, found tag ${secondToLast.tag}",
+        )
+    }
+
+    @Test
+    fun `a method with no receiverParam emits zero EXTENSION and zero SPLITCLAUSE bytes`() {
+        val method = Scala3DefDef("plain", INT, params = listOf(Scala3Param("n", INT)))
+        val (asts, _) = pickled(unitWithObjectMethods("PlainExt", listOf(method)))
+        val tags = AstDecoder.tags(asts)
+        assertFalse(tags.contains(TastyFormat.EXTENSION())) { AstDecoder.render(asts) }
+        assertFalse(tags.contains(TastyFormat.SPLITCLAUSE())) { AstDecoder.render(asts) }
+    }
+
+    @Test
+    fun `two same-named extension methods on different receiver types pickle as independent DEFDEFs each with its own receiver and EXTENSION`() {
+        val boxRef = Scala3TypeRef(PKG, "Box")
+        val moneyRef = Scala3TypeRef(PKG, "Money")
+        val onBox = Scala3DefDef("describe", STRING, receiverParam = Scala3Param("self", boxRef))
+        val onMoney = Scala3DefDef("describe", STRING, receiverParam = Scala3Param("self", moneyRef))
+        val (asts, names) = pickled(unitWithObjectMethods("DescribeExt", listOf(onBox, onMoney)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefs = template.children.filter { it.tag == TastyFormat.DEFDEF() && it.name == "describe" }
+
+        assertEquals(2, defDefs.size) { AstDecoder.render(asts, names) }
+        defDefs.forEach { d ->
+            assertEquals(ExtensionGroundTruthTest.EXTENSION_MODIFIER_TAG, d.children.last().tag) {
+                AstDecoder.render(asts, names)
+            }
+            assertEquals(1, d.children.count { it.tag == TastyFormat.PARAM() }) { AstDecoder.render(asts, names) }
+        }
+        val receiverTypeNames =
+            defDefs.map { d ->
+                d.children.first { it.tag == TastyFormat.PARAM() }.child(TastyFormat.TYPEREF())?.name
+            }
+        assertEquals(listOf("Box", "Money"), receiverTypeNames) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `GOLDEN_BOX_ASTS is still byte-identical after extension support was added`() {
+        val (asts, names) = pickle(BOX_UNIT)
+        assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
+        assertEquals(19, names.size)
+    }
+
+    @Test
+    fun `SOLO_PRE_ENUM_ASTS is still byte-identical after extension support was added`() {
+        val (asts, _) = pickle(SOLO)
+        assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
+    }
+
     // ---- type-parameter-typed members --------------------------------------------------------
 
     @Test
