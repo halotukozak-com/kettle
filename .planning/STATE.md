@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T09:47:52.921Z"
+last_updated: "2026-08-26T11:00:09.409Z"
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 39
-  completed_plans: 39
+  total_plans: 45
+  completed_plans: 40
 ---
 
 # Project State
@@ -309,6 +309,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05-sealed-hierarchies P05 | 30min | 2 tasks | 1 files |
 | Phase 05 P04 | 45min | 2 tasks | 3 files |
 | Phase 05 P06 | 45 | 3 tasks | 4 files |
+| Phase 06 P02 | 42min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -494,6 +495,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05-sealed-hierarchies]: 05-06: measured (both matrix legs) that a match over an intermediate sealed node with an extra case naming its parent's OTHER child compiles clean without -Werror, reporting only [E030] Match case Unreachable as a WARNING, not a hard error -- the corresponding acceptance test asserts this under -Werror instead
 - [Phase 05-sealed-hierarchies]: 05-06: SEALED-01/SEALED-02/SEALED-03 are now [x] Complete in REQUIREMENTS.md, closing Phase 5 (Sealed Hierarchies) at the requirements level -- all 6 Phase 5 plans (05-01..05-06) are executed
 - [Phase 05]: 05-06: SEALED-01/02/03 marked Complete in REQUIREMENTS.md against a fully green two-matrix-leg downstream gate; zero production code touched, only real-pipeline acceptance tests added
+- [Phase 06]: 06-02: KFunctionDecl.extensionReceiver and Scala3DefDef.receiverParam landed as pure additive, defaulted fields reusing KValueParam/Scala3Param verbatim (no new declaration type, no widened skippedParameterKinds shape) -- matches 06-RESEARCH.md Open Questions item 1; KFunctionDecl.isOutOfScope's definition stayed byte-for-byte unchanged; Scala3DefDef.receiverParam requires hasParamClause=true (a Kotlin-derived extension function is always fully parenthesized); zero edits needed at any existing Phase 3/4/5 construction site across all five modules; EXT-01/EXT-02 deliberately remain [ ] Pending, only 06-06 may close them. Ran in parallel (Wave 1, kettle-model only) alongside 06-01 (kettle-tasty-emitter/kettle-compiler-plugin test-only measurement, no file overlap).
 
 ### Pending Todos
 
@@ -567,7 +569,16 @@ None yet.
   compiled and executed against this output) may tick DATA-01/DATA-02. 04-13 has since executed (2026-08-24)
   and DATA-01/DATA-02 are now `[x]` Complete — see the RESOLVED entry above.
 
+- Phase 6 (Extension Functions & Objects): 06-02 (KFunctionDecl.extensionReceiver / Scala3DefDef.receiverParam
+  additive model fields) executed 2026-08-26 — see 06-02-SUMMARY.md. Both fields default to null and reuse
+  their sibling value-parameter types verbatim; the whole five-module downstream gate
+  (`:kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+  :kettle-gradle-plugin:test`) plus `:kettle-model:checkModelPurity` passed green with zero edits to any
+  existing construction site. `EXT-01`/`EXT-02` deliberately remain `[ ]` Pending in REQUIREMENTS.md — only
+  06-06 may close them. Ran in parallel (Wave 1, different files — this plan touches only `kettle-model`)
+  alongside 06-01 (`kettle-tasty-emitter`/`kettle-compiler-plugin` test-only TASTY ground-truth measurement).
+
 ## Session Continuity
 
-Last session: 2026-08-25T11:54:03.026Z
+Last session: 2026-08-26T11:00:09.405Z
 Resume file: None
