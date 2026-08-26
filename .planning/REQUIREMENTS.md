@@ -55,9 +55,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Extension Functions & Objects
 
-- [ ] **EXT-01**: Generated TASTY represents Kotlin extension functions as Scala 3 extension methods with correct
+- [x] **EXT-01**: Generated TASTY represents Kotlin extension functions as Scala 3 extension methods with correct
   `Extension` tagging so dot-syntax resolves
-- [ ] **EXT-02**: Multiple generated extension methods sharing a name can be imported together in one Scala 3 file
+- [x] **EXT-02**: Multiple generated extension methods sharing a name can be imported together in one Scala 3 file
   without spurious ambiguity errors
 
 ### Method-Body IR Translation
@@ -133,8 +133,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEALED-01   | Phase 5 | Complete |
 | SEALED-02   | Phase 5 | Complete |
 | SEALED-03   | Phase 5 | Complete |
-| EXT-01      | Phase 6 | Pending  |
-| EXT-02      | Phase 6 | Pending  |
+| EXT-01      | Phase 6 | Complete |
+| EXT-02      | Phase 6 | Complete |
 | BODY-01     | Phase 7 | Pending  |
 | BODY-02     | Phase 7 | Pending  |
 | ARROW-01    | Phase 8 | Pending  |
@@ -149,4 +149,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-08-01*
-*Last updated: 2026-08-25 after 05-06 closed SEALED-01/02/03*
+*Last updated: 2026-08-26 after 06-06 closed EXT-01/EXT-02*
