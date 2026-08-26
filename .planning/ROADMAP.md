@@ -222,3 +222,22 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Extension Functions & Objects            | 2/6 | In Progress|  |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
+| 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
+
+### Phase 9: Configurable Scala & Kotlin Versions
+
+**Goal**: The Scala 3 and Kotlin compiler versions Kettle builds/tests against are configurable rather than hardcoded,
+so the project can track new Scala/Kotlin releases (including symbolic channels like Scala's `3.LTS`/`3.NEXT`) without
+source changes. **Depends on**: Phase 8 **Requirements**: TBD (to be defined during discuss/plan — expected scope:
+replace the hardcoded `-PscalaTestVersion=3.3.8`/`=3.8.4` test-matrix pins and the pinned `kotlin-compiler` build
+dependency with configurable Gradle properties; evaluate using Scala's `3.LTS`/`3.NEXT` symbolic version-channel
+aliases instead of hardcoded version numbers where Coursier/sbt support them) **Success Criteria** (what must be TRUE):
+
+1. The Scala 3 versions used for the test matrix are set via a configurable Gradle property (or equivalent), not
+   hardcoded in build files
+2. The Kotlin compiler version Kettle builds against is set via a configurable Gradle property (or equivalent), not
+   hardcoded in build files
+3. Deferred from Phase 6 (2026-08-26): EXT-02's SIP-54 multi-source extension-resolution gap on the Scala 3.3.8 LTS
+   floor (see STATE.md) should be revisited once version selection is configurable — e.g. by tracking Scala's `3.LTS`
+   channel forward until it naturally includes SIP-54, rather than a one-time hardcoded floor bump
+   **Plans**: TBD

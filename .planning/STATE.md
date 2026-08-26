@@ -579,7 +579,21 @@ None yet.
   existing construction site. `EXT-01`/`EXT-02` deliberately remain `[ ]` Pending in REQUIREMENTS.md — only
   06-06 may close them. Ran in parallel (Wave 1, different files — this plan touches only `kettle-model`)
   alongside 06-01 (`kettle-tasty-emitter`/`kettle-compiler-plugin` test-only TASTY ground-truth measurement).
-- Phase 6 EXT-02: SIP-54 multi-source extension resolution is architecturally absent on the documented 3.3.8 LTS floor (landed only in Scala 3.4.0, confirmed via dotty git history, never backported to 3.3.x). EXT-02 as literally worded cannot be proven on both CI matrix legs until a decision is made: bump the minimum Scala 3 floor to >=3.4.0 for extension support, or scope EXT-02's acceptance to the 3.8.4 leg only. See 06-01-SUMMARY.md 'Next Phase Readiness' for full detail. Must be resolved before 06-06 attempts to close EXT-02.
+- RESOLVED (2026-08-26, user decision): Phase 6 EXT-02's SIP-54 gap (see history below) is resolved WITHOUT bumping
+  the project's documented 3.3.8 LTS floor. Decision: keep 3.3.8 as the floor; scope EXT-02's acceptance criteria to
+  the "Next" leg only — i.e. the already-existing `-PscalaTestVersion=3.8.4` matrix leg, which already includes SIP-54
+  (landed in 3.4.0). 06-06 should write `ExtensionAmbiguityAcceptanceTest` so it runs/asserts real multi-source
+  ambiguity-free resolution ONLY on 3.8.4, and documents the 3.3.8-leg gap as an accepted, permanent limitation for
+  EXT-02 specifically (not a regression, not silently skipped — explicitly noted). General configurability of the
+  Scala/Kotlin versions Kettle builds/tests against (including symbolic `3.LTS`/`3.NEXT` channel aliases, which would
+  let this gap resolve itself automatically once `3.LTS` naturally advances past 3.4.0) is deferred to a new Phase 9
+  ("Configurable Scala & Kotlin Versions", appended to ROADMAP.md end-of-milestone, ordered after Phase 8) — not done
+  now, not blocking Phase 6.
+  - Historical note (superseded by the RESOLVED entry above, kept for context): SIP-54 multi-source extension
+    resolution is architecturally absent on the documented 3.3.8 LTS floor (landed only in Scala 3.4.0, confirmed via
+    dotty git history, never backported to 3.3.x). EXT-02 as literally worded cannot be proven on both CI matrix legs
+    until a decision is made: bump the minimum Scala 3 floor to >=3.4.0 for extension support, or scope EXT-02's
+    acceptance to the 3.8.4 leg only. See 06-01-SUMMARY.md 'Next Phase Readiness' for full detail.
 
 ## Session Continuity
 
