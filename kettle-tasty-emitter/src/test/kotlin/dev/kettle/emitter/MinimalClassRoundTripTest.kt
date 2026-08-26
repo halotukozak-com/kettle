@@ -30,22 +30,30 @@ class MinimalClassRoundTripTest {
         const val CONSUMER_METHOD: String = "run"
         const val EXPECTED_RESULT: String = "ok:Bar"
 
-        const val CONSUMER_SOURCE: String =
-            "package kettle.consumer\n" +
-                "\n" +
-                "object EmittedConsumer {\n" +
-                "  def run(): String = {\n" +
-                "    val bar = new kettle.emitted.Bar\n" +
-                "    \"ok:\" + bar.getClass.getSimpleName\n" +
-                "  }\n" +
-                "}\n"
+        //language=Scala
+        val CONSUMER_SOURCE: String =
+            """
+            package kettle.consumer
 
-        const val TYPE_ERROR_SOURCE: String =
-            "package kettle.consumer.bad\n" +
-                "\n" +
-                "object WrongType {\n" +
-                "  val wrong: Int = new kettle.emitted.Bar\n" +
-                "}\n"
+            object EmittedConsumer {
+              def run(): String = {
+                val bar = new kettle.emitted.Bar
+                "ok:" + bar.getClass.getSimpleName
+              }
+            }
+
+            """.trimIndent()
+
+        //language=Scala
+        val TYPE_ERROR_SOURCE: String =
+            """
+            package kettle.consumer.bad
+
+            object WrongType {
+              val wrong: Int = new kettle.emitted.Bar
+            }
+
+            """.trimIndent()
     }
 
     /**

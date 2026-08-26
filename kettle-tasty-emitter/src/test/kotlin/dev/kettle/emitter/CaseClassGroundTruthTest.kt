@@ -73,8 +73,23 @@ class CaseClassGroundTruthTest {
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     companion object {
-        private val POINT_SOURCE = "package kettle.ref\n\ncase class Point(x: Int, y: Int)\n"
-        private val EMPTY_SOURCE = "package kettle.ref\n\ncase class Empty()\n"
+        //language=Scala
+        private val POINT_SOURCE =
+            """
+            package kettle.ref
+
+            case class Point(x: Int, y: Int)
+
+            """.trimIndent()
+
+        //language=Scala
+        private val EMPTY_SOURCE =
+            """
+            package kettle.ref
+
+            case class Empty()
+
+            """.trimIndent()
 
         /**
          * Measured flag tag list on the `x` case-accessor field of `case class Point(x: Int, y: Int)`.

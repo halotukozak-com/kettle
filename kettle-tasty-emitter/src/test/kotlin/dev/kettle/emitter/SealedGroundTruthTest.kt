@@ -153,30 +153,50 @@ class SealedGroundTruthTest {
     }
 
     companion object {
+        //language=Scala
         private val FLAT_TRAIT_SOURCE =
-            "package kettle.ref\n\n" +
-                "sealed trait Shape\n" +
-                "case class Circle(radius: Double) extends Shape\n" +
-                "case class Square(side: Double) extends Shape\n"
+            """
+            package kettle.ref
 
+            sealed trait Shape
+            case class Circle(radius: Double) extends Shape
+            case class Square(side: Double) extends Shape
+
+            """.trimIndent()
+
+        //language=Scala
         private val FLAT_CLASS_SOURCE =
-            "package kettle.ref\n\n" +
-                "sealed abstract class Expr\n" +
-                "case class Num(value: Int) extends Expr\n" +
-                "case class Neg(inner: Expr) extends Expr\n"
+            """
+            package kettle.ref
 
+            sealed abstract class Expr
+            case class Num(value: Int) extends Expr
+            case class Neg(inner: Expr) extends Expr
+
+            """.trimIndent()
+
+        //language=Scala
         private val NESTED_SOURCE =
-            "package kettle.ref\n\n" +
-                "sealed trait Nested\n" +
-                "sealed trait NestedChild extends Nested\n" +
-                "case class NestedLeaf(x: Int) extends NestedChild\n" +
-                "case class OtherNestedChild(y: Int) extends Nested\n"
+            """
+            package kettle.ref
 
+            sealed trait Nested
+            sealed trait NestedChild extends Nested
+            case class NestedLeaf(x: Int) extends NestedChild
+            case class OtherNestedChild(y: Int) extends Nested
+
+            """.trimIndent()
+
+        //language=Scala
         private val OBJECT_CHILD_SOURCE =
-            "package kettle.ref\n\n" +
-                "sealed trait Result\n" +
-                "case object Loading extends Result\n" +
-                "case class Loaded(value: Int) extends Result\n"
+            """
+            package kettle.ref
+
+            sealed trait Result
+            case object Loading extends Result
+            case class Loaded(value: Int) extends Result
+
+            """.trimIndent()
 
         /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"

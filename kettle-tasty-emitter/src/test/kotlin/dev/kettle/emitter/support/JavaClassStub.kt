@@ -24,7 +24,14 @@ object JavaClassStub {
         val srcFile = pkgDir.resolve("$simpleName.java")
         Files.writeString(
             srcFile,
-            "package $packageName;\npublic class $simpleName {\n  public $simpleName() {}\n}\n",
+            //language=java
+            """
+            package $packageName;
+            public class $simpleName {
+              public $simpleName() {}
+            }
+
+            """.trimIndent(),
         )
         Files.createDirectories(outDir)
         val exit =

@@ -44,13 +44,18 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
+        val source =
+            """
+            package kettle.consumer
+
+            object C {
+              val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
-                mapOf(
-                    "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)\n}\n",
-                ),
+                mapOf("C.scala" to source),
                 tmp.resolve("out1"),
                 extraClasspath = listOf(dep),
                 options = listOf("-Werror"),
@@ -63,13 +68,19 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)\n" +
-                "  val n: Int = s match {\n" +
-                "    case c: kettle.emitted.Circle => 0\n" +
-                "    case sq: kettle.emitted.Square => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)
+              val n: Int = s match {
+                case c: kettle.emitted.Circle => 0
+                case sq: kettle.emitted.Square => 1
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -89,12 +100,18 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)\n" +
-                "  val n: Int = s match {\n" +
-                "    case c: kettle.emitted.Circle => 0\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)
+              val n: Int = s match {
+                case c: kettle.emitted.Circle => 0
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -117,13 +134,19 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val exhaustive =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val r: kettle.emitted.Result = kettle.emitted.Loading\n" +
-                "  val n: Int = r match {\n" +
-                "    case kettle.emitted.Loading => 0\n" +
-                "    case l: kettle.emitted.Loaded => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val r: kettle.emitted.Result = kettle.emitted.Loading
+              val n: Int = r match {
+                case kettle.emitted.Loading => 0
+                case l: kettle.emitted.Loaded => 1
+              }
+            }
+            """.trimIndent()
         val okExhaustive =
             ScalaOracle.compile(
                 mapOf("C.scala" to exhaustive),
@@ -138,12 +161,18 @@ class SealedShapeAcceptanceTest {
         )
         assertTrue(okExhaustive.output.isBlank(), "expected zero warnings, got:\n" + okExhaustive.output)
 
+        //language=Scala
         val nonExhaustive =
-            "package kettle.consumer\n\nobject D {\n" +
-                "  val r: kettle.emitted.Result = kettle.emitted.Loading\n" +
-                "  val n: Int = r match {\n" +
-                "    case l: kettle.emitted.Loaded => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object D {
+              val r: kettle.emitted.Result = kettle.emitted.Loading
+              val n: Int = r match {
+                case l: kettle.emitted.Loaded => 1
+              }
+            }
+            """.trimIndent()
         val okNonExhaustive =
             ScalaOracle.compile(
                 mapOf("D.scala" to nonExhaustive),
@@ -167,13 +196,19 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val exhaustive =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val e: kettle.emitted.Expr = kettle.emitted.Num(1)\n" +
-                "  val n: Int = e match {\n" +
-                "    case v: kettle.emitted.Num => 0\n" +
-                "    case v: kettle.emitted.Neg => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val e: kettle.emitted.Expr = kettle.emitted.Num(1)
+              val n: Int = e match {
+                case v: kettle.emitted.Num => 0
+                case v: kettle.emitted.Neg => 1
+              }
+            }
+            """.trimIndent()
         val okExhaustive =
             ScalaOracle.compile(
                 mapOf("C.scala" to exhaustive),
@@ -191,12 +226,18 @@ class SealedShapeAcceptanceTest {
         // Scala 3 has no syntactically valid "zero branch" match { } (that is a parser error, not a
         // semantic exhaustivity diagnostic) -- Expr therefore needs a second child (Neg) so a match
         // covering Num but NOT Neg is both syntactically valid and genuinely non-exhaustive.
+        //language=Scala
         val nonExhaustive =
-            "package kettle.consumer\n\nobject D {\n" +
-                "  val e: kettle.emitted.Expr = kettle.emitted.Num(1)\n" +
-                "  val n: Int = e match {\n" +
-                "    case v: kettle.emitted.Num => 0\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object D {
+              val e: kettle.emitted.Expr = kettle.emitted.Num(1)
+              val n: Int = e match {
+                case v: kettle.emitted.Num => 0
+              }
+            }
+            """.trimIndent()
         val okNonExhaustive =
             ScalaOracle.compile(
                 mapOf("D.scala" to nonExhaustive),
@@ -220,16 +261,21 @@ class SealedShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
+        val source =
+            """
+            package kettle.consumer.bad
+
+            object D {
+              val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)
+              val n: Int = s match {
+                case n: kettle.emitted.NeverDeclared => 0
+              }
+            }
+            """.trimIndent()
         val bad =
             ScalaOracle.compile(
-                mapOf(
-                    "D.scala" to
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                        "  val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)\n" +
-                        "  val n: Int = s match {\n" +
-                        "    case n: kettle.emitted.NeverDeclared => 0\n" +
-                        "  }\n}\n",
-                ),
+                mapOf("D.scala" to source),
                 tmp.resolve("out6"),
                 extraClasspath = listOf(dep),
             )

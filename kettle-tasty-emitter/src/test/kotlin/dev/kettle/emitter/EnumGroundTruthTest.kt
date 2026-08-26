@@ -126,9 +126,26 @@ class EnumGroundTruthTest {
     }
 
     companion object {
-        private val COLOR_SOURCE = "package kettle.ref\n\nenum Color:\n  case Red, Green, Blue\n"
+        //language=Scala
+        private val COLOR_SOURCE =
+            """
+            package kettle.ref
+
+            enum Color:
+              case Red, Green, Blue
+
+            """.trimIndent()
+
+        //language=Scala
         private val LEVEL_SOURCE =
-            "package kettle.ref\n\nenum Level(val rank: Int):\n  case Low extends Level(1)\n  case High extends Level(2)\n"
+            """
+            package kettle.ref
+
+            enum Level(val rank: Int):
+              case Low extends Level(1)
+              case High extends Level(2)
+
+            """.trimIndent()
 
         /**
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
