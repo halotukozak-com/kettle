@@ -165,7 +165,24 @@ TRUE):
 1. A Kotlin extension function is callable from Scala 3 using dot-syntax on the receiver type, correctly tagged as an
    `Extension` in TASTY
 2. Multiple generated extension methods sharing the same name, imported together in one Scala 3 file, do not produce
-   spurious ambiguity errors **Plans**: TBD
+   spurious ambiguity errors **Plans**: 6 plans in 3 waves
+
+Plans:
+
+- [ ] 06-01-PLAN.md — Ground truth: the measured TASTY EXTENSION flag / PARAM-SPLITCLAUSE-EMPTYCLAUSE clause shapes, the
+  live SIP-54 multi-source resolution proof, and the real Kotlin IR extension-receiver parameter (wave 1, measurement only)
+- [ ] 06-02-PLAN.md — Additive model fields: `KFunctionDecl.extensionReceiver` and `Scala3DefDef.receiverParam`, with
+  their invariants (wave 1)
+- [ ] 06-03-PLAN.md — Pickler: `defDef()` emits the receiver clause plus the trailing EXTENSION byte, with a hand-built
+  real-scalac `ExtensionShapeAcceptanceTest` and golden-byte zero-diff guards (wave 2)
+- [ ] 06-04-PLAN.md — `IrModuleExtractor` reads `IrParameterKind.ExtensionReceiver` into the model, with a deterministic
+  legal receiver-name policy (wave 2)
+- [ ] 06-05-PLAN.md — `KotlinToScala3Mapper.mapFunction` threads the receiver, rejects generic receivers by diagnostic,
+  plus `ExtensionMappingTest` (wave 2)
+- [ ] 06-06-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (EXT-01/EXT-02) and requirements bookkeeping (wave 3)
+
+**Scope note**: the "& Objects" suffix is vestigial — no requirement ID maps to objects for Phase 6; TYPE-05 (Phase 3)
+already covers Kotlin objects/companion objects and is Complete. No plan budgets object-specific work.
 
 ### Phase 7: Method-Body IR Translation
 
@@ -202,6 +219,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
-| 6. Extension Functions & Objects            | 0/TBD          | Not started | -          |
+| 6. Extension Functions & Objects            | 0/6            | Planned     | -          |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
