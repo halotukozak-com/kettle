@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T11:00:09.409Z"
+last_updated: "2026-08-26T11:06:31.238Z"
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 45
-  completed_plans: 40
+  completed_plans: 41
 ---
 
 # Project State
@@ -310,6 +310,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05 P04 | 45min | 2 tasks | 3 files |
 | Phase 05 P06 | 45 | 3 tasks | 4 files |
 | Phase 06 P02 | 42min | 2 tasks | 4 files |
+| Phase 06-extension-functions-objects P01 | 35min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -496,6 +497,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05-sealed-hierarchies]: 05-06: SEALED-01/SEALED-02/SEALED-03 are now [x] Complete in REQUIREMENTS.md, closing Phase 5 (Sealed Hierarchies) at the requirements level -- all 6 Phase 5 plans (05-01..05-06) are executed
 - [Phase 05]: 05-06: SEALED-01/02/03 marked Complete in REQUIREMENTS.md against a fully green two-matrix-leg downstream gate; zero production code touched, only real-pipeline acceptance tests added
 - [Phase 06]: 06-02: KFunctionDecl.extensionReceiver and Scala3DefDef.receiverParam landed as pure additive, defaulted fields reusing KValueParam/Scala3Param verbatim (no new declaration type, no widened skippedParameterKinds shape) -- matches 06-RESEARCH.md Open Questions item 1; KFunctionDecl.isOutOfScope's definition stayed byte-for-byte unchanged; Scala3DefDef.receiverParam requires hasParamClause=true (a Kotlin-derived extension function is always fully parenthesized); zero edits needed at any existing Phase 3/4/5 construction site across all five modules; EXT-01/EXT-02 deliberately remain [ ] Pending, only 06-06 may close them. Ran in parallel (Wave 1, kettle-model only) alongside 06-01 (kettle-tasty-emitter/kettle-compiler-plugin test-only measurement, no file overlap).
+- [Phase 06-extension-functions-objects]: [Phase 06]: 06-01: measurement-only ground truth for extension methods. TASTY shape constants (EXTENSION_MODIFIER_TAG=36, EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS=[PARAM,EMPTYCLAUSE], EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS=[PARAM,SPLITCLAUSE,PARAM], PARENS_FREE_EXTENSION_CLAUSE_TAGS=[PARAM]) and IR-receiver constants (MEASURED_EXTENSION_RECEIVER_IR_NAME="<this>", not a plain identifier, index 0) matched 06-RESEARCH.md exactly. MAJOR CORRECTION to 06-RESEARCH.md Pattern 3/Pitfall 5: SIP-54 multi-source extension resolution is architecturally absent below Scala 3.4.0 (confirmed via dotty git history: commit 9464bf0086 first shipped in 3.4.0, never backported to 3.3.x) -- it does NOT work on the project's documented 3.3.8 LTS floor, contradicting the research's HIGH-confidence claim. ExtensionGroundTruthTest now asserts the true, version-conditional behavior on both legs. Flags an unresolved decision for before 06-06: either bump the Scala floor to >=3.4.0 for extension support, or scope EXT-02 to the 3.8.4 leg only. Zero production code touched; EXT-01/EXT-02 remain [ ] Pending. Ran in parallel (Wave 1, kettle-tasty-emitter/kettle-compiler-plugin test-only) alongside 06-02 (kettle-model).
 
 ### Pending Todos
 
@@ -577,8 +579,9 @@ None yet.
   existing construction site. `EXT-01`/`EXT-02` deliberately remain `[ ]` Pending in REQUIREMENTS.md — only
   06-06 may close them. Ran in parallel (Wave 1, different files — this plan touches only `kettle-model`)
   alongside 06-01 (`kettle-tasty-emitter`/`kettle-compiler-plugin` test-only TASTY ground-truth measurement).
+- Phase 6 EXT-02: SIP-54 multi-source extension resolution is architecturally absent on the documented 3.3.8 LTS floor (landed only in Scala 3.4.0, confirmed via dotty git history, never backported to 3.3.x). EXT-02 as literally worded cannot be proven on both CI matrix legs until a decision is made: bump the minimum Scala 3 floor to >=3.4.0 for extension support, or scope EXT-02's acceptance to the 3.8.4 leg only. See 06-01-SUMMARY.md 'Next Phase Readiness' for full detail. Must be resolved before 06-06 attempts to close EXT-02.
 
 ## Session Continuity
 
-Last session: 2026-08-26T11:00:09.405Z
+Last session: 2026-08-26T11:06:16.375Z
 Resume file: None
