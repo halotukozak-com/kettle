@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   REQUIREMENTS.md) (completed 2026-08-24)
 - [x] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies (completed 2026-08-25)
   stay exhaustiveness-checkable in Scala 3
-- [ ] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods,
+- [x] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods, (completed 2026-08-26)
   importable together without ambiguity
 - [ ] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave
   correctly at runtime, not just typecheck
@@ -219,7 +219,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
-| 6. Extension Functions & Objects            | 5/6 | In Progress|  |
+| 6. Extension Functions & Objects            | 6/6 | Complete   | 2026-08-26 |
 | 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
