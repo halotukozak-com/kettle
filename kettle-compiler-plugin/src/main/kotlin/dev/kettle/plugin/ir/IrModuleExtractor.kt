@@ -79,6 +79,14 @@ import org.jetbrains.kotlin.types.Variance
  * surface (04-RESEARCH.md "Kotlin Data Class IR Shape"). The synthesized-vs-user-authored discriminator
  * for equals/hashCode/toString was measured, not assumed, against a real kotlinc — see
  * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest].
+ *
+ * Phase 6 addition (06-04, EXT-01): the `ExtensionReceiver`-kind parameter is now represented via
+ * [KFunctionDecl.extensionReceiver] instead of being routed into `skippedParameterKinds` — see
+ * [extractFunction] and [receiverName]. `skippedParameterKinds` now carries only `Context` parameters
+ * (deferred, FUTURE-02). `DispatchReceiver` remains deliberately ignored unconditionally, which is
+ * already exactly correct for a member extension function (it carries BOTH a DispatchReceiver for the
+ * enclosing class's implicit `this` AND an ExtensionReceiver for the extended type — measured by
+ * [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
 class IrModuleExtractor {
     companion object {
@@ -90,6 +98,11 @@ class IrModuleExtractor {
         // dev.kettle.plugin.DataClassIrOriginTest.SYNTHESIZED_MEMBER_ORIGIN_NAME, which this string must
         // never drift apart from unnoticed.
         private const val SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"
+
+        /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
+        const val RECEIVER_BASE_NAME: String = "self"
+
+        private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
     }
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
@@ -206,17 +219,30 @@ class IrModuleExtractor {
     private fun extractFunction(function: IrSimpleFunction): KFunctionDecl {
         // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` in the
         // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
-        // implicit `this`) is simply ignored; it has no representation in KFunctionDecl.
+        // implicit `this`) is simply ignored; it has no representation in KFunctionDecl, and that is
+        // ALREADY correct for a member extension function declared inside a class body, which carries BOTH
+        // a DispatchReceiver and an ExtensionReceiver (06-RESEARCH.md Pattern 4, measured by
+        // ExtensionReceiverIrProbeTest).
         val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
+        val receiver = function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
+        // Phase 6 represents the ExtensionReceiver (EXT-01). Only Kotlin `Context` parameters remain
+        // unrepresented (deferred, FUTURE-02) and therefore still force isOutOfScope.
         val skipped =
             function.parameters
-                .filter { it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.Context }
+                .filter { it.kind == IrParameterKind.Context }
                 .map { it.kind.name }
         return KFunctionDecl(
             name = function.name.asString(),
             returnType = function.returnType.toKTypeRef(),
             typeParameters = function.typeParameters.map { it.toKTypeParam() },
             valueParameters = regular.map { it.toKValueParam() },
+            extensionReceiver =
+                receiver?.let {
+                    KValueParam(
+                        name = receiverName(it, regular.map { p -> p.name.asString() }),
+                        type = it.type.toKTypeRef(),
+                    )
+                },
             hasParameterClause = true,
             isAbstract = function.modality == Modality.ABSTRACT,
             visibility = function.visibility.toKVisibility(),
@@ -224,6 +250,34 @@ class IrModuleExtractor {
         )
     }
 
+    /**
+     * The name Kettle gives an extension receiver in emitted TASTY.
+     *
+     * Kotlin's own IR name for this parameter is a compiler-internal synthetic (measured under the pinned
+     * kotlin-compiler 2.4.0 by `ExtensionReceiverIrProbeTest`: `<this>`) and is NOT guaranteed to be a
+     * legal Scala identifier, so it is used ONLY when it happens to be one. Otherwise a deterministic
+     * [RECEIVER_BASE_NAME] is synthesized, with `_` appended as many times as needed to avoid colliding
+     * with one of the function's own parameter names (a collision would violate `KFunctionDecl`'s own
+     * invariant and throw during a real Kotlin build).
+     *
+     * This choice is forward-visible to Phase 7 (BODY-01): translated method bodies must reference the
+     * receiver by exactly this name, so it must stay stable.
+     */
+    private fun receiverName(
+        receiver: IrValueParameter,
+        regularNames: List<String>,
+    ): String {
+        val raw = receiver.name.asString()
+        val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
+        return generateSequence(base) { it + "_" }.first { it !in regularNames }
+    }
+
+    /**
+     * Kotlin extension PROPERTIES are a separate, unmeasured construct explicitly out of EXT-01/EXT-02's
+     * scope (06-RESEARCH.md Pitfall 4): a property's getter may itself carry an `ExtensionReceiver`, which
+     * is NOT read here. This is a pre-existing gap, not a regression introduced by 06-04 — an extension
+     * property fixture must never be mistaken for an EXT-01 acceptance test.
+     */
     private fun extractProperty(property: IrProperty): KPropertyDecl {
         val type =
             property.getter?.returnType

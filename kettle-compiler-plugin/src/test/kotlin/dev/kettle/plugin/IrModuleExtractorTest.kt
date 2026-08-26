@@ -169,7 +169,10 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `a member function only sees Regular parameters, and an extension receiver is recorded as skipped`() {
+    fun `a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped`() {
+        // Phase 6 (EXT-01): IrParameterKind.ExtensionReceiver is now represented via
+        // KFunctionDecl.extensionReceiver instead of being routed into skippedParameterKinds -- see the
+        // dedicated `Phase 6: extension functions` section below for the full behavior matrix.
         val file =
             extract(
                 "Ext.kt",
@@ -190,9 +193,11 @@ class IrModuleExtractorTest {
         assertTrue(!member.isOutOfScope)
 
         val ext = file.topLevelFunctions.single { it.name == "ext" }
-        assertEquals(listOf("ExtensionReceiver"), ext.skippedParameterKinds)
-        assertTrue(ext.isOutOfScope)
+        assertTrue(ext.skippedParameterKinds.isEmpty())
+        assertTrue(!ext.isOutOfScope)
         assertTrue(ext.valueParameters.isEmpty())
+        assertTrue(ext.isExtension)
+        assertEquals("kotlin.Int", ext.extensionReceiver?.type?.dottedName)
     }
 
     @Test
@@ -526,5 +531,144 @@ class IrModuleExtractorTest {
         val plain = file.classes.single()
         assertFalse(plain.isSealed)
         assertTrue(plain.sealedSubclasses.isEmpty())
+    }
+
+    // --- Phase 6 (06-04): extension functions (EXT-01) ---
+
+    private val legalIdentifier = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
+
+    private val extensionFixture =
+        """
+        package kettle.sample
+
+        class Box(val value: Int)
+
+        fun Box.double(): Int = value * 2
+        fun Box.plus(n: Int): Int = value + n
+        fun Box.shadow(self: Int): Int = value + self
+        fun plain(b: Box): Int = b.value
+
+        object Helpers { fun Box.tripled(): Int = value * 3 }
+        class Holder(val prefix: String) { fun Box.described(): String = prefix + value }
+        """.trimIndent()
+
+    @Test
+    fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val double = file.topLevelFunctions.single { it.name == "double" }
+        assertTrue(double.extensionReceiver != null)
+        assertEquals("kettle.sample.Box", double.extensionReceiver?.type?.dottedName)
+        assertTrue(double.valueParameters.isEmpty())
+        assertTrue(double.skippedParameterKinds.isEmpty())
+        assertTrue(double.isExtension)
+        assertFalse(double.isOutOfScope)
+    }
+
+    @Test
+    fun `an extension function with its own value parameters keeps both the receiver and the regular parameter`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val plus = file.topLevelFunctions.single { it.name == "plus" }
+        assertTrue(plus.extensionReceiver != null)
+        assertEquals("kettle.sample.Box", plus.extensionReceiver?.type?.dottedName)
+        assertEquals(listOf("n"), plus.valueParameters.map { it.name })
+    }
+
+    @Test
+    fun `a non-extension function has no extensionReceiver and isExtension is false`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val plain = file.topLevelFunctions.single { it.name == "plain" }
+        assertTrue(plain.extensionReceiver == null)
+        assertFalse(plain.isExtension)
+    }
+
+    @Test
+    fun `the receiver's emitted name is always a legal Scala identifier`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        for (fn in file.topLevelFunctions.filter { it.isExtension }) {
+            val name = fn.extensionReceiver!!.name
+            assertTrue(legalIdentifier.matches(name), "receiver name '$name' on ${fn.name} is not a legal identifier")
+        }
+    }
+
+    @Test
+    fun `a receiver-name collision with an own parameter is avoided, so construction never throws`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val shadow = file.topLevelFunctions.single { it.name == "shadow" }
+        val receiverName = shadow.extensionReceiver!!.name
+        assertTrue(shadow.valueParameters.none { it.name == receiverName })
+        assertEquals(listOf("self"), shadow.valueParameters.map { it.name })
+    }
+
+    @Test
+    fun `an object-member extension function extracts identically to the top-level case`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val tripled =
+            file.classes
+                .single { it.simpleName == "Helpers" }
+                .functions
+                .single { it.name == "tripled" }
+        assertTrue(tripled.extensionReceiver != null)
+        assertEquals("kettle.sample.Box", tripled.extensionReceiver?.type?.dottedName)
+        assertTrue(tripled.skippedParameterKinds.isEmpty())
+        assertFalse(tripled.isOutOfScope)
+    }
+
+    @Test
+    fun `a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented`() {
+        val file = extract("Ext2.kt", extensionFixture)
+        val described =
+            file.classes
+                .single { it.simpleName == "Holder" }
+                .functions
+                .single { it.name == "described" }
+        assertTrue(described.extensionReceiver != null)
+        assertEquals("kettle.sample.Box", described.extensionReceiver?.type?.dottedName)
+        assertTrue(described.skippedParameterKinds.isEmpty())
+        assertFalse(described.isOutOfScope)
+    }
+
+    @Test
+    fun `a Context parameter still forces isOutOfScope via skippedParameterKinds`() {
+        // The pinned kotlin-compiler 2.4.0 rejects Kotlin's `context(...)` parameter syntax without an
+        // opt-in compiler flag that KettleCompilation.compile has no way to pass (06-04-PLAN.md's own
+        // documented fallback). Asserting the invariant directly on the model instead: a function that
+        // DID carry a Context-kind parameter would report exactly this shape.
+        val fn =
+            dev.kettle.model.intermediate.KFunctionDecl(
+                name = "withCtx",
+                returnType = dev.kettle.model.intermediate.KTypeRef(packageName = "kotlin", simpleName = "Int"),
+                skippedParameterKinds = listOf("Context"),
+            )
+        assertTrue(fn.isOutOfScope)
+        assertTrue(fn.extensionReceiver == null)
+    }
+
+    // --- Phase 6 (06-04) Task 2: extraction-layer regression pin ---
+
+    /**
+     * Pins the extraction-layer half of the EXT-01 wiring so a future silent revert (ExtensionReceiver
+     * routed back into skippedParameterKinds) fails loudly and locally rather than surfacing three
+     * modules downstream. The MAPPER still drops this function with a diagnostic until 06-05 lands, so
+     * `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- 06-06 is the plan that
+     * asserts a clean, warning-free real-pipeline run.
+     */
+    @Test
+    fun `an extension function no longer reports ExtensionReceiver as a skipped parameter kind`() {
+        val file =
+            extract(
+                "Ext3.kt",
+                """
+                package kettle.sample
+
+                class Box(val value: Int)
+                fun Box.double(): Int = value * 2
+                """.trimIndent(),
+            )
+        val fn = file.topLevelFunctions.single()
+        assertTrue(fn.isExtension)
+        assertEquals(emptyList<String>(), fn.skippedParameterKinds)
+        assertFalse(fn.isOutOfScope)
+        assertEquals("kettle.sample.Box", fn.extensionReceiver?.type?.dottedName)
+        assertTrue(legalIdentifier.matches(fn.extensionReceiver!!.name))
     }
 }
