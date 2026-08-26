@@ -42,9 +42,17 @@ class ExtensionShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.BoxExt.*\n\nobject C {\n" +
-                "  def use(b: kettle.emitted.Box): Int = b.double()\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.BoxExt.*
+
+            object C {
+              def use(b: kettle.emitted.Box): Int = b.double()
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -60,9 +68,17 @@ class ExtensionShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.BoxExt.*\n\nobject C {\n" +
-                "  def use(b: kettle.emitted.Box): Int = b.plus(3)\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.BoxExt.*
+
+            object C {
+              def use(b: kettle.emitted.Box): Int = b.plus(3)
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -78,9 +94,17 @@ class ExtensionShapeAcceptanceTest {
 
     @Test
     fun `the consumer never names the enclosing object`() {
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.BoxExt.*\n\nobject C {\n" +
-                "  def use(b: kettle.emitted.Box): Int = b.double()\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.BoxExt.*
+
+            object C {
+              def use(b: kettle.emitted.Box): Int = b.double()
+            }
+            """.trimIndent()
         assertFalse(
             consumer.contains("BoxExt.double"),
             "the consumer must call double() via dot-syntax on the receiver, not a qualified static call " +
@@ -93,9 +117,17 @@ class ExtensionShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.BoxPlain.*\n\nobject D {\n" +
-                "  def use(b: kettle.emitted.Box): Int = b.doubled()\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.BoxPlain.*
+
+            object D {
+              def use(b: kettle.emitted.Box): Int = b.doubled()
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("D.scala" to consumer),
@@ -129,11 +161,19 @@ class ExtensionShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.BoxExt.*\nimport kettle.emitted.MoneyExt.*\n\n" +
-                "object E {\n" +
-                "  def a(b: kettle.emitted.Box): String = b.describe()\n" +
-                "  def m(x: kettle.emitted.Money): String = x.describe()\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.BoxExt.*
+            import kettle.emitted.MoneyExt.*
+
+            object E {
+              def a(b: kettle.emitted.Box): String = b.describe()
+              def m(x: kettle.emitted.Money): String = x.describe()
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("E.scala" to consumer),

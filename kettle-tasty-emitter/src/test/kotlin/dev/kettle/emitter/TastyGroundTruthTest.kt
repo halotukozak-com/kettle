@@ -14,9 +14,25 @@ import java.nio.file.Path
 
 class TastyGroundTruthTest {
     companion object {
-        const val REFERENCE_SOURCE: String = "package kettle.ref\n\nclass Foo\n"
-        const val CONSUMER_SOURCE: String =
-            "package kettle.consumer\n\nobject GroundTruthConsumer {\n  def run(): String = { val f = new kettle.ref.Foo; \"ok:\" + f.getClass.getSimpleName }\n}\n"
+        //language=Scala
+        val REFERENCE_SOURCE: String =
+            """
+            package kettle.ref
+
+            class Foo
+
+            """.trimIndent()
+
+        //language=Scala
+        val CONSUMER_SOURCE: String =
+            """
+            package kettle.consumer
+
+            object GroundTruthConsumer {
+              def run(): String = { val f = new kettle.ref.Foo; "ok:" + f.getClass.getSimpleName }
+            }
+
+            """.trimIndent()
 
         private lateinit var referenceTasty: ByteArray
 
