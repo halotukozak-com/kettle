@@ -122,22 +122,34 @@ class ExtensionMappingTest {
         assertTrue(result.diagnostics.single().contains("double"))
     }
 
+    /**
+     * A receiver/parameter name collision is ALREADY refused at construction by [KFunctionDecl]'s own
+     * invariant (06-02, pinned by `KotlinDeclsTest`'s "an extensionReceiver whose name collides with a
+     * value parameter is rejected") — no [KModule] producer can hand [KotlinToScala3Mapper] a colliding
+     * fixture to begin with. `mapFunction`'s own `fn.valueParameters.any { it.name == receiver.name }`
+     * guard (mirroring [dev.kettle.model.scala3.Scala3DefDef]'s matching invariant on the Scala 3 side) is
+     * therefore defense-in-depth that cannot be exercised through normal construction, not dead validation
+     * against a reachable input — this test pins that reality rather than asserting a no-op no-throw on
+     * the mapper directly, which would just re-test a fixture that cannot exist.
+     */
     @Test
-    fun `an extension function whose receiver name collides with its own parameter is reported, not thrown`() {
-        val fn =
-            KFunctionDecl(
-                "double",
-                INT_REF,
-                extensionReceiver = KValueParam("self", BOX_REF),
-                valueParameters = listOf(KValueParam("self", INT_REF)),
-            )
-        val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
+    fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
+        assertDoesNotThrow<MappedModule> {
+            val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", BOX_REF))
+            val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
+            mapModule(KModule(listOf(file)))
+        }
 
-        val result = assertDoesNotThrow<MappedModule> { mapModule(KModule(listOf(file))) }
-
-        assertTrue(result.units.isEmpty())
-        assertEquals(1, result.diagnostics.size)
-        assertTrue(result.diagnostics.single().contains("collides"), "diagnostics: ${result.diagnostics}")
+        val thrown =
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+                KFunctionDecl(
+                    "double",
+                    INT_REF,
+                    extensionReceiver = KValueParam("self", BOX_REF),
+                    valueParameters = listOf(KValueParam("self", INT_REF)),
+                )
+            }
+        assertTrue(thrown.message!!.contains("collides"), "message: ${thrown.message}")
     }
 
     @Test

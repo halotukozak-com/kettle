@@ -576,6 +576,21 @@ class KotlinToScala3Mapper {
         )
     }
 
+    /**
+     * Maps one Kotlin function to one [Scala3DefDef], the SINGLE shared mapping point for all three
+     * routings (top-level facade, class member, object member).
+     *
+     * Phase 6 (06-05): when [fn] carries an [KFunctionDecl.extensionReceiver], it becomes parameter
+     * clause 1 of the resulting [Scala3DefDef] ([Scala3DefDef.receiverParam]) — validated by the exact
+     * same [Scala3TypeMapping.unrepresentableReason] machinery as every other type reference, so a
+     * generic (applied) receiver type is rejected here for free, not specially handled. There is
+     * deliberately NO grouping of same-receiver functions: 06-RESEARCH.md Pattern 2 measured that Scala 3
+     * itself desugars `extension (x: T) { ... }` clauses into independent DEFDEFs before pickling, so one
+     * Kotlin extension function maps to one independent [Scala3DefDef], exactly as any other function.
+     * This is also why two same-named extension functions declared on different receiver types are
+     * intentionally BOTH emitted as sibling members of their owner — that is exactly the Scala 3 overload
+     * shape EXT-02 requires, and collapsing them here would silently drop one.
+     */
     private fun mapFunction(
         ownerFullName: String,
         fn: KFunctionDecl,
@@ -596,7 +611,8 @@ class KotlinToScala3Mapper {
                 diagnostic(
                     "function",
                     fullName,
-                    "uses parameter kinds ${fn.skippedParameterKinds}, which are Phase 6 (EXT-01)",
+                    "uses parameter kinds ${fn.skippedParameterKinds}, which are deferred (FUTURE-02: " +
+                        "context receivers / Raise DSL)",
                 )
             return null
         }
@@ -609,6 +625,29 @@ class KotlinToScala3Mapper {
         if (returnTypeReason != null) {
             diagnostics += diagnostic("function", fullName, returnTypeReason)
             return null
+        }
+
+        var receiverParam: Scala3Param? = null
+        val receiver = fn.extensionReceiver
+        if (receiver != null) {
+            // Same machinery as every other type reference: a generic (applied) receiver type such as
+            // `Either<A, B>` is rejected here, not specially handled (06-RESEARCH.md Pitfall 3 — this is a
+            // pre-existing Phase 3/4 limit, not new Phase 6 scope).
+            val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
+            if (receiverReason != null) {
+                diagnostics += diagnostic("extension function", fullName, receiverReason)
+                return null
+            }
+            if (fn.valueParameters.any { it.name == receiver.name }) {
+                diagnostics +=
+                    diagnostic(
+                        "extension function",
+                        fullName,
+                        "its receiver name '${receiver.name}' collides with one of its own parameters",
+                    )
+                return null
+            }
+            receiverParam = Scala3Param(receiver.name, Scala3TypeMapping.toScala3(receiver.type))
         }
 
         val params = mutableListOf<Scala3Param>()
@@ -625,6 +664,7 @@ class KotlinToScala3Mapper {
             name = fn.name,
             returnType = Scala3TypeMapping.toScala3(fn.returnType),
             typeParams = emptyList(),
+            receiverParam = receiverParam,
             params = params,
             hasParamClause = true,
         )
