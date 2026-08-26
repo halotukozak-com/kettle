@@ -17,9 +17,13 @@ class ClassFileFactsTest {
                 sources =
                     mapOf(
                         "Point.scala" to
-                            "package kettle.factsfixture\n\n" +
-                            "case class Point(x: Int, y: Int)\n" +
-                            "object Use { val p = Point(1, 2); val a = p.x + p._1 }\n",
+                            //language=Scala
+                            """
+                            package kettle.factsfixture
+
+                            case class Point(x: Int, y: Int)
+                            object Use { val p = Point(1, 2); val a = p.x + p._1 }
+                            """.trimIndent() + "\n",
                     ),
                 outDir = outDir,
             )
@@ -114,12 +118,16 @@ class ClassFileFactsTest {
                 sources =
                     mapOf(
                         "MirrorConsumer.scala" to
-                            "package kettle.factsfixture\n\n" +
-                            "case class Point(x: Int, y: Int)\n" +
-                            "object MirrorUse {\n" +
-                            "  val mp = summon[scala.deriving.Mirror.ProductOf[Point]]\n" +
-                            "  val fp = mp.fromProduct(Tuple2(7, 8))\n" +
-                            "}\n",
+                            //language=Scala
+                            """
+                            package kettle.factsfixture
+
+                            case class Point(x: Int, y: Int)
+                            object MirrorUse {
+                              val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
+                              val fp = mp.fromProduct(Tuple2(7, 8))
+                            }
+                            """.trimIndent() + "\n",
                     ),
                 outDir = outDir,
             )

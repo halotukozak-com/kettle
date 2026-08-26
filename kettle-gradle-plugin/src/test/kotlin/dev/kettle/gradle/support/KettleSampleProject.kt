@@ -39,6 +39,7 @@ object KettleSampleProject {
 
         write(
             projectDir.resolve("settings.gradle.kts"),
+            //language=kotlin
             """
             pluginManagement {
                 repositories {
@@ -65,6 +66,7 @@ object KettleSampleProject {
 
         write(
             projectDir.resolve("build.gradle.kts"),
+            //language=kotlin
             """
             plugins {
                 kotlin("jvm") version "$kotlinVersion"
@@ -85,9 +87,18 @@ object KettleSampleProject {
         )
 
         val sources = projectDir.resolve("src/main/kotlin").resolve(PACKAGE_DIR)
-        write(sources.resolve("Widget.kt"), "package com.example\n\nclass Widget\n")
+        write(
+            sources.resolve("Widget.kt"),
+            //language=kotlin
+            """
+            package com.example
+
+            class Widget
+            """.trimIndent() + "\n",
+        )
         write(
             sources.resolve("Greeter.kt"),
+            //language=kotlin
             """
             package com.example
 
@@ -98,6 +109,7 @@ object KettleSampleProject {
         )
         write(
             sources.resolve("Solo.kt"),
+            //language=kotlin
             """
             package com.example
 

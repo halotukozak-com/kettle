@@ -16,39 +16,48 @@ import java.nio.file.Path
  */
 class NativeScalaRuntimeShapeTest {
     companion object {
+        //language=Scala
         private val SHAPES_SOURCE =
-            "package kettle.gt\n\n" +
-                "case class Point(x: Int, y: Int)\n\n" +
-                "enum Color:\n" +
-                "  case Red, Green, Blue\n"
+            """
+            package kettle.gt
 
+            case class Point(x: Int, y: Int)
+
+            enum Color:
+              case Red, Green, Blue
+            """.trimIndent() + "\n"
+
+        //language=Scala
         private val CONSUMER_SOURCE =
-            "package kettle.gt.consumer\n" +
-                "import kettle.gt.*\n\n" +
-                "object Consumer:\n" +
-                "  def run: String =\n" +
-                "    val p = Point(1, 2)\n" +
-                "    val q = p.copy(y = 9)\n" +
-                "    val r = p.copy(3, 4)\n" +
-                "    val eq = p == Point(1, 2)\n" +
-                "    val h = p.hashCode\n" +
-                "    val s = p.toString\n" +
-                "    val a = p.x + p.y\n" +
-                "    val arity = p.productArity\n" +
-                "    val pe = p.productElement(0)\n" +
-                "    val pen = p.productElementName(1)\n" +
-                "    val pp = p.productPrefix\n" +
-                "    val ce = p.canEqual(p)\n" +
-                "    val d = p match { case Point(x, y) => x + y }\n" +
-                "    val c: Color = Color.Red\n" +
-                "    val cs = Color.values.toList.map(_.toString)\n" +
-                "    val cv = Color.valueOf(\"Green\")\n" +
-                "    val co = c.ordinal\n" +
-                "    val cf = Color.fromOrdinal(2)\n" +
-                "    val m = c match { case Color.Red => \"r\"; case Color.Green => \"g\"; case Color.Blue => \"b\" }\n" +
-                "    val mp = summon[scala.deriving.Mirror.ProductOf[Point]]\n" +
-                "    val fp = mp.fromProduct(Tuple2(7, 8))\n" +
-                "    s\"\$q \$r \$eq \$h \$s \$a \$arity \$pe \$pen \$pp \$ce \$d \$c \$cs \$cv \$co \$cf \$m \$fp\"\n"
+            """
+            package kettle.gt.consumer
+            import kettle.gt.*
+
+            object Consumer:
+              def run: String =
+                val p = Point(1, 2)
+                val q = p.copy(y = 9)
+                val r = p.copy(3, 4)
+                val eq = p == Point(1, 2)
+                val h = p.hashCode
+                val s = p.toString
+                val a = p.x + p.y
+                val arity = p.productArity
+                val pe = p.productElement(0)
+                val pen = p.productElementName(1)
+                val pp = p.productPrefix
+                val ce = p.canEqual(p)
+                val d = p match { case Point(x, y) => x + y }
+                val c: Color = Color.Red
+                val cs = Color.values.toList.map(_.toString)
+                val cv = Color.valueOf("Green")
+                val co = c.ordinal
+                val cf = Color.fromOrdinal(2)
+                val m = c match { case Color.Red => "r"; case Color.Green => "g"; case Color.Blue => "b" }
+                val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
+                val fp = mp.fromProduct(Tuple2(7, 8))
+                s"${'$'}q ${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
+            """.trimIndent() + "\n"
 
         /** Frozen from 04-09-PLAN.md `<measured_facts>` — 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> =
