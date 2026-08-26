@@ -435,4 +435,51 @@ class Scala3TreeTest {
         assertTrue(cls.ctorParams.isEmpty())
         assertTrue(cls.annotations.isEmpty())
     }
+
+    // --- Phase 6 (06-02): Scala3DefDef.receiverParam ---
+
+    @Test
+    fun `a Scala3DefDef with a receiverParam constructs and reports isExtension true`() {
+        val defDef =
+            Scala3DefDef(
+                name = "double",
+                returnType = Scala3TypeRef.INT,
+                receiverParam = Scala3Param("self", colorRef),
+            )
+        assertTrue(defDef.isExtension)
+        assertTrue(defDef.hasParamClause)
+    }
+
+    @Test
+    fun `a Scala3DefDef with no receiverParam reports isExtension false`() {
+        val defDef = Scala3DefDef(name = "greet", returnType = Scala3TypeRef.OBJECT)
+        assertFalse(defDef.isExtension)
+    }
+
+    @Test
+    fun `a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad",
+                returnType = Scala3TypeRef.INT,
+                receiverParam = Scala3Param("self", colorRef),
+                hasParamClause = false,
+            )
+        }
+    }
+
+    @Test
+    fun `a receiverParam whose name collides with an own param is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3DefDef(
+                    name = "bad2",
+                    returnType = Scala3TypeRef.INT,
+                    receiverParam = Scala3Param("self", colorRef),
+                    params = listOf(Scala3Param("self", Scala3TypeRef.INT)),
+                )
+            }
+        assertTrue(exception.message!!.contains("bad2"))
+        assertTrue(exception.message!!.contains("self"))
+    }
 }

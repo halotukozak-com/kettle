@@ -14,7 +14,9 @@ package dev.kettle.model.scala3
  * [Scala3ObjectDef.enumCases]), all additive. Decision A (04-02-PLAN.md): every Kotlin enum entry becomes
  * a Scala 3 "simple case" — a `val` in the companion — never a nested case class, because Kotlin compiles
  * an enum to one JVM class with static fields; a class-case shape would make `case Color.Red =>` compile
- * to an always-false `isInstanceOf` test against Kotlin's real bytecode.
+ * to an always-false `isInstanceOf` test against Kotlin's real bytecode. Phase 6 (06-02) adds
+ * [Scala3DefDef.receiverParam] — parameter clause 1 of a Scala 3 extension method — as a pure additive,
+ * defaulted field, following the same evolution.
  */
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
@@ -128,11 +130,22 @@ data class Scala3Param(
  *
  * No body field: Phase 3 emits signatures only, and a body-less `DEFDEF` was measured to be accepted by
  * both scalac 3.3.8 and 3.8.4. Bodies arrive in Phase 7 (BODY-01).
+ *
+ * Phase 6 (06-02) adds [receiverParam] — parameter clause 1 of a Scala 3 extension method. Measured shape
+ * (06-01 ExtensionGroundTruthTest):
+ *   receiver + zero own params -> PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION
+ *   receiver + N own params    -> PARAM(receiver), SPLITCLAUSE, PARAM x N, <returnType>, EXTENSION
+ * SPLITCLAUSE appears ONLY between the receiver clause and a NON-EMPTY own clause; EMPTYCLAUSE is already an
+ * unambiguous tag and needs no separator before it. The EXTENSION modifier byte is written LAST, after the
+ * return type — the same trailing-flags position `Scala3TreePickler.pickleClass()` already uses for
+ * CASE/ENUM/SEALED/TRAIT/ABSTRACT. There is NO grouping construct: two Kotlin extension functions sharing a
+ * receiver type each become one independent [Scala3DefDef] carrying its own receiver copy.
  */
 data class Scala3DefDef(
     val name: String,
     val returnType: Scala3TypeRef,
     val typeParams: List<Scala3TypeParam> = emptyList(),
+    val receiverParam: Scala3Param? = null,
     val params: List<Scala3Param> = emptyList(),
     val hasParamClause: Boolean = true,
 ) {
@@ -141,7 +154,17 @@ data class Scala3DefDef(
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
         }
+        require(receiverParam == null || hasParamClause) {
+            "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +
+                "function is always fully parenthesized and needs EMPTYCLAUSE after the receiver"
+        }
+        require(receiverParam == null || params.none { it.name == receiverParam.name }) {
+            "$name's receiver is named '${receiverParam?.name}', which collides with one of its own parameters"
+        }
     }
+
+    /** True when this method pickles with a receiver clause plus TASTY's EXTENSION modifier. */
+    val isExtension: Boolean get() = receiverParam != null
 }
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
