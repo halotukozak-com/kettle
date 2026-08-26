@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T11:44:28.344Z"
+last_updated: "2026-08-26T14:11:05.850Z"
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 45
-  completed_plans: 43
+  completed_plans: 44
 ---
 
 # Project State
@@ -313,6 +313,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 06-extension-functions-objects P01 | 35min | 3 tasks | 2 files |
 | Phase 06 P05 | 20min | 2 tasks | 2 files |
 | Phase 06 P04 | 45min | 2 tasks | 2 files |
+| Phase 06-extension-functions-objects P03 | 35min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -502,6 +503,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 06-extension-functions-objects]: [Phase 06]: 06-01: measurement-only ground truth for extension methods. TASTY shape constants (EXTENSION_MODIFIER_TAG=36, EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS=[PARAM,EMPTYCLAUSE], EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS=[PARAM,SPLITCLAUSE,PARAM], PARENS_FREE_EXTENSION_CLAUSE_TAGS=[PARAM]) and IR-receiver constants (MEASURED_EXTENSION_RECEIVER_IR_NAME="<this>", not a plain identifier, index 0) matched 06-RESEARCH.md exactly. MAJOR CORRECTION to 06-RESEARCH.md Pattern 3/Pitfall 5: SIP-54 multi-source extension resolution is architecturally absent below Scala 3.4.0 (confirmed via dotty git history: commit 9464bf0086 first shipped in 3.4.0, never backported to 3.3.x) -- it does NOT work on the project's documented 3.3.8 LTS floor, contradicting the research's HIGH-confidence claim. ExtensionGroundTruthTest now asserts the true, version-conditional behavior on both legs. Flags an unresolved decision for before 06-06: either bump the Scala floor to >=3.4.0 for extension support, or scope EXT-02 to the 3.8.4 leg only. Zero production code touched; EXT-01/EXT-02 remain [ ] Pending. Ran in parallel (Wave 1, kettle-tasty-emitter/kettle-compiler-plugin test-only) alongside 06-02 (kettle-model).
 - [Phase 06]: 06-05: mapper-level collision guard kept as defense-in-depth but proven unreachable via KFunctionDecl's own 06-02 construction-time invariant; test rewritten to pin that reality
 - [Phase 06]: 06-04: IrModuleExtractor.extractFunction now populates KFunctionDecl.extensionReceiver from the real ExtensionReceiver-kind IrValueParameter instead of routing it into skippedParameterKinds (which is now narrowed to Context only); receiverName() reuses Kotlin's raw IR name (measured "<this>") only when it is a legal Scala identifier, else falls back to RECEIVER_BASE_NAME="self" with trailing underscores appended until collision-free against the function's own value parameters. Proven against real kotlinc for top-level, object-member and class-member extension functions alike; DispatchReceiver stays unconditionally ignored (already correct per 06-01's measurement). EXT-01/EXT-02 deliberately remain [ ] Pending -- only 06-06 may close them. Ran in parallel (Wave 2, kettle-compiler-plugin only) alongside 06-03 (kettle-tasty-emitter) and 06-05 (kettle-mapper), both landed with zero file overlap.
+- [Phase 06-extension-functions-objects]: 06-03: Scala3TreePickler.defDef() emits the receiver PARAM clause, conditional SPLITCLAUSE, and trailing EXTENSION byte per 06-01's frozen constants; ClassPickler.kt zero-diff, GOLDEN_BOX_ASTS/SOLO_PRE_ENUM_ASTS byte-identical. ExtensionShapeAcceptanceTest (5 tests, both matrix legs) proves real scalac resolves a Kettle-emitted extension method via dot-syntax, genuinely rejects the untagged negative control, and resolves same-named extensions on different receivers per the true per-version-measured SIP-54 capability (rejection on 3.3.8, success on 3.8.4). EXT-01/EXT-02 remain [ ] Pending -- only 06-06 may close them.
 
 ### Pending Todos
 
@@ -617,6 +619,26 @@ None yet.
   only 06-06 may close them. Ran in parallel (Wave 2, `kettle-compiler-plugin` only) alongside 06-03
   (`kettle-tasty-emitter`) and 06-05 (`kettle-mapper`), both mid-execution in the same working tree at
   start, both since landed (`ca2aad6`, `f44e1bc`) with zero file overlap confirmed via `git diff --stat`.
+- 06-03 (`Scala3TreePickler.defDef()` extension-method pickling plus real-scalac shape acceptance) executed
+  2026-08-26 — see 06-03-SUMMARY.md, resumed after a session-limit interruption that had left Task 1
+  (`ca2aad6`) committed and Task 2's test file drafted but uncommitted/unverified. `defDef()` now writes
+  `PARAM(receiver) [SPLITCLAUSE PARAM*|EMPTYCLAUSE] <returnType> EXTENSION` for an extension method, matching
+  06-01's frozen `ExtensionGroundTruthTest` constants exactly; the receiver clause is computed before the own
+  clause so its name interns first (mirroring the 03-03 intern-order lesson); `ClassPickler.kt` stayed a
+  zero-line diff and `GOLDEN_BOX_ASTS`/`SOLO_PRE_ENUM_ASTS` stayed byte-identical, proving non-extension defs
+  are unaffected. `ExtensionShapeAcceptanceTest` (5 tests, `kettle-tasty-emitter`) proved through real scalac
+  on both matrix legs that a Kettle-emitted extension method resolves via dot-syntax (zero-arity and
+  one-own-param), that the consumer never names the enclosing object (a true dot-syntax discriminator), that
+  the untagged negative control (`BoxPlain.doubled`, same shape minus `receiverParam`) is genuinely rejected,
+  and that two same-named extensions on different receivers resolve per the TRUE per-version-measured SIP-54
+  capability (rejection on 3.3.8, success on 3.8.4) — the same measurement-wins idiom 06-01 already
+  established, applied here rather than re-litigated. Draft test required zero changes once verified against
+  real scalac. One Gradle test-results-writer harness flake (same class as 06-02/06-04's documented flake) hit
+  the first full four-module downstream gate on the 3.3.8 leg; a standalone re-run of
+  `:kettle-compiler-plugin:test` confirmed `BUILD SUCCESSFUL`. `EXT-01`/`EXT-02` deliberately remain `[ ]`
+  Pending — only 06-06 may close them. Ran in parallel (Wave 2, `kettle-tasty-emitter` only) alongside 06-04
+  (`kettle-compiler-plugin`) and 06-05 (`kettle-mapper`), both since landed with zero file overlap. Wave 2 of
+  Phase 6 (06-03/06-04/06-05) is now fully complete.
 - RESOLVED (2026-08-26, user decision): Phase 6 EXT-02's SIP-54 gap (see history below) is resolved WITHOUT bumping
   the project's documented 3.3.8 LTS floor. Decision: keep 3.3.8 as the floor; scope EXT-02's acceptance criteria to
   the "Next" leg only — i.e. the already-existing `-PscalaTestVersion=3.8.4` matrix leg, which already includes SIP-54
@@ -635,5 +657,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-26T11:28:15.194Z
+Last session: 2026-08-26T14:11:05.846Z
 Resume file: None
