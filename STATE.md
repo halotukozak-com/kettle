@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T14:11:05.850Z"
+last_updated: "2026-08-26T14:31:27.699Z"
 progress:
   total_phases: 9
   completed_phases: 5
@@ -251,9 +251,9 @@ other negative assertion's own idiom. The full downstream gate
 `SEALED-01`/`SEALED-02`/`SEALED-03` were marked `[x]` Complete in REQUIREMENTS.md — the only plan in Phase 5
 permitted to do so. Phase 5 (Sealed Hierarchies) is now fully complete (05-01..05-06, 6/6 plans).
 
-Progress: [██████████] 39 of 39 originally-known Phase 1-5 plans complete (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6) — Phase 5 (Sealed
-Hierarchies) is now fully complete
+Progress: [██████████] 45 of 45 originally-known Phase 1-6 plans complete (Phase 1: 5/5, Phase 2: 5/5,
+Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6) —
+Phase 6 (Extension Functions & Objects) is now fully complete
 
 ## Performance Metrics
 
@@ -314,6 +314,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 06 P05 | 20min | 2 tasks | 2 files |
 | Phase 06 P04 | 45min | 2 tasks | 2 files |
 | Phase 06-extension-functions-objects P03 | 35min | 2 tasks | 3 files |
+| Phase 06 P06 | 55min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -504,6 +505,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 06]: 06-05: mapper-level collision guard kept as defense-in-depth but proven unreachable via KFunctionDecl's own 06-02 construction-time invariant; test rewritten to pin that reality
 - [Phase 06]: 06-04: IrModuleExtractor.extractFunction now populates KFunctionDecl.extensionReceiver from the real ExtensionReceiver-kind IrValueParameter instead of routing it into skippedParameterKinds (which is now narrowed to Context only); receiverName() reuses Kotlin's raw IR name (measured "<this>") only when it is a legal Scala identifier, else falls back to RECEIVER_BASE_NAME="self" with trailing underscores appended until collision-free against the function's own value parameters. Proven against real kotlinc for top-level, object-member and class-member extension functions alike; DispatchReceiver stays unconditionally ignored (already correct per 06-01's measurement). EXT-01/EXT-02 deliberately remain [ ] Pending -- only 06-06 may close them. Ran in parallel (Wave 2, kettle-compiler-plugin only) alongside 06-03 (kettle-tasty-emitter) and 06-05 (kettle-mapper), both landed with zero file overlap.
 - [Phase 06-extension-functions-objects]: 06-03: Scala3TreePickler.defDef() emits the receiver PARAM clause, conditional SPLITCLAUSE, and trailing EXTENSION byte per 06-01's frozen constants; ClassPickler.kt zero-diff, GOLDEN_BOX_ASTS/SOLO_PRE_ENUM_ASTS byte-identical. ExtensionShapeAcceptanceTest (5 tests, both matrix legs) proves real scalac resolves a Kettle-emitted extension method via dot-syntax, genuinely rejects the untagged negative control, and resolves same-named extensions on different receivers per the true per-version-measured SIP-54 capability (rejection on 3.3.8, success on 3.8.4). EXT-01/EXT-02 remain [ ] Pending -- only 06-06 may close them.
+- [Phase 06]: 06-06: EXT-01/EXT-02 closed via real-Kotlin-through-real-pipeline acceptance tests (ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest); full 5-module gate green on both matrix legs plus checkModelPurity before ticking; EXT-02's core ambiguity-resolution assertions scoped to the 3.8.4 leg only per the RESOLVED STATE.md decision, with documented JUnit5 Assumption skips (not silent) on 3.3.8; a Rule-1 fixture fix found that SIP-54 multi-source resolution requires explicit per-container imports, not a single wildcard import flattening two bare top-level same-named extensions
 
 ### Pending Todos
 
@@ -649,6 +651,21 @@ None yet.
   let this gap resolve itself automatically once `3.LTS` naturally advances past 3.4.0) is deferred to a new Phase 9
   ("Configurable Scala & Kotlin Versions", appended to ROADMAP.md end-of-milestone, ordered after Phase 8) — not done
   now, not blocking Phase 6.
+- RESOLVED (2026-08-26): Phase 6 (Extension Functions & Objects) is COMPLETE. All 6 plans (06-01..06-06)
+  executed. 06-06 (`ExtensionAcceptanceTest`, `ExtensionAmbiguityAcceptanceTest`) closed `EXT-01`/`EXT-02` in
+  REQUIREMENTS.md — real Kotlin top-level/object-member/class-member extension functions, compiled by a real
+  kotlinc with the real Kettle plugin attached, into TASTY a real scalac 3.3.8/3.8.4 resolves via dot-syntax,
+  with a genuine negative control (a plain, non-extension function) proving the emitted `EXTENSION` tag is
+  load-bearing; two Kettle-emitted same-named extensions on different receiver types import together without
+  ambiguity, per the RESOLVED SIP-54 scope decision below (asserted only on the 3.8.4 leg, with a documented
+  — never silent — JUnit5 `Assumption` skip on 3.3.8). The full five-module downstream gate plus
+  `checkModelPurity` was green on both matrix legs before either checkbox moved. One Rule-1 fixture
+  correction: the plan's original `packageLevelFixture` (bare top-level same-named extension functions across
+  two files, imported via a single wildcard `import`) does not resolve on ANY Scala 3 version — SIP-54's
+  multi-source candidate gathering requires each candidate to come from an explicit import of a NAMED
+  container, confirmed via an isolated pure-Scala reproduction; the fixture was redesigned to two per-file
+  Kotlin objects with two explicit imports. See 06-06-SUMMARY.md for full detail. Zero production code
+  touched by this plan.
   - Historical note (superseded by the RESOLVED entry above, kept for context): SIP-54 multi-source extension
     resolution is architecturally absent on the documented 3.3.8 LTS floor (landed only in Scala 3.4.0, confirmed via
     dotty git history, never backported to 3.3.x). EXT-02 as literally worded cannot be proven on both CI matrix legs
@@ -657,5 +674,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-26T14:11:05.846Z
+Last session: 2026-08-26T14:31:19.971Z
 Resume file: None
