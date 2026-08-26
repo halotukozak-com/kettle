@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T11:06:31.238Z"
+last_updated: "2026-08-26T11:28:15.198Z"
 progress:
-  total_phases: 8
+  total_phases: 9
   completed_phases: 5
   total_plans: 45
-  completed_plans: 41
+  completed_plans: 42
 ---
 
 # Project State
@@ -311,6 +311,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 05 P06 | 45 | 3 tasks | 4 files |
 | Phase 06 P02 | 42min | 2 tasks | 4 files |
 | Phase 06-extension-functions-objects P01 | 35min | 3 tasks | 2 files |
+| Phase 06 P05 | 20min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -498,6 +499,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 05]: 05-06: SEALED-01/02/03 marked Complete in REQUIREMENTS.md against a fully green two-matrix-leg downstream gate; zero production code touched, only real-pipeline acceptance tests added
 - [Phase 06]: 06-02: KFunctionDecl.extensionReceiver and Scala3DefDef.receiverParam landed as pure additive, defaulted fields reusing KValueParam/Scala3Param verbatim (no new declaration type, no widened skippedParameterKinds shape) -- matches 06-RESEARCH.md Open Questions item 1; KFunctionDecl.isOutOfScope's definition stayed byte-for-byte unchanged; Scala3DefDef.receiverParam requires hasParamClause=true (a Kotlin-derived extension function is always fully parenthesized); zero edits needed at any existing Phase 3/4/5 construction site across all five modules; EXT-01/EXT-02 deliberately remain [ ] Pending, only 06-06 may close them. Ran in parallel (Wave 1, kettle-model only) alongside 06-01 (kettle-tasty-emitter/kettle-compiler-plugin test-only measurement, no file overlap).
 - [Phase 06-extension-functions-objects]: [Phase 06]: 06-01: measurement-only ground truth for extension methods. TASTY shape constants (EXTENSION_MODIFIER_TAG=36, EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS=[PARAM,EMPTYCLAUSE], EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS=[PARAM,SPLITCLAUSE,PARAM], PARENS_FREE_EXTENSION_CLAUSE_TAGS=[PARAM]) and IR-receiver constants (MEASURED_EXTENSION_RECEIVER_IR_NAME="<this>", not a plain identifier, index 0) matched 06-RESEARCH.md exactly. MAJOR CORRECTION to 06-RESEARCH.md Pattern 3/Pitfall 5: SIP-54 multi-source extension resolution is architecturally absent below Scala 3.4.0 (confirmed via dotty git history: commit 9464bf0086 first shipped in 3.4.0, never backported to 3.3.x) -- it does NOT work on the project's documented 3.3.8 LTS floor, contradicting the research's HIGH-confidence claim. ExtensionGroundTruthTest now asserts the true, version-conditional behavior on both legs. Flags an unresolved decision for before 06-06: either bump the Scala floor to >=3.4.0 for extension support, or scope EXT-02 to the 3.8.4 leg only. Zero production code touched; EXT-01/EXT-02 remain [ ] Pending. Ran in parallel (Wave 1, kettle-tasty-emitter/kettle-compiler-plugin test-only) alongside 06-02 (kettle-model).
+- [Phase 06]: 06-05: mapper-level collision guard kept as defense-in-depth but proven unreachable via KFunctionDecl's own 06-02 construction-time invariant; test rewritten to pin that reality
 
 ### Pending Todos
 
@@ -579,6 +581,23 @@ None yet.
   existing construction site. `EXT-01`/`EXT-02` deliberately remain `[ ]` Pending in REQUIREMENTS.md — only
   06-06 may close them. Ran in parallel (Wave 1, different files — this plan touches only `kettle-model`)
   alongside 06-01 (`kettle-tasty-emitter`/`kettle-compiler-plugin` test-only TASTY ground-truth measurement).
+- 06-05 (`KotlinToScala3Mapper.mapFunction` threads the extension receiver) executed 2026-08-26 — see
+  06-05-SUMMARY.md. `mapFunction` now threads `fn.extensionReceiver` into `Scala3DefDef.receiverParam` for
+  all three routings (top-level `$package` facade, class member, object member) through the one shared
+  mapping point, in exactly four edits with `Scala3TypeMapping.kt` staying a zero-line diff; generic
+  (applied) receiver types and receiver/parameter name collisions are rejected via diagnostics, never
+  exceptions; no grouping/dedup pass added, so two same-named extension functions on different receiver
+  types survive mapping as independent sibling `Scala3DefDef`s (EXT-02's core requirement). `ExtensionMappingTest`
+  (9 tests) is green alongside the whole `:kettle-mapper:test` module (83 tests). One test-design correction:
+  the plan's literal collision-guard test described an input `KFunctionDecl`'s own 06-02 construction-time
+  invariant already refuses to build, so the test was rewritten to pin that reality (`assertThrows` at the
+  `KFunctionDecl` layer) rather than assert a no-op no-throw at the mapper against an unconstructable
+  fixture; the mapper's own guard is kept as legitimate defense-in-depth. `EXT-01`/`EXT-02` deliberately
+  remain `[ ]` Pending — only 06-06 may close them. Ran in parallel (Wave 2, `kettle-mapper` only) alongside
+  06-03 (`kettle-tasty-emitter`) and 06-04 (`kettle-compiler-plugin`), both mid-execution in the same
+  working tree; the full five-module downstream gate hit the same `java.io.EOFException` flake documented
+  in 06-02-SUMMARY.md (concurrent Gradle daemon contention), while `:kettle-mapper:test` and
+  `:kettle-model:test` both ran standalone and passed clean.
 - RESOLVED (2026-08-26, user decision): Phase 6 EXT-02's SIP-54 gap (see history below) is resolved WITHOUT bumping
   the project's documented 3.3.8 LTS floor. Decision: keep 3.3.8 as the floor; scope EXT-02's acceptance criteria to
   the "Next" leg only — i.e. the already-existing `-PscalaTestVersion=3.8.4` matrix leg, which already includes SIP-54
@@ -597,5 +616,5 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-26T11:06:16.375Z
+Last session: 2026-08-26T11:28:15.194Z
 Resume file: None
