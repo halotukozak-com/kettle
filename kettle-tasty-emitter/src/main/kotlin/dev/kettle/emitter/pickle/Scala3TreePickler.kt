@@ -300,10 +300,42 @@ class Scala3TreePickler(
      */
     private fun caseAccessorFlags(): ByteArray = buffer { it.writeByte(TastyFormat.CASEaccessor()) }
 
+    /**
+     * A method: `DEFDEF <name> <typeParams> [<receiverParam>] [SPLITCLAUSE] (<params> | EMPTYCLAUSE |
+     * nothing) <returnType> [EXTENSION]`.
+     *
+     * Phase 6 (06-03) adds extension-method support, measured against real scalac in
+     * `ExtensionGroundTruthTest` (06-01):
+     *   receiver + zero own params -> PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION
+     *   receiver + N own params    -> PARAM(receiver), SPLITCLAUSE, PARAM x N, <returnType>, EXTENSION
+     * `SPLITCLAUSE` separates the receiver clause from a NON-EMPTY own clause only; `EMPTYCLAUSE` is
+     * already an unambiguous tag and needs no separator before it. `EXTENSION` is written LAST, after the
+     * return type — the same trailing-flags slot `pickleClass()` uses for CASE/ENUM/SEALED/TRAIT/ABSTRACT.
+     * A [Scala3DefDef] with `receiverParam == null` emits neither byte, so this is a pure additive change.
+     */
     private fun defDef(
         def: Scala3DefDef,
         owner: Scala3ClassDef?,
     ): ByteArray {
+        // Evaluated top to bottom on purpose: the receiver's name (if any) must intern BEFORE the own
+        // parameters' names, exactly matching real scalac's own clause order (03-03 fixed a past
+        // intern-order defect from this exact mistake — reordering these `val`s silently shifts every
+        // later name-table index with no compile-time signal).
+        val receiverClause =
+            def.receiverParam?.let { rp ->
+                lengthFramed(
+                    TastyFormat.PARAM(),
+                    buffer { it.writeNat(names.utf8(rp.name)) } + tpt(rp.type, owner),
+                )
+            } ?: ByteArray(0)
+
+        val splitClause =
+            if (def.receiverParam != null && def.params.isNotEmpty()) {
+                buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
+            } else {
+                ByteArray(0)
+            }
+
         val clause =
             when {
                 def.params.isNotEmpty() -> {
@@ -325,11 +357,20 @@ class Scala3TreePickler(
                     ByteArray(0)
                 }
             }
+
+        val flags =
+            buffer {
+                if (def.isExtension) it.writeByte(TastyFormat.EXTENSION())
+            }
+
         val content =
             buffer { it.writeNat(names.utf8(def.name)) } +
                 concat(def.typeParams.map { constructorLevelTypeParam(it) }) +
+                receiverClause +
+                splitClause +
                 clause +
-                tpt(def.returnType, owner)
+                tpt(def.returnType, owner) +
+                flags
         return lengthFramed(TastyFormat.DEFDEF(), content)
     }
 
