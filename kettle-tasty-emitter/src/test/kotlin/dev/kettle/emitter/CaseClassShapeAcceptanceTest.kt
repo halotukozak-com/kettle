@@ -42,8 +42,14 @@ class CaseClassShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer
+
+                        object C {
+                          val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out1"),
                 extraClasspath = listOf(dep),
@@ -57,21 +63,27 @@ class CaseClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)\n" +
-                "  val q: kettle.emitted.Point = kettle.emitted.Point(3, 4)\n" +
-                "  val a: Int = p.x\n" +
-                "  val b: Int = p.y\n" +
-                "  val c: kettle.emitted.Point = p.copy(3, 4)\n" +
-                "  val d: Boolean = p == q\n" +
-                "  val e: Int = p.hashCode()\n" +
-                "  val f: String = p.toString()\n" +
-                "  val g: Boolean = p.canEqual(q)\n" +
-                "  val h: Int = p.productArity\n" +
-                "  val i: String = p.productPrefix\n" +
-                "  val j: Any = p.productElement(0)\n" +
-                "  val k: Int = p._1\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+              val q: kettle.emitted.Point = kettle.emitted.Point(3, 4)
+              val a: Int = p.x
+              val b: Int = p.y
+              val c: kettle.emitted.Point = p.copy(3, 4)
+              val d: Boolean = p == q
+              val e: Int = p.hashCode()
+              val f: String = p.toString()
+              val g: Boolean = p.canEqual(q)
+              val h: Int = p.productArity
+              val i: String = p.productPrefix
+              val j: Any = p.productElement(0)
+              val k: Int = p._1
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -87,13 +99,19 @@ class CaseClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)\n" +
-                "  val kettle.emitted.Point(a, b) = p: @unchecked\n" +
-                "  val sum: Int = p match {\n" +
-                "    case kettle.emitted.Point(x, y) => x + y\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+              val kettle.emitted.Point(a, b) = p: @unchecked
+              val sum: Int = p match {
+                case kettle.emitted.Point(x, y) => x + y
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -113,9 +131,15 @@ class CaseClassShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "D.scala" to
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                        "  val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)\n" +
-                        "  val x = p.neverDeclared()\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer.bad
+
+                        object D {
+                          val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+                          val x = p.neverDeclared()
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out4"),
                 extraClasspath = listOf(dep),

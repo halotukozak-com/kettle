@@ -38,8 +38,14 @@ class ObjectShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val s: String = kettle.emitted.Solo.greet()\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer
+
+                        object C {
+                          val s: String = kettle.emitted.Solo.greet()
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out"),
                 extraClasspath = listOf(dep),
@@ -64,8 +70,14 @@ class ObjectShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "D.scala" to
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                        "  val s: String = kettle.emitted.Solo.notDeclared()\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer.bad
+
+                        object D {
+                          val s: String = kettle.emitted.Solo.notDeclared()
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out"),
                 extraClasspath = listOf(dep),
@@ -83,9 +95,15 @@ class ObjectShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val direct: kettle.emitted.Pair = new kettle.emitted.Pair\n" +
-                        "  val viaCompanion: kettle.emitted.Pair = kettle.emitted.Pair.make()\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer
+
+                        object C {
+                          val direct: kettle.emitted.Pair = new kettle.emitted.Pair
+                          val viaCompanion: kettle.emitted.Pair = kettle.emitted.Pair.make()
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out"),
                 extraClasspath = listOf(dep),
@@ -102,10 +120,18 @@ class ObjectShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = EmittedDependency.write(listOf(TOPS), tmp.resolve("dep"))
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nimport kettle.emitted.*\n\nobject C {\n" +
-                "  val a: Int = topFun(1)\n" +
-                "  val b: Int = topVal\n}\n"
+            """
+            package kettle.consumer
+
+            import kettle.emitted.*
+
+            object C {
+              val a: Int = topFun(1)
+              val b: Int = topVal
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),

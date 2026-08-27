@@ -121,20 +121,30 @@ class ExtensionGroundTruthTest {
     }
 
     companion object {
+        //language=Scala
         private val EXT_SOURCE =
-            "package kettle.extref\n\n" +
-                "class Box(val value: Int)\n\n" +
-                "extension (b: Box)\n" +
-                "  def double(): Int = b.value * 2\n" +
-                "  def plus(n: Int): Int = b.value + n\n" +
-                "  def triple: Int = b.value * 3\n"
+            """
+            package kettle.extref
 
+            class Box(val value: Int)
+
+            extension (b: Box)
+              def double(): Int = b.value * 2
+              def plus(n: Int): Int = b.value + n
+              def triple: Int = b.value * 3
+            """.trimIndent()
+
+        //language=Scala
         private val MEMBER_SOURCE =
-            "package kettle.extref\n\n" +
-                "class Bar(val z: String)\n\n" +
-                "class Holder(val prefix: String):\n" +
-                "  extension (b: Bar)\n" +
-                "    def show(): String = prefix + b.z\n"
+            """
+            package kettle.extref
+
+            class Bar(val z: String)
+
+            class Holder(val prefix: String):
+              extension (b: Bar)
+                def show(): String = prefix + b.z
+            """.trimIndent()
 
         /** TASTY's `Modifier` byte for an extension method. Measured tag value: 36. */
         val EXTENSION_MODIFIER_TAG: Int = TastyFormat.EXTENSION()
@@ -159,30 +169,44 @@ class ExtensionGroundTruthTest {
          */
         val PARENS_FREE_EXTENSION_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM())
 
+        //language=Scala
         private val MULTI_SOURCE =
-            "package kettle.extref\n\n" +
-                "class A(val x: Int)\n" +
-                "class B(val y: Int)\n\n" +
-                "object AExt:\n" +
-                "  extension (a: A) def show: String = a.x.toString\n\n" +
-                "object BExt:\n" +
-                "  extension (b: B) def show: String = b.y.toString\n\n" +
-                "object Usage:\n" +
-                "  import AExt.*\n" +
-                "  import BExt.*\n" +
-                "  def run(): String = (new A(1)).show + (new B(2)).show\n"
+            """
+            package kettle.extref
 
+            class A(val x: Int)
+            class B(val y: Int)
+
+            object AExt:
+              extension (a: A) def show: String = a.x.toString
+
+            object BExt:
+              extension (b: B) def show: String = b.y.toString
+
+            object Usage:
+              import AExt.*
+              import BExt.*
+              def run(): String = (new A(1)).show + (new B(2)).show
+            """.trimIndent()
+
+        //language=Scala
         private val COLLIDING_SOURCE =
-            "package kettle.extref2\n\n" +
-                "class A(val x: Int)\n\n" +
-                "object Ext1:\n" +
-                "  extension (a: A) def show: String = a.x.toString\n\n" +
-                "object Ext2:\n" +
-                "  extension (a: A) def show: String = \"!\" + a.x.toString\n\n" +
-                "object Usage2:\n" +
-                "  import Ext1.*\n" +
-                "  import Ext2.*\n" +
-                "  def run(): String = (new A(1)).show\n"
+            """
+            package kettle.extref2
+
+            class A(val x: Int)
+
+            object Ext1:
+              extension (a: A) def show: String = a.x.toString
+
+            object Ext2:
+              extension (a: A) def show: String = "!" + a.x.toString
+
+            object Usage2:
+              import Ext1.*
+              import Ext2.*
+              def run(): String = (new A(1)).show
+            """.trimIndent()
 
         /**
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard

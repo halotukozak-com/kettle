@@ -41,12 +41,18 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.Nested): Int = n match {\n" +
-                "    case c: kettle.emitted.NestedChild => 0\n" +
-                "    case o: kettle.emitted.OtherChild  => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case c: kettle.emitted.NestedChild => 0
+                case o: kettle.emitted.OtherChild  => 1
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -66,13 +72,19 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.Nested): Int = n match {\n" +
-                "    case a: kettle.emitted.LeafA      => 0\n" +
-                "    case b: kettle.emitted.LeafB      => 1\n" +
-                "    case o: kettle.emitted.OtherChild => 2\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case a: kettle.emitted.LeafA      => 0
+                case b: kettle.emitted.LeafB      => 1
+                case o: kettle.emitted.OtherChild => 2
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -99,12 +111,18 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.Nested): Int = n match {\n" +
-                "    case a: kettle.emitted.LeafA      => 0\n" +
-                "    case o: kettle.emitted.OtherChild => 2\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.Nested): Int = n match {
+                case a: kettle.emitted.LeafA      => 0
+                case o: kettle.emitted.OtherChild => 2
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -135,10 +153,16 @@ class NestedSealedExhaustivenessAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "D.scala" to
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                        "  def f(n: kettle.emitted.Nested): Int = n match {\n" +
-                        "    case x: kettle.emitted.NeverDeclaredLeaf => 0\n" +
-                        "  }\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer.bad
+
+                        object D {
+                          def f(n: kettle.emitted.Nested): Int = n match {
+                            case x: kettle.emitted.NeverDeclaredLeaf => 0
+                          }
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out4"),
                 extraClasspath = listOf(dep),
@@ -152,12 +176,18 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.NestedChild): Int = n match {\n" +
-                "    case a: kettle.emitted.LeafA => 0\n" +
-                "    case b: kettle.emitted.LeafB => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.NestedChild): Int = n match {
+                case a: kettle.emitted.LeafA => 0
+                case b: kettle.emitted.LeafB => 1
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -177,11 +207,17 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.NestedChild): Int = n match {\n" +
-                "    case a: kettle.emitted.LeafA => 0\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.NestedChild): Int = n match {
+                case a: kettle.emitted.LeafA => 0
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -213,13 +249,19 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeDeepHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.deep.L1): Int = n match {\n" +
-                "    case x: kettle.emitted.deep.XLeaf => 0\n" +
-                "    case y: kettle.emitted.deep.YLeaf => 1\n" +
-                "    case z: kettle.emitted.deep.ZLeaf => 2\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.deep.L1): Int = n match {
+                case x: kettle.emitted.deep.XLeaf => 0
+                case y: kettle.emitted.deep.YLeaf => 1
+                case z: kettle.emitted.deep.ZLeaf => 2
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -242,12 +284,18 @@ class NestedSealedExhaustivenessAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeDeepHierarchy(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def f(n: kettle.emitted.deep.L1): Int = n match {\n" +
-                "    case x: kettle.emitted.deep.XLeaf => 0\n" +
-                "    case y: kettle.emitted.deep.YLeaf => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def f(n: kettle.emitted.deep.L1): Int = n match {
+                case x: kettle.emitted.deep.XLeaf => 0
+                case y: kettle.emitted.deep.YLeaf => 1
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
