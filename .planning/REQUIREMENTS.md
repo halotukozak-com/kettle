@@ -62,9 +62,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Method-Body IR Translation
 
-- [ ] **BODY-01**: Generated TASTY translates Kotlin method control flow (`if`, calls) faithfully enough for a real
+- [x] **BODY-01**: Generated TASTY translates Kotlin method control flow (`if`, calls) faithfully enough for a real
   Scala 3 caller to get correct typechecking and runtime behavior
-- [ ] **BODY-02**: A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with
+- [x] **BODY-02**: A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with
   working exhaustiveness checking
 
 ### Arrow Real-World Validation
@@ -135,8 +135,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEALED-03   | Phase 5 | Complete |
 | EXT-01      | Phase 6 | Complete |
 | EXT-02      | Phase 6 | Complete |
-| BODY-01     | Phase 7 | Pending  |
-| BODY-02     | Phase 7 | Pending  |
+| BODY-01     | Phase 7 | Complete |
+| BODY-02     | Phase 7 | Complete |
 | ARROW-01    | Phase 8 | Pending  |
 | ARROW-02    | Phase 8 | Pending  |
 | ARROW-03    | Phase 8 | Pending  |
@@ -149,4 +149,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-08-01*
-*Last updated: 2026-08-26 after 06-06 closed EXT-01/EXT-02*
+*Last updated: 2026-08-27 after 07-02 closed BODY-01/BODY-02*

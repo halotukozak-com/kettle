@@ -3,7 +3,7 @@ phase: 7
 slug: method-body-ir-translation
 status: planned
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-08-27
 ---
 
@@ -37,18 +37,18 @@ created: 2026-08-27
 
 | Req ID | Behavior | Test Type | Automated Command | File Exists |
 |--------|----------|-----------|--------------------|-------------|
-| BODY-01 | Real Kotlin instance method with `if`/call control flow, called from real Scala 3, typechecks and executes correctly (real scalac compile + real JVM execution) | acceptance (real pipeline, tier-3) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.MethodBodyAcceptanceTest" -PscalaTestVersion=3.3.8` (both matrix legs) | ❌ W0 — promote research's `ResearchBodylessExperimentTest` methodology into a permanent test class |
-| BODY-02 | Real Kotlin `when`-over-sealed-hierarchy dispatch method, called from real Scala 3, typechecks and executes correctly; a Scala 3 consumer's own `match` over the same hierarchy is genuinely exhaustiveness-checked | acceptance (real pipeline, tier-3, reusing Phase 5's exhaustiveness-checking test pattern for the second half) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.WhenOverSealedAcceptanceTest" -PscalaTestVersion=3.3.8` (both matrix legs) | ❌ W0 — promote research's `ResearchWhenOverSealedBodylessExperimentTest` methodology; exhaustiveness half already covered by `SealedHierarchyAcceptanceTest`, reuse rather than duplicate |
+| BODY-01 | Real Kotlin instance method with `if`/call control flow, called from real Scala 3, typechecks and executes correctly (real scalac compile + real JVM execution) | acceptance (real pipeline, tier-3) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.MethodBodyAcceptanceTest" -PscalaTestVersion=3.3.8` (both matrix legs) | ✅ kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt (07-01) |
+| BODY-02 | Real Kotlin `when`-over-sealed-hierarchy dispatch method, called from real Scala 3, typechecks and executes correctly; a Scala 3 consumer's own `match` over the same hierarchy is genuinely exhaustiveness-checked | acceptance (real pipeline, tier-3, reusing Phase 5's exhaustiveness-checking test pattern for the second half) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.WhenOverSealedAcceptanceTest" -PscalaTestVersion=3.3.8` (both matrix legs) | ✅ kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/WhenOverSealedAcceptanceTest.kt (07-01) |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — all rows ⬜ pending, no tasks executed yet*
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — both rows ✅ green on both matrix legs as of 07-02*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt` — permanent BODY-01 acceptance test, promoted from research's real-execution experiment (instance method, `if`/call control flow, real scalac compile + real JVM execution, asserting the correct runtime result)
-- [ ] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/WhenOverSealedAcceptanceTest.kt` — permanent BODY-02 acceptance test, promoted from research's real-execution experiment (instance method dispatching via `when`-over-sealed, real scalac compile + real JVM execution; remember the `kotlin-stdlib` classpath addition for `NoWhenBranchMatchedException`, research's Pitfall 2)
-- [ ] Framework install: none — reuses `KettleEmittedClasspath`, `ScalaOracle`, `AstDecoder`/`TastyDump`, and Phase 5's `SealedGroundTruthTest`/`SealedHierarchyAcceptanceTest` fixtures verbatim
+- [x] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt` — permanent BODY-01 acceptance test, promoted from research's real-execution experiment (instance method, `if`/call control flow, real scalac compile + real JVM execution, asserting the correct runtime result)
+- [x] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/WhenOverSealedAcceptanceTest.kt` — permanent BODY-02 acceptance test, promoted from research's real-execution experiment (instance method dispatching via `when`-over-sealed, real scalac compile + real JVM execution; remember the `kotlin-stdlib` classpath addition for `NoWhenBranchMatchedException`, research's Pitfall 2)
+- [x] Framework install: none — reuses `KettleEmittedClasspath`, `ScalaOracle`, `AstDecoder`/`TastyDump`, and Phase 5's `SealedGroundTruthTest`/`SealedHierarchyAcceptanceTest` fixtures verbatim
 
 ---
 
@@ -69,4 +69,4 @@ created: 2026-08-27
 
 **Approval:** approved 2026-08-27 (research already gathered real scalac-compile-and-EXECUTE ground truth for both BODY-01 and BODY-02's runtime behavior — HIGH confidence)
 
-**Note:** Per-Task Verification Map rows above still show `❌ W0` / "no tasks executed yet" — that reflects pre-execution state (test files don't exist on disk yet), not a planning gap. Update those rows to ✅ as each plan's SUMMARY lands.
+**Note:** Both Per-Task Verification Map rows are green on both matrix legs (3.3.8 and 3.8.4) as of 2026-08-27 — `MethodBodyAcceptanceTest` and `WhenOverSealedAcceptanceTest` landed in 07-01, and 07-02's full downstream gate plus `checkModelPurity` confirmed both green before BODY-01/BODY-02 were marked Complete.
