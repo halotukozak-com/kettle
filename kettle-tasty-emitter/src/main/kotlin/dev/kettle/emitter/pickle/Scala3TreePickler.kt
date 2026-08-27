@@ -236,7 +236,7 @@ class Scala3TreePickler(
     private fun pickleParents(cls: Scala3ClassDef): ByteArray {
         if (cls.isTrait) return concat(cls.traitParents.map { typeRef(it, cls) })
         val classParent = requireNotNull(cls.classParent) { "${cls.fullName} is a class with no class parent" }
-        return classParentApply(classParent) + concat(cls.traitParents.map { identTpt(it, cls) })
+        return classParentApply(classParent, cls) + concat(cls.traitParents.map { identTpt(it, cls) })
     }
 
     /**
@@ -262,11 +262,23 @@ class Scala3TreePickler(
         return lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectIn))
     }
 
-    /** The class-half parent constructor call. Unchanged intern order: ctor name first, then the type. */
-    private fun classParentApply(parent: Scala3TypeRef): ByteArray {
+    /**
+     * The class-half parent constructor call. Unchanged intern order: ctor name first, then the type.
+     *
+     * [owner] (08-06) lets an APPLIED class parent whose type ARGUMENT is one of [owner]'s own class-level
+     * type parameters resolve through [typeRef]'s existing owner-qualified chain — e.g. a Kotlin `class
+     * Left<A>(a: A) : Either<A, Nothing>()` (Arrow's own case-class-extends-generic-base shape). Before
+     * 08-06 Task 1 widened applied-type representability, the mapper refused every applied parent outright,
+     * so this path was unreachable; `null` (an object's own class parent, which has no class-level type
+     * parameters to qualify against) preserves the exact prior behavior.
+     */
+    private fun classParentApply(
+        parent: Scala3TypeRef,
+        owner: Scala3ClassDef? = null,
+    ): ByteArray {
         requireSupportedReference(parent)
         val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
-        return constructorApply(ctorRef, typeRef(parent, owner = null))
+        return constructorApply(ctorRef, typeRef(parent, owner))
     }
 
     /**
@@ -441,7 +453,8 @@ class Scala3TreePickler(
         // final offset with no separate offset bookkeeping here.
         val typeParams =
             def.typeParams.map { param ->
-                Picked(constructorLevelTypeParam(param), labels = mapOf(methodTypeParamLabels.getValue(param.name) to 0))
+                val picked = selfAwareConstructorLevelTypeParam(param, methodTypeParamLabels)
+                picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
             }
 
         val content =
@@ -667,6 +680,40 @@ class Scala3TreePickler(
         return lengthFramed(
             TastyFormat.TYPEPARAM(),
             buffer { it.writeNat(nameRef) } + bounds,
+        )
+    }
+
+    /**
+     * [constructorLevelTypeParam], but aware that [param]'s own bound may reference ANOTHER of the SAME
+     * DEFDEF's type parameters — real Arrow source does exactly this (`arrow.atomic.Atomic.update`'s
+     * `<V, U: V, R>`, found by 08-06 Task 5's full downstream gate against the real vendored subset): `U`'s
+     * upper bound is bare `V`, which needs the SAME [selfReference] address-patch machinery a receiver/
+     * parameter/return-type self-reference already uses (`selfAwareTpt`/[defDef]'s own KDoc) — a class
+     * type parameter's bound has a nameable owner-qualified path ([typeRef]'s existing `owner` chain), but
+     * a METHOD type parameter's bound, like a method type parameter's own USE, has none. Used ONLY by
+     * [defDef]; [primaryConstructor]/[pickleClass] keep calling the plain, unaware [constructorLevelTypeParam]
+     * unchanged, since a class-level type-parameter bound is a pre-existing, out-of-08-06-scope concern
+     * (unaffected either way — bounds there were already written with `owner = null`, before this plan).
+     * Bounds are written UNWRAPPED (no [identTpt] sugar), matching [constructorLevelTypeParam]'s own
+     * established simplification for every other bound.
+     */
+    private fun selfAwareConstructorLevelTypeParam(
+        param: Scala3TypeParam,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked {
+        val bounds =
+            lengthFramedPicked(
+                TastyFormat.TYPEBOUNDStpt(),
+                concatPicked(
+                    listOf(
+                        selfAwareTypeRef(param.lowerBound, owner = null, methodTypeParamLabels),
+                        selfAwareTypeRef(param.upperBound, owner = null, methodTypeParamLabels),
+                    ),
+                ),
+            )
+        return lengthFramedPicked(
+            TastyFormat.TYPEPARAM(),
+            concatPicked(listOf(plain(buffer { it.writeNat(names.utf8(param.name)) }), bounds)),
         )
     }
 
