@@ -92,9 +92,21 @@ Deferred to future release. Tracked but not in current roadmap.
 ### Future (v2+)
 
 - **FUTURE-01**: Inline functions with `reified` type parameters
-- **FUTURE-02**: Context receivers / Kotlin `Raise` DSL translation
+- **FUTURE-02**: Context receivers / Kotlin `Raise` DSL translation — scoped by **CTXREC-01** below (Phase 10, deferred)
 - **FUTURE-03**: Coroutines/`suspend` function translation
 - **FUTURE-04**: Scala 2 → TASTY generation path (`.class` + Scala 2 pickled metadata reader, no compiler plugin)
+
+### Context Receivers & Mirror Support (Phase 10, deferred — added 2026-08-27)
+
+- **CTXREC-01**: Kotlin context receivers (`context(Foo)`) translated into Scala 3 context functions (`Foo ?=> R`)
+  in emitted TASTY, so a Scala 3 caller can supply the context via `given`/context-function application. Supersedes
+  FUTURE-02's Kotlin-side framing with the concrete target Scala 3 shape (`?=>`) the user named.
+- **MIRROR-01**: Kettle-emitted Kotlin data classes and sealed hierarchies get real Scala 3 `scala.deriving.Mirror`
+  instances (`Mirror.Product` for data classes, `Mirror.Sum` for sealed hierarchies) usable by Scala 3's own
+  `derives` clause and typeclass-derivation machinery — not just the narrower `MirroredMonoType`/`values`/`valueOf`/
+  `fromOrdinal` enum scaffolding Phase 4 (04-06) already built for `scala.reflect.Enum` support
+- **PARITY-01**: A maintained feature-parity document tracks, per Kotlin language construct, its target Scala 3
+  shape and current support status (Complete / Partial / Planned / Out of Scope) — see `.planning/FEATURE-PARITY.md`
 
 ## Out of Scope
 
@@ -105,7 +117,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Coroutines/`suspend` semantic translation                               | No Scala 3 equivalent exists; open-ended continuation-passing-style transform, closer to a second project than a feature     |
 | Kotlin Multiplatform constructs (`expect`/`actual`)                     | Project is explicitly JVM-only                                                                                               |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | These target `javac`-facing interop, a different consumer than Scala 3; translating from Kotlin's own semantic model instead |
-| Context receivers / `Raise` DSL                                         | Still experimental and evolving in Kotlin itself; validate against Arrow's stable surface instead                            |
+| Context receivers / `Raise` DSL (v1 scope only)                         | Still experimental and evolving in Kotlin itself; validate against Arrow's stable surface instead for v1. Deferred, not permanently excluded — see CTXREC-01 (Phase 10) |
 | HKT emulation (`Kind<F, A>`)                                            | Historical, pre-0.11 Arrow pattern; not used by current maintained Arrow                                                     |
 | Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first and must be proven before this milestone begins                                  |
 | Byte-for-bit Scala `lazy val` reconstruction for delegated properties   | Plain forwarding getter/setter is functionally correct; not worth the internal-bytecode-shape complexity                     |

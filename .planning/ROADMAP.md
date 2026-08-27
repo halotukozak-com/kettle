@@ -231,6 +231,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
+| 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
 
@@ -249,3 +250,25 @@ aliases instead of hardcoded version numbers where Coursier/sbt support them) **
    floor (see STATE.md) should be revisited once version selection is configurable — e.g. by tracking Scala's `3.LTS`
    channel forward until it naturally includes SIP-54, rather than a one-time hardcoded floor bump
    **Plans**: TBD
+
+### Phase 10: Context Receivers & Mirror Support
+
+**Goal**: Kotlin context receivers translate into Scala 3 context functions (`?=>`), and Kettle-emitted data classes/
+sealed hierarchies get real Scala 3 `Mirror` instances usable by `derives`-based typeclass derivation — extending
+fidelity beyond v1's core feature set. **Depends on**: Phase 9 **Requirements**: CTXREC-01, MIRROR-01, PARITY-01
+**Success Criteria** (what must be TRUE):
+
+1. A Kotlin function using `context(Foo)` is emitted as a Scala 3 context function (`Foo ?=> R`) that a real Scala 3
+   caller can invoke by supplying the context via `given`
+2. A Kettle-emitted Kotlin data class has a real `Mirror.Product` instance, and a Kettle-emitted sealed hierarchy has
+   a real `Mirror.Sum` instance, both usable by a real Scala 3 `derives` clause (e.g. deriving a typeclass instance
+   against a Kettle-emitted type the same way it would work against a native Scala 3 case class/sealed trait)
+3. `.planning/FEATURE-PARITY.md` (or its successor) is kept current, reflecting this phase's additions
+
+**Deferred (2026-08-27):** Added at user request during Phase 8 planning, explicitly deferred rather than expanding
+Phase 8's scope — Phase 8's ARROW-02 continues to exclude `Raise`/context-receiver APIs per its own locked
+08-CONTEXT.md decision, since Kotlin's context-receiver proposal is still experimental/evolving upstream. This phase
+revisits that exclusion once Phase 8 (and ideally Phase 9's version configurability) are done, on a longer-lived,
+less time-pressured basis.
+
+**Plans**: TBD
