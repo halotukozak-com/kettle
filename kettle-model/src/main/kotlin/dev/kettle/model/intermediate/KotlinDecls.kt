@@ -22,7 +22,10 @@ package dev.kettle.model.intermediate
  * [KFunctionDecl.extensionReceiver] as a pure additive, defaulted field — 06-RESEARCH.md measured that
  * Scala 3 desugars `extension (x: T) { ... }` into ordinary, INDEPENDENT `DEFDEF`s with the receiver as
  * parameter clause 1 plus a single `EXTENSION` modifier byte, so no grouping construct and no new
- * declaration type is needed.
+ * declaration type is needed. Phase 8 (08-04) adds `location: KSourceLocation` as a pure additive,
+ * defaulted field on [KClassDecl], [KFunctionDecl] and [KPropertyDecl] — real Kotlin source position,
+ * populated by `IrModuleExtractor` from `IrFile.fileEntry`, so an [UnsupportedFeature] diagnostic can name
+ * where in the user's source the gap is, not just which declaration.
  */
 
 /** Kotlin declaration-site variance. */
@@ -106,6 +109,7 @@ data class KFunctionDecl(
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val skippedParameterKinds: List<String> = emptyList(),
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
@@ -135,6 +139,7 @@ data class KPropertyDecl(
     val isMutable: Boolean = false,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }
@@ -221,6 +226,7 @@ data class KClassDecl(
     val isCompanion: Boolean = false,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
