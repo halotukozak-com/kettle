@@ -3,6 +3,7 @@ package dev.kettle.mapper
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeAlias
+import dev.kettle.model.scala3.Scala3TypeParam
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
@@ -62,14 +63,20 @@ internal object CaseClassSynthesis {
      * `unapply` is the IDENTITY shape — `def unapply(x$1: Point): Point`, NEVER `Option[Point]`.
      * 04-RESEARCH.md "State of the Art": Scala 3 relies on the irrefutable product-match protocol; only
      * Scala 2's own stdlib case classes use the `Option`-wrapping form, and Kettle never emits those.
+     *
+     * [typeParams] (08-06): for a GENERIC case class, `apply`/`unapply` are companion (object) members and
+     * so must declare their OWN type parameter(s) mirroring the class's — real Scala 3's own synthesized
+     * companion for a generic case class does exactly this (`def apply[T](value: T): Some[T]`). Empty for
+     * a non-generic case class, the exact prior shape.
      */
     fun companionMembers(
         selfType: Scala3TypeRef,
         ctorParams: List<Scala3Param>,
+        typeParams: List<Scala3TypeParam> = emptyList(),
     ): List<Scala3DefDef> =
         listOf(
-            Scala3DefDef("apply", selfType, params = ctorParams),
-            Scala3DefDef("unapply", selfType, params = listOf(Scala3Param($$"x$1", selfType))),
+            Scala3DefDef("apply", selfType, typeParams = typeParams, params = ctorParams),
+            Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param($$"x$1", selfType))),
         )
 
     /**

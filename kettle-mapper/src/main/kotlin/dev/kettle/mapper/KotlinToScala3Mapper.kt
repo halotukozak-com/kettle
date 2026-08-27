@@ -321,6 +321,23 @@ class KotlinToScala3Mapper {
      * 04-07) merged into the Kotlin companion's own mapped members if one exists, or a freshly synthesized
      * companion if it does not. A name collision (the user's own `apply`/`unapply`) means the user's
      * definition wins and a diagnostic is reported rather than emitting two members of the same name.
+     *
+     * 08-06: for a GENERIC data class (e.g. Arrow's own `data class Some<out T>(val value: T)`), `apply`/
+     * `unapply` are companion (object) members, so — unlike `copy` (a CLASS member, already correctly
+     * resolving the class's own type parameter through [Scala3TreePickler]'s existing owner-qualified
+     * chain) — they need to declare THEIR OWN type parameter(s) mirroring the class's, resolved through
+     * the SAME method-type-parameter self-reference machinery 08-06 Task 2/3 already built and proved
+     * (`Scala3TreePickler.selfAwareTpt`); real Scala 3 companion `apply`/`unapply` for a generic case class
+     * are themselves generic for exactly this reason (`def apply[T](value: T): Some[T]`). Declaration-site
+     * variance does not apply to a method type parameter (08-06 Task 2), so each is forced INVARIANT.
+     *
+     * The `Mirror.Product` surface (`mirrorParent`/`mirrorTypeAlias`/`mirrorMembers`) is deliberately NOT
+     * synthesized for a generic data class: `MirroredMonoType`'s real TASTY shape for a generic type has
+     * never been measured against real scalac (04-07 only measured the non-generic case, e.g. `Point`),
+     * and per this project's own ground-truth-measurement discipline this plan does not guess at an
+     * unmeasured shape. `MIRROR-01` (a Mirror surface for data classes generally) is already a deliberately
+     * DEFERRED v2/Phase-10 requirement, so skipping it here for the generic case narrows an already-partial
+     * feature rather than regressing something ARROW-02 (which never mentions `derives`/`Mirror`) needs.
      */
     private fun mapDataClassCompanion(
         pkg: String,
@@ -328,12 +345,14 @@ class KotlinToScala3Mapper {
         classDef: Scala3ClassDef,
         companion: KClassDecl?,
     ): Scala3ObjectDef? {
-        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+        val isGeneric = classDef.typeParams.isNotEmpty()
+        val selfType = Scala3TypeRef(pkg, decl.simpleName, typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) })
+        val companionTypeParams = classDef.typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
         val synthesized =
-            CaseClassSynthesis.companionMembers(selfType, classDef.ctorParams) +
-                CaseClassSynthesis.mirrorMembers(selfType)
-        val mirrorTraitParents = listOf(CaseClassSynthesis.mirrorParent())
-        val mirrorTypeAliases = listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
+            CaseClassSynthesis.companionMembers(selfType, classDef.ctorParams, companionTypeParams) +
+                if (isGeneric) emptyList() else CaseClassSynthesis.mirrorMembers(selfType)
+        val mirrorTraitParents = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorParent())
+        val mirrorTypeAliases = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
         if (companion == null) {
             return Scala3ObjectDef(
                 pkg,
@@ -444,7 +463,11 @@ class KotlinToScala3Mapper {
             mappedCtorParams += Scala3Param(param.name, Scala3TypeMapping.toScala3(param.type))
         }
 
-        val selfType = Scala3TypeRef(pkg, decl.simpleName)
+        // 08-06: applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
+        // so a synthesized member returning "the class's own type" -- copy's return type, most directly --
+        // actually names Some[T], not the un-parametrized (and TASTY-invalid for a generic class) bare
+        // `Some`. Non-generic classes (typeParams empty) keep the exact prior bare-reference shape.
+        val selfType = Scala3TypeRef(pkg, decl.simpleName, typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) })
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing (Phase 4)
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.

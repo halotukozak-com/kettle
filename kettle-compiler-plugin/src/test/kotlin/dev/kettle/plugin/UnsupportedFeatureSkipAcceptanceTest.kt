@@ -28,10 +28,13 @@ class UnsupportedFeatureSkipAcceptanceTest {
         private const val CONSUMER_FQN = "kettle.consumer.registry.RegistryConsumer"
 
         /**
-         * `identity`'s own type parameter makes it `METHOD_TYPE_PARAMETER` — refused today. If a future
-         * plan (08-06) lifts that gate, this fixture must be changed to a construct that is still genuinely
-         * out of v1 scope (a `suspend fun`, or a delegated property) and the expected category below
-         * updated to match; do not simply delete the negative case.
+         * 08-06 lifted the `METHOD_TYPE_PARAMETER` gate: `identity`'s own (single-bound) type parameter is
+         * now representable, exactly as this class's own KDoc predicted would eventually happen. Per that
+         * KDoc's own instruction ("this fixture must be changed to a construct that is still genuinely out
+         * of v1 scope... do not simply delete the negative case"), this now uses a type parameter with
+         * MULTIPLE upper bounds (a Kotlin `where` clause) instead —
+         * `UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS`, unchanged by 08-06, and the same construct
+         * `GenericSignatureAcceptanceTest`'s own registry-refusal test (08-06 Task 4) exercises.
          */
         private fun mixedFixture(tmp: Path): KettleEmittedOutput =
             KettleEmittedClasspath.from(
@@ -45,8 +48,11 @@ class UnsupportedFeatureSkipAcceptanceTest {
                         fun twice(x: Int): Int = x * 2
                     }
 
+                    interface Named
+                    interface Aged
+
                     class Unsupported {
-                        fun <T> identity(value: T): T = value
+                        fun <T> identity(value: T): T where T : Named, T : Aged = value
                     }
                     """.trimIndent(),
             )
@@ -90,7 +96,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
         val warning = out.kettleWarnings.single()
         assertTrue(warning.contains("kettle.sample.Unsupported.identity"), "warning was: $warning")
         assertTrue(warning.contains("[at Mixed.kt:"), "warning was: $warning")
-        assertTrue(warning.contains("method-level type parameter"), "warning was: $warning")
+        assertTrue(warning.contains("multiple upper bounds"), "warning was: $warning")
     }
 
     @Test
