@@ -224,7 +224,7 @@ Plans:
   `@file:JvmMultifileClass`), extension-function static shape, and `object` `INSTANCE` field (wave 1, measurement only)
 - [x] 08-03-PLAN.md — TASTY ground truth: signature-position applied generics, method-level DEFDEF type parameters,
   nested-class TYPEDEF placement, and `@Child` naming a nested child (wave 1, measurement only)
-- [ ] 08-04-PLAN.md — The reusable "skip with warning, never abort" unsupported-feature registry
+- [x] 08-04-PLAN.md — The reusable "skip with warning, never abort" unsupported-feature registry
   (`UnsupportedFeature`/`UnsupportedConstruct`/`KSourceLocation`), proven on a small deliberate fixture (wave 2)
 - [ ] 08-05-PLAN.md — `MODULE$` module-facade runtime backing: `ModuleFacadeRuntimeBacking` thin forwarders, plus the
   first tests in the repo to EXECUTE a generated top-level/extension function (wave 3)
@@ -255,7 +255,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 3/11 | In Progress|  |
+| 8. Arrow Real-World Validation              | 4/11 | In Progress|  |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
