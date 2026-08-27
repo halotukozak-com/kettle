@@ -56,13 +56,39 @@ object AstDecoder {
             TastyFormat.REFINEDtype(),
         )
 
-    /** Length-framed tags whose content is `resultType (nat name, tree)*`. */
+    /**
+     * Length-framed tags whose content is `resultType TypesNames`, where `TypesNames` is zero or more
+     * `typeOrBounds_ASTRef paramName_NameRef` pairs (dotc's own `TastyFormat.scala` grammar comment).
+     * `resultType` is decoded as a genuine nested tree (the only part any fixture's assertions ever
+     * inspect); `TypesNames` itself is **skipped as raw bytes**, not parsed field-by-field. Confirmed by
+     * direct byte-level reconstruction (08-03) that neither pair field is what its name suggests in
+     * isolation — `typeOrBounds_ASTRef` is not a single self-contained address and the pair boundaries do
+     * not fall on tag-decodable positions the way every other addr-only operand in this file does — so
+     * a faithful per-field decode is not attempted; only byte-exact skipping to the tag's own declared
+     * `end` is guaranteed. Kettle's own pickler never writes these three tags (Phase 3-7 signatures are
+     * never polymorphic-method-typed), and no fixture exercised this branch until 08-03's Arrow-shaped
+     * generic constructor calls (`case class Left[+A](value: A) extends Either[A, Nothing]`), where real
+     * dotc wraps such a super-constructor's applied type in a synthesized `TYPELAMBDAtype` — always deep
+     * inside a METHOD BODY, never a declaration signature, so no ground-truth assertion in this codebase
+     * needs `TypesNames`' own content.
+     */
     private val PARAM_PAIR_TAGS: Set<Int> =
         setOf(
             TastyFormat.POLYtype(),
             TastyFormat.METHODtype(),
             TastyFormat.TYPELAMBDAtype(),
         )
+
+    /**
+     * Length-framed tags whose ENTIRE content is exactly two plain `Nat`s — no nested tree at all
+     * (`PARAMtype Length binder_ASTRef paramNum_Nat`, confirmed against `tasty-core_3`'s bundled
+     * `TastyFormat.scala`). Distinct from [PARAM_PAIR_TAGS] (which has a genuine leading tree, then bare
+     * nat pairs): here there is no tree anywhere in the content. Measured first, 08-03, inside a
+     * `TYPELAMBDAtype`'s `APPLIEDtype` argument for a generic super-constructor call
+     * (`case class Left[+A](value: A) extends Either[A, Nothing]`) — the reference to the enclosing
+     * lambda's own bound parameter.
+     */
+    private val NAT_PAIR_TAGS: Set<Int> = setOf(TastyFormat.PARAMtype())
 
     /**
      * Category-2 (`tag Nat`) tags whose operand is a signed 2's-complement literal value, read via
@@ -143,12 +169,14 @@ object AstDecoder {
                 var nameRef: Int? = null
                 if (tag in NAME_FIRST) nameRef = reader.readNat()
                 val children = mutableListOf<AstNode>()
-                if (tag in PARAM_PAIR_TAGS) {
-                    children += readNode(reader, names)
-                    while (reader.currentAddr() < end) {
-                        reader.readNat()
-                        children += readNode(reader, names)
-                    }
+                if (tag in NAT_PAIR_TAGS) {
+                    reader.readNat() // binder_ASTRef — an address, discarded (see NAT_PAIR_TAGS's own KDoc)
+                    reader.readNat() // paramNum — no name to resolve, discarded
+                } else if (tag in PARAM_PAIR_TAGS) {
+                    children += readNode(reader, names) // resultType — the only real tree here
+                    // TypesNames: skipped as raw bytes up to this tag's own declared `end` — see
+                    // PARAM_PAIR_TAGS's own KDoc for why a per-field decode is not attempted.
+                    while (reader.currentAddr() < end) reader.readByte()
                 } else {
                     while (reader.currentAddr() < end) children += readNode(reader, names)
                 }
