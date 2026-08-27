@@ -114,9 +114,9 @@ class IrModuleExtractor {
         val properties = mutableListOf<KPropertyDecl>()
         file.declarations.forEach { decl ->
             when (decl) {
-                is IrClass -> classes += extractClass(pkg, decl)
+                is IrClass -> extractClass(pkg, decl)?.let(classes::add)
                 is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl)
-                is IrProperty -> properties += extractProperty(decl)
+                is IrProperty if !decl.hasExtensionReceiver() -> properties += extractProperty(decl)
                 else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
             }
         }
@@ -132,7 +132,22 @@ class IrModuleExtractor {
     private fun extractClass(
         pkg: String,
         irClass: IrClass,
-    ): KClassDecl {
+    ): KClassDecl? {
+        // ANNOTATION_CLASS/ENUM_ENTRY/`value class` stay out of scope (toKDeclKind's own exhaustive `when`
+        // still throws for the first two, as a defensive backstop for any future caller that bypasses this
+        // guard), but as of 08-01 a single unsupported declaration SKIPS gracefully rather than aborting
+        // the WHOLE module's extraction — the same "skip with warning, not abort" principle ARCHITECTURE.md
+        // already states as this project's intended scaling design, needed the moment real-world source
+        // (Arrow's `arrow.core.PotentiallyUnsafeNonEmptyOperation` annotation class, and its own
+        // `@JvmInline value class NonEmptySet`, both reached transitively from `Either`/`Ior`'s own
+        // `NonEmptyList`-returning members) is compiled, not just hand-built fixtures. `isValue` classes are
+        // additionally excluded here (rather than only downstream, in the pickler) because Kettle has never
+        // modeled a value class's unboxed representation anywhere in `KClassDecl`/`KotlinToScala3Mapper` —
+        // letting one reach the mapper/emitter produces a confusing internal pickler crash
+        // ("type-parameter reference ... has no enclosing class to qualify it") instead of a diagnosable
+        // skip. A general, diagnosable "unsupported feature registry" is still 08-04's job; this is only
+        // the narrow fix that prevents one out-of-scope class from crashing every OTHER class in the file.
+        if (irClass.kind == ClassKind.ANNOTATION_CLASS || irClass.kind == ClassKind.ENUM_ENTRY || irClass.isValue) return null
         // superTypes is FLAT with no guaranteed ordering — partition, never index (Pitfall C).
         val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
         require(classes.size <= 1) {
@@ -201,13 +216,14 @@ class IrModuleExtractor {
                 irClass.declarations
                     .filterIsInstance<IrProperty>()
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
+                    .filter { !it.hasExtensionReceiver() }
                     .map { extractProperty(it) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             enumEntries = entries,
             isSealed = isSealed,
             sealedSubclasses = sealedChildren,
-            nested = irClass.declarations.filterIsInstance<IrClass>().map { extractClass(pkg, it) },
+            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull { extractClass(pkg, it) },
             isCompanion = irClass.isCompanion,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
@@ -275,8 +291,16 @@ class IrModuleExtractor {
     /**
      * Kotlin extension PROPERTIES are a separate, unmeasured construct explicitly out of EXT-01/EXT-02's
      * scope (06-RESEARCH.md Pitfall 4): a property's getter may itself carry an `ExtensionReceiver`, which
-     * is NOT read here. This is a pre-existing gap, not a regression introduced by 06-04 — an extension
+     * is NOT read here. This was a pre-existing gap, not a regression introduced by 06-04 — an extension
      * property fixture must never be mistaken for an EXT-01 acceptance test.
+     *
+     * As of 08-01, callers MUST filter with [hasExtensionReceiver] before calling this: real Arrow source
+     * (`arrow.atomic.Atomic<T>`'s top-level `public var <T> Atomic<T>.value: T`) is the first fixture that
+     * ever exercised this gap, and it does not merely mis-map — the property's OWN type parameter `T` has
+     * no enclosing class for `Scala3TreePickler` to qualify it against, crashing TASTY emission for the
+     * WHOLE unit (`IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify
+     * it`). Skipping the property is the narrow, targeted fix; properly representing an extension
+     * property's receiver (the underlying gap this comment already documented) remains out of scope here.
      */
     private fun extractProperty(property: IrProperty): KPropertyDecl {
         val type =
@@ -291,6 +315,10 @@ class IrModuleExtractor {
             visibility = property.visibility.toKVisibility(),
         )
     }
+
+    /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
+    private fun IrProperty.hasExtensionReceiver(): Boolean =
+        (getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true
 
     /**
      * Excludes compiler-generated members Phase 3/4 do not model: fake overrides (a member inherited
