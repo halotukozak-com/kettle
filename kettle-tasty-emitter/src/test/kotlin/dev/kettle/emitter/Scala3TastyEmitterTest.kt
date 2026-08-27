@@ -76,7 +76,7 @@ class Scala3TastyEmitterTest {
     }
 
     @Test
-    fun `writeTo an object unit writes the tasty plus an unattributed module class`(
+    fun `writeTo an object unit writes the tasty plus an unattributed module class plus a MODULE_FACADE sidecar`(
         @TempDir tmp: Path,
     ) {
         val written = Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
@@ -88,14 +88,18 @@ class Scala3TastyEmitterTest {
             String(Files.readAllBytes(moduleClassPath), Charsets.ISO_8859_1).contains("TASTY"),
             "the module class file must not carry the TASTY attribute (03-05 measurement)",
         )
+        // 08-05: RuntimeBackingSpec.of() now returns a MODULE_FACADE spec for a plain object too, so the
+        // sidecar RuntimeBackingPass later consumes to build a real MODULE$ is now also written here.
+        val sidecarPath = tmp.resolve("kettle/emitted/Solo.kettle-backing")
+        assertTrue(Files.exists(sidecarPath))
         assertEquals(
-            listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath),
+            listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath, sidecarPath),
             written,
         )
     }
 
     @Test
-    fun `writeTo a facade unit writes an attributed root class plus tasty plus module class`(
+    fun `writeTo a facade unit writes an attributed root class plus tasty plus module class plus a MODULE_FACADE sidecar`(
         @TempDir tmp: Path,
     ) {
         val written = Scala3TastyEmitter().writeTo(TOPS, tmp, createRootClassFile = true)
@@ -111,7 +115,11 @@ class Scala3TastyEmitterTest {
         assertTrue(classBytes.contains("TASTY"), "the root class file must carry TASTY")
         assertTrue(classBytes.contains("Scala"), "the root class file must carry Scala")
 
-        assertEquals(listOf(tastyPath, classPath, moduleClassPath), written)
+        // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
+        // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
+        val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.kettle-backing")
+        assertTrue(Files.exists(sidecarPath))
+        assertEquals(listOf(tastyPath, classPath, moduleClassPath, sidecarPath), written)
     }
 
     @Test

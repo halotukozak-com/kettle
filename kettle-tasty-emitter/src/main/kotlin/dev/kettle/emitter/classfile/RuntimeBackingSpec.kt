@@ -1,9 +1,10 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 
 /** Which runtime shape a [RuntimeBackingSpec] describes. */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE }
 
 /**
  * What post-compile runtime backing needs to know that a `.class` file cannot tell it.
@@ -24,11 +25,22 @@ data class RuntimeBackingSpec(
     val simpleName: String,
     val accessors: List<Accessor> = emptyList(),
     val entryNames: List<String> = emptyList(),
+    val forwarders: List<Forwarder> = emptyList(),
 ) {
     /** One case-class accessor: its name and its JVM descriptor. */
     data class Accessor(
         val name: String,
         val descriptor: String,
+    )
+
+    /** One module-class method that forwards into kotlinc's own real bytecode (08-05). */
+    data class Forwarder(
+        /** The Scala-visible method name on the module class. */
+        val name: String,
+        /** Its JVM descriptor, computed by [JvmDescriptors] from the [dev.kettle.model.scala3.Scala3DefDef]. */
+        val descriptor: String,
+        val hostInternalName: String,
+        val hostIsStatic: Boolean,
     )
 
     companion object {
@@ -37,20 +49,39 @@ data class RuntimeBackingSpec(
 
         private const val KIND_CASE = "case"
         private const val KIND_ENUM = "enum"
+        private const val KIND_FACADE = "facade"
+        private const val HOST_STATIC = "static"
+        private const val HOST_INSTANCE = "instance"
 
         /**
-         * The [RuntimeBackingSpec] for [unit], or null when [unit] carries no case-class/enum semantics —
-         * a plain class, a plain object, or the `$package` facade. Backing always needs both the root
-         * class and its module class, so a unit missing either also returns null.
+         * The [RuntimeBackingSpec] for [unit].
+         *
+         * Returns null only when [unit] carries a [Scala3ClassDef][dev.kettle.model.scala3.Scala3ClassDef]
+         * but no [dev.kettle.model.scala3.Scala3ObjectDef] companion (CASE_CLASS/ENUM backing needs both).
+         * A plain `object` or the `$package` facade — [unit.classDef] null, [unit.objectDef] non-null — now
+         * ALWAYS gets a [RuntimeBackingKind.MODULE_FACADE] spec (08-05): the `NoSuchFieldError: MODULE$`
+         * gap this closes affects every such class file Kettle authors, not only the ones with a forwarder
+         * to build (a spec with an empty [forwarders] list still gets a real `MODULE$`, which is strictly
+         * better than [KettleClassFileWriter.emptyClass]'s zero-member stub).
          */
         fun of(unit: Scala3SourceUnit): RuntimeBackingSpec? {
-            val classDef = unit.classDef ?: return null
             val objectDef = unit.objectDef ?: return null
+            val classDef = unit.classDef
 
             val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
             val moduleInternalName = KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName)
 
             return when {
+                classDef == null -> {
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.MODULE_FACADE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        forwarders = facadeForwarders(objectDef),
+                    )
+                }
+
                 classDef.isCase -> {
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.CASE_CLASS,
@@ -78,17 +109,59 @@ data class RuntimeBackingSpec(
             }
         }
 
+        /**
+         * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][
+         * dev.kettle.model.scala3.Scala3DefDef.jvmOwnerInternalName] recorded — falling back to the
+         * object's own [dev.kettle.model.scala3.Scala3ObjectDef.jvmFacadeInternalName] when a member's own
+         * owner is empty. A member whose type is not descriptor-representable, whose own host is unknown,
+         * or which declares its own type parameters (its erasure needs its own measurement — Kettle does
+         * not guess) is dropped from the list rather than propagating an exception into the caller's build:
+         * [of] must never throw.
+         */
+        private fun facadeForwarders(objectDef: Scala3ObjectDef): List<Forwarder> =
+            objectDef.methods
+                .filter { it.typeParams.isEmpty() }
+                .mapNotNull { def ->
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val descriptor =
+                        runCatching {
+                            JvmDescriptors.methodDescriptor(
+                                listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
+                                def.returnType,
+                            )
+                        }.getOrNull() ?: return@mapNotNull null
+                    Forwarder(
+                        name = def.name,
+                        descriptor = descriptor,
+                        hostInternalName = host,
+                        hostIsStatic = def.jvmOwnerIsStatic,
+                    )
+                }
+
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
         fun render(spec: RuntimeBackingSpec): String {
             val lines = mutableListOf<String>()
             lines += FORMAT_HEADER
-            lines += "kind " + if (spec.kind == RuntimeBackingKind.CASE_CLASS) KIND_CASE else KIND_ENUM
+            lines +=
+                "kind " +
+                when (spec.kind) {
+                    RuntimeBackingKind.CASE_CLASS -> KIND_CASE
+                    RuntimeBackingKind.ENUM -> KIND_ENUM
+                    RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
+                }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
             lines += "simple ${spec.simpleName}"
             when (spec.kind) {
                 RuntimeBackingKind.CASE_CLASS -> spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}" }
                 RuntimeBackingKind.ENUM -> spec.entryNames.forEach { lines += "entry $it" }
+                RuntimeBackingKind.MODULE_FACADE ->
+                    spec.forwarders.forEach {
+                        lines +=
+                            "forwarder ${it.name} ${it.descriptor} ${it.hostInternalName} " +
+                                if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE
+                    }
             }
             return lines.joinToString("\n", postfix = "\n")
         }
@@ -106,6 +179,7 @@ data class RuntimeBackingSpec(
             var simple: String? = null
             val accessors = mutableListOf<Accessor>()
             val entries = mutableListOf<String>()
+            val forwarders = mutableListOf<Forwarder>()
 
             for (line in lines.drop(1)) {
                 when {
@@ -114,6 +188,7 @@ data class RuntimeBackingSpec(
                             when (val value = line.removePrefix("kind ")) {
                                 KIND_CASE -> RuntimeBackingKind.CASE_CLASS
                                 KIND_ENUM -> RuntimeBackingKind.ENUM
+                                KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
                                 else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                             }
                     }
@@ -140,6 +215,18 @@ data class RuntimeBackingSpec(
                         entries += line.removePrefix("entry ")
                     }
 
+                    line.startsWith("forwarder ") -> {
+                        val parts = line.removePrefix("forwarder ").split(" ")
+                        require(parts.size == 4) { "malformed forwarder line '$line'" }
+                        val hostIsStatic =
+                            when (parts[3]) {
+                                HOST_STATIC -> true
+                                HOST_INSTANCE -> false
+                                else -> throw IllegalArgumentException("malformed forwarder line '$line'")
+                            }
+                        forwarders += Forwarder(parts[0], parts[1], parts[2], hostIsStatic)
+                    }
+
                     else -> {
                         throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
                     }
@@ -153,6 +240,7 @@ data class RuntimeBackingSpec(
                 simpleName = requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" },
                 accessors = accessors,
                 entryNames = entries,
+                forwarders = forwarders,
             )
         }
     }

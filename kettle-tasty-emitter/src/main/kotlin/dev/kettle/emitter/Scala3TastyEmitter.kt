@@ -95,6 +95,14 @@ class Scala3TastyEmitter {
         // 03-05) that real scalac attributes TASTY/Scala onto ONLY the root class file for object,
         // companion-pair and $package shapes — Solo$/Pair$/Tops$package$ carry neither attribute on either
         // matrix leg.
+        //
+        // `KettleClassFileWriter.emptyClass()` here is deliberately only a PRE-BACKING PLACEHOLDER, never
+        // the final bytecode: at `IrGenerationExtension` time no real Kotlin host class exists yet for a
+        // runtime-backing forwarder to target, so there is nothing genuine to build. The
+        // `RuntimeBackingSpec.of(unit)` sidecar written below (now covering every MODULE_FACADE unit too,
+        // 08-05) drives `RuntimeBackingPass` -> `ModuleFacadeRuntimeBacking.apply` AFTER kotlinc has run,
+        // which OVERWRITES this placeholder with a real `MODULE$` plus forwarder bodies. Do not "fix" the
+        // placeholder itself — the class it augments does not exist yet.
         unit.moduleClassPath?.let { relative ->
             val moduleName = requireNotNull(unit.objectDef).moduleClassName
             val path = outDir.resolve(relative)

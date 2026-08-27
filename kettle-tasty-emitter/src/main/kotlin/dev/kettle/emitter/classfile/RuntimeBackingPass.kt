@@ -41,7 +41,12 @@ object RuntimeBackingPass {
             try {
                 val spec = RuntimeBackingSpec.parse(Files.readString(sidecar))
                 val rootClassFile = rootDir.resolve(spec.rootInternalName + ".class")
-                if (!Files.exists(rootClassFile)) {
+                // A MODULE_FACADE spec has NO root class of its own to require -- a $package facade's
+                // "root" is Kettle's own synthetic name (e.g. Tops$package), which kotlinc never writes; a
+                // plain object's root class DOES exist but carries none of the module class's own members,
+                // so requiring it here would wrongly gate facade backing on an irrelevant file. Only
+                // CASE_CLASS/ENUM need their real root class present before augmenting it.
+                if (spec.kind != RuntimeBackingKind.MODULE_FACADE && !Files.exists(rootClassFile)) {
                     skippedReasons += "kettle: ${spec.rootInternalName}.class not found; runtime backing skipped"
                 } else {
                     when (spec.kind) {
@@ -70,6 +75,26 @@ object RuntimeBackingPass {
                                 backedFiles.add(moduleClassFile)
                             } else if (result is EnumRuntimeBacking.EnumBackingResult.Skipped) {
                                 skippedReasons += result.reason
+                            }
+                        }
+
+                        RuntimeBackingKind.MODULE_FACADE -> {
+                            val result =
+                                ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                                    rootDir.resolve("$host.class").takeIf { Files.exists(it) }?.let { Files.readAllBytes(it) }
+                                }
+                            when (result) {
+                                is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed -> {
+                                    val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                                    Files.createDirectories(moduleClassFile.parent)
+                                    Files.write(moduleClassFile, result.moduleBytes)
+                                    backedFiles.add(moduleClassFile)
+                                    skippedReasons += result.skippedMembers
+                                }
+
+                                is ModuleFacadeRuntimeBacking.FacadeBackingResult.Skipped -> {
+                                    skippedReasons += result.reason
+                                }
                             }
                         }
                     }
