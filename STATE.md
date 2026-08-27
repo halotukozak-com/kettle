@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 08-06-PLAN.md (applied generics + method-level type parameters lifted, real Arrow gate green on both matrix legs; next is 08-07, nested classes)
-last_updated: "2026-08-27T20:05:06.456Z"
+stopped_at: "08-07 CHECKPOINT: architectural decision needed (nested-class placement: class-body TYPEDEF+SELECTtpt vs 08-03-recommended companion-object member) before any task can execute -- see Blockers/Concerns"
+last_updated: "2026-08-27T20:12:17.396Z"
 progress:
   total_phases: 10
   completed_phases: 7
@@ -802,9 +802,10 @@ None yet.
   `GenericHtmlTestReportGenerator`, resolved by clearing `build/test-results`/`build/reports` and re-running
   with `--no-build-cache`) — not a real test failure; see 08-04-SUMMARY.md's Issues Encountered for detail.
   `ARROW-02` deliberately remains `[ ]` Pending in REQUIREMENTS.md — only 08-11 may tick ARROW-01/02/03.
+- [Phase 08-arrow-real-world-validation]: 08-07 (nested classes) hit its own autonomous:false CHECKPOINT before any task executed -- ARCHITECTURAL DECISION NEEDED, not yet resolved. 08-03-SUMMARY.md's binding verdict for 08-07 is GO-WITH-CAVEAT: the nested-class TYPEDEF placement itself (inside the outer class's own TEMPLATE/.tasty file) is a clean, low-risk GO, but a CROSS-FILE reference to a class-nested type (needed by every @Child argument and every external signature reference to Either.Left/Ior.Both) requires a SELECTtpt type-projection pickler shape Kettle has never written and that 08-03 only partially measured (the @Child argument's non-back-referenced byte form is unmeasured -- only a SHAREDtype back-reference was observed in one fixture). 08-03-SUMMARY.md explicitly recommends 08-07 instead model Arrow-shaped nested case classes as members of the outer's COMPANION OBJECT (Scala3ObjectDef), reusing the already-proven ownerModuleTypeRef machinery, rather than building a brand-new, only-partially-measured SELECTtpt writer. 08-07-PLAN.md's own Task 2(b)/Task 3 text, however, describes implementing the class-body-nested model with a new ownerIsObject=false discriminator that would require exactly the SELECTtpt shape 08-03 warns against building blind -- a real conflict between the plan's literal task text and the ground-truth measurement it is supposed to obey. Adopting the companion-object model instead would change several of 08-07-PLAN.md's own must_haves/acceptance-criteria (nestedClasses would attach to Scala3ObjectDef, not Scala3ClassDef; the TEMPLATE that carries nested TYPEDEFs would be the companion's, not the outer class's) -- a scope change large enough, and specific enough to this plan's own must_haves, that it was escalated as a checkpoint rather than resolved unilaterally, per this plan's explicit autonomous:false design and the executing agent's own instructions to escalate when the gap is too large to fix silently. NO production code was touched; NO task was executed; NO commit was made. Recommended resolution: re-plan 08-07's Tasks 1-6 around the companion-object-member placement 08-03 recommends (Scala3ObjectDef.nestedClasses, all references via existing ownerIsObject=true ownerModuleTypeRef, zero new pickler node kinds) before resuming execution.
 
 ## Session Continuity
 
-Last session: 2026-08-27T20:05:06.451Z
+Last session: 2026-08-27T20:12:17.391Z
 Resume file: None
-Stopped at: Completed 08-06-PLAN.md (applied generics + method-level type parameters lifted, real Arrow gate green on both matrix legs; next is 08-07, nested classes)
+Stopped at: 08-07 CHECKPOINT: architectural decision needed (nested-class placement: class-body TYPEDEF+SELECTtpt vs 08-03-recommended companion-object member) before any task can execute -- see Blockers/Concerns
