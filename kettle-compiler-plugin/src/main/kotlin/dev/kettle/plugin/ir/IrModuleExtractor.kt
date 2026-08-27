@@ -14,6 +14,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
@@ -122,14 +123,34 @@ class IrModuleExtractor {
                 else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
             }
         }
+        // KFileDecl.jvmFacadeInternalName's own contract: empty when the file declares no top-level
+        // functions or properties -- there is then nothing a runtime-backing forwarder would ever need to
+        // target on this file's facade, and computing it unconditionally would be a wasted IR read.
+        val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) file.jvmFacadeInternalName() else ""
         return KFileDecl(
             packageName = pkg,
             fileName = file.fileEntry.name.substringAfterLast('/'),
             classes = classes,
-            topLevelFunctions = functions,
-            topLevelProperties = properties,
+            topLevelFunctions = functions.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
+            topLevelProperties = properties.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
+            jvmFacadeInternalName = facadeInternalName,
         )
     }
+
+    /**
+     * The real JVM internal name of the class kotlinc emits for [this] file's top-level declarations —
+     * `arrow/core/EitherKt` for `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")`, `kettle/sample/Custom`
+     * for `@file:JvmName("Custom")`, `kettle/sample/TopsKt` for a plain file (08-05, grounded in
+     * 08-02-SUMMARY.md's measured facts).
+     *
+     * Reuses `org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo(IrFile)` — the SAME utility Kotlin's
+     * own `FileClassLowering` JVM-backend pass uses to build the real `FooKt` facade class later in the
+     * pipeline — rather than re-deriving the naming rule from `@JvmName`/`@JvmMultifileClass` annotations
+     * by hand. [JvmFileClassInfo.getFacadeClassFqName] is used (not `getFileClassFqName`), because 08-02
+     * measured that a `@file:JvmMultifileClass` facade — not either part class — carries the public static
+     * forwarders a runtime-backing forwarder must target.
+     */
+    private fun IrFile.jvmFacadeInternalName(): String = getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
 
     private fun extractClass(
         pkg: String,
@@ -197,6 +218,12 @@ class IrModuleExtractor {
         // PermittedSubclasses attribute (ClassCodegen.generatePermittedSubclasses).
         val isSealed = irClass.modality == Modality.SEALED
         val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else emptyList()
+        // The owning class/object's own JVM class -- `<pkg>/<ClassName>`, e.g. `kettle/sample/Solo`. This is
+        // deliberately the SIMPLE (unnested) internal name: 08-05's runtime-backing forwarder only ever
+        // targets a top-level `$package` facade or a plain top-level `object`'s own class, neither of which
+        // is nested, so a more general nested-class internal-name computation is out of this plan's scope.
+        val classInternalName =
+            if (pkg.isEmpty()) irClass.name.asString() else "${pkg.replace('.', '/')}/${irClass.name.asString()}"
         return KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
@@ -208,7 +235,7 @@ class IrModuleExtractor {
                 irClass.declarations
                     .filterIsInstance<IrSimpleFunction>()
                     .filter { it.isEligibleMember() }
-                    .map { extractFunction(it, file) },
+                    .map { extractFunction(it, file).copy(jvmOwnerInternalName = classInternalName) },
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the
             // property leaked straight into the mapper, which has no representation for the generic
@@ -220,7 +247,7 @@ class IrModuleExtractor {
                     .filterIsInstance<IrProperty>()
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                     .filter { !it.hasExtensionReceiver() }
-                    .map { extractProperty(it, file) },
+                    .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             enumEntries = entries,
