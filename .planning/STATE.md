@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-last_updated: "2026-08-26T14:40:49.356Z"
+last_updated: "2026-08-27T10:37:16.520Z"
 progress:
   total_phases: 9
   completed_phases: 6
-  total_plans: 45
-  completed_plans: 45
+  total_plans: 47
+  completed_plans: 46
 ---
 
 # Project State
@@ -251,9 +251,28 @@ other negative assertion's own idiom. The full downstream gate
 `SEALED-01`/`SEALED-02`/`SEALED-03` were marked `[x]` Complete in REQUIREMENTS.md — the only plan in Phase 5
 permitted to do so. Phase 5 (Sealed Hierarchies) is now fully complete (05-01..05-06, 6/6 plans).
 
-Progress: [██████████] 45 of 45 originally-known Phase 1-6 plans complete (Phase 1: 5/5, Phase 2: 5/5,
-Phase 3: 10/10, Phase 4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6) —
-Phase 6 (Extension Functions & Objects) is now fully complete
+07-01 (Wave 1 of Phase 7, Method-Body IR Translation) executed 2026-08-27 — see 07-01-SUMMARY.md. Two new
+real-pipeline acceptance test classes, `MethodBodyAcceptanceTest` (BODY-01, 5 tests) and
+`WhenOverSealedAcceptanceTest` (BODY-02, 6 tests), promote 07-RESEARCH.md's discarded
+`ResearchBodylessExperimentTest`/`ResearchWhenOverSealedBodylessExperimentTest` experiments into permanent
+CI-matrix coverage. A real Kotlin `Calc.classify` method with `if`/`else if`/`else` control flow and an
+intra-class call, compiled through a real kotlinc with the real `KettlePluginRegistrar` attached, is
+typechecked by real scalac under `-Werror` and EXECUTES on a real JVM returning exactly
+`positive|zero|negative:-3`; a real Kotlin `Describer.describe` method whose body is a `when` over a real
+Kotlin sealed hierarchy (`Shape`/`Circle`/`Square`) EXECUTES returning `circle:1.5|square:2.0`, and a Scala 3
+consumer's own exhaustive `match` over that same hierarchy compiles clean under `-Werror` while the same
+match minus one branch is genuinely diagnosed `E029`. Both classes carry negative controls; both matrix legs
+(3.3.8/3.8.4) passed on the first execution attempt with zero fixture corrections needed. Zero production
+code touched — `git diff --stat` across both task commits shows exactly the two new test files, confirming
+07-RESEARCH.md's central finding (a body-less `DEFDEF` already satisfies BODY-01/02) by direct measurement
+rather than by inference. `BODY-01`/`BODY-02` deliberately remain `[ ]` Pending in REQUIREMENTS.md — only
+`07-02-PLAN.md` Task 2 may tick them, per this project's established multi-plan-requirements bookkeeping
+discipline. `07-02-PLAN.md` (Wave 2, depends on 07-01) remains to be executed: `Scala3DefDef` KDoc
+correction plus the requirements-bookkeeping closure.
+
+Progress: [██████████] 46 of 47 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 1/2) — Phase 7
+(Method-Body IR Translation) is in progress; 07-02 remains
 
 ## Performance Metrics
 
@@ -315,6 +334,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 06 P04 | 45min | 2 tasks | 2 files |
 | Phase 06-extension-functions-objects P03 | 35min | 2 tasks | 3 files |
 | Phase 06 P06 | 55min | 3 tasks | 3 files |
+| Phase 07 P01 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -506,6 +526,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 06]: 06-04: IrModuleExtractor.extractFunction now populates KFunctionDecl.extensionReceiver from the real ExtensionReceiver-kind IrValueParameter instead of routing it into skippedParameterKinds (which is now narrowed to Context only); receiverName() reuses Kotlin's raw IR name (measured "<this>") only when it is a legal Scala identifier, else falls back to RECEIVER_BASE_NAME="self" with trailing underscores appended until collision-free against the function's own value parameters. Proven against real kotlinc for top-level, object-member and class-member extension functions alike; DispatchReceiver stays unconditionally ignored (already correct per 06-01's measurement). EXT-01/EXT-02 deliberately remain [ ] Pending -- only 06-06 may close them. Ran in parallel (Wave 2, kettle-compiler-plugin only) alongside 06-03 (kettle-tasty-emitter) and 06-05 (kettle-mapper), both landed with zero file overlap.
 - [Phase 06-extension-functions-objects]: 06-03: Scala3TreePickler.defDef() emits the receiver PARAM clause, conditional SPLITCLAUSE, and trailing EXTENSION byte per 06-01's frozen constants; ClassPickler.kt zero-diff, GOLDEN_BOX_ASTS/SOLO_PRE_ENUM_ASTS byte-identical. ExtensionShapeAcceptanceTest (5 tests, both matrix legs) proves real scalac resolves a Kettle-emitted extension method via dot-syntax, genuinely rejects the untagged negative control, and resolves same-named extensions on different receivers per the true per-version-measured SIP-54 capability (rejection on 3.3.8, success on 3.8.4). EXT-01/EXT-02 remain [ ] Pending -- only 06-06 may close them.
 - [Phase 06]: 06-06: EXT-01/EXT-02 closed via real-Kotlin-through-real-pipeline acceptance tests (ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest); full 5-module gate green on both matrix legs plus checkModelPurity before ticking; EXT-02's core ambiguity-resolution assertions scoped to the 3.8.4 leg only per the RESOLVED STATE.md decision, with documented JUnit5 Assumption skips (not silent) on 3.3.8; a Rule-1 fixture fix found that SIP-54 multi-source resolution requires explicit per-container imports, not a single wildcard import flattening two bare top-level same-named extensions
+- [Phase 07]: 07-01: MethodBodyAcceptanceTest/WhenOverSealedAcceptanceTest promote 07-RESEARCH.md's real-execution experiments into permanent CI-matrix acceptance evidence for BODY-01/BODY-02; both matrix legs (3.3.8/3.8.4) passed on the first run with zero fixture corrections, confirming a body-less DEFDEF already satisfies both requirements -- no expression/statement IR-to-TASTY body translator was built, per 07-RESEARCH.md's explicit anti-pattern guidance. Zero production code touched. BODY-01/BODY-02 deliberately remain [ ] Pending -- only 07-02 Task 2 may close them.
 
 ### Pending Todos
 
@@ -674,5 +695,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-26T14:31:19.971Z
+Last session: 2026-08-27T10:37:16.520Z
 Resume file: None
+Stopped at: Completed 07-01-PLAN.md
