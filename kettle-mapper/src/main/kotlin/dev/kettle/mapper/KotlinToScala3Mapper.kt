@@ -7,9 +7,12 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
@@ -37,14 +40,18 @@ data class MappedUnit(
 /**
  * Everything one Kotlin module maps to, plus every declaration that could not be mapped.
  *
- * [diagnostics] exists so an unsupported declaration is VISIBLE rather than quietly missing. The compiler
- * plugin reports each line as a warning (03-07). Non-public declarations are omitted without a diagnostic:
- * they are intentionally not part of the exported API surface.
+ * [unsupported] (08-04) exists so an unsupported declaration is DIAGNOSABLE — a category, a declaration
+ * identity, a source location, and a reason — rather than a bare string. The compiler plugin reports each
+ * rendered line as a warning (03-07). Non-public declarations are omitted without a diagnostic: they are
+ * intentionally not part of the exported API surface.
  */
 data class MappedModule(
     val units: List<MappedUnit>,
-    val diagnostics: List<String>,
-)
+    val unsupported: List<UnsupportedFeature>,
+) {
+    /** Backward-compatible rendered diagnostics. Every pre-08-04 caller reads this and is unaffected. */
+    val diagnostics: List<String> get() = unsupported.map { it.render() }
+}
 
 /**
  * Turns the language-neutral [KModule] the IR extractor produces into the [Scala3SourceUnit] values the
@@ -68,9 +75,14 @@ data class MappedModule(
  * cannot itself be emitted — nested inside another class body, or otherwise unrepresentable — in which
  * case the hierarchy is emitted as an ordinary open type with a diagnostic, rather than risk a Scala 3
  * consumer trusting a false-safe exhaustive `match`.
+ *
+ * Phase 8 (08-04): every refusal is recorded through [refuse] as a categorised, located [UnsupportedFeature]
+ * rather than a free-text string — the reusable, NOT-Arrow-specific "skip with warning, never abort the
+ * module" registry. Behaviour is unchanged: `mapNotNull`-and-continue is still what skips one declaration
+ * and lets the rest of the module emit; this only makes WHY diagnosable.
  */
 class KotlinToScala3Mapper {
-    private val diagnostics = mutableListOf<String>()
+    private val unsupported = mutableListOf<UnsupportedFeature>()
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
      * [map] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
@@ -78,11 +90,11 @@ class KotlinToScala3Mapper {
     private var topLevelDeclsByFullName: Map<String, KClassDecl> = emptyMap()
 
     fun map(module: KModule): MappedModule {
-        diagnostics.clear()
+        unsupported.clear()
         topLevelDeclsByFullName = module.files.flatMap { it.classes }.associateBy { it.fullName }
         val units = mutableListOf<MappedUnit>()
         module.files.forEach { file -> mapFile(file, units) }
-        return MappedModule(units, diagnostics.toList())
+        return MappedModule(units, unsupported.toList())
     }
 
     private fun mapFile(
@@ -94,8 +106,13 @@ class KotlinToScala3Mapper {
         // Skip with a diagnostic rather than let the pickler crash and take the whole Kotlin build down with
         // it; a real Kotlin/Scala interop target is expected to declare a package in practice.
         if (file.packageName.isBlank()) {
-            diagnostics += "file ${file.fileName}: declarations in the default (unnamed) package have no " +
-                "measured TASTY representation in Phase 3"
+            refuse(
+                UnsupportedConstruct.UNNAMED_PACKAGE,
+                "file",
+                file.fileName,
+                "declarations in the default (unnamed) package have no measured TASTY representation in Phase 3",
+                KSourceLocation(file.fileName, 0),
+            )
             return
         }
 
@@ -187,13 +204,13 @@ class KotlinToScala3Mapper {
         units: MutableList<MappedUnit>,
     ) {
         if (decl.enumEntries.isEmpty()) {
-            diagnostics += diagnostic("enum class", decl.fullName, "has no entries")
+            refuse(UnsupportedConstruct.OTHER, "enum class", decl.fullName, "has no entries", decl.location)
             return
         }
 
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
-            val mapped = mapTypeParam(decl.fullName, param) ?: return
+            val mapped = mapTypeParam(decl.fullName, param, decl.location) ?: return
             typeParams += mapped
         }
 
@@ -201,7 +218,7 @@ class KotlinToScala3Mapper {
         for (param in decl.primaryConstructorParams) {
             val reason = Scala3TypeMapping.unrepresentableReason(param.type)
             if (reason != null) {
-                diagnostics += diagnostic("enum class", decl.fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(param.type)!!, "enum class", decl.fullName, reason, decl.location)
                 return
             }
             mappedCtorParams += Scala3Param(param.name, Scala3TypeMapping.toScala3(param.type))
@@ -211,7 +228,7 @@ class KotlinToScala3Mapper {
         for (ref in decl.superInterfaces) {
             val reason = Scala3TypeMapping.unrepresentableReason(ref)
             if (reason != null) {
-                diagnostics += diagnostic("enum class", decl.fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(ref)!!, "enum class", decl.fullName, reason, decl.location)
                 return
             }
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
@@ -234,13 +251,14 @@ class KotlinToScala3Mapper {
         decl.enumEntries
             .filter { it.hasBodyOverride }
             .forEach { entry ->
-                diagnostics +=
-                    diagnostic(
-                        "enum entry",
-                        "${decl.fullName}.${entry.name}",
-                        "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry " +
-                            "members in Phase 4 (method bodies are Phase 7)",
-                    )
+                refuse(
+                    UnsupportedConstruct.OTHER,
+                    "enum entry",
+                    "${decl.fullName}.${entry.name}",
+                    "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry " +
+                        "members in Phase 4 (method bodies are Phase 7)",
+                    decl.location,
+                )
             }
 
         val classDef =
@@ -323,13 +341,14 @@ class KotlinToScala3Mapper {
         val toAppend =
             synthesized.filter { member ->
                 if (member.name in existingNames) {
-                    diagnostics +=
-                        diagnostic(
-                            "data class",
-                            decl.fullName,
-                            "its companion already declares '${member.name}'; Kettle's synthesized " +
-                                "case-class ${member.name} was not emitted",
-                        )
+                    refuse(
+                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                        "data class",
+                        decl.fullName,
+                        "its companion already declares '${member.name}'; Kettle's synthesized " +
+                            "case-class ${member.name} was not emitted",
+                        decl.location,
+                    )
                     false
                 } else {
                     true
@@ -346,7 +365,13 @@ class KotlinToScala3Mapper {
     private fun reportUnrepresentableNested(decl: KClassDecl) {
         decl.nested.forEach { nested ->
             if (!nested.isCompanion) {
-                diagnostics += diagnostic("class", nested.fullName, "nested classes are not representable in Phase 3")
+                refuse(
+                    UnsupportedConstruct.NESTED_CLASS,
+                    "class",
+                    nested.fullName,
+                    "nested classes are not representable in Phase 3",
+                    nested.location,
+                )
             }
             reportUnrepresentableNested(nested)
         }
@@ -358,7 +383,7 @@ class KotlinToScala3Mapper {
     ): Scala3ClassDef? {
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
-            val mapped = mapTypeParam(decl.fullName, param) ?: return null
+            val mapped = mapTypeParam(decl.fullName, param, decl.location) ?: return null
             typeParams += mapped
         }
 
@@ -374,7 +399,7 @@ class KotlinToScala3Mapper {
                 } else {
                     val reason = Scala3TypeMapping.unrepresentableReason(superRef)
                     if (reason != null) {
-                        diagnostics += diagnostic("class", decl.fullName, reason)
+                        refuse(Scala3TypeMapping.unrepresentableConstruct(superRef)!!, "class", decl.fullName, reason, decl.location)
                         return null
                     }
                     Scala3TypeMapping.toScala3(superRef)
@@ -385,7 +410,7 @@ class KotlinToScala3Mapper {
         for (ref in decl.superInterfaces) {
             val reason = Scala3TypeMapping.unrepresentableReason(ref)
             if (reason != null) {
-                diagnostics += diagnostic("class", decl.fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(ref)!!, "class", decl.fullName, reason, decl.location)
                 return null
             }
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
@@ -406,7 +431,7 @@ class KotlinToScala3Mapper {
         for (param in decl.primaryConstructorParams) {
             val reason = Scala3TypeMapping.unrepresentableReason(param.type)
             if (reason != null) {
-                diagnostics += diagnostic("class", decl.fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(param.type)!!, "class", decl.fullName, reason, decl.location)
                 return null
             }
             mappedCtorParams += Scala3Param(param.name, Scala3TypeMapping.toScala3(param.type))
@@ -450,7 +475,13 @@ class KotlinToScala3Mapper {
         val sealedReason =
             if (decl.isSealed) SealedHierarchySynthesis.unrepresentableReason(decl, ::sealedChildMappingFailureReason) else null
         if (sealedReason != null) {
-            diagnostics += diagnostic(if (isTrait) "sealed interface" else "sealed class", decl.fullName, sealedReason)
+            refuse(
+                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE,
+                if (isTrait) "sealed interface" else "sealed class",
+                decl.fullName,
+                sealedReason,
+                decl.location,
+            )
         }
         val emitSealed = decl.isSealed && sealedReason == null
 
@@ -532,7 +563,7 @@ class KotlinToScala3Mapper {
         for (ref in decl.superInterfaces) {
             val reason = Scala3TypeMapping.unrepresentableReason(ref)
             if (reason != null) {
-                diagnostics += diagnostic("object", decl.fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(ref)!!, "object", decl.fullName, reason, decl.location)
                 return null
             }
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
@@ -550,7 +581,7 @@ class KotlinToScala3Mapper {
             } else {
                 val reason = Scala3TypeMapping.unrepresentableReason(superRef)
                 if (reason != null) {
-                    diagnostics += diagnostic("object", decl.fullName, reason)
+                    refuse(Scala3TypeMapping.unrepresentableConstruct(superRef)!!, "object", decl.fullName, reason, decl.location)
                     return null
                 }
                 Scala3TypeMapping.toScala3(superRef)
@@ -598,32 +629,34 @@ class KotlinToScala3Mapper {
         val fullName = "$ownerFullName.${fn.name}"
 
         if (fn.typeParameters.isNotEmpty()) {
-            diagnostics +=
-                diagnostic(
-                    "function",
-                    fullName,
-                    "declares its own type parameters, which have no measured TASTY form in Phase 3",
-                )
+            refuse(
+                UnsupportedConstruct.METHOD_TYPE_PARAMETER,
+                "function",
+                fullName,
+                "declares its own type parameters, which have no measured TASTY form in Phase 3",
+                fn.location,
+            )
             return null
         }
         if (fn.isOutOfScope) {
-            diagnostics +=
-                diagnostic(
-                    "function",
-                    fullName,
-                    "uses parameter kinds ${fn.skippedParameterKinds}, which are deferred (FUTURE-02: " +
-                        "context receivers / Raise DSL)",
-                )
+            refuse(
+                UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE,
+                "function",
+                fullName,
+                "uses parameter kinds ${fn.skippedParameterKinds}, which are deferred (FUTURE-02: " +
+                    "context receivers / Raise DSL)",
+                fn.location,
+            )
             return null
         }
         if (!PLAIN_IDENTIFIER.matches(fn.name)) {
-            diagnostics += diagnostic("function", fullName, "name is not a plain identifier")
+            refuse(UnsupportedConstruct.NON_IDENTIFIER_NAME, "function", fullName, "name is not a plain identifier", fn.location)
             return null
         }
 
         val returnTypeReason = Scala3TypeMapping.unrepresentableReason(fn.returnType)
         if (returnTypeReason != null) {
-            diagnostics += diagnostic("function", fullName, returnTypeReason)
+            refuse(Scala3TypeMapping.unrepresentableConstruct(fn.returnType)!!, "function", fullName, returnTypeReason, fn.location)
             return null
         }
 
@@ -635,16 +668,23 @@ class KotlinToScala3Mapper {
             // pre-existing Phase 3/4 limit, not new Phase 6 scope).
             val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
             if (receiverReason != null) {
-                diagnostics += diagnostic("extension function", fullName, receiverReason)
+                refuse(
+                    Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
+                    "extension function",
+                    fullName,
+                    receiverReason,
+                    fn.location,
+                )
                 return null
             }
             if (fn.valueParameters.any { it.name == receiver.name }) {
-                diagnostics +=
-                    diagnostic(
-                        "extension function",
-                        fullName,
-                        "its receiver name '${receiver.name}' collides with one of its own parameters",
-                    )
+                refuse(
+                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                    "extension function",
+                    fullName,
+                    "its receiver name '${receiver.name}' collides with one of its own parameters",
+                    fn.location,
+                )
                 return null
             }
             receiverParam = Scala3Param(receiver.name, Scala3TypeMapping.toScala3(receiver.type))
@@ -654,7 +694,7 @@ class KotlinToScala3Mapper {
         for ((name, type) in fn.valueParameters) {
             val reason = Scala3TypeMapping.unrepresentableReason(type)
             if (reason != null) {
-                diagnostics += diagnostic("function", fullName, reason)
+                refuse(Scala3TypeMapping.unrepresentableConstruct(type)!!, "function", fullName, reason, fn.location)
                 return null
             }
             params += Scala3Param(name, Scala3TypeMapping.toScala3(type))
@@ -677,7 +717,7 @@ class KotlinToScala3Mapper {
         val fullName = "$ownerFullName.${prop.name}"
         val reason = Scala3TypeMapping.unrepresentableReason(prop.type)
         if (reason != null) {
-            diagnostics += diagnostic("property", fullName, reason)
+            refuse(Scala3TypeMapping.unrepresentableConstruct(prop.type)!!, "property", fullName, reason, prop.location)
             return null
         }
         return Scala3ValDef(prop.name, Scala3TypeMapping.toScala3(prop.type))
@@ -686,6 +726,7 @@ class KotlinToScala3Mapper {
     private fun mapTypeParam(
         ownerFullName: String,
         param: KTypeParam,
+        ownerLocation: KSourceLocation = KSourceLocation.UNKNOWN,
     ): Scala3TypeParam? {
         val variance = mapVariance(param.variance)
 
@@ -693,7 +734,13 @@ class KotlinToScala3Mapper {
             param.upperBounds.filter { bound ->
                 val reason = Scala3TypeMapping.unrepresentableReason(bound)
                 if (reason != null) {
-                    diagnostics += diagnostic("type parameter", "$ownerFullName.${param.name}", reason)
+                    refuse(
+                        Scala3TypeMapping.unrepresentableConstruct(bound)!!,
+                        "type parameter",
+                        "$ownerFullName.${param.name}",
+                        reason,
+                        ownerLocation,
+                    )
                     return null
                 }
                 Scala3TypeMapping.toScala3(bound).dottedName != "java.lang.Object"
@@ -710,12 +757,13 @@ class KotlinToScala3Mapper {
                 }
 
                 else -> {
-                    diagnostics +=
-                        diagnostic(
-                            "type parameter",
-                            "$ownerFullName.${param.name}",
-                            "type parameter ${param.name} has multiple upper bounds",
-                        )
+                    refuse(
+                        UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS,
+                        "type parameter",
+                        "$ownerFullName.${param.name}",
+                        "type parameter ${param.name} has multiple upper bounds",
+                        ownerLocation,
+                    )
                     return null
                 }
             }
@@ -730,11 +778,15 @@ class KotlinToScala3Mapper {
             KVariance.OUT -> Scala3Variance.COVARIANT
         }
 
-    private fun diagnostic(
+    private fun refuse(
+        construct: UnsupportedConstruct,
         kind: String,
         fullName: String,
         reason: String,
-    ): String = "$kind $fullName: $reason"
+        location: KSourceLocation = KSourceLocation.UNKNOWN,
+    ) {
+        unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
+    }
 
     companion object {
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
