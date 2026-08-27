@@ -677,6 +677,110 @@ class IrModuleExtractorTest {
      * `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- 06-06 is the plan that
      * asserts a clean, warning-free real-pipeline run.
      */
+    // --- Phase 8 (08-05): jvmFacadeInternalName / jvmOwnerInternalName, verified against 08-02's frozen facts ---
+
+    @Test
+    fun `a plain file's jvmFacadeInternalName matches the measured PLAIN_FACADE_CLASS_NAME`() {
+        val file =
+            extract(
+                "Tops.kt",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                fun greet(name: String): String = "hi ${'$'}name"
+                """.trimIndent(),
+            )
+        assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.topLevelFunctions.single { it.name == "greet" }.jvmOwnerInternalName)
+    }
+
+    @Test
+    fun `an at-file JvmName-renamed file's jvmFacadeInternalName matches the measured JVMNAME_FACADE_CLASS_NAME`() {
+        val file =
+            extract(
+                "Tops.kt",
+                //language=kotlin
+                """
+                @file:JvmName("Custom")
+
+                package kettle.sample
+
+                import kotlin.jvm.JvmName
+
+                fun greet(name: String): String = "hi ${'$'}name"
+                """.trimIndent(),
+            )
+        assertEquals(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
+    }
+
+    @Test
+    fun `a JvmMultifileClass file's jvmFacadeInternalName matches the measured MULTIFILE_FACADE_CLASS_NAME`() {
+        val result =
+            KettleCompilation.compile(
+                "EitherA.kt" to
+                    //language=kotlin
+                    """
+                    @file:JvmMultifileClass
+                    @file:JvmName("EitherKt")
+
+                    package kettle.sample
+
+                    import kotlin.jvm.JvmMultifileClass
+                    import kotlin.jvm.JvmName
+
+                    fun alpha(): String = "a"
+                    """.trimIndent(),
+                "EitherB.kt" to
+                    //language=kotlin
+                    """
+                    @file:JvmMultifileClass
+                    @file:JvmName("EitherKt")
+
+                    package kettle.sample
+
+                    import kotlin.jvm.JvmMultifileClass
+                    import kotlin.jvm.JvmName
+
+                    fun beta(): String = "b"
+                    """.trimIndent(),
+            )
+        check(result.success) { "compilation failed:\n" + result.messages }
+        val files = result.extractedModules.single().files
+        val alphaFile = files.single { it.fileName == "EitherA.kt" }
+        val betaFile = files.single { it.fileName == "EitherB.kt" }
+        assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, alphaFile.jvmFacadeInternalName)
+        assertEquals(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME, betaFile.jvmFacadeInternalName)
+        assertEquals(
+            FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME,
+            alphaFile.topLevelFunctions.single { it.name == "alpha" }.jvmOwnerInternalName,
+        )
+    }
+
+    @Test
+    fun `a file with no top-level functions or properties has an empty jvmFacadeInternalName`() {
+        val file = extract("Foo.kt", "package a.b\nclass Foo")
+        assertEquals("", file.jvmFacadeInternalName)
+    }
+
+    @Test
+    fun `a class member's jvmOwnerInternalName is the owning class's own internal name`() {
+        val file =
+            extract(
+                "Solo.kt",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                object Solo {
+                    fun hi(): String = "hi"
+                }
+                """.trimIndent(),
+            )
+        val solo = file.classes.single { it.simpleName == "Solo" }
+        assertEquals("kettle/sample/Solo", solo.functions.single { it.name == "hi" }.jvmOwnerInternalName)
+    }
+
     @Test
     fun `an extension function no longer reports ExtensionReceiver as a skipped parameter kind`() {
         val file =

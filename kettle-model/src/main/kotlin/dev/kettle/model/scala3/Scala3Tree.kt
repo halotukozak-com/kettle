@@ -149,9 +149,11 @@ data class Scala3Param(
  *    `MATCH`/`CASEDEF`/`UNAPPLY`/`BIND` TASTY shape a body translator would need at that point.
  *  - The finding covers classes carrying kotlinc's own real bytecode. It does NOT extend to Kettle's own
  *    synthesized module/facade stubs (`KettleClassFileWriter.emptyClass()`): a top-level or extension
- *    function called through `Ext$package$` throws `NoSuchFieldError: ... MODULE$` at runtime — a separate,
- *    pre-existing module-facade runtime-backing gap, tracked as a Phase 8 (Arrow) risk, not a
- *    body-translation defect.
+ *    function called through `Ext$package$` used to throw `NoSuchFieldError: ... MODULE$` at runtime — a
+ *    separate, pre-existing module-facade runtime-backing gap. **CLOSED by 08-05**:
+ *    `dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking` now builds a real `MODULE$` plus one
+ *    thin `INVOKESTATIC`/`INVOKEVIRTUAL` forwarder per member into [jvmOwnerInternalName] /
+ *    [jvmOwnerIsStatic] below — these two fields are what make that forwarding possible.
  *
  * Phase 6 (06-02) adds [receiverParam] — parameter clause 1 of a Scala 3 extension method. Measured shape
  * (06-01 ExtensionGroundTruthTest):
@@ -170,6 +172,11 @@ data class Scala3DefDef(
     val receiverParam: Scala3Param? = null,
     val params: List<Scala3Param> = emptyList(),
     val hasParamClause: Boolean = true,
+    /** JVM internal name of the real Kotlin class this method forwards to at runtime, or "" when unknown. */
+    val jvmOwnerInternalName: String = "",
+    /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
+     *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (08-02). */
+    val jvmOwnerIsStatic: Boolean = true,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -348,6 +355,13 @@ data class Scala3ObjectDef(
     val isSynthetic: Boolean = false,
     val enumCases: List<Scala3EnumCase> = emptyList(),
     val typeAliases: List<Scala3TypeAlias> = emptyList(),
+    /**
+     * JVM internal name of the real host class this object's own members are declared on — the file
+     * facade for a `$package` object, or `<pkg>/<simpleName>` for a plain Kotlin `object` (08-05). Used as
+     * the default forwarding host by `ModuleFacadeRuntimeBacking` when a member's own
+     * [Scala3DefDef.jvmOwnerInternalName] is empty.
+     */
+    val jvmFacadeInternalName: String = "",
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }

@@ -25,7 +25,11 @@ package dev.kettle.model.intermediate
  * declaration type is needed. Phase 8 (08-04) adds `location: KSourceLocation` as a pure additive,
  * defaulted field on [KClassDecl], [KFunctionDecl] and [KPropertyDecl] — real Kotlin source position,
  * populated by `IrModuleExtractor` from `IrFile.fileEntry`, so an [UnsupportedFeature] diagnostic can name
- * where in the user's source the gap is, not just which declaration.
+ * where in the user's source the gap is, not just which declaration. Phase 8 (08-05) adds
+ * [KFileDecl.jvmFacadeInternalName] plus [KFunctionDecl.jvmOwnerInternalName] /
+ * [KPropertyDecl.jvmOwnerInternalName], all pure additive defaulted fields — the real Kotlin JVM host
+ * class a runtime-backing forwarder must call into, closing the `NoSuchFieldError: MODULE$` gap for
+ * Kettle's `$package` facades and plain-object module classes.
  */
 
 /** Kotlin declaration-site variance. */
@@ -110,6 +114,12 @@ data class KFunctionDecl(
     val visibility: KVisibility = KVisibility.PUBLIC,
     val skippedParameterKinds: List<String> = emptyList(),
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
+    /**
+     * The JVM internal name of the class that really declares this member's implementation — a file
+     * facade for a top-level/extension function, or the owning class/object otherwise. Empty when
+     * unknown; a runtime-backing forwarder is then skipped rather than guessed (08-05).
+     */
+    val jvmOwnerInternalName: String = "",
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
@@ -140,6 +150,12 @@ data class KPropertyDecl(
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
+    /**
+     * The JVM internal name of the class that really declares this member's implementation — a file
+     * facade for a top-level/extension function, or the owning class/object otherwise. Empty when
+     * unknown; a runtime-backing forwarder is then skipped rather than guessed (08-05).
+     */
+    val jvmOwnerInternalName: String = "",
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }
@@ -280,6 +296,13 @@ data class KFileDecl(
     val classes: List<KClassDecl> = emptyList(),
     val topLevelFunctions: List<KFunctionDecl> = emptyList(),
     val topLevelProperties: List<KPropertyDecl> = emptyList(),
+    /**
+     * The JVM internal name of the class kotlinc really emits for this file's top-level declarations,
+     * e.g. `arrow/core/EitherKt`. Read from Kotlin's own frontend rather than derived from the file name,
+     * because `@file:JvmName` and `@file:JvmMultifileClass` both change it (08-02 measured all three
+     * cases). Empty when the file declares no top-level functions or properties.
+     */
+    val jvmFacadeInternalName: String = "",
 ) {
     init {
         require(fileName.isNotBlank()) { "KFileDecl needs a file name" }
