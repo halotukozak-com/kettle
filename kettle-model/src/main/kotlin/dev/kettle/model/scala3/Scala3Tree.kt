@@ -17,6 +17,21 @@ package dev.kettle.model.scala3
  * to an always-false `isInstanceOf` test against Kotlin's real bytecode. Phase 6 (06-02) adds
  * [Scala3DefDef.receiverParam] — parameter clause 1 of a Scala 3 extension method — as a pure additive,
  * defaulted field, following the same evolution.
+ *
+ * Phase 8 (08-07) adds [Scala3ObjectDef.nestedClasses]/[Scala3ObjectDef.nestedObjects] and
+ * [Scala3ClassDef.owner] so a Kotlin class nested inside another class's body (Arrow's `Either.Left`,
+ * `Ior.Both`) is representable at all. 08-03-SUMMARY.md measured that a cross-file reference to a
+ * class-BODY-nested type needs a `SELECTtpt` type-projection shape Kettle's pickler has never written and
+ * only partially measured — so 08-07 does NOT nest a `Scala3ClassDef` inside another `Scala3ClassDef`'s own
+ * members. Instead, a nested (non-`inner`) Kotlin class is modelled as a member of the outer class's
+ * COMPANION OBJECT ([Scala3ObjectDef.nestedClasses]), the semantically correct translation of a Kotlin
+ * static nested class, which lets EVERY reference to it reuse the already-proven
+ * `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` chain ([Scala3TypeRef.owner],
+ * `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`) instead of a never-measured type projection. No
+ * "owner is an object" discriminator flag is added anywhere: under this model every owner IS an object, so the
+ * existing OBJECTCLASS-name form is the only shape ever needed — 08-03 measured
+ * `NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false` for a CLASS owner, which is precisely why a class owner
+ * is never used.
  */
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
@@ -290,9 +305,25 @@ data class Scala3ClassDef(
     val ctorParams: List<Scala3Param> = emptyList(),
     val caseAccessors: List<Scala3ValDef> = emptyList(),
     val annotations: List<Scala3Annotation> = emptyList(),
+    /**
+     * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
+     * a top-level class. Pickled as the `THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` qualifier — the same
+     * chain [Scala3TypeRef.owner] uses — so this class's own type parameters resolve against
+     * `Either.Left`, not against a non-existent top-level `arrow.core.Left`.
+     *
+     * Deliberate asymmetry with [Scala3TypeRef.owner]: THIS field does NOT blank [packageName] when set,
+     * because a nested class still needs its own package for JVM naming (`arrow/core/Either$Left`) even
+     * though its TASTY reference form never mentions a package directly. Do not "fix" this to match
+     * `Scala3TypeRef`'s invariant — the two types encode different things (a declaration vs. a reference).
+     */
+    val owner: Scala3TypeRef? = null,
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ClassDef needs a simple name" }
+        require(owner == null || packageName.isNotEmpty()) {
+            "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
+                "own package for JVM naming"
+        }
         require(isTrait == (classParent == null)) {
             "$simpleName: a class needs exactly one classParent and a trait must have none; " +
                 "isTrait=$isTrait, classParent=${classParent?.dottedName}"
@@ -362,6 +393,25 @@ data class Scala3ObjectDef(
      * [Scala3DefDef.jvmOwnerInternalName] is empty.
      */
     val jvmFacadeInternalName: String = "",
+    /**
+     * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as
+     * TYPEDEF members of THIS object's module-class TEMPLATE — 08-03's recommended placement, chosen over
+     * literal class-body nesting because a reference to an object member reuses the already-proven
+     * `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg` shape, while a reference to a
+     * class-body-nested type would need an unmeasured `SELECTtpt` type projection.
+     *
+     * A nested class's own `packageName` is its ENCLOSING PACKAGE and its `simpleName` is the bare inner
+     * name (`Left`, never `Either.Left`); its [Scala3ClassDef.owner] names this object.
+     */
+    val nestedClasses: List<Scala3ClassDef> = emptyList(),
+    /**
+     * Each [nestedClasses] entry's OWN companion, carrying its `apply`/`unapply`/`copy` surface, PLUS
+     * `Mirror.Product` only when that nested class has zero type params (mapDataClassCompanion's existing
+     * isGeneric gating — the generic-Mirror TASTY shape is unmeasured).
+     * Emitted as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of the triple 08-03 froze in
+     * `NESTED_CLASS_TYPEDEF_TAGS` (`TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`).
+     */
+    val nestedObjects: List<Scala3ObjectDef> = emptyList(),
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3ObjectDef needs a simple name" }
@@ -370,6 +420,21 @@ data class Scala3ObjectDef(
         }
         require(enumCases.map { it.ordinal } == enumCases.indices.toList()) {
             "$simpleName's enum case ordinals must be 0..n-1 in order; got ${enumCases.map { it.ordinal }}"
+        }
+        require(nestedClasses.none { it.simpleName.contains('.') }) {
+            "$simpleName's nestedClasses must carry bare inner names, never a dotted 'Outer.Inner' name: " +
+                "${nestedClasses.map { it.simpleName }}"
+        }
+        require(nestedClasses.map { it.simpleName }.toSet().size == nestedClasses.size) {
+            "$simpleName has duplicate nestedClasses names: ${nestedClasses.map { it.simpleName }}"
+        }
+        require(nestedClasses.map { it.simpleName }.toSet().containsAll(nestedObjects.map { it.simpleName })) {
+            "$simpleName has a nestedObjects entry with no matching nestedClasses entry: " +
+                "${nestedObjects.map { it.simpleName } - nestedClasses.map { it.simpleName }.toSet()}"
+        }
+        require(nestedClasses.all { it.owner != null }) {
+            "$simpleName's nestedClasses must each carry a non-null owner so the pickler can qualify their " +
+                "own type parameters: ${nestedClasses.filter { it.owner == null }.map { it.simpleName }}"
         }
     }
 

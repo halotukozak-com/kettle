@@ -482,4 +482,88 @@ class Scala3TreeTest {
         assertTrue(exception.message!!.contains("bad2"))
         assertTrue(exception.message!!.contains("self"))
     }
+
+    // --- Phase 8 (08-07): Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
+
+    private fun nestedClassDef(
+        name: String,
+        owner: Scala3TypeRef,
+    ) = Scala3ClassDef(
+        packageName = pkg,
+        simpleName = name,
+        classParent = Scala3TypeRef.OBJECT,
+        owner = owner,
+    )
+
+    @Test
+    fun `a Scala3ObjectDef with a valid nestedClasses entry constructs`() {
+        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val obj = objectDef("Either").copy(nestedClasses = listOf(nestedClassDef("Left", ownerRef)))
+        assertEquals(1, obj.nestedClasses.size)
+        assertEquals("Left", obj.nestedClasses.single().simpleName)
+    }
+
+    @Test
+    fun `a nestedClasses entry with a dotted simpleName is rejected`() {
+        val ownerRef = Scala3TypeRef(pkg, "Either")
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(nestedClasses = listOf(nestedClassDef("Either.Left", ownerRef)))
+        }
+    }
+
+    @Test
+    fun `duplicate nestedClasses names are rejected`() {
+        val ownerRef = Scala3TypeRef(pkg, "Either")
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(
+                nestedClasses = listOf(nestedClassDef("Left", ownerRef), nestedClassDef("Left", ownerRef)),
+            )
+        }
+    }
+
+    @Test
+    fun `a nestedObjects entry with no matching nestedClasses entry is rejected`() {
+        val ownerRef = Scala3TypeRef(pkg, "Either")
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(nestedObjects = listOf(objectDef("Left")))
+        }
+    }
+
+    @Test
+    fun `a nestedClasses entry with no owner is rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(
+                nestedClasses = listOf(classDef("Left")),
+            )
+        }
+    }
+
+    @Test
+    fun `a nestedClasses entry with a matching nestedObjects companion constructs`() {
+        val ownerRef = Scala3TypeRef(pkg, "Either")
+        val obj =
+            objectDef("Either").copy(
+                nestedClasses = listOf(nestedClassDef("Left", ownerRef)),
+                nestedObjects = listOf(objectDef("Left")),
+            )
+        assertEquals(1, obj.nestedObjects.size)
+    }
+
+    @Test
+    fun `Scala3ClassDef owner requires a non-empty packageName`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3ClassDef(
+                packageName = "",
+                simpleName = "Left",
+                classParent = Scala3TypeRef.OBJECT,
+                owner = Scala3TypeRef(pkg, "Either"),
+            )
+        }
+    }
+
+    @Test
+    fun `Scala3ClassDef with no owner defaults to null (top-level, unaffected)`() {
+        val cls = classDef("Plain2")
+        assertNull(cls.owner)
+    }
 }
