@@ -1,12 +1,12 @@
 # Kettle Feature Parity
 
 Tracks, per Kotlin language construct, its target Scala 3 shape in Kettle-emitted TASTY and current support status.
-Derived from `REQUIREMENTS.md`/`ROADMAP.md`; update this file whenever a phase closes or a requirement's status
-changes. Not a duplicate of REQUIREMENTS.md's traceability table — that tracks requirement IDs against phases; this
-tracks Kotlin-language-construct-to-Scala-3-shape mappings against real support status, for at-a-glance fidelity
-review.
+Derived from `REQUIREMENTS.md`/`ROADMAP.md`; update this file whenever a phase closes or a requirement's status changes.
+Not a duplicate of REQUIREMENTS.md's traceability table — that tracks requirement IDs against phases; this tracks
+Kotlin-language-construct-to-Scala-3-shape mappings against real support status, for at-a-glance fidelity review.
 
 **Status legend:**
+
 - ✅ **Complete** — shipped, verified via real scalac compile + real JVM execution (tier-3 evidence)
 - 🚧 **Partial** — some fidelity exists but not full parity (see note)
 - 📋 **Planned** — has a requirement ID and a phase, not yet implemented
@@ -17,22 +17,22 @@ review.
 
 ## Core Shapes
 
-| Kotlin construct | Target Scala 3 shape | Status | Requirement | Phase |
-|---|---|---|---|---|
-| `class`/`interface` + inheritance | Scala 3 `class`/`trait` + inheritance | ✅ Complete | TYPE-02 | 3 |
-| Generics with `in`/`out` variance | Scala 3 `-`/`+` declaration-site variance | ✅ Complete | TYPE-03 | 3 |
-| Top-level functions/properties | Scala 3 top-level defs (no exposed wrapper class) | ✅ Complete | TYPE-04 | 3 |
-| `object` / companion `object` | Scala 3 `object` with correct companion linkage | ✅ Complete | TYPE-05 | 3 |
-| `data class` | Scala 3 case class (`copy`/`equals`/`hashCode`/`unapply`) | ✅ Complete | DATA-01 | 4 |
-| `enum class` | Scala 3 `enum` (`scala.reflect.Enum`, `values`/`valueOf`/`fromOrdinal`) | ✅ Complete | DATA-02 | 4 |
-| `sealed class`/`sealed interface` | Scala 3 `sealed trait` + case-class hierarchy | ✅ Complete | SEALED-01/02/03 | 5 |
-| Extension functions (`fun T.foo()`) | Scala 3 extension methods (`EXTENSION` tag, dot-syntax) | ✅ Complete | EXT-01/02 | 6 |
-| Method bodies (`if`/call control flow) | Correct typecheck + runtime result (body-less `DEFDEF` — see note) | ✅ Complete | BODY-01 | 7 |
-| `when`-over-sealed-hierarchy | Genuine Scala 3 `match` with working exhaustiveness | ✅ Complete | BODY-02 | 7 |
+| Kotlin construct                       | Target Scala 3 shape                                                    | Status      | Requirement     | Phase |
+|----------------------------------------|-------------------------------------------------------------------------|-------------|-----------------|-------|
+| `class`/`interface` + inheritance      | Scala 3 `class`/`trait` + inheritance                                   | ✅ Complete | TYPE-02         | 3     |
+| Generics with `in`/`out` variance      | Scala 3 `-`/`+` declaration-site variance                               | ✅ Complete | TYPE-03         | 3     |
+| Top-level functions/properties         | Scala 3 top-level defs (no exposed wrapper class)                       | ✅ Complete | TYPE-04         | 3     |
+| `object` / companion `object`          | Scala 3 `object` with correct companion linkage                         | ✅ Complete | TYPE-05         | 3     |
+| `data class`                           | Scala 3 case class (`copy`/`equals`/`hashCode`/`unapply`)               | ✅ Complete | DATA-01         | 4     |
+| `enum class`                           | Scala 3 `enum` (`scala.reflect.Enum`, `values`/`valueOf`/`fromOrdinal`) | ✅ Complete | DATA-02         | 4     |
+| `sealed class`/`sealed interface`      | Scala 3 `sealed trait` + case-class hierarchy                           | ✅ Complete | SEALED-01/02/03 | 5     |
+| Extension functions (`fun T.foo()`)    | Scala 3 extension methods (`EXTENSION` tag, dot-syntax)                 | ✅ Complete | EXT-01/02       | 6     |
+| Method bodies (`if`/call control flow) | Correct typecheck + runtime result (body-less `DEFDEF` — see note)      | ✅ Complete | BODY-01         | 7     |
+| `when`-over-sealed-hierarchy           | Genuine Scala 3 `match` with working exhaustiveness                     | ✅ Complete | BODY-02         | 7     |
 
-**Note on BODY-01:** Kettle emits a body-less `DEFDEF` for ordinary methods — TASTY drives the caller's
-typechecking, but real execution dispatches to kotlinc's own already-correct `.class` bytecode at runtime. This
-satisfies the observable success criteria without an expression/statement IR-to-TASTY translator. See
+**Note on BODY-01:** Kettle emits a body-less `DEFDEF` for ordinary methods — TASTY drives the caller's typechecking,
+but real execution dispatches to kotlinc's own already-correct `.class` bytecode at runtime. This satisfies the
+observable success criteria without an expression/statement IR-to-TASTY translator. See
 `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`'s `Scala3DefDef` KDoc and
 `.planning/phases/07-method-body-ir-translation/07-RESEARCH.md`.
 
@@ -40,72 +40,73 @@ satisfies the observable success criteria without an expression/statement IR-to-
 
 ## Real-World Validation
 
-| Target | Status | Requirement | Phase |
-|---|---|---|---|
-| Real Scala 3 project depends on a Kettle-built Kotlin library, `scalac` resolves via TASTY, no Java-interop fallback | 📋 Planned | ARROW-01 | 8 |
-| Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics-with-variance) | 📋 Planned | ARROW-02 | 8 |
-| Per-feature automated test suite, not just happy-path | 📋 Planned | ARROW-03 | 8 |
-| Module/companion facade classes execute correctly at runtime (`MODULE$` backing) | 📋 Planned (prerequisite for ARROW-02, since Arrow's API is extension-function-heavy) | — (carried forward from Phase 7) | 8 |
-| Unsupported-construct handling (skip-with-warning registry) | 📋 Planned | — | 8 |
+| Target                                                                                                               | Status                                                                                | Requirement                      | Phase |
+|----------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|----------------------------------|-------|
+| Real Scala 3 project depends on a Kettle-built Kotlin library, `scalac` resolves via TASTY, no Java-interop fallback | 📋 Planned                                                                            | ARROW-01                         | 8     |
+| Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics-with-variance)                 | 📋 Planned                                                                            | ARROW-02                         | 8     |
+| Per-feature automated test suite, not just happy-path                                                                | 📋 Planned                                                                            | ARROW-03                         | 8     |
+| Module/companion facade classes execute correctly at runtime (`MODULE$` backing)                                     | 📋 Planned (prerequisite for ARROW-02, since Arrow's API is extension-function-heavy) | — (carried forward from Phase 7) | 8     |
+| Unsupported-construct handling (skip-with-warning registry)                                                          | 📋 Planned                                                                            | —                                | 8     |
 
 ---
 
 ## Build/Toolchain
 
-| Target | Status | Requirement | Phase |
-|---|---|---|---|
-| Configurable Scala 3 test-matrix version (vs. hardcoded 3.3.8/3.8.4) | 📋 Planned | Phase 9 (TBD IDs) | 9 |
-| Configurable Kotlin compiler version (vs. hardcoded pin) | 📋 Planned | Phase 9 (TBD IDs) | 9 |
-| EXT-02's SIP-54 gap revisited once versions are configurable | 📋 Planned | Phase 9 (TBD IDs) | 9 |
+| Target                                                               | Status     | Requirement       | Phase |
+|----------------------------------------------------------------------|------------|-------------------|-------|
+| Configurable Scala 3 test-matrix version (vs. hardcoded 3.3.8/3.8.4) | 📋 Planned | Phase 9 (TBD IDs) | 9     |
+| Configurable Kotlin compiler version (vs. hardcoded pin)             | 📋 Planned | Phase 9 (TBD IDs) | 9     |
+| EXT-02's SIP-54 gap revisited once versions are configurable         | 📋 Planned | Phase 9 (TBD IDs) | 9     |
 
 ---
 
 ## Extended Fidelity (v1.x, v2+)
 
-| Kotlin construct | Target Scala 3 shape | Status | Requirement |
-|---|---|---|---|
-| Default/named parameters | Scala 3 default/named parameters | 🔭 Deferred (v2+) | FIDELITY-01 |
-| Operator overloading (`operator fun`) | Scala symbolic methods | 🔭 Deferred (v2+) | FIDELITY-02 |
-| Nullable types (`T?`) | `T \| Null` vs. plain-type (undecided) | 🔭 Deferred (v2+) | FIDELITY-03 |
-| Delegated properties | Plain get/set-backed members | 🔭 Deferred (v2+) | FIDELITY-04 |
-| Companion factory patterns | Scala 3 `apply` | 🔭 Deferred (v2+) | FIDELITY-05 |
-| Inline functions with `reified` type parameters | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01 |
-| Coroutines/`suspend` functions | No direct Scala 3 equivalent | ⛔ Out of scope | FUTURE-03 |
-| Scala 2 → TASTY generation | (separate generation path, no Kotlin compiler plugin) | 🔭 Deferred (v2+) | FUTURE-04 |
+| Kotlin construct                                | Target Scala 3 shape                                   | Status            | Requirement |
+|-------------------------------------------------|--------------------------------------------------------|-------------------|-------------|
+| Default/named parameters                        | Scala 3 default/named parameters                       | 🔭 Deferred (v2+) | FIDELITY-01 |
+| Operator overloading (`operator fun`)           | Scala symbolic methods                                 | 🔭 Deferred (v2+) | FIDELITY-02 |
+| Nullable types (`T?`)                           | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
+| Delegated properties                            | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
+| Companion factory patterns                      | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
+| Inline functions with `reified` type parameters | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01   |
+| Coroutines/`suspend` functions                  | No direct Scala 3 equivalent                           | ⛔ Out of scope   | FUTURE-03   |
+| Scala 2 → TASTY generation                      | (separate generation path, no Kotlin compiler plugin)  | 🔭 Deferred (v2+) | FUTURE-04   |
 
 ---
 
 ## Context Receivers & Mirror Support (Phase 10, deferred — added 2026-08-27)
 
-| Kotlin construct | Target Scala 3 shape | Status | Requirement | Phase |
-|---|---|---|---|---|
-| Context receivers (`context(Foo)`) | Scala 3 context functions (`Foo ?=> R`), caller supplies via `given` | 🔭 Deferred (v2+, phase assigned) | CTXREC-01 | 10 |
-| Kotlin `Raise` DSL | (superseded by CTXREC-01's context-function framing where applicable) | 🔭 Deferred (v2+) | FUTURE-02 | 10 |
-| Data class `Mirror` support | `scala.deriving.Mirror.Product` (usable by `derives`) | 🔭 Deferred (v2+, phase assigned) | MIRROR-01 | 10 |
-| Sealed hierarchy `Mirror` support | `scala.deriving.Mirror.Sum` (usable by `derives`) | 🔭 Deferred (v2+, phase assigned) | MIRROR-01 | 10 |
-| Enum `Mirror`-adjacent scaffolding | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` (narrower than full `Mirror`) | 🚧 Partial — already built for `scala.reflect.Enum` support, not full `Mirror.Sum` | — | 4 (04-06) |
+| Kotlin construct                   | Target Scala 3 shape                                                              | Status                                                                             | Requirement | Phase     |
+|------------------------------------|-----------------------------------------------------------------------------------|------------------------------------------------------------------------------------|-------------|-----------|
+| Context receivers (`context(Foo)`) | Scala 3 context functions (`Foo ?=> R`), caller supplies via `given`              | 🔭 Deferred (v2+, phase assigned)                                                  | CTXREC-01   | 10        |
+| Kotlin `Raise` DSL                 | (superseded by CTXREC-01's context-function framing where applicable)             | 🔭 Deferred (v2+)                                                                  | FUTURE-02   | 10        |
+| Data class `Mirror` support        | `scala.deriving.Mirror.Product` (usable by `derives`)                             | 🔭 Deferred (v2+, phase assigned)                                                  | MIRROR-01   | 10        |
+| Sealed hierarchy `Mirror` support  | `scala.deriving.Mirror.Sum` (usable by `derives`)                                 | 🔭 Deferred (v2+, phase assigned)                                                  | MIRROR-01   | 10        |
+| Enum `Mirror`-adjacent scaffolding | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` (narrower than full `Mirror`) | 🚧 Partial — already built for `scala.reflect.Enum` support, not full `Mirror.Sum` | —           | 4 (04-06) |
 
-**Note on scope decision (2026-08-27):** Requested by the user while Phase 8 was mid-planning. Deferred to a new
-Phase 10 rather than expanding Phase 8's scope, since Phase 8's `ARROW-02` already has a locked decision (in
+**Note on scope decision (2026-08-27):** Requested by the user while Phase 8 was mid-planning. Deferred to a new Phase
+10 rather than expanding Phase 8's scope, since Phase 8's `ARROW-02` already has a locked decision (in
 `08-CONTEXT.md`) to exclude `Raise`/context-receiver APIs — Kotlin's context-receiver proposal is still
-experimental/evolving upstream, and folding it into Arrow validation would have destabilized a phase already in
-flight. This file (`PARITY-01`) was built immediately rather than deferred alongside, since it's pure documentation
-with no scope conflict.
+experimental/evolving upstream, and folding it into Arrow validation would have destabilized a phase already in flight.
+This file (`PARITY-01`) was built immediately rather than deferred alongside, since it's pure documentation with no
+scope conflict.
 
 ---
 
 ## Out of Scope (v1, permanent unless noted)
 
-| Feature | Reason |
-|---|---|
-| Coroutines/`suspend` semantic translation | No Scala 3 equivalent; open-ended continuation-passing-style transform |
-| Kotlin Multiplatform constructs (`expect`/`actual`) | Project is explicitly JVM-only |
-| Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | Target `javac`-facing interop, not Scala 3 |
-| Context receivers / `Raise` DSL (v1 only) | Deferred to Phase 10 (CTXREC-01), not permanently excluded |
-| HKT emulation (`Kind<F, A>`) | Historical pre-0.11 Arrow pattern, unused by current Arrow |
-| Scala 2 → TASTY generation | Sequencing choice — Kotlin path ships first |
-| Byte-for-bit Scala `lazy val` reconstruction | Plain forwarding getter/setter is functionally correct |
+| Feature                                                                 | Reason                                                                 |
+|-------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Coroutines/`suspend` semantic translation                               | No Scala 3 equivalent; open-ended continuation-passing-style transform |
+| Kotlin Multiplatform constructs (`expect`/`actual`)                     | Project is explicitly JVM-only                                         |
+| Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | Target `javac`-facing interop, not Scala 3                             |
+| Context receivers / `Raise` DSL (v1 only)                               | Deferred to Phase 10 (CTXREC-01), not permanently excluded             |
+| HKT emulation (`Kind<F, A>`)                                            | Historical pre-0.11 Arrow pattern, unused by current Arrow             |
+| Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first                            |
+| Byte-for-bit Scala `lazy val` reconstruction                            | Plain forwarding getter/setter is functionally correct                 |
 
 ---
 *Generated: 2026-08-27, from REQUIREMENTS.md/ROADMAP.md as of commit `b882651`.*
-*Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is added.*
+*Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
+added.*

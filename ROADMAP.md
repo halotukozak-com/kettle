@@ -213,7 +213,33 @@ ARROW-01, ARROW-02, ARROW-03 **Success Criteria** (what must be TRUE):
    it via generated TASTY with no Java-interop fallback
 2. Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions,
    generics-with-variance), excluding `Raise`/context-receiver APIs
-3. An automated test suite covers each supported Kotlin feature individually, not just happy-path cases **Plans**: TBD
+3. An automated test suite covers each supported Kotlin feature individually, not just happy-path cases **Plans**: 11
+   plans in 8 waves
+
+Plans:
+
+- [ ] 08-01-PLAN.md — Vendor a pinned JVM-only arrow-core subset (Arrow 2.2.3) + `SourceFile.fromPath` harness; all
+  three 08-RESEARCH.md Open Questions resolved in writing (wave 1)
+- [ ] 08-02-PLAN.md — JVM ground truth: the real kotlinc file-facade naming (plain / `@file:JvmName` /
+  `@file:JvmMultifileClass`), extension-function static shape, and `object` `INSTANCE` field (wave 1, measurement only)
+- [ ] 08-03-PLAN.md — TASTY ground truth: signature-position applied generics, method-level DEFDEF type parameters,
+  nested-class TYPEDEF placement, and `@Child` naming a nested child (wave 1, measurement only)
+- [ ] 08-04-PLAN.md — The reusable "skip with warning, never abort" unsupported-feature registry
+  (`UnsupportedFeature`/`UnsupportedConstruct`/`KSourceLocation`), proven on a small deliberate fixture (wave 2)
+- [ ] 08-05-PLAN.md — `MODULE$` module-facade runtime backing: `ModuleFacadeRuntimeBacking` thin forwarders, plus the
+  first tests in the repo to EXECUTE a generated top-level/extension function (wave 3)
+- [ ] 08-06-PLAN.md — Lift the stale applied-generic-type and method-type-parameter mapper gates, with recursive type
+  argument mapping and rung-3 acceptance (wave 4)
+- [ ] 08-07-PLAN.md — Nested-class support (Arrow's `Either.Left`/`Ior.Both` shape), gated on 08-03's GO/NO-GO
+  feasibility verdict (wave 5)
+- [ ] 08-08-PLAN.md — ARROW-02/ARROW-03 curated call sites: `ArrowEither`/`ArrowOption`/`ArrowIor` acceptance tests at
+  tier 3, positive AND opposite-branch cases (wave 6)
+- [ ] 08-09-PLAN.md — ARROW-02 extension-function acceptance against real Arrow, plus the subordinate whole-module
+  smoke test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
+- [ ] 08-10-PLAN.md — ARROW-01 end-to-end: a real Gradle-built jar on a real scalac classpath, executed, with a
+  stripped-TASTY negative control (wave 6)
+- [ ] 08-11-PLAN.md — Requirements bookkeeping (the only plan permitted to tick ARROW-01/02/03), roadmap/validation
+  close-out, README real-world-validation section (wave 8)
 
 ## Progress
 
@@ -229,7 +255,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
+| 8. Arrow Real-World Validation              | 0/11           | Planned     | -          |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
