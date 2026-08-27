@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "08-07 CHECKPOINT: architectural decision needed (nested-class placement: class-body TYPEDEF+SELECTtpt vs 08-03-recommended companion-object member) before any task can execute -- see Blockers/Concerns"
+stopped_at: "08-07 RESOLVED (2026-08-27): revised to companion-object-member nested-class placement per 08-03's recommendation; plan-checked and ready to execute -- see Blockers/Concerns and Decisions"
 last_updated: "2026-08-27T20:12:17.396Z"
 progress:
   total_phases: 10
