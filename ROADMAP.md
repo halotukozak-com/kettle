@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   stay exhaustiveness-checkable in Scala 3
 - [x] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods, (completed 2026-08-26)
   importable together without ambiguity
-- [ ] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave
+- [x] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave (completed 2026-08-27)
   correctly at runtime, not just typecheck
 - [ ] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core
   value proposition against a real library
@@ -228,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
-| 7. Method-Body IR Translation               | 1/2            | In Progress | -          |
+| 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 
