@@ -1,0 +1,141 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KPropertyDecl
+import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KVisibility
+import dev.kettle.model.intermediate.UnsupportedConstruct
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "com.x"
+
+private val ANY_REF = KTypeRef("kotlin", "Any")
+private val INT_REF = KTypeRef("kotlin", "Int")
+
+/**
+ * Proves that every mapper refusal path (Task 2's `refuse(...)` call sites) yields a categorised, located
+ * [dev.kettle.model.intermediate.UnsupportedFeature] — not a bare string — and that the supported
+ * declarations in the same module still map even when a sibling declaration is refused. This is the "skip
+ * with warning, never abort the module" contract at the mapper-unit level.
+ *
+ * This does NOT prove anything about real Kotlin source, real IR-derived locations, or real TASTY/scalac
+ * output — [UnsupportedFeatureSkipAcceptanceTest][dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest]
+ * and 08-10 cover that.
+ */
+class UnsupportedFeatureRegistryTest {
+    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+
+    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+
+    @Test
+    fun `a function with its own type parameters is refused as METHOD_TYPE_PARAMETER`() {
+        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.METHOD_TYPE_PARAMETER, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `a function with a context parameter is refused as CONTEXT_RECEIVER_OR_RAISE`() {
+        val fn = KFunctionDecl("doIt", INT_REF, skippedParameterKinds = listOf("Context"))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `an applied generic parameter type is refused as APPLIED_GENERIC_TYPE`() {
+        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        val fn = KFunctionDecl("things", listOfInt)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.APPLIED_GENERIC_TYPE, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `a nested-class type reference is refused as NESTED_TYPE_REFERENCE`() {
+        val nestedType = KTypeRef(PKG, "Either.Left")
+        val prop = KPropertyDecl("thing", nestedType)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `a nested non-companion class is refused as NESTED_CLASS`() {
+        val nested = KClassDecl(PKG, "Inner", KDeclKind.CLASS, superClass = ANY_REF)
+        val decl = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(nested))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `a declaration in the default package is refused as UNNAMED_PACKAGE`() {
+        val topFun = KFunctionDecl("topFun", INT_REF)
+        val module = KModule(listOf(KFileDecl("", "Tops.kt", topLevelFunctions = listOf(topFun))))
+        val result = mapModule(module)
+        assertEquals(UnsupportedConstruct.UNNAMED_PACKAGE, result.unsupported.single().construct)
+    }
+
+    @Test
+    fun `the refused declaration is skipped and its supported sibling still maps`() {
+        val ok = KFunctionDecl("ok", INT_REF)
+        val bad = KFunctionDecl("bad", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", topLevelFunctions = listOf(ok, bad))))
+        val result = mapModule(module)
+
+        assertEquals(1, result.units.size)
+        val objectDef = result.units.single().unit.objectDef!!
+        assertEquals(listOf("ok"), objectDef.methods.map { it.name })
+
+        assertEquals(1, result.unsupported.size)
+        assertTrue(result.unsupported.single().declarationName.endsWith(".bad"))
+    }
+
+    @Test
+    fun `a refusal carries the declaration's source location`() {
+        val location = KSourceLocation("Sample.kt", 42)
+        val fn =
+            KFunctionDecl(
+                "render",
+                INT_REF,
+                typeParameters = listOf(KTypeParam("T")),
+                location = location,
+            )
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+
+        assertEquals(location, result.unsupported.single().location)
+        assertTrue(
+            result.diagnostics.single().contains("[at Sample.kt:42]"),
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `every rendered diagnostic still starts with the pre-08-04 prefix`() {
+        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(
+            result.diagnostics.single().startsWith("function ${PKG}.Widget.render: "),
+            "diagnostics: ${result.diagnostics}",
+        )
+    }
+
+    @Test
+    fun `non-public declarations are still omitted with no unsupported entry`() {
+        val privateClass = KClassDecl(PKG, "Hidden", KDeclKind.CLASS, superClass = ANY_REF, visibility = KVisibility.INTERNAL)
+        val result = mapModule(fileWith(privateClass))
+        assertTrue(result.units.isEmpty())
+        assertTrue(result.unsupported.isEmpty())
+    }
+}
