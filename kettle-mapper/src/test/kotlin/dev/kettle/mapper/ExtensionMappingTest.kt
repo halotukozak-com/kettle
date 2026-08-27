@@ -110,15 +110,17 @@ class ExtensionMappingTest {
     }
 
     @Test
-    fun `a generic-receiver extension function is reported and skipped, not emitted`() {
-        val genericReceiverType = KTypeRef("kotlin.collections", "List", typeArguments = listOf(STRING_REF))
-        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", genericReceiverType))
+    fun `an unrepresentable-receiver extension function is reported and skipped, not emitted`() {
+        // 08-06: an ordinary applied receiver type (List<String>) is now representable -- use a
+        // nested-class dotted reference instead, still genuinely unrepresentable in v1.
+        val nestedReceiverType = KTypeRef(PKG, "Outer.Inner")
+        val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", nestedReceiverType))
         val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
-        assertTrue(result.diagnostics.single().contains("applied generic type"))
+        assertTrue(result.diagnostics.single().contains("nested-class reference"))
         assertTrue(result.diagnostics.single().contains("double"))
     }
 

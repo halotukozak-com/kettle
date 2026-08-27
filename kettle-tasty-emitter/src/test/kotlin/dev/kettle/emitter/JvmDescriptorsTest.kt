@@ -62,14 +62,31 @@ class JvmDescriptorsTest {
         assertTrue(ex.message!!.contains("Mirror.Product"), "message was: ${ex.message}")
     }
 
+    // 08-06: an ordinary applied type (not scala.Array) is now representable end to end (Task 1), so its
+    // erasure must be computable too -- the JVM drops type arguments for an ordinary generic, keeping only
+    // the raw head's descriptor (unlike Array, whose element type stays part of the descriptor).
     @Test
-    fun `an applied type whose simpleName is not Array throws`() {
-        val notArray = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))
-        val ex =
-            assertThrows(IllegalArgumentException::class.java) {
-                JvmDescriptors.descriptorOf(notArray)
-            }
-        assertTrue(ex.message!!.contains("Box"), "message was: ${ex.message}")
+    fun `an applied type whose simpleName is not Array erases to its raw head descriptor`() {
+        val boxOfInt = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))
+        assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfInt))
+    }
+
+    @Test
+    fun `a nested applied type erases to its raw head descriptor, dropping arguments recursively`() {
+        val boxOfBoxOfInt =
+            Scala3TypeRef(
+                "kettle.sample",
+                "Box",
+                typeArguments = listOf(Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))),
+            )
+        assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfBoxOfInt))
+    }
+
+    @Test
+    fun `an applied type argument that is a type parameter erases to Object, not a crash`() {
+        // The exact shape a generic method's own applied return type takes, e.g. fun <A> A.boxed(): Box<A>.
+        val boxOfA = Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.typeParam("A")))
+        assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfA))
     }
 
     @Test

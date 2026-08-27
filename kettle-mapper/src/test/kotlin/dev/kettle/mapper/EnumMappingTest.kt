@@ -140,8 +140,10 @@ class EnumMappingTest {
 
     @Test
     fun `enum with an unrepresentable constructor parameter type produces no unit and one diagnostic`() {
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
-        val decl = colorDecl(primaryConstructorParams = listOf(KValueParam("things", listOfInt)))
+        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
+        // reference instead, still genuinely unrepresentable in v1.
+        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        val decl = colorDecl(primaryConstructorParams = listOf(KValueParam("things", nestedType)))
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)

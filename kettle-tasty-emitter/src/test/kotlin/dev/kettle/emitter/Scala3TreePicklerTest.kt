@@ -174,6 +174,57 @@ class Scala3TreePicklerTest {
         assertFalse(childTags.contains(TastyFormat.EMPTYCLAUSE())) { AstDecoder.render(asts) }
     }
 
+    /**
+     * 08-06: the byte-level link between `ArrowShapeGroundTruthTest`'s (08-03) real-scalac measurement and
+     * `defDef()`'s own production code. A method-level TYPEPARAM must be the FIRST DEFDEF child (before any
+     * PARAM clause) and its own flag shape must match `constructorLevelTypeParam`'s exactly -- if this
+     * test ever fails after a `defDef()` edit, the pickler drifted from the measured shape, not this test.
+     */
+    private fun flatTags(node: AstNode): List<Int> {
+        val into = mutableListOf<Int>()
+        fun visit(n: AstNode) {
+            into += n.tag
+            n.children.forEach { visit(it) }
+        }
+        visit(node)
+        return into
+    }
+
+    @Test
+    fun `a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child`() {
+        val method =
+            Scala3DefDef(
+                "identity",
+                Scala3TypeRef.typeParam("A"),
+                typeParams = listOf(Scala3TypeParam("A")),
+                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+            )
+        val (asts, _) = pickle(unitWithMethod("Poly", method))
+        val defDef = methodDefDef(asts)
+        val typeParam = defDef.child(TastyFormat.TYPEPARAM())!!
+        // ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS was measured from real scalac output, where the
+        // "scala" package qualifier for Nothing/Any is ALREADY interned by an earlier sibling node, so real
+        // dotc writes a SHAREDtype back-reference there. Scala3TreePickler never writes address
+        // back-references (03-03; pinned elsewhere in this file as "no SHAREDtype is ever written") -- it
+        // always writes the referenced node out again BY NAME instead, i.e. a fresh TERMREFpkg. The two
+        // forms are the SAME semantic shape under this project's own established substitution rule, so the
+        // expected tags here are the measured ones with that one substitution applied.
+        val expectedKettleShape =
+            ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS.map {
+                if (it == TastyFormat.SHAREDtype()) TastyFormat.TERMREFpkg() else it
+            }
+        assertEquals(
+            expectedKettleShape,
+            flatTags(typeParam),
+            "identity's TYPEPARAM shape drifted from 08-03's real-scalac measurement:\n" + AstDecoder.render(asts),
+        )
+        assertEquals(
+            0,
+            defDef.children.indexOf(typeParam),
+            "TYPEPARAM must be the first DEFDEF child, before the PARAM clause:\n" + AstDecoder.render(asts),
+        )
+    }
+
     private fun unitWithMethod(
         className: String,
         method: Scala3DefDef,

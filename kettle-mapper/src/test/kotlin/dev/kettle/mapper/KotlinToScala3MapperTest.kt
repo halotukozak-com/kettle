@@ -315,22 +315,22 @@ class KotlinToScala3MapperTest {
         assertTrue(result.diagnostics.isEmpty())
     }
 
+    // 08-06: a function's own type parameters are now representable -- mapFunction reuses mapTypeParam,
+    // matching 08-03's measured DEFDEF-level TYPEPARAM shape. See AppliedGenericMappingTest for the
+    // dedicated unit-level proof; this test now pins the widened (no-longer-refused) behavior here too.
     @Test
-    fun `function with its own type parameters is skipped with a diagnostic`() {
-        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+    fun `function with its own type parameters now maps, with the type parameter carried through`() {
+        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = listOf(KTypeParam("T")))
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
-        assertTrue(
-            result.diagnostics.any { it.contains("render") && it.contains("own type parameters") },
-            "diagnostics: ${result.diagnostics}",
-        )
-        assertTrue(
+        assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
+        val method =
             result.units
                 .single()
                 .unit.classDef!!
                 .methods
-                .none { it.name == "render" },
-        )
+                .single { it.name == "render" }
+        assertEquals(listOf("T"), method.typeParams.map { it.name })
     }
 
     @Test
@@ -344,14 +344,32 @@ class KotlinToScala3MapperTest {
         )
     }
 
+    // 08-06: an ordinary applied return type (List<Int>) is now representable, mapped with its argument
+    // intact -- see AppliedGenericMappingTest for the dedicated unit-level proof.
     @Test
-    fun `function with an applied generic return type is skipped with a diagnostic`() {
-        val listOfString = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
-        val fn = KFunctionDecl("things", listOfString)
+    fun `function with an applied generic return type now maps, with its argument intact`() {
+        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        val fn = KFunctionDecl("things", listOfInt)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
+        val method =
+            result.units
+                .single()
+                .unit.classDef!!
+                .methods
+                .single { it.name == "things" }
+        assertEquals(listOf(Scala3TypeRef("scala", "Int")), method.returnType.typeArguments)
+    }
+
+    @Test
+    fun `function with a nested-class dotted return type is skipped with a diagnostic`() {
+        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        val fn = KFunctionDecl("things", nestedType)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(
-            result.diagnostics.any { it.contains("things") && it.contains("applied generic type") },
+            result.diagnostics.any { it.contains("things") && it.contains("nested-class reference") },
             "diagnostics: ${result.diagnostics}",
         )
     }
@@ -379,10 +397,12 @@ class KotlinToScala3MapperTest {
         )
     }
 
+    // 08-06: an applied superClass/superInterface (Base<Int>) is now representable -- these fixtures use a
+    // nested-class dotted reference instead, still genuinely unrepresentable in v1.
     @Test
     fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
-        val appliedSuper = KTypeRef(PKG, "Base", typeArguments = listOf(INT_REF))
-        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = appliedSuper)
+        val nestedSuper = KTypeRef(PKG, "Outer.Inner")
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = nestedSuper)
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
         assertTrue(
@@ -393,14 +413,14 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `class with unrepresentable superInterface is skipped entirely`() {
-        val appliedInterface = KTypeRef(PKG, "Base", typeArguments = listOf(INT_REF))
+        val nestedInterface = KTypeRef(PKG, "Outer.Inner")
         val decl =
             KClassDecl(
                 PKG,
                 "Widget",
                 KDeclKind.CLASS,
                 superClass = ANY_REF,
-                superInterfaces = listOf(appliedInterface),
+                superInterfaces = listOf(nestedInterface),
             )
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())

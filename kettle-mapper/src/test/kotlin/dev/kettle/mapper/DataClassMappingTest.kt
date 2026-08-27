@@ -129,19 +129,21 @@ class DataClassMappingTest {
 
     @Test
     fun `data class with unrepresentable field type produces no unit and one diagnostic`() {
-        val listOfString = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        // 08-06: an ordinary applied type (List<String>) is now representable, so this fixture uses a
+        // nested-class dotted reference instead -- still genuinely unrepresentable in v1.
+        val nestedType = KTypeRef(PKG, "Outer.Inner")
         val decl =
             KClassDecl(
                 PKG,
                 "Bad",
                 KDeclKind.CLASS,
                 isData = true,
-                primaryConstructorParams = listOf(KValueParam("things", listOfString)),
+                primaryConstructorParams = listOf(KValueParam("things", nestedType)),
             )
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
-        assertTrue(result.diagnostics.single().contains("applied generic type"))
+        assertTrue(result.diagnostics.single().contains("nested-class reference"))
         assertTrue(result.diagnostics.single().contains("kettle.sample.Bad"))
     }
 

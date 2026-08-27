@@ -113,14 +113,21 @@ data class RuntimeBackingSpec(
          * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][
          * dev.kettle.model.scala3.Scala3DefDef.jvmOwnerInternalName] recorded — falling back to the
          * object's own [dev.kettle.model.scala3.Scala3ObjectDef.jvmFacadeInternalName] when a member's own
-         * owner is empty. A member whose type is not descriptor-representable, whose own host is unknown,
-         * or which declares its own type parameters (its erasure needs its own measurement — Kettle does
-         * not guess) is dropped from the list rather than propagating an exception into the caller's build:
-         * [of] must never throw.
+         * owner is empty. A member whose type is not descriptor-representable or whose own host is unknown
+         * is dropped from the list rather than propagating an exception into the caller's build: [of] must
+         * never throw.
+         *
+         * 08-06: a generic method (`typeParams.isNotEmpty()`) is no longer filtered out here. Its erasure
+         * IS already computable: a bare type-parameter reference erases to `Ljava/lang/Object;`
+         * ([JvmDescriptors.descriptorOf]'s `isTypeParamRef` branch, unchanged), and an applied reference
+         * whose own type argument is a type parameter (e.g. `Box<A>`) erases to its raw head's descriptor
+         * (the same 08-06 [JvmDescriptors] change every non-generic applied-type forwarder now also relies
+         * on) — the exact JVM erasure rule, not a guess. `runCatching` below still catches the case a
+         * genuinely-unrepresentable type reaches here (e.g. an owner-qualified ref), so a computation
+         * failure still safely drops that one forwarder rather than throwing.
          */
         private fun facadeForwarders(objectDef: Scala3ObjectDef): List<Forwarder> =
             objectDef.methods
-                .filter { it.typeParams.isEmpty() }
                 .mapNotNull { def ->
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null

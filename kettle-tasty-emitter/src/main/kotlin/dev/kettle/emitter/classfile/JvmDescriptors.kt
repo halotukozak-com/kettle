@@ -7,8 +7,10 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * erasure uses. TASTY carries types by name; bytecode carries them by descriptor — Kettle has never
  * needed this translation before [ClassFileEditor] and [RuntimeBackingSpec] existed.
  *
- * Guard rails are deliberately loud: an owner-qualified ref (`Mirror.Product`) or a non-`Array` applied
- * ref reaching a descriptor position means a caller bug, not a shape to silently erase.
+ * Guard rails are deliberately loud: an owner-qualified ref (`Mirror.Product`) reaching a descriptor
+ * position means a caller bug, not a shape to silently erase. An applied ref (08-06) erases like the JVM
+ * itself erases generics: `scala.Array[T]` keeps its element type as part of the descriptor (`[T`), every
+ * other applied type (`Box[String]`) drops its type arguments and erases to its raw head's descriptor.
  */
 object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -85,15 +87,18 @@ object JvmDescriptors {
         REFERENCE_ALIASES[ref.dottedName]?.let { return it }
 
         if (ref.isApplied) {
-            require(ref.simpleName == "Array") {
-                "JvmDescriptors.descriptorOf: applied type ${ref.dottedName} is not representable — only " +
-                    "scala.Array is a known applied shape"
+            if (ref.simpleName == "Array") {
+                require(ref.typeArguments.size == 1) {
+                    "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                        "${ref.typeArguments.size} for ${ref.dottedName}"
+                }
+                return "[" + descriptorOf(ref.typeArguments[0])
             }
-            require(ref.typeArguments.size == 1) {
-                "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                    "${ref.typeArguments.size} for ${ref.dottedName}"
-            }
-            return "[" + descriptorOf(ref.typeArguments[0])
+            // 08-06: an ordinary applied type (Box<String>, Either<A, B>) is now representable
+            // (Scala3TypeMapping maps type arguments recursively). The JVM erases an ordinary generic
+            // type by dropping its type arguments entirely -- unlike Array, whose element type is part
+            // of its own descriptor -- so the erased descriptor is just the raw (unapplied) head's.
+            return descriptorOf(ref.copy(typeArguments = emptyList()))
         }
 
         val internalPackage = if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
