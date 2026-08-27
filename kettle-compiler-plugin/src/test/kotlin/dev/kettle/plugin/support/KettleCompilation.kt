@@ -64,12 +64,49 @@ object KettleCompilation {
         workingDir: File? = null,
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
-    ): KettleCompilationResult =
-        run(
+    ): KettleCompilationResult {
+        // Real Arrow source needs three experimental flags kotlinc's defaults disable/forbid:
+        //  - `-Xreturn-value-checker=check`: Either.kt uses `@IgnorableReturnValue`, whose mere
+        //    presence is itself a compile error while the checker is DISABLED (kotlinc's default).
+        //  - `-Xmulti-platform` + `-Xcommon-sources=<paths>`: arrow-core's real Kotlin Multiplatform
+        //    source tree has genuine `expect`/`actual` pairs (Atomic/AtomicInt/NonFatal/
+        //    RaiseCancellationException, measured during 08-01 Task 2's closure loop — the same shape
+        //    as the already-known ArrowCoreInternalException overlap). `SourceFile.fromPath` compiles
+        //    files from their ORIGINAL on-disk path unmodified (kctfork does not copy them), so files
+        //    can be split into fragments by their own real paths. Every vendored file EXCEPT the small
+        //    number of JVM `actual`-only files is, by upstream provenance, a `commonMain` file — so the
+        //    split is: any file containing a top-level `actual` declaration is the "platform" fragment
+        //    (the default, left off `-Xcommon-sources`); every other file — including one like
+        //    `raise/Fold.kt` that mixes ordinary code with 2 embedded `expect` declarations — is the
+        //    "common" fragment. This mirrors Arrow's real commonMain/androidAndJvmMain split exactly:
+        //    common code freely references other common declarations (Raise, Effect, Trace, ..., which
+        //    live in the same commonMain source set), and only the tiny `actual` bodies live outside it.
+        // None of this changes `compile()`'s inline-string path at all — it is baked into
+        // `compileFiles` only, since real external library source is what needs it.
+        val platformSources = files.filter { ACTUAL_DECLARATION.containsMatchIn(it.toFile().readText()) }
+        val commonSources = files - platformSources.toSet()
+        val extraArgs =
+            buildList {
+                add("-Xreturn-value-checker=check")
+                if (platformSources.isNotEmpty()) {
+                    add("-Xmulti-platform")
+                    add("-Xcommon-sources=" + commonSources.joinToString(",") { it.toFile().absolutePath })
+                }
+            }
+        return run(
             files.map { SourceFile.fromPath(it.toFile()) },
             workingDir = workingDir,
             outputDir = outputDir,
             onIrModule = onIrModule,
+            extraArgs = extraArgs,
+        )
+    }
+
+    /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
+    private val ACTUAL_DECLARATION =
+        Regex(
+            """(?m)^\s*(public\s+|internal\s+|private\s+|protected\s+)?actual\s+""" +
+                """(class|fun|object|interface|val|var|typealias|constructor|sealed)\b""",
         )
 
     private fun run(
@@ -77,6 +114,7 @@ object KettleCompilation {
         workingDir: File?,
         outputDir: File?,
         onIrModule: (IrModuleFragment) -> Unit,
+        extraArgs: List<String> = emptyList(),
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation =
@@ -98,6 +136,7 @@ object KettleCompilation {
                 inheritClassPath = true
                 messageOutputStream = ByteArrayOutputStream()
                 workingDir?.let { this.workingDir = it }
+                if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
             }
         return KettleCompilationResult(compilation.compile(), extracted)
     }

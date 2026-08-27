@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 /**
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
@@ -416,16 +415,22 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `an annotation class is still out of Phase 4 scope and throws loudly, naming ANNOTATION_CLASS`() {
-        val ex =
-            assertThrows<Throwable> {
-                extract("Marker.kt", "package kettle.sample\nannotation class Marker")
-            }
-        val message = generateSequence(ex) { it.cause }.map { it.message.orEmpty() }.joinToString(" | ")
-        assertTrue(
-            message.contains("ANNOTATION_CLASS"),
-            "expected the failure chain to mention ANNOTATION_CLASS, got: $message",
-        )
+    fun `an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file`() {
+        // 08-01 finding: real Arrow source (`arrow.core.PotentiallyUnsafeNonEmptyOperation`, reached
+        // transitively from Either/Ior's own NonEmptyList-returning members) is the first fixture that ever
+        // exercised this construct. A hard throw here aborted extraction of every OTHER declaration in the
+        // SAME file too — inconsistent with this project's own "skip with warning, not abort the module"
+        // design (ARCHITECTURE.md). `Marker` is now silently absent from `classes` (still `[ ]` Pending: a
+        // diagnosable message is 08-04's job, not this narrow extraction-level fix's), while `Kept` — a
+        // sibling declaration in the SAME file — proves the rest of the file still extracts normally.
+        val file =
+            extract(
+                "Marker.kt",
+                "package kettle.sample\nannotation class Marker\nclass Kept",
+            )
+        val classNames = file.classes.map { it.simpleName }
+        assertFalse(classNames.contains("Marker"), "expected Marker to be skipped, got: $classNames")
+        assertTrue(classNames.contains("Kept"), "expected Kept to still be extracted, got: $classNames")
     }
 
     // --- Phase 5 (05-02): sealed hierarchies ---
