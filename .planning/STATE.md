@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-08-27T10:56:32.271Z"
+stopped_at: Completed 08-02-PLAN.md
+last_updated: "2026-08-27T16:01:26.971Z"
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 7
-  total_plans: 47
-  completed_plans: 47
+  total_plans: 58
+  completed_plans: 48
 ---
 
 # Project State
@@ -281,10 +281,27 @@ BEFORE `BODY-01`/`BODY-02` were marked `[x]` Complete in REQUIREMENTS.md — the
 do so, mirroring 04-13/05-06/06-06's closing discipline. Phase 7 (Method-Body IR Translation) is now fully
 complete (07-01..07-02, 2/2 plans).
 
-Progress: [██████████] 47 of 47 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2) — Phase 7
-(Method-Body IR Translation) is complete; Phase 8 (Arrow Real-World Validation) is next and remains to be
-planned, budgeting for the carried-forward `Ext$package$`/module-facade `MODULE$` runtime gap
+Phase 8 (Arrow Real-World Validation) is now underway, planned as 11 plans across 8 waves (see
+08-CONTEXT.md/08-RESEARCH.md/08-VALIDATION.md). 08-02 (Wave 1, measurement-only) executed 2026-08-27 — see
+08-02-SUMMARY.md. `FacadeJvmGroundTruthTest` (5 tests, both matrix legs) measures against the real pinned
+kotlinc the exact JVM facade class names and static-method descriptors 08-05's `INVOKESTATIC`/
+`INVOKEVIRTUAL` forwarding bodies must target: plain top-level-function facades (`TopsKt`), `@file:JvmName`
+renaming, `@file:JvmMultifileClass`+`@file:JvmName` (the real `arrow/core/Either.kt` shape — confirmed the
+FACADE class itself carries the public static forwarders, not only a part class), extension-function
+receiver-as-parameter-0 descriptors, and `object Solo`'s `Solo.class`/`INSTANCE` shape. Two real
+measurements corrected this plan's own prior expectations (MEASUREMENT wins, per the plan's explicit rule):
+multifile part-class names carry a trailing `Kt` (`EitherKt__EitherAKt`, not `EitherKt__EitherA`), and
+`Solo$.class` already exists in `KettleCompilation`'s output today as KETTLE's own empty placeholder (0
+methods, 0 fields) rather than something kotlinc authors or that must not exist — a materially better fact
+for 08-05, which now knows to AUGMENT that already-existing class rather than create it. Zero production
+code touched. `ARROW-01` deliberately left `[ ]` Pending per this plan's own measurement-only scope — only a
+later closing plan in Phase 8 may mark it complete. Ran in parallel (Wave 1, disjoint files) alongside
+08-01/08-03.
+
+Progress: [████████░░] 48 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 1/11
+so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-02 (facade JVM ground truth) is complete,
+budgeting for the carried-forward `Ext$package$`/module-facade `MODULE$` runtime gap that 08-05 will close
 
 ## Performance Metrics
 
@@ -348,6 +365,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 06 P06 | 55min | 3 tasks | 3 files |
 | Phase 07 P01 | 25min | 2 tasks | 2 files |
 | Phase 07-method-body-ir-translation P02 | 15min | 2 tasks | 3 files |
+| Phase 08-arrow-real-world-validation P02 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -541,6 +559,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 06]: 06-06: EXT-01/EXT-02 closed via real-Kotlin-through-real-pipeline acceptance tests (ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest); full 5-module gate green on both matrix legs plus checkModelPurity before ticking; EXT-02's core ambiguity-resolution assertions scoped to the 3.8.4 leg only per the RESOLVED STATE.md decision, with documented JUnit5 Assumption skips (not silent) on 3.3.8; a Rule-1 fixture fix found that SIP-54 multi-source resolution requires explicit per-container imports, not a single wildcard import flattening two bare top-level same-named extensions
 - [Phase 07]: 07-01: MethodBodyAcceptanceTest/WhenOverSealedAcceptanceTest promote 07-RESEARCH.md's real-execution experiments into permanent CI-matrix acceptance evidence for BODY-01/BODY-02; both matrix legs (3.3.8/3.8.4) passed on the first run with zero fixture corrections, confirming a body-less DEFDEF already satisfies both requirements -- no expression/statement IR-to-TASTY body translator was built, per 07-RESEARCH.md's explicit anti-pattern guidance. Zero production code touched. BODY-01/BODY-02 deliberately remain [ ] Pending -- only 07-02 Task 2 may close them.
 - [Phase 07-method-body-ir-translation]: 07-02: BODY-01/BODY-02 closed purely via documentation correction (Scala3DefDef KDoc) and requirements bookkeeping -- no body field was added and no expression/statement IR translator was built anywhere, matching 07-01's already-landed real-pipeline evidence. — The full five-module downstream gate (kettle-model, kettle-mapper, kettle-tasty-emitter, kettle-compiler-plugin, kettle-gradle-plugin) ran green on both matrix legs (3.3.8/3.8.4) plus kettle-model:checkModelPurity BEFORE the checkboxes moved, following the same closing discipline as 04-13/05-06/06-06. Phase 7 (Method-Body IR Translation) is now fully complete, 2/2 plans.
+- [Phase 08-arrow-real-world-validation]: FacadeJvmGroundTruthTest measurement corrected two of the plan's own prior expectations: multifile part-class names carry a trailing "Kt" (EitherKt__EitherAKt, not EitherKt__EitherA), and Solo$.class already exists in KettleCompilation's output as Kettle's own empty placeholder (0 methods, 0 fields), not something kotlinc authors or that must not exist. — Per the plan's own explicit rule ("if a measurement contradicts this plan's expectation, the MEASUREMENT wins"); constants and assertions were corrected to the real kotlinc output rather than the fixture bent to match the original expectation. 08-05 now knows to AUGMENT the already-existing Solo$ placeholder rather than create it, and to target the Kt-suffixed part-class names if it ever needs one directly.
 
 ### Pending Todos
 
@@ -709,6 +728,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T10:51:33.714Z
+Last session: 2026-08-27T16:01:26.967Z
 Resume file: None
-Stopped at: Completed 07-02-PLAN.md
+Stopped at: Completed 08-02-PLAN.md

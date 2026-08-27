@@ -255,7 +255,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 0/11           | Planned     | -          |
+| 8. Arrow Real-World Validation              | 1/11 | In Progress|  |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
