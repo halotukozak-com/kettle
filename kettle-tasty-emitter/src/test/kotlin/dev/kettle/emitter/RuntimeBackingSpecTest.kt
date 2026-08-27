@@ -77,6 +77,31 @@ class RuntimeBackingSpecTest {
             objectDef = Scala3ObjectDef(packageName = pkg, simpleName = $$"Tops$package", isSynthetic = true),
         )
 
+    // 08-05: a two-forwarder MODULE_FACADE spec -- one static (a file-facade member), one instance (a
+    // plain object's own INSTANCE-reached member) -- for the render/parse round-trip below.
+    private val twoForwarderFacadeSpec =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/Solo",
+            moduleInternalName = $$"kettle/sample/Solo$",
+            simpleName = "Solo",
+            forwarders =
+                listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "greet",
+                        descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                        hostInternalName = "kettle/sample/TopsKt",
+                        hostIsStatic = true,
+                    ),
+                    RuntimeBackingSpec.Forwarder(
+                        name = "hi",
+                        descriptor = "()Ljava/lang/String;",
+                        hostInternalName = "kettle/sample/Solo",
+                        hostIsStatic = false,
+                    ),
+                ),
+        )
+
     private val expectedCaseText =
         listOf(
             "kettle-backing 1",
@@ -126,10 +151,24 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `of returns null for a plain class, a plain object, and the package facade`() {
+    fun `of returns null only for a plain class with a companion -- neither case nor enum semantics`() {
+        // A plain class + companion pair has no root-class runtime protocol to build (no accessors, no
+        // enum entries) and its companion's real JVM host is a different, unmeasured shape -- still out of
+        // scope, per RuntimeBackingSpec.of's own KDoc.
         assertNull(RuntimeBackingSpec.of(plainClassUnit))
-        assertNull(RuntimeBackingSpec.of(plainObjectOnlyUnit))
-        assertNull(RuntimeBackingSpec.of(facadeUnit))
+    }
+
+    @Test
+    fun `of returns a MODULE_FACADE spec for a plain object and for the package facade -- 08-05 closes the null gap`() {
+        val soloSpec = requireNotNull(RuntimeBackingSpec.of(plainObjectOnlyUnit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, soloSpec.kind)
+        assertEquals("kettle/sample/Solo", soloSpec.rootInternalName)
+        assertEquals($$"kettle/sample/Solo$", soloSpec.moduleInternalName)
+        assertTrue(soloSpec.forwarders.isEmpty(), "the fixture object declares no methods")
+
+        val facadeSpec = requireNotNull(RuntimeBackingSpec.of(facadeUnit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, facadeSpec.kind)
+        assertTrue(facadeSpec.forwarders.isEmpty(), "the fixture facade declares no methods")
     }
 
     @Test
@@ -154,6 +193,24 @@ class RuntimeBackingSpecTest {
     fun `parse of a rendered enum spec round-trips`() {
         val spec = requireNotNull(RuntimeBackingSpec.of(enumUnit))
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
+
+    @Test
+    fun `render produces one forwarder line per member, static and instance both readable, and parse round-trips it`() {
+        val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
+        assertEquals(
+            listOf(
+                "kettle-backing 1",
+                "kind facade",
+                "root kettle/sample/Solo",
+                $$"module kettle/sample/Solo$",
+                "simple Solo",
+                "forwarder greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/TopsKt static",
+                "forwarder hi ()Ljava/lang/String; kettle/sample/Solo instance",
+            ).joinToString("\n", postfix = "\n"),
+            rendered,
+        )
+        assertEquals(twoForwarderFacadeSpec, RuntimeBackingSpec.parse(rendered))
     }
 
     @Test
@@ -205,11 +262,14 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `writeTo a plain object-only unit writes no sidecar`(
+    fun `writeTo a plain object-only unit now writes a MODULE_FACADE sidecar -- 08-05 closes the null gap`(
         @TempDir tmp: Path,
     ) {
         val written = Scala3TastyEmitter().writeTo(plainObjectOnlyUnit, tmp, createRootClassFile = false)
 
-        assertTrue(written.none { it.toString().endsWith(".kettle-backing") })
+        val sidecarPath = tmp.resolve("kettle/sample/Solo.kettle-backing")
+        assertTrue(Files.exists(sidecarPath))
+        assertTrue(written.contains(sidecarPath))
+        assertTrue(Files.readString(sidecarPath).contains("kind facade"))
     }
 }

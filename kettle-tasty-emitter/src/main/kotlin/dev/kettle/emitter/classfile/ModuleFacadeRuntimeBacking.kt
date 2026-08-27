@@ -1,0 +1,200 @@
+package dev.kettle.emitter.classfile
+
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
+
+/**
+ * Generates real, executable JVM bytecode for a `$package` facade or a plain Kotlin `object`'s module
+ * class: `MODULE$` (from [ClassFileEditor.moduleClass]) plus one thin forwarding method per member.
+ *
+ * This is the THIRD and simplest of Kettle's three runtime-backing shapes — no field reads, no branching,
+ * no `StackMapTable` complexity, just `<load args>; INVOKESTATIC|INVOKEVIRTUAL; <return>`. It closes the
+ * `NoSuchFieldError: MODULE$` gap Phase 7 carried forward for `$package` facades and plain objects, whose
+ * module class Kettle previously wrote as [KettleClassFileWriter.emptyClass]'s zero-member stub. Follows
+ * [CaseClassRuntimeBacking]'s own never-trust-a-computed-descriptor-over-the-real-class-file rule: a
+ * forwarder is emitted ONLY when the real, kotlinc-emitted host `.class` declares the exact
+ * `name + descriptor` it targets, with the expected `ACC_STATIC`-ness — anything else is SKIPPED with a
+ * reason rather than emitted as bytecode that lies (a wrong forwarder is a `NoSuchMethodError` at the
+ * consumer's runtime, which no typecheck catches).
+ *
+ * Forwarding shapes, grounded in 08-02-SUMMARY.md's measured facts:
+ * ```
+ * // static host (a file facade): ALOAD 1..N; INVOKESTATIC host.name descriptor; <return>
+ * // instance host (a plain object): GETSTATIC host.INSTANCE Lhost;; ALOAD 1..N; INVOKEVIRTUAL host.name descriptor; <return>
+ * ```
+ * `loadArgs` is copied verbatim from [CaseClassRuntimeBacking] (it advances by `Type.size`, which is what
+ * makes `long`/`double` parameters land in the right slots).
+ */
+internal object ModuleFacadeRuntimeBacking {
+    /** What [apply] produced. */
+    sealed interface FacadeBackingResult {
+        /** [moduleBytes] is the freshly built module class; [skippedMembers] names every forwarder that was NOT emitted. */
+        data class Backed(
+            val moduleBytes: ByteArray,
+            val skippedMembers: List<String>,
+        ) : FacadeBackingResult
+
+        /** [reason] is a human-readable explanation, safe to print in a build log. */
+        data class Skipped(
+            val reason: String,
+        ) : FacadeBackingResult
+    }
+
+    /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
+    private fun MethodVisitor.loadArgs(
+        descriptors: List<String>,
+        firstSlot: Int,
+    ) {
+        var slot = firstSlot
+        for (descriptor in descriptors) {
+            val type = Type.getType(descriptor)
+            visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+            slot += type.size
+        }
+    }
+
+    /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. */
+    private data class HostShape(
+        val members: Map<String, Boolean>,
+    )
+
+    /**
+     * Reads [hostClassBytes]' declared method members (name+descriptor -> is-static), using the exact ASM
+     * `SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES` read-back idiom [ClassFileEditor]'s own private
+     * `declaredMembersOf` uses (that function stays private — this is a copy of the idiom, not a visibility
+     * widening).
+     */
+    private fun readHostShape(hostClassBytes: ByteArray): HostShape {
+        val members = mutableMapOf<String, Boolean>()
+        ClassReader(hostClassBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    members["$name$descriptor"] = access and Opcodes.ACC_STATIC != 0
+                    return null
+                }
+
+                override fun visitField(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    value: Any?,
+                ): FieldVisitor? = null
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return HostShape(members)
+    }
+
+    /** `Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN)` — `RETURN` for `V`, `ARETURN` for references. */
+    private fun MethodVisitor.emitReturn(returnDescriptor: String) {
+        visitInsn(Type.getType(returnDescriptor).getOpcode(Opcodes.IRETURN))
+    }
+
+    /** Splits a JVM method descriptor `(...)ret` into its ordered parameter descriptors and its return descriptor. */
+    private fun splitDescriptor(descriptor: String): Pair<List<String>, String> {
+        val methodType = Type.getMethodType(descriptor)
+        return methodType.argumentTypes.map { it.descriptor } to methodType.returnType.descriptor
+    }
+
+    /**
+     * Builds [spec]'s module class with a real `MODULE$` plus one forwarding method per member in
+     * [spec.forwarders], verified against the real host class bytes [hostClassBytes] supplies.
+     *
+     * @param hostClassBytes reads the real, kotlinc-emitted `.class` for a host internal name, or null when
+     *   that class does not exist in the compiler output. A member whose host is missing, or whose exact
+     *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
+     *   reason — never forwarded blind.
+     */
+    fun apply(
+        spec: RuntimeBackingSpec,
+        hostClassBytes: (String) -> ByteArray?,
+    ): FacadeBackingResult {
+        if (spec.kind != RuntimeBackingKind.MODULE_FACADE || spec.moduleInternalName.isBlank()) {
+            return FacadeBackingResult.Skipped(
+                "kettle: ModuleFacadeRuntimeBacking.apply called with kind=${spec.kind}, " +
+                    "moduleInternalName='${spec.moduleInternalName}' -- not a MODULE_FACADE spec",
+            )
+        }
+
+        // One real-class read per distinct host, not per member.
+        val hostShapes = mutableMapOf<String, HostShape?>()
+        fun shapeOf(host: String): HostShape? =
+            hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostShape(it) } }
+
+        val skippedMembers = mutableListOf<String>()
+
+        val moduleBytes =
+            ClassFileEditor.moduleClass(spec.moduleInternalName, interfaces = emptyList()) {
+                spec.forwarders.forEach { forwarder ->
+                    val shape = shapeOf(forwarder.hostInternalName)
+                    if (shape == null) {
+                        skippedMembers +=
+                            "kettle: ${spec.moduleInternalName}.${forwarder.name} forwards to " +
+                                "${forwarder.hostInternalName}, which has no compiled class file; skipped"
+                        return@forEach
+                    }
+                    val key = "${forwarder.name}${forwarder.descriptor}"
+                    val actualIsStatic = shape.members[key]
+                    if (actualIsStatic == null) {
+                        skippedMembers +=
+                            "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
+                                "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}, but that host " +
+                                "declares under '${forwarder.name}': " +
+                                shape.members.keys.filter { it.startsWith(forwarder.name) }
+                        return@forEach
+                    }
+                    if (actualIsStatic != forwarder.hostIsStatic) {
+                        skippedMembers +=
+                            "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
+                                "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor} to be " +
+                                "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                                "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                        return@forEach
+                    }
+
+                    val (paramDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
+                    method(forwarder.name, forwarder.descriptor) {
+                        if (forwarder.hostIsStatic) {
+                            loadArgs(paramDescriptors, firstSlot = 1)
+                            visitMethodInsn(
+                                Opcodes.INVOKESTATIC,
+                                forwarder.hostInternalName,
+                                forwarder.name,
+                                forwarder.descriptor,
+                                false,
+                            )
+                        } else {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                forwarder.hostInternalName,
+                                "INSTANCE",
+                                "L${forwarder.hostInternalName};",
+                            )
+                            loadArgs(paramDescriptors, firstSlot = 1)
+                            visitMethodInsn(
+                                Opcodes.INVOKEVIRTUAL,
+                                forwarder.hostInternalName,
+                                forwarder.name,
+                                forwarder.descriptor,
+                                false,
+                            )
+                        }
+                        emitReturn(returnDescriptor)
+                    }
+                }
+            }
+
+        return FacadeBackingResult.Backed(moduleBytes, skippedMembers)
+    }
+}

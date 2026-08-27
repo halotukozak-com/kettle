@@ -272,4 +272,81 @@ class RuntimeBackingPassTest {
         assertEquals(0, report.backed.size)
         assertTrue(report.skipped.isEmpty())
     }
+
+    // ---- 08-05: MODULE_FACADE sidecars ----
+
+    private val facadeSpec =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Tops$package",
+            moduleInternalName = $$"kettle/sample/Tops$package$",
+            simpleName = "Tops",
+            forwarders =
+                listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "greet",
+                        descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                        hostInternalName = "kettle/sample/TopsKt",
+                        hostIsStatic = true,
+                    ),
+                ),
+        )
+
+    /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
+    private fun stubTopsKtBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
+        val greet =
+            cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "greet",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                null,
+                null,
+            )
+        greet.visitCode()
+        greet.visitVarInsn(Opcodes.ALOAD, 0)
+        greet.visitInsn(Opcodes.ARETURN)
+        greet.visitMaxs(0, 0)
+        greet.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `a MODULE_FACADE sidecar produces a real module class file and is deleted afterwards`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("kettle/sample"))
+        val sidecarPath = tmp.resolve($$"kettle/sample/Tops$package.kettle-backing")
+        Files.writeString(sidecarPath, RuntimeBackingSpec.render(facadeSpec))
+        Files.write(tmp.resolve("kettle/sample/TopsKt.class"), stubTopsKtBytes())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertEquals(1, report.backed.size, "report was: $report")
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertFalse(Files.exists(sidecarPath))
+
+        val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
+        assertTrue(moduleFacts.fields.any { it.name == "MODULE\$" }, "no MODULE\$ field: $moduleFacts")
+        assertTrue(moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"), "no greet forwarder: $moduleFacts")
+    }
+
+    @Test
+    fun `a MODULE_FACADE sidecar whose host is missing is backed with an empty module and the miss reported`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("kettle/sample"))
+        val sidecarPath = tmp.resolve($$"kettle/sample/Tops$package.kettle-backing")
+        Files.writeString(sidecarPath, RuntimeBackingSpec.render(facadeSpec))
+        // deliberately do not write kettle/sample/TopsKt.class
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertEquals(1, report.backed.size, "the module class itself (with a bare MODULE\$) is still written: $report")
+        assertEquals(1, report.skipped.size)
+        assertTrue(report.skipped.single().contains("TopsKt"), "reason was: ${report.skipped.single()}")
+        assertFalse(Files.exists(sidecarPath))
+    }
 }
