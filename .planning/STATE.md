@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 08-03-PLAN.md
-last_updated: "2026-08-27T16:34:38.071Z"
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-08-27T16:54:46.000Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 49
+  completed_plans: 50
 ---
 
 # Project State
@@ -298,6 +298,32 @@ code touched. `ARROW-01` deliberately left `[ ]` Pending per this plan's own mea
 later closing plan in Phase 8 may mark it complete. Ran in parallel (Wave 1, disjoint files) alongside
 08-01/08-03.
 
+08-01 (Wave 1, the load-bearing fixture plan every other Phase 8 plan depends on) executed 2026-08-27 — see
+08-01-SUMMARY.md. Vendored a pinned, byte-identical, JVM-only subset of REAL arrow-core 2.2.3 source (28
+files: `Either`/`Option`/`Ior`, the `raise` package they import directly, plus the full
+`NonEmptyList`/`NonEmptySet`/`Iterable`/`map`/`arrow-atomic`/`arrow-exception-utils` closure their real
+`zipOrAccumulate`/typed-errors surface forces in) under
+`kettle-compiler-plugin/src/test/resources/arrow/`, with provenance and all three 08-RESEARCH.md Open
+Questions resolved in `ARROW-PIN.md`. `KettleCompilation.compileFiles`/`KettleEmittedClasspath.fromFiles`
+added additively (inline-string `compile()` path untouched) and auto-detect vendored Kotlin-Multiplatform
+`expect`/`actual` fragments by content to pass `-Xmulti-platform`/`-Xcommon-sources` automatically.
+**Deviation, flagged prominently for 08-04's planner:** compiling the vendored subset through the REAL,
+full Kettle pipeline (not just kotlinc) surfaced two previously-unknown crashes — `IrModuleExtractor` hard
+`throw`ing on `ClassKind.ANNOTATION_CLASS`/`ENUM_ENTRY`/Kotlin `value class` declarations (aborting
+extraction of every OTHER declaration in the same file), and a top-level extension property with its own
+type parameter (`arrow.atomic.Atomic.kt`'s `var <T> Atomic<T>.value: T`) crashing `Scala3TreePickler` with
+an internal "type-parameter reference has no enclosing class" error. Both are now narrow, additive-only
+extraction-time SKIPS (`extractClass` returns `null`; `IrProperty.hasExtensionReceiver()` filters), NOT the
+general diagnosable unsupported-feature registry — that remains 08-04's job, which should now assume these
+three cases already skip silently rather than crash. One regression test (`IrModuleExtractorTest.kt`) was
+updated to match the new skip-and-continue behavior instead of the old hard-throw it asserted. `ArrowSourceFixture`/`ArrowSourceFixtureTest` (3 tests, both matrix legs) prove the vendored subset compiles
+under a real kotlinc from disk AND reaches Kettle's own IR extractor (a real `Either` `KClassDecl` with
+`isSealed == true`). Full `:kettle-compiler-plugin:test` suite green on both matrix legs. `ARROW-02`
+deliberately left `[ ]` Pending — this plan proves the fixture and harness exist, not that Kettle
+"successfully processes" Arrow's surface in ARROW-02's full sense; only a later closing plan (likely 08-11,
+which lists all three ARROW IDs together) may mark it complete. Ran in parallel (Wave 1, disjoint files)
+alongside 08-02/08-03.
+
 08-03 (Wave 1, measurement-only) executed 2026-08-27 — see 08-03-SUMMARY.md. `ArrowShapeGroundTruthTest`
 (4 tests, both matrix legs) freezes the TASTY shapes real Arrow source forces Kettle to emit for the first
 time: a signature-position applied generic type (recursive), a method-level DEFDEF type parameter (plain,
@@ -319,9 +345,9 @@ this plan because no prior fixture (Phase 3-7) ever exercised it; whole `:kettle
 `ARROW-02` deliberately left `[ ]` Pending per this plan's own measurement-only scope. Ran in parallel
 (Wave 1, `kettle-tasty-emitter` only) alongside 08-01/08-02.
 
-Progress: [████████░░] 49 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 2/11
-so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-02/08-03 are complete,
+Progress: [████████░░] 50 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 3/11
+so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01/08-02/08-03 are complete,
 budgeting for the carried-forward `Ext$package$`/module-facade `MODULE$` runtime gap that 08-05 will close
 
 ## Performance Metrics
@@ -750,6 +776,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T16:34:38.068Z
+Last session: 2026-08-27T16:54:46.000Z
 Resume file: None
-Stopped at: Completed 08-03-PLAN.md
+Stopped at: Completed 08-01-PLAN.md (Wave 1 of Phase 8 now complete: 08-01/08-02/08-03 all done)
