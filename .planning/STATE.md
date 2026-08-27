@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-08-27T16:01:26.971Z"
+stopped_at: Completed 08-03-PLAN.md
+last_updated: "2026-08-27T16:34:38.071Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 48
+  completed_plans: 49
 ---
 
 # Project State
@@ -298,9 +298,30 @@ code touched. `ARROW-01` deliberately left `[ ]` Pending per this plan's own mea
 later closing plan in Phase 8 may mark it complete. Ran in parallel (Wave 1, disjoint files) alongside
 08-01/08-03.
 
-Progress: [████████░░] 48 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 1/11
-so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-02 (facade JVM ground truth) is complete,
+08-03 (Wave 1, measurement-only) executed 2026-08-27 — see 08-03-SUMMARY.md. `ArrowShapeGroundTruthTest`
+(4 tests, both matrix legs) freezes the TASTY shapes real Arrow source forces Kettle to emit for the first
+time: a signature-position applied generic type (recursive), a method-level DEFDEF type parameter (plain,
+bounded, and combined with an extension receiver), nested-class TYPEDEF placement inside the outer class's
+own TEMPLATE, and a `@Child` argument naming a nested child. Confirmed both applied-generics and
+method-type-param discriminators land as GO with NO new pickler code needed — `appliedType()` and
+`constructorLevelTypeParam` already produce the right shapes; 08-06 needs only mapper-gate changes. Nested
+classes land as GO-WITH-CAVEAT: the single most important fact is that a nested class's TYPEDEF (plus its
+own companion pair) lives entirely inside the outer's own `.tasty` file (`Scala3SourceUnit` unchanged, only
+`Scala3ClassDef` needs a new recursive field), but a cross-file reference to a class-nested type needs a
+`SELECTtpt` type-projection shape Kettle's pickler has never written — the plan's SUMMARY recommends 08-07
+instead model Arrow-shaped nested case classes as companion-object members, reusing the already-proven
+`ownerModuleTypeRef` machinery. One Rule-1 deviation: fixed two real bugs in the shared `AstDecoder` test
+instrument (`TYPELAMBDAtype`/`POLYtype`/`METHODtype`'s `TypesNames` pairing, and `PARAMtype`'s bare-Nat
+content) that corrupted decoding of any fixture whose body calls a generic class's own constructor —
+exactly Arrow's own `case class Left[+A](value: A) extends Either[A, Nothing]` shape — undiscovered until
+this plan because no prior fixture (Phase 3-7) ever exercised it; whole `:kettle-tasty-emitter:test` module
+(275+ tests) verified green on both matrix legs after the fix. Zero production code (`src/main/`) touched.
+`ARROW-02` deliberately left `[ ]` Pending per this plan's own measurement-only scope. Ran in parallel
+(Wave 1, `kettle-tasty-emitter` only) alongside 08-01/08-02.
+
+Progress: [████████░░] 49 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 2/11
+so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-02/08-03 are complete,
 budgeting for the carried-forward `Ext$package$`/module-facade `MODULE$` runtime gap that 08-05 will close
 
 ## Performance Metrics
@@ -366,6 +387,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 07 P01 | 25min | 2 tasks | 2 files |
 | Phase 07-method-body-ir-translation P02 | 15min | 2 tasks | 3 files |
 | Phase 08-arrow-real-world-validation P02 | 25min | 2 tasks | 2 files |
+| Phase 08 P03 | 95min | 4 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -728,6 +750,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T16:01:26.967Z
+Last session: 2026-08-27T16:34:38.068Z
 Resume file: None
-Stopped at: Completed 08-02-PLAN.md
+Stopped at: Completed 08-03-PLAN.md
