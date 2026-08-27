@@ -84,6 +84,76 @@ import java.nio.file.Path
  * `PARENS_FREE_EXTENSION_CLAUSE_TAGS` shape (bare `PARAM`, no trailing `EMPTYCLAUSE`) -- this measurement
  * additionally confirms the `TYPEPARAM` sits BEFORE that receiver `PARAM`, exactly mirroring the plain-method
  * ordering above.
+ *
+ * ### Measured: a nested class inside a class body (`Outer.scala`)
+ *
+ * `sealed abstract class Outer[+A, +B]` with nested `case class Inner[+A](value: A) extends Outer[A,
+ * Nothing]` and `case class Other[+B](value: B) extends Outer[Nothing, B]` compiled cleanly as WRITTEN in
+ * the plan (no fixture adjustment was needed for the declaration itself). Real scalac places `Inner`'s
+ * ENTIRE `TYPEDEF` -- including its own synthesized companion `VALDEF`+`TYPEDEF(Inner$)` pair -- directly
+ * inside `Outer`'s own `TEMPLATE`, immediately after the primary constructor `DEFDEF(<init>)`:
+ * ```
+ * TYPEDEF(131) name="Outer"
+ *   TEMPLATE(156)
+ *     TYPEPARAM(133) name="A"
+ *     TYPEPARAM(133) name="B"
+ *     APPLY(136) ...                  -- super() call
+ *     DEFDEF(130) name="<init>"
+ *     TYPEDEF(131) name="Inner"       -- the nested class itself
+ *       TEMPLATE(156) ... (own members: copy, equals, productElement, MirroredMonoType, ...)
+ *     VALDEF(129) name="Inner"        -- Inner's OWN companion value
+ *     TYPEDEF(131) name="Inner$"      -- Inner's OWN companion module class
+ *     TYPEDEF(131) name="Other"       -- the second nested class, same shape
+ *     VALDEF(129) name="Other"
+ *     TYPEDEF(131) name="Other$"
+ *   SEALED(11)
+ *   ABSTRACT(9)
+ *   ANNOTATION(173) ... SourceFile
+ *   ANNOTATION(173) ... Child (Inner)
+ *   ANNOTATION(173) ... Child (Other)
+ * ```
+ * **File layout (the single most important fact this task measures):** listing every file scalac wrote for
+ * `Outer.scala` shows exactly ONE `.tasty` file, `kettle/ref/Outer.tasty`, containing `Outer` AND both
+ * nested classes AND both their companions. Separate `.class` files exist per JVM requirement
+ * (`Outer.class`, `Outer$Inner.class`, `Outer$Inner$.class`, `Outer$Other.class`, `Outer$Other$.class`) but
+ * there is NO `Outer$Inner.tasty` or `Outer$Other.tasty`. Confirmed identical on both matrix legs (3.3.8,
+ * 3.8.4). This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape does NOT need to change for 08-07;
+ * only `Scala3ClassDef` needs a new recursive field (e.g. `nestedClasses: List<Scala3ClassDef>`).
+ *
+ * **Cross-file reference.** `Outer.Inner[String]` (the plan's originally-proposed syntax) does NOT compile
+ * from a sibling top-level class: `Outer` is a plain class with no companion object, so it has no stable
+ * singleton path for member-selection (`.`) syntax -- real dotc rejects it with "Expected a term, but found
+ * a type: Outer". The minimal accepted fixture correction is Scala's TYPE PROJECTION syntax,
+ * `Outer[_, _]#Inner[String]`, which real scalac accepts and pickles as:
+ * ```
+ * PARAM(134) name="i"
+ *   APPLIEDtpt(162)
+ *     SELECTtpt(113) name="Inner"
+ *       APPLIEDtpt(162)
+ *         IDENTtpt(111) name="Outer"
+ *         TYPEBOUNDStpt(164)     -- the `_` wildcard for A
+ *         TYPEBOUNDStpt(164)     -- the `_` wildcard for B
+ *     IDENTtpt(111) name="String"
+ * ```
+ * This is a genuinely DIFFERENT node shape from `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`'s
+ * existing `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` chain (that shape is for a
+ * member of an OBJECT, reached via a stable `THIS` path) -- `SELECTtpt` over an applied (wildcarded) `Outer`
+ * type has no `THIS`/owner-module machinery in it at all. `NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME` is
+ * therefore `false`: the measured cross-reference shape does NOT reuse the existing owner-qualified
+ * `OBJECTCLASS` chain. See the class-level feasibility verdict in `08-03-SUMMARY.md`.
+ *
+ * ### Measured: a `@Child` argument naming a nested class child
+ *
+ * Both `@Child` annotations on `Outer`'s `TYPEDEF` (one per nested case class) were captured as
+ * `SHAREDtype` back-references in this exact fixture -- dotc had already interned an owner-qualified
+ * reference to `Inner`/`Other` earlier in the file (their own `copy`/`fromProduct`/self-type machinery)
+ * and reused it by address rather than writing a fresh node at the `@Child` site. This means the FRESH
+ * byte shape of a nested-class `@Child` argument is not directly observed in this run; per
+ * `Scala3TreePickler`'s own invariant 1 (it never writes address back-references, always by name), Kettle's
+ * own pickler cannot reuse dotc's `SHAREDtype` shortcut regardless. Structurally, a nested child's `@Child`
+ * argument tag differs from `SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS` (`TYPEREF -> TERMREFpkg`) in
+ * the one case where dotc's OWN choice of shape is visible elsewhere in this file (the cross-reference
+ * above): a nested type has no simple package-qualified name, only an owner-qualified or projected one.
  */
 class ArrowShapeGroundTruthTest {
     private data class Compiled(
@@ -106,6 +176,19 @@ class ArrowShapeGroundTruthTest {
         check(result.success) { "reference compile failed:\n" + result.output }
         val layout = TastyDump.parse(Files.readAllBytes(out.resolve(tastyRelPath)))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
+    }
+
+    /** Compiles [source] and returns the relative paths of every file scalac wrote under the output dir. */
+    private fun compileAndListFiles(
+        fileName: String,
+        source: String,
+    ): List<String> {
+        val out = Files.createTempDirectory("kettle-arrow-layout")
+        val result = ScalaOracle.compile(mapOf(fileName to source), out)
+        check(result.success) { "reference compile failed:\n" + result.output }
+        return Files.walk(out).use { paths ->
+            paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
+        }
     }
 
     /** Preorder flattened tag list of the whole subtree rooted at [node] -- the cheapest shape assertion. */
@@ -131,6 +214,30 @@ class ArrowShapeGroundTruthTest {
         }
         roots.forEach(::visit)
         return found.singleOrNull() ?: error("expected exactly one DEFDEF named '$defName', found ${found.size}")
+    }
+
+    private fun findTypeDefNamed(
+        roots: List<AstNode>,
+        name: String,
+    ): AstNode {
+        val found = mutableListOf<AstNode>()
+        fun visit(n: AstNode) {
+            if (n.tag == TastyFormat.TYPEDEF() && n.name == name) found += n
+            n.children.forEach(::visit)
+        }
+        roots.forEach(::visit)
+        return found.singleOrNull() ?: error("expected exactly one TYPEDEF named '$name', found ${found.size}")
+    }
+
+    /** All non-null `.name` values reachable from [node], including through nested children. */
+    private fun collectNames(node: AstNode): List<String> {
+        val into = mutableListOf<String>()
+        fun visit(n: AstNode) {
+            n.name?.let { into += it }
+            n.children.forEach { visit(it) }
+        }
+        visit(node)
+        return into
     }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
@@ -167,6 +274,30 @@ class ArrowShapeGroundTruthTest {
 
             extension [A](a: A) def boxed: Box[A] = Box(a)
             """.trimIndent()
+
+        /**
+         * Deliberately deviates from the plan's originally-proposed `Outer.Inner[String]` cross-reference:
+         * real scalac rejects that syntax ("Expected a term, but found a type: Outer") because `Outer` is a
+         * plain class with no companion, so it has no stable path for `.`-selection into a member type.
+         * The minimal scalac-accepted correction is a TYPE PROJECTION, `Outer[_, _]#Inner[String]` -- see
+         * this class's own KDoc "Cross-file reference" section for the measured consequence.
+         */
+        //language=Scala
+        private val OUTER_SOURCE =
+            """
+            package kettle.ref
+
+            sealed abstract class Outer[+A, +B]:
+              case class Inner[+A](value: A) extends Outer[A, Nothing]
+              case class Other[+B](value: B) extends Outer[Nothing, B]
+
+            class User:
+              def take(o: Outer[String, Int]): Int = 0
+              def takeInner(i: Outer[_, _]#Inner[String]): String = i.value
+            """.trimIndent()
+
+        /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
+        private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
         /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
         const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
@@ -270,6 +401,96 @@ class ArrowShapeGroundTruthTest {
          */
         val EXTENSION_WITH_TYPEPARAM_DEFDEF_TAGS: List<Int> =
             listOf(TastyFormat.TYPEPARAM(), TastyFormat.PARAM())
+
+        /**
+         * The nested `Inner`/`Other` TYPEDEFs (plus their own companion VALDEF+TYPEDEF pairs) sit directly
+         * as children of `Outer`'s own TEMPLATE, positioned after the primary constructor DEFDEF. This is
+         * the ordered tag sequence of TEMPLATE's own direct children for `Outer`.
+         */
+        val NESTED_CLASS_TYPEDEF_TAGS: List<Int> =
+            listOf(
+                TastyFormat.TYPEPARAM(), // A
+                TastyFormat.TYPEPARAM(), // B
+                TastyFormat.APPLY(), // super() call
+                TastyFormat.DEFDEF(), // <init>
+                TastyFormat.TYPEDEF(), // Inner (the nested class itself)
+                TastyFormat.VALDEF(), // Inner's own companion value
+                TastyFormat.TYPEDEF(), // Inner$ (Inner's own companion module class)
+                TastyFormat.TYPEDEF(), // Other (the second nested class)
+                TastyFormat.VALDEF(), // Other's own companion value
+                TastyFormat.TYPEDEF(), // Other$
+            )
+
+        /**
+         * Every file scalac wrote for `Outer.scala`. **The single most important fact this task measures**:
+         * exactly ONE `.tasty` file exists (`kettle/ref/Outer.tasty`) carrying `Outer` AND both nested
+         * classes AND both nested companions; separate `.class` files exist (JVM requires one class file
+         * per nested class) but there is NO separate `.tasty` per nested class. Confirmed identical on both
+         * matrix legs. This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape is UNCHANGED by 08-07;
+         * only `Scala3ClassDef` needs a new recursive field.
+         */
+        val NESTED_CLASS_TASTY_FILE_LAYOUT: List<String> =
+            listOf(
+                "kettle/ref/Outer.tasty",
+                "kettle/ref/Outer.class",
+                "kettle/ref/Outer\$Inner.class",
+                "kettle/ref/Outer\$Inner\$.class",
+                "kettle/ref/Outer\$Other.class",
+                "kettle/ref/Outer\$Other\$.class",
+                // OUTER_SOURCE also declares User (the cross-file reference site) in the same physical file --
+                // it gets its own, entirely separate .tasty, exactly like any other top-level class.
+                "kettle/ref/User.tasty",
+                "kettle/ref/User.class",
+            )
+
+        /**
+         * `User.takeInner(i: Outer[_, _]#Inner[String])`'s PARAM type tree -- a TYPE PROJECTION
+         * (`SELECTtpt` over an applied, wildcarded `Outer`), genuinely different from
+         * `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`'s existing `TYPEREF -> THIS -> TYPEREF
+         * <owner>$ -> TERMREFpkg` chain (that shape needs a stable singleton `THIS` path, which a plain
+         * class -- as opposed to an object -- does not have).
+         */
+        val NESTED_CLASS_REFERENCE_TAGS: List<Int> =
+            listOf(
+                TastyFormat.APPLIEDtpt(),
+                TastyFormat.SELECTtpt(), // Inner
+                TastyFormat.APPLIEDtpt(), // Outer[_, _]
+                TastyFormat.IDENTtpt(), // Outer
+                TastyFormat.SHAREDtype(),
+                TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for A
+                TastyFormat.TYPEREF(), // Nothing
+                TastyFormat.SHAREDtype(),
+                TastyFormat.TYPEREF(), // Any
+                TastyFormat.SHAREDtype(),
+                TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for B
+                TastyFormat.SHAREDtype(), // Nothing, already interned
+                TastyFormat.SHAREDtype(), // Any, already interned
+                TastyFormat.IDENTtpt(), // String
+                TastyFormat.SHAREDtype(),
+            )
+
+        /**
+         * The measured cross-reference shape (see [NESTED_CLASS_REFERENCE_TAGS]) does NOT reuse the
+         * existing owner-qualified `OBJECTCLASS` (`<owner>$`) chain `ownerModuleTypeRef` already writes for
+         * a member of an OBJECT: a `SELECTtpt` type projection over an applied `Outer` has no `THIS`/module
+         * reference in it anywhere. 08-07 cannot reuse `ownerReference`/`ownerModuleTypeRef` unmodified for
+         * a class-nested (non-companion) reference.
+         */
+        const val NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME: Boolean = false
+
+        /**
+         * Both `@Child` annotations on `Outer`'s own TYPEDEF, as measured in this exact fixture, are
+         * `SHAREDtype` back-references (dotc had already interned an owner-qualified reference to
+         * `Inner`/`Other` earlier in the file, via their own `copy`/self-type machinery, and reused it by
+         * address). Per `Scala3TreePickler`'s own invariant 1 (never write an address back-reference,
+         * always write the referenced node fresh by name), Kettle's own pickler cannot reuse dotc's
+         * shortcut here regardless of what byte tag it happens to be -- it needs a genuinely fresh,
+         * by-name-only nested-class argument shape, which -- per [NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME]
+         * -- is not simply `ownerModuleTypeRef` reused. This constant records the OBSERVED tag (a
+         * back-reference), not a shape 08-07 can target directly; see 08-03-SUMMARY.md's feasibility
+         * verdict for what 08-07 should build instead.
+         */
+        val NESTED_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.SHAREDtype())
     }
 
     @Test
@@ -374,5 +595,106 @@ class ArrowShapeGroundTruthTest {
                 "parens-free shape) drifted:\n" + AstDecoder.render(pkg.asts, pkg.names),
         )
         assertEquals(TastyFormat.EXTENSION(), boxed.children.last().tag, "EXTENSION must still be the last child")
+    }
+
+    @Test
+    fun `a nested class declared inside a class body`() {
+        val c = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/Outer.tasty")
+        val outerTypeDef = c.root.child(TastyFormat.TYPEDEF())!!
+        assertEquals("Outer", outerTypeDef.name)
+        val template = outerTypeDef.child(TastyFormat.TEMPLATE())!!
+
+        assertEquals(
+            NESTED_CLASS_TYPEDEF_TAGS,
+            template.children.map { it.tag },
+            "Outer's TEMPLATE direct-child order drifted:\n" + AstDecoder.render(c.asts, c.names),
+        )
+
+        val innerTypeDef = template.childrenWith(TastyFormat.TYPEDEF()).first { it.name == "Inner" }
+        assertTrue(
+            innerTypeDef.child(TastyFormat.TEMPLATE()) != null,
+            "nested Inner must itself be a full class TYPEDEF with its own TEMPLATE:\n" +
+                AstDecoder.render(c.asts, c.names),
+        )
+        val innerCompanionModule = template.childrenWith(TastyFormat.TYPEDEF()).first { it.name == "Inner\$" }
+        assertTrue(
+            innerCompanionModule.child(TastyFormat.TEMPLATE()) != null,
+            "Inner's own companion module class must also sit inside Outer's TEMPLATE:\n" +
+                AstDecoder.render(c.asts, c.names),
+        )
+
+        val actualLayout = compileAndListFiles("Outer.scala", OUTER_SOURCE).sorted()
+        assertEquals(
+            NESTED_CLASS_TASTY_FILE_LAYOUT.sorted(),
+            actualLayout,
+            "Outer.scala's file layout drifted -- this is the fact 08-07's Scala3SourceUnit-vs-Scala3ClassDef " +
+                "scope decision hinges on",
+        )
+        // Two top-level declarations (Outer, User) in one physical file -> two .tasty files, one per
+        // top-level declaration. The load-bearing fact is that NEITHER nested class (Inner, Other) gets
+        // its own .tasty -- both live entirely inside Outer's.
+        assertEquals(
+            2,
+            actualLayout.count { it.endsWith(".tasty") },
+            "expected exactly one .tasty per TOP-LEVEL declaration (Outer, User) -- nested classes share " +
+                "Outer's, got: $actualLayout",
+        )
+        assertFalse(
+            actualLayout.any { it.endsWith(".tasty") && (it.contains("Inner") || it.contains("Other")) },
+            "no nested class may have its own .tasty file, got: $actualLayout",
+        )
+
+        // Cross-file reference from a DIFFERENT top-level class -- User has its own .tasty (see above).
+        val u = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/User.tasty")
+        val userTypeDef = findTypeDefNamed(u.tree, "User")
+        val takeInner = userTypeDef.child(TastyFormat.TEMPLATE())!!.childrenWith(TastyFormat.DEFDEF()).single { it.name == "takeInner" }
+        val paramI = takeInner.childrenWith(TastyFormat.PARAM()).single { it.name == "i" }
+        val paramType = paramI.children.single()
+        assertEquals(
+            NESTED_CLASS_REFERENCE_TAGS,
+            flatTags(paramType),
+            "User.takeInner's cross-file nested-class reference shape drifted:\n" + AstDecoder.render(u.asts, u.names),
+        )
+        val hasSelectTpt = flatTags(paramType).contains(TastyFormat.SELECTtpt())
+        assertTrue(hasSelectTpt, "expected a SELECTtpt type-projection node, not an owner-qualified TYPEREF chain")
+        assertFalse(
+            NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME,
+            "recorded finding: the measured cross-reference shape does not reuse ownerModuleTypeRef's OBJECTCLASS chain",
+        )
+    }
+
+    @Test
+    fun `a Child argument naming a nested class child`() {
+        val c = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/Outer.tasty")
+        val outerTypeDef = c.root.child(TastyFormat.TYPEDEF())!!
+        val childAnnotations =
+            outerTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+            }
+        assertEquals(
+            2,
+            childAnnotations.size,
+            "expected one @Child annotation per nested case class (Inner, Other):\n" + AstDecoder.render(c.asts, c.names),
+        )
+
+        for (ann in childAnnotations) {
+            val typeApply = ann.child(TastyFormat.APPLY())!!.child(TastyFormat.TYPEAPPLY())!!
+            val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
+            assertEquals(
+                NESTED_CHILD_ARGUMENT_TAGS,
+                listOf(argNode.tag),
+                "nested-class @Child argument tag drifted from the measured (back-referenced) shape:\n" +
+                    AstDecoder.render(c.asts, c.names),
+            )
+        }
+
+        // Compared against 05-01's top-level CLASS_CHILD_ARGUMENT_TAGS -- a nested child's argument is
+        // NOT the plain TYPEREF -> TERMREFpkg shape a top-level case-class child uses, because it has no
+        // simple package-qualified name.
+        assertFalse(
+            NESTED_CHILD_ARGUMENT_TAGS == SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS,
+            "a nested-class @Child argument must differ from the top-level class-child shape (05-01) -- " +
+                "05-01 never measured a nested child:\n" + AstDecoder.render(c.asts, c.names),
+        )
     }
 }
