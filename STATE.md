@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 08-01-PLAN.md
-last_updated: "2026-08-27T16:54:46.000Z"
+stopped_at: Completed 08-04-PLAN.md
+last_updated: "2026-08-27T19:20:00.000Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 50
+  completed_plans: 51
 ---
 
 # Project State
@@ -774,8 +774,30 @@ None yet.
     until a decision is made: bump the minimum Scala 3 floor to >=3.4.0 for extension support, or scope EXT-02's
     acceptance to the 3.8.4 leg only. See 06-01-SUMMARY.md 'Next Phase Readiness' for full detail.
 
+- 08-04 (the reusable "skip with warning, never abort" unsupported-feature registry) executed 2026-08-27 — see
+  08-04-SUMMARY.md. `UnsupportedFeature`/`UnsupportedConstruct`/`KSourceLocation` now live in `kettle-model`
+  (zero compiler dependencies, `checkModelPurity`-clean); all ~24 of `KotlinToScala3Mapper`'s free-text
+  `diagnostics +=` refusal sites now route through `refuse(construct, kind, fullName, reason, location)`, with
+  `MappedModule.diagnostics` becoming a computed, backward-compatible rendering of `unsupported`; real Kotlin IR
+  source locations (`IrFile.fileEntry.getLineNumber(startOffset) + 1`, guarded against synthetic declarations'
+  `UNDEFINED_OFFSET`) now populate every extracted declaration; `KettleTastyPipeline.Report` surfaces
+  `unsupported`/`unsupportedByConstruct`, warning-only (zero `CompilerMessageSeverity.ERROR` occurrences).
+  `CONTEXT_RECEIVER_OR_RAISE` is proven end-to-end as the concrete mechanism ARROW-02's "excluding Raise" rests
+  on. Proven by `UnsupportedFeatureRegistryTest` (10 unit tests, kettle-mapper) and
+  `UnsupportedFeatureSkipAcceptanceTest` (3 real-pipeline tests, both matrix legs, kettle-compiler-plugin — a
+  module with one supported and one unsupported declaration compiles fully, emits usable TASTY for the
+  supported one, and a real Scala 3 consumer under `-Werror` EXECUTES against it returning `"42"`). This
+  closing session's own full downstream gate (`kettle-model:test kettle-mapper:test kettle-tasty-emitter:test
+  kettle-compiler-plugin:test kettle-gradle-plugin:test`) confirmed `BUILD SUCCESSFUL` on both
+  `-PscalaTestVersion=3.3.8` (4m 33s) and `=3.8.4` (3m 49s) with a real blocking wait for the actual exit
+  output, 0 `FAILED` occurrences on either leg, after working around a transient Gradle build-cache/HTML-report
+  corruption flake (`java.io.EOFException`/`KryoException: Buffer underflow` in
+  `GenericHtmlTestReportGenerator`, resolved by clearing `build/test-results`/`build/reports` and re-running
+  with `--no-build-cache`) — not a real test failure; see 08-04-SUMMARY.md's Issues Encountered for detail.
+  `ARROW-02` deliberately remains `[ ]` Pending in REQUIREMENTS.md — only 08-11 may tick ARROW-01/02/03.
+
 ## Session Continuity
 
-Last session: 2026-08-27T16:54:46.000Z
+Last session: 2026-08-27T19:20:00.000Z
 Resume file: None
-Stopped at: Completed 08-01-PLAN.md (Wave 1 of Phase 8 now complete: 08-01/08-02/08-03 all done)
+Stopped at: Completed 08-04-PLAN.md (Wave 2 of Phase 8 now complete: 08-01/08-02/08-03/08-04 all done; next is 08-05, wave 3)
