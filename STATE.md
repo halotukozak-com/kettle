@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 08-04-PLAN.md
-last_updated: "2026-08-27T19:20:00.000Z"
+stopped_at: "Completed 08-04-PLAN.md (Wave 2 of Phase 8 now complete: 08-01/08-02/08-03/08-04 all done; next is 08-05, wave 3)"
+last_updated: "2026-08-27T18:29:55.270Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 51
+  completed_plans: 52
 ---
 
 # Project State
@@ -608,6 +608,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 07]: 07-01: MethodBodyAcceptanceTest/WhenOverSealedAcceptanceTest promote 07-RESEARCH.md's real-execution experiments into permanent CI-matrix acceptance evidence for BODY-01/BODY-02; both matrix legs (3.3.8/3.8.4) passed on the first run with zero fixture corrections, confirming a body-less DEFDEF already satisfies both requirements -- no expression/statement IR-to-TASTY body translator was built, per 07-RESEARCH.md's explicit anti-pattern guidance. Zero production code touched. BODY-01/BODY-02 deliberately remain [ ] Pending -- only 07-02 Task 2 may close them.
 - [Phase 07-method-body-ir-translation]: 07-02: BODY-01/BODY-02 closed purely via documentation correction (Scala3DefDef KDoc) and requirements bookkeeping -- no body field was added and no expression/statement IR translator was built anywhere, matching 07-01's already-landed real-pipeline evidence. — The full five-module downstream gate (kettle-model, kettle-mapper, kettle-tasty-emitter, kettle-compiler-plugin, kettle-gradle-plugin) ran green on both matrix legs (3.3.8/3.8.4) plus kettle-model:checkModelPurity BEFORE the checkboxes moved, following the same closing discipline as 04-13/05-06/06-06. Phase 7 (Method-Body IR Translation) is now fully complete, 2/2 plans.
 - [Phase 08-arrow-real-world-validation]: FacadeJvmGroundTruthTest measurement corrected two of the plan's own prior expectations: multifile part-class names carry a trailing "Kt" (EitherKt__EitherAKt, not EitherKt__EitherA), and Solo$.class already exists in KettleCompilation's output as Kettle's own empty placeholder (0 methods, 0 fields), not something kotlinc authors or that must not exist. — Per the plan's own explicit rule ("if a measurement contradicts this plan's expectation, the MEASUREMENT wins"); constants and assertions were corrected to the real kotlinc output rather than the fixture bent to match the original expectation. 08-05 now knows to AUGMENT the already-existing Solo$ placeholder rather than create it, and to target the Kt-suffixed part-class names if it ever needs one directly.
+- [Phase ?]: 08-05 (Module-Facade Runtime Backing / MODULE$ fix) complete: every Kotlin object/$package facade now gets real MODULE$ + thin-forwarder bytecode via ClassFileEditor.moduleClass(), targeting the real kotlinc host class 08-02 measured. ExtensionRuntimeRoundTripTest is the first test in this repo to EXECUTE a generated top-level/extension/object function, not just typecheck it. Both matrix legs green (46 tasks, 0 FAILED each). Lesson: never run two full downstream gates concurrently against the same checkout. ARROW-01/03 remain Pending, only 08-11 ticks ARROW IDs.
 
 ### Pending Todos
 
@@ -798,6 +799,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T19:20:00.000Z
+Last session: 2026-08-27T18:29:42.839Z
 Resume file: None
 Stopped at: Completed 08-04-PLAN.md (Wave 2 of Phase 8 now complete: 08-01/08-02/08-03/08-04 all done; next is 08-05, wave 3)
