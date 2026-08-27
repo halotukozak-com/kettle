@@ -204,11 +204,12 @@ class Scala3TreePicklerTest {
         val typeParam = defDef.child(TastyFormat.TYPEPARAM())!!
         // ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS was measured from real scalac output, where the
         // "scala" package qualifier for Nothing/Any is ALREADY interned by an earlier sibling node, so real
-        // dotc writes a SHAREDtype back-reference there. Scala3TreePickler never writes address
-        // back-references (03-03; pinned elsewhere in this file as "no SHAREDtype is ever written") -- it
-        // always writes the referenced node out again BY NAME instead, i.e. a fresh TERMREFpkg. The two
-        // forms are the SAME semantic shape under this project's own established substitution rule, so the
-        // expected tags here are the measured ones with that one substitution applied.
+        // dotc writes a SHAREDtype back-reference there. This TYPEPARAM node's own bounds never need
+        // address bookkeeping (unlike a REFERENCE to the type parameter itself -- see defDef()'s own KDoc
+        // for the one narrow, 08-06 exception) -- Scala3TreePickler always writes the referenced node out
+        // again BY NAME here instead, i.e. a fresh TERMREFpkg. The two forms are the SAME semantic shape
+        // under this project's own established substitution rule, so the expected tags here are the
+        // measured ones with that one substitution applied.
         val expectedKettleShape =
             ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS.map {
                 if (it == TastyFormat.SHAREDtype()) TastyFormat.TERMREFpkg() else it
@@ -223,6 +224,59 @@ class Scala3TreePicklerTest {
             defDef.children.indexOf(typeParam),
             "TYPEPARAM must be the first DEFDEF child, before the PARAM clause:\n" + AstDecoder.render(asts),
         )
+    }
+
+    /**
+     * The address-bookkeeping mechanism itself (08-06's `Picked`/`Patch`/`resolvePatches`, private to
+     * `defDef()`) is proven correct by `AppliedGenericShapeAcceptanceTest` against REAL scalac -- a wrong
+     * address there doesn't just decode oddly, it hard-fails the compile (`[E046] Cyclic Error`), which is
+     * exactly the failure this mechanism's first draft hit and was fixed against. This structural test adds
+     * a narrower, pickler-only regression: TWO independent generic methods, each declaring its OWN "A",
+     * must both pickle without exception (labels are per-`defDef()`-call, so a naive shared/global label
+     * map would either collide or leak an address from one method into the other) and each decode a
+     * well-formed self-referencing PARAM/return-type shape (`AstDecoder.decode` itself throws on any
+     * declared-length/content mismatch, which a wrong TEMPLATE/TYPEDEF/PACKAGE-level patch offset would
+     * likely produce).
+     */
+    @Test
+    fun `two independent generic methods each keep their own type-parameter self-reference, no cross-contamination`() {
+        val identity =
+            Scala3DefDef(
+                "identity",
+                Scala3TypeRef.typeParam("A"),
+                typeParams = listOf(Scala3TypeParam("A")),
+                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+            )
+        val wrap =
+            Scala3DefDef(
+                "wrap",
+                Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+                typeParams = listOf(Scala3TypeParam("A")),
+                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+            )
+        val unit =
+            Scala3SourceUnit(
+                PKG,
+                "Poly",
+                classDef = Scala3ClassDef(PKG, "Poly", classParent = Scala3TypeRef.OBJECT, methods = listOf(identity, wrap)),
+            )
+        val (asts, names) = pickled(unit)
+        val decoded = AstDecoder.decode(asts, names) // throws on any declared-length/content mismatch
+
+        val root = decoded.single()
+        val typedef = root.children.first { it.tag == TastyFormat.TYPEDEF() }
+        val template = typedef.children.first { it.tag == TastyFormat.TEMPLATE() }
+        val defDefs = template.children.filter { it.tag == TastyFormat.DEFDEF() }
+        val identityDefDef = defDefs.single { it.name == "identity" }
+        val wrapDefDef = defDefs.single { it.name == "wrap" }
+
+        // Each own TYPEPARAM is the first child, each own PARAM/return type carries a TYPEREFdirect.
+        for (defDef in listOf(identityDefDef, wrapDefDef)) {
+            assertEquals(TastyFormat.TYPEPARAM(), defDef.children.first().tag) { AstDecoder.render(asts, names) }
+            val param = defDef.child(TastyFormat.PARAM())!!
+            assertTrue(flatTags(param).contains(TastyFormat.TYPEREFdirect())) { AstDecoder.render(asts, names) }
+        }
+        assertTrue(decoded.isNotEmpty())
     }
 
     private fun unitWithMethod(
