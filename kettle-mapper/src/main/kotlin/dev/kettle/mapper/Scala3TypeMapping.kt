@@ -1,6 +1,7 @@
 package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
@@ -51,9 +52,22 @@ object Scala3TypeMapping {
     internal val builtinNames: Set<String> get() = BUILTINS.keys
 
     /**
+     * The [UnsupportedConstruct] category [ref] would be refused under, or null when it is representable.
+     * Pairs with [unrepresentableReason] (08-04): callers refuse a reference through
+     * `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
+     */
+    fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? =
+        when {
+            ref.typeArguments.isNotEmpty() -> UnsupportedConstruct.APPLIED_GENERIC_TYPE
+            ref.simpleName.contains('.') -> UnsupportedConstruct.NESTED_TYPE_REFERENCE
+            else -> null
+        }
+
+    /**
      * Why [ref] cannot be represented in Phase 3, or null when it can.
      *
-     * The returned text is used verbatim as part of a `MappedModule.diagnostics` line.
+     * The returned text is used verbatim as part of a `MappedModule.diagnostics` line. Kept, delegating to
+     * [unrepresentableConstruct], so nothing else has to change (08-04).
      */
     fun unrepresentableReason(ref: KTypeRef): String? =
         when {
