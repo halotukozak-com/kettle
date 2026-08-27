@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "Completed 08-04-PLAN.md (Wave 2 of Phase 8 now complete: 08-01/08-02/08-03/08-04 all done; next is 08-05, wave 3)"
-last_updated: "2026-08-27T18:29:55.270Z"
+stopped_at: Completed 08-06-PLAN.md (applied generics + method-level type parameters lifted, real Arrow gate green on both matrix legs; next is 08-07, nested classes)
+last_updated: "2026-08-27T20:05:06.456Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 52
+  completed_plans: 53
 ---
 
 # Project State
@@ -345,10 +345,12 @@ this plan because no prior fixture (Phase 3-7) ever exercised it; whole `:kettle
 `ARROW-02` deliberately left `[ ]` Pending per this plan's own measurement-only scope. Ran in parallel
 (Wave 1, `kettle-tasty-emitter` only) alongside 08-01/08-02.
 
-Progress: [████████░░] 50 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 3/11
-so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01/08-02/08-03 are complete,
-budgeting for the carried-forward `Ext$package$`/module-facade `MODULE$` runtime gap that 08-05 will close
+Progress: [█████████░] 53 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 6/11
+so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-06 are complete (the carried-forward
+`Ext$package$`/module-facade `MODULE$` runtime gap 08-05 flagged is closed; 08-06 lifted the applied-generic
+and method-type-parameter mapper gates and proved them against real Arrow source); next is 08-07 (nested
+classes)
 
 ## Performance Metrics
 
@@ -414,6 +416,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 07-method-body-ir-translation P02 | 15min | 2 tasks | 3 files |
 | Phase 08-arrow-real-world-validation P02 | 25min | 2 tasks | 2 files |
 | Phase 08 P03 | 95min | 4 tasks | 2 files |
+| Phase 08 P06 | 91min | 5 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -609,6 +612,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 07-method-body-ir-translation]: 07-02: BODY-01/BODY-02 closed purely via documentation correction (Scala3DefDef KDoc) and requirements bookkeeping -- no body field was added and no expression/statement IR translator was built anywhere, matching 07-01's already-landed real-pipeline evidence. — The full five-module downstream gate (kettle-model, kettle-mapper, kettle-tasty-emitter, kettle-compiler-plugin, kettle-gradle-plugin) ran green on both matrix legs (3.3.8/3.8.4) plus kettle-model:checkModelPurity BEFORE the checkboxes moved, following the same closing discipline as 04-13/05-06/06-06. Phase 7 (Method-Body IR Translation) is now fully complete, 2/2 plans.
 - [Phase 08-arrow-real-world-validation]: FacadeJvmGroundTruthTest measurement corrected two of the plan's own prior expectations: multifile part-class names carry a trailing "Kt" (EitherKt__EitherAKt, not EitherKt__EitherA), and Solo$.class already exists in KettleCompilation's output as Kettle's own empty placeholder (0 methods, 0 fields), not something kotlinc authors or that must not exist. — Per the plan's own explicit rule ("if a measurement contradicts this plan's expectation, the MEASUREMENT wins"); constants and assertions were corrected to the real kotlinc output rather than the fixture bent to match the original expectation. 08-05 now knows to AUGMENT the already-existing Solo$ placeholder rather than create it, and to target the Kt-suffixed part-class names if it ever needs one directly.
 - [Phase ?]: 08-05 (Module-Facade Runtime Backing / MODULE$ fix) complete: every Kotlin object/$package facade now gets real MODULE$ + thin-forwarder bytecode via ClassFileEditor.moduleClass(), targeting the real kotlinc host class 08-02 measured. ExtensionRuntimeRoundTripTest is the first test in this repo to EXECUTE a generated top-level/extension/object function, not just typecheck it. Both matrix legs green (46 tasks, 0 FAILED each). Lesson: never run two full downstream gates concurrently against the same checkout. ARROW-01/03 remain Pending, only 08-11 ticks ARROW IDs.
+- [Phase 08]: 08-06: RuntimeBackingSpec.facadeForwarders drops the typeParams filter (decision a) rather than keeping it with skip-recording (decision b) -- erasure was already computable via JvmDescriptors, generalized to applied types; proven by GenericSignatureAcceptanceTest's generic-extension-function execution test
+- [Phase 08]: 08-06: a method-owned type-parameter self-reference needs genuine TASTY address back-referencing (TYPEREFdirect, no by-name form exists per TastyFormat's own grammar) -- implemented as a narrow, DEFDEF-scoped, fully-contained Picked/Patch/resolvePatches mechanism in Scala3TreePickler, resolved once at pickle()'s own top level; proven not to disturb any other shape (GOLDEN_BOX_ASTS byte-identical)
+- [Phase 08-arrow-real-world-validation]: 08-06 (applied generics + method-level type parameters) complete: Scala3TypeMapping.toScala3/unrepresentableReason widened so an ordinary applied type maps recursively (including through BUILTINS, fixing a real toScala3 argument-dropping bug) and only a genuinely higher-kinded reference stays refused; KotlinToScala3Mapper.mapFunction maps a function's own type parameters for every routing. Real-scalac ground-truth spikes found a method-owned type-parameter self-reference has no by-name TASTY form at all, unlike a class type parameter -- a small, narrow, DEFDEF-scoped address-patching mechanism was added to Scala3TreePickler (proven not to disturb GOLDEN_BOX_ASTS or any other pre-existing shape). Task 5's full downstream gate against the REAL, un-curated vendored Arrow subset (ArrowSourceFixtureTest, blocked since 08-01) surfaced and fixed three further real bugs no hand-built fixture exercised: classParentApply's hardcoded owner=null (broke a class extending an applied parent referencing its own type parameter -- arrow.atomic.Atomic's real shape), a generic data class's synthesized companion apply/unapply never declaring their own type parameters (broke Option.Some<out T>), and a type-parameter bound referencing a sibling type parameter (broke Atomic.update's real <V, U: V, R>). Measured the vendored Arrow subset: 36 .tasty files emitted, 47 UnsupportedFeature warnings (nested-class type reference=36, nested class=8, sealed hierarchy with an unemittable child=3 -- all pre-existing, already-known 08-07 scope, zero APPLIED_GENERIC_TYPE/METHOD_TYPE_PARAMETER warnings remaining). Full five-module downstream gate green on both matrix legs (3.3.8: BUILD SUCCESSFUL 4m54s, 3.8.4: BUILD SUCCESSFUL 4m58s, 46 tasks, 0 FAILED each, both confirmed by real blocking waits). ARROW-02/ARROW-03 deliberately remain [ ] Pending in REQUIREMENTS.md -- only 08-11 ticks ARROW IDs, per ROADMAP.md's own explicit statement and 08-01/08-03/08-04/08-05's established precedent.
 
 ### Pending Todos
 
@@ -799,6 +805,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T18:29:42.839Z
+Last session: 2026-08-27T20:05:06.451Z
 Resume file: None
-Stopped at: Completed 08-04-PLAN.md (Wave 2 of Phase 8 now complete: 08-01/08-02/08-03/08-04 all done; next is 08-05, wave 3)
+Stopped at: Completed 08-06-PLAN.md (applied generics + method-level type parameters lifted, real Arrow gate green on both matrix legs; next is 08-07, nested classes)
