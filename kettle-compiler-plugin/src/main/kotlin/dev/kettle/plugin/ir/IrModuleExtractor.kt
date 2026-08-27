@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -17,6 +18,7 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -114,9 +116,9 @@ class IrModuleExtractor {
         val properties = mutableListOf<KPropertyDecl>()
         file.declarations.forEach { decl ->
             when (decl) {
-                is IrClass -> extractClass(pkg, decl)?.let(classes::add)
-                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl)
-                is IrProperty if !decl.hasExtensionReceiver() -> properties += extractProperty(decl)
+                is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
+                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
+                is IrProperty if !decl.hasExtensionReceiver() -> properties += extractProperty(decl, file)
                 else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
             }
         }
@@ -132,6 +134,7 @@ class IrModuleExtractor {
     private fun extractClass(
         pkg: String,
         irClass: IrClass,
+        file: IrFile,
     ): KClassDecl? {
         // ANNOTATION_CLASS/ENUM_ENTRY/`value class` stay out of scope (toKDeclKind's own exhaustive `when`
         // still throws for the first two, as a defensive backstop for any future caller that bypasses this
@@ -205,7 +208,7 @@ class IrModuleExtractor {
                 irClass.declarations
                     .filterIsInstance<IrSimpleFunction>()
                     .filter { it.isEligibleMember() }
-                    .map { extractFunction(it) },
+                    .map { extractFunction(it, file) },
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the
             // property leaked straight into the mapper, which has no representation for the generic
@@ -217,22 +220,27 @@ class IrModuleExtractor {
                     .filterIsInstance<IrProperty>()
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                     .filter { !it.hasExtensionReceiver() }
-                    .map { extractProperty(it) },
+                    .map { extractProperty(it, file) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             enumEntries = entries,
             isSealed = isSealed,
             sealedSubclasses = sealedChildren,
-            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull { extractClass(pkg, it) },
+            // A nested class's location is in the same file as its owner.
+            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull { extractClass(pkg, it, file) },
             isCompanion = irClass.isCompanion,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED || irClass.kind == ClassKind.INTERFACE,
             visibility = irClass.visibility.toKVisibility(),
+            location = irClass.locationIn(file),
         )
     }
 
-    private fun extractFunction(function: IrSimpleFunction): KFunctionDecl {
+    private fun extractFunction(
+        function: IrSimpleFunction,
+        file: IrFile,
+    ): KFunctionDecl {
         // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` in the
         // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
         // implicit `this`) is simply ignored; it has no representation in KFunctionDecl, and that is
@@ -263,6 +271,7 @@ class IrModuleExtractor {
             isAbstract = function.modality == Modality.ABSTRACT,
             visibility = function.visibility.toKVisibility(),
             skippedParameterKinds = skipped,
+            location = function.locationIn(file),
         )
     }
 
@@ -302,7 +311,10 @@ class IrModuleExtractor {
      * it`). Skipping the property is the narrow, targeted fix; properly representing an extension
      * property's receiver (the underlying gap this comment already documented) remains out of scope here.
      */
-    private fun extractProperty(property: IrProperty): KPropertyDecl {
+    private fun extractProperty(
+        property: IrProperty,
+        file: IrFile,
+    ): KPropertyDecl {
         val type =
             property.getter?.returnType
                 ?: property.backingField?.type
@@ -313,8 +325,26 @@ class IrModuleExtractor {
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
+            location = property.locationIn(file),
         )
     }
+
+    /**
+     * One place in Kotlin source for [this] declaration, resolved from [file]'s own line table.
+     *
+     * `startOffset` is `UNDEFINED_OFFSET` (a negative sentinel) for compiler-synthesized declarations —
+     * guarded here so a synthetic declaration never throws. `getLineNumber` is 0-based, hence the `+ 1`
+     * (08-04).
+     */
+    private fun IrDeclaration.locationIn(file: IrFile): KSourceLocation =
+        if (startOffset < 0) {
+            KSourceLocation(file.fileEntry.name.substringAfterLast('/'), 0)
+        } else {
+            KSourceLocation(
+                file.fileEntry.name.substringAfterLast('/'),
+                file.fileEntry.getLineNumber(startOffset) + 1,
+            )
+        }
 
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
     private fun IrProperty.hasExtensionReceiver(): Boolean =
