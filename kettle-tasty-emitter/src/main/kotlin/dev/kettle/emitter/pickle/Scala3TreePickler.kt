@@ -81,6 +81,10 @@ import dotty.tools.tasty.TastyFormat
 class Scala3TreePickler(
     private val names: NameTableWriter,
 ) {
+    /** See [defDef]'s own KDoc: a fresh scope per DEFDEF, so two sibling generic methods sharing a
+     *  type-parameter name (e.g. two methods each declaring their own "A") never collide. */
+    private var patchScopeCounter = 0
+
     /**
      * Pickles [unit] into a complete `PACKAGE` node.
      *
@@ -367,7 +371,15 @@ class Scala3TreePickler(
         def: Scala3DefDef,
         owner: Scala3ClassDef?,
     ): Picked {
-        val methodTypeParamNames = def.typeParams.map { it.name }.toSet()
+        // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
+        // name: two independent generic methods sharing the SAME owner (e.g. two sibling members of one
+        // object, both declaring their own "A") would otherwise collide once concatPicked merges every
+        // sibling's labels into one flat map -- the LAST "A" written would silently win, and an EARLIER
+        // method's patch would resolve to a LATER method's TYPEPARAM address. `patchScopeCounter` (an
+        // instance field, since one Scala3TreePickler instance pickles exactly one Scala3SourceUnit — see
+        // the class KDoc/every call site) guarantees a fresh scope per DEFDEF regardless of sibling names.
+        val scopeId = patchScopeCounter++
+        val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
         // Evaluated top to bottom on purpose: the receiver's name (if any) must intern BEFORE the own
         // parameters' names, exactly matching real scalac's own clause order (03-03 fixed a past
@@ -377,7 +389,7 @@ class Scala3TreePickler(
             def.receiverParam?.let { rp ->
                 val inner =
                     concatPicked(
-                        listOf(plain(buffer { it.writeNat(names.utf8(rp.name)) }), selfAwareTpt(rp.type, owner, methodTypeParamNames)),
+                        listOf(plain(buffer { it.writeNat(names.utf8(rp.name)) }), selfAwareTpt(rp.type, owner, methodTypeParamLabels)),
                     )
                 lengthFramedPicked(TastyFormat.PARAM(), inner)
             } ?: plain(ByteArray(0))
@@ -400,7 +412,7 @@ class Scala3TreePickler(
                                 concatPicked(
                                     listOf(
                                         plain(buffer { it.writeNat(names.utf8(param.name)) }),
-                                        selfAwareTpt(param.type, owner, methodTypeParamNames),
+                                        selfAwareTpt(param.type, owner, methodTypeParamLabels),
                                     ),
                                 )
                             lengthFramedPicked(TastyFormat.PARAM(), inner)
@@ -429,14 +441,14 @@ class Scala3TreePickler(
         // final offset with no separate offset bookkeeping here.
         val typeParams =
             def.typeParams.map { param ->
-                Picked(constructorLevelTypeParam(param), labels = mapOf(param.name to 0))
+                Picked(constructorLevelTypeParam(param), labels = mapOf(methodTypeParamLabels.getValue(param.name) to 0))
             }
 
         val content =
             concatPicked(
                 listOf(plain(buffer { it.writeNat(names.utf8(def.name)) })) +
                     typeParams +
-                    listOf(receiverClause, splitClause, clause, selfAwareTpt(def.returnType, owner, methodTypeParamNames), flags),
+                    listOf(receiverClause, splitClause, clause, selfAwareTpt(def.returnType, owner, methodTypeParamLabels), flags),
             )
         // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
         // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
@@ -852,19 +864,22 @@ class Scala3TreePickler(
     }
 
     /**
-     * Like [tpt], but aware that [ref] may reference [methodTypeParamNames] — [defDef]'s OWN type
-     * parameter(s) (e.g. the `A` in `fun <A> identity(a: A): A`, or Arrow's own `fun <A> A.left():
+     * Like [tpt], but aware that [ref] may reference one of [methodTypeParamLabels]' keys — [defDef]'s OWN
+     * type parameter(s) (e.g. the `A` in `fun <A> identity(a: A): A`, or Arrow's own `fun <A> A.left():
      * Either<A, Nothing>`), a shape [tpt] cannot handle: it has no enclosing [Scala3ClassDef] to qualify
-     * such a reference by name, because a method type parameter is not a class member. Used ONLY for a
-     * DEFDEF's own receiver/parameter/return types; every other call site keeps calling [tpt] directly.
+     * such a reference by name, because a method type parameter is not a class member. [methodTypeParamLabels]
+     * maps each such parameter's bare name to a label UNIQUE to the current [defDef] call (never just the
+     * bare name — see [defDef]'s own KDoc for why two sibling generic methods sharing a parameter name
+     * would otherwise collide). Used ONLY for a DEFDEF's own receiver/parameter/return types; every other
+     * call site keeps calling [tpt] directly.
      */
     private fun selfAwareTpt(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
-        methodTypeParamNames: Set<String>,
+        methodTypeParamLabels: Map<String, String>,
     ): Picked {
-        if (ref.isTypeParamRef && ref.simpleName in methodTypeParamNames) return selfReference(ref, wrapInIdentTpt = true)
-        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamNames)
+        if (ref.isTypeParamRef) methodTypeParamLabels[ref.simpleName]?.let { label -> return selfReference(ref, label, wrapInIdentTpt = true) }
+        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels)
         return plain(tpt(ref, owner))
     }
 
@@ -877,10 +892,10 @@ class Scala3TreePickler(
     private fun selfAwareTypeRef(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
-        methodTypeParamNames: Set<String>,
+        methodTypeParamLabels: Map<String, String>,
     ): Picked {
-        if (ref.isTypeParamRef && ref.simpleName in methodTypeParamNames) return selfReference(ref, wrapInIdentTpt = false)
-        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamNames)
+        if (ref.isTypeParamRef) methodTypeParamLabels[ref.simpleName]?.let { label -> return selfReference(ref, label, wrapInIdentTpt = false) }
+        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels)
         return plain(typeRef(ref, owner))
     }
 
@@ -888,14 +903,14 @@ class Scala3TreePickler(
     private fun selfAwareApplied(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
-        methodTypeParamNames: Set<String>,
+        methodTypeParamLabels: Map<String, String>,
     ): Picked {
         requireSupportedReference(ref)
         val head = ref.copy(typeArguments = emptyList())
         val inner =
             concatPicked(
-                listOf(selfAwareTypeRef(head, owner, methodTypeParamNames)) +
-                    ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamNames) },
+                listOf(selfAwareTypeRef(head, owner, methodTypeParamLabels)) +
+                    ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels) },
             )
         return lengthFramedPicked(APPLIED_TYPE_TAG, inner)
     }
@@ -908,10 +923,12 @@ class Scala3TreePickler(
      * reference to the same parameter — the same "write it again" idiom this pickler uses everywhere else
      * instead of reusing an address back-reference, applied here to the one part that genuinely has no
      * by-name alternative (the address itself; `TastyFormat.scala`'s own grammar comment: "A reference to
-     * a local symbol (without a prefix). Reference is to definition node of symbol.").
+     * a local symbol (without a prefix). Reference is to definition node of symbol."). [label] is the
+     * SCOPED label (see [defDef]'s own KDoc) this reference's patch targets, never the bare parameter name.
      */
     private fun selfReference(
         ref: Scala3TypeRef,
+        label: String,
         wrapInIdentTpt: Boolean,
     ): Picked {
         val identPrefix =
@@ -926,7 +943,7 @@ class Scala3TreePickler(
         val refTag = buffer { it.writeByte(TastyFormat.TYPEREFdirect()) }
         val placeholderOffset = identPrefix.size + refTag.size
         val bytes = identPrefix + refTag + addrPlaceholder()
-        return Picked(bytes, patches = listOf(Patch(placeholderOffset, ref.simpleName)))
+        return Picked(bytes, patches = listOf(Patch(placeholderOffset, label)))
     }
 
     // ---- buffer plumbing (same idiom as Phase 2's ClassPickler) --------------------------------
