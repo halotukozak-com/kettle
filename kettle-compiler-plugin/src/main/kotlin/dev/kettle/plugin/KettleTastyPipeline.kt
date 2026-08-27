@@ -3,6 +3,8 @@ package dev.kettle.plugin
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.mapper.KotlinToScala3Mapper
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.intermediate.UnsupportedFeature
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.config.CommonConfigurationKeys
@@ -18,7 +20,9 @@ import java.nio.file.Path
  *
  * Never throws on user code. A Kotlin construct Phase 3 cannot represent is reported as a WARNING through
  * the compiler's own [MessageCollector] and skipped; failing the user's Kotlin build because Kettle cannot
- * describe one declaration in Scala 3 terms would be the wrong trade.
+ * describe one declaration in Scala 3 terms would be the wrong trade. This is a hard rule (08-04): the
+ * [UnsupportedFeature] registry NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap
+ * must not fail a user's Kotlin build.
  */
 class KettleTastyPipeline(
     private val configuration: CompilerConfiguration,
@@ -27,8 +31,13 @@ class KettleTastyPipeline(
     data class Report(
         val writtenFiles: List<Path>,
         val diagnostics: List<String>,
+        val unsupported: List<UnsupportedFeature> = emptyList(),
         val skippedNoOutputDir: Boolean,
-    )
+    ) {
+        /** Grouped by category — what 08-10's Arrow-scale smoke test asserts against. */
+        val unsupportedByConstruct: Map<UnsupportedConstruct, List<UnsupportedFeature>>
+            get() = unsupported.groupBy { it.construct }
+    }
 
     fun run(module: KModule): Report {
         val outDir = resolveOutputDir()
@@ -40,7 +49,7 @@ class KettleTastyPipeline(
             return Report(emptyList(), emptyList(), skippedNoOutputDir = true)
         }
         val mapped = KotlinToScala3Mapper().map(module)
-        mapped.diagnostics.forEach { warn(it) }
+        mapped.unsupported.forEach { warn(it.render()) }
         val emitter = Scala3TastyEmitter()
         val written =
             mapped.units.flatMap { mappedUnit ->
@@ -50,7 +59,7 @@ class KettleTastyPipeline(
                     createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
                 )
             }
-        return Report(written, mapped.diagnostics, skippedNoOutputDir = false)
+        return Report(written, mapped.diagnostics, unsupported = mapped.unsupported, skippedNoOutputDir = false)
     }
 
     /**
