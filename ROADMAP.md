@@ -193,7 +193,15 @@ Criteria** (what must be TRUE):
 1. A Kotlin method with `if`/call control flow, called from Scala 3, typechecks correctly and produces the correct
    runtime result
 2. A Kotlin `when` expression over a sealed hierarchy is translated into a genuine Scala 3 `match` with working
-   exhaustiveness checking **Plans**: TBD
+   exhaustiveness checking **Plans**: 2 plans in 2 waves
+
+Plans:
+
+- [ ] 07-01-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (`MethodBodyAcceptanceTest`,
+  `WhenOverSealedAcceptanceTest`), promoting 07-RESEARCH.md's real-execution experiments; zero production code
+  changed; BODY-01/BODY-02 deliberately left Pending (wave 1)
+- [ ] 07-02-PLAN.md — `Scala3DefDef` KDoc correction recording the measured body-less-DEFDEF finding, plus
+  requirements bookkeeping closing BODY-01/BODY-02 (wave 2)
 
 ### Phase 8: Arrow Real-World Validation
 
@@ -220,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
-| 7. Method-Body IR Translation               | 0/TBD          | Not started | -          |
+| 7. Method-Body IR Translation               | 1/2            | In Progress | -          |
 | 8. Arrow Real-World Validation              | 0/TBD          | Not started | -          |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 
