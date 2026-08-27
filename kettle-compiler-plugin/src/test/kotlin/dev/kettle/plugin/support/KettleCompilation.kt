@@ -40,11 +40,48 @@ object KettleCompilation {
         workingDir: File? = null,
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
+    ): KettleCompilationResult =
+        run(
+            sources.map { (name, text) -> SourceFile.kotlin(name, text) },
+            workingDir = workingDir,
+            outputDir = outputDir,
+            onIrModule = onIrModule,
+        )
+
+    /**
+     * Compiles real `.kt` FILES from disk, rather than inline source strings.
+     *
+     * kctfork 0.13.0 exposes the `fromPath` factory on [SourceFile]'s companion, taking `java.io.File` —
+     * javap-verified against the pinned jar during 08-01 planning (08-RESEARCH.md Open Question 3,
+     * resolved). Note the parameter type is `java.io.File`, not `java.nio.file.Path`.
+     *
+     * This is the only difference from [compile]: everything downstream (the registrar, the command-line
+     * processor, `inheritClassPath`, the captured `KModule` list) is identical, so a real external library's
+     * source tree runs through exactly the same pipeline as every hand-written fixture since Phase 1.
+     */
+    fun compileFiles(
+        files: List<Path>,
+        workingDir: File? = null,
+        outputDir: File? = null,
+        onIrModule: (IrModuleFragment) -> Unit = {},
+    ): KettleCompilationResult =
+        run(
+            files.map { SourceFile.fromPath(it.toFile()) },
+            workingDir = workingDir,
+            outputDir = outputDir,
+            onIrModule = onIrModule,
+        )
+
+    private fun run(
+        sources: List<SourceFile>,
+        workingDir: File?,
+        outputDir: File?,
+        onIrModule: (IrModuleFragment) -> Unit,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation =
             KotlinCompilation().apply {
-                this.sources = sources.map { (name, text) -> SourceFile.kotlin(name, text) }
+                this.sources = sources
                 compilerPluginRegistrars =
                     listOf(
                         KettlePluginRegistrar(

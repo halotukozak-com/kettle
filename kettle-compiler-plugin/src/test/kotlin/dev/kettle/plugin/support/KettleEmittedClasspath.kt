@@ -51,6 +51,28 @@ object KettleEmittedClasspath {
                 workingDir = tmp.toFile(),
                 outputDir = classesDir.toFile(),
             )
+        return finish(classesDir, result)
+    }
+
+    /** [from], but over real `.kt` files on disk. See [KettleCompilation.compileFiles]. */
+    fun fromFiles(
+        tmp: Path,
+        files: List<Path>,
+    ): KettleEmittedOutput {
+        val classesDir = Files.createDirectories(tmp.resolve("classes"))
+        val result =
+            KettleCompilation.compileFiles(
+                files,
+                workingDir = tmp.toFile(),
+                outputDir = classesDir.toFile(),
+            )
+        return finish(classesDir, result)
+    }
+
+    private fun finish(
+        classesDir: Path,
+        result: KettleCompilationResult,
+    ): KettleEmittedOutput {
         check(result.success) {
             "the Kotlin fixture did not compile — fix the fixture, not the assertion:\n" + result.messages
         }
