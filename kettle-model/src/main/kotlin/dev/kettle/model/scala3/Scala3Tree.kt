@@ -128,8 +128,30 @@ data class Scala3Param(
  *  - `def name: String`     -> NO parameter clause at all  -> no byte
  * Collapsing the two would change the emitted signature.
  *
- * No body field: Phase 3 emits signatures only, and a body-less `DEFDEF` was measured to be accepted by
- * both scalac 3.3.8 and 3.8.4. Bodies arrive in Phase 7 (BODY-01).
+ * No body field — deliberately, and permanently for v1. Phase 3 emitted signatures only, and a body-less
+ * `DEFDEF` was measured to be accepted by both scalac 3.3.8 and 3.8.4. Phase 7 then MEASURED, with a real
+ * kotlinc + real Kettle plugin + real scalac compile-and-EXECUTE round trip, that a body-less `DEFDEF`
+ * ALREADY satisfies BODY-01 and BODY-02 in full for ordinary instance/companion methods — so no body field
+ * was added, and no expression/statement IR translation exists in Kettle. See
+ * `MethodBodyAcceptanceTest` and `WhenOverSealedAcceptanceTest` (kettle-compiler-plugin), which pin this
+ * permanently on both CI matrix legs, and `.planning/phases/07-method-body-ir-translation/07-RESEARCH.md`
+ * (Patterns 1-2, Open Question 2) for the evidence.
+ *
+ * Why it holds: TASTY drives the CALLER's typechecking, while at runtime the JVM resolves the call by
+ * descriptor against kotlinc's own real, already-correct `.class` bytecode, which Kettle ships untouched
+ * alongside its TASTY sidecar. And `match` exhaustiveness for a Scala 3 consumer is a property of the
+ * SEALED/`@Child` TYPE declaration (Phase 5), checked when scalac typechecks the consumer's OWN source —
+ * not of the producing method's body tree, which no non-inline consumer ever re-typechecks.
+ *
+ * Two boundary conditions, both measured, neither in v1 scope:
+ *  - `inline` members (FUTURE-01) ARE re-typechecked at the call site, so a body-less `DEFDEF` would NOT
+ *    suffice if inline support is ever picked up. 07-RESEARCH.md Pattern 3 records the ground-truth
+ *    `MATCH`/`CASEDEF`/`UNAPPLY`/`BIND` TASTY shape a body translator would need at that point.
+ *  - The finding covers classes carrying kotlinc's own real bytecode. It does NOT extend to Kettle's own
+ *    synthesized module/facade stubs (`KettleClassFileWriter.emptyClass()`): a top-level or extension
+ *    function called through `Ext$package$` throws `NoSuchFieldError: ... MODULE$` at runtime — a separate,
+ *    pre-existing module-facade runtime-backing gap, tracked as a Phase 8 (Arrow) risk, not a
+ *    body-translation defect.
  *
  * Phase 6 (06-02) adds [receiverParam] — parameter clause 1 of a Scala 3 extension method. Measured shape
  * (06-01 ExtensionGroundTruthTest):
