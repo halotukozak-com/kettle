@@ -193,14 +193,16 @@ class SealedMappingTest {
 
     @Test
     fun `a sealed hierarchy is unsealed when a top-level child itself fails to map`() {
-        val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
+        // reference instead, still genuinely unrepresentable in v1.
+        val nestedType = KTypeRef(PKG, "Outer.Inner")
         val badChild =
             KClassDecl(
                 PKG,
                 "Circle",
                 KDeclKind.CLASS,
                 isData = true,
-                primaryConstructorParams = listOf(KValueParam("things", listOfInt)),
+                primaryConstructorParams = listOf(KValueParam("things", nestedType)),
             )
         val shape =
             KClassDecl(
@@ -290,12 +292,14 @@ class SealedMappingTest {
 
     @Test
     fun `an object with an unrepresentable superClass produces a diagnostic and maps to null`() {
-        val badSuper = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
+        // reference instead, still genuinely unrepresentable in v1.
+        val badSuper = KTypeRef(PKG, "Outer.Inner")
         val badObj = KClassDecl(PKG, "BadObj", KDeclKind.OBJECT, superClass = badSuper)
         val result = mapModule(fileWith(badObj))
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("applied generic type") },
+            result.diagnostics.any { it.contains("nested-class reference") },
             "diagnostics: ${result.diagnostics}",
         )
     }

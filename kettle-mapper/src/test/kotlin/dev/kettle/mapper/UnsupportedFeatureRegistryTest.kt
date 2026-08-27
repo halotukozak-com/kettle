@@ -35,12 +35,14 @@ class UnsupportedFeatureRegistryTest {
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
+    // 08-06: a function's own type parameters (formerly METHOD_TYPE_PARAMETER) are now representable --
+    // mapFunction reuses mapTypeParam, matching 08-03's measured DEFDEF-level TYPEPARAM shape.
     @Test
-    fun `a function with its own type parameters is refused as METHOD_TYPE_PARAMETER`() {
-        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+    fun `a function with its own type parameters now maps, not refused`() {
+        val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = listOf(KTypeParam("T")))
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
-        assertEquals(UnsupportedConstruct.METHOD_TYPE_PARAMETER, result.unsupported.single().construct)
+        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
     @Test
@@ -101,7 +103,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
         val ok = KFunctionDecl("ok", INT_REF)
-        val bad = KFunctionDecl("bad", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.Inner"))
         val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", topLevelFunctions = listOf(ok, bad))))
         val result = mapModule(module)
 
@@ -119,8 +121,7 @@ class UnsupportedFeatureRegistryTest {
         val fn =
             KFunctionDecl(
                 "render",
-                INT_REF,
-                typeParameters = listOf(KTypeParam("T")),
+                KTypeRef(PKG, "Outer.Inner"),
                 location = location,
             )
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
@@ -135,7 +136,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `every rendered diagnostic still starts with the pre-08-04 prefix`() {
-        val fn = KFunctionDecl("render", INT_REF, typeParameters = listOf(KTypeParam("T")))
+        val fn = KFunctionDecl("render", KTypeRef(PKG, "Outer.Inner"))
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(

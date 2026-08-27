@@ -659,15 +659,16 @@ class KotlinToScala3Mapper {
     ): Scala3DefDef? {
         val fullName = "$ownerFullName.${fn.name}"
 
-        if (fn.typeParameters.isNotEmpty()) {
-            refuse(
-                UnsupportedConstruct.METHOD_TYPE_PARAMETER,
-                "function",
-                fullName,
-                "declares its own type parameters, which have no measured TASTY form in Phase 3",
-                fn.location,
-            )
-            return null
+        // 08-06: a method-level type parameter is now representable -- 08-03 measured the DEFDEF-level
+        // TYPEPARAM's flags match constructorLevelTypeParam's shape exactly (no PRIVATE/LOCAL/variance), so
+        // Scala3TreePickler needs no new writer, only this mapper-gate change. Reuse mapTypeParam, which
+        // already refuses+diagnoses an unrepresentable bound or a multiple-upper-bounds shape via the 08-04
+        // registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
+        // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
+        val mappedTypeParams = mutableListOf<Scala3TypeParam>()
+        for (param in fn.typeParameters) {
+            val mapped = mapTypeParam(fullName, param, fn.location) ?: return null
+            mappedTypeParams += mapped
         }
         if (fn.isOutOfScope) {
             refuse(
@@ -734,7 +735,7 @@ class KotlinToScala3Mapper {
         return Scala3DefDef(
             name = fn.name,
             returnType = Scala3TypeMapping.toScala3(fn.returnType),
-            typeParams = emptyList(),
+            typeParams = mappedTypeParams,
             receiverParam = receiverParam,
             params = params,
             hasParamClause = true,

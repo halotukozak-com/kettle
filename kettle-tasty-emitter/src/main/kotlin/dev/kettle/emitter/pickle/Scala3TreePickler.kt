@@ -312,6 +312,17 @@ class Scala3TreePickler(
      * already an unambiguous tag and needs no separator before it. `EXTENSION` is written LAST, after the
      * return type — the same trailing-flags slot `pickleClass()` uses for CASE/ENUM/SEALED/TRAIT/ABSTRACT.
      * A [Scala3DefDef] with `receiverParam == null` emits neither byte, so this is a pure additive change.
+     *
+     * Phase 8 (08-06): `def.typeParams` — a method's OWN declared type parameters, e.g. `fun <A>
+     * identity(a: A): A` — already reuses [constructorLevelTypeParam], not [classLevelTypeParam]. This is
+     * not a new writer; it was already the code path before 08-06, simply unreachable because the mapper
+     * hardcoded `typeParams = emptyList()`. `ArrowShapeGroundTruthTest` (08-03) measured a real
+     * method-level DEFDEF TYPEPARAM against real scalac and found its flag set matches
+     * `constructorLevelTypeParam`'s shape EXACTLY (no `PRIVATE`/`LOCAL`/variance flags) — i.e. it DIFFERS
+     * from `classLevelTypeParam`'s shape, which does carry those flags — so no `methodLevelTypeParam`
+     * variant is needed. `08-03`'s `METHOD_TYPEPARAM_POSITION == 0` also confirms `TYPEPARAM` is written
+     * FIRST, before the receiver/own-parameter clauses, exactly the position this function already writes
+     * it in. See `ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS`/`EXTENSION_WITH_TYPEPARAM_DEFDEF_TAGS`.
      */
     private fun defDef(
         def: Scala3DefDef,
