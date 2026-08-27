@@ -39,11 +39,16 @@ class ClassShapeAcceptanceTest {
         val ok =
             ScalaOracle.compile(
                 mapOf(
-                    "C.scala" to (
-                        "package kettle.consumer\n\nobject C {\n" +
-                            "  val c: kettle.emitted.Circle = new kettle.emitted.Circle\n" +
-                            "  val s: kettle.emitted.Shape = c\n}\n"
-                    ),
+                    "C.scala" to
+                        //language=Scala
+                        """
+                        package kettle.consumer
+
+                        object C {
+                          val c: kettle.emitted.Circle = new kettle.emitted.Circle
+                          val s: kettle.emitted.Shape = c
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out"),
                 extraClasspath = listOf(dep),
@@ -67,10 +72,15 @@ class ClassShapeAcceptanceTest {
         val bad =
             ScalaOracle.compile(
                 mapOf(
-                    "D.scala" to (
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                            "  def f(s: kettle.emitted.Shape): kettle.emitted.Circle = s\n}\n"
-                    ),
+                    "D.scala" to
+                        //language=Scala
+                        """
+                        package kettle.consumer.bad
+
+                        object D {
+                          def f(s: kettle.emitted.Shape): kettle.emitted.Circle = s
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out"),
                 extraClasspath = listOf(dep),
@@ -92,10 +102,15 @@ class ClassShapeAcceptanceTest {
         boxName: String,
     ) = ScalaOracle.compile(
         mapOf(
-            "Widen.scala" to (
-                "package kettle.consumer\n\nobject Widen {\n" +
-                    "  def widen(b: kettle.emitted.$boxName[String]): kettle.emitted.$boxName[Any] = b\n}\n"
-            ),
+            "Widen.scala" to
+                //language=Scala
+                """
+                package kettle.consumer
+
+                object Widen {
+                  def widen(b: kettle.emitted.$boxName[String]): kettle.emitted.$boxName[Any] = b
+                }
+                """.trimIndent(),
         ),
         tmp.resolve("widen-out"),
         extraClasspath = listOf(dep),
@@ -108,10 +123,15 @@ class ClassShapeAcceptanceTest {
         boxName: String,
     ) = ScalaOracle.compile(
         mapOf(
-            "Narrow.scala" to (
-                "package kettle.consumer\n\nobject Narrow {\n" +
-                    "  def narrow(b: kettle.emitted.$boxName[Any]): kettle.emitted.$boxName[String] = b\n}\n"
-            ),
+            "Narrow.scala" to
+                //language=Scala
+                """
+                package kettle.consumer
+
+                object Narrow {
+                  def narrow(b: kettle.emitted.$boxName[Any]): kettle.emitted.$boxName[String] = b
+                }
+                """.trimIndent(),
         ),
         tmp.resolve("narrow-out"),
         extraClasspath = listOf(dep),

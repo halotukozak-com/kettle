@@ -44,8 +44,14 @@ class EnumShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val c: kettle.emitted.Color = kettle.emitted.Color.RED\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer
+
+                        object C {
+                          val c: kettle.emitted.Color = kettle.emitted.Color.RED
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out1"),
                 extraClasspath = listOf(dep),
@@ -59,13 +65,19 @@ class EnumShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val c: kettle.emitted.Color = kettle.emitted.Color.RED\n" +
-                "  val vs: Array[kettle.emitted.Color] = kettle.emitted.Color.values\n" +
-                "  val v: kettle.emitted.Color = kettle.emitted.Color.valueOf(\"RED\")\n" +
-                "  val f: kettle.emitted.Color = kettle.emitted.Color.fromOrdinal(0)\n" +
-                "  val o: Int = c.ordinal\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val c: kettle.emitted.Color = kettle.emitted.Color.RED
+              val vs: Array[kettle.emitted.Color] = kettle.emitted.Color.values
+              val v: kettle.emitted.Color = kettle.emitted.Color.valueOf("RED")
+              val f: kettle.emitted.Color = kettle.emitted.Color.fromOrdinal(0)
+              val o: Int = c.ordinal
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -81,14 +93,20 @@ class EnumShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val c: kettle.emitted.Color = kettle.emitted.Color.RED\n" +
-                "  val n: Int = c match {\n" +
-                "    case kettle.emitted.Color.RED => 0\n" +
-                "    case kettle.emitted.Color.GREEN => 1\n" +
-                "    case kettle.emitted.Color.BLUE => 2\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val c: kettle.emitted.Color = kettle.emitted.Color.RED
+              val n: Int = c match {
+                case kettle.emitted.Color.RED => 0
+                case kettle.emitted.Color.GREEN => 1
+                case kettle.emitted.Color.BLUE => 2
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -108,13 +126,19 @@ class EnumShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val c: kettle.emitted.Color = kettle.emitted.Color.RED\n" +
-                "  val n: Int = c match {\n" +
-                "    case kettle.emitted.Color.RED => 0\n" +
-                "    case kettle.emitted.Color.GREEN => 1\n" +
-                "  }\n}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              val c: kettle.emitted.Color = kettle.emitted.Color.RED
+              val n: Int = c match {
+                case kettle.emitted.Color.RED => 0
+                case kettle.emitted.Color.GREEN => 1
+              }
+            }
+            """.trimIndent()
         val ok =
             ScalaOracle.compile(
                 mapOf("C.scala" to consumer),
@@ -141,8 +165,14 @@ class EnumShapeAcceptanceTest {
             ScalaOracle.compile(
                 mapOf(
                     "D.scala" to
-                        "package kettle.consumer.bad\n\nobject D {\n" +
-                        "  val x = kettle.emitted.Color.NEVER_DECLARED\n}\n",
+                        //language=Scala
+                        """
+                        package kettle.consumer.bad
+
+                        object D {
+                          val x = kettle.emitted.Color.NEVER_DECLARED
+                        }
+                        """.trimIndent(),
                 ),
                 tmp.resolve("out5"),
                 extraClasspath = listOf(dep),
