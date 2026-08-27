@@ -52,12 +52,25 @@ class UnsupportedFeatureRegistryTest {
     }
 
     @Test
-    fun `an applied generic parameter type is refused as APPLIED_GENERIC_TYPE`() {
+    fun `an ordinary applied generic parameter type now maps, not refused`() {
+        // 08-06: Scala3TreePickler.appliedType() already emits APPLIEDtpt for an ordinary applied type
+        // (08-03 measured the signature-position shape); only a higher-kinded reference stays refused
+        // (see the next test).
         val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
         val fn = KFunctionDecl("things", listOfInt)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
-        assertEquals(UnsupportedConstruct.APPLIED_GENERIC_TYPE, result.unsupported.single().construct)
+        assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
+    }
+
+    @Test
+    fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
+        // An applied TYPE-PARAMETER reference such as `F<Int>` -- no measured TASTY form (08-06).
+        val higherKinded = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
+        val fn = KFunctionDecl("things", higherKinded)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val result = mapModule(fileWith(decl))
+        assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
     @Test

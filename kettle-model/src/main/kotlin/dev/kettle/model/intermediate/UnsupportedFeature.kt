@@ -29,6 +29,7 @@ data class KSourceLocation(val fileName: String, val line: Int) {
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     APPLIED_GENERIC_TYPE("applied generic type", "v1 representability limit"),
+    HIGHER_KINDED_TYPE("higher-kinded type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
     METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),

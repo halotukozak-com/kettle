@@ -74,11 +74,27 @@ class Scala3TypeMappingTest {
         assertEquals(nonNullable, nullable)
     }
 
+    // 08-06: an ordinary applied type now maps recursively instead of being refused -- the pickler's
+    // APPLIEDtpt writer (appliedType()) was already there and 08-03 measured the signature-position shape.
     @Test
-    fun `applied generic type is unrepresentable`() {
+    fun `applied generic type maps with its argument mapped recursively`() {
         val ref = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("kotlin.collections", result.packageName)
+        assertEquals("List", result.simpleName)
+        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
+        assertTrue(result.isApplied)
+    }
+
+    // 08-06: higher-kinded types (an applied TYPE-PARAMETER reference such as `F<A>`) remain refused --
+    // Scala3TreePickler.requireSupportedReference has no measured TASTY form for them.
+    @Test
+    fun `a higher-kinded reference is still unrepresentable`() {
+        val ref = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(KTypeRef("kotlin", "Int")), isTypeParameterRef = true)
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
-        assertTrue(reason != null && reason.contains("applied generic type") && reason.contains(ref.dottedName))
+        assertTrue(reason != null && reason.contains("higher-kinded type"))
+        assertThrows(IllegalArgumentException::class.java) { Scala3TypeMapping.toScala3(ref) }
     }
 
     @Test
