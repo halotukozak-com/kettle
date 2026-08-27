@@ -121,10 +121,12 @@ class KotlinToScala3Mapper {
             .forEach { decl -> mapTopLevelClass(file.packageName, decl, units) }
 
         if (file.hasTopLevelDeclarations) {
+            // File-facade members are JVM STATICS on the real Kotlin host class (08-02 measured fact) --
+            // ModuleFacadeRuntimeBacking's forwarder must therefore INVOKESTATIC, never GETSTATIC INSTANCE.
             val methods =
                 file.topLevelFunctions
                     .filter { it.visibility == KVisibility.PUBLIC }
-                    .mapNotNull { mapFunction(file.facadeBaseName, it) }
+                    .mapNotNull { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
             val values =
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
@@ -138,6 +140,7 @@ class KotlinToScala3Mapper {
                         isSynthetic = true,
                         methods = methods,
                         values = values,
+                        jvmFacadeInternalName = file.jvmFacadeInternalName,
                     )
                 val unit =
                     Scala3SourceUnit(
@@ -234,10 +237,12 @@ class KotlinToScala3Mapper {
             mappedInterfaces += Scala3TypeMapping.toScala3(ref)
         }
 
+        // An enum root's own methods get no module-class forwarder -- CASE_CLASS/ENUM already own real
+        // runtime backing for the root class itself (Phase 4); jvmOwnerIsStatic is irrelevant here.
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it) }
+                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -279,12 +284,14 @@ class KotlinToScala3Mapper {
             )
 
         val companion = decl.companion
+        // The enum's companion is backed by ENUM runtime backing (Phase 4), not MODULE_FACADE -- same
+        // "irrelevant" reasoning as decl.functions above.
         val companionMethods =
             (
                 companion
                     ?.functions
                     ?.filter { it.visibility == KVisibility.PUBLIC }
-                    ?.mapNotNull { mapFunction(companion.fullName, it) }
+                    ?.mapNotNull { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
                     ?: emptyList()
             ) + EnumSynthesis.companionMembers(selfType)
 
@@ -439,10 +446,12 @@ class KotlinToScala3Mapper {
 
         val selfType = Scala3TypeRef(pkg, decl.simpleName)
 
+        // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing (Phase 4)
+        // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
         var methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it) }
+                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -587,10 +596,13 @@ class KotlinToScala3Mapper {
                 Scala3TypeMapping.toScala3(superRef)
             }
 
+        // A plain Kotlin object's own methods are JVM INSTANCE methods on the object's own class, reached
+        // through its INSTANCE field (08-02 measured fact) -- ModuleFacadeRuntimeBacking's forwarder must
+        // therefore GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC.
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it) }
+                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -604,6 +616,18 @@ class KotlinToScala3Mapper {
             methods = methods,
             values = values,
             isSynthetic = isSynthetic,
+            // Only a PLAIN top-level object's own class carries jvmFacadeInternalName here -- a companion's
+            // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape this plan's scope
+            // does not cover; leaving it empty means ModuleFacadeRuntimeBacking safely SKIPS a companion
+            // member rather than guessing a host that is not actually correct.
+            jvmFacadeInternalName =
+                if (decl.isCompanion) {
+                    ""
+                } else if (pkg.isEmpty()) {
+                    simpleName
+                } else {
+                    "${pkg.replace('.', '/')}/$simpleName"
+                },
         )
     }
 
@@ -621,10 +645,17 @@ class KotlinToScala3Mapper {
      * This is also why two same-named extension functions declared on different receiver types are
      * intentionally BOTH emitted as sibling members of their owner — that is exactly the Scala 3 overload
      * shape EXT-02 requires, and collapsing them here would silently drop one.
+     *
+     * Phase 8 (08-05): [jvmOwnerIsStatic] is passed IN by the caller, because this function cannot tell the
+     * three routings apart from [fn] alone -- true for a file-facade member (08-02: a static on the real
+     * Kotlin host class), false for a plain object's member (08-02: an INSTANCE method reached through
+     * `INSTANCE`), and false-but-irrelevant for a class/enum member (no module-class forwarder is ever
+     * built for a root class's own methods).
      */
     private fun mapFunction(
         ownerFullName: String,
         fn: KFunctionDecl,
+        jvmOwnerIsStatic: Boolean = true,
     ): Scala3DefDef? {
         val fullName = "$ownerFullName.${fn.name}"
 
@@ -707,6 +738,8 @@ class KotlinToScala3Mapper {
             receiverParam = receiverParam,
             params = params,
             hasParamClause = true,
+            jvmOwnerInternalName = fn.jvmOwnerInternalName,
+            jvmOwnerIsStatic = jvmOwnerIsStatic,
         )
     }
 
