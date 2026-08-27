@@ -58,11 +58,14 @@ class TopLevelAndObjectAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Tops.kt" to (
-                    "package kettle.sample\n\n" +
-                        "fun topFun(x: Int): Int = x\n" +
-                        "val topVal: Int = 2\n"
-                ),
+                "Tops.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    fun topFun(x: Int): Int = x
+                    val topVal: Int = 2
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
@@ -75,13 +78,18 @@ class TopLevelAndObjectAcceptanceTest {
             "kotlinc's own facade must be untouched: " + out.files,
         )
 
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object C {\n" +
-                "  val a: Int = topFun(1)\n" +
-                "  val b: Int = topVal\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object C {
+              val a: Int = topFun(1)
+              val b: Int = topVal
+            }
+            """.trimIndent()
 
         // TYPE-04's literal requirement: "without an exposed wrapper class". Assert on the SOURCE, so the
         // test cannot pass by quietly naming a facade.
@@ -110,14 +118,28 @@ class TopLevelAndObjectAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Tops.kt" to "package kettle.sample\n\nfun topFun(x: Int): Int = x\n",
+                "Tops.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    fun topFun(x: Int): Int = x
+                    """.trimIndent(),
             )
         val bad =
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nimport kettle.sample.*\n\nobject D {\n" +
-                    "  val a: Int = neverDeclaredTopFun()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+
+                import kettle.sample.*
+
+                object D {
+                  val a: Int = neverDeclaredTopFun()
+                }
+                """.trimIndent(),
             )
         assertFalse(
             bad.success,
@@ -136,10 +158,15 @@ class TopLevelAndObjectAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Solo.kt" to (
-                    "package kettle.sample\n\n" +
-                        "object Solo {\n  fun greet(): String = \"hi\"\n}\n"
-                ),
+                "Solo.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    object Solo {
+                      fun greet(): String = "hi"
+                    }
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Solo.tasty"), "files were: " + out.files)
@@ -149,8 +176,13 @@ class TopLevelAndObjectAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\nobject C {\n" +
-                    "  val s: String = kettle.sample.Solo.greet()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+                object C {
+                  val s: String = kettle.sample.Solo.greet()
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected the emitted object:\n" + ok.output)
 
@@ -169,10 +201,17 @@ class TopLevelAndObjectAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Config.kt" to (
-                    "package kettle.sample\n\n" +
-                        "class Config {\n  companion object {\n    fun create(): Config = Config()\n  }\n}\n"
-                ),
+                "Config.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    class Config {
+                      companion object {
+                        fun create(): Config = Config()
+                      }
+                    }
+                    """.trimIndent(),
             )
         assertTrue(out.files.contains("kettle/sample/Config.tasty"), "files were: " + out.files)
         assertFalse(
@@ -186,9 +225,14 @@ class TopLevelAndObjectAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\nobject C {\n" +
-                    "  val direct: kettle.sample.Config = new kettle.sample.Config\n" +
-                    "  val made: kettle.sample.Config = kettle.sample.Config.create()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+                object C {
+                  val direct: kettle.sample.Config = new kettle.sample.Config
+                  val made: kettle.sample.Config = kettle.sample.Config.create()
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "companion linkage failed:\n" + ok.output)
     }
@@ -200,14 +244,27 @@ class TopLevelAndObjectAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Solo.kt" to "package kettle.sample\n\nobject Solo {\n  fun greet(): String = \"hi\"\n}\n",
+                "Solo.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    object Solo {
+                      fun greet(): String = "hi"
+                    }
+                    """.trimIndent(),
             )
         val bad =
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val s: String = kettle.sample.Solo.neverDeclared()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val s: String = kettle.sample.Solo.neverDeclared()
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)

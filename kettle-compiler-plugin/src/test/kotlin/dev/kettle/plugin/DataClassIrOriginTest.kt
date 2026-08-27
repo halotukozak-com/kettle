@@ -118,7 +118,15 @@ class DataClassIrOriginTest {
 
     @Test
     fun `a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction`() {
-        val module = captureIrModule("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
+        val module =
+            captureIrModule(
+                "Point.kt",
+                //language=kotlin
+                """
+                package kettle.sample
+                data class Point(val x: Int, val y: Int)
+                """.trimIndent(),
+            )
         val point = module.findClass("Point")
 
         assertTrue(point.isData, "Point.isData was false; declarations were:\n" + point.describeDeclarations())
@@ -133,7 +141,15 @@ class DataClassIrOriginTest {
 
     @Test
     fun `synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin`() {
-        val module = captureIrModule("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
+        val module =
+            captureIrModule(
+                "Point.kt",
+                //language=kotlin
+                """
+                package kettle.sample
+                data class Point(val x: Int, val y: Int)
+                """.trimIndent(),
+            )
         val point = module.findClass("Point")
 
         for (name in listOf("equals", "hashCode", "toString")) {
@@ -151,6 +167,7 @@ class DataClassIrOriginTest {
         val module =
             captureIrModule(
                 "Named.kt",
+                //language=kotlin
                 """
                 package kettle.sample
                 data class Named(val n: String) {
@@ -178,11 +195,16 @@ class DataClassIrOriginTest {
         val point =
             captureIrModule(
                 "Point.kt",
-                "package kettle.sample\ndata class Point(val x: Int, val y: Int)",
+                //language=kotlin
+            """
+            package kettle.sample
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
             ).findClass("Point")
         val named =
             captureIrModule(
                 "Named.kt",
+                //language=kotlin
                 """
                 package kettle.sample
                 data class Named(val n: String) {
@@ -215,14 +237,22 @@ class DataClassIrOriginTest {
         val module =
             captureIrModule(
                 "Color.kt",
-                "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }",
+                //language=kotlin
+                """
+                package kettle.sample
+                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+                """.trimIndent(),
             )
         assertEquals(ClassKind.ENUM_CLASS, module.findClass("Color").kind)
 
         val entries =
             captureEnumEntries(
                 "Color.kt",
-                "package kettle.sample\nenum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }",
+                //language=kotlin
+                """
+                package kettle.sample
+                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+                """.trimIndent(),
                 "Color",
             )
         assertEquals(
@@ -241,6 +271,7 @@ class DataClassIrOriginTest {
 
     @Test
     fun `enum entries with a per-entry anonymous body have a non-null correspondingClass`() {
+        //language=kotlin
         val source =
             """
             package kettle.sample
@@ -267,7 +298,13 @@ class DataClassIrOriginTest {
         // kotlinlang.org rule still holds on this exact toolchain, so KClassDecl's own `isData implies
         // primaryConstructorParams.isNotEmpty()` invariant (KotlinDecls.kt) can never see a real
         // zero-field Kotlin data class violate it.
-        val result = KettleCompilation.compile("Empty.kt" to "package kettle.sample\ndata class Empty()")
+        //language=kotlin
+        val emptySource =
+            """
+            package kettle.sample
+            data class Empty()
+            """.trimIndent()
+        val result = KettleCompilation.compile("Empty.kt" to emptySource)
         assertFalse(result.success, "Kotlin was expected to reject a zero-parameter data class primary constructor")
     }
 }

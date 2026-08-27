@@ -17,38 +17,55 @@ object RuntimeContract {
     const val PACKAGE_PREFIX: String = "kettle/sample/"
 
     /** The Kotlin fixture sources every runtime-contract test compiles. */
+    //language=kotlin
     val POINT_SOURCE: Pair<String, String> =
-        "Point.kt" to "package kettle.sample\n\ndata class Point(val x: Int, val y: Int)\n"
+        "Point.kt" to
+            """
+            package kettle.sample
+
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent()
+
+    //language=kotlin
     val COLOR_SOURCE: Pair<String, String> =
-        "Color.kt" to "package kettle.sample\n\nenum class Color { RED, GREEN, BLUE }\n"
+        "Color.kt" to
+            """
+            package kettle.sample
+
+            enum class Color { RED, GREEN, BLUE }
+            """.trimIndent()
 
     /** The Scala 3 consumer whose emitted references DEFINE the contract. */
+    //language=Scala
     val CONSUMER_SOURCE: String =
-        "package kettle.consumer\n" +
-            "import kettle.sample.*\n\n" +
-            "object Consumer:\n" +
-            "  def run: String =\n" +
-            "    val p = Point(1, 2)\n" +
-            "    val r = p.copy(3, 4)\n" +
-            "    val eq = p == Point(1, 2)\n" +
-            "    val h = p.hashCode()\n" +
-            "    val s = p.toString()\n" +
-            "    val a = p.x + p.y\n" +
-            "    val arity = p.productArity\n" +
-            "    val pe = p.productElement(0)\n" +
-            "    val pen = p.productElementName(1)\n" +
-            "    val pp = p.productPrefix\n" +
-            "    val ce = p.canEqual(p)\n" +
-            "    val d = p match { case Point(x, y) => x + y }\n" +
-            "    val c: Color = Color.RED\n" +
-            "    val cs = Color.values.length\n" +
-            "    val cv = Color.valueOf(\"GREEN\")\n" +
-            "    val co = c.ordinal\n" +
-            "    val cf = Color.fromOrdinal(2)\n" +
-            "    val m = c match { case Color.RED => \"r\"; case Color.GREEN => \"g\"; case Color.BLUE => \"b\" }\n" +
-            "    val mp = summon[scala.deriving.Mirror.ProductOf[Point]]\n" +
-            "    val fp = mp.fromProduct(Tuple2(7, 8))\n" +
-            "    s\"\$r \$eq \$h \$s \$a \$arity \$pe \$pen \$pp \$ce \$d \$c \$cs \$cv \$co \$cf \$m \$fp\"\n"
+        """
+        package kettle.consumer
+        import kettle.sample.*
+
+        object Consumer:
+          def run: String =
+            val p = Point(1, 2)
+            val r = p.copy(3, 4)
+            val eq = p == Point(1, 2)
+            val h = p.hashCode()
+            val s = p.toString()
+            val a = p.x + p.y
+            val arity = p.productArity
+            val pe = p.productElement(0)
+            val pen = p.productElementName(1)
+            val pp = p.productPrefix
+            val ce = p.canEqual(p)
+            val d = p match { case Point(x, y) => x + y }
+            val c: Color = Color.RED
+            val cs = Color.values.length
+            val cv = Color.valueOf("GREEN")
+            val co = c.ordinal
+            val cf = Color.fromOrdinal(2)
+            val m = c match { case Color.RED => "r"; case Color.GREEN => "g"; case Color.BLUE => "b" }
+            val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
+            val fp = mp.fromProduct(Tuple2(7, 8))
+            s"${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
+        """.trimIndent()
 
     /**
      * Frozen: exactly what real scalac emits against Kettle's TASTY, measured by

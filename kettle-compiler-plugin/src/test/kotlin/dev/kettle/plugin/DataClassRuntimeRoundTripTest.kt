@@ -27,6 +27,7 @@ class DataClassRuntimeRoundTripTest {
     companion object {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.Consumer"
 
+        //language=Scala
         private val CONSUMER_SOURCE =
             """
             package kettle.consumer.roundtrip

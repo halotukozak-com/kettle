@@ -66,7 +66,13 @@ class SimpleEnumAcceptanceTest {
     private fun colorFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
-            "Color.kt" to "package kettle.sample\n\nenum class Color { RED, GREEN, BLUE }\n",
+            "Color.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
+
+                enum class Color { RED, GREEN, BLUE }
+                """.trimIndent(),
         )
 
     @Test
@@ -83,7 +89,7 @@ class SimpleEnumAcceptanceTest {
         )
         assertTrue(out.files.contains("kettle/sample/Color.tasty"), "files were: " + out.files)
         assertTrue(out.files.contains("kettle/sample/Color.class"), "files were: " + out.files)
-        assertTrue(out.files.contains($$"kettle/sample/Color$.class"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Color$.class"), "files were: " + out.files)
     }
 
     @Test
@@ -95,8 +101,14 @@ class SimpleEnumAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\nobject C {\n" +
-                    "  val c: kettle.sample.Color = kettle.sample.Color.RED\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+
+                object C {
+                  val c: kettle.sample.Color = kettle.sample.Color.RED
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected naming Color.RED with Kotlin's own spelling:\n" + ok.output)
 
@@ -105,8 +117,14 @@ class SimpleEnumAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val c: kettle.sample.Color = kettle.sample.Color.Red\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+
+                object D {
+                  val c: kettle.sample.Color = kettle.sample.Color.Red
+                }
+                """.trimIndent(),
             )
         assertFalse(
             bad.success,
@@ -121,12 +139,18 @@ class SimpleEnumAcceptanceTest {
     ) {
         val out = colorFixture(tmp)
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val c: kettle.sample.Color = kettle.sample.Color.RED\n" +
-                "  val vs: Array[kettle.sample.Color] = kettle.sample.Color.values\n" +
-                "  val v: kettle.sample.Color = kettle.sample.Color.valueOf(\"RED\")\n" +
-                "  val f: kettle.sample.Color = kettle.sample.Color.fromOrdinal(0)\n" +
-                "  val o: Int = kettle.sample.Color.ordinal(c)\n}\n"
+            //language=Scala
+            """
+            package kettle.consumer
+
+            object C {
+              val c: kettle.sample.Color = kettle.sample.Color.RED
+              val vs: Array[kettle.sample.Color] = kettle.sample.Color.values
+              val v: kettle.sample.Color = kettle.sample.Color.valueOf("RED")
+              val f: kettle.sample.Color = kettle.sample.Color.fromOrdinal(0)
+              val o: Int = kettle.sample.Color.ordinal(c)
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a consumer calling the companion scaffolding:\n" + ok.output)
     }
@@ -137,14 +161,18 @@ class SimpleEnumAcceptanceTest {
     ) {
         val out = colorFixture(tmp)
         val consumer =
-            "package kettle.consumer\n\n" +
-                "object C {\n" +
-                "  def describe(c: kettle.sample.Color): Int = c match {\n" +
-                "    case kettle.sample.Color.RED => 0\n" +
-                "    case kettle.sample.Color.GREEN => 1\n" +
-                "    case kettle.sample.Color.BLUE => 2\n" +
-                "  }\n" +
-                "}\n"
+            //language=Scala
+            """
+            package kettle.consumer
+
+            object C {
+              def describe(c: kettle.sample.Color): Int = c match {
+                case kettle.sample.Color.RED => 0
+                case kettle.sample.Color.GREEN => 1
+                case kettle.sample.Color.BLUE => 2
+              }
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         // This is the assertion that proves the @Child metadata Kettle wrote is really read by scalac for a
         // KOTLIN-derived enum, not just a hand-built one: under -Werror a non-exhaustivity warning becomes a
@@ -159,13 +187,17 @@ class SimpleEnumAcceptanceTest {
     ) {
         val out = colorFixture(tmp)
         val consumer =
-            "package kettle.consumer\n\n" +
-                "object C {\n" +
-                "  def describe(c: kettle.sample.Color): Int = c match {\n" +
-                "    case kettle.sample.Color.RED => 0\n" +
-                "    case kettle.sample.Color.GREEN => 1\n" +
-                "  }\n" +
-                "}\n"
+            //language=Scala
+            """
+            package kettle.consumer
+
+            object C {
+              def describe(c: kettle.sample.Color): Int = c match {
+                case kettle.sample.Color.RED => 0
+                case kettle.sample.Color.GREEN => 1
+              }
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // for a KOTLIN-derived enum (it would mean exhaustivity silently didn't fire here even though
@@ -187,8 +219,13 @@ class SimpleEnumAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val x = kettle.sample.Color.NEVER_DECLARED\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val x = kettle.sample.Color.NEVER_DECLARED
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -221,8 +258,13 @@ class SimpleEnumAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val e = kettle.sample.Color.entries\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val e = kettle.sample.Color.entries
+                }
+                """.trimIndent(),
             )
         assertFalse(
             bad.success,
@@ -239,14 +281,23 @@ class SimpleEnumAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Mixed.kt" to (
-                    "package kettle.mixed\n\n" +
-                        "interface Tagged\n\n" +
-                        "data class Point(val x: Int, val y: Int) : Tagged\n\n" +
-                        "enum class Shade { LIGHT, DARK }\n\n" +
-                        "object Registry {\n  fun name(): String = \"registry\"\n}\n\n" +
-                        "fun topLevel(x: Int): Int = x\n"
-                ),
+                "Mixed.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.mixed
+
+                    interface Tagged
+
+                    data class Point(val x: Int, val y: Int) : Tagged
+
+                    enum class Shade { LIGHT, DARK }
+
+                    object Registry {
+                      fun name(): String = "registry"
+                    }
+
+                    fun topLevel(x: Int): Int = x
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/mixed/Point.tasty"), "files were: " + out.files)

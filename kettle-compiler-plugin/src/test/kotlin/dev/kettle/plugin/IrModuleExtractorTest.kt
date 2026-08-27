@@ -32,7 +32,13 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a class in a package is extracted with its package, file name and kind`() {
-        val file = extract("Foo.kt", "package a.b\nclass Foo")
+        //language=kotlin
+        val fooSource =
+            """
+            package a.b
+            class Foo
+            """.trimIndent()
+        val file = extract("Foo.kt", fooSource)
         assertEquals("a.b", file.packageName)
         assertEquals("Foo.kt", file.fileName)
         val foo = file.classes.single()
@@ -47,6 +53,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Bar.kt",
+                //language=kotlin
                 """
                 package t
                 interface Bar
@@ -72,6 +79,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Sub.kt",
+                //language=kotlin
                 """
                 package t
                 interface M1
@@ -89,6 +97,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Variance.kt",
+                //language=kotlin
                 """
                 class Box<out A>
                 class Sink<in A>
@@ -134,6 +143,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Host.kt",
+                //language=kotlin
                 """
                 class Host {
                     companion object
@@ -153,6 +163,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Tops.kt",
+                //language=kotlin
                 """
                 fun topFun(x: Int): Int = x
                 val topVal: Int = 2
@@ -176,6 +187,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Ext.kt",
+                //language=kotlin
                 """
                 class Widget {
                     fun member(a: Int, b: Int): Int = a + b
@@ -205,6 +217,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Greet.kt",
+                //language=kotlin
                 """
                 class Person {
                     var mutableName: String = "a"
@@ -227,6 +240,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Outer.kt",
+                //language=kotlin
                 """
                 class Outer {
                     class Inner
@@ -244,6 +258,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Generic.kt",
+                //language=kotlin
                 """
                 class Wrapper<T>(val value: T)
                 """.trimIndent(),
@@ -285,6 +300,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Named.kt",
+                //language=kotlin
                 """
                 package kettle.sample
                 data class Named(val n: String) {
@@ -331,6 +347,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Color.kt",
+                //language=kotlin
                 """
                 package kettle.sample
                 enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
@@ -350,6 +367,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "State.kt",
+                //language=kotlin
                 """
                 package kettle.sample
                 enum class State {
@@ -511,6 +529,7 @@ class IrModuleExtractorTest {
         val result =
             KettleCompilation.compile(
                 "Wrapper.kt" to
+                    //language=kotlin
                     """
                     package kettle.sample
 
@@ -537,6 +556,7 @@ class IrModuleExtractorTest {
 
     private val legalIdentifier = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
+    //language=kotlin
     private val extensionFixture =
         """
         package kettle.sample
@@ -657,6 +677,7 @@ class IrModuleExtractorTest {
         val file =
             extract(
                 "Ext3.kt",
+                //language=kotlin
                 """
                 package kettle.sample
 

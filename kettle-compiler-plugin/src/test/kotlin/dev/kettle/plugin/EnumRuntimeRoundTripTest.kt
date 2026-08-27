@@ -25,6 +25,7 @@ class EnumRuntimeRoundTripTest {
     companion object {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.ColorConsumer"
 
+        //language=Scala
         private val CONSUMER_SOURCE =
             """
             package kettle.consumer.roundtrip
@@ -91,6 +92,7 @@ class EnumRuntimeRoundTripTest {
         // own instruction not to guess the inherited java.lang.Enum#toString() shape. A second, tiny
         // consumer reports Color.valueOf("GREEN").toString() directly.
         val toStringConsumerOut = Files.createDirectories(tmp.resolve("consumer-tostring"))
+        //language=Scala
         val toStringSource =
             """
             package kettle.consumer.roundtrip
