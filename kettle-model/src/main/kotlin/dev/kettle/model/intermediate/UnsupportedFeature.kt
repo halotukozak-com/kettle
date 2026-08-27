@@ -1,0 +1,78 @@
+package dev.kettle.model.intermediate
+
+/**
+ * One place in Kotlin source, as a file name and a 1-based line. Purely descriptive — kettle-model has no
+ * compiler dependency (INFRA-04), so this is filled in by `IrModuleExtractor` from
+ * `IrFile.fileEntry.name` + `fileEntry.getLineNumber(startOffset) + 1`.
+ */
+data class KSourceLocation(val fileName: String, val line: Int) {
+    init {
+        require(fileName.isNotBlank()) { "KSourceLocation needs a file name" }
+        require(line >= 0) { "KSourceLocation line must be non-negative, got $line" }
+    }
+
+    /** `Either.kt:488`, or just `Either.kt` when the line is unknown (0). */
+    override fun toString(): String = if (line <= 0) fileName else "$fileName:$line"
+
+    companion object {
+        val UNKNOWN: KSourceLocation = KSourceLocation("<unknown>", 0)
+    }
+}
+
+/**
+ * The v1 categories of Kotlin construct Kettle deliberately does not represent.
+ *
+ * This is the REGISTRY: adding a row here is how a future phase declares a new gap, and every category
+ * maps to a REQUIREMENTS.md entry (a v2/FUTURE requirement, or an Out-of-Scope table row) so a diagnostic
+ * always tells a user where the gap is tracked. Categories are about the CONSTRUCT, never about a
+ * particular library.
+ */
+enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
+    APPLIED_GENERIC_TYPE("applied generic type", "v1 representability limit"),
+    NESTED_CLASS("nested class", "v1 representability limit"),
+    NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
+    METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),
+    CONTEXT_RECEIVER_OR_RAISE("context receiver / Raise DSL", "FUTURE-02"),
+    SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
+    REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
+    DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
+    DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
+    OPERATOR_OVERLOAD("operator overload", "FIDELITY-02"),
+    TYPE_ALIAS("type alias", "v1 representability limit"),
+    MULTIPLE_UPPER_BOUNDS("multiple upper bounds", "v1 representability limit"),
+    UNNAMED_PACKAGE("declaration in the default (unnamed) package", "v1 representability limit"),
+    NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
+    SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
+    MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
+    OTHER("unsupported construct", "v1 representability limit"),
+}
+
+/**
+ * One declaration Kettle refused to represent, and why. The whole point is that the gap is DIAGNOSABLE:
+ * category + declaration + location + reason, never a bare string.
+ */
+data class UnsupportedFeature(
+    val construct: UnsupportedConstruct,
+    val declarationKind: String,
+    val declarationName: String,
+    val reason: String,
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
+) {
+    init {
+        require(declarationKind.isNotBlank()) { "UnsupportedFeature needs a declaration kind" }
+        require(declarationName.isNotBlank()) { "UnsupportedFeature needs a declaration name" }
+        require(reason.isNotBlank()) { "UnsupportedFeature needs a reason" }
+    }
+
+    /**
+     * The human-readable diagnostic line.
+     *
+     * The prefix `"$declarationKind $declarationName: $reason"` is CHARACTER-IDENTICAL to what
+     * `KotlinToScala3Mapper.diagnostic()` produced before 08-04, so every existing test asserting on
+     * diagnostic text keeps passing; the location and category are appended, never prepended.
+     */
+    fun render(): String =
+        "$declarationKind $declarationName: $reason" +
+            (if (location == KSourceLocation.UNKNOWN) "" else " [at $location]") +
+            " [${construct.label}; tracked as ${construct.trackedAs}]"
+}
