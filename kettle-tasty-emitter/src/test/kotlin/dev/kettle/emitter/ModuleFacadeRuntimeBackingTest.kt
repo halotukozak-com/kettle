@@ -1,0 +1,359 @@
+package dev.kettle.emitter
+
+import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
+import dev.kettle.emitter.classfile.RuntimeBackingKind
+import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+import java.net.URLClassLoader
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Proves [ModuleFacadeRuntimeBacking] produces real, loadable, EXECUTABLE bytecode for a `$package`
+ * facade's or a plain Kotlin `object`'s module class: a real `MODULE$` (the direct fix for the
+ * `NoSuchFieldError: MODULE$` gap Phase 7 carried forward), and thin forwarders that really call through to
+ * a host class — proven with actual invocation, never byte inspection alone, since only invocation can
+ * detect a `VerifyError` from a wrong stack shape.
+ *
+ * What this test does NOT prove: nothing about scalac typechecking a real consumer, and nothing about
+ * Kettle's own TASTY pickling or `IrModuleExtractor`'s derivation of a real JVM facade name — those are
+ * [ExtensionRuntimeRoundTripTest][dev.kettle.plugin.ExtensionRuntimeRoundTripTest]'s job (08-05 Task 6),
+ * a real-pipeline acceptance test in a different module. This is a pure unit test: every host class here is
+ * a hand-built ASM stub, with no kotlinc dependency at all.
+ */
+class ModuleFacadeRuntimeBackingTest {
+    private fun write(
+        tmp: Path,
+        internalName: String,
+        bytes: ByteArray,
+    ) {
+        val file = tmp.resolve("$internalName.class")
+        Files.createDirectories(file.parent)
+        Files.write(file, bytes)
+    }
+
+    private fun classpathLoader(tmp: Path): URLClassLoader =
+        URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+
+    /** `kettle/sample/TopsKt`: `public static String greet(String)` returning `"hi " + arg`. */
+    private fun stubTopsKtBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
+        val greet =
+            cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "greet",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                null,
+                null,
+            )
+        greet.visitCode()
+        greet.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder")
+        greet.visitInsn(Opcodes.DUP)
+        greet.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "()V", false)
+        greet.visitLdcInsn("hi ")
+        greet.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        greet.visitVarInsn(Opcodes.ALOAD, 0)
+        greet.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        greet.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString", "()Ljava/lang/String;", false)
+        greet.visitInsn(Opcodes.ARETURN)
+        greet.visitMaxs(0, 0)
+        greet.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /**
+     * `kettle/sample/TopsKt`, but `greet` declared `(I)Ljava/lang/String;` instead of the expected
+     * `(Ljava/lang/String;)Ljava/lang/String;` — for the descriptor-mismatch skip test.
+     */
+    private fun stubTopsKtWrongDescriptorBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
+        val greet = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "greet", "(I)Ljava/lang/String;", null, null)
+        greet.visitCode()
+        greet.visitLdcInsn("wrong")
+        greet.visitInsn(Opcodes.ARETURN)
+        greet.visitMaxs(0, 0)
+        greet.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/Solo`: `public static final Solo INSTANCE`, a public `<init>`, and `hi()` returning `"hi"`. */
+    private fun stubSoloBytes(): ByteArray {
+        val internalName = "kettle/sample/Solo"
+        val descriptor = "L$internalName;"
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "INSTANCE", descriptor, null, null)
+
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val hi = cw.visitMethod(Opcodes.ACC_PUBLIC, "hi", "()Ljava/lang/String;", null, null)
+        hi.visitCode()
+        hi.visitLdcInsn("hi")
+        hi.visitInsn(Opcodes.ARETURN)
+        hi.visitMaxs(0, 0)
+        hi.visitEnd()
+
+        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, internalName)
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, internalName, "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, internalName, "INSTANCE", descriptor)
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/MathHost`: `public static String sum(long, double)` returning `Double.toString(a + b)`. */
+    private fun stubMathHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHost", null, "java/lang/Object", null)
+        val sum = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "sum", "(JD)Ljava/lang/String;", null, null)
+        sum.visitCode()
+        sum.visitVarInsn(Opcodes.LLOAD, 0)
+        sum.visitInsn(Opcodes.L2D)
+        sum.visitVarInsn(Opcodes.DLOAD, 2)
+        sum.visitInsn(Opcodes.DADD)
+        sum.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Double", "toString", "(D)Ljava/lang/String;", false)
+        sum.visitInsn(Opcodes.ARETURN)
+        sum.visitMaxs(0, 0)
+        sum.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `the built module class exposes a real MODULE dollar`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Empty$package",
+                moduleInternalName = $$"kettle/sample/Empty$package$",
+                simpleName = "Empty",
+            )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty())
+
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Empty\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        assertNotNull(module)
+        assertTrue(moduleClass.isInstance(module))
+    }
+
+    @Test
+    fun `a static forwarder really calls the host`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Tops$package",
+                moduleInternalName = $$"kettle/sample/Tops$package$",
+                simpleName = "Tops",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "greet",
+                            descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/TopsKt",
+                            hostIsStatic = true,
+                        ),
+                    ),
+            )
+        val hostBytes = stubTopsKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+
+        write(tmp, "kettle/sample/TopsKt", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Tops\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val returned = moduleClass.getMethod("greet", String::class.java).invoke(module, "world")
+        assertEquals("hi world", returned)
+    }
+
+    @Test
+    fun `an instance forwarder reaches the host through INSTANCE`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = "kettle/sample/Solo",
+                moduleInternalName = "kettle/sample/Solo\$",
+                simpleName = "Solo",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "hi",
+                            descriptor = "()Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/Solo",
+                            hostIsStatic = false,
+                        ),
+                    ),
+            )
+        val hostBytes = stubSoloBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/Solo") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+
+        write(tmp, "kettle/sample/Solo", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Solo\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val returned = moduleClass.getMethod("hi").invoke(module)
+        assertEquals("hi", returned)
+    }
+
+    @Test
+    fun `a forwarder with long and double parameters loads the right slots`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Math$package",
+                moduleInternalName = $$"kettle/sample/Math$package$",
+                simpleName = "Math",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "sum",
+                            descriptor = "(JD)Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/MathHost",
+                            hostIsStatic = true,
+                        ),
+                    ),
+            )
+        val hostBytes = stubMathHostBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MathHost") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+
+        write(tmp, "kettle/sample/MathHost", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Math\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val returned =
+            moduleClass
+                .getMethod("sum", Long::class.javaPrimitiveType, Double::class.javaPrimitiveType)
+                .invoke(module, 7L, 2.5)
+        // A naive slot++ (instead of slot += Type.size) would read the double's low half where the long's
+        // second slot sits, producing garbage instead of 9.5.
+        assertEquals("9.5", returned)
+    }
+
+    @Test
+    fun `a forwarder whose host class is missing is skipped, not emitted`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Tops$package",
+                moduleInternalName = $$"kettle/sample/Tops$package$",
+                simpleName = "Tops",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "greet",
+                            descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/TopsKt",
+                            hostIsStatic = true,
+                        ),
+                    ),
+            )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
+        assertTrue(result.skippedMembers.single().contains("kettle/sample/TopsKt"), "reason was: ${result.skippedMembers.single()}")
+
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Tops\$package\$")
+
+        assertThrows(NoSuchMethodException::class.java) {
+            moduleClass.getMethod("greet", String::class.java)
+        }
+    }
+
+    @Test
+    fun `a forwarder whose descriptor does not match the host is skipped, not emitted`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Tops$package",
+                moduleInternalName = $$"kettle/sample/Tops$package$",
+                simpleName = "Tops",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "greet",
+                            descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/TopsKt",
+                            hostIsStatic = true,
+                        ),
+                    ),
+            )
+        val hostBytes = stubTopsKtWrongDescriptorBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
+
+        write(tmp, "kettle/sample/TopsKt", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Tops\$package\$")
+
+        assertThrows(NoSuchMethodException::class.java) {
+            moduleClass.getMethod("greet", String::class.java)
+        }
+    }
+}
