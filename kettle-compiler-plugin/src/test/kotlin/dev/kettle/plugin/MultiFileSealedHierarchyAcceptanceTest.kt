@@ -53,37 +53,77 @@ class MultiFileSealedHierarchyAcceptanceTest {
             extraClasspath = listOf(out.classesDir),
         )
 
+    //language=kotlin
+    private val shapeKt =
+        """
+        package kettle.sample
+
+        sealed interface Shape
+        """.trimIndent()
+
+    //language=kotlin
+    private val circleKt =
+        """
+        package kettle.sample
+
+        data class Circle(val radius: Double) : Shape
+        """.trimIndent()
+
+    //language=kotlin
+    private val squareKt =
+        """
+        package kettle.sample
+
+        data class Square(val side: Double) : Shape
+        """.trimIndent()
+
+    //language=kotlin
+    private val triangleKt =
+        """
+        package kettle.sample
+
+        data class Triangle(val base: Double) : Shape
+        """.trimIndent()
+
     private fun threeFileFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
-            "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
-            "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
-            "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
+            "Shape.kt" to shapeKt,
+            "Circle.kt" to circleKt,
+            "Square.kt" to squareKt,
         )
 
     private fun exhaustiveTwoOfTwo(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult =
         consumerResult(
             out,
             tmp,
-            "package kettle.consumer\n\n" +
-                "object C {\n" +
-                "  def describe(s: kettle.sample.Shape): Int = s match {\n" +
-                "    case c: kettle.sample.Circle => 0\n" +
-                "    case sq: kettle.sample.Square => 1\n" +
-                "  }\n" +
-                "}\n",
+            //language=Scala
+            """
+            package kettle.consumer
+
+            object C {
+              def describe(s: kettle.sample.Shape): Int = s match {
+                case c: kettle.sample.Circle => 0
+                case sq: kettle.sample.Square => 1
+              }
+            }
+            """.trimIndent(),
         )
 
     private fun nonExhaustiveMissingSquare(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult =
         consumerResult(
             out,
             tmp,
-            "package kettle.consumer2\n\n" +
-                "object C2 {\n" +
-                "  def describe(s: kettle.sample.Shape): Int = s match {\n" +
-                "    case c: kettle.sample.Circle => 0\n" +
-                "  }\n" +
-                "}\n",
+            //language=Scala
+            """
+            package kettle.consumer2
+
+            object C2 {
+              def describe(s: kettle.sample.Shape): Int = s match {
+                case c: kettle.sample.Circle => 0
+              }
+            }
+            """.trimIndent(),
         )
 
     @Test
@@ -128,9 +168,9 @@ class MultiFileSealedHierarchyAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
-                "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
-                "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
+                "Circle.kt" to circleKt,
+                "Square.kt" to squareKt,
+                "Shape.kt" to shapeKt,
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
@@ -153,10 +193,10 @@ class MultiFileSealedHierarchyAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Shape.kt" to "package kettle.sample\n\nsealed interface Shape\n",
-                "Circle.kt" to "package kettle.sample\n\ndata class Circle(val radius: Double) : Shape\n",
-                "Square.kt" to "package kettle.sample\n\ndata class Square(val side: Double) : Shape\n",
-                "Triangle.kt" to "package kettle.sample\n\ndata class Triangle(val base: Double) : Shape\n",
+                "Shape.kt" to shapeKt,
+                "Circle.kt" to circleKt,
+                "Square.kt" to squareKt,
+                "Triangle.kt" to triangleKt,
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Triangle.tasty"), "files were: " + out.files)
@@ -178,14 +218,18 @@ class MultiFileSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer3\n\n" +
-                    "object C3 {\n" +
-                    "  def describe(s: kettle.sample.Shape): Int = s match {\n" +
-                    "    case c: kettle.sample.Circle => 0\n" +
-                    "    case sq: kettle.sample.Square => 1\n" +
-                    "    case t: kettle.sample.Triangle => 2\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer3
+
+                object C3 {
+                  def describe(s: kettle.sample.Shape): Int = s match {
+                    case c: kettle.sample.Circle => 0
+                    case sq: kettle.sample.Square => 1
+                    case t: kettle.sample.Triangle => 2
+                  }
+                }
+                """.trimIndent(),
             )
         assertTrue(allThree.success, "scalac rejected a match covering all four siblings' three case children:\n" + allThree.output)
         assertTrue(allThree.output.isBlank(), "expected zero warnings, got:\n" + allThree.output)
@@ -200,8 +244,13 @@ class MultiFileSealedHierarchyAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val x: kettle.sample.NeverDeclaredShape = null\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val x: kettle.sample.NeverDeclaredShape = null
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)

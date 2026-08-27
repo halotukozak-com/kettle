@@ -105,28 +105,43 @@ class ExtensionAmbiguityAcceptanceTest {
         KettleEmittedClasspath.from(
             tmp,
             "BoxExt.kt" to
-                "package kettle.sample\n\n" +
-                "class Box(val value: Int)\n\n" +
-                "object BoxExt {\n" +
-                "    fun Box.describe(): Int = value\n" +
-                "}\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Box(val value: Int)
+
+                object BoxExt {
+                    fun Box.describe(): Int = value
+                }
+                """.trimIndent(),
             "MoneyExt.kt" to
-                "package kettle.sample\n\n" +
-                "class Money(val cents: Int)\n\n" +
-                "object MoneyExt {\n" +
-                "    fun Money.describe(): Int = cents\n" +
-                "}\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Money(val cents: Int)
+
+                object MoneyExt {
+                    fun Money.describe(): Int = cents
+                }
+                """.trimIndent(),
         )
 
     private fun objectLevelFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
             "Exts.kt" to
-                "package kettle.sample\n\n" +
-                "class A(val x: Int)\n" +
-                "class B(val y: Int)\n\n" +
-                "object AExt { fun A.show(): Int = x }\n" +
-                "object BExt { fun B.show(): Int = y }\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class A(val x: Int)
+                class B(val y: Int)
+
+                object AExt { fun A.show(): Int = x }
+                object BExt { fun B.show(): Int = y }
+                """.trimIndent(),
         )
 
     @Test
@@ -145,14 +160,19 @@ class ExtensionAmbiguityAcceptanceTest {
     ) {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = packageLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.BoxExt.*\n" +
-                "import kettle.sample.MoneyExt.*\n\n" +
-                "object C {\n" +
-                "  def a(b: kettle.sample.Box): Int = b.describe()\n" +
-                "  def m(x: kettle.sample.Money): Int = x.describe()\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.BoxExt.*
+            import kettle.sample.MoneyExt.*
+
+            object C {
+              def a(b: kettle.sample.Box): Int = b.describe()
+              def m(x: kettle.sample.Money): Int = x.describe()
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected importing two same-named extensions from different files:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
@@ -165,14 +185,19 @@ class ExtensionAmbiguityAcceptanceTest {
     ) {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = objectLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.AExt.*\n" +
-                "import kettle.sample.BExt.*\n\n" +
-                "object E {\n" +
-                "  def one(a: kettle.sample.A): Int = a.show()\n" +
-                "  def two(b: kettle.sample.B): Int = b.show()\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.AExt.*
+            import kettle.sample.BExt.*
+
+            object E {
+              def one(a: kettle.sample.A): Int = a.show()
+              def two(b: kettle.sample.B): Int = b.show()
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -187,13 +212,18 @@ class ExtensionAmbiguityAcceptanceTest {
     ) {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = packageLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.BoxExt.*\n" +
-                "import kettle.sample.MoneyExt.*\n\n" +
-                "object D {\n" +
-                "  def bad(b: kettle.sample.Box): String = b.describe()\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.BoxExt.*
+            import kettle.sample.MoneyExt.*
+
+            object D {
+              def bad(b: kettle.sample.Box): String = b.describe()
+            }
+            """.trimIndent()
         val ok = consumerResultWithoutWerror(out, tmp, consumer)
         assertFalse(
             ok.success,

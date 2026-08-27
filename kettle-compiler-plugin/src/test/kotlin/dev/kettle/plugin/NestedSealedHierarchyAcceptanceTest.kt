@@ -49,14 +49,54 @@ class NestedSealedHierarchyAcceptanceTest {
             extraClasspath = listOf(out.classesDir),
         )
 
+    //language=kotlin
+    private val nestedKt =
+        """
+        package kettle.sample
+
+        sealed interface Nested
+        """.trimIndent()
+
+    //language=kotlin
+    private val nestedChildKt =
+        """
+        package kettle.sample
+
+        sealed interface NestedChild : Nested
+        """.trimIndent()
+
+    //language=kotlin
+    private val leafAKt =
+        """
+        package kettle.sample
+
+        data class LeafA(val a: Int) : NestedChild
+        """.trimIndent()
+
+    //language=kotlin
+    private val leafBKt =
+        """
+        package kettle.sample
+
+        data class LeafB(val b: Int) : NestedChild
+        """.trimIndent()
+
+    //language=kotlin
+    private val otherChildKt =
+        """
+        package kettle.sample
+
+        data class OtherChild(val y: Int) : Nested
+        """.trimIndent()
+
     private fun nestedFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
-            "Nested.kt" to "package kettle.sample\n\nsealed interface Nested\n",
-            "NestedChild.kt" to "package kettle.sample\n\nsealed interface NestedChild : Nested\n",
-            "LeafA.kt" to "package kettle.sample\n\ndata class LeafA(val a: Int) : NestedChild\n",
-            "LeafB.kt" to "package kettle.sample\n\ndata class LeafB(val b: Int) : NestedChild\n",
-            "OtherChild.kt" to "package kettle.sample\n\ndata class OtherChild(val y: Int) : Nested\n",
+            "Nested.kt" to nestedKt,
+            "NestedChild.kt" to nestedChildKt,
+            "LeafA.kt" to leafAKt,
+            "LeafB.kt" to leafBKt,
+            "OtherChild.kt" to otherChildKt,
         )
 
     @Test
@@ -69,13 +109,17 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\n" +
-                    "object C {\n" +
-                    "  def describe(n: kettle.sample.Nested): Int = n match {\n" +
-                    "    case c: kettle.sample.NestedChild => 0\n" +
-                    "    case o: kettle.sample.OtherChild => 1\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+
+                object C {
+                  def describe(n: kettle.sample.Nested): Int = n match {
+                    case c: kettle.sample.NestedChild => 0
+                    case o: kettle.sample.OtherChild => 1
+                  }
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected a root match covering only the intermediate node:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
@@ -93,14 +137,18 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer2\n\n" +
-                    "object C2 {\n" +
-                    "  def describe(n: kettle.sample.Nested): Int = n match {\n" +
-                    "    case a: kettle.sample.LeafA => 0\n" +
-                    "    case b: kettle.sample.LeafB => 1\n" +
-                    "    case o: kettle.sample.OtherChild => 2\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer2
+
+                object C2 {
+                  def describe(n: kettle.sample.Nested): Int = n match {
+                    case a: kettle.sample.LeafA => 0
+                    case b: kettle.sample.LeafB => 1
+                    case o: kettle.sample.OtherChild => 2
+                  }
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected a root match expanded into the intermediate node's own leaves:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
@@ -115,13 +163,17 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer3\n\n" +
-                    "object C3 {\n" +
-                    "  def describe(n: kettle.sample.Nested): Int = n match {\n" +
-                    "    case a: kettle.sample.LeafA => 0\n" +
-                    "    case o: kettle.sample.OtherChild => 2\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer3
+
+                object C3 {
+                  def describe(n: kettle.sample.Nested): Int = n match {
+                    case a: kettle.sample.LeafA => 0
+                    case o: kettle.sample.OtherChild => 2
+                  }
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "expected a root match missing LeafB to fail under -Werror:\n" + bad.output)
         assertTrue(
@@ -139,13 +191,17 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer4\n\n" +
-                    "object C4 {\n" +
-                    "  def describe(c: kettle.sample.NestedChild): Int = c match {\n" +
-                    "    case a: kettle.sample.LeafA => 0\n" +
-                    "    case b: kettle.sample.LeafB => 1\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer4
+
+                object C4 {
+                  def describe(c: kettle.sample.NestedChild): Int = c match {
+                    case a: kettle.sample.LeafA => 0
+                    case b: kettle.sample.LeafB => 1
+                  }
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected an exhaustive match typed directly over NestedChild:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
@@ -154,12 +210,16 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer5\n\n" +
-                    "object C5 {\n" +
-                    "  def describe(c: kettle.sample.NestedChild): Int = c match {\n" +
-                    "    case a: kettle.sample.LeafA => 0\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer5
+
+                object C5 {
+                  def describe(c: kettle.sample.NestedChild): Int = c match {
+                    case a: kettle.sample.LeafA => 0
+                  }
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "expected a non-exhaustive match over NestedChild (missing LeafB) to fail:\n" + bad.output)
         assertTrue(
@@ -183,14 +243,18 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer6\n\n" +
-                    "object C6 {\n" +
-                    "  def describe(c: kettle.sample.NestedChild): Int = c match {\n" +
-                    "    case a: kettle.sample.LeafA => 0\n" +
-                    "    case b: kettle.sample.LeafB => 1\n" +
-                    "    case o: kettle.sample.OtherChild => 2\n" +
-                    "  }\n" +
-                    "}\n",
+                //language=Scala
+                """
+                package kettle.consumer6
+
+                object C6 {
+                  def describe(c: kettle.sample.NestedChild): Int = c match {
+                    case a: kettle.sample.LeafA => 0
+                    case b: kettle.sample.LeafB => 1
+                    case o: kettle.sample.OtherChild => 2
+                  }
+                }
+                """.trimIndent(),
             )
         assertFalse(
             rejected.success,
@@ -213,8 +277,13 @@ class NestedSealedHierarchyAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val x: kettle.sample.NeverDeclaredLeaf = null\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val x: kettle.sample.NeverDeclaredLeaf = null
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)

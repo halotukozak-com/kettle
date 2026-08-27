@@ -69,33 +69,48 @@ class ExtensionAcceptanceTest {
         KettleEmittedClasspath.from(
             tmp,
             "Ext.kt" to
-                "package kettle.sample\n\n" +
-                "class Box(val value: Int)\n\n" +
-                "fun Box.double(): Int = value * 2\n" +
-                "fun Box.plus(n: Int): Int = value + n\n" +
-                "fun plainDouble(b: Box): Int = b.value * 2\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Box(val value: Int)
+
+                fun Box.double(): Int = value * 2
+                fun Box.plus(n: Int): Int = value + n
+                fun plainDouble(b: Box): Int = b.value * 2
+                """.trimIndent(),
         )
 
     private fun objectMemberFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
             "Helpers.kt" to
-                "package kettle.sample\n\n" +
-                "class Money(val cents: Int)\n\n" +
-                "object Helpers {\n" +
-                "    fun Money.doubled(): Int = cents * 2\n" +
-                "}\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Money(val cents: Int)
+
+                object Helpers {
+                    fun Money.doubled(): Int = cents * 2
+                }
+                """.trimIndent(),
         )
 
     private fun classMemberFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
             "Holder.kt" to
-                "package kettle.sample\n\n" +
-                "class Bar(val z: Int)\n\n" +
-                "class Holder(val prefix: Int) {\n" +
-                "    fun Bar.combined(): Int = prefix + z\n" +
-                "}\n",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Bar(val z: Int)
+
+                class Holder(val prefix: Int) {
+                    fun Bar.combined(): Int = prefix + z
+                }
+                """.trimIndent(),
         )
 
     @Test
@@ -117,11 +132,16 @@ class ExtensionAcceptanceTest {
     ) {
         val out = topLevelFixture(tmp)
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object C {\n" +
-                "  def use(b: Box): Int = b.double()\n" +
-                "}\n"
+            //language=Scala
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object C {
+              def use(b: Box): Int = b.double()
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected dot-syntax resolution of the Kotlin extension function:\n" + ok.output)
     }
@@ -131,12 +151,17 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = topLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object C {\n" +
-                "  def use(b: Box): Int = b.plus(3)\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object C {
+              def use(b: Box): Int = b.plus(3)
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -149,11 +174,16 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object C {\n" +
-                "  def use(b: Box): Int = b.double()\n" +
-                "}\n"
+            //language=Scala
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object C {
+              def use(b: Box): Int = b.double()
+            }
+            """.trimIndent()
         assertFalse(consumer.contains("ExtKt"), "the consumer must not name Kotlin's own JVM facade")
         assertFalse(consumer.contains($$"Ext$package"), "the consumer must not name Scala's package facade")
     }
@@ -163,12 +193,17 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = topLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object D {\n" +
-                "  def use(b: Box): Int = b.plainDouble()\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object D {
+              def use(b: Box): Int = b.plainDouble()
+            }
+            """.trimIndent()
         val ok = consumerResultWithoutWerror(out, tmp, consumer)
         assertFalse(
             ok.success,
@@ -186,12 +221,17 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = topLevelFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.*\n\n" +
-                "object C {\n" +
-                "  def use(b: Box): Int = plainDouble(b)\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object C {
+              def use(b: Box): Int = plainDouble(b)
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -205,12 +245,17 @@ class ExtensionAcceptanceTest {
     ) {
         val out = objectMemberFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "import kettle.sample.Helpers.*\n\n" +
-                "object E {\n" +
-                "  def use(m: kettle.sample.Money): Int = m.doubled()\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            import kettle.sample.Helpers.*
+
+            object E {
+              def use(m: kettle.sample.Money): Int = m.doubled()
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected dot-syntax resolution of an object-member extension:\n" + ok.output)
     }
@@ -233,11 +278,15 @@ class ExtensionAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Holder.tasty"), "files were: " + out.files)
 
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\n" +
-                "object C {\n" +
-                "  def use(h: kettle.sample.Holder): kettle.sample.Holder = h\n" +
-                "}\n"
+            """
+            package kettle.consumer
+
+            object C {
+              def use(h: kettle.sample.Holder): kettle.sample.Holder = h
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected referencing the Holder type:\n" + ok.output)
 

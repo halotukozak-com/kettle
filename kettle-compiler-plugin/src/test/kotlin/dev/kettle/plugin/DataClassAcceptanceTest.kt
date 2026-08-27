@@ -61,7 +61,13 @@ class DataClassAcceptanceTest {
     private fun pointFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
-            "Point.kt" to "package kettle.sample\n\ndata class Point(val x: Int, val y: Int)\n",
+            "Point.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
+
+                data class Point(val x: Int, val y: Int)
+                """.trimIndent(),
         )
 
     @Test
@@ -80,11 +86,16 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val p = kettle.sample.Point(1, 2)\n" +
-                "  val a: Int = p.x\n" +
-                "  val b: Int = p.y\n}\n"
+            """
+            package kettle.consumer
+            object C {
+              val p = kettle.sample.Point(1, 2)
+              val a: Int = p.x
+              val b: Int = p.y
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected constructing/reading the emitted data class:\n" + ok.output)
     }
@@ -94,21 +105,26 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val p = kettle.sample.Point(1, 2)\n" +
-                "  val q = kettle.sample.Point(3, 4)\n" +
-                "  val a: kettle.sample.Point = p.copy(3, 4)\n" +
-                "  val b: Boolean = p == q\n" +
-                "  val c: Int = p.hashCode()\n" +
-                "  val d: String = p.toString()\n" +
-                "  val e: Boolean = p.canEqual(q)\n" +
-                "  val f: Int = p.productArity\n" +
-                "  val g: String = p.productPrefix\n" +
-                "  val h: Any = p.productElement(0)\n" +
-                "  val i: String = p.productElementName(0)\n" +
-                "  val j: Int = p._1\n" +
-                "  val k: Int = p._2\n}\n"
+            """
+            package kettle.consumer
+            object C {
+              val p = kettle.sample.Point(1, 2)
+              val q = kettle.sample.Point(3, 4)
+              val a: kettle.sample.Point = p.copy(3, 4)
+              val b: Boolean = p == q
+              val c: Int = p.hashCode()
+              val d: String = p.toString()
+              val e: Boolean = p.canEqual(q)
+              val f: Int = p.productArity
+              val g: String = p.productPrefix
+              val h: Any = p.productElement(0)
+              val i: String = p.productElementName(0)
+              val j: Int = p._1
+              val k: Int = p._2
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a consumer calling every synthesized member:\n" + ok.output)
     }
@@ -118,9 +134,14 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val m = summon[scala.deriving.Mirror.Of[kettle.sample.Point]]\n}\n"
+            """
+            package kettle.consumer
+            object C {
+              val m = summon[scala.deriving.Mirror.Of[kettle.sample.Point]]
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac could not summon Mirror.Of[Point]:\n" + ok.output)
     }
@@ -134,9 +155,14 @@ class DataClassAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val p = kettle.sample.Point(1, 2)\n" +
-                    "  val a: Int = p.component1()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val p = kettle.sample.Point(1, 2)
+                  val a: Int = p.component1()
+                }
+                """.trimIndent(),
             )
         assertFalse(
             bad.success,
@@ -154,9 +180,14 @@ class DataClassAcceptanceTest {
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  val p = kettle.sample.Point(1, 2)\n" +
-                    "  val a = p.neverDeclared()\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  val p = kettle.sample.Point(1, 2)
+                  val a = p.neverDeclared()
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -193,19 +224,27 @@ class DataClassAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Named.kt" to (
-                    "package kettle.sample\n\n" +
-                        "interface Tagged\n" +
-                        "data class Named(val n: String) : Tagged\n"
-                ),
+                "Named.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    interface Tagged
+                    data class Named(val n: String) : Tagged
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
+        //language=Scala
         val consumer =
-            "package kettle.consumer\n\nobject C {\n" +
-                "  val named = kettle.sample.Named(\"hi\")\n" +
-                "  val tagged: kettle.sample.Tagged = named\n" +
-                "  val n: String = named.n\n}\n"
+            """
+            package kettle.consumer
+            object C {
+              val named = kettle.sample.Named("hi")
+              val tagged: kettle.sample.Tagged = named
+              val n: String = named.n
+            }
+            """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a data class with a String field and interface parent:\n" + ok.output)
     }

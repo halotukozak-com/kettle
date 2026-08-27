@@ -57,12 +57,15 @@ class InheritanceAndVarianceAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Shapes.kt" to (
-                    "package kettle.sample\n\n" +
-                        "interface Shape\n" +
-                        "interface Round : Shape\n" +
-                        "class Circle : Round\n"
-                ),
+                "Shapes.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    interface Shape
+                    interface Round : Shape
+                    class Circle : Round
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
@@ -70,10 +73,15 @@ class InheritanceAndVarianceAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\nobject C {\n" +
-                    "  val c: kettle.sample.Circle = new kettle.sample.Circle\n" +
-                    "  val r: kettle.sample.Round = c\n" +
-                    "  val s: kettle.sample.Shape = c\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+                object C {
+                  val c: kettle.sample.Circle = new kettle.sample.Circle
+                  val r: kettle.sample.Round = c
+                  val s: kettle.sample.Shape = c
+                }
+                """.trimIndent(),
             )
         assertTrue(
             ok.success,
@@ -100,19 +108,27 @@ class InheritanceAndVarianceAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Shapes.kt" to (
-                    "package kettle.sample\n\n" +
-                        "interface Shape\n" +
-                        "interface Round : Shape\n" +
-                        "class Circle : Round\n"
-                ),
+                "Shapes.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    interface Shape
+                    interface Round : Shape
+                    class Circle : Round
+                    """.trimIndent(),
             )
         val bad =
             consumerResultWithoutWerror(
                 out,
                 tmp,
-                "package kettle.consumer.bad\n\nobject D {\n" +
-                    "  def f(s: kettle.sample.Shape): kettle.sample.Circle = s\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer.bad
+                object D {
+                  def f(s: kettle.sample.Shape): kettle.sample.Circle = s
+                }
+                """.trimIndent(),
             )
         assertFalse(bad.success, "a Shape must not be assignable to a Circle:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
@@ -125,12 +141,15 @@ class InheritanceAndVarianceAcceptanceTest {
         val out =
             KettleEmittedClasspath.from(
                 tmp,
-                "Mixed.kt" to (
-                    "package kettle.sample\n\n" +
-                        "open class Base\n" +
-                        "interface Marker\n" +
-                        "class Sub : Base(), Marker\n"
-                ),
+                "Mixed.kt" to
+                    //language=kotlin
+                    """
+                    package kettle.sample
+
+                    open class Base
+                    interface Marker
+                    class Sub : Base(), Marker
+                    """.trimIndent(),
             )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
@@ -138,9 +157,14 @@ class InheritanceAndVarianceAcceptanceTest {
             consumerResult(
                 out,
                 tmp,
-                "package kettle.consumer\n\nobject C {\n" +
-                    "  val b: kettle.sample.Base = new kettle.sample.Sub\n" +
-                    "  val m: kettle.sample.Marker = new kettle.sample.Sub\n}\n",
+                //language=Scala
+                """
+                package kettle.consumer
+                object C {
+                  val b: kettle.sample.Base = new kettle.sample.Sub
+                  val m: kettle.sample.Marker = new kettle.sample.Sub
+                }
+                """.trimIndent(),
             )
         assertTrue(ok.success, "scalac rejected a class with both a superclass and an interface:\n" + ok.output)
     }
@@ -155,12 +179,15 @@ class InheritanceAndVarianceAcceptanceTest {
     private fun varianceFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
-            "Variance.kt" to (
-                "package kettle.sample\n\n" +
-                    "class Cov<out A>\n" +
-                    "class Con<in A>\n" +
-                    "class Inv<A>\n"
-            ),
+            "Variance.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Cov<out A>
+                class Con<in A>
+                class Inv<A>
+                """.trimIndent(),
         )
 
     private fun widen(
@@ -171,8 +198,13 @@ class InheritanceAndVarianceAcceptanceTest {
         consumerResult(
             out,
             tmp,
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def widen(x: kettle.sample.$boxName[String]): kettle.sample.$boxName[Any] = x\n}\n",
+            //language=Scala
+            """
+            package kettle.consumer
+            object C {
+              def widen(x: kettle.sample.$boxName[String]): kettle.sample.$boxName[Any] = x
+            }
+            """.trimIndent(),
         )
 
     private fun narrow(
@@ -183,8 +215,13 @@ class InheritanceAndVarianceAcceptanceTest {
         consumerResult(
             out,
             tmp,
-            "package kettle.consumer\n\nobject C {\n" +
-                "  def narrow(x: kettle.sample.$boxName[Any]): kettle.sample.$boxName[String] = x\n}\n",
+            //language=Scala
+            """
+            package kettle.consumer
+            object C {
+              def narrow(x: kettle.sample.$boxName[Any]): kettle.sample.$boxName[String] = x
+            }
+            """.trimIndent(),
         )
 
     @Test

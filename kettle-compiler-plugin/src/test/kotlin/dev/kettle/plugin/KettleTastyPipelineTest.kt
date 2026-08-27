@@ -112,7 +112,14 @@ class KettleTastyPipelineTest {
     fun `a plain class produces a tasty beside its class file, and the compilation reports OK`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) = compileAndList(tmp, "Widget.kt" to "package a.b\n\nclass Widget\n")
+        //language=kotlin
+        val widgetSource =
+            """
+            package a.b
+
+            class Widget
+            """.trimIndent()
+        val (result, files) = compileAndList(tmp, "Widget.kt" to widgetSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Widget.class"), "kotlinc's own output must still be there: $files")
         assertTrue(files.contains("a/b/Widget.tasty"), "the .tasty must sit beside it: $files")
@@ -122,10 +129,18 @@ class KettleTastyPipelineTest {
     fun `an interface hierarchy produces a tasty per declaration`(
         @TempDir tmp: Path,
     ) {
+        //language=kotlin
+        val shapesSource =
+            """
+            package a.b
+
+            interface Shape
+            class Circle : Shape
+            """.trimIndent()
         val (result, files) =
             compileAndList(
                 tmp,
-                "Shapes.kt" to "package a.b\n\ninterface Shape\nclass Circle : Shape\n",
+                "Shapes.kt" to shapesSource,
             )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Shape.tasty"), "files were: $files")
@@ -136,7 +151,14 @@ class KettleTastyPipelineTest {
     fun `a variance-annotated generic class produces a tasty`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) = compileAndList(tmp, "Box.kt" to "package a.b\n\nclass Box<out A>\n")
+        //language=kotlin
+        val boxSource =
+            """
+            package a.b
+
+            class Box<out A>
+            """.trimIndent()
+        val (result, files) = compileAndList(tmp, "Box.kt" to boxSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Box.tasty"), "files were: $files")
     }
@@ -145,10 +167,19 @@ class KettleTastyPipelineTest {
     fun `an object produces a tasty and a Kettle-authored module class`(
         @TempDir tmp: Path,
     ) {
+        //language=kotlin
+        val soloSource =
+            """
+            package a.b
+
+            object Solo {
+              fun greet(): String = ""
+            }
+            """.trimIndent()
         val (result, files) =
             compileAndList(
                 tmp,
-                "Solo.kt" to "package a.b\n\nobject Solo {\n  fun greet(): String = \"\"\n}\n",
+                "Solo.kt" to soloSource,
             )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Solo.tasty"), "files were: $files")
@@ -163,7 +194,16 @@ class KettleTastyPipelineTest {
             compileAndList(
                 tmp,
                 "Pair.kt" to
-                    "package a.b\n\nclass Pair {\n  companion object {\n    fun make(): Pair = Pair()\n  }\n}\n",
+                    //language=kotlin
+                    """
+                    package a.b
+
+                    class Pair {
+                      companion object {
+                        fun make(): Pair = Pair()
+                      }
+                    }
+                    """.trimIndent(),
             )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Pair.tasty"), "files were: $files")
@@ -178,7 +218,14 @@ class KettleTastyPipelineTest {
         val (result, files) =
             compileAndList(
                 tmp,
-                "Tops.kt" to "package a.b\n\nfun topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+                "Tops.kt" to
+                    //language=kotlin
+                    """
+                    package a.b
+
+                    fun topFun(x: Int): Int = x
+                    val topVal: Int = 2
+                    """.trimIndent(),
             )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains($$"a/b/Tops$package.tasty"), "files were: $files")
@@ -201,7 +248,15 @@ class KettleTastyPipelineTest {
         val (result, _) =
             compileAndList(
                 tmp,
-                "G.kt" to "package a.b\n\nclass G {\n  fun <T> id(x: T): T = x\n}\n",
+                "G.kt" to
+                    //language=kotlin
+                    """
+                    package a.b
+
+                    class G {
+                      fun <T> id(x: T): T = x
+                    }
+                    """.trimIndent(),
             )
         assertTrue(result.success, result.messages)
         assertTrue(result.messages.contains("Kettle:"), "messages were:\n" + result.messages)

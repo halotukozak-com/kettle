@@ -63,7 +63,8 @@ class ExtensionReceiverIrProbeTest {
     }
 
     companion object {
-        private const val EXT_SOURCE =
+        //language=kotlin
+        private val EXT_SOURCE =
             """
             package kettle.sample
 
@@ -83,7 +84,7 @@ class ExtensionReceiverIrProbeTest {
             }
 
             fun plain(b: Box): Int = b.value
-            """
+            """.trimIndent()
 
         /**
          * The real, resolved Kotlin IR name of an extension-receiver `IrValueParameter`, measured
