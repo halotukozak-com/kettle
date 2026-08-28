@@ -14,6 +14,14 @@ kotlin {
     }
 }
 
+// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
+// -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
+// alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
+val kotlinVersion: String =
+    (findProperty("kotlinVersion") as String?)
+        ?: (findProperty("kettleKotlinVersion") as String?)
+        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+
 // INFRA-01 / EMIT-03: which Scala 3 version the acceptance oracle runs with. 03-07's acceptance tests in
 // this module need ScalaOracle; wired now (mirrored verbatim from kettle-tasty-emitter) to avoid a second
 // edit to this file in a later wave.
@@ -31,12 +39,12 @@ val scalaOracle =
     }
 
 dependencies {
-    compileOnly(libs.kotlin.compiler) // SPI only — must NOT leak transitively (INFRA-04)
+    compileOnly("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // SPI only — must NOT leak transitively (INFRA-04)
     implementation(project(":kettle-model"))
     implementation(project(":kettle-mapper"))
     implementation(project(":kettle-tasty-emitter"))
 
-    testImplementation(libs.kotlin.compiler) // tests need the compiler on the runtime classpath
+    testImplementation("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
     testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(libs.asm) // RuntimeContract's missingFrom() reflection fallback needs Type.getMethodDescriptor
