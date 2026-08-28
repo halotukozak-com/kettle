@@ -41,6 +41,17 @@ tasks.named<ProcessResources>("processResources") {
     dependsOn(kettleVersionResource)
 }
 
+// INFRA-01 / the two-leg CI matrix: which Scala 3 version the acceptance oracle runs with (mirrored
+// verbatim from kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in
+// every module).
+val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: libs.versions.scala3Latest.get()
+
+val scalaOracle =
+    configurations.create("scalaOracle") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -54,8 +65,12 @@ dependencies {
 
     testImplementation(gradleTestKit())
     testImplementation(libs.kotlin.gradle.plugin.api) // the SPI types the unit test stubs and asserts on
+    testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
+    add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -76,6 +91,9 @@ val kettleTestRepoPublishTasks =
 
 tasks.test {
     useJUnitPlatform()
+    // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
+    // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.
+    maxHeapSize = "4g"
     dependsOn(kettleTestRepoPublishTasks)
     systemProperty(
         "kettle.testRepo",
@@ -86,6 +104,15 @@ tasks.test {
     )
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", libs.versions.kotlin.get())
+    inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaTestVersion",
+            )
+        },
+    )
     testLogging {
         events("passed", "failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
