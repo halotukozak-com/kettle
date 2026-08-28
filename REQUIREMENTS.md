@@ -88,6 +88,8 @@ Deferred to future release. Tracked but not in current roadmap.
   consumer exists to validate against
 - **FIDELITY-04**: Delegated properties exposed as plain get/set-backed members
 - **FIDELITY-05**: Companion factory patterns re-exposed as Scala 3 `apply`
+- **FIDELITY-06**: `internal` visibility translated to a Scala 3 equivalent (e.g. package-private) rather than
+  leaking as public-with-a-mangled-name (Kotlin's own `internal` compilation strategy on the JVM)
 
 ### Future (v2+)
 
@@ -95,6 +97,20 @@ Deferred to future release. Tracked but not in current roadmap.
 - **FUTURE-02**: Context receivers / Kotlin `Raise` DSL translation — scoped by **CTXREC-01** below (Phase 10, deferred)
 - **FUTURE-03**: Coroutines/`suspend` function translation
 - **FUTURE-04**: Scala 2 → TASTY generation path (`.class` + Scala 2 pickled metadata reader, no compiler plugin)
+- **FUTURE-05**: `@JvmInline value class` translated with real Scala 3 `AnyVal`/opaque-type semantics, resolving
+  Kotlin's method-name-mangling scheme (e.g. `-impl` suffixes) rather than exposing the mangled JVM signature
+- **FUTURE-06**: Unsigned primitive types (`UInt`, `ULong`, `UByte`, `UShort`) translated with real unboxing —
+  depends on FUTURE-05 since Kotlin implements them internally as inline value classes
+- **FUTURE-07**: Function literals with receiver (`T.() -> R`) translated to a Scala 3 shape that preserves
+  receiver/DSL scoping, not collapsed to a plain `(T) => R`
+- **FUTURE-08**: Kotlin compiler contracts (`contracts { ... }`) translated to Scala 3 smart-casting guarantees
+  where a Scala 3 equivalent exists
+- **FUTURE-09**: `@DslMarker` scope-isolation semantics translated or otherwise preserved for Scala 3 consumers
+  of Kotlin DSL builders
+- **FUTURE-10**: Callable and property references (`::foo`, `KProperty`, `KFunction`) bridged to Scala 3
+  function types/reflection rather than left as unusable `kotlin-reflect` handles
+- **FUTURE-11**: Kotlin functional interfaces (`fun interface`, SAM conversion) trigger automatic Scala 3 lambda
+  conversion at Kettle-emitted call sites
 
 ### Context Receivers & Mirror Support (Phase 10, deferred — added 2026-08-27)
 
@@ -161,4 +177,5 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-08-01*
-*Last updated: 2026-08-27 after 07-02 closed BODY-01/BODY-02*
+*Last updated: 2026-08-28 — expanded v2 tracking (FIDELITY-06, FUTURE-05..11) from a fuller Kotlin/Scala
+interop pain-point list; see FEATURE-PARITY.md*
