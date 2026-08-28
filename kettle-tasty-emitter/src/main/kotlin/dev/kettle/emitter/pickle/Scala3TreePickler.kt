@@ -533,11 +533,26 @@ class Scala3TreePickler(
                 it.writeByte(TastyFormat.SINGLETONtpt())
             } + moduleValueTermRef(obj)
         val constructor = moduleConstructor()
+        // 08-07: one TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order
+        // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS measured (TYPEDEF(Inner), VALDEF(Inner),
+        // TYPEDEF(Inner$)). Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
+        // everything a nested case class and its own companion need, because both are ordinary
+        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind.
+        val nested =
+            obj.nestedClasses.flatMap { cls ->
+                listOf(pickleClass(cls)) +
+                    (
+                        obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }?.let {
+                            listOf(plain(moduleValue(it)), moduleClass(it))
+                        } ?: emptyList()
+                    )
+            }
         val members =
             obj.enumCases.map { plain(enumCaseValDef(it)) } +
                 obj.methods.map { defDef(it, owner = null) } +
                 obj.values.map { plain(valDef(it, owner = null)) } +
-                obj.typeAliases.map { plain(typeAlias(it)) }
+                obj.typeAliases.map { plain(typeAlias(it)) } +
+                nested
         val template =
             lengthFramedPicked(
                 TastyFormat.TEMPLATE(),
@@ -766,15 +781,23 @@ class Scala3TreePickler(
             requireNotNull(owner) {
                 "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
             }
+        // 08-07: the enclosing qualifier is no longer hardcoded to a package-rooted TYPEREF/TERMREFpkg
+        // pair -- a NESTED enclosing class (Either.Left) has no top-level arrow.core.Left to qualify
+        // against. Routed through the EXISTING typeRef()/ownerReference() writers instead: for a top-level
+        // enclosing class this produces byte-IDENTICAL output to the old hardcoded form (proven by
+        // GOLDEN_BOX_ASTS staying unchanged); for a nested enclosing class it produces
+        // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`, using
+        // only tags already written elsewhere in this file (see the <interfaces> note this implements).
+        val enclosingRef =
+            if (enclosing.owner != null) {
+                Scala3TypeRef("", enclosing.simpleName, owner = enclosing.owner)
+            } else {
+                Scala3TypeRef(enclosing.packageName, enclosing.simpleName)
+            }
         return buffer {
             it.writeByte(TastyFormat.TYPEREF())
             it.writeNat(names.utf8(ref.simpleName))
-            it.writeByte(TastyFormat.THIS())
-            it.writeByte(TastyFormat.TYPEREF())
-            it.writeNat(names.utf8(enclosing.simpleName))
-            it.writeByte(TastyFormat.TERMREFpkg())
-            it.writeNat(names.qualified(enclosing.packageName))
-        }
+        } + buffer { it.writeByte(TastyFormat.THIS()) } + typeRef(enclosingRef, owner = null)
     }
 
     /**
@@ -805,6 +828,14 @@ class Scala3TreePickler(
     /**
      * `TYPEREF <owner>$ -> (TERMREFpkg <pkg> | THIS(...))` — the owner's own module-class reference,
      * package-qualified if it is itself top-level, or recursively owner-qualified if it is nested.
+     *
+     * 08-07: every [Scala3TypeRef.owner] this pickler ever sees denotes an OBJECT (a Kotlin nested class is
+     * modelled as a companion-object member — see `Scala3Tree.kt`'s Phase 8 KDoc paragraph and
+     * `Scala3ObjectDef.nestedClasses`), so this function's OBJECTCLASS `<name>$` name-table form is the
+     * only shape ever needed here; no "owner is an object" discriminator flag was added anywhere.
+     * `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false` measured that a CLASS
+     * owner does NOT reuse this shape — which is precisely why 08-07 never routes a class owner through
+     * here, rather than adding a flag to branch on it.
      */
     private fun ownerModuleTypeRef(owner: Scala3TypeRef): ByteArray {
         val moduleNameRef = names.objectClass(names.utf8(owner.simpleName))

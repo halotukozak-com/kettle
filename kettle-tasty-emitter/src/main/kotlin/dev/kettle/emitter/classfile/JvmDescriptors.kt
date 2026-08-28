@@ -7,10 +7,18 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * erasure uses. TASTY carries types by name; bytecode carries them by descriptor — Kettle has never
  * needed this translation before [ClassFileEditor] and [RuntimeBackingSpec] existed.
  *
- * Guard rails are deliberately loud: an owner-qualified ref (`Mirror.Product`) reaching a descriptor
- * position means a caller bug, not a shape to silently erase. An applied ref (08-06) erases like the JVM
- * itself erases generics: `scala.Array[T]` keeps its element type as part of the descriptor (`[T`), every
- * other applied type (`Box[String]`) drops its type arguments and erases to its raw head's descriptor.
+ * Guard rails are deliberately loud: an owner-qualified ref reaching a descriptor position used to mean a
+ * caller bug (`Mirror.Product` never reaches bytecode). 08-07 narrows that guard: a Kotlin nested (`Either.
+ * Left`) DOES reach a descriptor position now — its runtime backing needs the real JVM name `Owner$Inner`
+ * (recursing through [Scala3TypeRef.owner]'s own chain) — while a genuinely non-JVM-representable
+ * owner-qualified ref (e.g. `scala.deriving.Mirror.Product`, which never has runtime backing of its own)
+ * simply never gets passed here in practice; no separate discriminator distinguishes the two cases, because
+ * BOTH resolve to the same `<Owner>$<Inner>` rendering, and only [Scala3TypeRef]-producing call sites that
+ * genuinely need a JVM name pass one through. `Owner$Inner` is simultaneously kotlinc's REAL nested-class
+ * JVM name and Scala's own object-member flatname — the coincidence the whole companion-object nested-class
+ * model (08-07) rests on. An applied ref (08-06) erases like the JVM itself erases generics: `scala.Array[T]`
+ * keeps its element type as part of the descriptor (`[T`), every other applied type (`Box[String]`) drops
+ * its type arguments and erases to its raw head's descriptor.
  */
 object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -63,10 +71,18 @@ object JvmDescriptors {
             "D" to "java/lang/Double",
         )
 
-    /** The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref. */
+    /**
+     * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.
+     *
+     * 08-07: a nested ref ([Scala3TypeRef.owner] non-null) recurses through the owner chain and `$`-joins,
+     * e.g. `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a
+     * two-level chain — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
+     */
     fun internalNameOf(ref: Scala3TypeRef): String {
-        require(!ref.isNested) { "internalNameOf: owner-qualified ref ${ref.dottedName} has no internal name" }
-        return if (ref.packageName.isEmpty()) {
+        val owner = ref.owner
+        return if (owner != null) {
+            internalNameOf(owner) + "$" + ref.simpleName
+        } else if (ref.packageName.isEmpty()) {
             ref.simpleName
         } else {
             ref.packageName.replace(
@@ -78,10 +94,10 @@ object JvmDescriptors {
 
     /** The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails. */
     fun descriptorOf(ref: Scala3TypeRef): String {
-        require(!ref.isNested) {
-            "JvmDescriptors.descriptorOf: owner-qualified ref ${ref.dottedName} can never reach a descriptor position"
-        }
         if (ref.isTypeParamRef) return OBJECT_DESCRIPTOR
+        // 08-07: a nested ref reaches a real descriptor position now -- runtime backing for a Kotlin
+        // nested case class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
+        if (ref.isNested) return "L${internalNameOf(ref)};"
 
         PRIMITIVES[ref.dottedName]?.let { return it }
         REFERENCE_ALIASES[ref.dottedName]?.let { return it }
