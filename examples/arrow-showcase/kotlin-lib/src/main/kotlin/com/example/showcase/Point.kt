@@ -5,14 +5,13 @@ package com.example.showcase
  * `hashCode`, `toString`, `copy`, and positional `unapply` (so `case Point(x, y) =>` works with real
  * binding on the Scala side) all come along "for free", exactly as if this had been written in Scala.
  *
- * The companion object below is a normal Kotlin companion, and Kettle's TASTY model DOES include
- * `origin()` as a real member of the Scala 3 companion (typechecks fine from Scala). Calling it from
- * Scala currently crashes at runtime with `NoSuchMethodError`, though: a case class's companion only gets
- * runtime-backed `apply`/`unapply` forwarders today, not forwarders for the Kotlin companion's own extra
- * methods — tracked as FIDELITY-09 in `.planning/REQUIREMENTS.md`, discovered building this very example.
- * `origin()` is still used below (from Kotlin) to define [defaultOrigin] -- which, in turn, has its OWN
- * runtime gap: no Kotlin `val` property (top-level or otherwise) has a runtime forwarder at all today,
- * tracked as FIDELITY-10. The Scala consumer calls neither.
+ * The companion object below is a normal Kotlin companion — Kettle emits it as a real Scala 3 companion
+ * object, so `Point.origin()` reads from Scala exactly like calling a companion method on a native case
+ * class. This exact call ONCE crashed at runtime with `NoSuchMethodError` (a case class's companion only
+ * got runtime-backed `apply`/`unapply` forwarders, never one for the Kotlin companion's own extra methods)
+ * — building this very example is what found that gap, tracked and FIXED as FIDELITY-09 in
+ * `.planning/REQUIREMENTS.md`. [defaultOrigin] below had its own sibling gap (FIDELITY-10, also fixed): no
+ * Kotlin `val` property had a runtime forwarder at all.
  */
 data class Point(val x: Int, val y: Int) {
     companion object {

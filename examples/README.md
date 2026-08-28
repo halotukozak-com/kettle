@@ -39,9 +39,21 @@ cd examples/arrow-showcase
    --scala 3.3.8` — compiles and runs the consumer with a real `scalac`, resolving the Scala 3 toolchain and
    `kotlin-stdlib` itself. Needs [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`.
 
-Expected output ends with:
+Expected output:
 
 ```
+=== Kettle's own features ===
+p1 = Point(3, 4), as case class toString: Point(x=3, y=4)
+p1.manhattanDistanceTo(p2) = 7
+describePoint(p1) = Point(3, 4)
+defaultOrigin = Point(x=0, y=0)
+  circle(r=2.0) -> circle, area = 12.566370614359172
+  rectangle(3.0x4.0) -> rectangle, area = 12.0
+  triangle(base=5.0, height=6.0) -> triangle, area = 15.0
+boxedShape.value = Circle(radius=1.0)
+sink.count() = 1
+Registry.describe(p1's shape) = registry: circle(r=1.0)
+
 === Real vendored Arrow, with native Scala 3 fidelity ===
   parsePositive(42) = Right(42)
   parsePositive(-7) = Left(negative: -7)
@@ -60,24 +72,25 @@ existing test in this repository had caught, because each one needs a shape none
 tests happened to exercise (a custom companion method on a data class; a top-level property actually read,
 not just typechecked; a plain class's own property; a real Gradle build targeting JVM 17+; a value a Kotlin
 function returns rather than one a Scala literal constructs). All five are tracked in
-[`.planning/REQUIREMENTS.md`](../.planning/REQUIREMENTS.md) as **FIDELITY-09 through FIDELITY-13**, with the
-precise root cause and repro for each. In short, today:
+[`.planning/REQUIREMENTS.md`](../.planning/REQUIREMENTS.md) as **FIDELITY-09 through FIDELITY-13** — three
+(09/10/11) were fixed the same day, real-pipeline-proven right here; two (12/13) remain open. In short, today:
 
 - ✅ Case-class construction, pattern-matching-with-binding, `equals`/`toString`/`copy`, sealed-hierarchy
-  exhaustiveness (including nested case classes), extension-method dot-syntax, top-level *functions*,
-  declaration-site variance (as a real widening assignment), object singletons *called* from Scala, and a
-  real Gradle-built jar resolved by `scalac` with no Java-interop fallback — all genuinely work, proven by
-  this example actually running.
-- ⚠️ A data class's own companion methods beyond `apply`/`unapply` (FIDELITY-09), top-level/module
-  **properties** as opposed to functions (FIDELITY-10), a plain (non-data) class's own constructor property
-  accessor (FIDELITY-11), sealed hierarchies under a JVM 17+ bytecode target (FIDELITY-12 — this example
-  works around it by pinning `kotlin-lib`'s own `jvmTarget` to 11), and a Kotlin `object` singleton value
-  produced by real Kotlin code rather than constructed as a Scala literal (FIDELITY-13) all currently crash
-  at runtime with `NoSuchMethodError`/`ClassCastException`/`MatchError` despite typechecking cleanly — see
-  each requirement's entry in `REQUIREMENTS.md` for the exact mechanism and where it's worked around here.
+  exhaustiveness (including nested case classes), extension-method dot-syntax, top-level functions AND
+  properties, a data class's own companion methods beyond `apply`/`unapply`, a plain (non-data) class's own
+  constructor property accessor, declaration-site variance (as a real widening assignment), object
+  singletons called from Scala, and a real Gradle-built jar resolved by `scalac` with no Java-interop
+  fallback — all genuinely work, proven by this example actually running (`p2 = Point.origin()`,
+  `defaultOrigin`, and `boxedShape.value` in the output above are exactly the three that once crashed).
+- ⚠️ Sealed hierarchies under a JVM 17+ bytecode target (FIDELITY-12 — this example works around it by
+  pinning `kotlin-lib`'s own `jvmTarget` to 11) and a Kotlin `object` singleton value produced by real Kotlin
+  code rather than constructed as a Scala literal (FIDELITY-13, worked around by never calling
+  `lookupGreeting("nope")` from Scala) still crash at runtime with `ClassCastException`/`MatchError` despite
+  typechecking cleanly — see each requirement's entry in `REQUIREMENTS.md` for the exact mechanism and where
+  it's worked around here.
 
 None of these are hidden: `kotlin-lib`'s own source comments point at the exact gap wherever the showcase
-works around one, and `scala-consumer/Main.scala` does the same at each call site it deliberately avoids.
+works around one, and `scala-consumer/Main.scala` does the same at each call site it still avoids.
 
 ### Rebuilding after a Kettle change
 
