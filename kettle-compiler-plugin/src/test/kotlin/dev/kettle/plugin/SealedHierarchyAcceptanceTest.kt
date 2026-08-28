@@ -103,6 +103,13 @@ class SealedHierarchyAcceptanceTest {
                 """.trimIndent(),
         )
 
+    // 08-07: a PUBLIC nested (non-inner) case class is now representable -- it becomes a member of the
+    // outer's companion object (see NestedSubtypeAcceptanceTest, which proves exactly that shape sealing
+    // and executing successfully). This fixture's own point survives by switching to a genuinely
+    // STILL-unemittable nested child: Leaf is `private`, so KotlinToScala3Mapper's own nested-class filter
+    // (`.filter { it.visibility == KVisibility.PUBLIC }`, matching "non-public declarations are
+    // intentionally not part of the exported API surface") never puts it in nestedClasses at all, and the
+    // refuse-to-seal rule still fires with the identical diagnostic text this test asserts.
     private fun treeFixture(tmp: Path): KettleEmittedOutput =
         KettleEmittedClasspath.from(
             tmp,
@@ -112,7 +119,7 @@ class SealedHierarchyAcceptanceTest {
                 package kettle.sample
 
                 sealed class Tree {
-                    data class Leaf(val value: Int) : Tree()
+                    private data class Leaf(val value: Int) : Tree()
                 }
                 """.trimIndent(),
         )
