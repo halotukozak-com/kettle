@@ -71,6 +71,31 @@ object Scala3TypeMapping {
     /** True when every dot-separated segment of [dottedSimpleName] is a [PLAIN_IDENTIFIER]. */
     private fun isPlainDotChain(dottedSimpleName: String): Boolean = dottedSimpleName.split('.').all { PLAIN_IDENTIFIER.matches(it) }
 
+    /** Matches Kotlin's own built-in function-type classifiers: `Function0`, `Function1`, ... `Function22`. */
+    private val KOTLIN_FUNCTION_TYPE_NAME: Regex = Regex("^Function[0-9]+$")
+
+    /**
+     * True when [ref] is a Kotlin function type (`(A) -> B`, `() -> R`, or an extension function type
+     * `Recv.(A) -> B`, which Kotlin's own IR represents identically as `kotlin.FunctionN<..., R>` with the
+     * receiver folded into the leading type argument slot). 08-08 measured (real vendored `arrow.core.Option`
+     * source, `ArrowOptionAcceptanceTest`'s own investigation) that `IrModuleExtractor.toKTypeRef` reads such
+     * a reference's `ClassId` literally as `packageName = "kotlin"`, `simpleName = "FunctionN"` — Kotlin's
+     * SOURCE-level marker interface, which is NOT what the JVM backend actually lowers the call site to
+     * (`kotlin.jvm.functions.FunctionN`) and has no `.class` file on any real classpath at all. Left
+     * unrefused, this reference passed through [toScala3] unchanged into TASTY as a `TYPEREF FunctionN ->
+     * TERMREFpkg kotlin`, which real scalac 3.3.8/3.8.4 accepts at PICKLE time (no error) but crashes with
+     * `dotty.tools.dotc.core.MissingType: Cannot resolve reference to type kotlin.type.FunctionN` the moment
+     * ANY consumer forces full completion of the declaring class's denotation — which measurably includes an
+     * ordinary type-ascription subtype check (`val o: Option[Int] = Some(7)`) and pattern-match exhaustiveness
+     * checking, NOT only a direct call to the poisoned member itself. Since Arrow's `Either`/`Option`/`Ior`
+     * all declare such higher-order members (`map`, `fold`, `flatMap`, `filter`, `onSome`, ...), leaving this
+     * unrefused would make the sealed root itself unusable from Scala 3 for ANY purpose, not merely block the
+     * higher-order members — refusing just these members (this plan's [mapFunction]/[mapProperty] call sites
+     * already refuse per-member on [unrepresentableReason]) keeps the surrounding class, and every
+     * non-function-typed member (`isLeft()`, `getOrNull()`, the case-class accessors, ...), fully usable.
+     */
+    private fun isKotlinFunctionType(ref: KTypeRef): Boolean = ref.packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(ref.simpleName)
+
     /**
      * Builds the owner-qualified [Scala3TypeRef] for a nested-class dotted simple name (08-07), e.g.
      * `("arrow.core", "Either.Left")` -> `Scala3TypeRef("", "Left", owner = Scala3TypeRef("arrow.core",
@@ -101,6 +126,10 @@ object Scala3TypeMapping {
      */
     fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? =
         when {
+            // 08-08: a Kotlin function type (`kotlin.FunctionN`) has no real classfile on any classpath --
+            // see isKotlinFunctionType's KDoc for the real-Arrow crash this refusal prevents.
+            isKotlinFunctionType(ref) -> UnsupportedConstruct.KOTLIN_FUNCTION_TYPE
+
             // Higher-kinded: an applied type-parameter reference such as `F<A>` (08-06). Ordinary applied
             // types (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
             ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> UnsupportedConstruct.HIGHER_KINDED_TYPE
@@ -129,6 +158,13 @@ object Scala3TypeMapping {
      */
     fun unrepresentableReason(ref: KTypeRef): String? =
         when {
+            // 08-08: kotlin.FunctionN has no real classfile on any classpath -- see isKotlinFunctionType.
+            isKotlinFunctionType(ref) ->
+                "Kotlin function type ${ref.dottedName} has no real classfile on the JVM classpath (Kotlin's " +
+                    "backend lowers a call site to kotlin.jvm.functions.${ref.simpleName}, a distinct class " +
+                    "from the source-level ${ref.dottedName} this reference names); leaving it unrefused " +
+                    "pickles a TYPEREF real scalac cannot resolve"
+
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists
             // (04-04). Ordinary applied types (`Box<String>`) ARE representable -- 08-03 measured the
