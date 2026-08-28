@@ -123,6 +123,21 @@ Deferred to future release. Tracked but not in current roadmap.
   currently silently un-extracted (`IrModuleExtractor` has no `IrTypeAlias` branch), so a Kotlin typealias vanishes
   from Kettle's output with no diagnostic at all — measured against real Arrow's own `IorNel` typealias (see
   `ArrowIorAcceptanceTest` and `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md`)
+- **FIDELITY-09**: A data class's own companion object members beyond the synthesized `apply`/`unapply` given
+  real runtime backing (a JVM forwarder into kotlinc's real companion bytecode), not just TASTY-level type
+  signatures. Discovered 2026-08-28 building the `examples/arrow-showcase` example project end-to-end: a Kotlin
+  `data class Point(...) { companion object { fun origin(): Point = ... } }` typechecks fine from Scala 3
+  (`Point.origin()` resolves — `KotlinToScala3Mapper.mapDataClassCompanion` correctly merges the Kotlin
+  companion's own members into the TASTY companion signature), but **crashes at runtime** with
+  `NoSuchMethodError: Point$.origin()`, because `RuntimeBackingSpec.allFor()` gives a case class's companion
+  (`RuntimeBackingKind.CASE_CLASS`) only `apply`/`unapply` bytecode forwarders — `forwarders` is populated only
+  for `RuntimeBackingKind.MODULE_FACADE` (plain objects/`$package` facades), never for `CASE_CLASS`. This is a
+  silent TASTY/bytecode mismatch, not a diagnosed `UnsupportedFeature` refusal, and is a plausible common
+  real-world pattern (Kotlin data classes very often carry a custom companion factory). Not caught by Phase 8's
+  Arrow acceptance tests because none of them call a custom-named companion method on a case class specifically
+  (Either/Option/Ior's own companions are `MODULE_FACADE`-backed and work correctly; Either.Left/Right's nested
+  companions only ever exercise the synthesized `apply`/`unapply`). Worked around in the example project by not
+  calling `Point.origin()` from the Scala side until this is fixed.
 
 ### Future (v2+)
 
@@ -213,4 +228,6 @@ Which phases cover which requirements. Updated during roadmap creation.
 *Last updated: 2026-08-28 — Phase 8 (Arrow Real-World Validation) closed: ARROW-01/02/03 marked `[x]` Complete in
 08-11 with real-Arrow-through-real-pipeline evidence cited inline; added FIDELITY-07 (Kotlin function types ->
 Scala 3 function types, the dominant measured Arrow gap) and FIDELITY-08 (Kotlin `typealias` support) as new v1.x
-requirements discovered by this phase; see `ARROW-COVERAGE-BASELINE.md` for the full measured breakdown*
+requirements discovered by this phase; see `ARROW-COVERAGE-BASELINE.md` for the full measured breakdown. Added
+FIDELITY-09 (case-class companion custom methods lack runtime forwarders -> `NoSuchMethodError`), discovered
+building the `examples/arrow-showcase` example project end-to-end.*
