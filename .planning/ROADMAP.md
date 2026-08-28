@@ -260,7 +260,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Extension Functions & Objects            | 6/6            | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions     | 1/4            | In Progress | -          |
+| 9. Configurable Scala & Kotlin Versions     | 2/4            | In Progress | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
@@ -284,7 +284,7 @@ Plans:
 
 - [x] 09-01-PLAN.md — `gradle.properties` becomes the single source of truth for the Scala 3 test matrix;
   `tasty-core` gets an independent pin so a test-matrix bump can't change Kettle's own production dependency (wave 1)
-- [ ] 09-02-PLAN.md — One `kotlinVersion` property drives all four Kotlin roles, with the Kotlin Gradle Plugin's
+- [x] 09-02-PLAN.md — One `kotlinVersion` property drives all four Kotlin roles, with the Kotlin Gradle Plugin's
   version declared in `settings.gradle.kts`'s `pluginManagement` block (wave 2)
 - [ ] 09-03-PLAN.md — CI matrix generated from `gradle.properties`, a `printResolvedVersions` task, resolution
   assertions, and a guard that fails if a version literal reappears outside `gradle.properties` (wave 3)
