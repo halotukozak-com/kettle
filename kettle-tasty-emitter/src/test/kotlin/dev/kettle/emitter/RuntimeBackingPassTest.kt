@@ -349,4 +349,63 @@ class RuntimeBackingPassTest {
         assertTrue(report.skipped.single().contains("TopsKt"), "reason was: ${report.skipped.single()}")
         assertFalse(Files.exists(sidecarPath))
     }
+
+    // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
+
+    private val nestedLeftSpec =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.CASE_CLASS,
+            rootInternalName = $$"kettle/sample/Either$Left",
+            moduleInternalName = $$"kettle/sample/Either$Left$",
+            simpleName = "Left",
+            accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+        )
+    private val nestedRightSpec =
+        nestedLeftSpec.copy(
+            rootInternalName = $$"kettle/sample/Either$Right",
+            moduleInternalName = $$"kettle/sample/Either$Right$",
+            simpleName = "Right",
+        )
+
+    /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
+    private fun stubNestedCaseBytes(internalName: String): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "value", "I", null, null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ILOAD, 1)
+        init.visitFieldInsn(Opcodes.PUTFIELD, internalName, "value", "I")
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `two nested-case-class sidecars in the same directory are both backed independently`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("kettle/sample"))
+        Files.writeString(tmp.resolve($$"kettle/sample/Either$Left.kettle-backing"), RuntimeBackingSpec.render(nestedLeftSpec))
+        Files.writeString(tmp.resolve($$"kettle/sample/Either$Right.kettle-backing"), RuntimeBackingSpec.render(nestedRightSpec))
+        Files.write(tmp.resolve($$"kettle/sample/Either$Left.class"), stubNestedCaseBytes($$"kettle/sample/Either$Left"))
+        Files.write(tmp.resolve($$"kettle/sample/Either$Right.class"), stubNestedCaseBytes($$"kettle/sample/Either$Right"))
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertEquals(4, report.backed.size, "report was: $report")
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Left.kettle-backing")))
+        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Right.kettle-backing")))
+
+        val leftModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Left$.class"))
+        assertTrue(leftModuleFacts.methods.isNotEmpty(), $$"Either$Left$ has no methods")
+        val rightModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Right$.class"))
+        assertTrue(rightModuleFacts.methods.isNotEmpty(), $$"Either$Right$ has no methods")
+    }
 }

@@ -115,9 +115,15 @@ class Scala3TastyEmitter {
             written.add(path)
         }
 
-        RuntimeBackingSpec.of(unit)?.let { spec ->
-            val path =
-                outDir.resolve(unit.tastyPath.removeSuffix(".tasty") + "." + RuntimeBackingSpec.SIDECAR_EXTENSION)
+        // 08-07: one sidecar per RuntimeBackingSpec.allFor(unit) entry -- the unit's own spec (if any) PLUS
+        // one per nested case class (Either.Left). Each spec's own rootInternalName already carries the
+        // full `$`-joined nested name (JvmDescriptors.internalNameOf), and it is BYTE-IDENTICAL to the
+        // directory+name `unit.tastyPath` itself uses for the OWN spec, so naming every sidecar directly
+        // after its own spec's rootInternalName produces exactly the measured disambiguation
+        // (`<Root>.kettle-backing`, `<Root>$<Inner>.kettle-backing`) with no separate name-building logic.
+        RuntimeBackingSpec.allFor(unit).forEach { spec ->
+            val path = outDir.resolve("${spec.rootInternalName}.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+            Files.createDirectories(path.parent)
             Files.writeString(path, RuntimeBackingSpec.render(spec))
             written.add(path)
         }

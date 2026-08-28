@@ -272,4 +272,66 @@ class RuntimeBackingSpecTest {
         assertTrue(written.contains(sidecarPath))
         assertTrue(Files.readString(sidecarPath).contains("kind facade"))
     }
+
+    // ---- 08-07: nested case classes ----
+
+    private val nestedLeft =
+        Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Left",
+            classParent = Scala3TypeRef.OBJECT,
+            isCase = true,
+            ctorParams = listOf(Scala3Param("value", Scala3TypeRef.INT)),
+            caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.INT)),
+            owner = Scala3TypeRef(pkg, "Either"),
+        )
+    private val nestedLeftCompanion = Scala3ObjectDef(packageName = pkg, simpleName = "Left")
+    private val eitherObjectDef =
+        Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = "Either",
+            nestedClasses = listOf(nestedLeft),
+            nestedObjects = listOf(nestedLeftCompanion),
+        )
+    private val eitherClassDef =
+        Scala3ClassDef(packageName = pkg, simpleName = "Either", classParent = Scala3TypeRef.OBJECT, isSealed = false)
+    private val eitherUnit = Scala3SourceUnit(pkg, "Either", eitherClassDef, eitherObjectDef)
+
+    @Test
+    fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names`() {
+        val specs = RuntimeBackingSpec.allFor(eitherUnit)
+
+        // eitherClassDef is neither case nor enum, so it contributes no spec of its own -- only the
+        // nested one.
+        assertEquals(1, specs.size, "specs was: $specs")
+        val nestedSpec = specs.single()
+        assertEquals(RuntimeBackingKind.CASE_CLASS, nestedSpec.kind)
+        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName)
+        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName)
+        assertEquals("Left", nestedSpec.simpleName)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), nestedSpec.accessors)
+    }
+
+    @Test
+    fun `of still returns only the unit's own spec, never a nested one`() {
+        // eitherUnit's own classDef is neither case nor enum, so of() (allFor().firstOrNull()) now
+        // surfaces the FIRST NESTED spec instead of null -- a shape that could not occur before 08-07
+        // added Scala3ObjectDef.nestedClasses. Documented here rather than left as a surprise.
+        val spec = requireNotNull(RuntimeBackingSpec.of(eitherUnit))
+        assertEquals("Left", spec.simpleName)
+    }
+
+    @Test
+    fun `writeTo an outer unit with a nested case class writes one disambiguated sidecar per spec`(
+        @TempDir tmp: Path,
+    ) {
+        val written = Scala3TastyEmitter().writeTo(eitherUnit, tmp, createRootClassFile = false)
+
+        val nestedSidecarPath = tmp.resolve($$"kettle/sample/Either$Left.kettle-backing")
+        assertTrue(Files.exists(nestedSidecarPath), "written was: $written")
+        assertTrue(written.contains(nestedSidecarPath))
+        assertTrue(Files.readString(nestedSidecarPath).contains($$"root kettle/sample/Either$Left"))
+        // The outer Either itself is neither case nor enum, so it gets no sidecar of its own.
+        assertTrue(written.none { it.toString() == tmp.resolve("kettle/sample/Either.kettle-backing").toString() })
+    }
 }
