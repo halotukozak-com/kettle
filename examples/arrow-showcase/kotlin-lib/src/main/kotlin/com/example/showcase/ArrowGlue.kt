@@ -27,10 +27,13 @@ fun lookupGreeting(name: String): Option<String> =
  * gap building this very example (2026-08-28):
  *  - `Int?` (nullable primitive): FIDELITY-03 -- kotlinc boxes it to `java.lang.Integer`, but Kettle's
  *    TASTY signature said unboxed `Int`, so a real Scala caller got `NoSuchMethodError`.
- *  - `Option<Int>`: FIDELITY-13 -- `Option.None` cannot safely cross the Kotlin/Scala boundary in either
- *    direction today when the receiving side needs to recognize/compare it (a Kotlin `is None` check on a
- *    Scala-constructed `None` throws `ClassCastException`; the reverse direction throws `MatchError`).
- * Both are real, tracked in `.planning/REQUIREMENTS.md`, not fixed here. These three functions still prove
+ *  - `Option<Int>`: FIDELITY-13 -- a Kotlin `is None` check on a Scala-constructed `None` still throws
+ *    `ClassCastException` (the real `None` class is both `final` and privately-constructed, so no facade can
+ *    be made `instanceof` it). The REVERSE direction -- a real Kotlin function returning `None`, matched from
+ *    Scala -- is fixed; see `lookupGreeting` above and its own note in `Main.scala`.
+ * FIDELITY-03 is real and still tracked in `.planning/REQUIREMENTS.md`, not fixed here; FIDELITY-13 is fixed
+ * for the direction this file doesn't need (see above), so only the still-open `is None` direction is why
+ * these three functions avoid an `Option<Int>` parameter shape. They still prove
  * the SAME thing the showcase wants -- real `Ior` values, all three branches, exhaustively pattern-matched
  * from Scala -- without routing through either broken parameter shape.
  */

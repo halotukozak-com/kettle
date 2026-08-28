@@ -6,24 +6,21 @@ plugins {
     id("dev.kettle") version "0.1.0-SNAPSHOT"
 }
 
-// Runs the Kotlin compiler on JDK 21 (jvmToolchain), but TARGETS bytecode 11 -- a deliberate choice, not an
-// oversight: at -jvm-target 17+, kotlinc emits a real JVM `PermittedSubclasses` attribute for its own
-// `sealed class` declarations (honoring JEP 409), listing only the REAL Kotlin subclass names. Kettle's
-// MODULE_FACADE mechanism (the `None$`/`Some$`-style Scala-facing singleton classes a Kotlin `object`
-// needs) is NOT in that list, so the JVM's own class-loading verifier rejects them outright
+// Targets real JVM 21 bytecode -- deliberately, not the path of least resistance: at -jvm-target 17+,
+// kotlinc emits a real JVM `PermittedSubclasses` attribute for its own `sealed class` declarations
+// (honoring JEP 409), listing only the REAL Kotlin subclass names. Kettle's MODULE_FACADE mechanism (the
+// `None$`/`Some$`-style Scala-facing singleton classes a Kotlin `object` needs) used to be absent from
+// that list, so the JVM's own class-loading verifier rejected them outright
 // (`IncompatibleClassChangeError: class arrow.core.None$ cannot inherit from sealed class arrow.core.Option`)
-// -- tracked as FIDELITY-12 in .planning/REQUIREMENTS.md, root-caused and reproduced building this very
-// example. Targeting bytecode 11 here is a real, common choice for a library wanting broad binary
-// compatibility, not a workaround invented to dodge the bug -- but it does also dodge the bug, honestly.
+// -- this example is what found and root-caused that gap, tracked and FIXED as FIDELITY-12 in
+// .planning/REQUIREMENTS.md (`ClassFileEditor.addPermittedSubclass` now patches the real parent's own
+// attribute). Targeting 21 here, rather than pinning back to 11 the way this file once did, is exactly the
+// proof that the fix is real, not just tested in isolation.
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.release.set(11)
 }
 
 // dev.kettle:* are -SNAPSHOT, i.e. Gradle "changing modules" — without this, a Gradle user home that has
