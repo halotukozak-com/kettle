@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-08-28T14:23:06.855Z"
+stopped_at: Completed 09-03-PLAN.md
+last_updated: "2026-08-28T14:54:37.237Z"
 progress:
   total_phases: 10
   completed_phases: 8
   total_plans: 62
-  completed_plans: 60
+  completed_plans: 61
 ---
 
 # Project State
@@ -448,12 +448,42 @@ resolved from the property; both matrix legs (`-PscalaTestVersion=3.3.8`/`=3.8.4
 `:kettle-model:checkModelPurity` and `kettle-compiler-plugin:dependencies --configuration runtimeClasspath`
 confirm no `kotlin-compiler` leak. `git diff --stat` showed exactly the 10 files in this plan's own
 `files_modified` list; README.md/ci.yml/`src/` all zero-diff. `VERSCFG-02` deliberately remains `[ ]` Pending
-in REQUIREMENTS.md — only 09-04 may tick it. 09-03 (wave 3, depends on 09-02) remains to be executed next.
+in REQUIREMENTS.md — only 09-04 may tick it.
 
-Progress: [██████████] 60 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+09-03 (CI matrix generation + version echo, wave 3, depends on 09-02) executed 2026-08-28 — see
+09-03-SUMMARY.md. New `printResolvedVersions` root Gradle task prints the Kotlin/Scala versions a build
+actually resolved, including `kettleKotlinGradlePluginStdlib` (the kotlin-stdlib version on `:kettle-model`'s
+`compileClasspath` — the only observable proof `settings.gradle.kts`'s `pluginManagement` override took
+effect). `.github/workflows/ci.yml`'s `matrix` job now generates the Scala 3 matrix from
+`kettleScalaLtsVersion`/`kettleScalaLatestVersion` in `gradle.properties` via `GITHUB_OUTPUT`/`fromJson`,
+replacing the literal YAML array; the stale "Assert pinned versions" step (asserting `libs.versions.toml`
+still pinned `kotlin`/`scala3Lts`/`scala3Latest`, false since 09-01/09-02) is replaced by a guard asserting
+the opposite invariant — no Kotlin/Scala test-matrix version literal outside `gradle.properties` (`tastyCore`
+excepted) — plus a step proving the requested Kotlin version reaches both the dependency graph and the
+applied Gradle plugin. README.md and `docs/tasty-version-target.md` repointed at `gradle.properties`. One
+architectural deviation, load-bearing for any later plan touching cross-project Gradle version resolution:
+Gradle 9.6.1 under this repo's `org.gradle.parallel=true` rejects ANY resolution of a configuration not owned
+by the currently-executing task's own project ("Resolution of the configuration ... was attempted without an
+exclusive lock"), whether attempted eagerly at configuration time or lazily inside a task action — the plan's
+literal `Provider`-based design as written crashes. Fixed via a real cross-project TASK dependency instead: a
+helper task OWNED BY `:kettle-model` resolves its own `compileClasspath` (safe, its own project lock) and
+writes the version to a file; `printResolvedVersions` depends on it and reads the file. A second Rule-1 fix:
+`kettle-tasty-emitter/build.gradle.kts`'s pre-existing `tasty-core` dependency comment embedded the literal
+`3.8.4` (tastyCore's own independent pin, not a test-matrix literal) and tripped the new anti-hardcode guard
+verbatim; reworded to reference `gradle/libs.versions.toml` instead. Both matrix legs (`-PscalaTestVersion=3.3.8`/
+`=3.8.4`) ran via `./gradlew build --continue`; every module except `:kettle-compiler-plugin:test` was green —
+that module had 11 pre-existing failures from concurrent, uncommitted FIDELITY-07 work-in-progress present in
+the working tree throughout this plan's execution (`ArrowEitherAcceptanceTest`/`ArrowExtensionFunctionAcceptanceTest`/
+`Scala3TypeMapping.kt` modified, a new untracked `FunctionTypeAcceptanceTest.kt`), none of which are in this
+plan's `files_modified` list — logged to
+`.planning/phases/09-configurable-scala-kotlin-versions/deferred-items.md`, not fixed here (see also the
+Blockers/Concerns entry below). `VERSCFG-03` deliberately remains `[ ]` Pending in REQUIREMENTS.md — only
+09-04 may tick it. 09-04 (wave 4, closing plan, depends on 09-03) remains to be executed next.
+
+Progress: [██████████] 61 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 2/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
-Versions) is underway with 09-01/09-02 complete and 09-03/09-04 remaining.
+Phase 9: 3/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
+Versions) is underway with 09-01/09-02/09-03 complete and 09-04 remaining.
 
 ## Performance Metrics
 
@@ -525,6 +555,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 08-arrow-real-world-validation P09 | 140min | 3 tasks | 3 files |
 | Phase 09 P01 | 24min | 2 tasks | 6 files |
 | Phase 09 P02 | 24min | 2 tasks | 10 files |
+| Phase 09 P03 | 45 | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -731,6 +762,8 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 8]: Phase 8 (Arrow Real-World Validation) closed via 08-11: ARROW-01/02/03 all ticked Complete with real-pipeline evidence, both matrix legs green. — Two new v1.x requirements discovered and tracked: FIDELITY-07 (Kotlin function types -> Scala 3 function types, 239/241 measured refusals -- the dominant real-Arrow representability gap) and FIDELITY-08 (Kotlin typealias preservation, currently silently un-extracted). Neither blocks ARROW-01/02/03's own literal wording, so both were ticked while tracking the gaps honestly rather than softening the requirement text.
 - [Phase 09]: gradle.properties is the single source of truth for kettleScalaLtsVersion/kettleScalaLatestVersion (a version catalog is unreachable from settings scope); tasty-core split into its own independent tastyCore catalog pin so the test-matrix version can no longer silently change Kettle's own production dependency.
 - [Phase 09]: Kotlin Gradle Plugin version declared in settings.gradle.kts pluginManagement (not a plugins{} literal), driven by kettleKotlinVersion in gradle.properties; -PkotlinVersion overrides all four Kotlin-version consumption sites together
+- [Phase 09]: printResolvedVersions resolves :kettle-model's kotlin-stdlib version via a helper task owned by :kettle-model (writes to a file) rather than direct cross-project Configuration access -- Gradle 9.6.1 under org.gradle.parallel=true rejects cross-project configuration resolution outright, at both configuration and execution time
+- [Phase 09]: CI's anti-hardcode guard excepts only tastyCore's own independent pin; kettle-tasty-emitter/build.gradle.kts's dependency comment was reworded to stop embedding the literal 3.8.4 so it doesn't trip the guard
 
 ### Pending Todos
 
@@ -920,9 +953,10 @@ None yet.
   `ARROW-02` deliberately remains `[ ]` Pending in REQUIREMENTS.md — only 08-11 may tick ARROW-01/02/03.
 - RESOLVED (2026-08-27, plan revision): 08-07 (nested classes) hit its own autonomous:false CHECKPOINT before any task executed -- ARCHITECTURAL DECISION NEEDED. 08-03-SUMMARY.md's binding verdict for 08-07 is GO-WITH-CAVEAT: the nested-class TYPEDEF placement itself (inside the outer class's own TEMPLATE/.tasty file) is a clean, low-risk GO, but a CROSS-FILE reference to a class-nested type (needed by every @Child argument and every external signature reference to Either.Left/Ior.Both) requires a SELECTtpt type-projection pickler shape Kettle has never written and that 08-03 only partially measured (the @Child argument's non-back-referenced byte form is unmeasured -- only a SHAREDtype back-reference was observed in one fixture). 08-03-SUMMARY.md explicitly recommends 08-07 instead model Arrow-shaped nested case classes as members of the outer's COMPANION OBJECT (Scala3ObjectDef), reusing the already-proven ownerModuleTypeRef machinery, rather than building a brand-new, only-partially-measured SELECTtpt writer. 08-07-PLAN.md's own Task 2(b)/Task 3 text, however, describes implementing the class-body-nested model with a new ownerIsObject=false discriminator that would require exactly the SELECTtpt shape 08-03 warns against building blind -- a real conflict between the plan's literal task text and the ground-truth measurement it is supposed to obey. Adopting the companion-object model instead would change several of 08-07-PLAN.md's own must_haves/acceptance-criteria (nestedClasses would attach to Scala3ObjectDef, not Scala3ClassDef; the TEMPLATE that carries nested TYPEDEFs would be the companion's, not the outer class's) -- a scope change large enough, and specific enough to this plan's own must_haves, that it was escalated as a checkpoint rather than resolved unilaterally, per this plan's explicit autonomous:false design and the executing agent's own instructions to escalate when the gap is too large to fix silently. NO production code was touched; NO task was executed; NO commit was made. **Resolution applied 2026-08-27:** 08-07-PLAN.md was revised in place (frontmatter `files_modified`, `must_haves`, objective, `<interfaces>`, and Tasks 0-6) to implement the companion-object-member placement 08-03 recommends -- `Scala3ObjectDef.nestedClasses`/`nestedObjects` + `Scala3ClassDef.owner`, every reference via the existing `ownerModuleTypeRef` chain, no `ownerIsObject` discriminator, no `SELECTtpt` writer, zero new pickler node kinds (grep-asserted in the acceptance criteria of Tasks 1, 2 and 3). See the matching Decisions entry above for the full rationale and the two consequences the revision added (per-nested-class companion triples; mapper-synthesized outer companion). 08-07 is unblocked and ready to execute; it stays `autonomous: false` so this revision gets a lightweight human confirmation before Tasks 1-6 run.
 - RESOLVED (2026-08-28): 08-10's own full-gate verification hit the same concurrent-gradle-build hazard 08-05-SUMMARY.md already documented -- a THIRD occurrence in this project. Running in parallel with 08-08 in the same (non-worktree) checkout, two of 08-10's full-gate attempts on the 3.3.8 leg failed: first with a genuine but out-of-scope failure (08-08's own in-flight ArrowOptionAcceptanceTest mid-fix), then with the exact NoSuchFileException on build/test-results/test/binary/in-progress-results-generic.bin signature of two concurrent Gradle builds writing to the same module's output directory (08-08 had started its own kettle-compiler-plugin:test run for Either/Ior acceptance while 08-10's gate was still running). Resolved by polling until 08-08 reached a fully idle, SUMMARY-committed state, clearing */build/test-results and */build/reports, and re-running solo with --no-build-cache -- both legs then passed cleanly. Standing lesson reinforced: no two full downstream gates should run concurrently against the same shared checkout, even when the two plans' own files_modified lists are disjoint, because the shared build/ output directories are not disjoint.
+- 09-03: concurrent uncommitted FIDELITY-07 work-in-progress in the working tree (ArrowEitherAcceptanceTest.kt/ArrowExtensionFunctionAcceptanceTest.kt/Scala3TypeMapping.kt modified, new FunctionTypeAcceptanceTest.kt untracked) causes 11 :kettle-compiler-plugin:test failures on both matrix legs, unrelated to this plan -- see 09-03-SUMMARY.md Deviations and deferred-items.md
 
 ## Session Continuity
 
-Last session: 2026-08-28T14:23:01.626Z
+Last session: 2026-08-28T14:53:48.099Z
 Resume file: None
-Stopped at: Completed 09-02-PLAN.md
+Stopped at: Completed 09-03-PLAN.md
