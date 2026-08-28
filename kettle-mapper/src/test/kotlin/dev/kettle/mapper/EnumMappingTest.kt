@@ -140,9 +140,10 @@ class EnumMappingTest {
 
     @Test
     fun `enum with an unrepresentable constructor parameter type produces no unit and one diagnostic`() {
-        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
-        // reference instead, still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        // 08-06 made an ordinary applied type (List<Int>) representable, and 08-07 made an ORDINARY dotted
+        // nested-class reference representable too -- use a nested reference with a non-identifier path
+        // segment instead, still genuinely unrepresentable in v1.
+        val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val decl = colorDecl(primaryConstructorParams = listOf(KValueParam("things", nestedType)))
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())

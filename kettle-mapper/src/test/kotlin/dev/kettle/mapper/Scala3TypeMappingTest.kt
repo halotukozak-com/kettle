@@ -97,11 +97,35 @@ class Scala3TypeMappingTest {
         assertThrows(IllegalArgumentException::class.java) { Scala3TypeMapping.toScala3(ref) }
     }
 
+    // 08-07: a nested-class dotted simple name (`Either.Left`) is now representable -- it maps to an
+    // owner-qualified Scala3TypeRef via ownerQualified, reusing the same THIS/TYPEREF/TERMREFpkg chain
+    // Mirror.Product already proved (see Scala3Tree.kt's Phase 8 KDoc). Only a dot chain containing a
+    // non-identifier segment stays refused (the next test).
     @Test
-    fun `nested-class dotted simple name is unrepresentable`() {
+    fun `nested-class dotted simple name maps to an owner-qualified reference`() {
         val ref = KTypeRef("com.example", "Outer.Inner")
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("Inner", result.simpleName)
+        assertEquals("", result.packageName)
+        assertEquals(Scala3TypeRef("com.example", "Outer"), result.owner)
+        assertTrue(result.isNested)
+    }
+
+    @Test
+    fun `a deeper nested-class dotted simple name recurses its owner chain`() {
+        val ref = KTypeRef("com.example", "A.B.C")
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("C", result.simpleName)
+        assertEquals(Scala3TypeRef("", "B", owner = Scala3TypeRef("com.example", "A")), result.owner)
+    }
+
+    @Test
+    fun `a nested-class reference with a non-identifier segment stays unrepresentable`() {
+        val ref = KTypeRef("com.example", "Outer.9Inner")
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
         assertTrue(reason != null && reason.contains("nested-class reference"))
+        assertThrows(IllegalArgumentException::class.java) { Scala3TypeMapping.toScala3(ref) }
     }
 
     @Test
@@ -109,11 +133,12 @@ class Scala3TypeMappingTest {
         assertNull(Scala3TypeMapping.unrepresentableReason(KTypeRef("kotlin", "Any")))
         assertNull(Scala3TypeMapping.unrepresentableReason(KTypeRef("com.example", "Widget")))
         assertNull(Scala3TypeMapping.unrepresentableReason(KTypeRef.typeParameter("T")))
+        assertNull(Scala3TypeMapping.unrepresentableReason(KTypeRef("com.example", "Outer.Inner")))
     }
 
     @Test
     fun `toScala3 throws for an unrepresentable reference`() {
-        val ref = KTypeRef("com.example", "Outer.Inner")
+        val ref = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(KTypeRef("kotlin", "Int")), isTypeParameterRef = true)
         assertThrows(IllegalArgumentException::class.java) { Scala3TypeMapping.toScala3(ref) }
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }

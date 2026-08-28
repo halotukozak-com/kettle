@@ -28,6 +28,17 @@ internal object SealedHierarchySynthesis {
      *
      * Order is not load-bearing: 05-RESEARCH.md measured that dotc's own `@Child` order is not source
      * order either — only COMPLETENESS matters for exhaustiveness.
+     *
+     * 08-07: a NESTED class child's `typeArgument` is built owner-qualified via
+     * [Scala3TypeMapping.ownerQualified] (`sub.type.simpleName` arrives dotted, e.g. `"Either.Left"`), so it
+     * pickles through `Scala3TreePickler.typeRef`'s existing `ref.owner != null` branch as `TYPEREF Left ->
+     * THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core` — the SAME by-name shape `Mirror.Product` and the
+     * enum case-val `@Child` already use. This is exactly why 08-03-SUMMARY.md's unmeasured
+     * `NESTED_CHILD_ARGUMENT_TAGS` (a `SHAREDtype` back-reference dotc happened to emit in that one fixture)
+     * is NOT a blocker here: Kettle never writes address back-references (`Scala3TreePickler`'s own
+     * invariant 1), it writes the expanded by-name form, and that form is already proven accepted by real
+     * scalac for object-member children — `ownerQualified` degrades to the ordinary top-level shape for a
+     * non-dotted (top-level) child, so this is a pure generalisation, not a new code path for old children.
      */
     fun childAnnotations(subclasses: List<KSealedSubclass>): List<Scala3Annotation> =
         subclasses.map { sub ->
@@ -40,7 +51,7 @@ internal object SealedHierarchySynthesis {
             } else {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    typeArgument = Scala3TypeRef(sub.type.packageName, sub.type.simpleName),
+                    typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
                 )
             }
         }
@@ -50,12 +61,20 @@ internal object SealedHierarchySynthesis {
      *
      * Emitting `SEALED` plus a `@Child` pointing at a declaration Kettle never emits is strictly worse
      * than emitting an ordinary open type: scalac would consider a `match` over the visible children
-     * exhaustive, compile it clean, and leave a real `MatchError` waiting at runtime. Kettle emits one
-     * `.tasty` per TOP-LEVEL declaration (nested non-companion classes already get a diagnostic and are
-     * dropped), so a non-top-level child means the hierarchy cannot be sealed faithfully.
+     * exhaustive, compile it clean, and leave a real `MatchError` waiting at runtime.
      *
-     * [childMappingFailureReason] extends that same safety rule to a TOP-LEVEL child that Kettle still
-     * cannot emit for a reason unrelated to its position — e.g. an unrepresentable constructor-parameter
+     * [childIsEmittable] (08-07) replaces the old blanket "a non-top-level child always refuses" rule: a
+     * nested (non-`inner`) class child IS now emittable, as a member of its outer's companion object (see
+     * `Scala3ObjectDef.nestedClasses`), so the real question is no longer POSITION but WHETHER KETTLE WILL
+     * ACTUALLY EMIT this child. Defaulted to `{ it.isTopLevel }` — the exact pre-08-07 behaviour — so every
+     * pre-existing call site (including this file's own unit tests) is unaffected unless it opts in.
+     * `KotlinToScala3Mapper` passes a real predicate: true for a top-level child, and true for a non-top-level
+     * child whose owner resolves to the class currently being mapped AND which that class's companion
+     * actually carries in its own `nestedClasses` (i.e. the nested child itself mapped cleanly) — false
+     * otherwise, including for a nested OBJECT/ENUM_CLASS child, which stays out of 08-07's scope.
+     *
+     * [childMappingFailureReason] extends the same safety rule to an EMITTABLE child that Kettle still
+     * cannot map for a reason unrelated to emittability — e.g. an unrepresentable constructor-parameter
      * type on the child itself. That check needs the caller's own mapping context (the rest of the
      * module, and the same representability rules `mapClassDef`/`mapObjectDef` apply), which this
      * stateless object deliberately does not hold; the default (used by every call site that does not
@@ -64,13 +83,14 @@ internal object SealedHierarchySynthesis {
     fun unrepresentableReason(
         decl: KClassDecl,
         childMappingFailureReason: (KSealedSubclass) -> String? = { null },
+        childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     ): String? {
         if (decl.sealedSubclasses.isEmpty()) {
             return "it declares no subclasses in this module, so a Scala 3 sealed type would have no cases"
         }
-        val nested = decl.sealedSubclasses.filterNot { it.isTopLevel }
-        if (nested.isNotEmpty()) {
-            return "its subclass(es) ${nested.joinToString { it.type.dottedName }} are declared inside " +
+        val notEmittable = decl.sealedSubclasses.filterNot(childIsEmittable)
+        if (notEmittable.isNotEmpty()) {
+            return "its subclass(es) ${notEmittable.joinToString { it.type.dottedName }} are declared inside " +
                 "another class body, which Kettle does not emit; it is emitted as an ordinary open type " +
                 "instead, so Scala 3 exhaustiveness checking will not apply to it"
         }

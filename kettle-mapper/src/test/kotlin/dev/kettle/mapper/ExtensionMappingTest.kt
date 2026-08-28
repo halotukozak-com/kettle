@@ -111,9 +111,10 @@ class ExtensionMappingTest {
 
     @Test
     fun `an unrepresentable-receiver extension function is reported and skipped, not emitted`() {
-        // 08-06: an ordinary applied receiver type (List<String>) is now representable -- use a
-        // nested-class dotted reference instead, still genuinely unrepresentable in v1.
-        val nestedReceiverType = KTypeRef(PKG, "Outer.Inner")
+        // 08-06 made an ordinary applied receiver type (List<String>) representable, and 08-07 made an
+        // ORDINARY dotted nested-class reference representable too -- use a nested reference with a
+        // non-identifier path segment instead, still genuinely unrepresentable in v1.
+        val nestedReceiverType = KTypeRef(PKG, "Outer.9Inner")
         val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", nestedReceiverType))
         val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))

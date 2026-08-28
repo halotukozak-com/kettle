@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -224,8 +225,11 @@ class KotlinToScala3MapperTest {
         assertTrue(objectDef.methods.any { it.name == "make" })
     }
 
+    // 08-07: a nested public non-companion CLASS is no longer refused -- it becomes a nestedClasses entry
+    // of the outer's companion object. NestedClassMappingTest covers this in depth; this is the regression
+    // guard for the OLD refusal-based behaviour this class's own tests otherwise pin.
     @Test
-    fun `nested non-companion class produces a diagnostic and no unit of its own`() {
+    fun `nested public class becomes a companion nestedClasses entry, no diagnostic, no unit of its own`() {
         val nested = KClassDecl(PKG, "Inner", KDeclKind.CLASS, superClass = ANY_REF)
         val decl =
             KClassDecl(
@@ -236,12 +240,45 @@ class KotlinToScala3MapperTest {
                 nested = listOf(nested),
             )
         val result = mapModule(fileWith(decl))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(1, result.units.size)
-        assertTrue(
-            result.diagnostics.any { it.contains("nested classes are not representable") },
-            "diagnostics: ${result.diagnostics}",
-        )
+        assertTrue(result.units.single().unit.objectDef!!.nestedClasses.any { it.simpleName == "Inner" })
         assertTrue(result.units.none { it.unit.rootName == "Inner" })
+    }
+
+    // 08-07: nestedCaseCompanion mirrors mapDataClassCompanion's OWN isGeneric gating exactly -- the
+    // Mirror.Product surface (mirrorParent/mirrorTypeAlias/mirrorMembers) is skipped ENTIRELY for a nested
+    // GENERIC data class (Either.Left<A>'s own shape: one type parameter), since MirroredMonoType's real
+    // TASTY shape for a generic type has never been measured against real scalac. apply/unapply are still
+    // synthesized -- only the Mirror surface is gated.
+    @Test
+    fun `a nested generic data class companion skips the Mirror surface entirely`() {
+        val boxed =
+            KClassDecl(
+                PKG,
+                "Box",
+                KDeclKind.CLASS,
+                typeParameters = listOf(KTypeParam("T")),
+                isData = true,
+                primaryConstructorParams = listOf(KValueParam("value", KTypeRef.typeParameter("T"))),
+            )
+        val container = KClassDecl(PKG, "Container", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(boxed))
+        val result = mapModule(fileWith(container))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val unit = result.units.single().unit
+
+        val nestedClass = unit.objectDef!!.nestedClasses.single { it.simpleName == "Box" }
+        assertEquals(1, nestedClass.typeParams.size)
+
+        val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == "Box" }
+        assertTrue(nestedCompanion.traitParents.isEmpty(), "a generic nested companion must not extend Mirror.Product")
+        assertTrue(nestedCompanion.typeAliases.isEmpty(), "a generic nested companion must not declare MirroredMonoType")
+        assertTrue(
+            nestedCompanion.methods.none { it.name == "fromProduct" },
+            "a generic nested companion must not synthesize fromProduct",
+        )
+        assertTrue(nestedCompanion.methods.any { it.name == "apply" })
+        assertTrue(nestedCompanion.methods.any { it.name == "unapply" })
     }
 
     // -- top-level facade -----------------------------------------------------------------------
@@ -362,9 +399,11 @@ class KotlinToScala3MapperTest {
         assertEquals(listOf(Scala3TypeRef("scala", "Int")), method.returnType.typeArguments)
     }
 
+    // 08-07: an ORDINARY dotted nested-class reference (Outer.Inner) is now representable -- a nested
+    // reference stays refused only when a dot-chain segment is not a plain identifier.
     @Test
-    fun `function with a nested-class dotted return type is skipped with a diagnostic`() {
-        val nestedType = KTypeRef(PKG, "Outer.Inner")
+    fun `function with a non-identifier nested-class dotted return type is skipped with a diagnostic`() {
+        val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val fn = KFunctionDecl("things", nestedType)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
@@ -375,8 +414,8 @@ class KotlinToScala3MapperTest {
     }
 
     @Test
-    fun `property with a dotted nested-class type is skipped with a diagnostic`() {
-        val nestedType = KTypeRef(PKG, "Outer.Inner")
+    fun `property with a non-identifier nested-class dotted type is skipped with a diagnostic`() {
+        val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val prop = KPropertyDecl("thing", nestedType)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
         val result = mapModule(fileWith(decl))
@@ -397,11 +436,12 @@ class KotlinToScala3MapperTest {
         )
     }
 
-    // 08-06: an applied superClass/superInterface (Base<Int>) is now representable -- these fixtures use a
-    // nested-class dotted reference instead, still genuinely unrepresentable in v1.
+    // 08-06 made an applied superClass/superInterface (Base<Int>) representable, and 08-07 made an ORDINARY
+    // dotted nested-class reference representable too -- these fixtures use a nested reference with a
+    // non-identifier path segment instead, still genuinely unrepresentable in v1.
     @Test
     fun `class with unrepresentable superClass is skipped entirely, no unit with a dropped parent`() {
-        val nestedSuper = KTypeRef(PKG, "Outer.Inner")
+        val nestedSuper = KTypeRef(PKG, "Outer.9Inner")
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = nestedSuper)
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
@@ -413,7 +453,7 @@ class KotlinToScala3MapperTest {
 
     @Test
     fun `class with unrepresentable superInterface is skipped entirely`() {
-        val nestedInterface = KTypeRef(PKG, "Outer.Inner")
+        val nestedInterface = KTypeRef(PKG, "Outer.9Inner")
         val decl =
             KClassDecl(
                 PKG,
