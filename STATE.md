@@ -3,13 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 10-04-PLAN.md
-last_updated: "2026-08-28T18:17:28.008Z"
+stopped_at: Completed 10-05-PLAN.md
+last_updated: "2026-08-28T18:36:10.210Z"
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 68
-  completed_plans: 66
+  completed_plans: 67
+  percent: 99
 ---
 
 # Project State
@@ -563,14 +564,38 @@ control — that the same call genuinely fails without a `given` in scope; no ve
 needed, every test passed unmodified on both 3.3.8 and 3.8.4 on the first run. One Rule-3 fix: the hand-built
 `Logger` marker trait needed an explicit `traitParents = listOf(Scala3TypeRef.OBJECT)` (03-08's already-
 measured trait requirement), which the fixture had simply omitted. `CTXREC-01` deliberately remains `[ ]`
-Pending in REQUIREMENTS.md — only 10-06 may tick it. 10-04 (Wave 4, the mapper/extractor change) remains to
-be executed next.
+Pending in REQUIREMENTS.md — only 10-06 may tick it. 10-04 (Wave 4, the mapper/extractor change) executed
+2026-08-28 — see 10-04-SUMMARY.md. `IrModuleExtractor.extractFunction` now reads `IrParameterKind.Context`
+parameters directly into `KFunctionDecl.contextParameters` (real IR name verbatim, no synthesis needed);
+`KotlinToScala3Mapper.mapFunction` threads `contextParams` into `Scala3DefDef`, gated by the same
+`PLAIN_IDENTIFIER`/collision-refusal machinery every other parameter already gets. The context+extension-
+receiver combination is MAPPED, not refused (10-02's GO verdict, zero refusal logic added). A new
+`IrProperty.hasContextParameters()` filter skips a contextual property getter rather than emitting it with
+the wrong arity — confirmed LIVE coverage: Kotlin 2.4.0 accepts a context parameter on a property getter.
+Both matrix legs pass the full five-module downstream gate. `CTXREC-01` deliberately remains `[ ]` Pending —
+only 10-06 may tick it.
 
-Progress: [█████████░] 65 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 4/4, Phase 10: 3/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
-(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance), 10-02 (CTXREC-01 ground
-truth), and 10-03 (CTXREC-01 model+pickler+acceptance) executed, 10-04..10-06 remain.
+10-05 (Wave 5, runtime-backing descriptor fix + real-pipeline CTXREC-01 execution proof) executed 2026-08-28
+— see 10-05-SUMMARY.md. `RuntimeBackingSpec.facadeForwarders()`'s descriptor formula now prepends
+`contextParams` types ahead of `receiverParam`/`params`, matching the measured kotlinc erasure order (5 new
+unit tests, exact-string assertions). `ContextParameterAcceptanceTest` (new, `kettle-compiler-plugin`, 8
+tests, both matrix legs) proves CTXREC-01 at real-pipeline evidentiary bar: a top-level (module-facade-
+forwarded) context-parameter function EXECUTES via implicit `given` and explicit `using`, a two-context-
+parameter clause executes, a class-member (non-forwarded) contextual function executes, the zero-own-
+parameter clause shape executes, the context+extension-receiver combination executes (MAPPED per 10-04's
+verdict), and a genuine negative control fails to compile. 10-RESEARCH.md Open Question 1 is CONFIRMED, not
+falsified: the predicted one-line descriptor change was sufficient on the first run on both matrix legs — no
+`NoSuchMethodError`, no `javap` diagnosis needed. Full five-module downstream gate green on
+`-PscalaTestVersion=3.8.4`. `CTXREC-01` deliberately remains `[ ]` Pending — only 10-06 may tick it.
+
+Progress: [██████████] 99% — 67 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase
+4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8:
+11/11, Phase 9: 4/4, Phase 10: 5/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase
+10 (Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance), 10-02 (CTXREC-01 ground
+truth), 10-03 (CTXREC-01 model+pickler+acceptance), 10-04 (CTXREC-01 mapper/extractor), and 10-05
+(runtime-backing descriptor fix + CTXREC-01 real-pipeline execution proof) executed; only 10-06 (the closing
+plan — FEATURE-PARITY.md update and the CTXREC-01/MIRROR-01/PARITY-01 requirements-bookkeeping closure)
+remains.
 
 ## Performance Metrics
 
@@ -648,6 +673,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 10-context-receivers-mirror-support P02 | 25min | 2 tasks | 2 files |
 | Phase 10-context-receivers-mirror-support P03 | 45min | 3 tasks | 7 files |
 | Phase 10 P04 | 35min | 2 tasks | 5 files |
+| Phase 10-context-receivers-mirror-support P05 | 40min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -862,6 +888,8 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 10-context-receivers-mirror-support]: 10-01: MirrorAcceptanceTest.kt proves Mirror.Product/Mirror.Sum/derives-equivalent derivation against real Kettle-emitted TASTY with zero production code; confirmed by direct measurement (not analogy) that Mirror.Sum holds for a nested sealed hierarchy, closing 10-RESEARCH.md Open Question 2; Kettle's sealedChildren list order is reversed from Kotlin source declaration order (measured across all three Sum tests)
 - [Phase 10-context-receivers-mirror-support]: 10-02: ContextParameterIrProbeTest/ContextParameterGroundTruthTest freeze CTXREC-01's two ground truths as permanent CI tests -- real IrParameterKind.Context IR name ("logger", plain-identifier, index 0, Context < ExtensionReceiver < Regular) and real scalac using-clause TASTY shape (GIVEN-flagged PARAM, SPLITCLAUSE rules). Locked using-clause encoding decision confirmed by measurement (the ?=> alternative measured structurally heavier). GO/NO-GO verdict for extension+using: GO -- extension (using logger: Logger)(b: Box) def described: Int measures as [PARAM(GIVEN), SPLITCLAUSE, PARAM] on both matrix legs, exactly the ordering Kettle's existing defDef() clause machinery already produces, so 10-04's mapper needs no refusal path for the context+extension-receiver combination. Zero drift from 10-RESEARCH.md's expectations; zero production code touched.
 - [Phase 10]: Context+extension-receiver combination is mapped, not refused (10-02 GO verdict); contextual property getters skipped, confirmed live coverage since Kotlin 2.4.0 accepts the construct
+- [Phase 10-context-receivers-mirror-support]: 10-04: IrModuleExtractor reads IrParameterKind.Context into KFunctionDecl.contextParameters using the real IR name verbatim (no synthesis needed, unlike ExtensionReceiver's <this>); KotlinToScala3Mapper.mapFunction threads contextParams through the same PLAIN_IDENTIFIER/collision-refusal machinery every other parameter gets; the context+extension-receiver combination is mapped, not refused, per 10-02's GO verdict; a new IrProperty.hasContextParameters() filter skips a contextual property getter, confirmed live coverage (Kotlin 2.4.0 accepts a context parameter on a getter).
+- [Phase 10-context-receivers-mirror-support]: 10-05: RuntimeBackingSpec.facadeForwarders() descriptor formula now prepends contextParams types ahead of receiverParam/params, matching kotlinc's measured erasure order; 10-RESEARCH.md Open Question 1 CONFIRMED (not falsified) -- the predicted one-line change was sufficient, verified by ContextParameterAcceptanceTest's real kotlinc-through-real-scalac-through-real-JVM execution on both matrix legs with zero NoSuchMethodError, no javap diagnosis needed; the context+extension-receiver combination executes correctly (MAPPED per 10-04), proven by real execution not just typechecking.
 
 ### Pending Todos
 
@@ -1055,6 +1083,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T18:17:28.004Z
+Last session: 2026-08-28T18:35:51.509Z
 Resume file: None
-Stopped at: Completed 10-04-PLAN.md
+Stopped at: Completed 10-05-PLAN.md
