@@ -85,10 +85,16 @@ import org.jetbrains.kotlin.types.Variance
  *
  * Phase 6 addition (06-04, EXT-01): the `ExtensionReceiver`-kind parameter is now represented via
  * [KFunctionDecl.extensionReceiver] instead of being routed into `skippedParameterKinds` — see
- * [extractFunction] and [receiverName]. `skippedParameterKinds` now carries only `Context` parameters
- * (deferred, FUTURE-02). `DispatchReceiver` remains deliberately ignored unconditionally, which is
- * already exactly correct for a member extension function (it carries BOTH a DispatchReceiver for the
- * enclosing class's implicit `this` AND an ExtensionReceiver for the extended type — measured by
+ * [extractFunction] and [receiverName].
+ *
+ * Phase 10 addition (10-04, CTXREC-01): the `Context`-kind parameter is now ALSO represented, via
+ * [KFunctionDecl.contextParameters], elevated from `skippedParameterKinds` exactly the way
+ * [KFunctionDecl.extensionReceiver] was elevated in Phase 6. As of Phase 10, `skippedParameterKinds` is
+ * therefore populated for NO kind the extractor ever produces — it is retained purely as a general escape
+ * hatch, reachable in practice only from a hand-built [KFunctionDecl]. `DispatchReceiver` remains
+ * deliberately ignored unconditionally, which is already exactly correct for a member extension function
+ * (it carries BOTH a DispatchReceiver for the enclosing class's implicit `this` AND an ExtensionReceiver
+ * for the extended type — measured by
  * [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
 class IrModuleExtractor {
@@ -119,7 +125,7 @@ class IrModuleExtractor {
             when (decl) {
                 is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
                 is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
-                is IrProperty if !decl.hasExtensionReceiver() -> properties += extractProperty(decl, file)
+                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
                 else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
             }
         }
@@ -263,7 +269,7 @@ class IrModuleExtractor {
                 irClass.declarations
                     .filterIsInstance<IrProperty>()
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
-                    .filter { !it.hasExtensionReceiver() }
+                    .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
                     .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
@@ -296,12 +302,16 @@ class IrModuleExtractor {
         // ExtensionReceiverIrProbeTest).
         val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
         val receiver = function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
-        // Phase 6 represents the ExtensionReceiver (EXT-01). Only Kotlin `Context` parameters remain
-        // unrepresented (deferred, FUTURE-02) and therefore still force isOutOfScope.
-        val skipped =
-            function.parameters
-                .filter { it.kind == IrParameterKind.Context }
-                .map { it.kind.name }
+        // CTXREC-01 (Phase 10): Kotlin CONTEXT PARAMETERS (`context(name: Type)`, stable and flag-free in
+        // the pinned kotlin-compiler 2.4.0) are now represented, elevated from skippedParameterKinds
+        // exactly the way EXT-01 elevated the ExtensionReceiver in Phase 6. The raw IR name is used
+        // DIRECTLY -- ContextParameterIrProbeTest (10-02) measured it to already be a legal identifier
+        // (e.g. "logger"), so no receiverName()-style synthesis is needed. `.filter` preserves
+        // IrFunction.parameters order, which 10-02 measured to be Kotlin source declaration order.
+        val contextParams = function.parameters.filter { it.kind == IrParameterKind.Context }
+        // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
+        // above); the field is retained as the general escape hatch for a future unrepresentable kind.
+        val skipped = emptyList<String>()
         return KFunctionDecl(
             name = function.name.asString(),
             returnType = function.returnType.toKTypeRef(),
@@ -310,10 +320,11 @@ class IrModuleExtractor {
             extensionReceiver =
                 receiver?.let {
                     KValueParam(
-                        name = receiverName(it, regular.map { p -> p.name.asString() }),
+                        name = receiverName(it, regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() }),
                         type = it.type.toKTypeRef(),
                     )
                 },
+            contextParameters = contextParams.map { it.toKValueParam() },
             hasParameterClause = true,
             isAbstract = function.modality == Modality.ABSTRACT,
             visibility = function.visibility.toKVisibility(),
@@ -329,19 +340,24 @@ class IrModuleExtractor {
      * kotlin-compiler 2.4.0 by `ExtensionReceiverIrProbeTest`: `<this>`) and is NOT guaranteed to be a
      * legal Scala identifier, so it is used ONLY when it happens to be one. Otherwise a deterministic
      * [RECEIVER_BASE_NAME] is synthesized, with `_` appended as many times as needed to avoid colliding
-     * with one of the function's own parameter names (a collision would violate `KFunctionDecl`'s own
-     * invariant and throw during a real Kotlin build).
+     * with a name in [takenNames] (a collision would violate `KFunctionDecl`'s own invariant and throw
+     * during a real Kotlin build).
+     *
+     * [takenNames] must include both the function's own value-parameter names AND (CTXREC-01, Phase 10)
+     * its context-parameter names — Kotlin's own compiler already rejects a source-level collision between
+     * a context parameter and a value parameter, but nothing stops a SYNTHESIZED receiver name from
+     * colliding with a real context-parameter name unless it is included here too.
      *
      * This choice is forward-visible to Phase 7 (BODY-01): translated method bodies must reference the
      * receiver by exactly this name, so it must stay stable.
      */
     private fun receiverName(
         receiver: IrValueParameter,
-        regularNames: List<String>,
+        takenNames: List<String>,
     ): String {
         val raw = receiver.name.asString()
         val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
-        return generateSequence(base) { it + "_" }.first { it !in regularNames }
+        return generateSequence(base) { it + "_" }.first { it !in takenNames }
     }
 
     /**
@@ -396,6 +412,16 @@ class IrModuleExtractor {
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
     private fun IrProperty.hasExtensionReceiver(): Boolean =
         (getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true
+
+    /**
+     * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
+     * `extractProperty` reads only the getter's RETURN type, so such a property would be emitted as a
+     * plain, zero-parameter member whose real JVM getter takes an extra leading argument -- a
+     * NoSuchMethodError waiting to happen. CTXREC-01's scope is FUNCTIONS (10-CONTEXT.md); a contextual
+     * property is skipped here, narrowly and additively, exactly as an extension property already is.
+     */
+    private fun IrProperty.hasContextParameters(): Boolean =
+        getter?.parameters.orEmpty().any { it.kind == IrParameterKind.Context }
 
     /**
      * Excludes compiler-generated members Phase 3/4 do not model: fake overrides (a member inherited
