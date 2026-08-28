@@ -250,7 +250,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
 
 | Phase                                       | Plans Complete | Status      | Completed  |
 |---------------------------------------------|----------------|-------------|------------|
@@ -263,7 +263,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions     | 4/4 | Complete    | 2026-08-28 |
-| 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
+| 10. Context Receivers & Mirror Support      | 0/6            | Planned     | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
 
@@ -313,4 +313,33 @@ decision, since Kotlin's context-receiver proposal is still experimental/evolvin
 exclusion once Phase 8 (and ideally Phase 9's version configurability) are done, on a longer-lived, less time-pressured
 basis.
 
-**Plans**: TBD
+**Plans**: 6 plans in 6 waves (fully sequential — every plan runs a real Gradle build in the same checkout,
+and this repo has three documented occurrences of a concurrent-Gradle-build hazard; see STATE.md's 08-05 and
+08-10 entries. Phase 9 adopted the same fully-sequential shape for the same reason.)
+
+**Locked encoding decision (planning, 2026-08-28):** CTXREC-01 targets Kotlin 2.4.0's STABLE context
+PARAMETERS (`context(name: Type)`) — not the deprecated, being-removed unnamed `context(Foo)` context
+receivers the requirement's original prose named — and emits them as a leading Scala 3 `using` clause (one
+`GIVEN` flag on an ordinary `PARAM`, reusing EXT-01's proven pickler machinery), not the literal
+`Foo ?=> R` context-function-VALUE encoding. 10-RESEARCH.md measured both Scala 3 encodings to erase to the
+identical JVM descriptor and to support identical caller syntax (implicit `given` auto-supply AND explicit
+`f(using x)`, both real-executed), so the `using` form satisfies Success Criterion 1 in full at a fraction of
+the cost. MIRROR-01 needs zero production code — the mechanism already works and this phase proves it.
+
+Plans:
+
+- [ ] 10-01-PLAN.md — MIRROR-01 real-pipeline acceptance: `Mirror.Product` (incl. a generic data class),
+  `Mirror.Sum` (incl. a nested hierarchy, root and intermediate node), and a `derives`-equivalent typeclass
+  derivation, all EXECUTED; zero production code (wave 1)
+- [ ] 10-02-PLAN.md — Ground truth: the real `IrParameterKind.Context` IR shape and real scalac's
+  `GIVEN`-flagged using-clause TASTY shape, plus the extension+using GO/NO-GO verdict (wave 2, measurement
+  only)
+- [ ] 10-03-PLAN.md — Additive model fields (`KFunctionDecl.contextParameters`, `Scala3DefDef.contextParams`)
+  and the pickler's leading `GIVEN` clause, with a hand-built real-scalac acceptance test and golden-byte
+  zero-diff guards (wave 3)
+- [ ] 10-04-PLAN.md — `IrModuleExtractor` reads `IrParameterKind.Context`; `KotlinToScala3Mapper` threads
+  `contextParams` with representability and collision refusals (wave 4)
+- [ ] 10-05-PLAN.md — `RuntimeBackingSpec` forwarder descriptors, and CTXREC-01 rung-3 acceptance: real
+  Kotlin through the real pipeline, EXECUTED via `given` and via explicit `using` (wave 5)
+- [ ] 10-06-PLAN.md — Full two-leg gate, `FEATURE-PARITY.md` close-out, and requirements bookkeeping (the
+  only plan permitted to tick CTXREC-01/MIRROR-01/PARITY-01) (wave 6)
