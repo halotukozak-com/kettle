@@ -59,9 +59,15 @@ boxedShape.value = Circle(radius=1.0)
 sink.count() = 1
 Registry.describe(p1's shape) = registry: circle(r=1.0)
 
+=== scala.deriving.Mirror -- typeclass derivation over Kettle-emitted types ===
+Point is a Mirror.Product, element labels = (x,y)
+Shape is a Mirror.Sum, case labels = (Triangle,Rectangle,Circle)
+p1's elements via Mirror.fromProduct: (3,4)
+
 === Real vendored Arrow, with native Scala 3 fidelity ===
   parsePositive(42) = Right(42)
   parsePositive(-7) = Left(negative: -7)
+  Either.Right(99).swap() = Either.Left(99)
   lookupGreeting(kettle) = Some(Hello from Kettle!)
   lookupGreeting(nope) = None
   Left(no scores provided)
@@ -103,6 +109,30 @@ still open. In short, today:
 None of this is hidden: `kotlin-lib`'s own source comments point at the exact gap wherever the showcase once
 worked around one (and now says so, past tense, where it's fixed), and `scala-consumer/Main.scala`/
 `ArrowGlue.kt` do the same at the one call site still avoided.
+
+**Beyond the five FIDELITY gaps** — three more things this example checked, at explicit user request:
+
+- ✅ **`scala.deriving.Mirror`** already works for Kettle-emitted types TODAY, with ZERO dedicated Kettle
+  support: `summon[Mirror.ProductOf[Point]]` and `summon[Mirror.SumOf[Shape]]` both resolve, with correct
+  element/case labels, and `Tuple.fromProductTyped` genuinely reads a real instance's real field values at
+  runtime — exactly the mechanism a derived `circe`/`upickle`-style typeclass instance would use internally.
+  This works because Scala 3's own typer synthesizes `Mirror` instances purely from a type's symbol shape
+  (the `isCase` flag, a companion `apply`/`unapply` matching product arity), which Kettle's case-class and
+  sealed-hierarchy encoding (DATA-01/SEALED-01..03) already produces — no `derives` clause needed on the
+  Kotlin-sourced type itself. Significant for the still-open Phase 10 (`MIRROR-01`): its core case may
+  already be satisfied before that phase even starts.
+- ⚠️ **Lambdas/function-typed parameters do NOT cross the boundary** — confirmed independent of Arrow with a
+  minimal fixture (`kotlin-lib/Functions.kt`'s `applyTwice`/`mapAll`, deliberately left uncalled from
+  `Main.scala` since calling either would fail to compile). This is FIDELITY-07's existing scope, not a new
+  gap — but this session also freshly reconfirmed it extends to `arrow.core.Either`/`Option`'s own
+  `.map`/`.flatMap`, and even to their `isLeft`/`isRight` boolean accessors (refused too, since Arrow
+  implements them via inline contract-checked lambdas — still a Kotlin function type underneath).
+- ⚠️ **For-comprehension over a Kettle-emitted `Either`/`Option` does not compile today** — a direct
+  consequence of the same gap: desugaring a Scala 3 `for` needs exactly the `.map`/`.flatMap` members just
+  confirmed refused. `Either.swap()`, which takes no function-typed parameter, was added instead as a real,
+  working, non-trivial `Either` member call (`Either.Right(99).swap() = Either.Left(99)` in the output above)
+  — proof the boundary works fine for ordinary methods, and that the gap is specifically about function-typed
+  parameters, not `Either`/`Option` as a whole.
 
 ### Rebuilding after a Kettle change
 
