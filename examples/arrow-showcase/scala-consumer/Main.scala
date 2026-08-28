@@ -50,6 +50,12 @@ import scala.compiletime.constValueTuple
   p1 match
     case Point(x, y) => println(s"p1 = Point($x, $y), as case class toString: $p1")
 
+  // case class copy() -- a real synthesized member, not hand-written by Kettle's own emitted TASTY protocol.
+  // Every parameter must be given explicitly: Kotlin's own synthesized copy() has a default value per
+  // parameter (defaulting to `this.field`), but default arguments are a separate, already-tracked v1 gap
+  // (UnsupportedConstruct.DEFAULT_ARGUMENT) -- Kettle's emitted copy() takes no defaults yet.
+  println(s"p1.copy(x = 10, y = p1.y) = ${p1.copy(x = 10, y = p1.y)}")
+
   // extension function, called with ordinary dot-syntax.
   println(s"p1.manhattanDistanceTo(p2) = ${p1.manhattanDistanceTo(p2)}")
 
@@ -82,6 +88,33 @@ import scala.compiletime.constValueTuple
 
   // object singleton.
   println(s"Registry.describe(p1's shape) = ${Registry.describe(Circle(1.0))}")
+
+  // Kotlin functions taking/returning a Kotlin function type. Both ONCE crashed with a real, located
+  // registry refusal (Functions.kt's own note) -- Kettle now maps kotlin.FunctionN to the REAL
+  // kotlin.jvm.functions.FunctionN class, and a plain Scala 3 lambda literal SAM-converts to it directly,
+  // no bridging code anywhere in Kettle. mapAll's own List[Int] parameter needed a second, closely related
+  // fix too (kotlin.collections.List -> the real java.util.List).
+  println(s"applyTwice(3, x => x + 1) = ${applyTwice(3, x => x + 1)}")
+  println(s"mapAll([1,2,3], x => x * 2) = ${mapAll(java.util.List.of(1, 2, 3), x => x * 2)}")
+
+  println()
+  println("=== Kotlin enum -> Scala 3 enum ===")
+
+  // Kettle emits a Kotlin `enum class` as a real Scala 3 `enum` -- `values`/`valueOf`/`fromOrdinal`/
+  // `.ordinal` and exhaustive matching all work exactly as they would against a native Scala 3 enum
+  // (proven by `EnumRuntimeRoundTripTest` in kettle-compiler-plugin; this section exercises the same shape
+  // against a real Gradle-built jar rather than an in-process kctfork compile).
+  val allDirections = Direction.values
+  println(s"Direction.values.length = ${allDirections.length}")
+  val north = Direction.valueOf("NORTH")
+  println(s"Direction.valueOf(\"NORTH\") = $north, ordinal = ${north.ordinal}")
+  for d <- allDirections do
+    val described = d match
+      case Direction.NORTH => "N"
+      case Direction.SOUTH => "S"
+      case Direction.EAST  => "E"
+      case Direction.WEST  => "W"
+    println(s"  $d ($described) -> opposite(d) = ${opposite(d)}")
 
   println()
   println("=== scala.deriving.Mirror -- typeclass derivation over Kettle-emitted types ===")
