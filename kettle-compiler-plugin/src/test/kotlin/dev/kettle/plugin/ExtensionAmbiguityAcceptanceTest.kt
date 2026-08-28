@@ -4,6 +4,8 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -43,8 +45,9 @@ import java.nio.file.Path
  * real Scala 3 compiler.
  *
  * **Scope decision (STATE.md RESOLVED, 2026-08-26, user decision):** the project's documented Scala 3 LTS
- * floor stays 3.3.8 (NOT bumped to >=3.4.0). 06-01's `ExtensionGroundTruthTest` measured, against a full
- * local dotty git history checkout, that SIP-54 ("Multi-Source Extension Overloads", dotty commit
+ * floor stays 3.3.8 (NOT bumped to >=3.4.0); as of Phase 9 that floor is the `kettleScalaLtsVersion` property
+ * in `gradle.properties`. 06-01's `ExtensionGroundTruthTest` measured, against a full local dotty git history
+ * checkout, that SIP-54 ("Multi-Source Extension Overloads", dotty commit
  * `9464bf0086`, "Make SIP 54 ... a standard feature (#17441)", 2023-10-03) first shipped in the **3.4.0**
  * release line and was **never backported** to the 3.3.x LTS maintenance branch
  * (`git merge-base --is-ancestor 9464bf0086 3.3.8` fails; the same check against `3.8.4` succeeds). This is a
@@ -55,10 +58,18 @@ import java.nio.file.Path
  * matrix leg). On the 3.3.8 LTS leg they are explicitly, visibly SKIPPED via a JUnit5 `Assumption` carrying
  * this exact reason string — never silently skipped, never asserted against a false uniform expectation. This
  * is an ACCEPTED, PERMANENT, DOCUMENTED limitation of EXT-02 on the 3.3.8 floor specifically, not a bug and
- * not a regression. General configurability of the Scala/Kotlin versions Kettle builds/tests against
- * (including symbolic `3.LTS`/`3.NEXT` channel aliases that would let this gap resolve itself automatically
- * once `3.LTS` naturally advances past 3.4.0) is deferred to Phase 9 ("Configurable Scala & Kotlin
- * Versions") — not this plan's job.
+ * not a regression.
+ *
+ * **Phase 9 outcome (VERSCFG-04, revisiting the deferred decision above):** the Scala 3 versions are now
+ * Gradle properties (`kettleScalaLtsVersion`/`kettleScalaLatestVersion` in `gradle.properties`,
+ * `-PscalaTestVersion=<X>` per invocation), and this class's skip is computed from the version actually
+ * resolved via [dev.kettle.testkit.ScalaVersions] — so bumping the LTS floor property to any Scala 3
+ * >= 3.4.0 un-skips these assertions automatically, with zero edits here. The symbolic `3.LTS`/`3.NEXT`
+ * channel-alias idea was evaluated and REJECTED on measurement: they are documentation-only track names, not
+ * resolvable Maven/Coursier/Gradle version coordinates anywhere in the Scala toolchain (verified against
+ * scala-lang.org's download page, scala3's own RELEASES.md, and scala-cli's using-directive docs). Tracking
+ * the LTS line forward is therefore a deliberate one-line `gradle.properties` bump, documented in
+ * `docs/version-configuration.md`, not an automatic version-string substitution.
  *
  * The very first test below (`out.kettleWarnings`/`out.files`, no scalac consumer involved) is genuinely
  * version-independent — it proves Kettle's OWN mapper/pickler emitted both same-named extension methods
@@ -154,6 +165,35 @@ class ExtensionAmbiguityAcceptanceTest {
         assertTrue(out.files.contains("kettle/sample/MoneyExt.tasty"), "files were: " + out.files)
     }
 
+    /**
+     * VERSCFG-04: the SIP-54 gate is a function of the RESOLVED Scala version, not a hardcoded "3.3.8 skips"
+     * condition. This test runs and asserts unconditionally on BOTH matrix legs — it never involves scalac —
+     * so a regression that re-hardcodes the floor (or breaks the numeric comparison so a future 3.10 line
+     * silently skips) fails here immediately rather than by an unnoticed SKIPPED count.
+     */
+    @Test
+    fun `the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor`() {
+        val (floorMajor, floorMinor) = MEASURED_SIP54_MINIMUM_SCALA_MINOR
+        assertEquals(
+            ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor),
+            currentScalaHasSip54(),
+            "currentScalaHasSip54() must be exactly ScalaVersions.atLeast(<resolved version>, $floorMajor, " +
+                "$floorMinor) -- resolved version was ${ScalaOracle.scalaVersion}",
+        )
+        assertFalse(
+            ScalaVersions.atLeast("3.3.8", floorMajor, floorMinor),
+            "the documented 3.3.8 LTS floor must still evaluate as SIP-54-less",
+        )
+        assertTrue(
+            ScalaVersions.atLeast("3.4.0", floorMajor, floorMinor),
+            "bumping kettleScalaLtsVersion to 3.4.0 must un-skip EXT-02's multi-source assertions",
+        )
+        assertTrue(
+            ScalaVersions.atLeast("3.9.0", floorMajor, floorMinor),
+            "RELEASES.md names 3.9 as the next Scala 3 LTS line; it must clear the SIP-54 floor",
+        )
+    }
+
     @Test
     fun `two same-named extensions from different files are importable together and both resolve`(
         @TempDir tmp: Path,
@@ -237,34 +277,36 @@ class ExtensionAmbiguityAcceptanceTest {
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard
          * feature (#17441)", 2023-10-03) first shipped in the 3.4.0 release line and was NEVER backported
          * to the 3.3.x LTS maintenance branch — measured directly against a full local dotty git history
-         * checkout by 06-01's `ExtensionGroundTruthTest` (same module cannot be referenced here: this test
-         * lives in `kettle-compiler-plugin`, which does not depend on `kettle-tasty-emitter`'s test
-         * source set, so the constant is duplicated by value, not by reference).
+         * checkout by 06-01's `ExtensionGroundTruthTest` (`git merge-base --is-ancestor 9464bf0086 3.3.8`
+         * fails; the same check against `3.8.4` succeeds). The same module cannot be referenced here: this
+         * test lives in `kettle-compiler-plugin`, which does not depend on `kettle-tasty-emitter`'s test
+         * source set, so the constant is duplicated by value, not by reference.
          */
         val MEASURED_SIP54_MINIMUM_SCALA_MINOR: Pair<Int, Int> = 3 to 4
 
         /**
          * Grep-findable, permanent explanation for why three of this class's four tests report SKIPPED
-         * (never silently) on the `-PscalaTestVersion=3.3.8` CI matrix leg: SIP-54 multi-source extension
-         * resolution is architecturally absent below Scala 3.4.0 (dotty commit `9464bf0086`, first shipped
-         * 3.4.0, never backported to 3.3.x) — an accepted, permanent limitation for EXT-02 specifically on
-         * the project's documented 3.3.8 LTS floor, per the RESOLVED STATE.md decision dated 2026-08-26 that
-         * keeps 3.3.8 as the floor and scopes EXT-02's acceptance to the 3.8.4 ("Next") leg only. This is
-         * NOT a regression and NOT an unexplained skip.
+         * (never silently) whenever the resolved Scala 3 version is below 3.4.0 — today, the
+         * `kettleScalaLtsVersion=3.3.8` matrix leg. VERSCFG-04: this is a version-conditional skip, NOT a
+         * hardcoded "3.3.8 always skips" condition; bumping `kettleScalaLtsVersion` in `gradle.properties` to
+         * any Scala 3 >= 3.4.0 (RELEASES.md names 3.9 as the next LTS line) un-skips these three tests
+         * automatically, with zero changes to this file.
          */
         const val SIP54_SKIP_REASON: String =
             "EXT-02 multi-source extension resolution (SIP-54, dotty commit 9464bf0086) is architecturally " +
-                "absent on Scala 3.3.8 (first shipped 3.4.0, never backported to 3.3.x) -- accepted, " +
-                "permanent limitation per STATE.md RESOLVED decision 2026-08-26; asserted on the 3.8.4 " +
-                "\"Next\" matrix leg only"
+                "absent below Scala 3.4.0 (first shipped 3.4.0, never backported to 3.3.x). Skipped because " +
+                "the RESOLVED Scala version is below that floor -- bump kettleScalaLtsVersion in " +
+                "gradle.properties to >= 3.4.0 to un-skip with no test-code change (VERSCFG-04)"
 
-        /** True when [ScalaOracle.scalaVersion] is at or above [MEASURED_SIP54_MINIMUM_SCALA_MINOR]. */
+        /**
+         * True when the Scala 3 version the oracle ACTUALLY resolved (`-PscalaTestVersion`, defaulting to
+         * `kettleScalaLatestVersion` in `gradle.properties`) is at or above
+         * [MEASURED_SIP54_MINIMUM_SCALA_MINOR]. Numeric, not lexicographic — see
+         * [dev.kettle.testkit.ScalaVersions].
+         */
         fun currentScalaHasSip54(): Boolean {
-            val parts = ScalaOracle.scalaVersion.split(".").mapNotNull { it.toIntOrNull() }
-            val major = parts.getOrElse(0) { 0 }
-            val minor = parts.getOrElse(1) { 0 }
             val (floorMajor, floorMinor) = MEASURED_SIP54_MINIMUM_SCALA_MINOR
-            return major > floorMajor || (major == floorMajor && minor >= floorMinor)
+            return ScalaVersions.atLeast(ScalaOracle.scalaVersion, floorMajor, floorMinor)
         }
     }
 }
