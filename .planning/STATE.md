@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 10-02-PLAN.md
-last_updated: "2026-08-28T17:20:48.364Z"
+stopped_at: Completed 10-03-PLAN.md
+last_updated: "2026-08-28T17:57:05.560Z"
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 68
-  completed_plans: 64
+  completed_plans: 65
 ---
 
 # Project State
@@ -547,13 +547,30 @@ confirmed **GO** for 10-03/10-04's context-parameter + extension-receiver combin
 path needed). Every measured value across both test classes matched 10-RESEARCH.md's prior expectation on
 the FIRST run on both matrix legs — zero drift corrections. `git diff --stat -- '*/src/main/*'` was empty
 across both of 10-02's task commits. `CTXREC-01` deliberately remains `[ ]` Pending in REQUIREMENTS.md —
-only 10-06 may tick it. 10-03 (Wave 3, the pickler change) remains to be executed next.
+only 10-06 may tick it. 10-03 (Wave 3, the pickler change) executed 2026-08-28 — see 10-03-SUMMARY.md.
+`KFunctionDecl.contextParameters`/`Scala3DefDef.contextParams` added as pure additive fields mirroring
+`extensionReceiver`/`receiverParam`'s own collision invariants; `Scala3TreePickler.defDef()` now writes a
+leading `contextClause`/`contextSplitClause` BEFORE `receiverClause` (load-bearing name-table intern order),
+with `GIVEN` written inside each context `PARAM`'s own body — every emitted tag sequence asserted for
+EQUALITY against 10-02's frozen `ContextParameterGroundTruthTest` constants, `GOLDEN_BOX_ASTS`/
+`SOLO_PRE_ENUM_ASTS` unchanged, `ClassPickler.kt` zero-line diff. The context+extension-receiver combination
+IS implemented (10-02's GO verdict), proven by a dedicated pickler test asserting the full five-tag
+`[PARAM(GIVEN), SPLITCLAUSE, PARAM, SPLITCLAUSE, PARAM]` shape with `EXTENSION` last.
+`ContextClauseShapeAcceptanceTest` (new, `kettle-tasty-emitter`, 5 tests, both matrix legs) proves against
+real, pinned scalac that a Kettle-emitted contextual method resolves via implicit `given`, explicit
+`greet(using l)()`, and a mixed clause, that two context parameters both resolve, and — the negative
+control — that the same call genuinely fails without a `given` in scope; no version-conditional test was
+needed, every test passed unmodified on both 3.3.8 and 3.8.4 on the first run. One Rule-3 fix: the hand-built
+`Logger` marker trait needed an explicit `traitParents = listOf(Scala3TypeRef.OBJECT)` (03-08's already-
+measured trait requirement), which the fixture had simply omitted. `CTXREC-01` deliberately remains `[ ]`
+Pending in REQUIREMENTS.md — only 10-06 may tick it. 10-04 (Wave 4, the mapper/extractor change) remains to
+be executed next.
 
-Progress: [█████████░] 64 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+Progress: [█████████░] 65 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 4/4, Phase 10: 2/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
-(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance) and 10-02 (CTXREC-01 ground
-truth) executed, 10-03..10-06 remain.
+Phase 9: 4/4, Phase 10: 3/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
+(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance), 10-02 (CTXREC-01 ground
+truth), and 10-03 (CTXREC-01 model+pickler+acceptance) executed, 10-04..10-06 remain.
 
 ## Performance Metrics
 
@@ -629,6 +646,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 09 P04 | 18min | 3 tasks | 6 files |
 | Phase 10-context-receivers-mirror-support P01 | 55min | 3 tasks | 1 files |
 | Phase 10-context-receivers-mirror-support P02 | 25min | 2 tasks | 2 files |
+| Phase 10-context-receivers-mirror-support P03 | 45min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1035,6 +1053,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T17:20:48.364Z
+Last session: 2026-08-28T17:57:05.555Z
 Resume file: None
-Stopped at: Completed 10-02-PLAN.md
+Stopped at: Completed 10-03-PLAN.md
