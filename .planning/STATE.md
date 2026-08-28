@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 10-03-PLAN.md
-last_updated: "2026-08-28T17:57:05.560Z"
+stopped_at: Completed 10-04-PLAN.md
+last_updated: "2026-08-28T18:17:28.008Z"
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 68
-  completed_plans: 65
+  completed_plans: 66
 ---
 
 # Project State
@@ -647,6 +647,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 10-context-receivers-mirror-support P01 | 55min | 3 tasks | 1 files |
 | Phase 10-context-receivers-mirror-support P02 | 25min | 2 tasks | 2 files |
 | Phase 10-context-receivers-mirror-support P03 | 45min | 3 tasks | 7 files |
+| Phase 10 P04 | 35min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -860,6 +861,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 09]: VERSCFG-01..04 ticked only after the full six-module downstream gate plus two full ./gradlew build invocations passed green on both -PscalaTestVersion=3.3.8 and =3.8.4 matrix legs
 - [Phase 10-context-receivers-mirror-support]: 10-01: MirrorAcceptanceTest.kt proves Mirror.Product/Mirror.Sum/derives-equivalent derivation against real Kettle-emitted TASTY with zero production code; confirmed by direct measurement (not analogy) that Mirror.Sum holds for a nested sealed hierarchy, closing 10-RESEARCH.md Open Question 2; Kettle's sealedChildren list order is reversed from Kotlin source declaration order (measured across all three Sum tests)
 - [Phase 10-context-receivers-mirror-support]: 10-02: ContextParameterIrProbeTest/ContextParameterGroundTruthTest freeze CTXREC-01's two ground truths as permanent CI tests -- real IrParameterKind.Context IR name ("logger", plain-identifier, index 0, Context < ExtensionReceiver < Regular) and real scalac using-clause TASTY shape (GIVEN-flagged PARAM, SPLITCLAUSE rules). Locked using-clause encoding decision confirmed by measurement (the ?=> alternative measured structurally heavier). GO/NO-GO verdict for extension+using: GO -- extension (using logger: Logger)(b: Box) def described: Int measures as [PARAM(GIVEN), SPLITCLAUSE, PARAM] on both matrix legs, exactly the ordering Kettle's existing defDef() clause machinery already produces, so 10-04's mapper needs no refusal path for the context+extension-receiver combination. Zero drift from 10-RESEARCH.md's expectations; zero production code touched.
+- [Phase 10]: Context+extension-receiver combination is mapped, not refused (10-02 GO verdict); contextual property getters skipped, confirmed live coverage since Kotlin 2.4.0 accepts the construct
 
 ### Pending Todos
 
@@ -1053,6 +1055,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T17:57:05.555Z
+Last session: 2026-08-28T18:17:28.004Z
 Resume file: None
-Stopped at: Completed 10-03-PLAN.md
+Stopped at: Completed 10-04-PLAN.md
