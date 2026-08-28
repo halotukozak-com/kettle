@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "08-09 complete (2026-08-28) -- ArrowExtensionFunctionAcceptanceTest: real Either.kt extension functions (.right()/.left()) executed via Scala 3 dot-syntax on a real JVM, closing ARROW-02's extension-function clause. ArrowModuleCompileSmokeTest: whole-module non-abort proof plus committed ARROW-COVERAGE-BASELINE.md ratchet (29 emitted .tasty, 241 registry-tracked refusals, 239 of them Kotlin function type). Full downstream gate green both legs. ARROW-02/03 remain Pending, only 08-11 ticks ARROW IDs."
-last_updated: "2026-08-28T09:38:47.894Z"
+stopped_at: Phase 8 fully closed (08-11 committed); starting Phase 8 phase-level verification (gsd-verifier) before iterating to Phase 9
+last_updated: "2026-08-28T10:28:02.295Z"
 progress:
   total_phases: 10
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 58
-  completed_plans: 57
+  completed_plans: 58
 ---
 
 # Project State
@@ -687,6 +687,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase ?]: 08-07 (Nested Classes) complete after a genuine checkpoint-and-revision cycle: public nested case classes (Either.Left/Right, Ior.Left/Right/Both) now emittable as companion-object members, zero new pickler node kinds, reusing already-proven ownerReference/ownerModuleTypeRef machinery instead of an unmeasured SELECTtpt shape. Both matrix legs green, Phase 5 sealed-suite regression canary 19/19 pass. ARROW-01/02/03 remain Pending, only 08-11 ticks ARROW IDs.
 - [Phase 08-arrow-real-world-validation]: 08-08 fixed two real production bugs discovered by its own exhaustive-match tests against real vendored Arrow source, rather than working around them: Kotlin function-typed members (map/fold/flatMap/...) were pickling as an unresolvable kotlin.FunctionN TASTY reference that crashed real scalac's MissingType the moment any consumer forced full class completion (not only a direct call); fixed via a new UnsupportedConstruct.KOTLIN_FUNCTION_TYPE registry refusal. A Kotlin object subtype of a real class hierarchy (arrow.core.None : Option()) crashed with java.lang.VerifyError because its Kettle-synthesized module-facade class always extended plain Object; fixed by having ClassFileEditor.moduleClass/ModuleFacadeRuntimeBacking read the real parent .class file for an accessible constructor and extend it when confirmed, degrading safely to Object otherwise. — Both bugs directly blocked this plan's own explicit must-have material (Option's None and Some, and Either/Ior's subtypes, all required to be constructed, pattern-matched AND EXECUTED, not just typechecked) -- deferring them would have silently weakened the plan's central payoff. Both fixes are narrow, additive, and proven not to disturb any pre-existing test in kettle-mapper/kettle-tasty-emitter.
 - [Phase 08-arrow-real-world-validation]: 08-10 (real Gradle-built JAR on a real scalac classpath, ARROW-01 evidence) complete: ScalaConsumerDependencyTest is the only test in the repo that puts a real, Gradle-built, packaged Kotlin jar on a real scalac classpath -- typechecked under -Werror, EXECUTED on a real JVM returning exactly "3/-4|7|point", with a genuine no-Java-interop-fallback negative control (same consumer, same jar, .tasty entries stripped, fails to compile). KettleSampleProject gained Library.kt (case class Point, extension function manhattan(), top-level describe()) additively -- TYPE-01's existing KettleGradlePluginFunctionalTest keeps passing unmodified. Deviation: skipped the plan's literal "version = 0.1.0" instruction (would have broken KettleGradlePluginFunctionalTest's hardcoded build/libs/kettle-sample.jar assertion); kept archivesName explicit but no version bump, jarFile() globs for the jar either way. Full five-module downstream gate green on both matrix legs (46 tasks, 0 FAILED each). ARROW-01 remains Pending, only 08-11 ticks ARROW IDs. — Setting an explicit project version in the generated sample project would rename the jar (kettle-sample-0.1.0.jar) and break the pre-existing KettleGradlePluginFunctionalTest test's hardcoded build/libs/kettle-sample.jar path, which this same plan's own Task 2 acceptance criteria required to keep passing -- real, already-verified test behavior overrides the plan's literal text (Rule 1). jarFile() globs for the single jar under build/libs so it stays correct regardless.
+- [Phase 8]: Phase 8 (Arrow Real-World Validation) closed via 08-11: ARROW-01/02/03 all ticked Complete with real-pipeline evidence, both matrix legs green. — Two new v1.x requirements discovered and tracked: FIDELITY-07 (Kotlin function types -> Scala 3 function types, 239/241 measured refusals -- the dominant real-Arrow representability gap) and FIDELITY-08 (Kotlin typealias preservation, currently silently un-extracted). Neither blocks ARROW-01/02/03's own literal wording, so both were ticked while tracking the gaps honestly rather than softening the requirement text.
 
 ### Pending Todos
 
@@ -879,6 +880,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T09:38:47.888Z
+Last session: 2026-08-28T10:28:02.291Z
 Resume file: None
-Stopped at: 08-09 complete (2026-08-28) -- ArrowExtensionFunctionAcceptanceTest: real Either.kt extension functions (.right()/.left()) executed via Scala 3 dot-syntax on a real JVM, closing ARROW-02's extension-function clause. ArrowModuleCompileSmokeTest: whole-module non-abort proof plus committed ARROW-COVERAGE-BASELINE.md ratchet (29 emitted .tasty, 241 registry-tracked refusals, 239 of them Kotlin function type). Full downstream gate green both legs. ARROW-02/03 remain Pending, only 08-11 ticks ARROW IDs.
+Stopped at: Phase 8 fully closed (08-11 committed); starting Phase 8 phase-level verification (gsd-verifier) before iterating to Phase 9

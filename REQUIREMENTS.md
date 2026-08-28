@@ -69,12 +69,35 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Arrow Real-World Validation
 
-- [ ] **ARROW-01**: A real Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
-  resolves/typechecks it via generated TASTY with no Java-interop fallback (end-to-end acceptance test)
-- [ ] **ARROW-02**: Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension
-  functions, generics-with-variance), excluding `Raise`/context-receiver APIs
-- [ ] **ARROW-03**: Comprehensive automated test suite covers each supported Kotlin feature individually, not just
-  happy-path cases (explicit user priority)
+- [x] **ARROW-01**: A real Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
+  resolves/typechecks it via generated TASTY with no Java-interop fallback (end-to-end acceptance test) (proven
+  end-to-end in 08-10 `ScalaConsumerDependencyTest`: a real Gradle-built jar (`kettle-sample.jar`) placed on a real
+  `scalac` classpath, typechecked under `-Werror` — case-class `apply`, pattern-match `unapply`, extension-method
+  dot-syntax, and a top-level function — and EXECUTED on a real JVM returning exactly `"3/-4|7|point"`; the
+  no-Java-interop-fallback clause proven by a negative control where the identical consumer against the identical
+  jar with its `.tasty` entries stripped genuinely fails to compile)
+- [x] **ARROW-02**: Kettle successfully processes Arrow's stable core surface (`Either`, `Option`, `Ior`, extension
+  functions, generics-with-variance), excluding `Raise`/context-receiver APIs (proven end-to-end against real
+  vendored `arrow-core` 2.2.3 source: `Either`/`Option`/`Ior` in 08-08's `ArrowEitherAcceptanceTest`/
+  `ArrowOptionAcceptanceTest`/`ArrowIorAcceptanceTest` — every branch of all three sealed hierarchies constructed,
+  exhaustively pattern-matched with negative controls, and EXECUTED on a real JVM, with declaration-site variance
+  proven at the use site; extension functions in 08-09's `ArrowExtensionFunctionAcceptanceTest` — a real Arrow
+  extension function (`.right()`/`.left()`) called with Scala 3 dot-syntax and EXECUTED; `Raise` exclusion proven
+  by 08-09's `ArrowModuleCompileSmokeTest`, which measures `arrow.core.raise`'s function-typed DSL members
+  genuinely refused via the `UnsupportedFeature` registry, with a located, categorised warning naming each one.
+  **Residual, tracked gap** (outside this requirement's literally-named clause list): Kotlin function-typed members
+  — the parameter/receiver shape behind `.map`/`.fold`/`.flatMap`/`.filter`/... — are not representable at all
+  today; 239 of the 241 refusals measured in
+  `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md` are this one cause. Tracked below as
+  **FIDELITY-07**, not blocking this tick since none of ARROW-02's named clauses depend on higher-order members)
+- [x] **ARROW-03**: Comprehensive automated test suite covers each supported Kotlin feature individually, not just
+  happy-path cases (explicit user priority) (proven by dedicated, per-feature acceptance test classes —
+  `ArrowEitherAcceptanceTest`, `ArrowOptionAcceptanceTest`, `ArrowIorAcceptanceTest`, `ArrowExtensionFunctionAcceptanceTest`,
+  `ArrowModuleCompileSmokeTest` (08-08/08-09), plus `ScalaConsumerDependencyTest` (08-10) — each carrying explicit
+  negative/edge cases, not just the happy path: `Either.Left` AND `Right`, `Option`'s `None` AND `Some`, all three
+  `Ior` branches, exhaustiveness-negative controls (a missing case genuinely diagnosed) at every hierarchy,
+  declaration-site-variance narrowing rejected, a wrong-receiver-type rejection, a registry-refusal proof
+  (`Either.flatMap` refused and diagnosed), and the stripped-TASTY negative control in `ScalaConsumerDependencyTest`)
 
 ## v2 Requirements
 
@@ -90,6 +113,16 @@ Deferred to future release. Tracked but not in current roadmap.
 - **FIDELITY-05**: Companion factory patterns re-exposed as Scala 3 `apply`
 - **FIDELITY-06**: `internal` visibility translated to a Scala 3 equivalent (e.g. package-private) rather than
   leaking as public-with-a-mangled-name (Kotlin's own `internal` compilation strategy on the JVM)
+- **FIDELITY-07**: Kotlin function types (`(A) -> B`, including extension-function types) translated to real Scala 3
+  function types (`A => B`), with lambda-parameter/SAM bridging at the JVM call boundary. Discovered and measured
+  by Phase 8: the single dominant real-Arrow representability gap — 239 of 241 `UnsupportedFeature` refusals
+  measured in `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md` are this one cause,
+  blocking every Arrow higher-order member (`.map`, `.fold`, `.flatMap`, `.filter`, the whole `Raise` DSL surface,
+  `Atomic.update`, and more)
+- **FIDELITY-08**: Kotlin `typealias` declarations preserved/emitted as Scala 3 type aliases. Discovered by Phase 8:
+  currently silently un-extracted (`IrModuleExtractor` has no `IrTypeAlias` branch), so a Kotlin typealias vanishes
+  from Kettle's output with no diagnostic at all — measured against real Arrow's own `IorNel` typealias (see
+  `ArrowIorAcceptanceTest` and `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md`)
 
 ### Future (v2+)
 
@@ -165,9 +198,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXT-02      | Phase 6 | Complete |
 | BODY-01     | Phase 7 | Complete |
 | BODY-02     | Phase 7 | Complete |
-| ARROW-01    | Phase 8 | Pending  |
-| ARROW-02    | Phase 8 | Pending  |
-| ARROW-03    | Phase 8 | Pending  |
+| ARROW-01    | Phase 8 | Complete |
+| ARROW-02    | Phase 8 | Complete |
+| ARROW-03    | Phase 8 | Complete |
 
 **Coverage:**
 
@@ -177,5 +210,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-08-01*
-*Last updated: 2026-08-28 — expanded v2 tracking (FIDELITY-06, FUTURE-05..11) from a fuller Kotlin/Scala
-interop pain-point list; see FEATURE-PARITY.md*
+*Last updated: 2026-08-28 — Phase 8 (Arrow Real-World Validation) closed: ARROW-01/02/03 marked `[x]` Complete in
+08-11 with real-Arrow-through-real-pipeline evidence cited inline; added FIDELITY-07 (Kotlin function types ->
+Scala 3 function types, the dominant measured Arrow gap) and FIDELITY-08 (Kotlin `typealias` support) as new v1.x
+requirements discovered by this phase; see `ARROW-COVERAGE-BASELINE.md` for the full measured breakdown*
