@@ -45,12 +45,21 @@ class UnsupportedFeatureRegistryTest {
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
     }
 
+    /**
+     * As of Phase 10/CTXREC-01 the extractor no longer produces this shape for `Context` parameters --
+     * they are represented via [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] and mapped
+     * by `mapFunction`'s dedicated context-parameter block (see `ContextParameterMappingTest`). This test
+     * now covers the retained general escape hatch only -- a hand-built [KFunctionDecl] whose
+     * `skippedParameterKinds` names a kind the extractor never actually produces.
+     */
     @Test
-    fun `a function with a context parameter is refused as CONTEXT_RECEIVER_OR_RAISE`() {
-        val fn = KFunctionDecl("doIt", INT_REF, skippedParameterKinds = listOf("Context"))
+    fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
+        val fn = KFunctionDecl("doIt", INT_REF, skippedParameterKinds = listOf("SomeFutureUnrepresentableKind"))
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
-        assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, result.unsupported.single().construct)
+        val unsupported = result.unsupported.single()
+        assertEquals(UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE, unsupported.construct)
+        assertTrue(unsupported.render().contains("which Kettle cannot represent"), "reason: ${unsupported.render()}")
     }
 
     @Test
