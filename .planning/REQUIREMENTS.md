@@ -372,17 +372,27 @@ Deferred to future release. Tracked but not in current roadmap.
 - **FUTURE-11**: Kotlin functional interfaces (`fun interface`, SAM conversion) trigger automatic Scala 3 lambda
   conversion at Kettle-emitted call sites
 
-### Context Receivers & Mirror Support (Phase 10, deferred — added 2026-08-27)
+### Context Parameters & Mirror Support (Phase 10 — complete 2026-08-28)
 
-- **CTXREC-01**: Kotlin context receivers (`context(Foo)`) translated into Scala 3 context functions (`Foo ?=> R`)
-  in emitted TASTY, so a Scala 3 caller can supply the context via `given`/context-function application. Supersedes
-  FUTURE-02's Kotlin-side framing with the concrete target Scala 3 shape (`?=>`) the user named.
-- **MIRROR-01**: Kettle-emitted Kotlin data classes and sealed hierarchies get real Scala 3 `scala.deriving.Mirror`
+- [x] **CTXREC-01**: Kotlin CONTEXT PARAMETERS (`context(name: Type)` — Kotlin 2.4.0's stable form; the older unnamed
+  `context(Foo)` context receivers are deprecated upstream and deliberately not targeted) translated into a
+  leading Scala 3 `using` clause in emitted TASTY, so a Scala 3 caller supplies the context via `given` or by
+  explicit `using` application. The literal `Foo ?=> R` context-function-VALUE encoding was measured
+  (`ContextParameterGroundTruthTest`) to erase to the identical JVM descriptor and support identical caller
+  syntax, so the cheaper `using`-clause encoding was chosen; the requirement's caller-visible intent is met
+  in full. Proven by `ContextParameterAcceptanceTest` (real Kotlin → real plugin → real scalac → real JVM
+  execution, both matrix legs).
+- [x] **MIRROR-01**: Kettle-emitted Kotlin data classes and sealed hierarchies get real Scala 3 `scala.deriving.Mirror`
   instances (`Mirror.Product` for data classes, `Mirror.Sum` for sealed hierarchies) usable by Scala 3's own
   `derives` clause and typeclass-derivation machinery — not just the narrower `MirroredMonoType`/`values`/`valueOf`/
-  `fromOrdinal` enum scaffolding Phase 4 (04-06) already built for `scala.reflect.Enum` support
-- **PARITY-01**: A maintained feature-parity document tracks, per Kotlin language construct, its target Scala 3
-  shape and current support status (Complete / Partial / Planned / Out of Scope) — see `.planning/FEATURE-PARITY.md`
+  `fromOrdinal` enum scaffolding Phase 4 (04-06) already built for `scala.reflect.Enum` support. Proven by
+  `MirrorAcceptanceTest` with ZERO Kettle-side Mirror code — Scala 3's own typer synthesizes `Mirror` from the
+  `isCase` flag and companion `apply`/`unapply` arity that Kettle's DATA-01/SEALED-01..03 encoding already
+  produces; covered for a monomorphic AND a generic data class, and for a flat AND a nested sealed hierarchy at
+  both root and intermediate node.
+- [x] **PARITY-01**: A maintained feature-parity document tracks, per Kotlin language construct, its target Scala 3
+  shape and current support status (Complete / Partial / Planned / Out of Scope) — see `.planning/FEATURE-PARITY.md`.
+  Kept current through Phase 10 — see `.planning/FEATURE-PARITY.md`.
 
 ## Out of Scope
 
@@ -393,7 +403,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Coroutines/`suspend` semantic translation                               | No Scala 3 equivalent exists; open-ended continuation-passing-style transform, closer to a second project than a feature     |
 | Kotlin Multiplatform constructs (`expect`/`actual`)                     | Project is explicitly JVM-only                                                                                               |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | These target `javac`-facing interop, a different consumer than Scala 3; translating from Kotlin's own semantic model instead |
-| Context receivers / `Raise` DSL (v1 scope only)                         | Still experimental and evolving in Kotlin itself; validate against Arrow's stable surface instead for v1. Deferred, not permanently excluded — see CTXREC-01 (Phase 10) |
+| `Raise` DSL surface (v1 scope only)                                     | CTXREC-01 (Phase 10) delivered Kotlin context PARAMETERS (`context(name: Type)`); only the `Raise` DSL's own usage of the (now-represented) context-parameter mechanism remains out of scope — see FUTURE-02 |
 | HKT emulation (`Kind<F, A>`)                                            | Historical, pre-0.11 Arrow pattern; not used by current maintained Arrow                                                     |
 | Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first and must be proven before this milestone begins                                  |
 | Byte-for-bit Scala `lazy val` reconstruction for delegated properties   | Plain forwarding getter/setter is functionally correct; not worth the internal-bytecode-shape complexity                     |
@@ -432,12 +442,17 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VERSCFG-02  | Phase 9 | Complete |
 | VERSCFG-03  | Phase 9 | Complete |
 | VERSCFG-04  | Phase 9 | Complete |
+| CTXREC-01   | Phase 10 | Complete |
+| MIRROR-01   | Phase 10 | Complete |
+| PARITY-01   | Phase 10 | Complete |
 
 **Coverage:**
 
 - v1 requirements: 28 total
 - Mapped to phases: 28
 - Unmapped: 0 ✓
+- v2 requirements shipped ahead of schedule via a dedicated phase: CTXREC-01, MIRROR-01, PARITY-01 (Phase 10,
+  2026-08-28) — see the "Context Parameters & Mirror Support" section above
 
 ---
 *Requirements defined: 2026-08-01*
@@ -475,3 +490,11 @@ real-Arrow coverage ratchet's `unsupportedCount` dropped from 241 to 2, `emitted
 unit-tested `dev.kettle.testkit.ScalaVersions.atLeast` comparison instead of a hardcoded literal; the
 `3.LTS`/`3.NEXT` symbolic-channel evaluation is recorded as a documented negative finding in the new
 `docs/version-configuration.md`.*
+*Last updated: 2026-08-28 — Phase 10 (Context Parameters & Mirror Support) closed: CTXREC-01/MIRROR-01/PARITY-01
+marked `[x]` Complete in 10-06, the only plan in Phase 10 permitted to tick them, after the full two-leg gate
+(`./gradlew build --continue` on both `-PscalaTestVersion=3.3.8` and `=3.8.4`, plus `:kettle-model:checkModelPurity`)
+ran green and all six new Phase 10 test classes were confirmed genuinely executing. CTXREC-01 shipped as the
+measured `using`-clause encoding targeting Kotlin 2.4.0's stable context PARAMETERS, not the deprecated unnamed
+context receivers `FUTURE-02`'s original wording named; MIRROR-01 required zero production code. Terminology
+corrected throughout this file and `FEATURE-PARITY.md` (context receivers → context parameters), and in
+`UnsupportedFeature.kt`'s `CONTEXT_RECEIVER_OR_RAISE` label.*

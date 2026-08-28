@@ -40,6 +40,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   value proposition against a real library (completed 2026-08-28)
 - [x] **Phase 9: Configurable Scala & Kotlin Versions** - Scala 3 and Kotlin versions are Gradle properties, not
   hardcoded, with CI matrix generation, a hardcode guard, and the EXT-02 SIP-54 floor revisit (completed 2026-08-28)
+- [x] **Phase 10: Context Receivers & Mirror Support** - Kotlin context parameters translate into a leading Scala 3
+  `using` clause, and Kettle-emitted data classes/sealed hierarchies get real Scala 3 `Mirror` instances usable by
+  `derives`-based typeclass derivation (completed 2026-08-28)
 
 ## Phase Details
 
@@ -263,7 +266,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions     | 4/4 | Complete    | 2026-08-28 |
-| 10. Context Receivers & Mirror Support      | 5/6 | In Progress|  |
+| 10. Context Receivers & Mirror Support      | 6/6 | Complete    | 2026-08-28 |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
 
@@ -295,13 +298,15 @@ Plans:
 
 ### Phase 10: Context Receivers & Mirror Support
 
-**Goal**: Kotlin context receivers translate into Scala 3 context functions (`?=>`), and Kettle-emitted data classes/
+**Goal**: Kotlin context parameters translate into a leading Scala 3 `using` clause, and Kettle-emitted data classes/
 sealed hierarchies get real Scala 3 `Mirror` instances usable by `derives`-based typeclass derivation — extending
 fidelity beyond v1's core feature set. **Depends on**: Phase 9 **Requirements**: CTXREC-01, MIRROR-01, PARITY-01
 **Success Criteria** (what must be TRUE):
 
-1. A Kotlin function using `context(Foo)` is emitted as a Scala 3 context function (`Foo ?=> R`) that a real Scala 3
-   caller can invoke by supplying the context via `given`
+1. A Kotlin function using `context(name: Type)` (Kotlin 2.4.0's stable context parameters) is emitted with a
+   leading Scala 3 `using` clause that a real Scala 3 caller invokes by supplying the context via `given` or
+   explicit `using` — the `?=>` context-function-VALUE encoding was measured to be behaviorally identical and
+   deliberately not built
 2. A Kettle-emitted Kotlin data class has a real `Mirror.Product` instance, and a Kettle-emitted sealed hierarchy has a
    real `Mirror.Sum` instance, both usable by a real Scala 3 `derives` clause (e.g. deriving a typeclass instance
    against a Kettle-emitted type the same way it would work against a native Scala 3 case class/sealed trait)
@@ -328,18 +333,18 @@ the cost. MIRROR-01 needs zero production code — the mechanism already works a
 
 Plans:
 
-- [ ] 10-01-PLAN.md — MIRROR-01 real-pipeline acceptance: `Mirror.Product` (incl. a generic data class),
+- [x] 10-01-PLAN.md — MIRROR-01 real-pipeline acceptance: `Mirror.Product` (incl. a generic data class),
   `Mirror.Sum` (incl. a nested hierarchy, root and intermediate node), and a `derives`-equivalent typeclass
   derivation, all EXECUTED; zero production code (wave 1)
-- [ ] 10-02-PLAN.md — Ground truth: the real `IrParameterKind.Context` IR shape and real scalac's
+- [x] 10-02-PLAN.md — Ground truth: the real `IrParameterKind.Context` IR shape and real scalac's
   `GIVEN`-flagged using-clause TASTY shape, plus the extension+using GO/NO-GO verdict (wave 2, measurement
   only)
-- [ ] 10-03-PLAN.md — Additive model fields (`KFunctionDecl.contextParameters`, `Scala3DefDef.contextParams`)
+- [x] 10-03-PLAN.md — Additive model fields (`KFunctionDecl.contextParameters`, `Scala3DefDef.contextParams`)
   and the pickler's leading `GIVEN` clause, with a hand-built real-scalac acceptance test and golden-byte
   zero-diff guards (wave 3)
-- [ ] 10-04-PLAN.md — `IrModuleExtractor` reads `IrParameterKind.Context`; `KotlinToScala3Mapper` threads
+- [x] 10-04-PLAN.md — `IrModuleExtractor` reads `IrParameterKind.Context`; `KotlinToScala3Mapper` threads
   `contextParams` with representability and collision refusals (wave 4)
-- [ ] 10-05-PLAN.md — `RuntimeBackingSpec` forwarder descriptors, and CTXREC-01 rung-3 acceptance: real
+- [x] 10-05-PLAN.md — `RuntimeBackingSpec` forwarder descriptors, and CTXREC-01 rung-3 acceptance: real
   Kotlin through the real pipeline, EXECUTED via `given` and via explicit `using` (wave 5)
-- [ ] 10-06-PLAN.md — Full two-leg gate, `FEATURE-PARITY.md` close-out, and requirements bookkeeping (the
+- [x] 10-06-PLAN.md — Full two-leg gate, `FEATURE-PARITY.md` close-out, and requirements bookkeeping (the
   only plan permitted to tick CTXREC-01/MIRROR-01/PARITY-01) (wave 6)

@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 10-05-PLAN.md
-last_updated: "2026-08-28T18:36:10.210Z"
+stopped_at: Completed 10-06-PLAN.md
+last_updated: "2026-08-28T19:03:12.000Z"
 progress:
   total_phases: 10
-  completed_phases: 9
+  completed_phases: 10
   total_plans: 68
-  completed_plans: 67
-  percent: 99
+  completed_plans: 68
+  percent: 100
 ---
 
 # Project State
@@ -588,14 +588,40 @@ falsified: the predicted one-line descriptor change was sufficient on the first 
 `NoSuchMethodError`, no `javap` diagnosis needed. Full five-module downstream gate green on
 `-PscalaTestVersion=3.8.4`. `CTXREC-01` deliberately remains `[ ]` Pending — only 10-06 may tick it.
 
-Progress: [██████████] 99% — 67 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase
+10-06 (Wave 6, the closing plan of Phase 10, depends on 10-01..10-05) executed 2026-08-28 — see 10-06-SUMMARY.md.
+The full two-leg gate ran BEFORE any requirement tick, per this project's established closing-plan discipline:
+`./gradlew build --continue -PscalaTestVersion=3.3.8` (BUILD SUCCESSFUL in 6m 3s), `=3.8.4` (BUILD SUCCESSFUL in
+33s, cached from the identical 3.3.8-leg inputs), and `:kettle-model:checkModelPurity` (BUILD SUCCESSFUL) all
+exited 0, and all six new Phase 10 test classes were individually confirmed genuinely executing (non-zero test
+counts, not "no tests found"): `MirrorAcceptanceTest` (9), `ContextParameterIrProbeTest` (6),
+`ContextParameterAcceptanceTest` (8), `ContextParameterGroundTruthTest` (5), `ContextClauseShapeAcceptanceTest`
+(5), `ContextParameterMappingTest` (7). `FEATURE-PARITY.md`'s Phase 10 section was rewritten (header, all six
+table rows, three new explanatory paragraphs), row 7 of the raw-interop pain-points table flipped to Complete,
+the summary paragraph corrected, and a new dated footer line added; `UnsupportedFeature.kt`'s
+`CONTEXT_RECEIVER_OR_RAISE` label was corrected from the deprecated "context receiver / Raise DSL" to
+"unrepresentable context/Raise construct" (with a KDoc explaining context parameters are now represented) — a
+Rule-3 fix was needed and applied the same task: `ArrowModuleCompileSmokeTest`'s "arrow coverage does not
+regress" test compares `ARROW-COVERAGE-BASELINE.md`'s row labels against the live enum label set, so the
+baseline file's matching row was updated too. **10-RESEARCH.md's three Open Questions, all CONFIRMED (not
+falsified):** (1) `RuntimeBackingSpec.facadeForwarders()` needed exactly the predicted one-line descriptor
+change, verified by 10-05's real-pipeline execution with zero `NoSuchMethodError`/`AbstractMethodError`; (2)
+`scala.deriving.Mirror.Sum` holds for a NESTED (multi-level) Kettle-emitted sealed hierarchy, directly measured
+by 10-01 at both the root and the intermediate node (with one non-bug correction: Kettle's internal
+`sealedChildren` list order is consistently reversed from Kotlin source declaration order, an already
+self-consistent `Mirror.Sum` contract, not a gap); (3) CTXREC-01 targets the `using`-clause encoding, not the
+literal `Foo ?=> R` context-function-VALUE encoding — locked at planning time and confirmed correct by
+measurement (10-02's `ContextParameterGroundTruthTest`: both encodings erase to the identical JVM descriptor
+and support identical caller syntax, so the cheaper `using` form was chosen with no caller-visible cost).
+`CTXREC-01`, `MIRROR-01` and `PARITY-01` are now `[x]` Complete in REQUIREMENTS.md — 10-06 is the only plan in
+Phase 10 permitted to tick them, mirroring 04-13/05-06/06-06/07-02/08-11/09-04's closing discipline. `ROADMAP.md`'s
+Phase 10 entry is now `[x]` with all six plans listed and the Progress table reading `6/6 | Complete |
+2026-08-28`. Phase 10 (Context Parameters & Mirror Support) is now fully complete (10-01..10-06, 6/6 plans) —
+all 10 phases of the v1.0 milestone are now complete.
+
+Progress: [██████████] 100% — 68 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase
 4: 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8:
-11/11, Phase 9: 4/4, Phase 10: 5/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase
-10 (Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance), 10-02 (CTXREC-01 ground
-truth), 10-03 (CTXREC-01 model+pickler+acceptance), 10-04 (CTXREC-01 mapper/extractor), and 10-05
-(runtime-backing descriptor fix + CTXREC-01 real-pipeline execution proof) executed; only 10-06 (the closing
-plan — FEATURE-PARITY.md update and the CTXREC-01/MIRROR-01/PARITY-01 requirements-bookkeeping closure)
-remains.
+11/11, Phase 9: 4/4, Phase 10: 6/6) — Phase 10 (Context Parameters & Mirror Support) is fully complete, and
+with it, all 10 phases of the v1.0 milestone.
 
 ## Performance Metrics
 
