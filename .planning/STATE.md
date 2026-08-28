@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Phase 8 fully closed (08-11 committed); starting Phase 8 phase-level verification (gsd-verifier) before iterating to Phase 9
-last_updated: "2026-08-28T10:38:07.105Z"
+stopped_at: Completed 09-01-PLAN.md (gradle.properties Scala 3 test-matrix source of truth, independent tastyCore pin); 09-02 (pluginManagement settings-scope wiring) up next
+last_updated: "2026-08-28T14:00:33.731Z"
 progress:
   total_phases: 10
   completed_phases: 8
-  total_plans: 58
-  completed_plans: 58
+  total_plans: 62
+  completed_plans: 59
 ---
 
 # Project State
@@ -410,11 +410,29 @@ than earlier phases but not yet impractical, with a concrete mitigation (tag Arr
 Gradle task) recorded for if it grows further. `ARROW-02`/`ARROW-03` deliberately remain `[ ]` Pending — only
 08-11 may tick ARROW IDs.
 
-Progress: [██████████] 57 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 10/11)
-— Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-10 are complete; only 08-11 remains
-(requirements bookkeeping — the only plan permitted to tick ARROW-01/02/03 — plus roadmap/validation
-closure), which will complete Phase 8 and this milestone's 58-plan plan count.
+Phase 8 (Arrow Real-World Validation) closed as fully complete (11/11 plans, 08-11 committed). Phase 9
+(Configurable Scala & Kotlin Versions) is now underway, 4 plans across 4 fully sequential waves (see
+09-CONTEXT.md/09-RESEARCH.md/09-VALIDATION.md). 09-01 (wave 1) executed 2026-08-28 — see 09-01-SUMMARY.md.
+`gradle.properties` now declares `kettleScalaLtsVersion=3.3.8`/`kettleScalaLatestVersion=3.8.4`, the single
+source of truth readable from both settings scope (which 09-02's `pluginManagement` block needs) and every
+`build.gradle.kts`'s project scope — a version catalog is explicitly unreachable from settings files.
+`gradle/libs.versions.toml` gained an independent `tastyCore = "3.8.4"` key and `tasty-core`'s `version.ref`
+now points at it instead of the test-matrix `scala3Latest`, so a test-matrix bump can never again silently
+change what Kettle's own production pickler code compiles against. All four modules'
+(`kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`) `scalaTestVersion`
+accessors now fall back to `kettleScalaLatestVersion` via `findProperty`, with an explicit `error()` if
+neither a `-P` override nor the `gradle.properties` default is set; `scala3Latest`/`scala3Lts` are deleted
+entirely from the catalog — grep-verified zero Scala 3 test-matrix version literals remain in any `.kts`/
+`.toml` file. Both matrix legs (`-PscalaTestVersion=3.3.8`/`=3.8.4`) built fully green via `./gradlew build
+--continue`, plus `:kettle-model:checkModelPurity`. `VERSCFG-01` deliberately remains `[ ]` Pending in
+REQUIREMENTS.md per this plan's own scope and the project's established closing-plan discipline — only
+09-04 may tick it. 09-02 (`pluginManagement`/settings-scope `kotlinVersion` wiring, wave 2, depends on
+09-01) remains to be executed next.
+
+Progress: [██████████] 59 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
+Phase 9: 1/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
+Versions) is underway with 09-01 complete and 09-02..09-04 remaining.
 
 ## Performance Metrics
 
@@ -484,6 +502,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 08-arrow-real-world-validation P08 | 110min | 5 tasks | 9 files |
 | Phase 08-arrow-real-world-validation P10 | 95min | 4 tasks | 3 files |
 | Phase 08-arrow-real-world-validation P09 | 140min | 3 tasks | 3 files |
+| Phase 09 P01 | 24min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -688,6 +707,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 08-arrow-real-world-validation]: 08-08 fixed two real production bugs discovered by its own exhaustive-match tests against real vendored Arrow source, rather than working around them: Kotlin function-typed members (map/fold/flatMap/...) were pickling as an unresolvable kotlin.FunctionN TASTY reference that crashed real scalac's MissingType the moment any consumer forced full class completion (not only a direct call); fixed via a new UnsupportedConstruct.KOTLIN_FUNCTION_TYPE registry refusal. A Kotlin object subtype of a real class hierarchy (arrow.core.None : Option()) crashed with java.lang.VerifyError because its Kettle-synthesized module-facade class always extended plain Object; fixed by having ClassFileEditor.moduleClass/ModuleFacadeRuntimeBacking read the real parent .class file for an accessible constructor and extend it when confirmed, degrading safely to Object otherwise. — Both bugs directly blocked this plan's own explicit must-have material (Option's None and Some, and Either/Ior's subtypes, all required to be constructed, pattern-matched AND EXECUTED, not just typechecked) -- deferring them would have silently weakened the plan's central payoff. Both fixes are narrow, additive, and proven not to disturb any pre-existing test in kettle-mapper/kettle-tasty-emitter.
 - [Phase 08-arrow-real-world-validation]: 08-10 (real Gradle-built JAR on a real scalac classpath, ARROW-01 evidence) complete: ScalaConsumerDependencyTest is the only test in the repo that puts a real, Gradle-built, packaged Kotlin jar on a real scalac classpath -- typechecked under -Werror, EXECUTED on a real JVM returning exactly "3/-4|7|point", with a genuine no-Java-interop-fallback negative control (same consumer, same jar, .tasty entries stripped, fails to compile). KettleSampleProject gained Library.kt (case class Point, extension function manhattan(), top-level describe()) additively -- TYPE-01's existing KettleGradlePluginFunctionalTest keeps passing unmodified. Deviation: skipped the plan's literal "version = 0.1.0" instruction (would have broken KettleGradlePluginFunctionalTest's hardcoded build/libs/kettle-sample.jar assertion); kept archivesName explicit but no version bump, jarFile() globs for the jar either way. Full five-module downstream gate green on both matrix legs (46 tasks, 0 FAILED each). ARROW-01 remains Pending, only 08-11 ticks ARROW IDs. — Setting an explicit project version in the generated sample project would rename the jar (kettle-sample-0.1.0.jar) and break the pre-existing KettleGradlePluginFunctionalTest test's hardcoded build/libs/kettle-sample.jar path, which this same plan's own Task 2 acceptance criteria required to keep passing -- real, already-verified test behavior overrides the plan's literal text (Rule 1). jarFile() globs for the single jar under build/libs so it stays correct regardless.
 - [Phase 8]: Phase 8 (Arrow Real-World Validation) closed via 08-11: ARROW-01/02/03 all ticked Complete with real-pipeline evidence, both matrix legs green. — Two new v1.x requirements discovered and tracked: FIDELITY-07 (Kotlin function types -> Scala 3 function types, 239/241 measured refusals -- the dominant real-Arrow representability gap) and FIDELITY-08 (Kotlin typealias preservation, currently silently un-extracted). Neither blocks ARROW-01/02/03's own literal wording, so both were ticked while tracking the gaps honestly rather than softening the requirement text.
+- [Phase 09]: gradle.properties is the single source of truth for kettleScalaLtsVersion/kettleScalaLatestVersion (a version catalog is unreachable from settings scope); tasty-core split into its own independent tastyCore catalog pin so the test-matrix version can no longer silently change Kettle's own production dependency.
 
 ### Pending Todos
 
@@ -880,6 +900,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T10:28:02.291Z
+Last session: 2026-08-28T14:00:33.727Z
 Resume file: None
-Stopped at: Phase 8 fully closed (08-11 committed); starting Phase 8 phase-level verification (gsd-verifier) before iterating to Phase 9
+Stopped at: Completed 09-01-PLAN.md (gradle.properties Scala 3 test-matrix source of truth, independent tastyCore pin); 09-02 (pluginManagement settings-scope wiring) up next
