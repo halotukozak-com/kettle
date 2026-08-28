@@ -682,20 +682,108 @@ class IrModuleExtractorTest {
         assertFalse(described.isOutOfScope)
     }
 
+    /**
+     * As of Phase 10 (CTXREC-01) the extractor no longer produces this shape for `Context` parameters —
+     * they are represented via [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] (see the
+     * `--- Phase 10 (10-04): context parameters (CTXREC-01) ---` tests below). `skippedParameterKinds` is
+     * retained on the model as a general escape hatch for a future unrepresentable parameter kind; this
+     * test now covers only that retained, hand-built-only shape.
+     */
     @Test
-    fun `a Context parameter still forces isOutOfScope via skippedParameterKinds`() {
-        // The pinned kotlin-compiler 2.4.0 rejects Kotlin's `context(...)` parameter syntax without an
-        // opt-in compiler flag that KettleCompilation.compile has no way to pass (06-04-PLAN.md's own
-        // documented fallback). Asserting the invariant directly on the model instead: a function that
-        // DID carry a Context-kind parameter would report exactly this shape.
+    fun `a hand-built declaration with a skipped parameter kind still forces isOutOfScope`() {
         val fn =
             dev.kettle.model.intermediate.KFunctionDecl(
                 name = "withCtx",
                 returnType = dev.kettle.model.intermediate.KTypeRef(packageName = "kotlin", simpleName = "Int"),
-                skippedParameterKinds = listOf("Context"),
+                skippedParameterKinds = listOf("SomeFutureUnrepresentableKind"),
             )
         assertTrue(fn.isOutOfScope)
         assertTrue(fn.extensionReceiver == null)
+    }
+
+    // --- Phase 10 (10-04): context parameters (CTXREC-01) ---
+
+    //language=kotlin
+    private val CONTEXT_SOURCE =
+        """
+        package kettle.sample
+
+        interface Logger { fun log(message: String) }
+
+        class Box(val value: Int)
+
+        context(logger: Logger)
+        fun greet(name: String): String { logger.log(name); return "hello " + name }
+
+        context(logger: Logger, extra: String)
+        fun greetTwo(name: String): String { logger.log(extra); return "hi " + name }
+
+        context(logger: Logger)
+        fun noOwnParams(): String { logger.log("bare"); return "bare" }
+
+        context(logger: Logger)
+        fun Box.described(): String { logger.log("d"); return "box:" + value }
+
+        fun plain(logger: Logger, name: String): String { logger.log(name); return name }
+
+        class Holder {
+            context(logger: Logger)
+            val summary: String get() { logger.log("s"); return "s" }
+        }
+        """.trimIndent()
+
+    @Test
+    fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
+        val file = extract("Context1.kt", CONTEXT_SOURCE)
+        val greet = file.topLevelFunctions.single { it.name == "greet" }
+        assertEquals(listOf("logger"), greet.contextParameters.map { it.name })
+        assertEquals("kettle.sample.Logger", greet.contextParameters.single().type.dottedName)
+        assertEquals(listOf("name"), greet.valueParameters.map { it.name })
+        assertTrue(greet.extensionReceiver == null)
+        assertTrue(greet.skippedParameterKinds.isEmpty())
+        assertFalse(greet.isOutOfScope)
+        assertTrue(greet.isContextual)
+    }
+
+    @Test
+    fun `two context parameters extract in Kotlin source order`() {
+        val file = extract("Context2.kt", CONTEXT_SOURCE)
+        val greetTwo = file.topLevelFunctions.single { it.name == "greetTwo" }
+        assertEquals(listOf("logger", "extra"), greetTwo.contextParameters.map { it.name })
+    }
+
+    @Test
+    fun `a context parameter and an extension receiver both extract, without misclassification`() {
+        val file = extract("Context3.kt", CONTEXT_SOURCE)
+        val described = file.topLevelFunctions.single { it.name == "described" }
+        assertEquals(listOf("logger"), described.contextParameters.map { it.name })
+        assertTrue(described.extensionReceiver != null)
+        assertEquals("kettle.sample.Box", described.extensionReceiver?.type?.dottedName)
+        assertTrue(described.valueParameters.isEmpty())
+    }
+
+    @Test
+    fun `a context parameter with no own value parameters still extracts with hasParameterClause true`() {
+        val file = extract("Context4.kt", CONTEXT_SOURCE)
+        val noOwnParams = file.topLevelFunctions.single { it.name == "noOwnParams" }
+        assertEquals(listOf("logger"), noOwnParams.contextParameters.map { it.name })
+        assertTrue(noOwnParams.valueParameters.isEmpty())
+        assertTrue(noOwnParams.hasParameterClause)
+    }
+
+    @Test
+    fun `a plain function with a same-typed leading parameter extracts zero context parameters -- negative control`() {
+        val file = extract("Context5.kt", CONTEXT_SOURCE)
+        val plain = file.topLevelFunctions.single { it.name == "plain" }
+        assertTrue(plain.contextParameters.isEmpty())
+        assertEquals(listOf("logger", "name"), plain.valueParameters.map { it.name })
+    }
+
+    @Test
+    fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
+        val file = extract("Context6.kt", CONTEXT_SOURCE)
+        val holder = file.classes.single { it.simpleName == "Holder" }
+        assertTrue(holder.properties.none { it.name == "summary" })
     }
 
     // --- Phase 6 (06-04) Task 2: extraction-layer regression pin ---
