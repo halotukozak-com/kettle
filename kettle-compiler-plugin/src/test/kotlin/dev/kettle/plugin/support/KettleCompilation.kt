@@ -40,12 +40,14 @@ object KettleCompilation {
         workingDir: File? = null,
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
+        jvmTarget: String? = null,
     ): KettleCompilationResult =
         run(
             sources.map { (name, text) -> SourceFile.kotlin(name, text) },
             workingDir = workingDir,
             outputDir = outputDir,
             onIrModule = onIrModule,
+            jvmTarget = jvmTarget,
         )
 
     /**
@@ -115,6 +117,7 @@ object KettleCompilation {
         outputDir: File?,
         onIrModule: (IrModuleFragment) -> Unit,
         extraArgs: List<String> = emptyList(),
+        jvmTarget: String? = null,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation =
@@ -137,6 +140,11 @@ object KettleCompilation {
                 messageOutputStream = ByteArrayOutputStream()
                 workingDir?.let { this.workingDir = it }
                 if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
+                // FIDELITY-12: kctfork defaults to an older JVM bytecode target unless explicitly
+                // overridden -- kotlinc only emits a real `PermittedSubclasses` attribute (JEP 409) for
+                // its own `sealed class` at `-jvm-target 17` or higher, which is exactly the condition
+                // that exposes the MODULE_FACADE/sealed-parent conflict this parameter lets a test opt into.
+                jvmTarget?.let { this.jvmTarget = it }
             }
         return KettleCompilationResult(compilation.compile(), extracted)
     }

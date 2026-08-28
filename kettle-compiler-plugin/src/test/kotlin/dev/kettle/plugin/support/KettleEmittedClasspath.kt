@@ -43,6 +43,7 @@ object KettleEmittedClasspath {
     fun from(
         tmp: Path,
         vararg sources: Pair<String, String>,
+        jvmTarget: String? = null,
     ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
         val result =
@@ -50,6 +51,7 @@ object KettleEmittedClasspath {
                 *sources,
                 workingDir = tmp.toFile(),
                 outputDir = classesDir.toFile(),
+                jvmTarget = jvmTarget,
             )
         return finish(classesDir, result)
     }

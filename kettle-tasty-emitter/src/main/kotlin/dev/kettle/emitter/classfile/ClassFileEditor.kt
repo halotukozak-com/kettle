@@ -271,4 +271,71 @@ object ClassFileEditor {
         writer.visitEnd()
         return writer.toByteArray()
     }
+
+    /** What [addPermittedSubclass] did. */
+    sealed interface PermittedSubclassPatch {
+        /** [classBytes] is the parent class with the requested name appended to its own `PermittedSubclasses`. */
+        data class Patched(
+            val classBytes: ByteArray,
+        ) : PermittedSubclassPatch
+
+        /** The parent carries no `PermittedSubclasses` attribute at all (compiled below JVM 17, or not
+         *  `sealed`) -- nothing for [addPermittedSubclass] to do. */
+        data object NoAttribute : PermittedSubclassPatch
+
+        /** The requested name is already listed; [classBytes] is left byte-for-byte alone. */
+        data object AlreadyListed : PermittedSubclassPatch
+    }
+
+    /**
+     * Adds [permittedSubclass] to [classBytes]' own real `PermittedSubclasses` attribute (JEP 409), IF that
+     * attribute is already present -- i.e. only when kotlinc itself compiled this `sealed` parent at
+     * `-jvm-target 17` or higher. Never adds the attribute where none existed: a parent with no
+     * `PermittedSubclasses` at all is not JVM-enforced, so there is nothing to patch (and adding one where
+     * kotlinc chose not to would be a NEW restriction Kettle invented, not a fix).
+     *
+     * FIDELITY-12 (`.planning/REQUIREMENTS.md`): [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL
+     * class (e.g. `None$`) that also `extends` a real sealed parent (e.g. `arrow/core/Option`), to give a
+     * Kotlin `object` the `MODULE$`-bearing shape Scala 3's object convention needs. At JVM 17+, kotlinc's
+     * own `PermittedSubclasses` on that parent lists only the REAL Kotlin subclass names it compiled itself
+     * -- never Kettle's synthesized facade -- so the JVM's own class-loading verifier rejects the facade
+     * outright (`IncompatibleClassChangeError`) the moment it is loaded, unconditionally. This function is
+     * how [RuntimeBackingPass] closes that gap: treating `PermittedSubclasses`, like `MODULE$`, as
+     * something runtime backing must patch onto the real parent `.class` file.
+     *
+     * Uses a plain (no-`COMPUTE_*`) [ClassWriter] deliberately -- unlike [augment]/[moduleClass], nothing
+     * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
+     * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
+     */
+    fun addPermittedSubclass(
+        classBytes: ByteArray,
+        permittedSubclass: String,
+    ): PermittedSubclassPatch {
+        val probe = ClassReader(classBytes)
+        var sawAttribute = false
+        var alreadyPresent = false
+        probe.accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitPermittedSubclass(permittedSubclassName: String) {
+                    sawAttribute = true
+                    if (permittedSubclassName == permittedSubclass) alreadyPresent = true
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        if (!sawAttribute) return PermittedSubclassPatch.NoAttribute
+        if (alreadyPresent) return PermittedSubclassPatch.AlreadyListed
+
+        val reader = ClassReader(classBytes)
+        val writer = ClassWriter(reader, 0)
+        val visitor =
+            object : ClassVisitor(Opcodes.ASM9, writer) {
+                override fun visitEnd() {
+                    super.visitPermittedSubclass(permittedSubclass)
+                    super.visitEnd()
+                }
+            }
+        reader.accept(visitor, 0)
+        return PermittedSubclassPatch.Patched(writer.toByteArray())
+    }
 }

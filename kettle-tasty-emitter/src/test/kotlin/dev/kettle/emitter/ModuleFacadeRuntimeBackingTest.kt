@@ -356,4 +356,62 @@ class ModuleFacadeRuntimeBackingTest {
             moduleClass.getMethod("greet", String::class.java)
         }
     }
+
+    @Test
+    fun `FIDELITY-13 -- the facade recognizes any instance of its real host class as equal`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = "kettle/sample/Solo",
+                moduleInternalName = "kettle/sample/Solo\$",
+                simpleName = "Solo",
+            )
+        val hostBytes = stubSoloBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/Solo") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+
+        write(tmp, "kettle/sample/Solo", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val hostClass = loader.loadClass("kettle.sample.Solo")
+        val facadeClass = loader.loadClass("kettle.sample.Solo\$")
+        val facade = facadeClass.getField("MODULE\$").get(null)
+        // stubSoloBytes' own <init> is public -- a real host's real INSTANCE, but built freshly here
+        // (not the same reference as any INSTANCE field this stub happens to declare) to prove the facade
+        // recognizes ANY instance of the real class, not merely one specific reference.
+        val realInstance = hostClass.getDeclaredConstructor().newInstance()
+
+        val equals = facadeClass.getMethod("equals", Any::class.java)
+        assertTrue(equals.invoke(facade, realInstance) as Boolean, "facade.equals(a real Solo instance) should be true")
+        assertTrue(equals.invoke(facade, facade) as Boolean, "facade.equals(itself) should be true")
+        assertTrue(!(equals.invoke(facade, "not a Solo") as Boolean), "facade.equals(an unrelated object) should be false")
+        assertTrue(!(equals.invoke(facade, null) as Boolean), "facade.equals(null) should be false")
+    }
+
+    @Test
+    fun `FIDELITY-13 -- a $package facade with no real host class gets no equals override`(
+        @TempDir tmp: Path,
+    ) {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Empty$package",
+                moduleInternalName = $$"kettle/sample/Empty$package$",
+                simpleName = "Empty",
+            )
+        // hostClassBytes returns null for EVERY host, including spec.rootInternalName itself -- exactly the
+        // real shape a `$package` facade has (Kettle's own synthetic name, which kotlinc never writes).
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Empty\$package\$")
+
+        assertThrows(NoSuchMethodException::class.java) {
+            moduleClass.getDeclaredMethod("equals", Any::class.java)
+        }
+    }
 }
