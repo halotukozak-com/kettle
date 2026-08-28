@@ -408,4 +408,71 @@ class KotlinDeclsTest {
         assertTrue(fn.isExtension)
         assertTrue(fn.isOutOfScope)
     }
+
+    // --- Phase 10 (10-03): KFunctionDecl.contextParameters ---
+
+    @Test
+    fun `a KFunctionDecl with a contextParameters entry constructs and reports isContextual true`() {
+        val fn =
+            KFunctionDecl(
+                name = "greet",
+                returnType = KTypeRef("kotlin", "String"),
+                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+            )
+        assertTrue(fn.isContextual)
+    }
+
+    @Test
+    fun `a KFunctionDecl with no contextParameters reports isContextual false`() {
+        val fn = KFunctionDecl(name = "greet", returnType = KTypeRef("kotlin", "Unit"))
+        assertFalse(fn.isContextual)
+    }
+
+    @Test
+    fun `a context parameter whose name collides with a value parameter is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                KFunctionDecl(
+                    name = "greet",
+                    returnType = KTypeRef("kotlin", "String"),
+                    valueParameters = listOf(KValueParam("logger", KTypeRef("kotlin", "String"))),
+                    contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+                )
+            }
+        assertTrue(exception.message!!.contains("greet"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
+
+    @Test
+    fun `a context parameter whose name collides with the extension receiver is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                KFunctionDecl(
+                    name = "greet",
+                    returnType = KTypeRef("kotlin", "String"),
+                    extensionReceiver = KValueParam("logger", KTypeRef("kettle.sample", "Box")),
+                    contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+                )
+            }
+        assertTrue(exception.message!!.contains("greet"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
+
+    @Test
+    fun `two context parameters sharing the same name are rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                KFunctionDecl(
+                    name = "greet",
+                    returnType = KTypeRef("kotlin", "String"),
+                    contextParameters =
+                        listOf(
+                            KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                            KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                        ),
+                )
+            }
+        assertTrue(exception.message!!.contains("greet"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
 }

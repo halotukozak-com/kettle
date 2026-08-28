@@ -100,8 +100,11 @@ data class KValueParam(
  * [valueParameters] holds only `IrParameterKind.Regular` parameters. [extensionReceiver] (Phase 6,
  * EXT-01) now carries the extension receiver — it reuses [KValueParam] verbatim because a receiver is
  * structurally identical to a regular value parameter and differs only positionally and flag-wise.
- * [skippedParameterKinds] is now reserved for Kotlin `Context` parameters only (deferred, FUTURE-02),
- * so an unsupported declaration is still visible instead of quietly wrong.
+ * [contextParameters] (Phase 10, CTXREC-01) now carries Kotlin context parameters, elevated from
+ * [skippedParameterKinds] exactly the way [extensionReceiver] was in Phase 6. [skippedParameterKinds] is
+ * retained as the general escape hatch for any parameter kind Kettle cannot yet represent; as of Phase 10
+ * the extractor populates it for no kind, so [isOutOfScope] is reachable only from a hand-built
+ * declaration.
  */
 data class KFunctionDecl(
     val name: String,
@@ -109,6 +112,19 @@ data class KFunctionDecl(
     val typeParameters: List<KTypeParam> = emptyList(),
     val valueParameters: List<KValueParam> = emptyList(),
     val extensionReceiver: KValueParam? = null,
+    /**
+     * Kotlin CONTEXT PARAMETERS (`context(logger: Logger) fun greet(...)`), in Kotlin source declaration
+     * order — CTXREC-01, Phase 10.
+     *
+     * These are Kotlin 2.4.0's STABLE `context(name: Type)` context parameters, NOT the older unnamed
+     * `context(Foo)` "context receivers" (`-Xcontext-receivers`, being removed upstream) that FUTURE-02's
+     * own label still names. Measured by `ContextParameterIrProbeTest` (10-02) against the pinned
+     * kotlin-compiler: `IrParameterKind.Context`'s name is ALREADY a legal identifier (e.g. `logger`), so
+     * unlike [extensionReceiver] there is no `receiverName()`-style synthesis — the raw IR name is used
+     * directly. They precede [extensionReceiver] and [valueParameters] in both IR order and in the real
+     * compiled JVM method descriptor.
+     */
+    val contextParameters: List<KValueParam> = emptyList(),
     val hasParameterClause: Boolean = true,
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
@@ -127,6 +143,17 @@ data class KFunctionDecl(
             "$name's extension receiver is named '${extensionReceiver?.name}', which collides with one of " +
                 "its own value parameters"
         }
+        require(contextParameters.map { it.name }.toSet().size == contextParameters.size) {
+            "$name has duplicate context-parameter names: ${contextParameters.map { it.name }}"
+        }
+        require(contextParameters.none { cp -> valueParameters.any { it.name == cp.name } }) {
+            "$name has a context parameter whose name collides with one of its own value parameters: " +
+                contextParameters.map { it.name }.filter { n -> valueParameters.any { it.name == n } }
+        }
+        require(extensionReceiver == null || contextParameters.none { it.name == extensionReceiver.name }) {
+            "$name has a context parameter named '${extensionReceiver?.name}', which collides with its " +
+                "extension receiver"
+        }
     }
 
     /** True when this declaration uses a Kotlin feature Phase 3 cannot represent faithfully. */
@@ -134,6 +161,9 @@ data class KFunctionDecl(
 
     /** True when this is a Kotlin extension function — it declares an extension receiver. */
     val isExtension: Boolean get() = extensionReceiver != null
+
+    /** True when this function declares at least one Kotlin context parameter (CTXREC-01). */
+    val isContextual: Boolean get() = contextParameters.isNotEmpty()
 }
 
 /**
