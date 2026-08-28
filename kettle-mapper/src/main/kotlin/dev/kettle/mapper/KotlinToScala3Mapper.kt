@@ -613,6 +613,12 @@ class KotlinToScala3Mapper {
      * cannot loop even through a chain of intermediate sealed nodes.
      */
     private fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? {
+        // 08-07: a NESTED child's own representability is already checked by childIsEmittable -- it only
+        // appears in the outer's nestedClasses (and so only passes childIsEmittable) once mapClassDef has
+        // ALREADY mapped it successfully. topLevelDeclsByFullName is keyed by TOP-LEVEL declarations only
+        // (map()'s own module.files.flatMap { it.classes }), so looking a nested child up there would
+        // always miss and wrongly refuse to seal every hierarchy with a genuinely-mappable nested child.
+        if (!sub.isTopLevel) return null
         val childDecl =
             topLevelDeclsByFullName[sub.type.dottedName]
                 ?: return "no public top-level declaration named ${sub.type.dottedName} was found in this module"
