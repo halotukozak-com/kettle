@@ -2,6 +2,11 @@
 kotlin = "2.4.0"
 scala3Latest = "3.8.4"
 scala3Lts = "3.3.8"
+# Kettle's OWN production compile dependency (kettle-tasty-emitter's buffer/tag/hash pickler primitives),
+# deliberately pinned INDEPENDENTLY of the configurable test-matrix Scala version. Changing which Scala 3
+# the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a
+# deliberate production-dependency decision, never as a side effect of a CI/test change.
+tastyCore = "3.8.4"
 tastyQuery = "1.8.0"
 junit = "5.14.4"
 junitPlatform = "1.14.4"
@@ -11,7 +16,7 @@ asm = "9.10.1"
 [libraries]
 kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "kotlin" }
 kotlin-gradle-plugin-api = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin-api", version.ref = "kotlin" }
-tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "scala3Latest" }
+tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "tastyCore" }
 tasty-query = { module = "ch.epfl.scala:tasty-query_3", version.ref = "tastyQuery" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
