@@ -230,9 +230,9 @@ Plans:
   first tests in the repo to EXECUTE a generated top-level/extension function (wave 3)
 - [x] 08-06-PLAN.md — Lift the stale applied-generic-type and method-type-parameter mapper gates, with recursive type
   argument mapping and rung-3 acceptance (wave 4)
-- [ ] 08-07-PLAN.md — Nested-class support (Arrow's `Either.Left`/`Ior.Both` shape), gated on 08-03's GO/NO-GO
+- [x] 08-07-PLAN.md — Nested-class support (Arrow's `Either.Left`/`Ior.Both` shape), gated on 08-03's GO/NO-GO
   feasibility verdict (wave 5)
-- [ ] 08-08-PLAN.md — ARROW-02/ARROW-03 curated call sites: `ArrowEither`/`ArrowOption`/`ArrowIor` acceptance tests at
+- [x] 08-08-PLAN.md — ARROW-02/ARROW-03 curated call sites: `ArrowEither`/`ArrowOption`/`ArrowIor` acceptance tests at
   tier 3, positive AND opposite-branch cases (wave 6)
 - [ ] 08-09-PLAN.md — ARROW-02 extension-function acceptance against real Arrow, plus the subordinate whole-module
   smoke test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
@@ -255,7 +255,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 7/11 | In Progress|  |
+| 8. Arrow Real-World Validation              | 8/11 | In Progress|  |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 

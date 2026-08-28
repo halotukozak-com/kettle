@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "08-07 CHECKPOINT RESOLVED (2026-08-27) -- nested-class placement decided as companion-object member per 08-03's own recommendation; 08-07-PLAN.md revised in place, Tasks 0-6 rewritten around Scala3ObjectDef.nestedClasses/nestedObjects with zero new pickler node kinds. 08-07 is ready to execute (still autonomous:false). See Blockers/Concerns and Decisions."
-last_updated: "2026-08-28T07:35:40.686Z"
+stopped_at: Completed 08-08-PLAN.md
+last_updated: "2026-08-28T08:38:30.587Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 54
+  completed_plans: 55
 ---
 
 # Project State
@@ -345,12 +345,39 @@ this plan because no prior fixture (Phase 3-7) ever exercised it; whole `:kettle
 `ARROW-02` deliberately left `[ ]` Pending per this plan's own measurement-only scope. Ran in parallel
 (Wave 1, `kettle-tasty-emitter` only) alongside 08-01/08-02.
 
-Progress: [█████████░] 53 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 6/11
-so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-06 are complete (the carried-forward
-`Ext$package$`/module-facade `MODULE$` runtime gap 08-05 flagged is closed; 08-06 lifted the applied-generic
-and method-type-parameter mapper gates and proved them against real Arrow source); next is 08-07 (nested
-classes)
+08-07 (nested classes: `Either.Left`/`Right`, `Ior.Left`/`Right`/`Both` as companion-object members) executed
+2026-08-28 after a genuine checkpoint-and-revision cycle — see 08-07-SUMMARY.md. `Scala3ObjectDef.nestedClasses`/
+`nestedObjects` model a nested case class entirely inside its outer's own companion (ONE `.tasty` file, zero new
+pickler node kinds), reusing the already-proven owner-qualified `TYPEREF -> THIS -> TYPEREF <owner>$ ->
+TERMREFpkg` shape instead of an unmeasured `SELECTtpt` projection. `NestedSubtypeAcceptanceTest` (real Kotlin,
+real scalac, real JVM execution, real exhaustiveness) is the direct prerequisite 08-08 needed for `Either`/`Ior`.
+`ARROW-01`/`02`/`03` deliberately remain `[ ]` Pending — only 08-11 may tick ARROW IDs.
+
+08-08 (Wave 6, Either/Option/Ior real-world acceptance) executed 2026-08-28 — see 08-08-SUMMARY.md. Real vendored
+`arrow-core` 2.2.3 source, through the real Kettle pipeline into TASTY a real scalac accepts, now EXECUTES on a
+real JVM for all three ARROW-02 named types: `Either.Left`/`Right`, `Option`'s `None`/`Some`, `Ior`'s
+`Left`/`Right`/`Both` — each constructed, exhaustiveness-matched (positive AND negative controls), and executed
+with exact runtime values, 19 tests total across `ArrowOptionAcceptanceTest`/`ArrowEitherAcceptanceTest`/
+`ArrowIorAcceptanceTest`, both matrix legs. `ArrowEmittedClasspath` caches the vendored Arrow compile once per
+JVM for reuse by 08-09/08-10/08-11. Two real production bugs were found and fixed, both surfaced by this plan's
+own exhaustive-match tests: (1) Kotlin function-typed members (`map`/`fold`/`flatMap`/...) pickled as an
+unresolvable `kotlin.FunctionN` TASTY reference that crashed real scalac's `MissingType` the moment ANY consumer
+forced full class completion, not only a direct call to the poisoned member — fixed via a new
+`UnsupportedConstruct.KOTLIN_FUNCTION_TYPE` registry refusal; (2) a Kotlin `object` subtype of a real class
+hierarchy (`None : Option()`) crashed with `java.lang.VerifyError` because Kettle's module-facade class always
+extended plain `Object` — fixed by having `ClassFileEditor.moduleClass`/`ModuleFacadeRuntimeBacking` read the
+real parent `.class` file for an accessible constructor and extend it when confirmed, degrading safely to
+`Object` otherwise. Full downstream gate (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+`kettle-compiler-plugin`) green on both matrix legs after both fixes. `ARROW-02` verdict: sealed-hierarchy
+execution and generics-with-variance are closed by this plan; extension functions and higher-order members
+remain open for 08-09. `ARROW-02`/`ARROW-03` deliberately remain `[ ]` Pending — only 08-11 may tick ARROW IDs.
+
+Progress: [█████████░] 55 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 8/11
+so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-08 are complete; next is 08-09
+(extension-function/higher-order reachability survey and whole-module smoke test), running alongside/after
+08-10 (real Gradle dependency resolution, parallel wave) and before 08-11 (the only plan permitted to tick
+ARROW-01/02/03)
 
 ## Performance Metrics
 
@@ -417,6 +444,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 08-arrow-real-world-validation P02 | 25min | 2 tasks | 2 files |
 | Phase 08 P03 | 95min | 4 tasks | 2 files |
 | Phase 08 P06 | 91min | 5 tasks | 21 files |
+| Phase 08-arrow-real-world-validation P08 | 110min | 5 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -618,6 +646,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 
 - [Phase 08-arrow-real-world-validation]: 08-07 CHECKPOINT RESOLVED (2026-08-27, plan revision): nested Arrow-shaped case classes (`Either.Left/Right`, `Ior.Left/Right/Both`) will be modelled as members of the outer class's COMPANION OBJECT (`Scala3ObjectDef.nestedClasses` + `nestedObjects`), NOT as class-body-nested members of `Scala3ClassDef`. This adopts 08-03-SUMMARY.md's own explicit recommendation verbatim and rejects the class-owner/`SELECTtpt` path 08-07-PLAN.md originally described. Rationale: (1) a cross-file reference to a class-BODY-nested type needs a `SELECTtpt` type projection Kettle's pickler has never written, and 08-03 measured only its signature-position form -- the `@Child` argument's fresh, non-back-referenced byte form was never observed (dotc emitted a `SHAREDtype` back-reference), so building it would mean writing unmeasured bytes; (2) a Kotlin nested class WITHOUT `inner` is a static member, whose semantically correct Scala 3 equivalent IS a companion-object member; (3) every reference then reuses the already-proven `ownerReference`/`ownerModuleTypeRef` chain (`TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>`) that `Mirror.Product` and enum case-vals already exercise, so ZERO new pickler node kinds and no `ownerIsObject` discriminator are needed; (4) Scala's own flatname for a class nested in `object Either` is `Either$Left` -- byte-identical to kotlinc's real nested-class JVM name -- so runtime backing lines up against real Kotlin `.class` files with no name translation beyond `$`-joining. Two consequences the revision had to add that the original plan did not anticipate: each nested case class needs its OWN companion inside the outer companion (the measured `TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)` triple), and the mapper must SYNTHESIZE the outer companion when Kotlin declares none. `Scala3TreePickler.typeRef`'s type-parameter branch also has to qualify a nested class's own type parameters through the owner chain rather than the hardcoded package form -- still composition of existing writers, still zero new tags. A stop-and-escalate condition replaces the old NO-GO branch: if any new pickler node kind proves unavoidable, execution stops with a CHECKPOINT rather than reintroducing the SELECTtpt path. 08-07 remains `autonomous: false`.
 - [Phase ?]: 08-07 (Nested Classes) complete after a genuine checkpoint-and-revision cycle: public nested case classes (Either.Left/Right, Ior.Left/Right/Both) now emittable as companion-object members, zero new pickler node kinds, reusing already-proven ownerReference/ownerModuleTypeRef machinery instead of an unmeasured SELECTtpt shape. Both matrix legs green, Phase 5 sealed-suite regression canary 19/19 pass. ARROW-01/02/03 remain Pending, only 08-11 ticks ARROW IDs.
+- [Phase 08-arrow-real-world-validation]: 08-08 fixed two real production bugs discovered by its own exhaustive-match tests against real vendored Arrow source, rather than working around them: Kotlin function-typed members (map/fold/flatMap/...) were pickling as an unresolvable kotlin.FunctionN TASTY reference that crashed real scalac's MissingType the moment any consumer forced full class completion (not only a direct call); fixed via a new UnsupportedConstruct.KOTLIN_FUNCTION_TYPE registry refusal. A Kotlin object subtype of a real class hierarchy (arrow.core.None : Option()) crashed with java.lang.VerifyError because its Kettle-synthesized module-facade class always extended plain Object; fixed by having ClassFileEditor.moduleClass/ModuleFacadeRuntimeBacking read the real parent .class file for an accessible constructor and extend it when confirmed, degrading safely to Object otherwise. — Both bugs directly blocked this plan's own explicit must-have material (Option's None and Some, and Either/Ior's subtypes, all required to be constructed, pattern-matched AND EXECUTED, not just typechecked) -- deferring them would have silently weakened the plan's central payoff. Both fixes are narrow, additive, and proven not to disturb any pre-existing test in kettle-mapper/kettle-tasty-emitter.
 
 ### Pending Todos
 
@@ -809,6 +838,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-27T20:12:17.391Z
+Last session: 2026-08-28T08:38:30.572Z
 Resume file: None
-Stopped at: 08-07 CHECKPOINT RESOLVED (2026-08-27) -- nested-class placement decided as companion-object member per 08-03's own recommendation; 08-07-PLAN.md revised in place, Tasks 0-6 rewritten around Scala3ObjectDef.nestedClasses/nestedObjects with zero new pickler node kinds. 08-07 is ready to execute (still autonomous:false). See Blockers/Concerns and Decisions.
+Stopped at: Completed 08-08-PLAN.md
