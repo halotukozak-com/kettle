@@ -33,8 +33,8 @@ Decimal phases appear between their surrounding integers in numeric order.
   importable together without ambiguity
 - [x] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave (completed 2026-08-27)
   correctly at runtime, not just typecheck
-- [ ] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core
-  value proposition against a real library
+- [x] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core
+  value proposition against a real library (completed 2026-08-28)
 
 ## Phase Details
 
@@ -238,7 +238,7 @@ Plans:
   smoke test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
 - [x] 08-10-PLAN.md — ARROW-01 end-to-end: a real Gradle-built jar on a real scalac classpath, executed, with a
   stripped-TASTY negative control (wave 6)
-- [ ] 08-11-PLAN.md — Requirements bookkeeping (the only plan permitted to tick ARROW-01/02/03), roadmap/validation
+- [x] 08-11-PLAN.md — Requirements bookkeeping (the only plan permitted to tick ARROW-01/02/03), roadmap/validation
   close-out, README real-world-validation section (wave 8)
 
 ## Progress
@@ -255,7 +255,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
 | 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 10/11 | In Progress|  |
+| 8. Arrow Real-World Validation              | 11/11 | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
