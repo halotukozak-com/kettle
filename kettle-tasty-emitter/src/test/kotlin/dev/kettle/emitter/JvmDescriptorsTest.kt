@@ -53,13 +53,36 @@ class JvmDescriptorsTest {
         assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.typeParam("T")))
     }
 
+    // 08-07: a nested (owner-qualified) ref now reaches a real descriptor position -- runtime backing for
+    // a Kotlin nested case class (Either$Left) needs it. `Owner$Inner` is simultaneously kotlinc's real
+    // nested-class JVM name and Scala's own object-member flatname (the coincidence 08-07's whole
+    // companion-object nested-class model rests on), so `scala.deriving.Mirror.Product` -- itself a nested
+    // Scala type -- is a perfectly ordinary example of the same rendering, no longer a caller bug.
     @Test
-    fun `an owner-qualified nested ref throws naming the ref`() {
-        val ex =
-            assertThrows(IllegalArgumentException::class.java) {
-                JvmDescriptors.descriptorOf(Scala3TypeRef.MIRROR_PRODUCT)
-            }
-        assertTrue(ex.message!!.contains("Mirror.Product"), "message was: ${ex.message}")
+    fun `an owner-qualified nested ref erases to its dollar-joined internal name`() {
+        assertEquals("Lscala/deriving/Mirror\$Product;", JvmDescriptors.descriptorOf(Scala3TypeRef.MIRROR_PRODUCT))
+    }
+
+    @Test
+    fun `internalNameOf dollar-joins a one-level nested ref`() {
+        val owner = Scala3TypeRef("arrow.core", "Either")
+        val left = Scala3TypeRef("", "Left", owner = owner)
+        assertEquals("arrow/core/Either\$Left", JvmDescriptors.internalNameOf(left))
+    }
+
+    @Test
+    fun `internalNameOf dollar-joins a two-level nested ref`() {
+        val outer = Scala3TypeRef("arrow.core", "Either")
+        val middle = Scala3TypeRef("", "Left", owner = outer)
+        val inner = Scala3TypeRef("", "Deeper", owner = middle)
+        assertEquals("arrow/core/Either\$Left\$Deeper", JvmDescriptors.internalNameOf(inner))
+    }
+
+    @Test
+    fun `descriptorOf dollar-joins a one-level nested ref`() {
+        val owner = Scala3TypeRef("arrow.core", "Either")
+        val left = Scala3TypeRef("", "Left", owner = owner)
+        assertEquals("Larrow/core/Either\$Left;", JvmDescriptors.descriptorOf(left))
     }
 
     // 08-06: an ordinary applied type (not scala.Array) is now representable end to end (Task 1), so its

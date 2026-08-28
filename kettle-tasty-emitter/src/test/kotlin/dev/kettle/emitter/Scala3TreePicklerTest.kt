@@ -1108,6 +1108,118 @@ class Scala3TreePicklerTest {
         assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
     }
 
+    // ---- nested classes as companion-object members (08-07) ---------------------------------
+
+    /**
+     * A miniature `Either.Left` shape: `Left`, a generic case class, lives in `Either`'s companion's
+     * [Scala3ObjectDef.nestedClasses], with its own companion in [Scala3ObjectDef.nestedObjects] — the
+     * 08-03/08-07 companion-object-member model, never a class-body-nested `Scala3ClassDef`.
+     */
+    private fun nestedEitherUnit(): Scala3SourceUnit {
+        val eitherOwner = Scala3TypeRef(PKG, "Either")
+        val leftClass =
+            Scala3ClassDef(
+                packageName = PKG,
+                simpleName = "Left",
+                classParent = Scala3TypeRef.OBJECT,
+                typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
+                isCase = true,
+                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
+                caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.typeParam("A"))),
+                owner = eitherOwner,
+            )
+        val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = "Left")
+        val eitherObject =
+            Scala3ObjectDef(
+                packageName = PKG,
+                simpleName = "Either",
+                nestedClasses = listOf(leftClass),
+                nestedObjects = listOf(leftCompanion),
+            )
+        return Scala3SourceUnit(PKG, "Either", objectDef = eitherObject)
+    }
+
+    @Test
+    fun `a nested case class pickles TYPEDEF VALDEF TYPEDEF into the companion's own module-class TEMPLATE`() {
+        val (asts, names) = pickled(nestedEitherUnit())
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
+        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val order =
+            template.children
+                .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
+                .map { it.tag to it.name }
+        // The trailing triple matches ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS's own Inner
+        // triple order (TYPEDEF, VALDEF, TYPEDEF) -- 08-07 relocates it from Outer's class TEMPLATE into
+        // the companion's module-class TEMPLATE, but the triple's own internal order is unchanged.
+        assertEquals(
+            listOf(TastyFormat.TYPEDEF(), TastyFormat.VALDEF(), TastyFormat.TYPEDEF()),
+            ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS.subList(4, 7),
+        )
+        assertEquals(
+            listOf(TastyFormat.TYPEDEF() to "Left", TastyFormat.VALDEF() to "Left", TastyFormat.TYPEDEF() to $$"Left$"),
+            order,
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an owner-qualified nested-class reference pickles the same shape Mirror Product already proved`() {
+        // Side by side with `an owner-qualified type reference pickles TYPEREF-THIS-TYPEREF-TERMREFpkg
+        // naming Mirror Product` above: exactly the same TYPEREF/THIS/TYPEREF(OBJECTCLASS)/TERMREFpkg
+        // shape, just naming Either$Left instead of Mirror$Product -- the reuse 08-03's verdict promised.
+        val leftRef = Scala3TypeRef("", "Left", owner = Scala3TypeRef(PKG, "Either"))
+        val resultType = pickleObjectMethodResultType(leftRef)
+        assertEquals(TastyFormat.TYPEREF(), resultType.tag)
+        assertEquals("Left", resultType.name)
+        val thisNode = resultType.children.first()
+        assertEquals(TastyFormat.THIS(), thisNode.tag)
+        val moduleRef = thisNode.children.first()
+        assertEquals(TastyFormat.TYPEREF(), moduleRef.tag)
+        assertEquals($$"Either$", moduleRef.name)
+        val pkgRef = moduleRef.children.first()
+        assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
+        assertEquals(PKG, pkgRef.name)
+    }
+
+    @Test
+    fun `a nested generic class's own type-parameter self-reference qualifies through its owner chain`() {
+        // Getting this wrong produces TASTY that decodes but resolves A against a non-existent top-level
+        // arrow.core.Left -- see the <interfaces> note in 08-07-PLAN.md this test proves.
+        val (asts, names) = pickled(nestedEitherUnit())
+        val root = AstDecoder.decode(asts, names).single()
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
+        val template = moduleClass.child(TastyFormat.TEMPLATE())!!
+        val leftTypeDef = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Left" }
+        val leftTemplate = leftTypeDef.child(TastyFormat.TEMPLATE())!!
+        val valueAccessor = leftTemplate.children.first { it.tag == TastyFormat.PARAM() && it.name == "value" }
+        val typeRefNode = valueAccessor.children.first { it.tag == TastyFormat.TYPEREF() }
+        assertEquals("A", typeRefNode.name) { AstDecoder.render(asts, names) }
+
+        val this1 = typeRefNode.children.first()
+        assertEquals(TastyFormat.THIS(), this1.tag)
+        val leftSelfRef = this1.children.first()
+        assertEquals(TastyFormat.TYPEREF(), leftSelfRef.tag)
+        assertEquals("Left", leftSelfRef.name)
+
+        val this2 = leftSelfRef.children.first()
+        assertEquals(TastyFormat.THIS(), this2.tag)
+        val eitherModuleRef = this2.children.first()
+        assertEquals(TastyFormat.TYPEREF(), eitherModuleRef.tag)
+        assertEquals($$"Either$", eitherModuleRef.name)
+
+        val pkgRef = eitherModuleRef.children.first()
+        assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
+        assertEquals(PKG, pkgRef.name)
+    }
+
+    @Test
+    fun `a top-level class's own type-parameter self-reference is byte-identical to before this task`() {
+        // Regression guard for the typeRef() type-parameter branch rewrite: a top-level enclosing class
+        // (enclosing.owner == null) must still route through TERMREFpkg, never THIS-TYPEREF-THIS.
+        val (asts, _) = pickle(BOX_UNIT)
+        assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
+    }
+
     companion object {
         private const val PKG = "kettle.emitted"
 
