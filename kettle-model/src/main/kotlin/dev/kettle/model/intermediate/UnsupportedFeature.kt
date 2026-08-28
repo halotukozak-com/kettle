@@ -34,7 +34,13 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
     METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),
-    CONTEXT_RECEIVER_OR_RAISE("context receiver / Raise DSL", "FUTURE-02"),
+    /**
+     * Kotlin CONTEXT PARAMETERS (`context(name: Type)`) are represented as of Phase 10/CTXREC-01 — this
+     * constant no longer covers them. It remains the refusal category for the residual constructs Kettle
+     * still cannot represent contextually (the `Raise` DSL surface, and any context shape whose TASTY
+     * encoding is unmeasured). The enum NAME is retained for source compatibility with existing tests.
+     */
+    CONTEXT_RECEIVER_OR_RAISE("unrepresentable context/Raise construct", "FUTURE-02"),
     SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
