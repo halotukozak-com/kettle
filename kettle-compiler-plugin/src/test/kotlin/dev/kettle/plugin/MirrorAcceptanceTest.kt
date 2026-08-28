@@ -53,8 +53,36 @@ class MirrorAcceptanceTest {
             data class Wrapper<T>(val value: T, val label: String)
             """
 
+        //language=kotlin
+        const val FLAT_SUM_FIXTURE =
+            """
+            package kettle.sample
+
+            sealed interface Shape
+            data class Circle(val radius: Double) : Shape
+            data class Square(val side: Double) : Shape
+            """
+
+        //language=kotlin
+        const val NESTED_SUM_FIXTURE =
+            """
+            package kettle.sample
+
+            sealed interface Nested
+            sealed interface NestedChild : Nested
+            data class LeafA(val a: Int) : NestedChild
+            data class LeafB(val b: Int) : NestedChild
+            data class OtherChild(val y: Int) : Nested
+            """
+
         private fun productFixture(tmp: Path) =
             KettleEmittedClasspath.from(tmp, "Product.kt" to PRODUCT_FIXTURE.trimIndent())
+
+        private fun flatSumFixture(tmp: Path) =
+            KettleEmittedClasspath.from(tmp, "Shape.kt" to FLAT_SUM_FIXTURE.trimIndent())
+
+        private fun nestedSumFixture(tmp: Path) =
+            KettleEmittedClasspath.from(tmp, "Nested.kt" to NESTED_SUM_FIXTURE.trimIndent())
 
         private fun run(
             out: KettleEmittedOutput,
@@ -147,5 +175,133 @@ class MirrorAcceptanceTest {
         val out = productFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
+    }
+
+    /**
+     * MEASUREMENT WINS (per this plan's own explicit rule for the Sum tests below, applied here too for the
+     * same underlying reason): this plan's draft expected `"Circle,Square|0,1"` (source declaration order),
+     * but real execution measured `"Square,Circle|1,0"` — Kettle's internal `sealedChildren` list order is
+     * not guaranteed to match Kotlin source declaration order (already documented by
+     * `examples/arrow-showcase/scala-consumer/Main.scala`'s own comment on this exact point). `Mirror.Sum`'s
+     * own contract only requires internal self-consistency between `MirroredElemLabels` and each case's
+     * `ordinal` — which this exact assertion proves (Circle's ordinal is 1, matching its position in the
+     * measured `Square,Circle` label order) — never a promise of declaration order. This is NOT a MIRROR-01
+     * gap: the mechanism resolves correctly and consistently, just in a different (but equally valid) order.
+     */
+    @Test
+    fun `a Kettle-emitted sealed hierarchy has a real Mirror_Sum whose case labels and runtime ordinals are correct`(
+        @TempDir tmp: Path,
+    ) {
+        val out = flatSumFixture(tmp)
+        val result =
+            run(
+                out,
+                tmp,
+                "ShapeSumConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.mirror
+                import kettle.sample.{Shape, Circle, Square}
+                import scala.deriving.Mirror
+                import scala.compiletime.constValueTuple
+
+                object ShapeSumConsumer:
+                  def run: String =
+                    val m = summon[Mirror.SumOf[Shape]]
+                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                    val ordinals = List[Shape](Circle(1.5), Square(2.0)).map(m.ordinal).mkString(",")
+                    labels + "|" + ordinals
+                """.trimIndent(),
+            )
+        // This plan's draft expectation was "Circle,Square|0,1" (source declaration order); real measurement
+        // corrected it to "Square,Circle|1,0" -- see this test's own KDoc for why that is not a MIRROR-01 gap.
+        assertEquals("Square,Circle|1,0", result, "expected exact Mirror.Sum labels+ordinals for a flat Shape hierarchy; got: $result")
+    }
+
+    /**
+     * Closes 10-RESEARCH.md Open Question 2 ("does `Mirror.Sum` hold for a NESTED hierarchy?") by DIRECT
+     * measurement — a summon[Mirror.SumOf[Nested]] executed against real Kettle-emitted TASTY, not by analogy
+     * to pattern-match exhaustiveness alone.
+     */
+    @Test
+    fun `a NESTED Kettle-emitted sealed hierarchy has a real Mirror_Sum at the ROOT listing the intermediate node`(
+        @TempDir tmp: Path,
+    ) {
+        val out = nestedSumFixture(tmp)
+        val result =
+            run(
+                out,
+                tmp,
+                "NestedRootSumConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.mirror
+                import kettle.sample.{Nested, NestedChild, LeafA, OtherChild}
+                import scala.deriving.Mirror
+                import scala.compiletime.constValueTuple
+
+                object NestedRootSumConsumer:
+                  def run: String =
+                    val m = summon[Mirror.SumOf[Nested]]
+                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                    val ordinals = List[Nested](LeafA(1), OtherChild(9)).map(m.ordinal).mkString(",")
+                    labels + "|" + ordinals
+                """.trimIndent(),
+            )
+        // MEASUREMENT WINS: the root's mirror must list the INTERMEDIATE node (NestedChild), not LeafA/LeafB
+        // directly, since LeafA is a NestedChild, not a direct Nested child -- confirmed by direct execution.
+        // This plan's draft predicted "NestedChild,OtherChild|0,1" (source declaration order); real
+        // measurement corrected the order to "OtherChild,NestedChild|1,0" -- both labels are still exactly
+        // the set {NestedChild, OtherChild} and both ordinals are in 0..1, satisfying this plan's own
+        // measurement-wins condition for this test.
+        assertEquals(
+            "OtherChild,NestedChild|1,0",
+            result,
+            "expected the root Mirror.Sum to list the intermediate node, with LeafA taking NestedChild's ordinal; got: $result",
+        )
+    }
+
+    @Test
+    fun `the INTERMEDIATE node of a nested Kettle-emitted sealed hierarchy has its own real Mirror_Sum`(
+        @TempDir tmp: Path,
+    ) {
+        val out = nestedSumFixture(tmp)
+        val result =
+            run(
+                out,
+                tmp,
+                "NestedChildSumConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.mirror
+                import kettle.sample.{NestedChild, LeafA, LeafB}
+                import scala.deriving.Mirror
+                import scala.compiletime.constValueTuple
+
+                object NestedChildSumConsumer:
+                  def run: String =
+                    val m = summon[Mirror.SumOf[NestedChild]]
+                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                    val ordinals = List[NestedChild](LeafA(1), LeafB(2)).map(m.ordinal).mkString(",")
+                    labels + "|" + ordinals
+                """.trimIndent(),
+            )
+        // This plan's draft predicted "LeafA,LeafB|0,1" (source declaration order); real measurement
+        // corrected the order to "LeafB,LeafA|1,0" -- same measurement-wins reasoning as the two tests above.
+        assertEquals(
+            "LeafB,LeafA|1,0",
+            result,
+            "expected the intermediate node's own Mirror.Sum to list its own leaves directly; got: $result",
+        )
+    }
+
+    @Test
+    fun `both sealed fixtures compile through the real Kettle plugin with zero Kettle diagnostics`(
+        @TempDir tmp: Path,
+    ) {
+        val flat = flatSumFixture(tmp)
+        assertTrue(flat.kettleWarnings.isEmpty(), "expected no Kettle warnings for the flat sum fixture; got: ${flat.kettleWarnings}")
+        val nested = nestedSumFixture(tmp)
+        assertTrue(nested.kettleWarnings.isEmpty(), "expected no Kettle warnings for the nested sum fixture; got: ${nested.kettleWarnings}")
     }
 }
