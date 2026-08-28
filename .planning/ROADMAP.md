@@ -24,14 +24,17 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Kotlin IR Extraction & Core Type Mapping** - First full vertical slice: plugin hook, IR extraction,
   mapper, and Gradle wiring for classes, generics/variance, objects, and top-level defs (completed 2026-08-15)
 - [x] **Phase 4: Data Classes & Enums** - Kotlin data classes and enum classes translate into genuine Scala 3 case
-  classes and enums (8/8 originally-planned plans executed 2026-08-19, plus a 5-plan gap-closure round 04-09..04-13
-  for runtime backing, completed 2026-08-24 — see 04-13-SUMMARY.md; DATA-01/DATA-02 both Complete in
-  REQUIREMENTS.md) (completed 2026-08-24)
-- [x] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies (completed 2026-08-25)
+  classes and enums (8/8 originally-planned plans executed 2026-08-19, plus a 5-plan gap-closure round 04-09..04-13 for
+  runtime backing, completed 2026-08-24 — see 04-13-SUMMARY.md; DATA-01/DATA-02 both Complete in REQUIREMENTS.md)
+  (completed 2026-08-24)
+- [x] **Phase 5: Sealed Hierarchies** - Two-pass whole-module discovery so multi-file, nested Kotlin sealed hierarchies
+  (completed 2026-08-25)
   stay exhaustiveness-checkable in Scala 3
-- [x] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods, (completed 2026-08-26)
+- [x] **Phase 6: Extension Functions & Objects** - Kotlin extension functions become Scala 3 extension methods,
+  (completed 2026-08-26)
   importable together without ambiguity
-- [x] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave (completed 2026-08-27)
+- [x] **Phase 7: Method-Body IR Translation** - Real control-flow translation (if/when/calls) so method bodies behave
+  (completed 2026-08-27)
   correctly at runtime, not just typecheck
 - [x] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core
   value proposition against a real library (completed 2026-08-28)
@@ -125,8 +128,8 @@ classes and enums. **Depends on**: Phase 3 **Requirements**: DATA-01, DATA-02 **
    correctly, not just structurally present
 2. A Kotlin enum class is usable from Scala 3 as a genuine Scala 3 `enum`
    **Plans**: 13/13 plans complete — 8/8 originally-planned plans (04-01..04-08, executed 2026-08-19)
-   plus the 5-plan gap-closure round for runtime backing (04-09..04-13, completed 2026-08-24 — see
-   04-13-SUMMARY.md). DATA-01/DATA-02 both `[x]` Complete in REQUIREMENTS.md.
+   plus the 5-plan gap-closure round for runtime backing (04-09..04-13, completed 2026-08-24 — see 04-13-SUMMARY.md).
+   DATA-01/DATA-02 both `[x]` Complete in REQUIREMENTS.md.
 
 ### Phase 5: Sealed Hierarchies
 
@@ -151,10 +154,10 @@ Plans:
   real-scalac `SealedShapeAcceptanceTest` (wave 2)
 - [x] 05-04-PLAN.md — `SealedHierarchySynthesis` + mapper wiring, including the refuse-to-seal safety rule and object
   subtypes keeping their sealed parent (wave 3)
-- [x] 05-05-PLAN.md — `NestedSealedExhaustivenessAcceptanceTest`: hand-built two- and three-level exhaustiveness
-  proven live at every level (wave 3)
-- [ ] 05-06-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (SEALED-01/02/03) and requirements bookkeeping
-  (wave 4)
+- [x] 05-05-PLAN.md — `NestedSealedExhaustivenessAcceptanceTest`: hand-built two- and three-level exhaustiveness proven
+  live at every level (wave 3)
+- [ ] 05-06-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (SEALED-01/02/03) and requirements bookkeeping (wave
+  4)
 
 ### Phase 6: Extension Functions & Objects
 
@@ -170,7 +173,8 @@ TRUE):
 Plans:
 
 - [ ] 06-01-PLAN.md — Ground truth: the measured TASTY EXTENSION flag / PARAM-SPLITCLAUSE-EMPTYCLAUSE clause shapes, the
-  live SIP-54 multi-source resolution proof, and the real Kotlin IR extension-receiver parameter (wave 1, measurement only)
+  live SIP-54 multi-source resolution proof, and the real Kotlin IR extension-receiver parameter (wave 1, measurement
+  only)
 - [ ] 06-02-PLAN.md — Additive model fields: `KFunctionDecl.extensionReceiver` and `Scala3DefDef.receiverParam`, with
   their invariants (wave 1)
 - [ ] 06-03-PLAN.md — Pickler: `defDef()` emits the receiver clause plus the trailing EXTENSION byte, with a hand-built
@@ -198,10 +202,10 @@ Criteria** (what must be TRUE):
 Plans:
 
 - [ ] 07-01-PLAN.md — Real-Kotlin-through-real-pipeline acceptance (`MethodBodyAcceptanceTest`,
-  `WhenOverSealedAcceptanceTest`), promoting 07-RESEARCH.md's real-execution experiments; zero production code
-  changed; BODY-01/BODY-02 deliberately left Pending (wave 1)
-- [ ] 07-02-PLAN.md — `Scala3DefDef` KDoc correction recording the measured body-less-DEFDEF finding, plus
-  requirements bookkeeping closing BODY-01/BODY-02 (wave 2)
+  `WhenOverSealedAcceptanceTest`), promoting 07-RESEARCH.md's real-execution experiments; zero production code changed;
+  BODY-01/BODY-02 deliberately left Pending (wave 1)
+- [ ] 07-02-PLAN.md — `Scala3DefDef` KDoc correction recording the measured body-less-DEFDEF finding, plus requirements
+  bookkeeping closing BODY-01/BODY-02 (wave 2)
 
 ### Phase 8: Arrow Real-World Validation
 
@@ -224,8 +228,8 @@ Plans:
   `@file:JvmMultifileClass`), extension-function static shape, and `object` `INSTANCE` field (wave 1, measurement only)
 - [x] 08-03-PLAN.md — TASTY ground truth: signature-position applied generics, method-level DEFDEF type parameters,
   nested-class TYPEDEF placement, and `@Child` naming a nested child (wave 1, measurement only)
-- [x] 08-04-PLAN.md — The reusable "skip with warning, never abort" unsupported-feature registry
-  (`UnsupportedFeature`/`UnsupportedConstruct`/`KSourceLocation`), proven on a small deliberate fixture (wave 2)
+- [x] 08-04-PLAN.md — The reusable "skip with warning, never abort" unsupported-feature registry (`UnsupportedFeature`/
+  `UnsupportedConstruct`/`KSourceLocation`), proven on a small deliberate fixture (wave 2)
 - [x] 08-05-PLAN.md — `MODULE$` module-facade runtime backing: `ModuleFacadeRuntimeBacking` thin forwarders, plus the
   first tests in the repo to EXECUTE a generated top-level/extension function (wave 3)
 - [x] 08-06-PLAN.md — Lift the stale applied-generic-type and method-type-parameter mapper gates, with recursive type
@@ -234,8 +238,8 @@ Plans:
   feasibility verdict (wave 5)
 - [x] 08-08-PLAN.md — ARROW-02/ARROW-03 curated call sites: `ArrowEither`/`ArrowOption`/`ArrowIor` acceptance tests at
   tier 3, positive AND opposite-branch cases (wave 6)
-- [x] 08-09-PLAN.md — ARROW-02 extension-function acceptance against real Arrow, plus the subordinate whole-module
-  smoke test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
+- [x] 08-09-PLAN.md — ARROW-02 extension-function acceptance against real Arrow, plus the subordinate whole-module smoke
+  test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
 - [x] 08-10-PLAN.md — ARROW-01 end-to-end: a real Gradle-built jar on a real scalac classpath, executed, with a
   stripped-TASTY negative control (wave 6)
 - [x] 08-11-PLAN.md — Requirements bookkeeping (the only plan permitted to tick ARROW-01/02/03), roadmap/validation
@@ -251,22 +255,19 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 1. Foundation & Test Harness                | 5/5            | Complete    | 2026-08-01 |
 | 2. TASTY Emitter Core                       | 5/5            | Complete    | 2026-08-02 |
 | 3. Kotlin IR Extraction & Core Type Mapping | 10/10          | Complete    | 2026-08-15 |
-| 4. Data Classes & Enums                     | 13/13 | Complete   | 2026-08-24 |
-| 5. Sealed Hierarchies                       | 6/6 | Complete    | 2026-08-26 |
-| 6. Extension Functions & Objects            | 6/6 | Complete    | 2026-08-26 |
-| 7. Method-Body IR Translation               | 2/2 | Complete   | 2026-08-27 |
-| 8. Arrow Real-World Validation              | 11/11 | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions     | 0/TBD          | Not started | -          |
+| 4. Data Classes & Enums                     | 13/13          | Complete    | 2026-08-24 |
+| 5. Sealed Hierarchies                       | 6/6            | Complete    | 2026-08-26 |
+| 6. Extension Functions & Objects            | 6/6            | Complete    | 2026-08-26 |
+| 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
+| 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
+| 9. Configurable Scala & Kotlin Versions     | 0/4            | Planned     | -          |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
 
 **Goal**: The Scala 3 and Kotlin compiler versions Kettle builds/tests against are configurable rather than hardcoded,
 so the project can track new Scala/Kotlin releases (including symbolic channels like Scala's `3.LTS`/`3.NEXT`) without
-source changes. **Depends on**: Phase 8 **Requirements**: TBD (to be defined during discuss/plan — expected scope:
-replace the hardcoded `-PscalaTestVersion=3.3.8`/`=3.8.4` test-matrix pins and the pinned `kotlin-compiler` build
-dependency with configurable Gradle properties; evaluate using Scala's `3.LTS`/`3.NEXT` symbolic version-channel
-aliases instead of hardcoded version numbers where Coursier/sbt support them) **Success Criteria** (what must be TRUE):
+source changes. **Depends on**: Phase 8 **Requirements**: VERSCFG-01, VERSCFG-02, VERSCFG-03, VERSCFG-04 **Success Criteria** (what must be TRUE):
 
 1. The Scala 3 versions used for the test matrix are set via a configurable Gradle property (or equivalent), not
    hardcoded in build files
@@ -275,7 +276,20 @@ aliases instead of hardcoded version numbers where Coursier/sbt support them) **
 3. Deferred from Phase 6 (2026-08-26): EXT-02's SIP-54 multi-source extension-resolution gap on the Scala 3.3.8 LTS
    floor (see STATE.md) should be revisited once version selection is configurable — e.g. by tracking Scala's `3.LTS`
    channel forward until it naturally includes SIP-54, rather than a one-time hardcoded floor bump
-   **Plans**: TBD
+   **Plans**: 4 plans in 4 waves (fully sequential — every plan edits shared build files and runs a real Gradle
+   build in the same checkout, and this repo has three documented occurrences of a concurrent-Gradle-build hazard;
+   see STATE.md's 08-05/08-10 entries)
+
+Plans:
+
+- [ ] 09-01-PLAN.md — `gradle.properties` becomes the single source of truth for the Scala 3 test matrix;
+  `tasty-core` gets an independent pin so a test-matrix bump can't change Kettle's own production dependency (wave 1)
+- [ ] 09-02-PLAN.md — One `kotlinVersion` property drives all four Kotlin roles, with the Kotlin Gradle Plugin's
+  version declared in `settings.gradle.kts`'s `pluginManagement` block (wave 2)
+- [ ] 09-03-PLAN.md — CI matrix generated from `gradle.properties`, a `printResolvedVersions` task, resolution
+  assertions, and a guard that fails if a version literal reappears outside `gradle.properties` (wave 3)
+- [ ] 09-04-PLAN.md — EXT-02 SIP-54 floor revisit via a shared, unit-tested `ScalaVersions` gate,
+  `docs/version-configuration.md` (incl. the `3.LTS`/`3.NEXT` negative finding), and requirements bookkeeping (wave 4)
 
 ### Phase 10: Context Receivers & Mirror Support
 
@@ -286,15 +300,15 @@ fidelity beyond v1's core feature set. **Depends on**: Phase 9 **Requirements**:
 
 1. A Kotlin function using `context(Foo)` is emitted as a Scala 3 context function (`Foo ?=> R`) that a real Scala 3
    caller can invoke by supplying the context via `given`
-2. A Kettle-emitted Kotlin data class has a real `Mirror.Product` instance, and a Kettle-emitted sealed hierarchy has
-   a real `Mirror.Sum` instance, both usable by a real Scala 3 `derives` clause (e.g. deriving a typeclass instance
+2. A Kettle-emitted Kotlin data class has a real `Mirror.Product` instance, and a Kettle-emitted sealed hierarchy has a
+   real `Mirror.Sum` instance, both usable by a real Scala 3 `derives` clause (e.g. deriving a typeclass instance
    against a Kettle-emitted type the same way it would work against a native Scala 3 case class/sealed trait)
 3. `.planning/FEATURE-PARITY.md` (or its successor) is kept current, reflecting this phase's additions
 
 **Deferred (2026-08-27):** Added at user request during Phase 8 planning, explicitly deferred rather than expanding
-Phase 8's scope — Phase 8's ARROW-02 continues to exclude `Raise`/context-receiver APIs per its own locked
-08-CONTEXT.md decision, since Kotlin's context-receiver proposal is still experimental/evolving upstream. This phase
-revisits that exclusion once Phase 8 (and ideally Phase 9's version configurability) are done, on a longer-lived,
-less time-pressured basis.
+Phase 8's scope — Phase 8's ARROW-02 continues to exclude `Raise`/context-receiver APIs per its own locked 08-CONTEXT.md
+decision, since Kotlin's context-receiver proposal is still experimental/evolving upstream. This phase revisits that
+exclusion once Phase 8 (and ideally Phase 9's version configurability) are done, on a longer-lived, less time-pressured
+basis.
 
 **Plans**: TBD

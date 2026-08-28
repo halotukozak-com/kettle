@@ -99,6 +99,30 @@ Requirements for initial release. Each maps to roadmap phases.
   declaration-site-variance narrowing rejected, a wrong-receiver-type rejection, a registry-refusal proof
   (`Either.flatMap` refused and diagnosed), and the stripped-TASTY negative control in `ScalaConsumerDependencyTest`)
 
+### Configurable Scala & Kotlin Versions
+
+- [ ] **VERSCFG-01**: The Scala 3 versions the test matrix resolves (LTS floor and latest) are set by Gradle
+  properties whose defaults live in `gradle.properties` (`kettleScalaLtsVersion` / `kettleScalaLatestVersion`),
+  overridable per invocation with `-PscalaTestVersion=<X>`, and are not hardcoded in any `build.gradle.kts`,
+  `settings.gradle.kts`, or `gradle/libs.versions.toml`. Kettle's own production `tasty-core` compile dependency
+  keeps an independent pin (`tastyCore` in the version catalog) so a test-matrix change can never silently change
+  what Kettle itself compiles against.
+- [ ] **VERSCFG-02**: The Kotlin version Kettle builds and tests against is set by a single Gradle property
+  (default `kettleKotlinVersion` in `gradle.properties`, overridable with `-PkotlinVersion=<X>`) that drives all
+  four consumption sites together: the Kotlin Gradle Plugin applied to every module (via
+  `pluginManagement { plugins { ... } }` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` in
+  `kettle-compiler-plugin`, `org.jetbrains.kotlin:kotlin-gradle-plugin-api` in `kettle-gradle-plugin`, and the
+  `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture build.
+- [ ] **VERSCFG-03**: CI derives its Scala 3 matrix from `gradle.properties` rather than a hardcoded YAML array,
+  asserts the requested Scala 3 and Kotlin versions are actually resolved, and enforces (rather than contradicts)
+  the "not hardcoded" invariant with a guard that fails if any Kotlin/Scala test-matrix version literal appears
+  outside `gradle.properties`.
+- [ ] **VERSCFG-04**: `ExtensionAmbiguityAcceptanceTest`'s SIP-54 skip is driven by the actually-resolved Scala
+  version rather than a hardcoded `3.3.8` condition, proven by a test, so bumping the LTS floor property to any
+  Scala 3 >= 3.4.0 automatically un-skips EXT-02's multi-source extension-resolution assertions with zero
+  test-code changes. The `3.LTS`/`3.NEXT` symbolic-channel evaluation is recorded as a documented negative
+  finding (they are not resolvable dependency coordinates anywhere in the Scala toolchain).
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -354,11 +378,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARROW-01    | Phase 8 | Complete |
 | ARROW-02    | Phase 8 | Complete |
 | ARROW-03    | Phase 8 | Complete |
+| VERSCFG-01  | Phase 9 | Pending  |
+| VERSCFG-02  | Phase 9 | Pending  |
+| VERSCFG-03  | Phase 9 | Pending  |
+| VERSCFG-04  | Phase 9 | Pending  |
 
 **Coverage:**
 
-- v1 requirements: 24 total
-- Mapped to phases: 24
+- v1 requirements: 28 total
+- Mapped to phases: 28
 - Unmapped: 0 ✓
 
 ---
