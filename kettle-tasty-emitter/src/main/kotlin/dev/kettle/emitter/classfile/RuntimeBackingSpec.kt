@@ -2,6 +2,7 @@ package dev.kettle.emitter.classfile
 
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeRef
 
 /** Which runtime shape a [RuntimeBackingSpec] describes. */
 enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE }
@@ -54,7 +55,72 @@ data class RuntimeBackingSpec(
         private const val HOST_INSTANCE = "instance"
 
         /**
-         * The [RuntimeBackingSpec] for [unit].
+         * Every [RuntimeBackingSpec] [unit] needs: the unit's own spec (if any), PLUS one per nested case
+         * class (08-07) — a Kotlin nested data class (`Either.Left`) needs the same case-class runtime
+         * backing a top-level one gets, against kotlinc's real `Owner$Inner.class`. Walks
+         * [Scala3ObjectDef.nestedClasses] (paired with [Scala3ObjectDef.nestedObjects]) RECURSIVELY, since
+         * a nested class's own companion is itself an ordinary [Scala3ObjectDef] that could in principle
+         * carry a further level of nesting — the current mapper (08-07) never builds one, but this walk
+         * does not assume it never will.
+         *
+         * The unit's own spec follows exactly [of]'s pre-08-07 rules (see its own KDoc, preserved here
+         * verbatim); [of] now delegates to `allFor(unit).firstOrNull()` so no pre-08-07 caller's behaviour
+         * changes — the only unit shape this changes anything for (a non-case/non-enum classDef whose
+         * companion carries nested case classes) never occurred before 08-07 added
+         * [Scala3ObjectDef.nestedClasses].
+         */
+        fun allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
+            val objectDef = unit.objectDef ?: return emptyList()
+            val classDef = unit.classDef
+
+            val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
+            val moduleInternalName = KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName)
+
+            val ownSpec =
+                when {
+                    classDef == null -> {
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.MODULE_FACADE,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = moduleInternalName,
+                            simpleName = unit.rootName,
+                            forwarders = facadeForwarders(objectDef),
+                        )
+                    }
+
+                    classDef.isCase -> {
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.CASE_CLASS,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = moduleInternalName,
+                            simpleName = unit.rootName,
+                            accessors =
+                                classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                        )
+                    }
+
+                    classDef.isEnum -> {
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.ENUM,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = moduleInternalName,
+                            simpleName = unit.rootName,
+                            entryNames = objectDef.enumCases.sortedBy { it.ordinal }.map { it.name },
+                        )
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+
+            return listOfNotNull(ownSpec) + nestedSpecsFor(objectDef)
+        }
+
+        /**
+         * The [RuntimeBackingSpec] for [unit]'s OWN root/companion pair only — never a nested one. Retained
+         * for every pre-08-07 caller; see [allFor]'s KDoc for the one unit shape (introduced by 08-07) where
+         * this now differs from calling [allFor] and taking the first result yourself.
          *
          * Returns null only when [unit] carries a [Scala3ClassDef][dev.kettle.model.scala3.Scala3ClassDef]
          * but no [dev.kettle.model.scala3.Scala3ObjectDef] companion (CASE_CLASS/ENUM backing needs both).
@@ -64,50 +130,28 @@ data class RuntimeBackingSpec(
          * to build (a spec with an empty [forwarders] list still gets a real `MODULE$`, which is strictly
          * better than [KettleClassFileWriter.emptyClass]'s zero-member stub).
          */
-        fun of(unit: Scala3SourceUnit): RuntimeBackingSpec? {
-            val objectDef = unit.objectDef ?: return null
-            val classDef = unit.classDef
+        fun of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
-            val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
-            val moduleInternalName = KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName)
-
-            return when {
-                classDef == null -> {
-                    RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.MODULE_FACADE,
-                        rootInternalName = rootInternalName,
-                        moduleInternalName = moduleInternalName,
-                        simpleName = unit.rootName,
-                        forwarders = facadeForwarders(objectDef),
-                    )
-                }
-
-                classDef.isCase -> {
+        /**
+         * One [RuntimeBackingSpec] per nested case class in [objectDef], recursing into each one's own
+         * companion. [JvmDescriptors.internalNameOf] does the `$`-joining — byte-identical to kotlinc's own
+         * real nested-class JVM naming (see that function's own KDoc).
+         */
+        private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
+            objectDef.nestedClasses.filter { it.isCase }.flatMap { cls ->
+                val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
+                val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+                val ownSpec =
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.CASE_CLASS,
-                        rootInternalName = rootInternalName,
-                        moduleInternalName = moduleInternalName,
-                        simpleName = unit.rootName,
-                        accessors =
-                            classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                        rootInternalName = nestedRootInternalName,
+                        moduleInternalName = "$nestedRootInternalName$",
+                        simpleName = cls.simpleName,
+                        accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
                     )
-                }
-
-                classDef.isEnum -> {
-                    RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.ENUM,
-                        rootInternalName = rootInternalName,
-                        moduleInternalName = moduleInternalName,
-                        simpleName = unit.rootName,
-                        entryNames = objectDef.enumCases.sortedBy { it.ordinal }.map { it.name },
-                    )
-                }
-
-                else -> {
-                    null
-                }
+                val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
+                listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) } ?: emptyList())
             }
-        }
 
         /**
          * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][
