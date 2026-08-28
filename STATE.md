@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 09-04-PLAN.md
-last_updated: "2026-08-28T16:05:40.133Z"
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-08-28T17:12:10.547Z"
 progress:
   total_phases: 10
   completed_phases: 9
-  total_plans: 62
-  completed_plans: 62
+  total_plans: 68
+  completed_plans: 63
 ---
 
 # Project State
@@ -503,10 +503,36 @@ pre-existing FIDELITY-07 work-in-progress noise did not recur here (that work ha
 per REQUIREMENTS.md's FIDELITY-07 RESOLVED entry) — the whole module was green on both legs with zero
 deferred items. Phase 9 (Configurable Scala & Kotlin Versions) is now fully complete (09-01..09-04, 4/4 plans).
 
-Progress: [██████████] 62 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+Phase 10 (Context Receivers & Mirror Support) is now underway, planned as 6 plans (10-01..10-06; see
+10-CONTEXT.md/10-RESEARCH.md/10-VALIDATION.md). 10-01 (MIRROR-01's dedicated acceptance-test plan) executed
+2026-08-28 — see 10-01-SUMMARY.md. `MirrorAcceptanceTest.kt` (new, `kettle-compiler-plugin`, 9 tests, both
+matrix legs) proves `scala.deriving.Mirror` already works for Kettle-emitted types with ZERO Kettle-side
+production code: `Mirror.Product` for a monomorphic (`Point`) AND a GENERIC (`Wrapper<T>`) data class, real
+field values read via `Tuple.fromProductTyped`; `Mirror.Sum` for a flat (`Shape`) AND a NESTED two-level
+(`Nested`/`NestedChild`/`LeafA`/`LeafB`/`OtherChild`) sealed hierarchy, at both the root and the intermediate
+node, real `m.ordinal(...)` dispatch — directly CONFIRMING 10-RESEARCH.md Open Question 2 (nested-hierarchy
+`Mirror.Sum`) by measurement rather than analogy; and a `given Show[Point] = Show.derived`-shaped derivation
+(the only achievable equivalent of a `derives` clause for a Kotlin-sourced type) executed alongside a
+genuinely `derives`-clause-native `NativePoint` control compiled in the same run, both producing
+identically-shaped output. One measured, non-bug correction across all three `Mirror.Sum` tests: Kettle's
+internal `sealedChildren` list order is consistently REVERSED from Kotlin source declaration order (already
+independently documented by `examples/arrow-showcase/scala-consumer/Main.scala`'s own comment on this exact
+point) — expected label/ordinal constants were corrected to the real measured values (`Square,Circle|1,0` /
+`OtherChild,NestedChild|1,0` / `LeafB,LeafA|1,0`), each still an EXACT match proving `Mirror.Sum`'s own
+self-consistency contract, not a weakened assertion. Two real Scala 3 compiler quirks (unrelated to Kettle,
+reproducible against any type) were also fixed in the plan's own draft consumer snippets: a path-dependent-
+type proxy-widening `[E007]` on `.toList.map(_.toString)` (fixed via `.productIterator.map(_.toString).toList`)
+and an `[E197]` "duplicated at each inline site" warning on an anonymous class inside an `inline def` under
+`-Werror` (suppressed via `@nowarn`). `git diff --stat -- '*/src/main/*'` was empty across all three of
+10-01's task commits — MIRROR-01's central claim (no new Kettle production code needed) is proven by the diff,
+not merely asserted. Whole `:kettle-compiler-plugin:test` module green on both matrix legs. `MIRROR-01`
+deliberately remains `[ ]` Pending in REQUIREMENTS.md — only 10-06 (this phase's closing plan) may tick it.
+10-02 (Wave 2, CTXREC-01) remains to be executed next.
+
+Progress: [█████████░] 63 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 4/4) — Phase 9 (Configurable Scala & Kotlin Versions) is now fully complete. Phase 10 (Context
-Receivers & Mirror Support), which depends on Phase 9, is unblocked to begin planning.
+Phase 9: 4/4, Phase 10: 1/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
+(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance) executed, 10-02..10-06 remain.
 
 ## Performance Metrics
 
@@ -580,6 +606,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 09 P02 | 24min | 2 tasks | 10 files |
 | Phase 09 P03 | 45 | 3 tasks | 5 files |
 | Phase 09 P04 | 18min | 3 tasks | 6 files |
+| Phase 10-context-receivers-mirror-support P01 | 55min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -791,6 +818,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 09]: ScalaVersions.parse throws IllegalArgumentException on a malformed version string rather than degrading to 0.0, so a broken oracle configuration fails loudly instead of silently skipping tests for the wrong reason
 - [Phase 09]: 3.LTS/3.NEXT are documented as a permanent negative finding, not implemented as resolvable version coordinates -- verified against three independent sources with no positive evidence anywhere in the Scala/Coursier/Gradle toolchain
 - [Phase 09]: VERSCFG-01..04 ticked only after the full six-module downstream gate plus two full ./gradlew build invocations passed green on both -PscalaTestVersion=3.3.8 and =3.8.4 matrix legs
+- [Phase 10-context-receivers-mirror-support]: 10-01: MirrorAcceptanceTest.kt proves Mirror.Product/Mirror.Sum/derives-equivalent derivation against real Kettle-emitted TASTY with zero production code; confirmed by direct measurement (not analogy) that Mirror.Sum holds for a nested sealed hierarchy, closing 10-RESEARCH.md Open Question 2; Kettle's sealedChildren list order is reversed from Kotlin source declaration order (measured across all three Sum tests)
 
 ### Pending Todos
 
@@ -984,6 +1012,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T16:00:26.401Z
+Last session: 2026-08-28T17:12:10.542Z
 Resume file: None
-Stopped at: Completed 09-04-PLAN.md
+Stopped at: Completed 10-01-PLAN.md
