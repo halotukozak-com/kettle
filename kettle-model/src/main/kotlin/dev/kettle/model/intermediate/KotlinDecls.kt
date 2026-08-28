@@ -84,10 +84,18 @@ data class KTypeParam(
     }
 }
 
-/** One regular value parameter. Receiver and context parameters are NOT represented — see KFunctionDecl. */
+/**
+ * One regular value parameter. Receiver and context parameters are NOT represented — see KFunctionDecl.
+ *
+ * [hasDefault] (FIDELITY-01, trailing-default-overload half) is true when this parameter carries a Kotlin
+ * default value (`IrValueParameter.defaultValue != null`). Additive, defaulted false so every pre-existing
+ * caller (including [KFunctionDecl.extensionReceiver]/[KFunctionDecl.contextParameters], which reuse this
+ * type but can never themselves carry a Kotlin default) is unaffected.
+ */
 data class KValueParam(
     val name: String,
     val type: KTypeRef,
+    val hasDefault: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KValueParam needs a name" }
