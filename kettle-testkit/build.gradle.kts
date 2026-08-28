@@ -9,8 +9,12 @@ kotlin {
 }
 
 // INFRA-01: which Scala 3 version the acceptance oracle runs with.
-// CI passes -PscalaTestVersion=3.3.8 (LTS floor) or -PscalaTestVersion=3.8.4 (latest) per matrix leg.
-val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: libs.versions.scala3Latest.get()
+// VERSCFG-01: the default and both matrix legs live in gradle.properties
+// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+val scalaTestVersion: String =
+    (findProperty("scalaTestVersion") as String?)
+        ?: (findProperty("kettleScalaLatestVersion") as String?)
+        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.

@@ -1,7 +1,5 @@
 [versions]
 kotlin = "2.4.0"
-scala3Latest = "3.8.4"
-scala3Lts = "3.3.8"
 # Kettle's OWN production compile dependency (kettle-tasty-emitter's buffer/tag/hash pickler primitives),
 # deliberately pinned INDEPENDENTLY of the configurable test-matrix Scala version. Changing which Scala 3
 # the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a

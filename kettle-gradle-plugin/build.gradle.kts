@@ -44,7 +44,12 @@ tasks.named<ProcessResources>("processResources") {
 // INFRA-01 / the two-leg CI matrix: which Scala 3 version the acceptance oracle runs with (mirrored
 // verbatim from kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in
 // every module).
-val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: libs.versions.scala3Latest.get()
+// VERSCFG-01: the default and both matrix legs live in gradle.properties
+// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+val scalaTestVersion: String =
+    (findProperty("scalaTestVersion") as String?)
+        ?: (findProperty("kettleScalaLatestVersion") as String?)
+        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 val scalaOracle =
     configurations.create("scalaOracle") {
