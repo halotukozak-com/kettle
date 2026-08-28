@@ -127,7 +127,7 @@ Deferred to future release. Tracked but not in current roadmap.
   currently silently un-extracted (`IrModuleExtractor` has no `IrTypeAlias` branch), so a Kotlin typealias vanishes
   from Kettle's output with no diagnostic at all — measured against real Arrow's own `IorNel` typealias (see
   `ArrowIorAcceptanceTest` and `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md`)
-- **FIDELITY-09**: A data class's own companion object members beyond the synthesized `apply`/`unapply` given
+- **FIDELITY-09 (RESOLVED 2026-08-28)**: A data class's own companion object members beyond the synthesized `apply`/`unapply` given
   real runtime backing (a JVM forwarder into kotlinc's real companion bytecode), not just TASTY-level type
   signatures. Discovered 2026-08-28 building the `examples/arrow-showcase` example project end-to-end: a Kotlin
   `data class Point(...) { companion object { fun origin(): Point = ... } }` typechecks fine from Scala 3
@@ -140,9 +140,20 @@ Deferred to future release. Tracked but not in current roadmap.
   real-world pattern (Kotlin data classes very often carry a custom companion factory). Not caught by Phase 8's
   Arrow acceptance tests because none of them call a custom-named companion method on a case class specifically
   (Either/Option/Ior's own companions are `MODULE_FACADE`-backed and work correctly; Either.Left/Right's nested
-  companions only ever exercise the synthesized `apply`/`unapply`). Worked around in the example project by not
-  calling `Point.origin()` from the Scala side until this is fixed.
-- **FIDELITY-10**: Kotlin top-level/module `val` properties given a real runtime backing forwarder, the same way
+  companions only ever exercise the synthesized `apply`/`unapply`). **Fixed** the same day: `RuntimeBackingSpec`'s
+  `CASE_CLASS` kind now also carries `forwarders` (built from the companion's own `Scala3ObjectDef`, same helper
+  MODULE_FACADE uses); `CaseClassRuntimeBacking.moduleClass()` emits them into the companion module class,
+  verified against the real host `.class` file exactly like `ModuleFacadeRuntimeBacking` does. This also
+  surfaced and fixed a second, more fundamental bug in `IrModuleExtractor`: a NESTED class's own
+  `jvmOwnerInternalName` (a companion is always nested) was computed as if it were top-level (e.g.
+  `kettle/sample/Companion` instead of the real `kettle/sample/Point$Companion`) — now threads the real
+  `$`-joined owner chain through recursively. A companion's singleton is ALSO reached differently from a plain
+  object's (`GETSTATIC <outer>.<CompanionName>`, not `GETSTATIC <companion>.INSTANCE` — Kotlin never puts an
+  `INSTANCE` field on a companion class itself), now modeled as `Forwarder.companionOuterInternalName`/
+  `companionFieldName`. Proven end-to-end (real kotlinc + real scalac + real JVM execution, both matrix legs) by
+  `PropertyAndAccessorRuntimeBackingAcceptanceTest` (`kettle-compiler-plugin`) and unit-level by
+  `RuntimeBackingSpecTest`'s own FIDELITY-09 tests (`kettle-tasty-emitter`).
+- **FIDELITY-10 (RESOLVED 2026-08-28)**: Kotlin top-level/module `val` properties given a real runtime backing forwarder, the same way
   top-level `fun`s already get one. Discovered 2026-08-28, same session as FIDELITY-09: a Kotlin top-level
   `val defaultOrigin: Point = ...` also typechecks fine from Scala 3 (`Scala3ObjectDef.values` carries it into
   TASTY) but **crashes at runtime** with `NoSuchMethodError: Point$package$.defaultOrigin()`, because
@@ -152,8 +163,13 @@ Deferred to future release. Tracked but not in current roadmap.
   property is runtime-callable from Scala today, full stop — broader than FIDELITY-09's case-class-companion
   scope. `TopLevelAndObjectAcceptanceTest`'s existing "top-level function and property" test only asserts
   typecheck success (`ok.success`), never executes `topVal`, which is why this shipped undetected through Phase
-  8. Worked around in the example project by not calling `defaultOrigin` from the Scala side until this is fixed.
-- **FIDELITY-11**: A plain (non-data, non-enum) Kotlin class's own constructor `val`/`var` property accessor
+  8. **Fixed** the same day: `RuntimeBackingSpec.facadeForwarders()` now also walks `objectDef.values`, giving
+  each one a `Forwarder` whose `hostName` is Kotlin's own `get<Name>` getter-method convention (a NEW field,
+  since a `val`'s Scala-visible name never matches its real JVM getter name the way a `fun`'s does).
+  `ModuleFacadeRuntimeBacking` now dispatches on `hostName`, not `name`, when verifying against and invoking the
+  real host. Proven end-to-end by `PropertyAndAccessorRuntimeBackingAcceptanceTest` and unit-level by
+  `RuntimeBackingSpecTest`'s FIDELITY-10 tests.
+- **FIDELITY-11 (RESOLVED 2026-08-28)**: A plain (non-data, non-enum) Kotlin class's own constructor `val`/`var` property accessor
   callable from Scala 3 by its Kotlin-source name. This was already a KNOWN gap, named directly in a code
   comment in `GenericSignatureAcceptanceTest.kt` ("a plain (non-data, non-enum) Kotlin class's property
   accessor is a real, pre-existing, out-of-08-06-scope gap... `Scala3ValDef` has no `jvmOwnerInternalName`
@@ -164,9 +180,13 @@ Deferred to future release. Tracked but not in current roadmap.
   TASTY calls `value()`, and unlike `CASE_CLASS` runtime backing's `accessors` list, a plain class gets no
   `RuntimeBackingSpec` at all). Case-class constructor properties already work correctly (proven throughout
   Phase 5-8's own tests via `RuntimeBackingKind.CASE_CLASS`'s `accessors`); this is scoped to PLAIN classes
-  only. Worked around in the example project by never reading `.value` from Scala; `FEATURE-PARITY.md` row 17
-  corrected to reflect this split.
-- **FIDELITY-12 (HIGH PRIORITY — architectural, not incremental)**: Sealed hierarchies (`Either`, `Option`,
+  only. **Fixed** the same day: new `RuntimeBackingKind.PLAIN_ACCESSORS` gives a plain class's own
+  constructor properties the same real-field `GETFIELD` accessor treatment `CASE_CLASS`'s `accessors` already
+  proved (`PlainAccessorRuntimeBacking.kt`, `kettle-tasty-emitter`) — needs no companion at all, patching the
+  root `.class` directly. Proven end-to-end by `PropertyAndAccessorRuntimeBackingAcceptanceTest` and
+  unit-level by `RuntimeBackingSpecTest`'s FIDELITY-11 tests; `FEATURE-PARITY.md` row 17 corrected back to
+  Complete.
+- **FIDELITY-12 (HIGH PRIORITY — architectural, not incremental — STILL OPEN)**: Sealed hierarchies (`Either`, `Option`,
   `Ior`, any Kotlin `sealed class`/`sealed interface`) usable at runtime when the CONSUMING Kotlin library
   targets JVM bytecode 17 or newer (JVM 21 — a common modern default, e.g. Gradle's `kotlin { jvmToolchain(21)
   }` — well within that range). Discovered 2026-08-28 building `examples/arrow-showcase` end-to-end, root-caused
@@ -199,7 +219,7 @@ Deferred to future release. Tracked but not in current roadmap.
   - Worked around in the example project by pinning `compilerOptions.jvmTarget` to `JVM_11` explicitly
     (alongside `jvmToolchain(21)`, which still selects which JDK *runs* the compiler) — a real, common pattern
     for a library that wants broad binary compatibility, not a fabricated workaround.
-- **FIDELITY-13 (HIGH PRIORITY — same root architecture as FIDELITY-12)**: A Kotlin `object` case of a sealed
+- **FIDELITY-13 (HIGH PRIORITY — same root architecture as FIDELITY-12 — STILL OPEN)**: A Kotlin `object` case of a sealed
   hierarchy (e.g. `Option.None`) pattern-matches correctly from Scala 3 REGARDLESS of which code path produced
   the value — not only when a Scala source file constructs it literally. Discovered 2026-08-28, same session as
   FIDELITY-12, building `examples/arrow-showcase`: a Kotlin function that internally returns Arrow's own
@@ -328,3 +348,7 @@ class's own constructor property accessor -> `NoSuchMethodError`, correcting FEA
 (HIGH PRIORITY, same root cause — a Kotlin `object` singleton returned by real Kotlin code, not constructed
 as a Scala literal, fails pattern matching with a genuine `MatchError`, narrowing what existing None coverage
 actually proved), all discovered/confirmed building the `examples/arrow-showcase` example project end-to-end.*
+*Last updated: 2026-08-28 — FIDELITY-09/10/11 RESOLVED (real CASE_CLASS companion forwarders, val-property
+getter forwarders, and PLAIN_ACCESSORS for plain classes, all proven real-pipeline by
+`PropertyAndAccessorRuntimeBackingAcceptanceTest`); FIDELITY-12/13 remain open (still architectural, not
+attempted this session).*
