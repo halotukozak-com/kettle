@@ -17,7 +17,12 @@ kotlin {
 // INFRA-01 / EMIT-03: which Scala 3 version the acceptance oracle runs with. 03-07's acceptance tests in
 // this module need ScalaOracle; wired now (mirrored verbatim from kettle-tasty-emitter) to avoid a second
 // edit to this file in a later wave.
-val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?) ?: libs.versions.scala3Latest.get()
+// VERSCFG-01: the default and both matrix legs live in gradle.properties
+// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+val scalaTestVersion: String =
+    (findProperty("scalaTestVersion") as String?)
+        ?: (findProperty("kettleScalaLatestVersion") as String?)
+        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 val scalaOracle =
     configurations.create("scalaOracle") {
