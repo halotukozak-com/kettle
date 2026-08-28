@@ -339,8 +339,23 @@ class Scala3TreePickler(
     private fun caseAccessorFlags(): ByteArray = buffer { it.writeByte(TastyFormat.CASEaccessor()) }
 
     /**
-     * A method: `DEFDEF <name> <typeParams> [<receiverParam>] [SPLITCLAUSE] (<params> | EMPTYCLAUSE |
-     * nothing) <returnType> [EXTENSION]`.
+     * A method: `DEFDEF <name> <typeParams> [<contextParams> [SPLITCLAUSE]] [<receiverParam>]
+     * [SPLITCLAUSE] (<params> | EMPTYCLAUSE | nothing) <returnType> [EXTENSION]`.
+     *
+     * Phase 10 (10-03) adds the leading `using` clause (CTXREC-01), measured against real scalac by
+     * `ContextParameterGroundTruthTest` (10-02):
+     *   `def f(using x: T): R`         -> PARAM(GIVEN), no separator
+     *   `def f(using x: T)(y: U): R`   -> PARAM(GIVEN), SPLITCLAUSE, PARAM
+     *   `def f(using x: T)(): R`       -> PARAM(GIVEN), EMPTYCLAUSE (Kettle's own always-parenthesized shape)
+     * `GIVEN` is written INSIDE each context PARAM's own length-framed body, right after its type tree —
+     * NOT in the trailing-flags slot where `EXTENSION` lives. A [Scala3DefDef] with an empty
+     * `contextParams` emits zero new bytes, making this a pure additive change. The
+     * context-parameter + extension-receiver combination IS emitted here: 10-02's
+     * `EXTENSION_WITH_USING_IS_REPRODUCIBLE` measured real scalac's own shape for
+     * `extension (using l: Logger)(b: Box) def described: Int` as exactly
+     * `[PARAM(GIVEN), SPLITCLAUSE, PARAM]` — the ordering this function's existing
+     * `receiverClause, splitClause, clause` machinery already produces once a leading context clause is
+     * prepended the same way.
      *
      * Phase 6 (06-03) adds extension-method support, measured against real scalac in
      * `ExtensionGroundTruthTest` (06-01):
@@ -392,6 +407,38 @@ class Scala3TreePickler(
         // the class KDoc/every call site) guarantees a fresh scope per DEFDEF regardless of sibling names.
         val scopeId = patchScopeCounter++
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
+
+        // CTXREC-01: the leading `using` clause. Declared BEFORE receiverClause on purpose -- these vals
+        // are evaluated top to bottom and that order fixes name-table intern order, which must match real
+        // scalac's own clause order (context names, then the receiver name, then own parameter names).
+        // Measured shape: ContextParameterGroundTruthTest (10-02) -- one ordinary PARAM per context
+        // parameter, each carrying a single trailing GIVEN flag byte, exactly like the receiver PARAM plus
+        // one byte.
+        val contextClause =
+            concatPicked(
+                def.contextParams.map { cp ->
+                    val inner =
+                        concatPicked(
+                            listOf(
+                                plain(buffer { it.writeNat(names.utf8(cp.name)) }),
+                                selfAwareTpt(cp.type, owner, methodTypeParamLabels),
+                                plain(buffer { it.writeByte(TastyFormat.GIVEN()) }),
+                            ),
+                        )
+                    lengthFramedPicked(TastyFormat.PARAM(), inner)
+                },
+            )
+
+        // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
+        // self-delimiting and needs no separator, the same rule the receiver clause already follows.
+        val contextSplitClause =
+            plain(
+                if (def.contextParams.isNotEmpty() && (def.receiverParam != null || def.params.isNotEmpty())) {
+                    buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
+                } else {
+                    ByteArray(0)
+                },
+            )
 
         // Evaluated top to bottom on purpose: the receiver's name (if any) must intern BEFORE the own
         // parameters' names, exactly matching real scalac's own clause order (03-03 fixed a past
@@ -461,7 +508,15 @@ class Scala3TreePickler(
             concatPicked(
                 listOf(plain(buffer { it.writeNat(names.utf8(def.name)) })) +
                     typeParams +
-                    listOf(receiverClause, splitClause, clause, selfAwareTpt(def.returnType, owner, methodTypeParamLabels), flags),
+                    listOf(
+                        contextClause,
+                        contextSplitClause,
+                        receiverClause,
+                        splitClause,
+                        clause,
+                        selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
+                        flags,
+                    ),
             )
         // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
         // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
