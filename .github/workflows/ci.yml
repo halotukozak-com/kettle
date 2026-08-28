@@ -9,14 +9,38 @@ env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
 
 jobs:
+  # VERSCFG-03: the Scala 3 matrix is GENERATED from gradle.properties rather than duplicated as a YAML
+  # literal, so there is nothing left to drift and no "keep in sync" guard step to go stale. gradle.properties
+  # is the single source of truth for every Kotlin/Scala version in this repo.
+  matrix:
+    name: resolve Scala 3 matrix
+    runs-on: ubuntu-latest
+    outputs:
+      scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: gen
+        name: Read the Scala 3 matrix from gradle.properties
+        run: |
+          set -euo pipefail
+          LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+          LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+          if [ -z "$LTS" ] || [ -z "$LATEST" ]; then
+            echo "kettleScalaLtsVersion / kettleScalaLatestVersion missing from gradle.properties" >&2
+            exit 1
+          fi
+          echo "Scala 3 matrix: [$LTS, $LATEST]"
+          echo "scala3-versions=[\"$LTS\",\"$LATEST\"]" >> "$GITHUB_OUTPUT"
+
   build:
     name: build (Scala 3 ${{ matrix.scala3-version }})
+    needs: matrix
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # INFRA-01: LTS floor and latest. Keep in sync with scala3Lts / scala3Latest in gradle/libs.versions.toml.
-        scala3-version: [ "3.3.8", "3.8.4" ]
+        scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,17 +53,48 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Assert pinned versions
+      # VERSCFG-03: the inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
+      # file carrying a Kotlin or Scala 3 test-matrix version number. tastyCore in gradle/libs.versions.toml is
+      # the single documented exception: it is Kettle's own production compile dependency, deliberately pinned
+      # independently of the test matrix, and happens to share the value of kettleScalaLatestVersion today.
+      - name: Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties
         run: |
-          grep -q 'kotlin = "2.4.0"' gradle/libs.versions.toml
-          grep -q 'scala3Lts = "3.3.8"' gradle/libs.versions.toml
-          grep -q 'scala3Latest = "3.8.4"' gradle/libs.versions.toml
+          set -euo pipefail
+          KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+          LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+          LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$LTS" -e "$LATEST" \
+            settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
+            .github/workflows/ci.yml kettle-*/build.gradle.kts \
+            | grep -v '^gradle/libs.versions.toml:.*tastyCore' || true)
+          if [ -n "$OFFENDERS" ]; then
+            echo "Version literals must live only in gradle.properties. Offenders:" >&2
+            echo "$OFFENDERS" >&2
+            exit 1
+          fi
 
       - name: Assert the requested Scala 3 version is actually resolved
         run: |
           ./gradlew :kettle-testkit:dependencies --configuration scalaOracle \
             -PscalaTestVersion=${{ matrix.scala3-version }} \
             | grep -q 'scala3-compiler_3:${{ matrix.scala3-version }}'
+
+      # VERSCFG-02/VERSCFG-03: proves the single Kotlin knob reached all of its consumption sites -- the
+      # kotlin-compiler SPI/test dependency, and (via printResolvedVersions' own kettleKotlinGradlePluginStdlib
+      # key, the kotlin-stdlib the applied Kotlin Gradle Plugin puts on :kettle-model's compileClasspath) the
+      # plugin version resolved by settings.gradle.kts's pluginManagement block, which is not visible in any
+      # dependency report on its own.
+      - name: Assert the requested Kotlin version is actually resolved
+        run: |
+          set -euo pipefail
+          KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+          ./gradlew -q printResolvedVersions -PkotlinVersion="$KOTLIN" \
+            | tee /tmp/kettle-resolved-versions.txt
+          grep -qx "kettleKotlinVersion=$KOTLIN" /tmp/kettle-resolved-versions.txt
+          grep -qx "kettleKotlinGradlePluginStdlib=$KOTLIN" /tmp/kettle-resolved-versions.txt
+          ./gradlew :kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath \
+            -PkotlinVersion="$KOTLIN" \
+            | grep -q "kotlin-compiler:$KOTLIN"
 
       - name: Build and test
         run: ./gradlew build --continue -PscalaTestVersion=${{ matrix.scala3-version }}
