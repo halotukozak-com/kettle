@@ -262,7 +262,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Extension Functions & Objects            | 6/6            | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions     | 4/4 | Complete   | 2026-08-28 |
+| 9. Configurable Scala & Kotlin Versions     | 4/4 | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
