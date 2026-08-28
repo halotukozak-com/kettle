@@ -498,21 +498,38 @@ class Scala3TreePickler(
      * (never a nested case class — Decision A, 04-02-PLAN.md, locked for runtime-representation correctness
      * against Kotlin's one-JVM-class enum bytecode) plus any [Scala3ObjectDef.typeAliases].
      */
-    private fun pickleObject(obj: Scala3ObjectDef): Picked = concatPicked(listOf(plain(moduleValue(obj)), moduleClass(obj)))
+    private fun pickleObject(obj: Scala3ObjectDef): Picked = concatPicked(listOf(plain(moduleValue(obj, owner = null)), moduleClass(obj, owner = null)))
 
-    private fun moduleValue(obj: Scala3ObjectDef): ByteArray {
+    /**
+     * [owner] (08-07): non-null only when [obj] is a NESTED companion (one of another object's own
+     * [Scala3ObjectDef.nestedObjects]) — the outer's own [Scala3ClassDef.owner] the matching
+     * [Scala3ObjectDef.nestedClasses] entry carries, threaded straight through by [moduleClass]'s own
+     * `nested` recursion. A top-level object (every call before 08-07, and every [pickleObject] call still
+     * today) passes `owner = null` and gets byte-identical output to before this parameter existed.
+     */
+    private fun moduleValue(
+        obj: Scala3ObjectDef,
+        owner: Scala3TypeRef?,
+    ): ByteArray {
         val valueNameRef = names.utf8(obj.simpleName) // interned first, like every other declaration
         val moduleClassNameRef = moduleClassNameRef(obj)
-        val moduleType = moduleClassTypeRef(obj)
+        val moduleType = moduleClassTypeRef(obj, owner)
         val tpt =
             buffer {
                 it.writeByte(TastyFormat.IDENTtpt())
                 it.writeNat(moduleClassNameRef)
             } + moduleType
+        // A nested companion has no simple dotted fullName (Scala3ObjectDef carries no owner field of its
+        // own) -- build the source-level dotted spelling ("pkg.Root.Inner") from the SAME owner chain
+        // ownerModuleTypeRef already walks, via Scala3TypeRef.dottedName. This is only the constructor's
+        // OWN signature spelling in the name table (the `new Inner$()` initializer below), not a symbol
+        // resolution path -- unlike moduleClassTypeRef/moduleValueTermRef, which genuinely must be
+        // owner-qualified for scalac to resolve the member at all.
+        val ctorResultDottedName = if (owner != null) Scala3TypeRef("", obj.simpleName, owner = owner).dottedName else obj.fullName
         val ctorRef =
             names.signedRef(
                 names.utf8(CONSTRUCTOR_NAME),
-                names.objectClass(names.qualified(obj.fullName)),
+                names.objectClass(names.qualified(ctorResultDottedName)),
             )
         val initializer = constructorApply(ctorRef, moduleType)
         return lengthFramed(
@@ -521,7 +538,11 @@ class Scala3TreePickler(
         )
     }
 
-    private fun moduleClass(obj: Scala3ObjectDef): Picked {
+    /** See [moduleValue]'s KDoc for [owner]. */
+    private fun moduleClass(
+        obj: Scala3ObjectDef,
+        owner: Scala3TypeRef?,
+    ): Picked {
         val nameRef = moduleClassNameRef(obj)
         val parents =
             classParentApply(obj.classParent) +
@@ -531,19 +552,21 @@ class Scala3TreePickler(
                 it.writeByte(TastyFormat.SELFDEF())
                 it.writeNat(names.utf8(SELF_NAME))
                 it.writeByte(TastyFormat.SINGLETONtpt())
-            } + moduleValueTermRef(obj)
+            } + moduleValueTermRef(obj, owner)
         val constructor = moduleConstructor()
         // 08-07: one TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order
         // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS measured (TYPEDEF(Inner), VALDEF(Inner),
         // TYPEDEF(Inner$)). Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
         // everything a nested case class and its own companion need, because both are ordinary
-        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind.
+        // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (Task 1's
+        // invariant: every nestedClasses entry carries one) is threaded through as the nested companion's
+        // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
         val nested =
             obj.nestedClasses.flatMap { cls ->
                 listOf(pickleClass(cls)) +
                     (
                         obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }?.let {
-                            listOf(plain(moduleValue(it)), moduleClass(it))
+                            listOf(plain(moduleValue(it, owner = cls.owner)), moduleClass(it, owner = cls.owner))
                         } ?: emptyList()
                     )
             }
@@ -625,23 +648,51 @@ class Scala3TreePickler(
     /** `Solo$` — an OBJECTCLASS name-table entry over the base name. */
     private fun moduleClassNameRef(obj: Scala3ObjectDef): Int = names.objectClass(names.utf8(obj.simpleName))
 
-    /** By-name replacement for dotc's `TYPEREFsymbol` reference to the module class. */
-    private fun moduleClassTypeRef(obj: Scala3ObjectDef): ByteArray =
+    /**
+     * By-name replacement for dotc's `TYPEREFsymbol` reference to the module class.
+     *
+     * 08-07: [owner] non-null (a NESTED companion, e.g. `Inner$` inside `Root$`) routes through the SAME
+     * [ownerReference] chain a nested-class reference uses ([typeRef]'s `ref.owner != null` branch),
+     * instead of the package-rooted `TERMREFpkg` form — a package-rooted self-type on a member nested
+     * inside another object's own TEMPLATE is exactly the shape that left `Root.Inner` unresolvable
+     * (`value Inner is not a member of object Root`) before this fix.
+     */
+    private fun moduleClassTypeRef(
+        obj: Scala3ObjectDef,
+        owner: Scala3TypeRef?,
+    ): ByteArray =
         buffer {
             it.writeByte(TastyFormat.TYPEREF())
             it.writeNat(moduleClassNameRef(obj))
-            it.writeByte(TastyFormat.TERMREFpkg())
-            it.writeNat(names.qualified(obj.packageName))
-        }
+        } + (
+            if (owner != null) {
+                ownerReference(owner)
+            } else {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(obj.packageName))
+                }
+            }
+        )
 
-    /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. */
-    private fun moduleValueTermRef(obj: Scala3ObjectDef): ByteArray =
+    /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. See [moduleClassTypeRef]'s KDoc for [owner]. */
+    private fun moduleValueTermRef(
+        obj: Scala3ObjectDef,
+        owner: Scala3TypeRef?,
+    ): ByteArray =
         buffer {
             it.writeByte(TastyFormat.TERMREF())
             it.writeNat(names.utf8(obj.simpleName))
-            it.writeByte(TastyFormat.TERMREFpkg())
-            it.writeNat(names.qualified(obj.packageName))
-        }
+        } + (
+            if (owner != null) {
+                ownerReference(owner)
+            } else {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(obj.packageName))
+                }
+            }
+        )
 
     // ---- type parameters ----------------------------------------------------------------------
 
