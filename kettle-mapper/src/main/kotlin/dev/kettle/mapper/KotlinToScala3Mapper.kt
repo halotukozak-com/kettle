@@ -126,7 +126,7 @@ class KotlinToScala3Mapper {
             val methods =
                 file.topLevelFunctions
                     .filter { it.visibility == KVisibility.PUBLIC }
-                    .mapNotNull { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
+                    .flatMap { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
             val values =
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
@@ -280,7 +280,7 @@ class KotlinToScala3Mapper {
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -329,7 +329,7 @@ class KotlinToScala3Mapper {
                 companion
                     ?.functions
                     ?.filter { it.visibility == KVisibility.PUBLIC }
-                    ?.mapNotNull { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
+                    ?.flatMap { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
                     ?: emptyList()
             ) + EnumSynthesis.companionMembers(selfType)
 
@@ -535,7 +535,7 @@ class KotlinToScala3Mapper {
         var methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -696,7 +696,7 @@ class KotlinToScala3Mapper {
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }

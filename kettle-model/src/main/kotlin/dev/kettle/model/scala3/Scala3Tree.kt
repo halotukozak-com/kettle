@@ -180,6 +180,28 @@ data class Scala3Param(
  * CASE/ENUM/SEALED/TRAIT/ABSTRACT. There is NO grouping construct: two Kotlin extension functions sharing a
  * receiver type each become one independent [Scala3DefDef] carrying its own receiver copy.
  */
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED trailing-default-suffix overload (FIDELITY-01, default-value
+ * half, deliberately scoped to a strict trailing run of Kotlin-defaulted parameters — see
+ * `KotlinToScala3Mapper.mapFunction`'s own KDoc for the full scope statement).
+ *
+ * [droppedParams] are the trailing parameters THIS overload omits, in Kotlin declaration order, carrying
+ * their real (mapped) types — i.e. exactly `originalFunction.params.takeLast(droppedParams.size)`. Needed
+ * by `kettle-tasty-emitter`'s runtime backing to know (a) how many/which dummy values to push, one per
+ * dropped parameter, of the right JVM type, and (b) the full original parameter list
+ * (`owningDefDef.params + droppedParams`, in order) so it can compute both the real `<name>$default`
+ * descriptor and [mask].
+ */
+data class Scala3DefaultForward(
+    val droppedParams: List<Scala3Param>,
+    /**
+     * Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context NOT
+     * counted — measured by `DefaultArgumentGroundTruthTest`): bit `i` set means value-parameter `i` is
+     * dropped by this overload. Always the sum of `1 shl i` for the trailing `droppedParams.size` indices.
+     */
+    val mask: Int,
+)
+
 data class Scala3DefDef(
     val name: String,
     val returnType: Scala3TypeRef,
@@ -204,11 +226,27 @@ data class Scala3DefDef(
     /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (08-02). */
     val jvmOwnerIsStatic: Boolean = true,
+    /**
+     * Non-null ONLY on a SYNTHESIZED trailing-default-suffix overload (FIDELITY-01, default-value half):
+     * `KotlinToScala3Mapper.mapFunction` builds one extra `Scala3DefDef` per dropped trailing default
+     * parameter, alongside the ordinary, unchanged full-arity one (which always keeps this null). A
+     * `Scala3DefDef` with fewer [params] pickles as an ordinary Scala overload through the EXISTING
+     * `Scala3TreePickler` machinery — this field adds NO new TASTY shape and the pickler never reads it.
+     * It exists purely as the signal `kettle-tasty-emitter`'s runtime backing needs to know it must
+     * synthesize a REAL forwarding method body (load supplied params, push a dummy for each
+     * [Scala3DefaultForward.droppedParams], `INVOKESTATIC` kotlinc's own real `<name>$default`) rather
+     * than relying on any real kotlinc-compiled method of this exact (reduced) descriptor, which never
+     * exists.
+     */
+    val defaultForward: Scala3DefaultForward? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
+        }
+        require(defaultForward == null || defaultForward.droppedParams.isNotEmpty()) {
+            "$name carries a defaultForward with zero droppedParams; a trailing-default overload must drop at least one parameter"
         }
         require(receiverParam == null || hasParamClause) {
             "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +
