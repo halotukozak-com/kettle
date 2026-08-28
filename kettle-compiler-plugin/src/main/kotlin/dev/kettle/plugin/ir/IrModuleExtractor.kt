@@ -509,6 +509,11 @@ class IrModuleExtractor {
         KValueParam(
             name = name.asString(),
             type = type.toKTypeRef(),
+            // FIDELITY-01 (trailing-default-overload half): kotlinc always compiles a default-valued
+            // parameter to a real, separate `<name>$default(..., int mask, Object marker)` synthetic
+            // static method alongside the real one -- this flag just records which parameters carry a
+            // Kotlin default so KotlinToScala3Mapper can find a function's trailing default run.
+            hasDefault = this.defaultValue != null,
         )
 
     private fun IrType.toKTypeRef(): KTypeRef {
