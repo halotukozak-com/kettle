@@ -141,12 +141,45 @@ Deferred to future release. Tracked but not in current roadmap.
 - **FIDELITY-05**: Companion factory patterns re-exposed as Scala 3 `apply`
 - **FIDELITY-06**: `internal` visibility translated to a Scala 3 equivalent (e.g. package-private) rather than
   leaking as public-with-a-mangled-name (Kotlin's own `internal` compilation strategy on the JVM)
-- **FIDELITY-07**: Kotlin function types (`(A) -> B`, including extension-function types) translated to real Scala 3
-  function types (`A => B`), with lambda-parameter/SAM bridging at the JVM call boundary. Discovered and measured
-  by Phase 8: the single dominant real-Arrow representability gap — 239 of 241 `UnsupportedFeature` refusals
-  measured in `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md` are this one cause,
-  blocking every Arrow higher-order member (`.map`, `.fold`, `.flatMap`, `.filter`, the whole `Raise` DSL surface,
-  `Atomic.update`, and more)
+- **FIDELITY-07 (RESOLVED 2026-08-28)**: Kotlin function types (`(A) -> B`, including extension-function types)
+  made callable from Scala 3 with an ordinary lambda literal. Discovered and measured by Phase 8: the single
+  dominant real-Arrow representability gap — 239 of 241 `UnsupportedFeature` refusals measured in
+  `kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md` were this one cause, blocking
+  every Arrow higher-order member (`.map`, `.fold`, `.flatMap`, `.filter`, the whole `Raise` DSL surface,
+  `Atomic.update`, and more).
+  **Fixed** the same day, with a simpler mechanism than this entry's own original wording anticipated: rather
+  than mapping to Scala's OWN `scala.FunctionN` (which would need an explicit runtime bridge/adapter at the
+  JVM call boundary, since its SAM method is `apply`, not `invoke`), `Scala3TypeMapping.kt` maps `kotlin.FunctionN`
+  (a SOURCE-level marker with no real classfile) to the REAL `kotlin.jvm.functions.FunctionN` class directly.
+  javap-verified against real `kotlin-stdlib:2.4.0`: that class declares exactly ONE abstract method
+  (`invoke`), a genuine Single Abstract Method (SAM) type — Scala 3's OWN SAM conversion (zero bridging code
+  anywhere in Kettle) turns a Scala lambda LITERAL passed at a call site into a real instance of it directly.
+  Type arguments map through the ordinary recursive path with no special-cased boxing (Kotlin already always
+  boxes primitives inside a `FunctionN` type argument; Scala's own generic erasure does the same).
+  **Trade-off, deliberately accepted**: passing an EXISTING `scala.Function1` VALUE (not a fresh lambda
+  literal) needs a one-line eta-wrap (`x => f(x)`) to pass here, since SAM conversion only applies to
+  literals — considered acceptable for a v1 fix given the overwhelming majority of real usage passes a
+  literal directly. Kotlin `suspend` function types (`kotlin.coroutines.SuspendFunctionN`, a genuinely
+  different real class) are unaffected either way, still excluded from v1 per `PROJECT.md`.
+  **A second, closely related gap found and fixed the same session**: `kotlin.collections` interface types
+  (`List`, `Set`, `Map`, `Collection`, `Iterable`, `Iterator`, and their `Mutable*` siblings) are ALSO
+  Kotlin-compiler-only SOURCE-level views that erase to the REAL `java.util.*` classes — found building
+  `examples/arrow-showcase`'s own `mapAll(xs: List<Int>, f: (Int) -> Int): List<Int>`: once the function-type
+  refusal stopped blocking it, the SAME function's `List<Int>` parameter surfaced this second, previously-
+  hidden mismatch. Fixed in the same `BUILTINS` table.
+  **Proven real-pipeline**: `FunctionTypeAcceptanceTest` (`kettle-compiler-plugin`, 3 tests: a top-level
+  function, an instance method, a `List`-returning function, each called with a real Scala lambda literal and
+  EXECUTED) and `ArrowExtensionFunctionAcceptanceTest`'s `mapLeft` test (a real Arrow higher-order member,
+  executed against real vendored Arrow source) — plus unit tests in `Scala3TypeMappingTest`. The coverage
+  ratchet in `ArrowModuleCompileSmokeTest`/`ARROW-COVERAGE-BASELINE.md` measured the real-world impact:
+  `unsupportedCount` dropped from 241 to 2 (only the already-tracked, unrelated `RaiseCancellationException`
+  sealed-child gap remains), `emittedTastyCount` rose from 29 to 36.
+  **What this does NOT close**: `arrow.core.raise`'s own `Raise<E>.() -> A`-shaped members still need
+  CTXREC-01 (Kotlin context-receiver support, Phase 10) on top of this fix — a context-receiver-shaped
+  function type is architecturally distinct from a plain `kotlin.FunctionN`. `kotlin.Result`'s own JVM
+  erasure (`Object`, not `Result`) surfaced as a new, narrower, unrelated runtime-backing mismatch specific
+  to Kotlin's inline value-class ABI — not attempted, out of scope, and only reachable via the
+  already-excluded `Raise` surface.
 - **FIDELITY-08**: Kotlin `typealias` declarations preserved/emitted as Scala 3 type aliases. Discovered by Phase 8:
   currently silently un-extracted (`IrModuleExtractor` has no `IrTypeAlias` branch), so a Kotlin typealias vanishes
   from Kettle's output with no diagnostic at all — measured against real Arrow's own `IorNel` typealias (see
@@ -411,3 +444,9 @@ FIDELITY-13's Kotlin→Scala direction RESOLVED (facade `equals()` override, pro
 `SealedObjectIdentityAcceptanceTest`) — its Scala→Kotlin direction (`is None` in real Kotlin code) remains
 open, root-caused to the real class being both `final` and privately-constructed, a larger change than this
 session's equals-override fix.*
+*Last updated: 2026-08-28 — FIDELITY-07 RESOLVED (Kotlin function types mapped to the real
+`kotlin.jvm.functions.FunctionN` class, relying on Scala 3's own SAM conversion; `kotlin.collections.List`/
+`Set`/`Map`/etc. also fixed to their real `java.util.*` erasure, a second gap found in the same session): the
+real-Arrow coverage ratchet's `unsupportedCount` dropped from 241 to 2, `emittedTastyCount` rose from 29 to 36
+(`ARROW-COVERAGE-BASELINE.md`); proven real-pipeline by `FunctionTypeAcceptanceTest` and
+`ArrowExtensionFunctionAcceptanceTest`'s `mapLeft` test.*
