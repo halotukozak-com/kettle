@@ -101,27 +101,42 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Configurable Scala & Kotlin Versions
 
-- [ ] **VERSCFG-01**: The Scala 3 versions the test matrix resolves (LTS floor and latest) are set by Gradle
+- [x] **VERSCFG-01**: The Scala 3 versions the test matrix resolves (LTS floor and latest) are set by Gradle
   properties whose defaults live in `gradle.properties` (`kettleScalaLtsVersion` / `kettleScalaLatestVersion`),
   overridable per invocation with `-PscalaTestVersion=<X>`, and are not hardcoded in any `build.gradle.kts`,
   `settings.gradle.kts`, or `gradle/libs.versions.toml`. Kettle's own production `tasty-core` compile dependency
   keeps an independent pin (`tastyCore` in the version catalog) so a test-matrix change can never silently change
-  what Kettle itself compiles against.
-- [ ] **VERSCFG-02**: The Kotlin version Kettle builds and tests against is set by a single Gradle property
+  what Kettle itself compiles against. (Proven by `gradle.properties`' `kettleScalaLtsVersion`/
+  `kettleScalaLatestVersion` properties, every module's `scalaOracle` configuration reading them via
+  `findProperty`, `tastyCore` staying independently pinned in `gradle/libs.versions.toml`, and 09-03's
+  hardcode-literal guard failing the build if a Scala test-matrix version literal appears outside
+  `gradle.properties`.)
+- [x] **VERSCFG-02**: The Kotlin version Kettle builds and tests against is set by a single Gradle property
   (default `kettleKotlinVersion` in `gradle.properties`, overridable with `-PkotlinVersion=<X>`) that drives all
   four consumption sites together: the Kotlin Gradle Plugin applied to every module (via
   `pluginManagement { plugins { ... } }` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` in
   `kettle-compiler-plugin`, `org.jetbrains.kotlin:kotlin-gradle-plugin-api` in `kettle-gradle-plugin`, and the
-  `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture build.
-- [ ] **VERSCFG-03**: CI derives its Scala 3 matrix from `gradle.properties` rather than a hardcoded YAML array,
+  `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture build. (Proven by
+  `./gradlew -q printResolvedVersions` reporting `kettleKotlinVersion` and `kettleKotlinGradlePluginStdlib` both
+  tracking `gradle.properties`, plus `kettle-compiler-plugin`'s `kotlin-compiler` resolution and the
+  `KettleGradlePluginFunctionalTest` GradleRunner build all driven from the same property.)
+- [x] **VERSCFG-03**: CI derives its Scala 3 matrix from `gradle.properties` rather than a hardcoded YAML array,
   asserts the requested Scala 3 and Kotlin versions are actually resolved, and enforces (rather than contradicts)
   the "not hardcoded" invariant with a guard that fails if any Kotlin/Scala test-matrix version literal appears
-  outside `gradle.properties`.
-- [ ] **VERSCFG-04**: `ExtensionAmbiguityAcceptanceTest`'s SIP-54 skip is driven by the actually-resolved Scala
+  outside `gradle.properties`. (Proven by 09-03's CI workflow matrix generated from `gradle.properties`, the
+  version-assertion step confirming the requested versions were actually resolved, and the anti-hardcode guard
+  test failing the build on a stray version literal.)
+- [x] **VERSCFG-04**: `ExtensionAmbiguityAcceptanceTest`'s SIP-54 skip is driven by the actually-resolved Scala
   version rather than a hardcoded `3.3.8` condition, proven by a test, so bumping the LTS floor property to any
   Scala 3 >= 3.4.0 automatically un-skips EXT-02's multi-source extension-resolution assertions with zero
   test-code changes. The `3.LTS`/`3.NEXT` symbolic-channel evaluation is recorded as a documented negative
-  finding (they are not resolvable dependency coordinates anywhere in the Scala toolchain).
+  finding (they are not resolvable dependency coordinates anywhere in the Scala toolchain). (Proven by the shared,
+  unit-tested `dev.kettle.testkit.ScalaVersions.atLeast` helper (`ScalaVersionsTest`, 10 cases including the
+  two-digit-minor and RC-suffix traps), `ExtensionAmbiguityAcceptanceTest.currentScalaHasSip54()` delegating to
+  it, a new unconditional test proving the gate is version-driven on both matrix legs (2 passed/3 skipped on
+  `-PscalaTestVersion=3.3.8`, 5 passed/0 skipped on `-PscalaTestVersion=3.8.4`), and
+  `docs/version-configuration.md`'s "Why 3.LTS / 3.NEXT are not usable" section recording the sourced negative
+  finding.)
 
 ## v2 Requirements
 
@@ -411,10 +426,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARROW-01    | Phase 8 | Complete |
 | ARROW-02    | Phase 8 | Complete |
 | ARROW-03    | Phase 8 | Complete |
-| VERSCFG-01  | Phase 9 | Pending  |
-| VERSCFG-02  | Phase 9 | Pending  |
-| VERSCFG-03  | Phase 9 | Pending  |
-| VERSCFG-04  | Phase 9 | Pending  |
+| VERSCFG-01  | Phase 9 | Complete |
+| VERSCFG-02  | Phase 9 | Complete |
+| VERSCFG-03  | Phase 9 | Complete |
+| VERSCFG-04  | Phase 9 | Complete |
 
 **Coverage:**
 
@@ -450,3 +465,11 @@ session's equals-override fix.*
 real-Arrow coverage ratchet's `unsupportedCount` dropped from 241 to 2, `emittedTastyCount` rose from 29 to 36
 (`ARROW-COVERAGE-BASELINE.md`); proven real-pipeline by `FunctionTypeAcceptanceTest` and
 `ArrowExtensionFunctionAcceptanceTest`'s `mapLeft` test.*
+*Last updated: 2026-08-28 — Phase 9 (Configurable Scala & Kotlin Versions) closed: VERSCFG-01/02/03/04 marked
+`[x]` Complete in 09-04, the only plan in Phase 9 permitted to tick them, after the full downstream gate
+(`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`/
+`kettle-testkit` tests, `./gradlew build --continue`, and `checkModelPurity`) ran green on both
+`-PscalaTestVersion=3.3.8` and `=3.8.4` matrix legs. VERSCFG-04's SIP-54 skip is now driven by a shared,
+unit-tested `dev.kettle.testkit.ScalaVersions.atLeast` comparison instead of a hardcoded literal; the
+`3.LTS`/`3.NEXT` symbolic-channel evaluation is recorded as a documented negative finding in the new
+`docs/version-configuration.md`.*
