@@ -5,7 +5,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /** Which runtime shape a [RuntimeBackingSpec] describes. */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS }
 
 /**
  * What post-compile runtime backing needs to know that a `.class` file cannot tell it.
@@ -51,6 +51,29 @@ data class RuntimeBackingSpec(
         val descriptor: String,
         val hostInternalName: String,
         val hostIsStatic: Boolean,
+        /**
+         * The REAL JVM method name on [hostInternalName] this forwarder invokes — defaults to [name] for a
+         * Kotlin `fun`, where the two always match. A `val`/`var` PROPERTY's forwarder sets this to
+         * Kotlin's own `get<Name>` getter-method convention name instead (FIDELITY-10 in
+         * `.planning/REQUIREMENTS.md`): a Scala 3 `val` member's TASTY-visible name (called with no `get`
+         * prefix, e.g. `defaultOrigin`) never matches the JavaBean-style getter kotlinc actually compiles a
+         * Kotlin property to (`getDefaultOrigin`) — forwarding under the WRONG name is exactly what produced
+         * a real, reproduced `NoSuchMethodError` before this field existed.
+         */
+        val hostName: String = name,
+        /**
+         * Non-null ONLY when [hostInternalName] is a COMPANION object's class (FIDELITY-09). A companion's
+         * singleton instance is NOT reached the way a plain top-level `object` is (`GETSTATIC
+         * host.INSTANCE`) — Kotlin never puts an `INSTANCE` field on a companion class itself. Instead the
+         * OUTER class carries a static field, named after the companion's own simple Kotlin name (measured:
+         * `Point` declares `public static final Point$Companion Companion;`), holding the instance. When
+         * set, this is that outer class's internal name (this forwarder's own [RuntimeBackingSpec.rootInternalName]
+         * for every current caller); [companionFieldName] is the field to `GETSTATIC` on it.
+         */
+        val companionOuterInternalName: String? = null,
+        /** The static field name on [companionOuterInternalName] holding the companion instance — see
+         *  [companionOuterInternalName]'s own KDoc. Non-null exactly when that field is. */
+        val companionFieldName: String? = null,
     )
 
     companion object {
@@ -59,6 +82,7 @@ data class RuntimeBackingSpec(
 
         private const val KIND_CASE = "case"
         private const val KIND_ENUM = "enum"
+        private const val KIND_PLAIN = "plain"
         private const val KIND_FACADE = "facade"
         private const val HOST_STATIC = "static"
         private const val HOST_INSTANCE = "instance"
@@ -79,23 +103,27 @@ data class RuntimeBackingSpec(
          * [Scala3ObjectDef.nestedClasses].
          */
         fun allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
-            val objectDef = unit.objectDef ?: return emptyList()
+            val objectDef = unit.objectDef
             val classDef = unit.classDef
+            if (classDef == null && objectDef == null) return emptyList()
 
             val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
-            val moduleInternalName = KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName)
+            val moduleInternalName =
+                objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) } ?: ""
 
             val ownSpec =
                 when {
                     classDef == null -> {
+                        // objectDef is non-null here (the classDef==null && objectDef==null case returned above).
+                        val obj = requireNotNull(objectDef)
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.MODULE_FACADE,
                             rootInternalName = rootInternalName,
                             moduleInternalName = moduleInternalName,
                             simpleName = unit.rootName,
-                            forwarders = facadeForwarders(objectDef),
+                            forwarders = facadeForwarders(obj),
                             parentInternalName =
-                                objectDef.classParent
+                                obj.classParent
                                     .takeIf { it != Scala3TypeRef.OBJECT }
                                     ?.let { JvmDescriptors.internalNameOf(it) },
                         )
@@ -109,16 +137,51 @@ data class RuntimeBackingSpec(
                             simpleName = unit.rootName,
                             accessors =
                                 classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                            // FIDELITY-09: a data class's OWN Kotlin companion can declare extra methods
+                            // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
+                            // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
+                            // unit's objectDef; without this, they typecheck (TASTY says they're companion
+                            // members) but had NO runtime backing at all -- a real, reproduced
+                            // NoSuchMethodError. Empty when there is no companion (a data class can be
+                            // declared with none) or it declares nothing beyond apply/unapply.
+                            forwarders =
+                                objectDef?.let {
+                                    facadeForwarders(it, companionOuterInternalName = rootInternalName)
+                                } ?: emptyList(),
                         )
                     }
 
                     classDef.isEnum -> {
+                        // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
+                        // EnumSynthesis, never forwarded to real Kotlin bytecode -- objectDef is required
+                        // here exactly as it always was pre-08-11 (an enum root always gets a companion).
+                        val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.ENUM,
                             rootInternalName = rootInternalName,
                             moduleInternalName = moduleInternalName,
                             simpleName = unit.rootName,
-                            entryNames = objectDef.enumCases.sortedBy { it.ordinal }.map { it.name },
+                            entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
+                        )
+                    }
+
+                    // FIDELITY-11: a PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
+                    // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
+                    // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
+                    // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
+                    // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
+                    // objectDef (a plain class need not have a companion at all, e.g. `class
+                    // Box<out T>(val value: T)`) -- deliberately does NOT also attempt to back a
+                    // companion's own extra methods here, which stays the documented out-of-scope shape
+                    // ("of returns null only for a plain class with a companion" in RuntimeBackingSpecTest).
+                    classDef.values.isNotEmpty() -> {
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = "",
+                            simpleName = unit.rootName,
+                            accessors =
+                                classDef.values.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
                         )
                     }
 
@@ -127,7 +190,7 @@ data class RuntimeBackingSpec(
                     }
                 }
 
-            return listOfNotNull(ownSpec) + nestedSpecsFor(objectDef)
+            return listOfNotNull(ownSpec) + (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
         /**
@@ -183,9 +246,25 @@ data class RuntimeBackingSpec(
          * genuinely-unrepresentable type reaches here (e.g. an owner-qualified ref), so a computation
          * failure still safely drops that one forwarder rather than throwing.
          */
-        private fun facadeForwarders(objectDef: Scala3ObjectDef): List<Forwarder> =
-            objectDef.methods
-                .mapNotNull { def ->
+        /**
+         * @param companionOuterInternalName non-null ONLY when [objectDef] is a COMPANION object's
+         *   TASTY-side model (FIDELITY-09) — the outer class's internal name, so each forwarder can carry
+         *   the `GETSTATIC outer.<CompanionSimpleName> Louter$CompanionSimpleName;` shape a companion's
+         *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
+         *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
+         */
+        private fun facadeForwarders(
+            objectDef: Scala3ObjectDef,
+            companionOuterInternalName: String? = null,
+        ): List<Forwarder> {
+            // A companion class's own simple Kotlin name (the Kotlin-real, `$`-joined internal name's last
+            // segment, e.g. "Companion" from "kettle/sample/Point$Companion") IS the outer class's static
+            // field name holding it — Kotlin's own, measured convention.
+            fun companionFieldNameFor(hostInternalName: String): String? =
+                companionOuterInternalName?.let { hostInternalName.substringAfterLast('$') }
+
+            val methodForwarders =
+                objectDef.methods.mapNotNull { def ->
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null
                     val descriptor =
@@ -200,8 +279,37 @@ data class RuntimeBackingSpec(
                         descriptor = descriptor,
                         hostInternalName = host,
                         hostIsStatic = def.jvmOwnerIsStatic,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
                     )
                 }
+            // FIDELITY-10: a top-level/module/companion `val` property (objectDef.values) had NO forwarder
+            // at all before this -- only methods were ever walked. Its real JVM host method is Kotlin's own
+            // `get<Name>` getter, never the bare property name TASTY calls it by -- forwarding under the
+            // bare name is exactly what produced a real, reproduced NoSuchMethodError.
+            val valueForwarders =
+                objectDef.values.mapNotNull { value ->
+                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val descriptor =
+                        runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
+                            ?: return@mapNotNull null
+                    Forwarder(
+                        name = value.name,
+                        descriptor = descriptor,
+                        hostInternalName = host,
+                        hostIsStatic = value.jvmOwnerIsStatic,
+                        hostName = kotlinGetterName(value.name),
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            return methodForwarders + valueForwarders
+        }
+
+        /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
+        private fun kotlinGetterName(propertyName: String): String =
+            "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
 
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
         fun render(spec: RuntimeBackingSpec): String {
@@ -213,21 +321,27 @@ data class RuntimeBackingSpec(
                     RuntimeBackingKind.CASE_CLASS -> KIND_CASE
                     RuntimeBackingKind.ENUM -> KIND_ENUM
                     RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
+                    RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
                 }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
             lines += "simple ${spec.simpleName}"
-            when (spec.kind) {
-                RuntimeBackingKind.CASE_CLASS -> spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}" }
-                RuntimeBackingKind.ENUM -> spec.entryNames.forEach { lines += "entry $it" }
-                RuntimeBackingKind.MODULE_FACADE -> {
-                    spec.parentInternalName?.let { lines += "parent $it" }
-                    spec.forwarders.forEach {
-                        lines +=
-                            "forwarder ${it.name} ${it.descriptor} ${it.hostInternalName} " +
-                                if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE
+            // Content lines are printed whenever non-empty, independent of `kind` -- 08-11 gave CASE_CLASS
+            // its own `forwarders` too (FIDELITY-09), so gating strictly by kind (the pre-08-11 shape)
+            // would have silently dropped them from the sidecar.
+            spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}" }
+            spec.entryNames.forEach { lines += "entry $it" }
+            spec.parentInternalName?.let { lines += "parent $it" }
+            spec.forwarders.forEach {
+                val companionSuffix =
+                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
+                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
+                    } else {
+                        ""
                     }
-                }
+                lines +=
+                    "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
+                        (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix
             }
             return lines.joinToString("\n", postfix = "\n")
         }
@@ -256,6 +370,7 @@ data class RuntimeBackingSpec(
                                 KIND_CASE -> RuntimeBackingKind.CASE_CLASS
                                 KIND_ENUM -> RuntimeBackingKind.ENUM
                                 KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
+                                KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
                                 else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                             }
                     }
@@ -288,14 +403,33 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("forwarder ") -> {
                         val parts = line.removePrefix("forwarder ").split(" ")
-                        require(parts.size == 4) { "malformed forwarder line '$line'" }
+                        require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$line'" }
                         val hostIsStatic =
-                            when (parts[3]) {
+                            when (parts[4]) {
                                 HOST_STATIC -> true
                                 HOST_INSTANCE -> false
                                 else -> throw IllegalArgumentException("malformed forwarder line '$line'")
                             }
-                        forwarders += Forwarder(parts[0], parts[1], parts[2], hostIsStatic)
+                        // FIDELITY-09: an optional "companion <outer> <field>" suffix -- a companion's
+                        // singleton is reached via a named static field on its OUTER class, never via an
+                        // INSTANCE field on the companion class itself.
+                        val (companionOuter, companionField) =
+                            if (parts.size == 8) {
+                                require(parts[5] == "companion") { "malformed forwarder line '$line'" }
+                                parts[6] to parts[7]
+                            } else {
+                                null to null
+                            }
+                        forwarders +=
+                            Forwarder(
+                                parts[0],
+                                parts[2],
+                                parts[3],
+                                hostIsStatic,
+                                hostName = parts[1],
+                                companionOuterInternalName = companionOuter,
+                                companionFieldName = companionField,
+                            )
                     }
 
                     else -> {

@@ -130,7 +130,7 @@ class KotlinToScala3Mapper {
             val values =
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
-                    .mapNotNull { mapProperty(file.facadeBaseName, it) }
+                    .mapNotNull { mapProperty(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
             if (methods.isNotEmpty() || values.isNotEmpty()) {
                 val facadeName = $$"$${file.facadeBaseName}$package"
                 val objectDef =
@@ -284,7 +284,7 @@ class KotlinToScala3Mapper {
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapProperty(decl.fullName, it) }
+                .mapNotNull { mapProperty(decl.fullName, it, jvmOwnerIsStatic = false) }
 
         val selfType = Scala3TypeRef(pkg, decl.simpleName)
         val entryNames = decl.enumEntries.map { it.name }
@@ -539,7 +539,7 @@ class KotlinToScala3Mapper {
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapProperty(decl.fullName, it) }
+                .mapNotNull { mapProperty(decl.fullName, it, jvmOwnerIsStatic = false) }
 
         // Data classes (04-05): synthesize the full Scala 3 case-class member set fresh from the
         // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
@@ -700,7 +700,7 @@ class KotlinToScala3Mapper {
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { mapProperty(decl.fullName, it) }
+                .mapNotNull { mapProperty(decl.fullName, it, jvmOwnerIsStatic = false) }
 
         return Scala3ObjectDef(
             packageName = pkg,
@@ -841,6 +841,7 @@ class KotlinToScala3Mapper {
     private fun mapProperty(
         ownerFullName: String,
         prop: KPropertyDecl,
+        jvmOwnerIsStatic: Boolean = true,
     ): Scala3ValDef? {
         val fullName = "$ownerFullName.${prop.name}"
         val reason = Scala3TypeMapping.unrepresentableReason(prop.type)
@@ -848,7 +849,12 @@ class KotlinToScala3Mapper {
             refuse(Scala3TypeMapping.unrepresentableConstruct(prop.type)!!, "property", fullName, reason, prop.location)
             return null
         }
-        return Scala3ValDef(prop.name, Scala3TypeMapping.toScala3(prop.type))
+        return Scala3ValDef(
+            prop.name,
+            Scala3TypeMapping.toScala3(prop.type),
+            jvmOwnerInternalName = prop.jvmOwnerInternalName,
+            jvmOwnerIsStatic = jvmOwnerIsStatic,
+        )
     }
 
     private fun mapTypeParam(
