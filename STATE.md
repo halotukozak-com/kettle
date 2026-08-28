@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 09-01-PLAN.md (gradle.properties Scala 3 test-matrix source of truth, independent tastyCore pin); 09-02 (pluginManagement settings-scope wiring) up next
-last_updated: "2026-08-28T14:00:33.731Z"
+stopped_at: Completed 09-02-PLAN.md
+last_updated: "2026-08-28T14:23:06.855Z"
 progress:
   total_phases: 10
   completed_phases: 8
   total_plans: 62
-  completed_plans: 59
+  completed_plans: 60
 ---
 
 # Project State
@@ -426,13 +426,34 @@ entirely from the catalog — grep-verified zero Scala 3 test-matrix version lit
 `.toml` file. Both matrix legs (`-PscalaTestVersion=3.3.8`/`=3.8.4`) built fully green via `./gradlew build
 --continue`, plus `:kettle-model:checkModelPurity`. `VERSCFG-01` deliberately remains `[ ]` Pending in
 REQUIREMENTS.md per this plan's own scope and the project's established closing-plan discipline — only
-09-04 may tick it. 09-02 (`pluginManagement`/settings-scope `kotlinVersion` wiring, wave 2, depends on
-09-01) remains to be executed next.
+09-04 may tick it.
 
-Progress: [██████████] 59 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+09-02 (`pluginManagement`/settings-scope `kotlinVersion` wiring, wave 2, depends on 09-01) executed
+2026-08-28 — see 09-02-SUMMARY.md. `gradle.properties` gained `kettleKotlinVersion=2.4.0`, the single Kotlin
+version knob for all four consumption roles (KGP, `kotlin-compiler`, `kotlin-gradle-plugin-api`,
+`kettle.kotlinVersion`). `settings.gradle.kts`'s `pluginManagement { plugins { id("org.jetbrains.kotlin.jvm")
+version kotlinVersion } }` reads `providers.gradleProperty("kotlinVersion").orElse(providers.gradleProperty(
+"kettleKotlinVersion")).get()` — Gradle's documented plugins-via-properties pattern, required because a
+`plugins {}` block cannot read `findProperty()`, with the default living in `gradle.properties` rather than
+the catalog because catalogs are unreachable from settings scope. All seven `plugins {}` blocks (root + six
+subprojects) switched from `alias(libs.plugins.kotlin.jvm)` to version-free `id("org.jetbrains.kotlin.jvm")`.
+`kettle-compiler-plugin`'s `kotlin-compiler` and `kettle-gradle-plugin`'s `kotlin-gradle-plugin-api` (both
+still `compileOnly`, INFRA-04) plus `kettle-gradle-plugin`'s `kettle.kotlinVersion` system property (feeding
+`KettleSampleProject`'s GradleRunner fixture) now read a shared `kotlinVersion` accessor mirroring the
+`scalaTestVersion` idiom. `gradle/libs.versions.toml` lost the `kotlin` version, `kotlin-compiler`/
+`kotlin-gradle-plugin-api` libraries, and the entire `[plugins]` table — grep-verified zero Kotlin version
+literals remain in any `.kts`/`.toml` file outside `gradle.properties`. Verified: `kotlin-stdlib:2.4.0`
+resolved from the property; both matrix legs (`-PscalaTestVersion=3.3.8`/`=3.8.4`) built fully green;
+`-PkotlinVersion=2.4.0` override proven live end-to-end including a real GradleRunner functional-test run;
+`:kettle-model:checkModelPurity` and `kettle-compiler-plugin:dependencies --configuration runtimeClasspath`
+confirm no `kotlin-compiler` leak. `git diff --stat` showed exactly the 10 files in this plan's own
+`files_modified` list; README.md/ci.yml/`src/` all zero-diff. `VERSCFG-02` deliberately remains `[ ]` Pending
+in REQUIREMENTS.md — only 09-04 may tick it. 09-03 (wave 3, depends on 09-02) remains to be executed next.
+
+Progress: [██████████] 60 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 1/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
-Versions) is underway with 09-01 complete and 09-02..09-04 remaining.
+Phase 9: 2/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
+Versions) is underway with 09-01/09-02 complete and 09-03/09-04 remaining.
 
 ## Performance Metrics
 
@@ -503,6 +524,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 08-arrow-real-world-validation P10 | 95min | 4 tasks | 3 files |
 | Phase 08-arrow-real-world-validation P09 | 140min | 3 tasks | 3 files |
 | Phase 09 P01 | 24min | 2 tasks | 6 files |
+| Phase 09 P02 | 24min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -708,6 +730,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 08-arrow-real-world-validation]: 08-10 (real Gradle-built JAR on a real scalac classpath, ARROW-01 evidence) complete: ScalaConsumerDependencyTest is the only test in the repo that puts a real, Gradle-built, packaged Kotlin jar on a real scalac classpath -- typechecked under -Werror, EXECUTED on a real JVM returning exactly "3/-4|7|point", with a genuine no-Java-interop-fallback negative control (same consumer, same jar, .tasty entries stripped, fails to compile). KettleSampleProject gained Library.kt (case class Point, extension function manhattan(), top-level describe()) additively -- TYPE-01's existing KettleGradlePluginFunctionalTest keeps passing unmodified. Deviation: skipped the plan's literal "version = 0.1.0" instruction (would have broken KettleGradlePluginFunctionalTest's hardcoded build/libs/kettle-sample.jar assertion); kept archivesName explicit but no version bump, jarFile() globs for the jar either way. Full five-module downstream gate green on both matrix legs (46 tasks, 0 FAILED each). ARROW-01 remains Pending, only 08-11 ticks ARROW IDs. — Setting an explicit project version in the generated sample project would rename the jar (kettle-sample-0.1.0.jar) and break the pre-existing KettleGradlePluginFunctionalTest test's hardcoded build/libs/kettle-sample.jar path, which this same plan's own Task 2 acceptance criteria required to keep passing -- real, already-verified test behavior overrides the plan's literal text (Rule 1). jarFile() globs for the single jar under build/libs so it stays correct regardless.
 - [Phase 8]: Phase 8 (Arrow Real-World Validation) closed via 08-11: ARROW-01/02/03 all ticked Complete with real-pipeline evidence, both matrix legs green. — Two new v1.x requirements discovered and tracked: FIDELITY-07 (Kotlin function types -> Scala 3 function types, 239/241 measured refusals -- the dominant real-Arrow representability gap) and FIDELITY-08 (Kotlin typealias preservation, currently silently un-extracted). Neither blocks ARROW-01/02/03's own literal wording, so both were ticked while tracking the gaps honestly rather than softening the requirement text.
 - [Phase 09]: gradle.properties is the single source of truth for kettleScalaLtsVersion/kettleScalaLatestVersion (a version catalog is unreachable from settings scope); tasty-core split into its own independent tastyCore catalog pin so the test-matrix version can no longer silently change Kettle's own production dependency.
+- [Phase 09]: Kotlin Gradle Plugin version declared in settings.gradle.kts pluginManagement (not a plugins{} literal), driven by kettleKotlinVersion in gradle.properties; -PkotlinVersion overrides all four Kotlin-version consumption sites together
 
 ### Pending Todos
 
@@ -900,6 +923,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T14:00:33.727Z
+Last session: 2026-08-28T14:23:01.626Z
 Resume file: None
-Stopped at: Completed 09-01-PLAN.md (gradle.properties Scala 3 test-matrix source of truth, independent tastyCore pin); 09-02 (pluginManagement settings-scope wiring) up next
+Stopped at: Completed 09-02-PLAN.md
