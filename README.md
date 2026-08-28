@@ -72,6 +72,34 @@ pull request.
 Kettle emits TASTY **28.3-0** (the version stamped by Scala 3.3.8, the LTS floor), which is readable by every Scala 3
 compiler from 3.3.8 upward. See [docs/tasty-version-target.md](docs/tasty-version-target.md).
 
+## Real-world validation
+
+Kettle is validated against a pinned subset of real `arrow-core` source — Arrow 2.2.3, vendored at
+`kettle-compiler-plugin/src/test/resources/arrow/`, with full provenance in that directory's `ARROW-PIN.md` — not
+only synthetic per-feature fixtures.
+
+**What a Scala 3 consumer can do today** against a Kotlin library built with Kettle, proven end-to-end (real
+kotlinc, the real Kettle plugin, real `scalac`, real JVM execution) against that real Arrow source: construct and
+pattern-match case classes (`Either.Left`/`Right`, `Option`'s `None`/`Some`, `Ior`'s `Left`/`Right`/`Both`) with
+genuine `unapply` destructuring; exhaustiveness-check sealed hierarchies, including nested ones, with a real
+compile-time diagnostic when a case is missing; call extension methods with Scala 3 dot-syntax (`7.right()`); call
+top-level functions with no wrapper class; and rely on declaration-site variance (`out`/`in`) at the use site. A
+real, Gradle-built Kotlin jar can be added as an ordinary dependency and resolved by `scalac` directly from its
+generated TASTY, with no Java-interop fallback.
+
+**What it cannot do yet:** see
+[`ARROW-COVERAGE-BASELINE.md`](kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) for the
+measured, per-construct list rather than numbers restated here that will drift. In short: Kotlin function-typed
+parameters (the shape behind `.map`, `.fold`, `.flatMap`, and the whole `Raise` DSL) are not representable yet —
+this is by far the largest gap in real-world Arrow coverage; Kotlin `typealias` declarations are silently absent
+from Kettle's output; and `Raise`/context-receiver APIs are excluded from v1 by design.
+
+Run it yourself:
+
+```bash
+./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.Arrow*" -PscalaTestVersion=3.3.8
+```
+
 ## Status
 
 Phases 1-2 complete (scaffold + verification harness; standalone TASTY emitter core). Kotlin IR extraction and core type
