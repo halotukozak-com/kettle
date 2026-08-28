@@ -1,5 +1,17 @@
+//> using scala 3.3.8
+//> using dep "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
+//> using dep "com.example.showcase:arrow-showcase-kotlin-lib:0.1.0"
+
 // A real, standalone Scala 3 source file that consumes the `arrow-showcase-kotlin-lib` jar Kettle built.
-// Compile and run instructions: see README.md (or run.sh) next to this file.
+// Compile and run instructions: see README.md (or run.sh) next to this file. The Scala version and both
+// dependencies above are `//> using` directives, not `scala-cli run` flags -- `run.sh` is now a plain
+// `scala-cli run Main.scala`. The kotlin-lib coordinate resolves with no extra `--jar`/`--repository` flag
+// because `kotlin-lib/build.gradle.kts` publishes it to `~/.ivy2/local` (the `ivy-publish` plugin, sbt's own
+// `publishLocal` layout), which Coursier — scala-cli's resolver — already searches by default, exactly the
+// zero-config story a real Scala library published with `sbt publishLocal` gets. Both dependency versions
+// mirror this repo's actual pins (`../../../gradle/libs.versions.toml`: `kotlin = "2.4.0"`) and kotlin-lib's
+// own published version (`kotlin-lib/build.gradle.kts`: `version = "0.1.0"`) — kept in sync by hand, the
+// same way `kotlin-lib/build.gradle.kts`'s own header comment already documents its pinned Kotlin version.
 //
 // Nothing here is Kettle-aware syntax — every construct below (dot-syntax extension calls, `case class`
 // pattern matching with binding, exhaustive `match` with no `case _ =>` fallback, calling a companion
