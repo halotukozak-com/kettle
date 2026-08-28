@@ -483,6 +483,82 @@ class Scala3TreeTest {
         assertTrue(exception.message!!.contains("self"))
     }
 
+    // --- Phase 10 (10-03): Scala3DefDef.contextParams ---
+
+    @Test
+    fun `a Scala3DefDef with a contextParams entry constructs and reports isContextual true`() {
+        val defDef =
+            Scala3DefDef(
+                name = "greet",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", colorRef)),
+            )
+        assertTrue(defDef.isContextual)
+        assertTrue(defDef.hasParamClause)
+    }
+
+    @Test
+    fun `a Scala3DefDef with no contextParams reports isContextual false`() {
+        val defDef = Scala3DefDef(name = "greet", returnType = Scala3TypeRef.OBJECT)
+        assertFalse(defDef.isContextual)
+    }
+
+    @Test
+    fun `contextParams with hasParamClause false is rejected -- a contextual function is always fully parenthesized`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad3",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", colorRef)),
+                hasParamClause = false,
+            )
+        }
+    }
+
+    @Test
+    fun `a contextParams entry whose name collides with an own param is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3DefDef(
+                    name = "bad4",
+                    returnType = Scala3TypeRef.STRING,
+                    contextParams = listOf(Scala3Param("logger", colorRef)),
+                    params = listOf(Scala3Param("logger", Scala3TypeRef.STRING)),
+                )
+            }
+        assertTrue(exception.message!!.contains("bad4"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
+
+    @Test
+    fun `a contextParams entry whose name collides with the receiverParam is rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3DefDef(
+                    name = "bad5",
+                    returnType = Scala3TypeRef.STRING,
+                    receiverParam = Scala3Param("logger", colorRef),
+                    contextParams = listOf(Scala3Param("logger", colorRef)),
+                )
+            }
+        assertTrue(exception.message!!.contains("bad5"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
+
+    @Test
+    fun `two contextParams entries sharing the same name are rejected`() {
+        val exception =
+            assertThrows(IllegalArgumentException::class.java) {
+                Scala3DefDef(
+                    name = "bad6",
+                    returnType = Scala3TypeRef.STRING,
+                    contextParams = listOf(Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)),
+                )
+            }
+        assertTrue(exception.message!!.contains("bad6"))
+        assertTrue(exception.message!!.contains("logger"))
+    }
+
     // --- Phase 8 (08-07): Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
 
     private fun nestedClassDef(

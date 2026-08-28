@@ -185,6 +185,18 @@ data class Scala3DefDef(
     val returnType: Scala3TypeRef,
     val typeParams: List<Scala3TypeParam> = emptyList(),
     val receiverParam: Scala3Param? = null,
+    /**
+     * Scala 3 CONTEXTUAL parameters — the `using` clause of `def f(using logger: Logger)(name: String): R`
+     * — written by `Scala3TreePickler.defDef()` as a leading clause of `GIVEN`-flagged `PARAM` nodes,
+     * BEFORE [receiverParam] and before [params] (CTXREC-01, Phase 10).
+     *
+     * Encoding decision (10-02, measured): CTXREC-01 targets this `using`-clause shape, one `GIVEN` flag
+     * byte on an ordinary `PARAM`, NOT the literal `Foo ?=> R` context-function-VALUE shape
+     * (`scala.ContextFunction1` + a synthesized `LAMBDA`/nested-`DEFDEF` + a `ContextResultCount`
+     * annotation). Both were measured to erase to the identical JVM descriptor and to support identical
+     * caller syntax — implicit `given` auto-supply AND explicit `f(using x)`.
+     */
+    val contextParams: List<Scala3Param> = emptyList(),
     val params: List<Scala3Param> = emptyList(),
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or "" when unknown. */
@@ -205,10 +217,27 @@ data class Scala3DefDef(
         require(receiverParam == null || params.none { it.name == receiverParam.name }) {
             "$name's receiver is named '${receiverParam?.name}', which collides with one of its own parameters"
         }
+        require(contextParams.isEmpty() || hasParamClause) {
+            "$name declares a using clause but hasParamClause=false; a Kotlin-derived contextual function " +
+                "is always fully parenthesized and needs EMPTYCLAUSE after the using clause"
+        }
+        require(contextParams.map { it.name }.toSet().size == contextParams.size) {
+            "$name has duplicate contextual-parameter names: ${contextParams.map { it.name }}"
+        }
+        require(contextParams.none { cp -> params.any { it.name == cp.name } }) {
+            "$name has a contextual parameter whose name collides with one of its own parameters: " +
+                contextParams.map { it.name }.filter { n -> params.any { it.name == n } }
+        }
+        require(receiverParam == null || contextParams.none { it.name == receiverParam.name }) {
+            "$name has a contextual parameter named '${receiverParam?.name}', which collides with its receiver"
+        }
     }
 
     /** True when this method pickles with a receiver clause plus TASTY's EXTENSION modifier. */
     val isExtension: Boolean get() = receiverParam != null
+
+    /** True when this method pickles with a leading `using` clause of GIVEN-flagged PARAMs. */
+    val isContextual: Boolean get() = contextParams.isNotEmpty()
 }
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
