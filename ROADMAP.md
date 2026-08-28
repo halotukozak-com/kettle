@@ -236,7 +236,7 @@ Plans:
   tier 3, positive AND opposite-branch cases (wave 6)
 - [ ] 08-09-PLAN.md — ARROW-02 extension-function acceptance against real Arrow, plus the subordinate whole-module
   smoke test and the committed `ARROW-COVERAGE-BASELINE.md` ratchet (wave 7)
-- [ ] 08-10-PLAN.md — ARROW-01 end-to-end: a real Gradle-built jar on a real scalac classpath, executed, with a
+- [x] 08-10-PLAN.md — ARROW-01 end-to-end: a real Gradle-built jar on a real scalac classpath, executed, with a
   stripped-TASTY negative control (wave 6)
 - [ ] 08-11-PLAN.md — Requirements bookkeeping (the only plan permitted to tick ARROW-01/02/03), roadmap/validation
   close-out, README real-world-validation section (wave 8)
