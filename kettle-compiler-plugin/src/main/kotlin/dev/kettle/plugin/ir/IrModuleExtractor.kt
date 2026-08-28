@@ -156,6 +156,18 @@ class IrModuleExtractor {
         pkg: String,
         irClass: IrClass,
         file: IrFile,
+        /**
+         * The JVM internal name of the OUTER class [irClass] is nested inside, or null for a top-level
+         * class. FIDELITY-09 (`.planning/REQUIREMENTS.md`): a companion object is reached through this
+         * SAME recursive [nested] walk — without this, its own [classInternalName] wrongly computed as if
+         * it were top-level (e.g. `kettle/sample/Companion` instead of the real, `$`-joined
+         * `kettle/sample/Point$Companion`), so any of the companion's OWN functions/properties recorded the
+         * wrong `jvmOwnerInternalName` — real, reproduced `NoSuchMethodError` building `examples/arrow-showcase`
+         * end to end. Only a `$`-join is needed (never a deeper nested-class-name computation): a class
+         * nested more than one level down from a top-level declaration is already out of scope elsewhere
+         * in this pipeline.
+         */
+        ownerInternalName: String? = null,
     ): KClassDecl? {
         // ANNOTATION_CLASS/ENUM_ENTRY/`value class` stay out of scope (toKDeclKind's own exhaustive `when`
         // still throws for the first two, as a defensive backstop for any future caller that bypasses this
@@ -218,12 +230,17 @@ class IrModuleExtractor {
         // PermittedSubclasses attribute (ClassCodegen.generatePermittedSubclasses).
         val isSealed = irClass.modality == Modality.SEALED
         val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else emptyList()
-        // The owning class/object's own JVM class -- `<pkg>/<ClassName>`, e.g. `kettle/sample/Solo`. This is
-        // deliberately the SIMPLE (unnested) internal name: 08-05's runtime-backing forwarder only ever
-        // targets a top-level `$package` facade or a plain top-level `object`'s own class, neither of which
-        // is nested, so a more general nested-class internal-name computation is out of this plan's scope.
+        // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
+        // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (a
+        // companion object, FIDELITY-09) -- kotlinc's own real `$`-joined nested-class naming, matching
+        // JvmDescriptors.internalNameOf's owner-qualified case elsewhere in this pipeline. Still only a
+        // single `$`-join: a class nested more than one level down is out of scope here, same as before.
         val classInternalName =
-            if (pkg.isEmpty()) irClass.name.asString() else "${pkg.replace('.', '/')}/${irClass.name.asString()}"
+            when {
+                ownerInternalName != null -> "$ownerInternalName\$${irClass.name.asString()}"
+                pkg.isEmpty() -> irClass.name.asString()
+                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
+            }
         return KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
@@ -254,7 +271,10 @@ class IrModuleExtractor {
             isSealed = isSealed,
             sealedSubclasses = sealedChildren,
             // A nested class's location is in the same file as its owner.
-            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull { extractClass(pkg, it, file) },
+            nested =
+                irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
+                    extractClass(pkg, it, file, ownerInternalName = classInternalName)
+                },
             isCompanion = irClass.isCompanion,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.

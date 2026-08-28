@@ -215,6 +215,18 @@ data class Scala3DefDef(
 data class Scala3ValDef(
     val name: String,
     val type: Scala3TypeRef,
+    /**
+     * JVM internal name of the real Kotlin class this property's getter forwards to at runtime, or "" when
+     * unknown/not applicable (e.g. a case-class constructor accessor, which [RuntimeBackingSpec]'s own
+     * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
+     * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property; see
+     * FIDELITY-10 in `.planning/REQUIREMENTS.md`).
+     */
+    val jvmOwnerInternalName: String = "",
+    /** True when [jvmOwnerInternalName]'s member is a JVM STATIC (a file facade) rather than an instance
+     *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
+     *  [Scala3DefDef.jvmOwnerIsStatic]). */
+    val jvmOwnerIsStatic: Boolean = true,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

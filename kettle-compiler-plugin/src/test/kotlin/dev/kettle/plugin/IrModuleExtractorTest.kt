@@ -158,6 +158,36 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    fun `FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's`() {
+        // Before this fix, `classInternalName` was computed as if EVERY extracted class were top-level --
+        // a companion's own function recorded jvmOwnerInternalName="kettle/sample/Companion" (missing the
+        // `Point$` prefix kotlinc's real nested-class naming needs), a real, reproduced NoSuchMethodError
+        // building examples/arrow-showcase end to end (2026-08-28).
+        val file =
+            extract(
+                "Point.kt",
+                //language=kotlin
+                """
+                package kettle.sample
+
+                class Point {
+                    companion object {
+                        fun origin(): Point = Point()
+                    }
+                }
+                """.trimIndent(),
+            )
+        val point = file.classes.single { it.simpleName == "Point" }
+        val companion = requireNotNull(point.companion)
+        val origin = companion.functions.single { it.name == "origin" }
+        assertEquals(
+            "kettle/sample/Point\$Companion",
+            origin.jvmOwnerInternalName,
+            "a companion's own function must record the real, nested, dollar-joined host name",
+        )
+    }
+
+    @Test
     fun `top-level functions and properties are extracted directly and not nested in any class`() {
         val file =
             extract(

@@ -208,20 +208,23 @@ internal object ModuleFacadeRuntimeBacking {
                                 "${forwarder.hostInternalName}, which has no compiled class file; skipped"
                         return@forEach
                     }
-                    val key = "${forwarder.name}${forwarder.descriptor}"
+                    // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
+                    // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
+                    // compiles a property to a bare-named method the way scalac's own VALDEF is called.
+                    val key = "${forwarder.hostName}${forwarder.descriptor}"
                     val actualIsStatic = shape.members[key]
                     if (actualIsStatic == null) {
                         skippedMembers +=
                             "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}, but that host " +
-                                "declares under '${forwarder.name}': " +
-                                shape.members.keys.filter { it.startsWith(forwarder.name) }
+                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
+                                "declares under '${forwarder.hostName}': " +
+                                shape.members.keys.filter { it.startsWith(forwarder.hostName) }
                         return@forEach
                     }
                     if (actualIsStatic != forwarder.hostIsStatic) {
                         skippedMembers +=
                             "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor} to be " +
+                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor} to be " +
                                 "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
                                 "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                         return@forEach
@@ -234,7 +237,7 @@ internal object ModuleFacadeRuntimeBacking {
                             visitMethodInsn(
                                 Opcodes.INVOKESTATIC,
                                 forwarder.hostInternalName,
-                                forwarder.name,
+                                forwarder.hostName,
                                 forwarder.descriptor,
                                 false,
                             )
@@ -249,7 +252,7 @@ internal object ModuleFacadeRuntimeBacking {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
                                 forwarder.hostInternalName,
-                                forwarder.name,
+                                forwarder.hostName,
                                 forwarder.descriptor,
                                 false,
                             )

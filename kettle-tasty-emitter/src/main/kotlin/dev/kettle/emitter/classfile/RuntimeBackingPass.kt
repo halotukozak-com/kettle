@@ -51,7 +51,13 @@ object RuntimeBackingPass {
                 } else {
                     when (spec.kind) {
                         RuntimeBackingKind.CASE_CLASS -> {
-                            val result = CaseClassRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            // FIDELITY-09: a hostClassBytes reader, exactly like MODULE_FACADE's own below,
+                            // so a companion's own extra methods (beyond synthesized apply/unapply) can be
+                            // verified against their real host before being forwarded.
+                            val result =
+                                CaseClassRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile)) { host ->
+                                    rootDir.resolve("$host.class").takeIf { Files.exists(it) }?.let { Files.readAllBytes(it) }
+                                }
                             if (result is CaseClassRuntimeBacking.BackingResult.Backed) {
                                 Files.write(rootClassFile, result.rootBytes)
                                 val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
@@ -59,7 +65,18 @@ object RuntimeBackingPass {
                                 Files.write(moduleClassFile, result.moduleBytes)
                                 backedFiles.add(rootClassFile)
                                 backedFiles.add(moduleClassFile)
+                                skippedReasons += result.skippedForwarders
                             } else if (result is CaseClassRuntimeBacking.BackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
+                        }
+
+                        RuntimeBackingKind.PLAIN_ACCESSORS -> {
+                            val result = PlainAccessorRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is PlainAccessorRuntimeBacking.BackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                backedFiles.add(rootClassFile)
+                            } else if (result is PlainAccessorRuntimeBacking.BackingResult.Skipped) {
                                 skippedReasons += result.reason
                             }
                         }

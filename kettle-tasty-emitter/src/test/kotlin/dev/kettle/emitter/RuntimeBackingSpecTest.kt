@@ -205,12 +205,76 @@ class RuntimeBackingSpecTest {
                 "root kettle/sample/Solo",
                 $$"module kettle/sample/Solo$",
                 "simple Solo",
-                "forwarder greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/TopsKt static",
-                "forwarder hi ()Ljava/lang/String; kettle/sample/Solo instance",
+                "forwarder greet greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/TopsKt static",
+                "forwarder hi hi ()Ljava/lang/String; kettle/sample/Solo instance",
             ).joinToString("\n", postfix = "\n"),
             rendered,
         )
         assertEquals(twoForwarderFacadeSpec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    @Test
+    fun `render uses the forwarder's hostName, not its name, when the two differ -- FIDELITY-10`() {
+        // A property-derived forwarder (defaultOrigin -> getDefaultOrigin): the module's own forwarding
+        // method must still be named `defaultOrigin` (the Scala-visible identity), but the sidecar's
+        // forwarder line must carry BOTH names so the real host lookup targets `getDefaultOrigin`.
+        val propertyForwarderSpec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Tops$package",
+                moduleInternalName = $$"kettle/sample/Tops$package$",
+                simpleName = $$"Tops$package",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "defaultOrigin",
+                            descriptor = "()Lkettle/sample/Point;",
+                            hostInternalName = "kettle/sample/TopsKt",
+                            hostIsStatic = true,
+                            hostName = "getDefaultOrigin",
+                        ),
+                    ),
+            )
+        val rendered = RuntimeBackingSpec.render(propertyForwarderSpec)
+        assertTrue(
+            rendered.contains(
+                "forwarder defaultOrigin getDefaultOrigin ()Lkettle/sample/Point; kettle/sample/TopsKt static",
+            ),
+            "rendered was: $rendered",
+        )
+        assertEquals(propertyForwarderSpec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    @Test
+    fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
+        val companionForwarderSpec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.CASE_CLASS,
+                rootInternalName = "kettle/sample/Point",
+                moduleInternalName = $$"kettle/sample/Point$",
+                simpleName = "Point",
+                accessors = listOf(RuntimeBackingSpec.Accessor("x", "I")),
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "origin",
+                            descriptor = "()Lkettle/sample/Point;",
+                            hostInternalName = $$"kettle/sample/Point$Companion",
+                            hostIsStatic = false,
+                            companionOuterInternalName = "kettle/sample/Point",
+                            companionFieldName = "Companion",
+                        ),
+                    ),
+            )
+        val rendered = RuntimeBackingSpec.render(companionForwarderSpec)
+        assertTrue(
+            rendered.contains(
+                $$"forwarder origin origin ()Lkettle/sample/Point; kettle/sample/Point$Companion instance " +
+                    "companion kettle/sample/Point Companion",
+            ),
+            "rendered was: $rendered",
+        )
+        assertEquals(companionForwarderSpec, RuntimeBackingSpec.parse(rendered))
     }
 
     @Test
@@ -333,5 +397,131 @@ class RuntimeBackingSpecTest {
         assertTrue(Files.readString(nestedSidecarPath).contains($$"root kettle/sample/Either$Left"))
         // The outer Either itself is neither case nor enum, so it gets no sidecar of its own.
         assertTrue(written.none { it.toString() == tmp.resolve("kettle/sample/Either.kettle-backing").toString() })
+    }
+
+    // ---- 08-11: FIDELITY-09/10/11 -- forwarders/accessors this project's own example project surfaced as missing ----
+
+    @Test
+    fun `FIDELITY-10 -- a facade's val property gets a forwarder whose hostName is the getter convention name`() {
+        // A top-level `val defaultOrigin: Point`, mapped exactly the way KotlinToScala3Mapper.mapFile does:
+        // Scala3ObjectDef.values carries it, jvmOwnerInternalName pointing at the real file-facade host.
+        val objectDef =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = $$"Tops$package",
+                isSynthetic = true,
+                values =
+                    listOf(
+                        Scala3ValDef(
+                            "defaultOrigin",
+                            point,
+                            jvmOwnerInternalName = "kettle/sample/TopsKt",
+                            jvmOwnerIsStatic = true,
+                        ),
+                    ),
+                jvmFacadeInternalName = "kettle/sample/TopsKt",
+            )
+        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+        assertEquals(1, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        val forwarder = spec.forwarders.single()
+        assertEquals("defaultOrigin", forwarder.name, "the Scala-visible name must stay the bare property name")
+        assertEquals("getDefaultOrigin", forwarder.hostName, "the real host is Kotlin's own getter method")
+        assertEquals("()Lkettle/sample/Point;", forwarder.descriptor)
+        assertEquals("kettle/sample/TopsKt", forwarder.hostInternalName)
+        assertTrue(forwarder.hostIsStatic)
+    }
+
+    @Test
+    fun `FIDELITY-09 -- a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder`() {
+        // Point(x, y) with a Kotlin companion declaring `fun origin(): Point`, merged into this unit's
+        // objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does.
+        val companionWithOrigin =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods =
+                    listOf(
+                        dev.kettle.model.scala3.Scala3DefDef(
+                            name = "origin",
+                            returnType = point,
+                            jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                            jvmOwnerIsStatic = false,
+                        ),
+                    ),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithOrigin)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.CASE_CLASS, spec.kind)
+        assertEquals(
+            listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
+            spec.accessors,
+            "the case-class accessor mechanism must be unaffected by adding forwarders",
+        )
+        assertEquals(1, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        val forwarder = spec.forwarders.single()
+        assertEquals("origin", forwarder.name)
+        assertEquals("origin", forwarder.hostName, "a Kotlin fun's host name equals its own name, unlike a val's")
+        assertEquals($$"kettle/sample/Point$Companion", forwarder.hostInternalName)
+        assertTrue(!forwarder.hostIsStatic, "a companion method is reached through an instance, not statically")
+        // A companion's singleton is NOT an INSTANCE field on itself -- it's a named static field
+        // ("Companion", Kotlin's own measured convention) on the OUTER class.
+        assertEquals("kettle/sample/Point", forwarder.companionOuterInternalName)
+        assertEquals("Companion", forwarder.companionFieldName)
+    }
+
+    @Test
+    fun `FIDELITY-09 -- a data class with a companion declaring nothing beyond apply-unapply gets no forwarders`() {
+        // caseUnit's own companion (caseObjectDef) declares no extra methods -- regression guard that the
+        // forwarders field stays genuinely empty, not silently populated from nothing.
+        val spec = requireNotNull(RuntimeBackingSpec.of(caseUnit))
+        assertTrue(spec.forwarders.isEmpty(), "forwarders was: ${spec.forwarders}")
+    }
+
+    @Test
+    fun `FIDELITY-11 -- a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed`() {
+        // class Box<out T>(val value: T) -- no Kotlin companion object at all, exactly KotlinToScala3Mapper's
+        // own shape for a plain class with no source companion (objectDef stays null).
+        val boxClassDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Box",
+                classParent = Scala3TypeRef.OBJECT,
+                values = listOf(Scala3ValDef("value", Scala3TypeRef.INT)),
+            )
+        val unit = Scala3SourceUnit(pkg, "Box", boxClassDef, objectDef = null)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.PLAIN_ACCESSORS, spec.kind)
+        assertEquals("kettle/sample/Box", spec.rootInternalName)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), spec.accessors)
+    }
+
+    @Test
+    fun `FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
+        val emptyPlainClassDef =
+            Scala3ClassDef(packageName = pkg, simpleName = "Empty", classParent = Scala3TypeRef.OBJECT)
+        val unit = Scala3SourceUnit(pkg, "Empty", emptyPlainClassDef, objectDef = null)
+        assertNull(RuntimeBackingSpec.of(unit))
+    }
+
+    @Test
+    fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+                rootInternalName = "kettle/sample/Box",
+                moduleInternalName = "",
+                simpleName = "Box",
+                accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+            )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertTrue(rendered.contains("kind plain"), "rendered was: $rendered")
+        assertTrue(rendered.contains("accessor value I"), "rendered was: $rendered")
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 }
