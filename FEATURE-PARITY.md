@@ -100,7 +100,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 4  | Unsigned primitives (`UInt`, `ULong`, `UByte`, `UShort`)         | Implemented as inline value classes → same mangling, needs explicit boxing      | 🔭 Deferred (v2+, FUTURE-06 — new)                                                                                                                                                                                                     |
 | 5  | Extension functions/properties (`fun T.ext()`)                   | Don't attach to the receiver; must call `FooKt.ext(receiver)` as a static       | ✅ **Complete** (EXT-01/02) — this is exactly what Kettle fixes                                                                                                                                                                        |
 | 6  | Function literals with receiver (`T.() -> R`)                    | Collapses to a plain `(T) => R`, losing receiver/DSL scoping                    | 🔭 Deferred (v2+, FUTURE-07 — new)                                                                                                                                                                                                     |
-| 7  | Context parameters/receivers (`context(...)`)                    | Invisible to Scala's `given`/implicit system, must pass positionally            | 🔭 Deferred (v2+, phase assigned — CTXREC-01, Phase 10)                                                                                                                                                                                |
+| 7  | Context parameters/receivers (`context(...)`)                    | Raw Kotlin interop: invisible to Scala's given/implicit system, must be passed positionally | ✅ **Complete** — CTXREC-01 (Phase 10); `ContextParameterAcceptanceTest`                                                                                                                                                                |
 | 8  | Default argument values                                          | Cannot omit without `@JvmOverloads` (limited Java overload generation)          | 🔭 Deferred (v2+, FIDELITY-01)                                                                                                                                                                                                         |
 | 9  | Named arguments                                                  | Kotlin parameter names not targetable by Scala's named-arg syntax               | 🔭 Deferred (v2+, FIDELITY-01)                                                                                                                                                                                                         |
 | 10 | Compiler contracts (`contracts { ... }`)                         | Smart-casting/conditional guarantees ignored by scalac                          | 🔭 Deferred (v2+, FUTURE-08 — new)                                                                                                                                                                                                     |
@@ -117,22 +117,25 @@ which Kettle's TASTY emission is designed to eliminate.
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion              | 🔭 Deferred (v2+, FUTURE-11 — new)                                                                                                                                                                                                     |
 
 **Reading this table:** roughly a third of the raw-interop pain points a Scala 3 project would hit calling Kotlin
-directly are already eliminated by Kettle's v1 feature set (rows 5, 11, 14, 16, 20, and likely 17). The rest are real,
-currently-unaddressed gaps — most now tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..11) rather than left
-as an undocumented "known limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of
-scope; one (context receivers) has a phase already assigned (Phase 10).
+directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 11, 14, 16, 20, and likely 17). The rest are
+real, currently-unaddressed gaps — most now tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..11) rather
+than left as an undocumented "known limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays
+permanently out of scope; one (context parameters, row 7) is now Complete (Phase 10, CTXREC-01) — Kotlin's actual
+stable construct is context PARAMETERS (`context(name: Type)`), not the deprecated unnamed context receivers this
+row previously named.
 
 ---
 
-## Context Receivers & Mirror Support (Phase 10, deferred — added 2026-08-27)
+## Context Parameters & Mirror Support (Phase 10 — complete 2026-08-28)
 
-| Kotlin construct                   | Target Scala 3 shape                                                              | Status                                                                             | Requirement | Phase     |
-|------------------------------------|-----------------------------------------------------------------------------------|------------------------------------------------------------------------------------|-------------|-----------|
-| Context receivers (`context(Foo)`) | Scala 3 context functions (`Foo ?=> R`), caller supplies via `given`              | 🔭 Deferred (v2+, phase assigned)                                                  | CTXREC-01   | 10        |
-| Kotlin `Raise` DSL                 | (superseded by CTXREC-01's context-function framing where applicable)             | 🔭 Deferred (v2+)                                                                  | FUTURE-02   | 10        |
-| Data class `Mirror` support        | `scala.deriving.Mirror.Product` (usable by `derives`)                             | 🔭 Deferred (v2+, phase assigned)                                                  | MIRROR-01   | 10        |
-| Sealed hierarchy `Mirror` support  | `scala.deriving.Mirror.Sum` (usable by `derives`)                                 | 🔭 Deferred (v2+, phase assigned)                                                  | MIRROR-01   | 10        |
-| Enum `Mirror`-adjacent scaffolding | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` (narrower than full `Mirror`) | 🚧 Partial — already built for `scala.reflect.Enum` support, not full `Mirror.Sum` | —           | 4 (04-06) |
+| Kotlin construct | Target Scala 3 shape | Status | Requirement | Phase |
+|---|---|---|---|---|
+| Context parameters (`context(name: Type)`) | Leading Scala 3 `using` clause (`def f(using x: T)(...)`), caller supplies via `given` or explicit `using` | ✅ Complete — `ContextParameterAcceptanceTest` (real Kotlin → real plugin → real scalac → real JVM execution, both matrix legs) | CTXREC-01 | 10 |
+| Context receivers (`context(Foo)`, unnamed) | — | ⛔ Not targeted — deprecated upstream; Kotlin 2.4.0 (this project's pin) ships named context PARAMETERS instead, measured by `ContextParameterIrProbeTest` | CTXREC-01 | 10 |
+| Kotlin `Raise` DSL | (out of scope for CTXREC-01 — a compound of context parameters plus `Raise`'s own DSL surface) | 🔭 Deferred (v2+) | FUTURE-02 | — |
+| Data class `Mirror` support | `scala.deriving.Mirror.Product` (usable by `derives`-style derivation) | ✅ Complete — `MirrorAcceptanceTest`; works with ZERO Kettle-side Mirror code, incl. a generic data class | MIRROR-01 | 10 |
+| Sealed hierarchy `Mirror` support | `scala.deriving.Mirror.Sum` (usable by `derives`-style derivation) | ✅ Complete — `MirrorAcceptanceTest`; proven flat AND nested/multi-level, root and intermediate node | MIRROR-01 | 10 |
+| Enum `Mirror`-adjacent scaffolding | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` (narrower than full `Mirror`) | 🚧 Partial — built for `scala.reflect.Enum` support; MIRROR-01's proof covers sealed hierarchies, not a full `Mirror.Sum` for a Kotlin `enum class` | — | 4 (04-06) |
 
 **Note on scope decision (2026-08-27):** Requested by the user while Phase 8 was mid-planning. Deferred to a new Phase
 10 rather than expanding Phase 8's scope, since Phase 8's `ARROW-02` already has a locked decision (in
@@ -140,6 +143,21 @@ scope; one (context receivers) has a phase already assigned (Phase 10).
 experimental/evolving upstream, and folding it into Arrow validation would have destabilized a phase already in flight.
 This file (`PARITY-01`) was built immediately rather than deferred alongside, since it's pure documentation with no
 scope conflict.
+
+**CTXREC-01's shipped encoding:** targets the leading Scala 3 `using`-clause shape (one `GIVEN` flag on an ordinary
+`PARAM`), not the literal `Foo ?=> R` context-function VALUE. Both encodings were MEASURED
+(`ContextParameterGroundTruthTest`) to erase to the identical JVM descriptor and to support identical caller syntax
+(implicit `given` auto-supply AND explicit `f(using x)`), so the `using` form satisfies CTXREC-01's success criterion
+at a fraction of the implementation cost.
+
+**MIRROR-01 required ZERO production code** — Scala 3's own typer synthesizes `Mirror` instances from a type's symbol
+shape (`isCase` plus companion `apply`/`unapply` arity), which Kettle's DATA-01 / SEALED-01..03 encoding already
+produces.
+
+**Context parameter + extension-receiver combination:** MAPPED, not refused, per 10-04-SUMMARY.md's measured verdict
+— a function combining `context(...)` with an extension receiver (`context(logger: Logger) fun Box.described(): String`)
+populates both `Scala3DefDef.contextParams` and `Scala3DefDef.receiverParam`, and executes correctly
+(`ContextParameterAcceptanceTest`'s context+extension-receiver test, returning exactly `"LOG:d|box:5"`).
 
 ---
 
@@ -179,5 +197,10 @@ coverage ratchet's `unsupportedCount` dropped from 241 to 2. Every real Arrow hi
 context-receiver-shaped function types (Phase 10, `CTXREC-01`) and `kotlin.Result`'s inline-value-class JVM
 erasure (narrower, unrelated, only reachable via the already-excluded `Raise` surface). Tracked only in
 REQUIREMENTS.md, not row-level (FIDELITY-07 was never one of the original 21-item pain-points list).*
+*Updated: 2026-08-28 — Phase 10 closed: CTXREC-01 shipped as the measured `using`-clause encoding targeting Kotlin
+2.4.0's stable context PARAMETERS (not the deprecated unnamed context receivers); MIRROR-01 proven with zero
+production code, including a generic data class and a nested sealed hierarchy; terminology corrected throughout
+this file (context receivers → context parameters) and in `UnsupportedFeature.kt`'s `CONTEXT_RECEIVER_OR_RAISE`
+label.*
 *Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
 added.*
