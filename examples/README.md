@@ -49,6 +49,7 @@ Expected output:
 ```
 === Kettle's own features ===
 p1 = Point(3, 4), as case class toString: Point(x=3, y=4)
+p1.copy(x = 10, y = p1.y) = Point(x=10, y=4)
 p1.manhattanDistanceTo(p2) = 7
 describePoint(p1) = Point(3, 4)
 defaultOrigin = Point(x=0, y=0)
@@ -58,6 +59,16 @@ defaultOrigin = Point(x=0, y=0)
 boxedShape.value = Circle(radius=1.0)
 sink.count() = 1
 Registry.describe(p1's shape) = registry: circle(r=1.0)
+applyTwice(3, x => x + 1) = 5
+mapAll([1,2,3], x => x * 2) = [2, 4, 6]
+
+=== Kotlin enum -> Scala 3 enum ===
+Direction.values.length = 4
+Direction.valueOf("NORTH") = NORTH, ordinal = 0
+  NORTH (N) -> opposite(d) = SOUTH
+  SOUTH (S) -> opposite(d) = NORTH
+  EAST (E) -> opposite(d) = WEST
+  WEST (W) -> opposite(d) = EAST
 
 === scala.deriving.Mirror -- typeclass derivation over Kettle-emitted types ===
 Point is a Mirror.Product, element labels = (x,y)
@@ -121,18 +132,29 @@ worked around one (and now says so, past tense, where it's fixed), and `scala-co
   sealed-hierarchy encoding (DATA-01/SEALED-01..03) already produces — no `derives` clause needed on the
   Kotlin-sourced type itself. Significant for the still-open Phase 10 (`MIRROR-01`): its core case may
   already be satisfied before that phase even starts.
-- ⚠️ **Lambdas/function-typed parameters do NOT cross the boundary** — confirmed independent of Arrow with a
-  minimal fixture (`kotlin-lib/Functions.kt`'s `applyTwice`/`mapAll`, deliberately left uncalled from
-  `Main.scala` since calling either would fail to compile). This is FIDELITY-07's existing scope, not a new
-  gap — but this session also freshly reconfirmed it extends to `arrow.core.Either`/`Option`'s own
-  `.map`/`.flatMap`, and even to their `isLeft`/`isRight` boolean accessors (refused too, since Arrow
-  implements them via inline contract-checked lambdas — still a Kotlin function type underneath).
-- ⚠️ **For-comprehension over a Kettle-emitted `Either`/`Option` does not compile today** — a direct
-  consequence of the same gap: desugaring a Scala 3 `for` needs exactly the `.map`/`.flatMap` members just
-  confirmed refused. `Either.swap()`, which takes no function-typed parameter, was added instead as a real,
-  working, non-trivial `Either` member call (`Either.Right(99).swap() = Either.Left(99)` in the output above)
-  — proof the boundary works fine for ordinary methods, and that the gap is specifically about function-typed
-  parameters, not `Either`/`Option` as a whole.
+- ✅ **Lambdas/function-typed parameters, and Kotlin `enum class`.** `kotlin-lib/Functions.kt`'s
+  `applyTwice`/`mapAll` ONCE failed to even compile from Scala (confirmed independent of Arrow with this
+  minimal fixture) — **FIDELITY-07, fixed the same session**: Kettle now maps a Kotlin function type
+  (`kotlin.FunctionN`) to the REAL `kotlin.jvm.functions.FunctionN` class, and a plain Scala 3 lambda literal
+  SAM-converts to it directly, no bridging code anywhere in Kettle. `mapAll`'s own `List<Int>` parameter
+  needed a second, closely related fix the same session too: `kotlin.collections.List` (and `Set`/`Map`/etc.)
+  are Kotlin-compiler-only views that erase to the REAL `java.util.*` classes, the exact same shape of bug.
+  Both are now called for real (`applyTwice(3, x => x + 1) = 5`, `mapAll([1,2,3], x => x*2) = [2,4,6]` above).
+  This session also freshly confirmed the SAME fix reaches real vendored Arrow: `arrow.core.Either`/`Option`'s
+  own `.map`/`.flatMap`/`.mapLeft` (and even their `isLeft(predicate)`/`isRight(predicate)` overloads) are now
+  representable and callable too — 239 of the 241 real-Arrow refusals this project had ever measured trace to
+  this ONE fix (`ARROW-COVERAGE-BASELINE.md`: `unsupportedCount` 241 → 2). A Kotlin `enum class`
+  (`Direction`), not previously exercised anywhere in this example, is added alongside it — `values`,
+  `valueOf`, `.ordinal`, and exhaustive matching all work exactly like a native Scala 3 `enum`.
+- ⚠️ **For-comprehension over a Kettle-emitted `Either`/`Option` is not exercised here** — not because the
+  underlying `.map`/`.flatMap` members are unrepresentable anymore (they're not, see above), but because
+  calling them via a BARE unqualified extension-name import (`import arrow.core.flatMap`) hits a separate,
+  already-documented limitation (`EXT-02`'s SIP-54 cross-file same-name-extension ambiguity, real Arrow
+  declares `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor this
+  example targets — confirmed while writing this example's own compiler-plugin test, which uses `Either`'s
+  `mapLeft` (a genuine INSTANCE member, not a bare extension) to sidestep it instead. `Either.swap()` (also a
+  member, no function-typed parameter at all) stays in `Main.scala` as the simple non-lambda proof the
+  boundary works for ordinary methods.
 
 ### Rebuilding after a Kettle change
 
