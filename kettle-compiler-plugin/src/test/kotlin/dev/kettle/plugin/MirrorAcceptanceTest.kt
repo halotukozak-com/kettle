@@ -304,4 +304,121 @@ class MirrorAcceptanceTest {
         val nested = nestedSumFixture(tmp)
         assertTrue(nested.kettleWarnings.isEmpty(), "expected no Kettle warnings for the nested sum fixture; got: ${nested.kettleWarnings}")
     }
+
+    /**
+     * A Mirror-driven typeclass derivation for a Kettle-emitted PRODUCT type, executed. The SECOND half of the
+     * asserted output is the load-bearing CONTROL: `NativePoint derives Show` is genuinely `derives`-clause-
+     * native Scala 3, compiled in the SAME run as the Kettle-emitted `Point`'s `given Show[Point] =
+     * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
+     * machinery a real `derives` clause would trigger internally, not a lesser or different proof. A literal
+     * `derives` clause is impossible for a Kotlin-sourced type by construction (10-RESEARCH.md Pattern 4) --
+     * `given Show[T] = Show.derived` is the only achievable equivalent.
+     */
+    @Test
+    fun `a Mirror-driven Show typeclass derivation for a Kettle-emitted product type executes, alongside a derives-clause-native control`(
+        @TempDir tmp: Path,
+    ) {
+        val out = productFixture(tmp)
+        val result =
+            run(
+                out,
+                tmp,
+                "DerivesConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.mirror
+                import kettle.sample.Point
+                import scala.annotation.nowarn
+                import scala.deriving.Mirror
+                import scala.compiletime.{constValue, constValueTuple, erasedValue, summonInline}
+
+                trait Show[T]:
+                  def show(t: T): String
+
+                object Show:
+                  given Show[Int] = (t: Int) => t.toString
+                  given Show[String] = (t: String) => t
+                  given Show[Double] = (t: Double) => t.toString
+
+                  inline def summonAll[T <: Tuple]: List[Show[?]] =
+                    inline erasedValue[T] match
+                      case _: EmptyTuple => Nil
+                      case _: (t *: ts)  => summonInline[Show[t]] :: summonAll[ts]
+
+                  // @nowarn: the anonymous Show[T] instance below is intentionally duplicated at each inline
+                  // call site (scalac's own [E197] observation) -- harmless for this test's purposes, and
+                  // orthogonal to MIRROR-01's own claim, so it is suppressed rather than worked around.
+                  @nowarn("msg=duplicated at each inline site")
+                  inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =
+                    val label = constValue[m.MirroredLabel]
+                    val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
+                    val shows = summonAll[m.MirroredElemTypes]
+                    new Show[T]:
+                      def show(t: T): String =
+                        names
+                          .zip(t.asInstanceOf[Product].productIterator.toList)
+                          .zip(shows)
+                          .map { case ((n, v), s) => n + "=" + s.asInstanceOf[Show[Any]].show(v) }
+                          .mkString(label + "(", ",", ")")
+
+                case class NativePoint(x: Int, y: Int) derives Show
+
+                object DerivesConsumer:
+                  // The only achievable equivalent of a `derives` clause for a type declared in Kotlin, not Scala.
+                  given Show[Point] = Show.derived
+
+                  def run: String =
+                    summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))
+                """.trimIndent(),
+            )
+        assertEquals(
+            "Point(x=3,y=4)|NativePoint(x=1,y=2)",
+            result,
+            "expected the Kettle-emitted Point and the derives-clause-native NativePoint to produce identically-shaped output; got: $result",
+        )
+    }
+
+    /**
+     * A Mirror-driven typeclass derivation for a Kettle-emitted SUM type, executed.
+     */
+    @Test
+    fun `a Mirror-driven ShowSum typeclass derivation for a Kettle-emitted sum type executes`(
+        @TempDir tmp: Path,
+    ) {
+        val out = flatSumFixture(tmp)
+        val result =
+            run(
+                out,
+                tmp,
+                "DerivesSumConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.mirror
+                import kettle.sample.{Shape, Circle, Square}
+                import scala.annotation.nowarn
+                import scala.deriving.Mirror
+                import scala.compiletime.{constValue, constValueTuple}
+
+                trait ShowSum[T]:
+                  def show(t: T): String
+
+                object ShowSum:
+                  // @nowarn: see Show.derived's own note on scalac's [E197] "duplicated at each inline site"
+                  // observation -- harmless here, orthogonal to MIRROR-01's own claim.
+                  @nowarn("msg=duplicated at each inline site")
+                  inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =
+                    val label = constValue[m.MirroredLabel]
+                    val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
+                    new ShowSum[T]:
+                      def show(t: T): String = label + "." + names(m.ordinal(t))
+
+                object DerivesSumConsumer:
+                  given ShowSum[Shape] = ShowSum.derived
+
+                  def run: String =
+                    summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
+                """.trimIndent(),
+            )
+        assertEquals("Shape.Square|Shape.Circle", result, "expected exact ShowSum-derived output for Kettle-emitted Shape cases; got: $result")
+    }
 }
