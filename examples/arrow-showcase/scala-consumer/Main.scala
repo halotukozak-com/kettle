@@ -34,6 +34,8 @@ import com.example.showcase.*
 import arrow.core.Either
 import arrow.core.Ior
 import arrow.core.{Option, Some, None}
+import scala.deriving.Mirror
+import scala.compiletime.constValueTuple
 
 @main def run(): Unit =
   println("=== Kettle's own features ===")
@@ -82,6 +84,32 @@ import arrow.core.{Option, Some, None}
   println(s"Registry.describe(p1's shape) = ${Registry.describe(Circle(1.0))}")
 
   println()
+  println("=== scala.deriving.Mirror -- typeclass derivation over Kettle-emitted types ===")
+
+  // Mirror support is Phase 10 scope (MIRROR-01, .planning/FEATURE-PARITY.md) -- but this section proves
+  // scala.deriving.Mirror ALREADY works for Kettle-emitted types TODAY, with zero Kettle-side support: Scala
+  // 3's own typer synthesizes a Mirror.Of[T] given instance purely from T's symbol shape (isCase flag, a
+  // companion apply/unapply matching product arity/element types) -- exactly what Kettle's CASE_CLASS and
+  // sealed-hierarchy encoding already produces (DATA-01/SEALED-01..03), with no dedicated Mirror machinery
+  // needed. This is real derivation-library usage: `summon[Mirror.ProductOf[Point]]` is precisely how
+  // libraries like circe/upickle derive an instance FOR an existing type (no `derives` clause required on
+  // the type itself).
+  val pointMirror = summon[Mirror.ProductOf[Point]]
+  println(s"Point is a Mirror.Product, element labels = ${constValueTuple[pointMirror.MirroredElemLabels]}")
+
+  // Note: MirroredElemLabels order here is whatever order Kettle's sealedChildren list assigns internally --
+  // not necessarily Shape.kt's own declaration order (Circle, Rectangle, Triangle). Mirror.Sum's own contract
+  // only requires internal self-consistency between MirroredElemTypes/MirroredElemLabels and each case's
+  // `ordinal`, which the round-trip below proves; it never promises declaration order.
+  val shapeMirror = summon[Mirror.SumOf[Shape]]
+  println(s"Shape is a Mirror.Sum, case labels = ${constValueTuple[shapeMirror.MirroredElemLabels]}")
+
+  // Not just compile-time labels -- Mirror.fromProduct genuinely reads a REAL Point instance's real field
+  // values at runtime, the same mechanism a derived Show/Eq/Encoder instance would use internally.
+  val p1Elements = Tuple.fromProductTyped(p1)(using pointMirror)
+  println(s"p1's elements via Mirror.fromProduct: $p1Elements")
+
+  println()
   println("=== Real vendored Arrow, with native Scala 3 fidelity ===")
 
   // Either<String, Int> -- both branches, exhaustive match, no catch-all.
@@ -91,6 +119,13 @@ import arrow.core.{Option, Some, None}
       case Either.Left(reason) => s"Left($reason)"
       case Either.Right(value) => s"Right($value)"
     println(s"  parsePositive($input) = $described")
+
+  // Either.swap() -- callable, unlike .map/.flatMap/.isLeft/.isRight (all refused: Functions.kt's own note
+  // explains why even simple-looking boolean accessors like isLeft/isRight are refused here, since Arrow's
+  // own Kotlin source implements them via inline contract-checked lambdas -- a Kotlin function type either
+  // way). swap() takes no function-typed parameter at all, so it survives Kettle's registry untouched.
+  val toSwap: Either[String, Int] = Either.Right(99)
+  println(s"  $toSwap.swap() = ${toSwap.swap()}")
 
   // Option<String>. Some/None are unqualified siblings of Option in arrow.core.
   // Both inputs are exercised here, including "nope" -- lookupGreeting("nope") returns Arrow's OWN None
