@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -146,5 +149,60 @@ class ClassFileEditorTest {
 
         val facts = ClassFileFacts.read(attributed)
         assertTrue(facts.hasMethod("answer", "()I"))
+    }
+
+    /** A sealed parent's class bytes with [permitted] as its `PermittedSubclasses` (JEP 409). */
+    private fun sealedParentBytes(
+        internalName: String,
+        permitted: List<String>,
+    ): ByteArray {
+        val writer = ClassWriter(0)
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, internalName, null, "java/lang/Object", null)
+        permitted.forEach { writer.visitPermittedSubclass(it) }
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    /** Reads back a class's own `PermittedSubclasses` entries, in declaration order. */
+    private fun permittedSubclassesOf(classBytes: ByteArray): List<String> {
+        val found = mutableListOf<String>()
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitPermittedSubclass(permittedSubclass: String) {
+                    found += permittedSubclass
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return found
+    }
+
+    @Test
+    fun `addPermittedSubclass appends to an existing PermittedSubclasses attribute`() {
+        val parent = sealedParentBytes("kettle/fixture/Toggle", listOf("kettle/fixture/On"))
+
+        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off\$")
+
+        assertTrue(patch is ClassFileEditor.PermittedSubclassPatch.Patched, "expected Patched, got $patch")
+        val patched = (patch as ClassFileEditor.PermittedSubclassPatch.Patched).classBytes
+        assertEquals(listOf("kettle/fixture/On", "kettle/fixture/Off\$"), permittedSubclassesOf(patched))
+    }
+
+    @Test
+    fun `addPermittedSubclass is a no-op when the name is already listed`() {
+        val parent = sealedParentBytes("kettle/fixture/Toggle", listOf("kettle/fixture/On", "kettle/fixture/Off\$"))
+
+        val patch = ClassFileEditor.addPermittedSubclass(parent, "kettle/fixture/Off\$")
+
+        assertEquals(ClassFileEditor.PermittedSubclassPatch.AlreadyListed, patch)
+    }
+
+    @Test
+    fun `addPermittedSubclass does nothing when the parent has no PermittedSubclasses attribute at all`() {
+        val plain = KettleClassFileWriter.emptyClass("kettle/fixture/Toggle")
+
+        val patch = ClassFileEditor.addPermittedSubclass(plain, "kettle/fixture/Off\$")
+
+        assertEquals(ClassFileEditor.PermittedSubclassPatch.NoAttribute, patch)
     }
 }

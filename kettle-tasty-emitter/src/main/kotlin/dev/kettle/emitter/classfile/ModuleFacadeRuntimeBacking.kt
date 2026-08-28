@@ -3,6 +3,7 @@ package dev.kettle.emitter.classfile
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -258,6 +259,37 @@ internal object ModuleFacadeRuntimeBacking {
                             )
                         }
                         emitReturn(returnDescriptor)
+                    }
+                }
+
+                // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
+                // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
+                // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
+                // returning a plain `object`) is never `eq` to this class's own MODULE$. javap-verified
+                // against real scalac 3.3.8: a Scala 3 stable-id pattern (`case Off =>`) compiles to
+                // `Off$.MODULE$.equals(scrutinee)` -- the FACADE is the equals() receiver, the real value is
+                // the argument -- so overriding equals() HERE (never touching the real class's own compiled
+                // bytecode) is sufficient to make that match succeed regardless of which side produced the
+                // value. Sound for any object-shaped facade: a singleton carries no state, so any instance
+                // of the real host class IS the same value by construction. Only added when a real host
+                // class actually exists (a `$package` facade's `rootInternalName` is Kettle's own synthetic
+                // name that kotlinc never writes -- nothing there to recognize as equal).
+                //
+                // Does NOT fix the reverse direction -- a Scala-constructed facade instance passed into real
+                // Kotlin code that does `is Off` (a hard JVM `instanceof`, unaffected by any equals()
+                // override) -- still open, see FIDELITY-13's own note in REQUIREMENTS.md.
+                if (hostClassBytes(spec.rootInternalName) != null) {
+                    method("equals", "(Ljava/lang/Object;)Z") {
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitVarInsn(Opcodes.ALOAD, 1)
+                        val notSameRef = Label()
+                        visitJumpInsn(Opcodes.IF_ACMPNE, notSameRef)
+                        visitInsn(Opcodes.ICONST_1)
+                        visitInsn(Opcodes.IRETURN)
+                        visitLabel(notSameRef)
+                        visitVarInsn(Opcodes.ALOAD, 1)
+                        visitTypeInsn(Opcodes.INSTANCEOF, spec.rootInternalName)
+                        visitInsn(Opcodes.IRETURN)
                     }
                 }
             }

@@ -107,6 +107,28 @@ object RuntimeBackingPass {
                                     Files.write(moduleClassFile, result.moduleBytes)
                                     backedFiles.add(moduleClassFile)
                                     skippedReasons += result.skippedMembers
+
+                                    // FIDELITY-12: the facade class this branch just wrote EXTENDS
+                                    // spec.parentInternalName when the Kotlin `object` it backs is itself a
+                                    // sealed subtype (e.g. `None$ : arrow/core/Option`). If that real parent
+                                    // was compiled at JVM 17+, kotlinc's own PermittedSubclasses attribute on
+                                    // it lists only the REAL Kotlin subclass names -- never this facade --
+                                    // so the facade must be added to it, or the JVM verifier rejects loading
+                                    // the facade outright the moment anything touches it.
+                                    spec.parentInternalName?.let { parent ->
+                                        val parentClassFile = rootDir.resolve("$parent.class")
+                                        if (Files.exists(parentClassFile)) {
+                                            val patch =
+                                                ClassFileEditor.addPermittedSubclass(
+                                                    Files.readAllBytes(parentClassFile),
+                                                    spec.moduleInternalName,
+                                                )
+                                            if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
+                                                Files.write(parentClassFile, patch.classBytes)
+                                                backedFiles.add(parentClassFile)
+                                            }
+                                        }
+                                    }
                                 }
 
                                 is ModuleFacadeRuntimeBacking.FacadeBackingResult.Skipped -> {
