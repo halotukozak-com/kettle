@@ -108,7 +108,11 @@ Deferred to future release. Tracked but not in current roadmap.
 - **FIDELITY-01**: Default and named parameters translated from Kotlin to Scala 3
 - **FIDELITY-02**: Operator overloading translated (Kotlin `operator fun` → Scala symbolic methods)
 - **FIDELITY-03**: Nullable type (`T?`) fidelity — resolve `T | Null` vs. plain-type decision once a real downstream
-  consumer exists to validate against
+  consumer exists to validate against. **Confirmed broken 2026-08-28** by that real downstream consumer
+  (`examples/arrow-showcase`): a nullable Kotlin PRIMITIVE parameter (`Int?`, boxed to `java.lang.Integer` by
+  kotlinc) currently gets an unboxed primitive `Int` descriptor in Kettle's TASTY signature, crashing a real
+  Scala caller with `NoSuchMethodError`. Worked around in the example by using `Option<Int>` instead (a
+  reference type, no primitive/boxed erasure decision involved) rather than by fixing the mapper.
 - **FIDELITY-04**: Delegated properties exposed as plain get/set-backed members
 - **FIDELITY-05**: Companion factory patterns re-exposed as Scala 3 `apply`
 - **FIDELITY-06**: `internal` visibility translated to a Scala 3 equivalent (e.g. package-private) rather than
@@ -138,6 +142,93 @@ Deferred to future release. Tracked but not in current roadmap.
   (Either/Option/Ior's own companions are `MODULE_FACADE`-backed and work correctly; Either.Left/Right's nested
   companions only ever exercise the synthesized `apply`/`unapply`). Worked around in the example project by not
   calling `Point.origin()` from the Scala side until this is fixed.
+- **FIDELITY-10**: Kotlin top-level/module `val` properties given a real runtime backing forwarder, the same way
+  top-level `fun`s already get one. Discovered 2026-08-28, same session as FIDELITY-09: a Kotlin top-level
+  `val defaultOrigin: Point = ...` also typechecks fine from Scala 3 (`Scala3ObjectDef.values` carries it into
+  TASTY) but **crashes at runtime** with `NoSuchMethodError: Point$package$.defaultOrigin()`, because
+  `RuntimeBackingSpec.facadeForwarders()` walks only `objectDef.methods` (`Scala3DefDef`) — `objectDef.values`
+  (`Scala3ValDef`) is never consulted, for ANY `MODULE_FACADE`-kind class (top-level properties, plain-object
+  properties, and companion-object properties alike), not only case-class companions. This means no Kotlin
+  property is runtime-callable from Scala today, full stop — broader than FIDELITY-09's case-class-companion
+  scope. `TopLevelAndObjectAcceptanceTest`'s existing "top-level function and property" test only asserts
+  typecheck success (`ok.success`), never executes `topVal`, which is why this shipped undetected through Phase
+  8. Worked around in the example project by not calling `defaultOrigin` from the Scala side until this is fixed.
+- **FIDELITY-11**: A plain (non-data, non-enum) Kotlin class's own constructor `val`/`var` property accessor
+  callable from Scala 3 by its Kotlin-source name. This was already a KNOWN gap, named directly in a code
+  comment in `GenericSignatureAcceptanceTest.kt` ("a plain (non-data, non-enum) Kotlin class's property
+  accessor is a real, pre-existing, out-of-08-06-scope gap... `Scala3ValDef` has no `jvmOwnerInternalName`
+  forwarding at all") — but was never promoted to a tracked requirement, and `FEATURE-PARITY.md` row 17
+  ("Property accessor interop") incorrectly listed it "✅ Likely Complete". Confirmed as a live, rung-3 runtime
+  failure 2026-08-28 building `examples/arrow-showcase`: `class Box<out T>(val value: T)`'s `.value` typechecks
+  from Scala (`Box.value` resolves) but crashes with `NoSuchMethodError` (`kotlinc` emits `getValue()`, Scala
+  TASTY calls `value()`, and unlike `CASE_CLASS` runtime backing's `accessors` list, a plain class gets no
+  `RuntimeBackingSpec` at all). Case-class constructor properties already work correctly (proven throughout
+  Phase 5-8's own tests via `RuntimeBackingKind.CASE_CLASS`'s `accessors`); this is scoped to PLAIN classes
+  only. Worked around in the example project by never reading `.value` from Scala; `FEATURE-PARITY.md` row 17
+  corrected to reflect this split.
+- **FIDELITY-12 (HIGH PRIORITY — architectural, not incremental)**: Sealed hierarchies (`Either`, `Option`,
+  `Ior`, any Kotlin `sealed class`/`sealed interface`) usable at runtime when the CONSUMING Kotlin library
+  targets JVM bytecode 17 or newer (JVM 21 — a common modern default, e.g. Gradle's `kotlin { jvmToolchain(21)
+  }` — well within that range). Discovered 2026-08-28 building `examples/arrow-showcase` end-to-end, root-caused
+  precisely (isolated with a 4-line reproduction, `kotlinc -jvm-target 21` vs `-jvm-target 11`, both against
+  real Kotlin 2.4.0/2.0.21 compilers):
+  - At `-jvm-target 17` or higher, `kotlinc` itself emits a real JVM `PermittedSubclasses` attribute for its
+    own `sealed class` (Kotlin honoring JEP 409), listing the REAL Kotlin subclass names (e.g. `arrow/core/None`,
+    `arrow/core/Some` — no trailing `$`, since a Kotlin `object` compiles to a class named exactly `None`, not
+    `None$`).
+  - Kettle's `RuntimeBackingKind.MODULE_FACADE` mechanism synthesizes an ADDITIONAL class (`None$`, `Some$` —
+    the Scala-facing `MODULE$`-bearing singleton Scala 3's object convention requires) that ALSO extends the
+    same real `Option` class, to satisfy Scala 3's own sealed-hierarchy/exhaustiveness expectations.
+  - Because `None$`/`Some$` are not literally named in `Option`'s real `PermittedSubclasses` list, the JVM's
+    OWN class-loading verifier rejects them outright: `java.lang.IncompatibleClassChangeError: class
+    arrow.core.None$ cannot inherit from sealed class arrow.core.Option` — this happens at class-LOADING time,
+    unconditionally, whenever `None$` is loaded at all (not only during pattern matching).
+  - At `-jvm-target` below 17, `kotlinc` never emits `PermittedSubclasses`, so this does not trigger — which is
+    exactly why NONE of Phase 8's Arrow acceptance tests caught it: they all compile through kctfork
+    (`kotlin-compile-testing`), which defaults to an older JVM target unless explicitly overridden, and none of
+    those tests explicitly requested 17+.
+  - **This is more architecturally significant than FIDELITY-09/10/11**: it is not a missing forwarder for one
+    member shape, but a structural conflict between Kotlin's own (relatively new) JVM sealed-class enforcement
+    and Kettle's whole MODULE_FACADE strategy for giving Kotlin `object`s a Scala-shaped runtime identity. A
+    real fix likely needs the `PermittedSubclasses` attribute Kettle's own `ClassFileEditor`/`TastyAttributionPass`
+    patches onto the real `Option`/parent `.class` file to ALSO include the facade class names, not just
+    whatever kotlinc itself already wrote — i.e. treating `PermittedSubclasses`, not only `MODULE$`, as
+    something `RuntimeBackingSpec`/`TastyAttributionPass` must patch when a `MODULE_FACADE` extends a sealed
+    real parent. **Not attempted as part of this discovery** — out of the declared scope of the
+    `examples/arrow-showcase` side task.
+  - Worked around in the example project by pinning `compilerOptions.jvmTarget` to `JVM_11` explicitly
+    (alongside `jvmToolchain(21)`, which still selects which JDK *runs* the compiler) — a real, common pattern
+    for a library that wants broad binary compatibility, not a fabricated workaround.
+- **FIDELITY-13 (HIGH PRIORITY — same root architecture as FIDELITY-12)**: A Kotlin `object` case of a sealed
+  hierarchy (e.g. `Option.None`) pattern-matches correctly from Scala 3 REGARDLESS of which code path produced
+  the value — not only when a Scala source file constructs it literally. Discovered 2026-08-28, same session as
+  FIDELITY-12, building `examples/arrow-showcase`: a Kotlin function that internally returns Arrow's own
+  `None` (e.g. `Option.fromNullable(null)`, real vendored code: `public fun <A> fromNullable(a: A?): Option<A>
+  = if (a != null) Some(a) else None`) crosses into Scala as the value real Kotlin code actually produced — the
+  REAL Kotlin singleton `arrow.core.None`, not Kettle's `MODULE_FACADE`-synthesized `None$`. Scala's `case None
+  =>` matches against `None$` (what `import arrow.core.None` resolves to), so the match FAILS at runtime with
+  `scala.MatchError: Option.None (of class arrow.core.None)`, even though the SAME hierarchy's `Some` branch
+  (a genuine `data class`, patched in place rather than facade-duplicated) works correctly either way. Root
+  cause: `MODULE_FACADE` creates a PARALLEL class for a Kotlin `object` rather than making the real Kotlin
+  singleton and Scala's view of it the same runtime identity, so only values a Scala source file constructs
+  directly (`val n: Option[Int] = None`) route through the facade — any value a Kotlin function returns
+  internally never does. **This narrows what `ArrowOptionAcceptanceTest`'s existing None coverage actually
+  proves**: its own None-branch test (`an exhaustive match over None and Some...`) constructs `None` as a
+  Scala-side literal (`val n: Option[Int] = None`), not by calling a real Arrow function that returns it —
+  meaning "call a real Arrow function and pattern-match its result" (arguably the single most common
+  real-world usage shape) was never actually exercised for the `None` case, only for `Some`. Does not retroact
+  ARROW-02's own tick (its literal wording — process Either/Option/Ior/extension functions/variance — still
+  holds on the evidence that DOES exist), but is exactly the kind of gap Phase 8 was meant to surface. Worked
+  around in the example project by not calling `lookupGreeting("nope")` from Scala until this is fixed.
+  **Confirmed bidirectional 2026-08-28, same session**: the reverse direction breaks too, with a THIRD distinct
+  runtime error — a Scala-constructed `None` (`val n: Option[Int] = None`, the facade instance) passed as an
+  argument INTO a real Kotlin function that does `is None` (an `Option<Int>` parameter, real Kotlin `when`
+  branching) throws `ClassCastException: class arrow.core.None$ cannot be cast to class arrow.core.Some` —
+  Kotlin's own `is`/smart-cast machinery does not recognize the facade as the real singleton either. Net
+  result: `Option.None` cannot safely cross the Kotlin/Scala boundary in EITHER direction today when the
+  receiving side needs to recognize/compare it — worked around in the example by not routing any
+  Scala-constructed `Option` value into a Kotlin function that pattern-matches on it (`combineScores` was
+  rewritten to take no `Option`-shaped parameters at all).
 
 ### Future (v2+)
 
@@ -229,5 +320,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 08-11 with real-Arrow-through-real-pipeline evidence cited inline; added FIDELITY-07 (Kotlin function types ->
 Scala 3 function types, the dominant measured Arrow gap) and FIDELITY-08 (Kotlin `typealias` support) as new v1.x
 requirements discovered by this phase; see `ARROW-COVERAGE-BASELINE.md` for the full measured breakdown. Added
-FIDELITY-09 (case-class companion custom methods lack runtime forwarders -> `NoSuchMethodError`), discovered
-building the `examples/arrow-showcase` example project end-to-end.*
+FIDELITY-09 (case-class companion custom methods lack runtime forwarders -> `NoSuchMethodError`), FIDELITY-10
+(no Kotlin `val` property has a runtime forwarder at all, top-level or otherwise), FIDELITY-11 (a plain
+class's own constructor property accessor -> `NoSuchMethodError`, correcting FEATURE-PARITY.md row 17's
+"Likely Complete"), FIDELITY-12 (HIGH PRIORITY — sealed hierarchies break under JVM 17+ bytecode targets: kotlinc's own real
+`PermittedSubclasses` doesn't list Kettle's `MODULE_FACADE` classes, root-caused precisely), and FIDELITY-13
+(HIGH PRIORITY, same root cause — a Kotlin `object` singleton returned by real Kotlin code, not constructed
+as a Scala literal, fails pattern matching with a genuine `MatchError`, narrowing what existing None coverage
+actually proved), all discovered/confirmed building the `examples/arrow-showcase` example project end-to-end.*
