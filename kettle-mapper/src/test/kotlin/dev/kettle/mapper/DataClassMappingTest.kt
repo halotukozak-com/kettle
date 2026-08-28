@@ -129,9 +129,10 @@ class DataClassMappingTest {
 
     @Test
     fun `data class with unrepresentable field type produces no unit and one diagnostic`() {
-        // 08-06: an ordinary applied type (List<String>) is now representable, so this fixture uses a
-        // nested-class dotted reference instead -- still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        // 08-06 made an ordinary applied type (List<String>) representable, and 08-07 made an ORDINARY
+        // dotted nested-class reference (Outer.Inner) representable too -- this fixture now uses a nested
+        // reference with a non-identifier path segment, still genuinely unrepresentable in v1.
+        val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val decl =
             KClassDecl(
                 PKG,

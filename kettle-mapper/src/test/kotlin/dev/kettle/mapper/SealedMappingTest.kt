@@ -193,9 +193,11 @@ class SealedMappingTest {
 
     @Test
     fun `a sealed hierarchy is unsealed when a top-level child itself fails to map`() {
-        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
-        // reference instead, still genuinely unrepresentable in v1.
-        val nestedType = KTypeRef(PKG, "Outer.Inner")
+        // 08-06 made an ordinary applied type (List<Int>) representable, and 08-07 made an ORDINARY dotted
+        // nested-class reference (Outer.Inner) representable too -- this fixture is TOP-LEVEL Circle
+        // failing to map for an UNRELATED reason (a still-unrepresentable ctor param type), not a
+        // nested-position refusal; see the "non-top-level child" test above for that.
+        val nestedType = KTypeRef(PKG, "Outer.9Inner")
         val badChild =
             KClassDecl(
                 PKG,
@@ -292,9 +294,10 @@ class SealedMappingTest {
 
     @Test
     fun `an object with an unrepresentable superClass produces a diagnostic and maps to null`() {
-        // 08-06: an ordinary applied type (List<Int>) is now representable -- use a nested-class dotted
-        // reference instead, still genuinely unrepresentable in v1.
-        val badSuper = KTypeRef(PKG, "Outer.Inner")
+        // 08-06 made an ordinary applied type (List<Int>) representable, and 08-07 made an ORDINARY dotted
+        // nested-class reference representable too -- use a nested reference with a non-identifier path
+        // segment instead, still genuinely unrepresentable in v1.
+        val badSuper = KTypeRef(PKG, "Outer.9Inner")
         val badObj = KClassDecl(PKG, "BadObj", KDeclKind.OBJECT, superClass = badSuper)
         val result = mapModule(fileWith(badObj))
         assertTrue(result.units.isEmpty())

@@ -75,18 +75,24 @@ class UnsupportedFeatureRegistryTest {
         assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
+    // 08-07: an ORDINARY dotted nested-class reference (Either.Left) is now representable -- it maps to an
+    // owner-qualified Scala3TypeRef via Scala3TypeMapping.ownerQualified. Only a dot chain with a
+    // non-identifier segment stays refused as NESTED_TYPE_REFERENCE.
     @Test
-    fun `a nested-class type reference is refused as NESTED_TYPE_REFERENCE`() {
-        val nestedType = KTypeRef(PKG, "Either.Left")
+    fun `a nested-class type reference with a non-identifier segment is refused as NESTED_TYPE_REFERENCE`() {
+        val nestedType = KTypeRef(PKG, "Either.9Left")
         val prop = KPropertyDecl("thing", nestedType)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
         val result = mapModule(fileWith(decl))
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
     }
 
+    // 08-07: a nested public non-companion CLASS/INTERFACE is no longer refused -- it becomes a
+    // nestedClasses entry of the outer's companion object (NestedClassMappingTest covers this). Only a
+    // nested OBJECT/ENUM_CLASS stays out of this plan's scope and is still refused as NESTED_CLASS.
     @Test
-    fun `a nested non-companion class is refused as NESTED_CLASS`() {
-        val nested = KClassDecl(PKG, "Inner", KDeclKind.CLASS, superClass = ANY_REF)
+    fun `a nested non-companion object is refused as NESTED_CLASS`() {
+        val nested = KClassDecl(PKG, "Inner", KDeclKind.OBJECT, superClass = ANY_REF)
         val decl = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(nested))
         val result = mapModule(fileWith(decl))
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
@@ -103,7 +109,7 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `the refused declaration is skipped and its supported sibling still maps`() {
         val ok = KFunctionDecl("ok", INT_REF)
-        val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.Inner"))
+        val bad = KFunctionDecl("bad", KTypeRef(PKG, "Outer.9Inner"))
         val module = KModule(listOf(KFileDecl(PKG, "Fixture.kt", topLevelFunctions = listOf(ok, bad))))
         val result = mapModule(module)
 
@@ -121,7 +127,7 @@ class UnsupportedFeatureRegistryTest {
         val fn =
             KFunctionDecl(
                 "render",
-                KTypeRef(PKG, "Outer.Inner"),
+                KTypeRef(PKG, "Outer.9Inner"),
                 location = location,
             )
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
@@ -136,7 +142,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `every rendered diagnostic still starts with the pre-08-04 prefix`() {
-        val fn = KFunctionDecl("render", KTypeRef(PKG, "Outer.Inner"))
+        val fn = KFunctionDecl("render", KTypeRef(PKG, "Outer.9Inner"))
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(

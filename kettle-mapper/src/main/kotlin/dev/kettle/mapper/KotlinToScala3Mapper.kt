@@ -158,8 +158,6 @@ class KotlinToScala3Mapper {
         decl: KClassDecl,
         units: MutableList<MappedUnit>,
     ) {
-        reportUnrepresentableNested(decl)
-
         when (decl.kind) {
             KDeclKind.OBJECT -> {
                 val objectDef = mapObjectDef(pkg, decl.simpleName, decl, isSynthetic = false) ?: return
@@ -168,9 +166,40 @@ class KotlinToScala3Mapper {
             }
 
             KDeclKind.CLASS, KDeclKind.INTERFACE -> {
-                val classDef = mapClassDef(pkg, decl) ?: return
+                // 08-07: a nested (non-`inner`) public class/interface becomes a member of the OUTER's
+                // companion object (Scala3ObjectDef.nestedClasses), per 08-03-SUMMARY.md's recommended
+                // companion-object-member model -- never a class-body-nested Scala3ClassDef. Computed
+                // BEFORE mapClassDef(decl) so a sealed decl's own childIsEmittable predicate (below) can see
+                // which nested children actually mapped. A nested OBJECT/ENUM_CLASS stays out of this
+                // plan's scope and is refused as NESTED_CLASS, same as before 08-07.
+                val nestedDecls = decl.nested.filterNot { it.isCompanion }.filter { it.visibility == KVisibility.PUBLIC }
+                nestedDecls.filter { it.kind == KDeclKind.OBJECT || it.kind == KDeclKind.ENUM_CLASS }.forEach { bad ->
+                    val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
+                    refuse(
+                        UnsupportedConstruct.NESTED_CLASS,
+                        kindLabel,
+                        bad.fullName,
+                        "a Kotlin $kindLabel nested in a class body is not representable; only a nested " +
+                            "(non-inner) class/interface is, via the outer's companion object",
+                        bad.location,
+                    )
+                }
+                val nestedClasses =
+                    nestedDecls
+                        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+                        .mapNotNull { mapClassDef(pkg, it) }
+                        .map { it.copy(owner = Scala3TypeRef(pkg, decl.simpleName)) }
+                val nestedObjects = nestedClasses.filter { it.isCase }.map { nestedCaseCompanion(pkg, it) }
+                val nestedSimpleNames = nestedClasses.map { it.simpleName }.toSet()
+                val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
+                    val prefix = "${decl.simpleName}."
+                    sub.isTopLevel ||
+                        (sub.type.simpleName.startsWith(prefix) && sub.type.simpleName.removePrefix(prefix) in nestedSimpleNames)
+                }
+
+                val classDef = mapClassDef(pkg, decl, childIsEmittable) ?: return
                 val companion = decl.companion
-                val objectDef =
+                var objectDef =
                     if (decl.isData) {
                         mapDataClassCompanion(pkg, decl, classDef, companion) ?: return
                     } else if (companion != null) {
@@ -178,6 +207,15 @@ class KotlinToScala3Mapper {
                     } else {
                         null
                     }
+                if (nestedClasses.isNotEmpty()) {
+                    // A plain `sealed class` with no Kotlin companion at all still needs somewhere to host
+                    // its nested children -- synthesize an empty-but-real companion rather than dropping
+                    // them; Arrow's own Either/Ior happen to declare a companion, so this path exists for
+                    // the general case, not for Arrow specifically.
+                    objectDef =
+                        (objectDef ?: Scala3ObjectDef(pkg, decl.simpleName))
+                            .copy(nestedClasses = nestedClasses, nestedObjects = nestedObjects)
+                }
                 val unit =
                     Scala3SourceUnit(
                         packageName = pkg,
@@ -387,25 +425,48 @@ class KotlinToScala3Mapper {
         )
     }
 
-    /** Records a diagnostic for every nested non-companion class, recursing into companions too. */
-    private fun reportUnrepresentableNested(decl: KClassDecl) {
-        decl.nested.forEach { nested ->
-            if (!nested.isCompanion) {
-                refuse(
-                    UnsupportedConstruct.NESTED_CLASS,
-                    "class",
-                    nested.fullName,
-                    "nested classes are not representable in Phase 3",
-                    nested.location,
-                )
-            }
-            reportUnrepresentableNested(nested)
-        }
+    /**
+     * Builds the companion for a NESTED case class (`Either.Left`, `Ior.Both`), mirroring
+     * [mapDataClassCompanion]'s own `isGeneric` gating exactly: `apply`/`unapply` are always synthesized,
+     * but the `Mirror.Product` surface (`mirrorParent`/`mirrorTypeAlias`/`mirrorMembers`) is synthesized
+     * ONLY when [nestedClass] has zero type parameters — `MirroredMonoType`'s real TASTY shape for a
+     * generic type has never been measured against real scalac (04-07 only measured the non-generic case),
+     * and every Arrow target this plan actually needs (`Either.Left<A>`, `Either.Right<B>`, `Ior.Left<A>`,
+     * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this plan's scope the Mirror
+     * surface is skipped entirely rather than guessed at.
+     */
+    private fun nestedCaseCompanion(
+        pkg: String,
+        nestedClass: Scala3ClassDef,
+    ): Scala3ObjectDef {
+        val owner = requireNotNull(nestedClass.owner) { "${nestedClass.simpleName} has no owner; Task 1's invariant was violated" }
+        val isGeneric = nestedClass.typeParams.isNotEmpty()
+        val selfType =
+            Scala3TypeRef(
+                "",
+                nestedClass.simpleName,
+                typeArguments = nestedClass.typeParams.map { Scala3TypeRef.typeParam(it.name) },
+                owner = owner,
+            )
+        val companionTypeParams = nestedClass.typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
+        val synthesized =
+            CaseClassSynthesis.companionMembers(selfType, nestedClass.ctorParams, companionTypeParams) +
+                if (isGeneric) emptyList() else CaseClassSynthesis.mirrorMembers(selfType)
+        val mirrorTraitParents = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorParent())
+        val mirrorTypeAliases = if (isGeneric) emptyList() else listOf(CaseClassSynthesis.mirrorTypeAlias(selfType))
+        return Scala3ObjectDef(
+            pkg,
+            nestedClass.simpleName,
+            traitParents = mirrorTraitParents,
+            methods = synthesized,
+            typeAliases = mirrorTypeAliases,
+        )
     }
 
     private fun mapClassDef(
         pkg: String,
         decl: KClassDecl,
+        childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     ): Scala3ClassDef? {
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
@@ -505,7 +566,11 @@ class KotlinToScala3Mapper {
         // of its own. Applied uniformly to a root and to an intermediate sealed node; there is
         // deliberately no root detection here (SEALED-03).
         val sealedReason =
-            if (decl.isSealed) SealedHierarchySynthesis.unrepresentableReason(decl, ::sealedChildMappingFailureReason) else null
+            if (decl.isSealed) {
+                SealedHierarchySynthesis.unrepresentableReason(decl, ::sealedChildMappingFailureReason, childIsEmittable)
+            } else {
+                null
+            }
         if (sealedReason != null) {
             refuse(
                 UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE,
@@ -704,7 +769,7 @@ class KotlinToScala3Mapper {
             )
             return null
         }
-        if (!PLAIN_IDENTIFIER.matches(fn.name)) {
+        if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(fn.name)) {
             refuse(UnsupportedConstruct.NON_IDENTIFIER_NAME, "function", fullName, "name is not a plain identifier", fn.location)
             return null
         }
@@ -843,9 +908,5 @@ class KotlinToScala3Mapper {
         location: KSourceLocation = KSourceLocation.UNKNOWN,
     ) {
         unsupported += UnsupportedFeature(construct, kind, fullName, reason, location)
-    }
-
-    companion object {
-        private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
     }
 }
