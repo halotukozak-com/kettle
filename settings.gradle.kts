@@ -1,4 +1,19 @@
 pluginManagement {
+    // VERSCFG-02: a Gradle `plugins {}` block requires constant literal versions and cannot read
+    // findProperty(), so the Kotlin Gradle Plugin's version is declared here instead -- Gradle's own
+    // documented "manage plugin versions via properties" mechanism. The default lives in gradle.properties
+    // rather than gradle/libs.versions.toml because version catalogs are explicitly unreachable from
+    // settings scope ("plugins declared in a version catalog cannot be used within settings files or
+    // settings plugins"). `providers` here resolves against the outer Settings object.
+    val kotlinVersion: String =
+        providers.gradleProperty("kotlinVersion")
+            .orElse(providers.gradleProperty("kettleKotlinVersion"))
+            .get()
+
+    plugins {
+        id("org.jetbrains.kotlin.jvm") version kotlinVersion
+    }
+
     repositories {
         gradlePluginPortal()
         mavenCentral()
