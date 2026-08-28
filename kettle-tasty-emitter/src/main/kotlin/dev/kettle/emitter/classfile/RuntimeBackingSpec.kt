@@ -27,6 +27,15 @@ data class RuntimeBackingSpec(
     val accessors: List<Accessor> = emptyList(),
     val entryNames: List<String> = emptyList(),
     val forwarders: List<Forwarder> = emptyList(),
+    /**
+     * MODULE_FACADE only (08-08): the JVM internal name of the real class this Kotlin `object` extends,
+     * when it is not the trivial `java.lang.Object` default — e.g. `arrow/core/Option` for
+     * `object None : Option<Nothing>()`. Null for every plain object/`$package` facade (the pre-08-08
+     * shape, unchanged). See [ModuleFacadeRuntimeBacking] for how this is turned into a safe JVM
+     * `extends`/`super()` pair, degrading to plain `Object` when no accessible parent constructor can be
+     * confirmed on the real `.class` file.
+     */
+    val parentInternalName: String? = null,
 ) {
     /** One case-class accessor: its name and its JVM descriptor. */
     data class Accessor(
@@ -85,6 +94,10 @@ data class RuntimeBackingSpec(
                             moduleInternalName = moduleInternalName,
                             simpleName = unit.rootName,
                             forwarders = facadeForwarders(objectDef),
+                            parentInternalName =
+                                objectDef.classParent
+                                    .takeIf { it != Scala3TypeRef.OBJECT }
+                                    ?.let { JvmDescriptors.internalNameOf(it) },
                         )
                     }
 
@@ -207,12 +220,14 @@ data class RuntimeBackingSpec(
             when (spec.kind) {
                 RuntimeBackingKind.CASE_CLASS -> spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}" }
                 RuntimeBackingKind.ENUM -> spec.entryNames.forEach { lines += "entry $it" }
-                RuntimeBackingKind.MODULE_FACADE ->
+                RuntimeBackingKind.MODULE_FACADE -> {
+                    spec.parentInternalName?.let { lines += "parent $it" }
                     spec.forwarders.forEach {
                         lines +=
                             "forwarder ${it.name} ${it.descriptor} ${it.hostInternalName} " +
                                 if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE
                     }
+                }
             }
             return lines.joinToString("\n", postfix = "\n")
         }
@@ -231,6 +246,7 @@ data class RuntimeBackingSpec(
             val accessors = mutableListOf<Accessor>()
             val entries = mutableListOf<String>()
             val forwarders = mutableListOf<Forwarder>()
+            var parent: String? = null
 
             for (line in lines.drop(1)) {
                 when {
@@ -266,6 +282,10 @@ data class RuntimeBackingSpec(
                         entries += line.removePrefix("entry ")
                     }
 
+                    line.startsWith("parent ") -> {
+                        parent = line.removePrefix("parent ")
+                    }
+
                     line.startsWith("forwarder ") -> {
                         val parts = line.removePrefix("forwarder ").split(" ")
                         require(parts.size == 4) { "malformed forwarder line '$line'" }
@@ -292,6 +312,7 @@ data class RuntimeBackingSpec(
                 accessors = accessors,
                 entryNames = entries,
                 forwarders = forwarders,
+                parentInternalName = parent,
             )
         }
     }

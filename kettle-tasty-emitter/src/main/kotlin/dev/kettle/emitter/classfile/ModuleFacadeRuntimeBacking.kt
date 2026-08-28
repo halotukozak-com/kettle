@@ -62,6 +62,64 @@ internal object ModuleFacadeRuntimeBacking {
         val members: Map<String, Boolean>,
     )
 
+    /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
+    private data class SuperInit(
+        val internalName: String,
+        val descriptor: String,
+    )
+
+    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
+    private const val PLAIN_NO_ARG_INIT_DESC = "()V"
+
+    /**
+     * Reads [parentInternalName]'s real `.class` (via [hostClassBytes]) for a PUBLIC or PROTECTED `<init>`
+     * this module class's own `<init>` can call in `super()` position, preferring
+     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] over a plain `()V` one — 08-08 measured (real
+     * vendored `arrow.core.Option`/`None`) that Kotlin's own `private Option()` primary constructor is
+     * NOT externally callable, but Kotlin always also generates a PUBLIC
+     * `Option(DefaultConstructorMarker)` overload specifically for external subclass delegation, which is
+     * exactly the one `None`'s own real `<init>` itself calls (`aload_0; aconst_null; invokespecial
+     * Option.<init>(DefaultConstructorMarker); return`). When neither shape is confirmed PUBLIC/PROTECTED
+     * on the real class file (including when [parentInternalName] is null, or the class file cannot be
+     * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s pre-08-08
+     * behaviour — rather than emitting a `super()` call that would fail to link.
+     */
+    private fun resolveSuperInit(
+        parentInternalName: String?,
+        hostClassBytes: (String) -> ByteArray?,
+    ): SuperInit {
+        val fallback = SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
+        if (parentInternalName == null) return fallback
+        val bytes = hostClassBytes(parentInternalName) ?: return fallback
+
+        var hasMarkerCtor = false
+        var hasPlainCtor = false
+        ClassReader(bytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                    if (name == "<init>" && isAccessible) {
+                        if (descriptor == ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC) hasMarkerCtor = true
+                        if (descriptor == PLAIN_NO_ARG_INIT_DESC) hasPlainCtor = true
+                    }
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return when {
+            hasMarkerCtor -> SuperInit(parentInternalName, ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC)
+            hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
+            else -> fallback
+        }
+    }
+
     /**
      * Reads [hostClassBytes]' declared method members (name+descriptor -> is-static), using the exact ASM
      * `SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES` read-back idiom [ClassFileEditor]'s own private
@@ -133,9 +191,15 @@ internal object ModuleFacadeRuntimeBacking {
             hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostShape(it) } }
 
         val skippedMembers = mutableListOf<String>()
+        val superInit = resolveSuperInit(spec.parentInternalName, hostClassBytes)
 
         val moduleBytes =
-            ClassFileEditor.moduleClass(spec.moduleInternalName, interfaces = emptyList()) {
+            ClassFileEditor.moduleClass(
+                spec.moduleInternalName,
+                interfaces = emptyList(),
+                superInternalName = superInit.internalName,
+                superInitDescriptor = superInit.descriptor,
+            ) {
                 spec.forwarders.forEach { forwarder ->
                     val shape = shapeOf(forwarder.hostInternalName)
                     if (shape == null) {

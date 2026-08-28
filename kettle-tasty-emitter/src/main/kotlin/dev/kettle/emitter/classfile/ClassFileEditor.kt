@@ -190,16 +190,36 @@ object ClassFileEditor {
         return writer.toByteArray()
     }
 
+    /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
+    const val DEFAULT_CONSTRUCTOR_MARKER_DESC: String = "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+
     /**
-     * Builds a `public final` module class extending `java.lang.Object` from scratch: a public static
-     * final `MODULE$` field, a private no-arg `<init>`, a `<clinit>` assigning `MODULE$`, then [build] for
-     * the caller's own members.
+     * Builds a `public final` module class extending [superInternalName] (`java.lang.Object` by default)
+     * from scratch: a public static final `MODULE$` field, a private `<init>` that delegates to
+     * [superInternalName]'s own constructor (chosen by [superInitDescriptor]; only `()V` and
+     * [DEFAULT_CONSTRUCTOR_MARKER_DESC] — the two real shapes 08-08 measured on real Kotlin sealed-class
+     * hierarchies — are supported, since those are the only two shapes any caller ever selects), a
+     * `<clinit>` assigning `MODULE$`, then [build] for the caller's own members.
+     *
+     * 08-08: [superInternalName] is not always `java.lang.Object`. A Kotlin `object` that is itself a
+     * subtype of a real class (e.g. `arrow.core.None : arrow.core.Option()`) needs its Kettle-synthesized
+     * module class to be JVM-assignable to that real parent too — any consumer bytecode that stores or
+     * passes `None$.MODULE$` where `Option` is expected fails JVM bytecode verification unless `None$`
+     * genuinely extends `Option`. See `ModuleFacadeRuntimeBacking`'s own KDoc for how the caller determines
+     * a safe [superInternalName]/
+     * [superInitDescriptor] pair from the real parent `.class` file, degrading to plain `Object` (this
+     * function's pre-08-08 behaviour) whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
         internalName: String,
         interfaces: List<String>,
+        superInternalName: String = OBJECT_INTERNAL_NAME,
+        superInitDescriptor: String = "()V",
         build: Emitter.() -> Unit,
     ): ByteArray {
+        require(superInitDescriptor == "()V" || superInitDescriptor == DEFAULT_CONSTRUCTOR_MARKER_DESC) {
+            "moduleClass only supports a superclass constructor shaped ()V or $DEFAULT_CONSTRUCTOR_MARKER_DESC, got $superInitDescriptor"
+        }
         val selfDescriptor = "L$internalName;"
         val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         writer.visit(
@@ -207,7 +227,7 @@ object ClassFileEditor {
             Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
             internalName,
             null,
-            OBJECT_INTERNAL_NAME,
+            superInternalName,
             interfaces.toTypedArray(),
         )
 
@@ -222,7 +242,10 @@ object ClassFileEditor {
         val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
         init.visitCode()
         init.visitVarInsn(Opcodes.ALOAD, 0)
-        init.visitMethodInsn(Opcodes.INVOKESPECIAL, OBJECT_INTERNAL_NAME, "<init>", "()V", false)
+        if (superInitDescriptor == DEFAULT_CONSTRUCTOR_MARKER_DESC) {
+            init.visitInsn(Opcodes.ACONST_NULL)
+        }
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", superInitDescriptor, false)
         init.visitInsn(Opcodes.RETURN)
         init.visitMaxs(0, 0)
         init.visitEnd()
