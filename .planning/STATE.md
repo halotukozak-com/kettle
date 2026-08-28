@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "08-10 complete (2026-08-28) -- ScalaConsumerDependencyTest: real Gradle-built jar on a real scalac classpath, ARROW-01 evidence, full downstream gate green both legs. Ran in parallel with 08-08 (same wave); a shared-checkout concurrent-gradle hazard (3rd occurrence, see Blockers) required waiting for 08-08 to stabilize before a clean gate run. ARROW-01 remains Pending, only 08-11 ticks ARROW IDs."
-last_updated: "2026-08-28T08:53:40.849Z"
+stopped_at: "08-09 complete (2026-08-28) -- ArrowExtensionFunctionAcceptanceTest: real Either.kt extension functions (.right()/.left()) executed via Scala 3 dot-syntax on a real JVM, closing ARROW-02's extension-function clause. ArrowModuleCompileSmokeTest: whole-module non-abort proof plus committed ARROW-COVERAGE-BASELINE.md ratchet (29 emitted .tasty, 241 registry-tracked refusals, 239 of them Kotlin function type). Full downstream gate green both legs. ARROW-02/03 remain Pending, only 08-11 ticks ARROW IDs."
+last_updated: "2026-08-28T09:38:47.894Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 58
-  completed_plans: 56
+  completed_plans: 57
 ---
 
 # Project State
@@ -372,12 +372,49 @@ real parent `.class` file for an accessible constructor and extend it when confi
 execution and generics-with-variance are closed by this plan; extension functions and higher-order members
 remain open for 08-09. `ARROW-02`/`ARROW-03` deliberately remain `[ ]` Pending — only 08-11 may tick ARROW IDs.
 
-Progress: [█████████░] 55 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
-13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 8/11
-so far) — Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-08 are complete; next is 08-09
-(extension-function/higher-order reachability survey and whole-module smoke test), running alongside/after
-08-10 (real Gradle dependency resolution, parallel wave) and before 08-11 (the only plan permitted to tick
-ARROW-01/02/03)
+08-10 (parallel wave, real Gradle dependency resolution) executed 2026-08-28 — see 08-10-SUMMARY.md.
+`ScalaConsumerDependencyTest` is the only test in the repo that puts a real, Gradle-built, packaged Kotlin
+jar on a real scalac classpath — typechecked under `-Werror`, EXECUTED on a real JVM returning exactly
+`"3/-4|7|point"`, with a genuine no-Java-interop-fallback negative control (same consumer, same jar, `.tasty`
+entries stripped, fails to compile). `KettleSampleProject` gained `Library.kt` (case class `Point`, extension
+function `manhattan()`, top-level `describe()`) additively. Full five-module downstream gate green both
+legs. Ran in parallel with 08-08 in the same checkout; a THIRD occurrence of the concurrent-gradle-build
+hazard first documented at 08-05 required waiting for 08-08 to reach a stable, committed state before a
+clean re-run — see the Blockers/Concerns entry below. `ARROW-01` remains `[ ]` Pending — only 08-11 may tick
+ARROW IDs.
+
+08-09 (Wave 7, extension-function acceptance and whole-module coverage ratchet) executed 2026-08-28 — see
+08-09-SUMMARY.md. `ArrowExtensionFunctionAcceptanceTest` (6 tests, both matrix legs): a REAL Arrow extension
+function (`Either.kt`'s `fun <A> A.right(): Either<Nothing, A>`, the `@file:JvmMultifileClass` facade) called
+with Scala 3 dot-syntax and EXECUTED on a real JVM (`7.right().toString == "Either.Right(7)"`,
+`"boom".left().toString == "Either.Left(boom)"`), exercising 08-02's facade naming, 08-05's `MODULE$`
+forwarder, and 08-06's method-level type parameters together — the clause 08-08 explicitly left open. A
+genuine wrong-receiver-type negative control (`Either<A, Either<A,B>>.flatten()` rejects an
+`Either[Nothing, Int]` receiver), a registry-refusal proof (`Either.flatMap` refused via
+`KOTLIN_FUNCTION_TYPE`), and EXT-02's same-name clause measured rather than assumed: a real same-named pair
+(`Either.flatten`/`Option.flatten`) survives unrefused, but real Arrow's bare top-level (never
+object-wrapped) extension style cannot engage Scala 3's SIP-54 multi-source resolution
+(`ExtensionAmbiguityAcceptanceTest`'s own prior measured finding), so EXT-02's dual-import claim stays proven
+only by that permanent synthetic fixture, not additionally by real Arrow — documented with evidence, not
+left unexplored. `ArrowModuleCompileSmokeTest` (5 tests, both matrix legs): whole-module non-abort proof;
+every warning is a categorised, located registry entry; zero leaked `.kettle-backing` sidecars;
+`arrow.core.raise` compiled by kotlinc and — measured, correcting this plan's own draft assumption —
+PARTIALLY emitted to TASTY (plain declarations like the bare `Raise` interface survive; every function-typed
+DSL member is refused with a located warning). `ARROW-COVERAGE-BASELINE.md` commits the measured ratchet:
+29 emitted `.tasty` files, 241 unsupported-construct warnings (239 Kotlin function type, 2 sealed hierarchy
+with an unemittable child, every other of 19 categories at 0) — Kotlin-lambda-parameter representability is
+the single largest lever on real-world Arrow coverage, the phase's honest answer to "how far is Kettle from
+full Arrow support." Full downstream gate green both legs (`BUILD SUCCESSFUL in 6m 28s` / `5m 28s`);
+`:kettle-compiler-plugin:test` standalone wall-clock measured at 4m 42s (3.3.8) / 5m 39s (3.8.4) — longer
+than earlier phases but not yet impractical, with a concrete mitigation (tag Arrow tests into a separate
+Gradle task) recorded for if it grows further. `ARROW-02`/`ARROW-03` deliberately remain `[ ]` Pending — only
+08-11 may tick ARROW IDs.
+
+Progress: [██████████] 57 of 58 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 10/11)
+— Phase 8 (Arrow Real-World Validation) is underway; 08-01..08-10 are complete; only 08-11 remains
+(requirements bookkeeping — the only plan permitted to tick ARROW-01/02/03 — plus roadmap/validation
+closure), which will complete Phase 8 and this milestone's 58-plan plan count.
 
 ## Performance Metrics
 
@@ -446,6 +483,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 08 P06 | 91min | 5 tasks | 21 files |
 | Phase 08-arrow-real-world-validation P08 | 110min | 5 tasks | 9 files |
 | Phase 08-arrow-real-world-validation P10 | 95min | 4 tasks | 3 files |
+| Phase 08-arrow-real-world-validation P09 | 140min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -841,6 +879,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T08:53:40.845Z
+Last session: 2026-08-28T09:38:47.888Z
 Resume file: None
-Stopped at: 08-10 complete (2026-08-28) -- ScalaConsumerDependencyTest: real Gradle-built jar on a real scalac classpath, ARROW-01 evidence, full downstream gate green both legs. Ran in parallel with 08-08 (same wave); a shared-checkout concurrent-gradle hazard (3rd occurrence, see Blockers) required waiting for 08-08 to stabilize before a clean gate run. ARROW-01 remains Pending, only 08-11 ticks ARROW IDs.
+Stopped at: 08-09 complete (2026-08-28) -- ArrowExtensionFunctionAcceptanceTest: real Either.kt extension functions (.right()/.left()) executed via Scala 3 dot-syntax on a real JVM, closing ARROW-02's extension-function clause. ArrowModuleCompileSmokeTest: whole-module non-abort proof plus committed ARROW-COVERAGE-BASELINE.md ratchet (29 emitted .tasty, 241 registry-tracked refusals, 239 of them Kotlin function type). Full downstream gate green both legs. ARROW-02/03 remain Pending, only 08-11 ticks ARROW IDs.
