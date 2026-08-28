@@ -352,7 +352,9 @@ Deferred to future release. Tracked but not in current roadmap.
 ### Future (v2+)
 
 - **FUTURE-01**: Inline functions with `reified` type parameters
-- **FUTURE-02**: Context receivers / Kotlin `Raise` DSL translation — scoped by **CTXREC-01** below (Phase 10, deferred)
+- **FUTURE-02**: Kotlin `Raise` DSL translation. **CTXREC-01** (Phase 10) delivered Kotlin context PARAMETERS
+  (`context(name: Type)`) as a leading Scala 3 `using` clause; FUTURE-02 now covers only the residual `Raise` DSL
+  surface (a compound of context parameters plus `Raise`'s own DSL usage), not context parameters themselves
 - **FUTURE-03**: Coroutines/`suspend` function translation
 - **FUTURE-04**: Scala 2 → TASTY generation path (`.class` + Scala 2 pickled metadata reader, no compiler plugin)
 - **FUTURE-05**: `@JvmInline value class` translated with real Scala 3 `AnyVal`/opaque-type semantics, resolving

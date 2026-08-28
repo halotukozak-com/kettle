@@ -9,7 +9,7 @@ unsupportedCount: 2
 | nested class | 0 |
 | nested-class type reference | 0 |
 | method-level type parameter | 0 |
-| context receiver / Raise DSL | 0 |
+| unrepresentable context/Raise construct | 0 |
 | suspend function | 0 |
 | reified type parameter | 0 |
 | delegated property | 0 |
