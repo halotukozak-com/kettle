@@ -6,3 +6,5 @@ build/
 local.properties
 .DS_Store
 .kotlin/
+.scala-build/
+.bsp/
