@@ -39,7 +39,7 @@ Raising the floor is a deliberate, breaking decision. To do it:
 1. Update `MAJOR` / `MINOR` / `EXPERIMENTAL` and `TOOLING` in `TastyVersionTarget.kt`.
 2. Update the expected values in
    `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt`.
-3. Update `scala3Lts` in `gradle/libs.versions.toml` and the CI matrix's lower leg to the Scala version that stamps the
+3. Update `kettleScalaLtsVersion` in `gradle.properties` (the CI matrix's lower leg is generated from it) to the Scala version that stamps the
    new triple.
 4. Confirm every tag the pickler writes existed at the new minor version — `TastyFormat.scala` in
    `scala/scala3` carries per-tag introduction comments.

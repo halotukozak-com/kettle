@@ -28,9 +28,22 @@ Kettle is a Kotlin compiler plugin that emits Scala 3 TASTY so a Scala 3 project
 | JUnit Jupiter       | 5.14.4          |
 | kctfork             | 0.13.0          |
 
-All versions live in `gradle/libs.versions.toml`. Version ranges are not permitted anywhere in the catalog: a range
-would let JUnit resolve to a 6.x release, and neither kctfork nor the Kotlin test framework are verified against JUnit 6
-yet.
+Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
+`gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to
+a 6.x release, and neither kctfork nor the Kotlin test framework are verified against JUnit 6 yet.
+
+| Property (`gradle.properties`) | Drives | Override |
+|--------------------------------|--------|----------|
+| `kettleKotlinVersion` | The Kotlin Gradle Plugin applied to every module, `kotlin-compiler` (compiler-plugin SPI + the compiler kctfork drives), `kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` fixture system property | `-PkotlinVersion=<X>` |
+| `kettleScalaLatestVersion` | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against | `-PscalaTestVersion=<X>` |
+| `kettleScalaLtsVersion` | The CI matrix's LTS-floor leg | `-PscalaTestVersion=<X>` |
+
+`tastyCore` in `gradle/libs.versions.toml` is deliberately NOT one of these: it is Kettle's own production
+compile dependency (`kettle-tasty-emitter`'s pickler primitives) and is pinned independently, so changing the
+test matrix can never silently change what Kettle itself compiles against.
+
+`./gradlew -q printResolvedVersions` prints the Kotlin and Scala 3 versions a given invocation actually
+resolved. See [docs/version-configuration.md](docs/version-configuration.md).
 
 ## Verification tiers
 
@@ -52,8 +65,10 @@ and is unaffected by `tasty-query`'s own transitive Scala 3 library.
 ## Running the build
 
 ```bash
-./gradlew build                                   # default leg (Scala 3 3.8.4)
+./gradlew build                                   # default leg (kettleScalaLatestVersion)
 ./gradlew build -PscalaTestVersion=3.3.8          # LTS floor leg, same as CI
+./gradlew build -PkotlinVersion=2.4.0             # override the Kotlin version for one invocation
+./gradlew -q printResolvedVersions                # which Kotlin/Scala versions did this build resolve?
 ./gradlew :kettle-testkit:test                    # harness only
 ./gradlew :kettle-model:checkModelPurity          # INFRA-04 dependency guard
 ```
@@ -64,8 +79,10 @@ Compilation and tests themselves always run on the JDK 21 toolchain regardless o
 
 ## CI
 
-`.github/workflows/ci.yml` runs the full build and test suite on both Scala 3 legs (3.3.8 and 3.8.4) for every push and
-pull request.
+`.github/workflows/ci.yml` runs the full build and test suite on both Scala 3 legs for every push and pull
+request. The matrix is generated at run time from `kettleScalaLtsVersion`/`kettleScalaLatestVersion` in
+`gradle.properties` rather than duplicated in YAML, and a guard step fails the build if any Kotlin or Scala 3
+version literal reappears in a build file, the version catalog, or the workflow itself.
 
 ## TASTY version target
 
