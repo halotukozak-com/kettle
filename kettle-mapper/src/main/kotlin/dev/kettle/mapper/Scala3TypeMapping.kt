@@ -40,6 +40,16 @@ object Scala3TypeMapping {
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object` (03-01 Shapes 1/2); `kotlin.String -> java.lang.String`
      * because Scala's `String` is a `Predef` alias for exactly that.
+     *
+     * The `kotlin.collections.*` rows (added alongside the FIDELITY-07 fix, 2026-08-28) are the SAME shape
+     * of bug `kotlin.FunctionN` had: `kotlin.collections.List` is a Kotlin-compiler-only SOURCE-level view —
+     * Kotlin's official Java-interop "mapped types" table erases it (read-only and mutable alike) to the
+     * REAL `java.util.List` at the JVM level, with no `kotlin.collections.List` class file anywhere. Found
+     * by building `examples/arrow-showcase`'s own `mapAll(xs: List<Int>, f: (Int) -> Int): List<Int>`: once
+     * FIDELITY-07 stopped refusing the function-typed parameter, the SAME function's `List<Int>` parameter
+     * surfaced this second, previously-hidden mismatch (`RuntimeBackingSpec` expected
+     * `Lkotlin/collections/List;`, kotlinc's real compiled descriptor said `Ljava/util/List;`) — proof this
+     * was a real, live gap, not a hypothetical one.
      */
     private val BUILTINS: Map<String, Scala3TypeRef> =
         mapOf(
@@ -56,6 +66,18 @@ object Scala3TypeMapping {
             "kotlin.Double" to Scala3TypeRef("scala", "Double"),
             "kotlin.String" to Scala3TypeRef("java.lang", "String"),
             "kotlin.CharSequence" to Scala3TypeRef("java.lang", "CharSequence"),
+            "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", "Iterable"),
+            "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", "Iterable"),
+            "kotlin.collections.Iterator" to Scala3TypeRef("java.util", "Iterator"),
+            "kotlin.collections.MutableIterator" to Scala3TypeRef("java.util", "Iterator"),
+            "kotlin.collections.Collection" to Scala3TypeRef("java.util", "Collection"),
+            "kotlin.collections.MutableCollection" to Scala3TypeRef("java.util", "Collection"),
+            "kotlin.collections.List" to Scala3TypeRef("java.util", "List"),
+            "kotlin.collections.MutableList" to Scala3TypeRef("java.util", "List"),
+            "kotlin.collections.Set" to Scala3TypeRef("java.util", "Set"),
+            "kotlin.collections.MutableSet" to Scala3TypeRef("java.util", "Set"),
+            "kotlin.collections.Map" to Scala3TypeRef("java.util", "Map"),
+            "kotlin.collections.MutableMap" to Scala3TypeRef("java.util", "Map"),
         )
 
     /** Exposed for the test that pins every row of the table. */
@@ -82,19 +104,29 @@ object Scala3TypeMapping {
      * a reference's `ClassId` literally as `packageName = "kotlin"`, `simpleName = "FunctionN"` — Kotlin's
      * SOURCE-level marker interface, which is NOT what the JVM backend actually lowers the call site to
      * (`kotlin.jvm.functions.FunctionN`) and has no `.class` file on any real classpath at all. Left
-     * unrefused, this reference passed through [toScala3] unchanged into TASTY as a `TYPEREF FunctionN ->
-     * TERMREFpkg kotlin`, which real scalac 3.3.8/3.8.4 accepts at PICKLE time (no error) but crashes with
+     * unchanged, this reference passed through [toScala3] into TASTY as a `TYPEREF FunctionN -> TERMREFpkg
+     * kotlin`, which real scalac 3.3.8/3.8.4 accepts at PICKLE time (no error) but crashed with
      * `dotty.tools.dotc.core.MissingType: Cannot resolve reference to type kotlin.type.FunctionN` the moment
-     * ANY consumer forces full completion of the declaring class's denotation — which measurably includes an
+     * ANY consumer forced full completion of the declaring class's denotation — measurably including an
      * ordinary type-ascription subtype check (`val o: Option[Int] = Some(7)`) and pattern-match exhaustiveness
-     * checking, NOT only a direct call to the poisoned member itself. Since Arrow's `Either`/`Option`/`Ior`
-     * all declare such higher-order members (`map`, `fold`, `flatMap`, `filter`, `onSome`, ...), leaving this
-     * unrefused would make the sealed root itself unusable from Scala 3 for ANY purpose, not merely block the
-     * higher-order members — refusing just these members (this plan's [mapFunction]/[mapProperty] call sites
-     * already refuse per-member on [unrepresentableReason]) keeps the surrounding class, and every
-     * non-function-typed member (`isLeft()`, `getOrNull()`, the case-class accessors, ...), fully usable.
+     * checking, NOT only a direct call to the poisoned member itself.
+     *
+     * FIDELITY-07 (`.planning/REQUIREMENTS.md`, fixed 2026-08-28): [toScala3] now renames this reference to
+     * the REAL class, `kotlin.jvm.functions.FunctionN` — javap-verified against real `kotlin-stdlib:2.4.0`
+     * to declare exactly ONE abstract method (`invoke(P1, ...): R`, its only supertype `kotlin.Function<R>`
+     * being an empty marker), a genuine Single Abstract Method (SAM) type. Scala 3's OWN SAM conversion (no
+     * bridging code needed anywhere in Kettle) turns a Scala lambda LITERAL passed at a call site expecting
+     * that interface into a real instance of it directly — proven with a real `scalac` compile before this
+     * fix ever touched Kettle's mapping code. Type arguments are mapped through the ordinary recursive
+     * [toScala3] path with NO special-cased boxing: javap-verified that Kotlin already always boxes
+     * primitives inside a `FunctionN` type argument (a plain `(Int) -> Int` compiles its parameter as
+     * `Function1<? super Integer, Integer>`, never a primitive `int`), and Scala's own generic erasure boxes
+     * a bare `Int` type argument identically, so the erased JVM shapes already line up.
      */
     private fun isKotlinFunctionType(ref: KTypeRef): Boolean = ref.packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(ref.simpleName)
+
+    /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
+    private const val KOTLIN_REAL_FUNCTION_PACKAGE: String = "kotlin.jvm.functions"
 
     /**
      * Builds the owner-qualified [Scala3TypeRef] for a nested-class dotted simple name (08-07), e.g.
@@ -126,9 +158,8 @@ object Scala3TypeMapping {
      */
     fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? =
         when {
-            // 08-08: a Kotlin function type (`kotlin.FunctionN`) has no real classfile on any classpath --
-            // see isKotlinFunctionType's KDoc for the real-Arrow crash this refusal prevents.
-            isKotlinFunctionType(ref) -> UnsupportedConstruct.KOTLIN_FUNCTION_TYPE
+            // FIDELITY-07 (fixed 2026-08-28): a Kotlin function type is representable now -- see
+            // isKotlinFunctionType's KDoc. No longer refused here.
 
             // Higher-kinded: an applied type-parameter reference such as `F<A>` (08-06). Ordinary applied
             // types (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
@@ -158,12 +189,7 @@ object Scala3TypeMapping {
      */
     fun unrepresentableReason(ref: KTypeRef): String? =
         when {
-            // 08-08: kotlin.FunctionN has no real classfile on any classpath -- see isKotlinFunctionType.
-            isKotlinFunctionType(ref) ->
-                "Kotlin function type ${ref.dottedName} has no real classfile on the JVM classpath (Kotlin's " +
-                    "backend lowers a call site to kotlin.jvm.functions.${ref.simpleName}, a distinct class " +
-                    "from the source-level ${ref.dottedName} this reference names); leaving it unrefused " +
-                    "pickles a TYPEREF real scalac cannot resolve"
+            // FIDELITY-07 (fixed 2026-08-28): representable now -- see isKotlinFunctionType's KDoc.
 
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists
@@ -196,6 +222,14 @@ object Scala3TypeMapping {
         // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
         if (ref.isTypeParameterRef) return Scala3TypeRef.typeParam(ref.simpleName)
         if (ref.simpleName.contains('.')) return ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
+        // FIDELITY-07: kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
+        if (isKotlinFunctionType(ref)) {
+            return Scala3TypeRef(
+                packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
+                simpleName = ref.simpleName,
+                typeArguments = mappedArguments,
+            )
+        }
         BUILTINS[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         return Scala3TypeRef(
             packageName = ref.packageName,

@@ -45,6 +45,18 @@ class Scala3TypeMappingTest {
                 "kotlin.Double" to "scala.Double",
                 "kotlin.String" to "java.lang.String",
                 "kotlin.CharSequence" to "java.lang.CharSequence",
+                "kotlin.collections.Iterable" to "java.lang.Iterable",
+                "kotlin.collections.MutableIterable" to "java.lang.Iterable",
+                "kotlin.collections.Iterator" to "java.util.Iterator",
+                "kotlin.collections.MutableIterator" to "java.util.Iterator",
+                "kotlin.collections.Collection" to "java.util.Collection",
+                "kotlin.collections.MutableCollection" to "java.util.Collection",
+                "kotlin.collections.List" to "java.util.List",
+                "kotlin.collections.MutableList" to "java.util.List",
+                "kotlin.collections.Set" to "java.util.Set",
+                "kotlin.collections.MutableSet" to "java.util.Set",
+                "kotlin.collections.Map" to "java.util.Map",
+                "kotlin.collections.MutableMap" to "java.util.Map",
             )
         assertEquals(expected.keys, Scala3TypeMapping.builtinNames, "the builtin table drifted")
         expected.forEach { (kotlinName, scalaName) ->
@@ -76,15 +88,31 @@ class Scala3TypeMappingTest {
 
     // 08-06: an ordinary applied type now maps recursively instead of being refused -- the pickler's
     // APPLIEDtpt writer (appliedType()) was already there and 08-03 measured the signature-position shape.
+    // A user (non-BUILTINS) type is used here deliberately -- kotlin.collections.List is now itself a
+    // BUILTINS entry (FIDELITY-07's collection-type fix, 2026-08-28), covered by its own dedicated test
+    // below; this one keeps testing the GENERIC identity-preserving applied-type path.
     @Test
     fun `applied generic type maps with its argument mapped recursively`() {
+        val ref = KTypeRef("com.example", "Box", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("com.example", result.packageName)
+        assertEquals("Box", result.simpleName)
+        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
+        assertTrue(result.isApplied)
+    }
+
+    // FIDELITY-07 (fixed 2026-08-28): kotlin.collections.List erases to the REAL java.util.List at the JVM
+    // level (Kotlin's official Java-interop "mapped types" table) -- the same shape of bug kotlin.FunctionN
+    // had. See the BUILTINS table's own KDoc for how building examples/arrow-showcase found this.
+    @Test
+    fun `kotlin collections List maps to the real java util List`() {
         val ref = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String")))
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = Scala3TypeMapping.toScala3(ref)
-        assertEquals("kotlin.collections", result.packageName)
+        assertEquals("java.util", result.packageName)
         assertEquals("List", result.simpleName)
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
-        assertTrue(result.isApplied)
     }
 
     // 08-06: higher-kinded types (an applied TYPE-PARAMETER reference such as `F<A>`) remain refused --
@@ -141,5 +169,53 @@ class Scala3TypeMappingTest {
         val ref = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(KTypeRef("kotlin", "Int")), isTypeParameterRef = true)
         assertThrows(IllegalArgumentException::class.java) { Scala3TypeMapping.toScala3(ref) }
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
+    }
+
+    // FIDELITY-07 (fixed 2026-08-28): a Kotlin function type (`kotlin.FunctionN`, the SOURCE-level marker
+    // IrModuleExtractor reads) is now representable -- it maps to the REAL `kotlin.jvm.functions.FunctionN`
+    // class, javap-verified to be the one Kotlin's own backend actually lowers a call site to.
+    @Test
+    fun `a Kotlin function type maps to the real kotlin jvm functions package`() {
+        val ref = KTypeRef("kotlin", "Function1", typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")))
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("kotlin.jvm.functions", result.packageName)
+        assertEquals("Function1", result.simpleName)
+        assertEquals(listOf(Scala3TypeRef("scala", "Int"), Scala3TypeRef("scala", "Int")), result.typeArguments)
+    }
+
+    @Test
+    fun `a Kotlin function type of any arity maps, including zero-arg Function0`() {
+        val ref = KTypeRef("kotlin", "Function0", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("kotlin.jvm.functions", result.packageName)
+        assertEquals("Function0", result.simpleName)
+    }
+
+    @Test
+    fun `a function-type-typed argument inside another type maps recursively too`() {
+        // e.g. Kotlin's `List<(Int) -> Int>` -- the function type is a TYPE ARGUMENT, not the head reference.
+        val ref =
+            KTypeRef(
+                "kotlin.collections",
+                "List",
+                typeArguments =
+                    listOf(
+                        KTypeRef("kotlin", "Function1", typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int"))),
+                    ),
+            )
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("kotlin.jvm.functions", result.typeArguments.single().packageName)
+        assertEquals("Function1", result.typeArguments.single().simpleName)
+    }
+
+    @Test
+    fun `a non-function type named similarly is not mistaken for a Kotlin function type`() {
+        // Guards isKotlinFunctionType's own package+regex check: only "kotlin" package, only "FunctionN".
+        val wrongPackage = KTypeRef("com.example", "Function1")
+        assertEquals(Scala3TypeRef("com.example", "Function1"), Scala3TypeMapping.toScala3(wrongPackage))
+        val wrongName = KTypeRef("kotlin", "FunctionLike")
+        assertEquals(Scala3TypeRef("kotlin", "FunctionLike"), Scala3TypeMapping.toScala3(wrongName))
     }
 }

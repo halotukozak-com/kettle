@@ -170,5 +170,14 @@ original 21-item list, tracked only in REQUIREMENTS.md.*
 FIDELITY-13's Kotlin→Scala direction fixed the same day (facade `equals()` override); its Scala→Kotlin direction
 (real Kotlin `is None` code on a Scala-constructed value) remains open — the real class is both `final` and
 privately-constructed, a larger change than this fix. Still tracked only in REQUIREMENTS.md, not row-level.*
+*Updated: 2026-08-28 — FIDELITY-07 fixed the same day: Kotlin function types map to the real
+`kotlin.jvm.functions.FunctionN` class (Scala 3's own SAM conversion, no bridging code needed), and
+`kotlin.collections.List`/`Set`/`Map`/etc. to their real `java.util.*` erasure (a second gap found the same
+session). This was the single dominant real-Arrow representability gap (239 of 241 measured refusals) — the
+coverage ratchet's `unsupportedCount` dropped from 241 to 2. Every real Arrow higher-order member (`.map`,
+`.flatMap`, `.fold`, `.filter`, `.mapLeft`, ...) is now representable and callable. Still open: `Raise`'s own
+context-receiver-shaped function types (Phase 10, `CTXREC-01`) and `kotlin.Result`'s inline-value-class JVM
+erasure (narrower, unrelated, only reachable via the already-excluded `Raise` surface). Tracked only in
+REQUIREMENTS.md, not row-level (FIDELITY-07 was never one of the original 21-item pain-points list).*
 *Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
 added.*

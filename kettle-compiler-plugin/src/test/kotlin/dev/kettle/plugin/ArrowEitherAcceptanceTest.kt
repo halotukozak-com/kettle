@@ -55,10 +55,17 @@ class ArrowEitherAcceptanceTest {
     ): Pair<Path, ScalaCompileResult> {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val result =
+            // kotlinStdlibJar on the COMPILE classpath too, not only execClasspath's execution classpath:
+            // since FIDELITY-07, Kettle's TASTY can genuinely reference the real
+            // kotlin.jvm.functions.FunctionN class -- forced into full completion by dotty the moment ANY
+            // consumer requires the declaring class's full denotation (a type ascription, an exhaustive
+            // match), not only a direct call to a higher-order member (see Scala3TypeMapping.kt's own
+            // isKotlinFunctionType KDoc) -- so scalac needs kotlin-stdlib to resolve it even for tests that
+            // never call a higher-order member directly.
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,
-                extraClasspath = listOf(ArrowEmittedClasspath.output.classesDir),
+                extraClasspath = listOf(ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar),
                 options = if (werror) listOf("-Werror") else emptyList(),
             )
         return consumerOut to result
@@ -241,10 +248,13 @@ class ArrowEitherAcceptanceTest {
     ) {
         // Curated member: Either.isLeft(): Boolean -- a plain, non-generic, non-higher-order instance
         // method declared directly on the sealed root (arrow/core/Either.kt ~line 493), distinct from the
-        // inline `isLeft(predicate: (A) -> Boolean)` overload, which takes a Kotlin function type and is
-        // refused (KOTLIN_FUNCTION_TYPE, 08-08) -- exactly the higher-order-member exclusion this task's
-        // own instructions call out ("Do NOT attempt higher-order members ... they belong to 08-09's own
-        // reachability survey").
+        // inline `isLeft(predicate: (A) -> Boolean)` overload (which took a Kotlin function type; both
+        // overloads are representable since FIDELITY-07 was fixed 2026-08-28 -- see
+        // ArrowExtensionFunctionAcceptanceTest's own mapLeft test for higher-order-member coverage). This
+        // test keeps using the plain overload, per this task's original instructions ("Do NOT attempt
+        // higher-order members ... they belong to 08-09's own reachability survey"). `isLeft()` now needs
+        // explicit parens: once BOTH overloads are representable, Scala 3 requires `()` to call the no-arg
+        // one rather than treating the bare name as an eta-expansion-eligible reference.
         val warnings = ArrowEmittedClasspath.warningsMentioning("Either")
         val (consumerOut, compiled) =
             compileConsumer(
@@ -259,7 +269,7 @@ class ArrowEitherAcceptanceTest {
                   def run: String =
                     val l: Either[String, Int] = Either.Left[String]("boom")
                     val r: Either[String, Int] = Either.Right[Int](7)
-                    l.isLeft.toString + "/" + r.isLeft.toString
+                    l.isLeft().toString + "/" + r.isLeft().toString
                 """.trimIndent(),
             )
         if (!compiled.success) {
