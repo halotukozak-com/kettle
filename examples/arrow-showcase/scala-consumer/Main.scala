@@ -28,22 +28,20 @@ import arrow.core.{Option, Some, None}
 
   // data class -> Scala 3 case class: construction, equals/toString, positional unapply-with-binding.
   val p1 = Point(3, 4)
-  // NOTE: two related things Point's Kotlin source also declares are NOT called here, because both
-  // typecheck from Scala 3 but crash at runtime with NoSuchMethodError -- tracked in
-  // .planning/REQUIREMENTS.md, both discovered building this very example:
-  //  - Point.origin(), a data-class companion's own custom method (FIDELITY-09)
-  //  - defaultOrigin, a top-level Kotlin `val` property (FIDELITY-10 -- no Kotlin property has a runtime
-  //    forwarder yet, full stop)
-  // p2 below uses the one construction path that IS proven to work: the synthesized case-class `apply`.
-  val p2 = Point(0, 0)
+  // Point.origin() -- a data-class companion's own custom method -- and defaultOrigin -- a top-level
+  // Kotlin `val` property -- both ONCE crashed at runtime with NoSuchMethodError despite typechecking
+  // fine; building this very example is what found those gaps (FIDELITY-09/FIDELITY-10 in
+  // .planning/REQUIREMENTS.md), both since fixed and proven real here.
+  val p2 = Point.origin()
   p1 match
     case Point(x, y) => println(s"p1 = Point($x, $y), as case class toString: $p1")
 
   // extension function, called with ordinary dot-syntax.
   println(s"p1.manhattanDistanceTo(p2) = ${p1.manhattanDistanceTo(p2)}")
 
-  // top-level function, surfaced through Kettle's module-forwarder facade.
+  // top-level function + top-level property, both surfaced through Kettle's module-forwarder facade.
   println(s"describePoint(p1) = ${describePoint(p1)}")
+  println(s"defaultOrigin = $defaultOrigin")
 
   // sealed hierarchy: real Scala 3 exhaustiveness checking, no `case _ =>` needed.
   val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))
@@ -55,15 +53,13 @@ import arrow.core.{Option, Some, None}
     println(s"  ${describeShape(shape)} -> $description")
 
   // generic classes with declaration-site variance. Plain classes (not case classes) construct with `new`.
-  // NOTE: boxedShape.value is deliberately not read here -- a PLAIN (non-data, non-enum) class's own
-  // constructor property accessor is a known, pre-existing gap (FIDELITY-11 in .planning/REQUIREMENTS.md):
-  // kotlinc compiles `val value: T` to a `getValue()` JVM method, and unlike a case class's own accessors,
-  // a plain class gets no runtime-backing forwarder named `value()` to match what TASTY declares. The
-  // variance assignment below is still real, load-bearing proof: it only compiles because Box[+T] genuinely
-  // reached Scala 3 as covariant, not because nothing was checked.
+  // boxedShape.value -- a PLAIN (non-data, non-enum) class's own constructor property accessor -- ONCE
+  // crashed at runtime too (FIDELITY-11 in .planning/REQUIREMENTS.md, since fixed): kotlinc compiles
+  // `val value: T` to a `getValue()` JVM method, and unlike a case class's own accessors, a plain class
+  // used to get no runtime-backing forwarder at all to match what TASTY declares.
   val boxedCircle: Box[Circle] = new Box[Circle](Circle(1.0))
   val boxedShape: Box[Shape] = boxedCircle // Box[+T] is covariant: Box[Circle] <: Box[Shape]
-  println(s"boxedCircle: Box[Circle] widens to boxedShape: Box[Shape] -- Box[+T] variance accepted by scalac")
+  println(s"boxedShape.value = ${boxedShape.value}")
 
   val sink: Sink[Shape] = new Sink[Shape]()
   val circleSink: Sink[Circle] = sink // Sink[-T] is contravariant: Sink[Shape] <: Sink[Circle]
