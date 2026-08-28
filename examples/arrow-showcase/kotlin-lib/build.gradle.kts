@@ -4,7 +4,14 @@
 plugins {
     kotlin("jvm") version "2.4.0"
     id("dev.kettle") version "0.1.0-SNAPSHOT"
+    `ivy-publish`
 }
+
+// Published under these coordinates so scala-consumer/Main.scala can depend on this jar with an ordinary
+// `//> using dep "com.example.showcase:arrow-showcase-kotlin-lib:0.1.0"` directive instead of a `--jar`
+// flag threaded through run.sh — see the `publishing { }` block below for where/how.
+group = "com.example.showcase"
+version = "0.1.0"
 
 // Targets real JVM 21 bytecode -- deliberately, not the path of least resistance: at -jvm-target 17+,
 // kotlinc emits a real JVM `PermittedSubclasses` attribute for its own `sealed class` declarations
@@ -28,6 +35,30 @@ kotlin {
 // `publishAllPublicationsToKettleTestRepoRepository`-ed jar. Mirrors KettleSampleProject.kt.
 configurations.all {
     resolutionStrategy.cacheChangingModulesFor(0, "seconds")
+}
+
+// Publishes this jar to `~/.ivy2/local`, in the exact directory layout `sbt publishLocal` uses
+// ([organisation]/[module]/[revision]/...) -- Coursier (the resolver scala-cli/Scala CLI directives use)
+// already searches `ivy2Local` as one of its DEFAULT repositories, with no extra `//> using repository`
+// directive needed. This is what lets Main.scala depend on this module with a plain
+// `//> using dep "com.example.showcase:arrow-showcase-kotlin-lib:0.1.0"` line, the same "just works" story
+// a real Scala consumer of an sbt-published local library gets.
+publishing {
+    publications {
+        create<IvyPublication>("ivy") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        ivy {
+            name = "ivyLocal"
+            url = uri("${System.getProperty("user.home")}/.ivy2/local")
+            patternLayout {
+                artifact("[organisation]/[module]/[revision]/[type]s/[artifact](-[classifier]).[ext]")
+                ivy("[organisation]/[module]/[revision]/ivys/ivy.xml")
+            }
+        }
+    }
 }
 
 // --- Real vendored Arrow source needs two experimental kotlinc flags -----------------------------------

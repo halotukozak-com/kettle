@@ -16,10 +16,10 @@ typecheck-only or illustrative pseudocode.
   (`ATTRIBUTION.md`/`../../kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md` for provenance) —
   so the showcase's own code can use real `Either`/`Option`/`Ior` in its own function signatures, not just
   Arrow-in-isolation.
-- **`scala-consumer/Main.scala`** — a plain Scala 3 source file (no `sbt`/build config of its own) that
-  depends on the jar `kotlin-lib` produces and calls into it with ordinary Scala 3 syntax: case-class
-  pattern matching with binding, exhaustive `match` with no `case _ =>` fallback, dot-syntax extension
-  calls, and a real generic-variance assignment.
+- **`scala-consumer/Main.scala`** — a plain Scala 3 source file (no `sbt`/build config of its own, only its
+  own `//> using` directives) that depends on the jar `kotlin-lib` produces and calls into it with ordinary
+  Scala 3 syntax: case-class pattern matching with binding, exhaustive `match` with no `case _ =>` fallback,
+  dot-syntax extension calls, and a real generic-variance assignment.
 
 ### Run it
 
@@ -33,11 +33,16 @@ cd examples/arrow-showcase
 1. `./gradlew ... publishAllPublicationsToKettleTestRepoRepository` at the repo root — publishes Kettle's
    own modules to a build-local Maven repo (`build/kettle-test-repo`), the same mechanism
    `kettle-gradle-plugin`'s own tests use.
-2. `kotlin-lib/gradlew assemble` — builds the jar with the real Kettle plugin. `kotlin-lib` carries its own
-   copy of the Gradle wrapper, so this step needs nothing beyond a JDK (21 recommended).
-3. `scala-cli run scala-consumer/Main.scala --jar <the jar> --dep org.jetbrains.kotlin:kotlin-stdlib:2.4.0
-   --scala 3.3.8` — compiles and runs the consumer with a real `scalac`, resolving the Scala 3 toolchain and
-   `kotlin-stdlib` itself. Needs [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`.
+2. `kotlin-lib/gradlew publishIvyPublicationToIvyLocalRepository` — builds the jar with the real Kettle
+   plugin AND publishes it to `~/.ivy2/local` (the `ivy-publish` Gradle plugin, in the same directory layout
+   `sbt publishLocal` uses). `kotlin-lib` carries its own copy of the Gradle wrapper, so this step needs
+   nothing beyond a JDK (21 recommended).
+3. `scala-cli run scala-consumer/Main.scala` — compiles and runs the consumer with a real `scalac`. No
+   `--jar`/`--dep`/`--scala` flags: the Scala version, the `kotlin-stdlib` dependency, and the `kotlin-lib`
+   dependency itself are all `//> using` directives at the top of `Main.scala`. Coursier — scala-cli's
+   resolver — already searches `~/.ivy2/local` by default, so the `kotlin-lib` directive resolves with no
+   extra repository configuration, the same zero-config story a real Scala consumer of an sbt-published
+   local library gets. Needs [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`.
 
 Expected output:
 
