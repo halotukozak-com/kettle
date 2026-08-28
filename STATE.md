@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 09-03-PLAN.md
-last_updated: "2026-08-28T14:54:37.237Z"
+stopped_at: Completed 09-04-PLAN.md
+last_updated: "2026-08-28T16:00:36.751Z"
 progress:
   total_phases: 10
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 62
-  completed_plans: 61
+  completed_plans: 62
 ---
 
 # Project State
@@ -480,10 +480,33 @@ plan's `files_modified` list — logged to
 Blockers/Concerns entry below). `VERSCFG-03` deliberately remains `[ ]` Pending in REQUIREMENTS.md — only
 09-04 may tick it. 09-04 (wave 4, closing plan, depends on 09-03) remains to be executed next.
 
-Progress: [██████████] 61 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+09-04 (wave 4, closing plan of Phase 9, depends on 09-01/09-02/09-03) executed 2026-08-28 — see 09-04-SUMMARY.md.
+The deferred Phase 6 EXT-02 SIP-54 floor decision was revisited for real: a new, shared, unit-tested
+`dev.kettle.testkit.ScalaVersions.atLeast`/`parse` (`kettle-testkit`) replaces the private, ad-hoc, untested
+lexicographic comparison `ExtensionAmbiguityAcceptanceTest.currentScalaHasSip54()` previously used, proven by
+10 test cases including the exact 3.3.8/3.4.0 boundary and the two-digit-minor lexicographic trap (3.10.0,
+which "3.10.0" < "3.4.0" as strings gets wrong). `currentScalaHasSip54()` now delegates to it directly, and a
+new unconditional test (`the SIP-54 gate is decided by the resolved Scala version, not a hardcoded floor`)
+runs and asserts on BOTH matrix legs, so a future regression that re-hardcodes the floor fails immediately
+rather than by an unnoticed SKIPPED count. Verified: 2 passed/3 skipped on `-PscalaTestVersion=3.3.8`, 5
+passed/0 skipped on `=3.8.4`. `docs/version-configuration.md` (new) records every version knob, why `tastyCore`
+is deliberately not one, `printResolvedVersions` usage, the sourced `3.LTS`/`3.NEXT` negative finding (checked
+against scala-lang.org's download page, `scala3`'s own `RELEASES.md`, and scala-cli's using-directive docs —
+no positive evidence anywhere in the Scala/Coursier/Gradle toolchain), and both the LTS-floor and
+Kotlin-version bump procedures including the kctfork 0.13.0 ceiling. The full six-module downstream gate
+(`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`/
+`kettle-testkit` tests, two full `./gradlew build --continue` invocations, and `checkModelPurity`) passed
+green on both `-PscalaTestVersion=3.3.8` and `=3.8.4` BEFORE `VERSCFG-01`/`02`/`03`/`04` were marked `[x]`
+Complete in REQUIREMENTS.md — the only plan in Phase 9 permitted to do so, mirroring 04-13/05-06/06-06/07-02/
+08-11's closing discipline. The `:kettle-compiler-plugin:test` failures 09-03's own summary logged as
+pre-existing FIDELITY-07 work-in-progress noise did not recur here (that work had since landed and been fixed,
+per REQUIREMENTS.md's FIDELITY-07 RESOLVED entry) — the whole module was green on both legs with zero
+deferred items. Phase 9 (Configurable Scala & Kotlin Versions) is now fully complete (09-01..09-04, 4/4 plans).
+
+Progress: [██████████] 62 of 62 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 3/4) — Phase 8 (Arrow Real-World Validation) is fully complete; Phase 9 (Configurable Scala & Kotlin
-Versions) is underway with 09-01/09-02/09-03 complete and 09-04 remaining.
+Phase 9: 4/4) — Phase 9 (Configurable Scala & Kotlin Versions) is now fully complete. Phase 10 (Context
+Receivers & Mirror Support), which depends on Phase 9, is unblocked to begin planning.
 
 ## Performance Metrics
 
@@ -556,6 +579,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 09 P01 | 24min | 2 tasks | 6 files |
 | Phase 09 P02 | 24min | 2 tasks | 10 files |
 | Phase 09 P03 | 45 | 3 tasks | 5 files |
+| Phase 09 P04 | 18min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -764,6 +788,9 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 09]: Kotlin Gradle Plugin version declared in settings.gradle.kts pluginManagement (not a plugins{} literal), driven by kettleKotlinVersion in gradle.properties; -PkotlinVersion overrides all four Kotlin-version consumption sites together
 - [Phase 09]: printResolvedVersions resolves :kettle-model's kotlin-stdlib version via a helper task owned by :kettle-model (writes to a file) rather than direct cross-project Configuration access -- Gradle 9.6.1 under org.gradle.parallel=true rejects cross-project configuration resolution outright, at both configuration and execution time
 - [Phase 09]: CI's anti-hardcode guard excepts only tastyCore's own independent pin; kettle-tasty-emitter/build.gradle.kts's dependency comment was reworded to stop embedding the literal 3.8.4 so it doesn't trip the guard
+- [Phase 09]: ScalaVersions.parse throws IllegalArgumentException on a malformed version string rather than degrading to 0.0, so a broken oracle configuration fails loudly instead of silently skipping tests for the wrong reason
+- [Phase 09]: 3.LTS/3.NEXT are documented as a permanent negative finding, not implemented as resolvable version coordinates -- verified against three independent sources with no positive evidence anywhere in the Scala/Coursier/Gradle toolchain
+- [Phase 09]: VERSCFG-01..04 ticked only after the full six-module downstream gate plus two full ./gradlew build invocations passed green on both -PscalaTestVersion=3.3.8 and =3.8.4 matrix legs
 
 ### Pending Todos
 
@@ -957,6 +984,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T14:53:48.099Z
+Last session: 2026-08-28T16:00:26.401Z
 Resume file: None
-Stopped at: Completed 09-03-PLAN.md
+Stopped at: Completed 09-04-PLAN.md
