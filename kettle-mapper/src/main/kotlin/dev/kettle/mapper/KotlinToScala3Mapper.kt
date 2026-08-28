@@ -769,8 +769,7 @@ class KotlinToScala3Mapper {
                 UnsupportedConstruct.CONTEXT_RECEIVER_OR_RAISE,
                 "function",
                 fullName,
-                "uses parameter kinds ${fn.skippedParameterKinds}, which are deferred (FUTURE-02: " +
-                    "context receivers / Raise DSL)",
+                "uses parameter kinds ${fn.skippedParameterKinds}, which Kettle cannot represent",
                 fn.location,
             )
             return null
@@ -784,6 +783,39 @@ class KotlinToScala3Mapper {
         if (returnTypeReason != null) {
             refuse(Scala3TypeMapping.unrepresentableConstruct(fn.returnType)!!, "function", fullName, returnTypeReason, fn.location)
             return null
+        }
+
+        // CTXREC-01 (Phase 10): Kotlin context parameters become a leading Scala 3 `using` clause. Each is
+        // gated by the same representability machinery every other parameter gets -- an unrepresentable
+        // context type refuses the whole function with a diagnostic rather than emitting a broken clause.
+        // 10-02 measured EXTENSION_WITH_USING_IS_REPRODUCIBLE == true: the context+extension-receiver
+        // combination needs no refusal here -- real scalac's own using-clause TASTY shape for it is exactly
+        // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
+        // a leading context clause is prepended (10-03-SUMMARY.md).
+        val contextParams = mutableListOf<Scala3Param>()
+        for (cp in fn.contextParameters) {
+            if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(cp.name)) {
+                refuse(
+                    UnsupportedConstruct.NON_IDENTIFIER_NAME,
+                    "contextual function",
+                    fullName,
+                    "its context parameter name '${cp.name}' is not a plain identifier",
+                    fn.location,
+                )
+                return null
+            }
+            val reason = Scala3TypeMapping.unrepresentableReason(cp.type)
+            if (reason != null) {
+                refuse(
+                    Scala3TypeMapping.unrepresentableConstruct(cp.type)!!,
+                    "contextual function",
+                    fullName,
+                    reason,
+                    fn.location,
+                )
+                return null
+            }
+            contextParams += Scala3Param(cp.name, Scala3TypeMapping.toScala3(cp.type))
         }
 
         var receiverParam: Scala3Param? = null
@@ -826,11 +858,28 @@ class KotlinToScala3Mapper {
             params += Scala3Param(name, Scala3TypeMapping.toScala3(type))
         }
 
+        // Scala3DefDef's 10-03 invariants THROW on a collision; a throw inside the mapper is not a
+        // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
+        // refuse-and-return-null style, before ever constructing the Scala3DefDef.
+        if (contextParams.any { cp -> params.any { it.name == cp.name } } ||
+            (receiverParam != null && contextParams.any { it.name == receiverParam.name })
+        ) {
+            refuse(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                "contextual function",
+                fullName,
+                "one of its context parameter names collides with its receiver or one of its own parameters",
+                fn.location,
+            )
+            return null
+        }
+
         return Scala3DefDef(
             name = fn.name,
             returnType = Scala3TypeMapping.toScala3(fn.returnType),
             typeParams = mappedTypeParams,
             receiverParam = receiverParam,
+            contextParams = contextParams,
             params = params,
             hasParamClause = true,
             jvmOwnerInternalName = fn.jvmOwnerInternalName,
