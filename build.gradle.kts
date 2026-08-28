@@ -1,5 +1,6 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm) apply false
+    // Version comes from settings.gradle.kts's pluginManagement block (VERSCFG-02).
+    id("org.jetbrains.kotlin.jvm") apply false
 }
 
 allprojects {
