@@ -38,6 +38,8 @@ Decimal phases appear between their surrounding integers in numeric order.
   correctly at runtime, not just typecheck
 - [x] **Phase 8: Arrow Real-World Validation** - End-to-end validation against Arrow's stable surface, proving the core
   value proposition against a real library (completed 2026-08-28)
+- [x] **Phase 9: Configurable Scala & Kotlin Versions** - Scala 3 and Kotlin versions are Gradle properties, not
+  hardcoded, with CI matrix generation, a hardcode guard, and the EXT-02 SIP-54 floor revisit (completed 2026-08-28)
 
 ## Phase Details
 
@@ -248,7 +250,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase                                       | Plans Complete | Status      | Completed  |
 |---------------------------------------------|----------------|-------------|------------|
@@ -260,7 +262,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Extension Functions & Objects            | 6/6            | Complete    | 2026-08-26 |
 | 7. Method-Body IR Translation               | 2/2            | Complete    | 2026-08-27 |
 | 8. Arrow Real-World Validation              | 11/11          | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions     | 3/4 | In Progress|  |
+| 9. Configurable Scala & Kotlin Versions     | 4/4            | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support      | 0/TBD          | Not started | -          |
 
 ### Phase 9: Configurable Scala & Kotlin Versions
@@ -286,9 +288,9 @@ Plans:
   `tasty-core` gets an independent pin so a test-matrix bump can't change Kettle's own production dependency (wave 1)
 - [x] 09-02-PLAN.md — One `kotlinVersion` property drives all four Kotlin roles, with the Kotlin Gradle Plugin's
   version declared in `settings.gradle.kts`'s `pluginManagement` block (wave 2)
-- [ ] 09-03-PLAN.md — CI matrix generated from `gradle.properties`, a `printResolvedVersions` task, resolution
+- [x] 09-03-PLAN.md — CI matrix generated from `gradle.properties`, a `printResolvedVersions` task, resolution
   assertions, and a guard that fails if a version literal reappears outside `gradle.properties` (wave 3)
-- [ ] 09-04-PLAN.md — EXT-02 SIP-54 floor revisit via a shared, unit-tested `ScalaVersions` gate,
+- [x] 09-04-PLAN.md — EXT-02 SIP-54 floor revisit via a shared, unit-tested `ScalaVersions` gate,
   `docs/version-configuration.md` (incl. the `3.LTS`/`3.NEXT` negative finding), and requirements bookkeeping (wave 4)
 
 ### Phase 10: Context Receivers & Mirror Support
