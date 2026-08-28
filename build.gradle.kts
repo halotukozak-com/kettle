@@ -62,3 +62,82 @@ subprojects {
         }
     }
 }
+
+// VERSCFG-03: a machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
+// running one command locally) can assert that -PkotlinVersion / -PscalaTestVersion genuinely reached every
+// consumption site instead of silently no-op'ing. gradle.properties is the single source of truth for all
+// three values; nothing else may hardcode them (enforced by ci.yml's "no hardcoded version literal" guard).
+//
+// kettleKotlinGradlePluginStdlib is the load-bearing one: it reads the kotlin-stdlib that the APPLIED Kotlin
+// Gradle Plugin put on :kettle-model's compileClasspath, which is the only observable proof from inside the
+// build that settings.gradle.kts's pluginManagement version override took effect (a plugin's own version is
+// not visible in any dependency report).
+val kettleResolvedKotlinVersion: String =
+    (findProperty("kotlinVersion") as String?)
+        ?: (findProperty("kettleKotlinVersion") as String?)
+        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+
+val kettleResolvedScalaTestVersion: String =
+    (findProperty("scalaTestVersion") as String?)
+        ?: (findProperty("kettleScalaLatestVersion") as String?)
+        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
+
+val kettleResolvedScalaLtsVersion: String =
+    (findProperty("kettleScalaLtsVersion") as String?)
+        ?: error("kettleScalaLtsVersion is not set in gradle.properties")
+
+// Under this repo's default `org.gradle.parallel=true`, Gradle 9 refuses ANY resolution of a configuration
+// that is not owned by the currently-executing task's own project ("Resolution of the configuration ...
+// was attempted without an exclusive lock. This is unsafe and not allowed."), whether that resolution
+// happens eagerly at configuration time or lazily inside a task action -- there is no project-lock-safe way
+// for a ROOT-project task to resolve a SUBPROJECT's configuration directly. The supported pattern is a real
+// cross-project TASK dependency instead: a task OWNED BY :kettle-model resolves its own compileClasspath
+// (safe -- it always runs under its own project's lock) and writes the result to a file; printResolvedVersions
+// depends on that task and reads the file. This still genuinely resolves :kettle-model's real compileClasspath
+// at build time -- the stdlib probe is not eliminated, only its plumbing is made project-lock-safe.
+val kettleModelStdlibVersionFile = layout.buildDirectory.file("kettle-kotlin-stdlib-version.txt")
+
+val resolveKettleModelKotlinStdlibVersion =
+    project(":kettle-model").tasks.register("resolveKotlinStdlibVersionForVersionCfg") {
+        group = "help"
+        description =
+            "VERSCFG-03 helper: resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
+                "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
+                "and writes it to a file printResolvedVersions reads."
+        val outputFile = kettleModelStdlibVersionFile
+        outputs.file(outputFile)
+        doLast {
+            // `project` here is :kettle-model (this task's OWNING project), so this resolves under
+            // :kettle-model's own project lock -- the safe case, unlike resolving it from root.
+            val version =
+                project.configurations
+                    .getByName("compileClasspath")
+                    .incoming
+                    .resolutionResult
+                    .allComponents
+                    .mapNotNull { it.moduleVersion }
+                    .firstOrNull { it.group == "org.jetbrains.kotlin" && it.name == "kotlin-stdlib" }
+                    ?.version
+                    ?: "NOT-FOUND"
+            val file = outputFile.get().asFile
+            file.parentFile.mkdirs()
+            file.writeText(version)
+        }
+    }
+
+tasks.register("printResolvedVersions") {
+    group = "help"
+    description = "Prints the Kotlin and Scala 3 versions this build resolved, one key=value pair per line."
+    dependsOn(resolveKettleModelKotlinStdlibVersion)
+    val kotlinVersion = kettleResolvedKotlinVersion
+    val scalaTestVersion = kettleResolvedScalaTestVersion
+    val scalaLtsVersion = kettleResolvedScalaLtsVersion
+    val stdlibVersionFile = kettleModelStdlibVersionFile
+    doLast {
+        val stdlibVersion = stdlibVersionFile.get().asFile.readText().trim()
+        println("kettleKotlinVersion=$kotlinVersion")
+        println("kettleKotlinGradlePluginStdlib=$stdlibVersion")
+        println("kettleScalaTestVersion=$scalaTestVersion")
+        println("kettleScalaLtsVersion=$scalaLtsVersion")
+    }
+}
