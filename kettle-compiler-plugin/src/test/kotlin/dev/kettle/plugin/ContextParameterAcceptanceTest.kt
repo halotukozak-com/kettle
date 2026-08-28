@@ -34,11 +34,16 @@ import java.nio.file.Paths
  * (this file, extended by 10-05 Task 3) additionally proves the class-member (non-forwarded) shape, the
  * zero-own-parameter clause shape, and the context+extension-receiver combination.
  *
- * What this class does NOT prove: `arrow.core.raise`'s own context-receiver-shaped `Raise` DSL translation
- * (explicitly out of scope per 10-CONTEXT.md and FIDELITY-07's tracked residual note), and it does not prove
- * the literal `Foo ?=> R` context-function-VALUE encoding (deliberately not implemented — 10-02 measured
- * identical erasure and identical caller syntax for the cheaper `using`-clause shape, see above). Only
- * 10-06, this phase's closing plan, may tick CTXREC-01 in `.planning/REQUIREMENTS.md`.
+ * **What this class proves:** top-level (module-facade-forwarded) execution via implicit `given` and
+ * explicit `using`, a two-context-parameter clause, a genuine negative control, class-member (non-forwarded)
+ * execution, the zero-own-parameter `[PARAM(GIVEN), EMPTYCLAUSE]` clause shape, and — since 10-04 measured
+ * the context+extension-receiver combination is MAPPED, not refused — that combination's own execution too.
+ *
+ * **What this class does NOT prove:** `arrow.core.raise`'s own context-receiver-shaped `Raise` DSL
+ * translation (explicitly out of scope per 10-CONTEXT.md and FIDELITY-07's tracked residual note), and it
+ * does not prove the literal `Foo ?=> R` context-function-VALUE encoding (deliberately not implemented —
+ * 10-02 measured identical erasure and identical caller syntax for the cheaper `using`-clause shape, see
+ * above). Only 10-06, this phase's closing plan, may tick CTXREC-01 in `.planning/REQUIREMENTS.md`.
  */
 class ContextParameterAcceptanceTest {
     private companion object {
@@ -71,8 +76,32 @@ class ContextParameterAcceptanceTest {
             fun noOwnParams(): String { logger.log("bare"); return "bare" }
             """
 
+        //language=kotlin
+        const val CTX_MEMBER_FIXTURE =
+            """
+            package kettle.sample
+
+            class Logger2 {
+                val seen = StringBuilder()
+                fun log(message: String) { seen.append(message) }
+            }
+
+            class Service(val prefix: String) {
+                context(logger: Logger2)
+                fun handle(n: Int): String { logger.log("h" + n); return prefix + n }
+            }
+
+            class Box(val value: Int)
+
+            context(logger: Logger2)
+            fun Box.described(): String { logger.log("d"); return "box:" + value }
+            """
+
         private fun fixture(tmp: Path): KettleEmittedOutput =
             KettleEmittedClasspath.from(tmp, "Ctx.kt" to CTX_FIXTURE.trimIndent())
+
+        private fun memberFixture(tmp: Path): KettleEmittedOutput =
+            KettleEmittedClasspath.from(tmp, "CtxMember.kt" to CTX_MEMBER_FIXTURE.trimIndent())
 
         private fun compile(
             out: KettleEmittedOutput,
@@ -212,5 +241,82 @@ class ContextParameterAcceptanceTest {
             compiled.output.contains("Logger"),
             "expected the diagnostic to name Logger:\n" + compiled.output,
         )
+    }
+
+    // ---- 10-05 Task 3: class-member, zero-own-parameter, and the context+extension-receiver combination ----
+
+    @Test
+    fun `a Kotlin class-member context-parameter function executes from Scala 3 with the context supplied by given`(
+        @TempDir tmp: Path,
+    ) {
+        val out = memberFixture(tmp)
+        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        //language=Scala
+        val consumerSource =
+            """
+            package kettle.consumer.ctx
+            import kettle.sample.{Logger2, Service}
+
+            object MemberConsumer:
+              def run: String =
+                val l = new Logger2()
+                given Logger2 = l
+                val s = new Service("id-")
+                val r = s.handle(7)
+                "LOG:" + l.seen.toString + "|" + r
+            """.trimIndent()
+        val result = run(tmp, out, "MemberConsumer", consumerSource)
+        assertEquals("LOG:h7|id-7", result)
+    }
+
+    @Test
+    fun `a zero-own-parameter contextual function executes with the context supplied by given`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        //language=Scala
+        val consumerSource =
+            """
+            package kettle.consumer.ctx
+            import kettle.sample.{Logger, noOwnParams}
+
+            object BareConsumer:
+              def run: String =
+                val l = new Logger()
+                given Logger = l
+                val r = noOwnParams()
+                "LOG:" + l.seen.toString + "|" + r
+            """.trimIndent()
+        val result = run(tmp, out, "BareConsumer", consumerSource)
+        assertEquals("LOG:bare|bare", result)
+    }
+
+    @Test
+    fun `a contextual extension function -- the context+extension-receiver combination -- executes correctly, MAPPED per 10-04's verdict`(
+        @TempDir tmp: Path,
+    ) {
+        // 10-04-SUMMARY.md: the context+extension-receiver combination is MAPPED, not refused (10-02
+        // measured EXTENSION_WITH_USING_IS_REPRODUCIBLE == true, 10-03 wired the pickler for it, 10-04's
+        // mapper adds zero refusal logic). This is the positive execution proof: a real Kotlin
+        // `context(logger: Logger2) fun Box.described(): String`, forwarded through Kettle's real
+        // MODULE_FACADE runtime backing, called with `given Logger2` in scope.
+        val out = memberFixture(tmp)
+        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        //language=Scala
+        val consumerSource =
+            """
+            package kettle.consumer.ctx
+            import kettle.sample.{Box, Logger2, described}
+
+            object DescribedConsumer:
+              def run: String =
+                val l = new Logger2()
+                given Logger2 = l
+                val box = new Box(5)
+                val r = box.described()
+                "LOG:" + l.seen.toString + "|" + r
+            """.trimIndent()
+        val result = run(tmp, out, "DescribedConsumer", consumerSource)
+        assertEquals("LOG:d|box:5", result)
     }
 }
