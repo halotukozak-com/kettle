@@ -41,6 +41,14 @@ tasks.named<ProcessResources>("processResources") {
     dependsOn(kettleVersionResource)
 }
 
+// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
+// -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
+// alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
+val kotlinVersion: String =
+    (findProperty("kotlinVersion") as String?)
+        ?: (findProperty("kettleKotlinVersion") as String?)
+        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+
 // INFRA-01 / the two-leg CI matrix: which Scala 3 version the acceptance oracle runs with (mirrored
 // verbatim from kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in
 // every module).
@@ -62,14 +70,14 @@ dependencies {
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
     // withPluginClasspath() injection safe in 03-10 — a second copy of KotlinCompilerPluginSupportPlugin in
     // the injected classloader would make KGP's plugins.withType() lookup silently skip this plugin.
-    compileOnly(libs.kotlin.gradle.plugin.api)
+    compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion")
     implementation(project(":kettle-model"))
     // Deliberately NO in-build project dependency on the kettle-compiler-plugin module — the compiler
     // plugin runs inside kotlinc's classloader and must be referenced by Maven coordinates only
     // (ARCHITECTURE.md Anti-Pattern 3).
 
     testImplementation(gradleTestKit())
-    testImplementation(libs.kotlin.gradle.plugin.api) // the SPI types the unit test stubs and asserts on
+    testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion") // the SPI types the unit test stubs and asserts on
     testImplementation(project(":kettle-testkit"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -108,7 +116,7 @@ tasks.test {
             .asFile.absolutePath,
     )
     systemProperty("kettle.version", project.version.toString())
-    systemProperty("kettle.kotlinVersion", libs.versions.kotlin.get())
+    systemProperty("kettle.kotlinVersion", kotlinVersion)
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {

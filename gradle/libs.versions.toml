@@ -1,5 +1,9 @@
+# VERSCFG-01/VERSCFG-02: the Kotlin and Scala 3 test-matrix versions deliberately do NOT live here -- they are
+# Gradle properties in gradle.properties, because a version catalog is unreachable from settings scope (where
+# the Kotlin Gradle Plugin's version must be declared) and because a catalog alias bakes its version in at
+# TOML-parse time and cannot be overridden with -P. `tastyCore` is Kettle's OWN production dependency and is
+# intentionally pinned here, independent of the test matrix.
 [versions]
-kotlin = "2.4.0"
 # Kettle's OWN production compile dependency (kettle-tasty-emitter's buffer/tag/hash pickler primitives),
 # deliberately pinned INDEPENDENTLY of the configurable test-matrix Scala version. Changing which Scala 3
 # the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a
@@ -12,14 +16,9 @@ kctfork = "0.13.0"
 asm = "9.10.1"
 
 [libraries]
-kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "kotlin" }
-kotlin-gradle-plugin-api = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin-api", version.ref = "kotlin" }
 tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "tastyCore" }
 tasty-query = { module = "ch.epfl.scala:tasty-query_3", version.ref = "tastyQuery" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
 kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
-
-[plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
