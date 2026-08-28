@@ -40,15 +40,15 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 
 ## Real-World Validation
 
-| Target                                                                                                               | Status                                                                             | Requirement                      | Phase |
+| Target                                                                                                               | Status                                                                              | Requirement                      | Phase |
 |----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|----------------------------------|-------|
 | Real Scala 3 project depends on a Kettle-built Kotlin library, `scalac` resolves via TASTY, no Java-interop fallback | 🚧 In Progress (08-10 landing this wave)                                            | ARROW-01                         | 8     |
 | Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics-with-variance)                 | 🚧 In Progress (08-08/08-09 landing this wave; prerequisites 08-04..08-07 complete) | ARROW-02                         | 8     |
-| Per-feature automated test suite, not just happy-path                                                                | 🚧 In Progress                                                                       | ARROW-03                         | 8     |
-| Module/companion facade classes execute correctly at runtime (`MODULE$` backing)                                    | ✅ Complete (08-05)                                                                  | — (carried forward from Phase 7) | 8     |
-| Unsupported-construct handling (skip-with-warning registry)                                                         | ✅ Complete (08-04)                                                                  | —                                 | 8     |
-| Applied generics + method-level type parameters (unblocks every Arrow signature)                                    | ✅ Complete (08-06)                                                                  | —                                 | 8     |
-| Nested case classes as companion-object members (`Either.Left`/`Right`, `Ior.Left`/`Right`/`Both`)                  | ✅ Complete (08-07)                                                                  | —                                 | 8     |
+| Per-feature automated test suite, not just happy-path                                                                | 🚧 In Progress                                                                      | ARROW-03                         | 8     |
+| Module/companion facade classes execute correctly at runtime (`MODULE$` backing)                                     | ✅ Complete (08-05)                                                                 | — (carried forward from Phase 7) | 8     |
+| Unsupported-construct handling (skip-with-warning registry)                                                          | ✅ Complete (08-04)                                                                 | —                                | 8     |
+| Applied generics + method-level type parameters (unblocks every Arrow signature)                                     | ✅ Complete (08-06)                                                                 | —                                | 8     |
+| Nested case classes as companion-object members (`Either.Left`/`Right`, `Ior.Left`/`Right`/`Both`)                   | ✅ Complete (08-07)                                                                 | —                                | 8     |
 
 ---
 
@@ -64,63 +64,63 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 
 ## Extended Fidelity (v1.x, v2+)
 
-| Kotlin construct                                | Target Scala 3 shape                                   | Status            | Requirement |
-|-------------------------------------------------|--------------------------------------------------------|-------------------|-------------|
-| Default/named parameters                        | Scala 3 default/named parameters                       | 🔭 Deferred (v2+) | FIDELITY-01 |
-| Operator overloading (`operator fun`)           | Scala symbolic methods                                 | 🔭 Deferred (v2+) | FIDELITY-02 |
-| Nullable types (`T?`)                           | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
-| Delegated properties                            | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
-| Companion factory patterns                      | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
-| `internal` visibility modifier                  | Scala 3 package-private (vs. Kotlin's mangled-public)   | 🔭 Deferred (v2+) | FIDELITY-06 |
-| Inline functions with `reified` type parameters | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01   |
-| Coroutines/`suspend` functions                  | No direct Scala 3 equivalent                           | ⛔ Out of scope   | FUTURE-03   |
-| Scala 2 → TASTY generation                      | (separate generation path, no Kotlin compiler plugin)  | 🔭 Deferred (v2+) | FUTURE-04   |
-| `@JvmInline value class`                        | Scala 3 `AnyVal`/opaque type, resolving name mangling  | 🔭 Deferred (v2+) | FUTURE-05   |
-| Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | Real unboxing (depends on FUTURE-05)              | 🔭 Deferred (v2+) | FUTURE-06   |
-| Function literals with receiver (`T.() -> R`)   | Scala 3 shape preserving receiver/DSL scoping          | 🔭 Deferred (v2+) | FUTURE-07   |
-| Compiler contracts (`contracts { ... }`)        | Scala 3 smart-casting, where equivalent exists         | 🔭 Deferred (v2+) | FUTURE-08   |
-| `@DslMarker` scope isolation                    | Preserved for Scala 3 DSL consumers                    | 🔭 Deferred (v2+) | FUTURE-09   |
-| Callable/property references (`::foo`, `KProperty`) | Scala 3 function types/reflection bridge          | 🔭 Deferred (v2+) | FUTURE-10   |
-| Functional interfaces (`fun interface`, SAM)    | Automatic Scala 3 lambda conversion                     | 🔭 Deferred (v2+) | FUTURE-11   |
+| Kotlin construct                                      | Target Scala 3 shape                                   | Status            | Requirement |
+|-------------------------------------------------------|--------------------------------------------------------|-------------------|-------------|
+| Default/named parameters                              | Scala 3 default/named parameters                       | 🔭 Deferred (v2+) | FIDELITY-01 |
+| Operator overloading (`operator fun`)                 | Scala symbolic methods                                 | 🔭 Deferred (v2+) | FIDELITY-02 |
+| Nullable types (`T?`)                                 | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
+| Delegated properties                                  | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
+| Companion factory patterns                            | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
+| `internal` visibility modifier                        | Scala 3 package-private (vs. Kotlin's mangled-public)  | 🔭 Deferred (v2+) | FIDELITY-06 |
+| Inline functions with `reified` type parameters       | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01   |
+| Coroutines/`suspend` functions                        | No direct Scala 3 equivalent                           | ⛔ Out of scope   | FUTURE-03   |
+| Scala 2 → TASTY generation                            | (separate generation path, no Kotlin compiler plugin)  | 🔭 Deferred (v2+) | FUTURE-04   |
+| `@JvmInline value class`                              | Scala 3 `AnyVal`/opaque type, resolving name mangling  | 🔭 Deferred (v2+) | FUTURE-05   |
+| Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | Real unboxing (depends on FUTURE-05)                   | 🔭 Deferred (v2+) | FUTURE-06   |
+| Function literals with receiver (`T.() -> R`)         | Scala 3 shape preserving receiver/DSL scoping          | 🔭 Deferred (v2+) | FUTURE-07   |
+| Compiler contracts (`contracts { ... }`)              | Scala 3 smart-casting, where equivalent exists         | 🔭 Deferred (v2+) | FUTURE-08   |
+| `@DslMarker` scope isolation                          | Preserved for Scala 3 DSL consumers                    | 🔭 Deferred (v2+) | FUTURE-09   |
+| Callable/property references (`::foo`, `KProperty`)   | Scala 3 function types/reflection bridge               | 🔭 Deferred (v2+) | FUTURE-10   |
+| Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | 🔭 Deferred (v2+) | FUTURE-11   |
 
 ---
 
 ## JVM Interop Pain Points (full list, added 2026-08-28)
 
-A fuller enumeration of Kotlin/Scala raw-interop friction points, cross-referenced against what Kettle already
-fixes (via a `Complete` v1 requirement) versus what remains a real gap (tracked above). Several of these ARE
-Kettle's core value proposition — they describe exactly the pain a Scala 3 project hits calling Kotlin bytecode
-*without* Kettle, which Kettle's TASTY emission is designed to eliminate.
+A fuller enumeration of Kotlin/Scala raw-interop friction points, cross-referenced against what Kettle already fixes
+(via a `Complete` v1 requirement) versus what remains a real gap (tracked above). Several of these ARE Kettle's core
+value proposition — they describe exactly the pain a Scala 3 project hits calling Kotlin bytecode *without* Kettle,
+which Kettle's TASTY emission is designed to eliminate.
 
-| # | Kotlin feature | Raw-interop pain (without Kettle) | Kettle status |
-|---|---|---|---|
-| 1 | Suspend functions / coroutines (`suspend`) | No native async/future call; requires a `Continuation` or adapter library | ⛔ Out of scope (FUTURE-03) — no Scala 3 equivalent exists |
-| 2 | Reified type parameters (`inline fun <reified T>`) | Impossible to call with reified generic info — inlining is compiler-internal | 🔭 Deferred (v2+, FUTURE-01) |
-| 3 | Inline/value classes (`@JvmInline value class`) | Method-name mangling (`-impl` suffixes) breaks direct calls | 🔭 Deferred (v2+, FUTURE-05 — new) |
-| 4 | Unsigned primitives (`UInt`, `ULong`, `UByte`, `UShort`) | Implemented as inline value classes → same mangling, needs explicit boxing | 🔭 Deferred (v2+, FUTURE-06 — new) |
-| 5 | Extension functions/properties (`fun T.ext()`) | Don't attach to the receiver; must call `FooKt.ext(receiver)` as a static | ✅ **Complete** (EXT-01/02) — this is exactly what Kettle fixes |
-| 6 | Function literals with receiver (`T.() -> R`) | Collapses to a plain `(T) => R`, losing receiver/DSL scoping | 🔭 Deferred (v2+, FUTURE-07 — new) |
-| 7 | Context parameters/receivers (`context(...)`) | Invisible to Scala's `given`/implicit system, must pass positionally | 🔭 Deferred (v2+, phase assigned — CTXREC-01, Phase 10) |
-| 8 | Default argument values | Cannot omit without `@JvmOverloads` (limited Java overload generation) | 🔭 Deferred (v2+, FIDELITY-01) |
-| 9 | Named arguments | Kotlin parameter names not targetable by Scala's named-arg syntax | 🔭 Deferred (v2+, FIDELITY-01) |
-| 10 | Compiler contracts (`contracts { ... }`) | Smart-casting/conditional guarantees ignored by scalac | 🔭 Deferred (v2+, FUTURE-08 — new) |
-| 11 | Sealed hierarchy exhaustiveness checking | scalac doesn't inspect Kotlin `@Metadata` to check exhaustiveness | ✅ **Complete** (SEALED-01/02/03, BODY-02) — this is exactly what Kettle fixes |
-| 12 | Delegated properties (`by delegate`) | No native consumption; must go through synthetic `$delegate` fields | 🔭 Deferred (v2+, FIDELITY-04) |
-| 13 | `internal` visibility modifier | Compiles to public-with-mangled-name, breaking clean encapsulation | 🔭 Deferred (v2+, FIDELITY-06 — new) |
-| 14 | Top-level functions/properties | Must invoke via the synthetic `FileNameKt` wrapper class | ✅ **Complete** (TYPE-04) — this is exactly what Kettle fixes |
-| 15 | Null-safety enforcement (`T` vs `T?`) | Collapses to Java platform types, bypassing compile-time null-safety | 🔭 Deferred (v2+, FIDELITY-03) |
-| 16 | Companion members without `@JvmStatic`/`@JvmField` | Must reference `Class.Companion.method()`, not `Class.method()` | ✅ **Complete** (TYPE-05) — real TASTY companion linkage, no `@JvmStatic` workaround needed |
-| 17 | Property accessor interop (`val`/`var`) | No native field-assignment syntax; must call Java-style `getProp()`/`setProp()` | ✅ **Likely Complete** (implied by TYPE-02/DATA-01's property translation — not separately named/tested; flagged for an explicit acceptance test if a gap is ever found) |
-| 18 | `@DslMarker` scope markers | Scope isolation/implicit-receiver restriction ignored | 🔭 Deferred (v2+, FUTURE-09 — new) |
-| 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection | 🔭 Deferred (v2+, FUTURE-10 — new) |
-| 20 | Declaration-site variance (`in`/`out`) | Maps to Java wildcards (`? extends T`), often incompatible generics | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes |
-| 21 | Functional interfaces / SAM conversion (`fun interface`) | Kotlin SAM types don't always trigger Scala lambda auto-conversion | 🔭 Deferred (v2+, FUTURE-11 — new) |
+| #  | Kotlin feature                                                   | Raw-interop pain (without Kettle)                                               | Kettle status                                                                                                                                                            |
+|----|------------------------------------------------------------------|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1  | Suspend functions / coroutines (`suspend`)                       | No native async/future call; requires a `Continuation` or adapter library       | ⛔ Out of scope (FUTURE-03) — no Scala 3 equivalent exists                                                                                                               |
+| 2  | Reified type parameters (`inline fun <reified T>`)               | Impossible to call with reified generic info — inlining is compiler-internal    | 🔭 Deferred (v2+, FUTURE-01)                                                                                                                                             |
+| 3  | Inline/value classes (`@JvmInline value class`)                  | Method-name mangling (`-impl` suffixes) breaks direct calls                     | 🔭 Deferred (v2+, FUTURE-05 — new)                                                                                                                                       |
+| 4  | Unsigned primitives (`UInt`, `ULong`, `UByte`, `UShort`)         | Implemented as inline value classes → same mangling, needs explicit boxing      | 🔭 Deferred (v2+, FUTURE-06 — new)                                                                                                                                       |
+| 5  | Extension functions/properties (`fun T.ext()`)                   | Don't attach to the receiver; must call `FooKt.ext(receiver)` as a static       | ✅ **Complete** (EXT-01/02) — this is exactly what Kettle fixes                                                                                                          |
+| 6  | Function literals with receiver (`T.() -> R`)                    | Collapses to a plain `(T) => R`, losing receiver/DSL scoping                    | 🔭 Deferred (v2+, FUTURE-07 — new)                                                                                                                                       |
+| 7  | Context parameters/receivers (`context(...)`)                    | Invisible to Scala's `given`/implicit system, must pass positionally            | 🔭 Deferred (v2+, phase assigned — CTXREC-01, Phase 10)                                                                                                                  |
+| 8  | Default argument values                                          | Cannot omit without `@JvmOverloads` (limited Java overload generation)          | 🔭 Deferred (v2+, FIDELITY-01)                                                                                                                                           |
+| 9  | Named arguments                                                  | Kotlin parameter names not targetable by Scala's named-arg syntax               | 🔭 Deferred (v2+, FIDELITY-01)                                                                                                                                           |
+| 10 | Compiler contracts (`contracts { ... }`)                         | Smart-casting/conditional guarantees ignored by scalac                          | 🔭 Deferred (v2+, FUTURE-08 — new)                                                                                                                                       |
+| 11 | Sealed hierarchy exhaustiveness checking                         | scalac doesn't inspect Kotlin `@Metadata` to check exhaustiveness               | ✅ **Complete** (SEALED-01/02/03, BODY-02) — this is exactly what Kettle fixes                                                                                           |
+| 12 | Delegated properties (`by delegate`)                             | No native consumption; must go through synthetic `$delegate` fields             | 🔭 Deferred (v2+, FIDELITY-04)                                                                                                                                           |
+| 13 | `internal` visibility modifier                                   | Compiles to public-with-mangled-name, breaking clean encapsulation              | 🔭 Deferred (v2+, FIDELITY-06 — new)                                                                                                                                     |
+| 14 | Top-level functions/properties                                   | Must invoke via the synthetic `FileNameKt` wrapper class                        | ✅ **Complete** (TYPE-04) — this is exactly what Kettle fixes                                                                                                            |
+| 15 | Null-safety enforcement (`T` vs `T?`)                            | Collapses to Java platform types, bypassing compile-time null-safety            | 🔭 Deferred (v2+, FIDELITY-03)                                                                                                                                           |
+| 16 | Companion members without `@JvmStatic`/`@JvmField`               | Must reference `Class.Companion.method()`, not `Class.method()`                 | ✅ **Complete** (TYPE-05) — real TASTY companion linkage, no `@JvmStatic` workaround needed                                                                              |
+| 17 | Property accessor interop (`val`/`var`)                          | No native field-assignment syntax; must call Java-style `getProp()`/`setProp()` | ✅ **Likely Complete** (implied by TYPE-02/DATA-01's property translation — not separately named/tested; flagged for an explicit acceptance test if a gap is ever found) |
+| 18 | `@DslMarker` scope markers                                       | Scope isolation/implicit-receiver restriction ignored                           | 🔭 Deferred (v2+, FUTURE-09 — new)                                                                                                                                       |
+| 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection           | 🔭 Deferred (v2+, FUTURE-10 — new)                                                                                                                                       |
+| 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics             | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                            |
+| 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion              | 🔭 Deferred (v2+, FUTURE-11 — new)                                                                                                                                       |
 
-**Reading this table:** roughly a third of the raw-interop pain points a Scala 3 project would hit calling
-Kotlin directly are already eliminated by Kettle's v1 feature set (rows 5, 11, 14, 16, 20, and likely 17). The
-rest are real, currently-unaddressed gaps — most now tracked as explicit v2+ requirements (FIDELITY-06,
-FUTURE-05..11) rather than left as an undocumented "known limitation." One (coroutines/suspend) has no Scala 3
-equivalent and stays permanently out of scope; one (context receivers) has a phase already assigned (Phase 10).
+**Reading this table:** roughly a third of the raw-interop pain points a Scala 3 project would hit calling Kotlin
+directly are already eliminated by Kettle's v1 feature set (rows 5, 11, 14, 16, 20, and likely 17). The rest are real,
+currently-unaddressed gaps — most now tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..11) rather than left
+as an undocumented "known limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of
+scope; one (context receivers) has a phase already assigned (Phase 10).
 
 ---
 
@@ -157,7 +157,7 @@ scope conflict.
 
 ---
 *Generated: 2026-08-27, from REQUIREMENTS.md/ROADMAP.md as of commit `b882651`.*
-*Updated: 2026-08-28 — added the full JVM Interop Pain Points table (FIDELITY-06, FUTURE-05..11) and refreshed
-Phase 8 progress (08-04 through 08-07 complete).*
+*Updated: 2026-08-28 — added the full JVM Interop Pain Points table (FIDELITY-06, FUTURE-05..11) and refreshed Phase 8
+progress (08-04 through 08-07 complete).*
 *Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
 added.*
