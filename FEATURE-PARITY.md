@@ -166,5 +166,9 @@ backing outside case-class constructor accessors and module-facade functions.*
 *Updated: 2026-08-28 — FIDELITY-09/10/11 fixed the same day; rows 14/17 back to "Complete". FIDELITY-12/13 (sealed
 hierarchies under JVM 17+, `Option.None` cross-boundary identity) remain open, not row-level pain points from the
 original 21-item list, tracked only in REQUIREMENTS.md.*
+*Updated: 2026-08-28 — FIDELITY-12 fixed the same day (`PermittedSubclasses` patched onto the real sealed parent).
+FIDELITY-13's Kotlin→Scala direction fixed the same day (facade `equals()` override); its Scala→Kotlin direction
+(real Kotlin `is None` code on a Scala-constructed value) remains open — the real class is both `final` and
+privately-constructed, a larger change than this fix. Still tracked only in REQUIREMENTS.md, not row-level.*
 *Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
 added.*
