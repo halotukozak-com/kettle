@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "max_entries": 50,
+  "entries": [
+    {
+      "agent_id": "08-05-exec-1787852882",
+      "task_description": "Execute plan 08-05 (ModuleFacadeRuntimeBacking)",
+      "phase": "08-arrow-real-world-validation",
+      "plan": "05",
+      "segment": null,
+      "timestamp": "2026-08-27T17:48:02Z",
+      "status": "spawned",
+      "completion_timestamp": null
+    },
+    {
+      "agent_id": "08-06-exec-1787855480",
+      "task_description": "Execute plan 08-06 (applied generics + method type params gate lift)",
+      "phase": "08-arrow-real-world-validation",
+      "plan": "06",
+      "segment": null,
+      "timestamp": "2026-08-27T18:31:20.068Z",
+      "status": "completed",
+      "completion_timestamp": "2026-08-27T20:05:06Z"
+    }
+  ]
+}

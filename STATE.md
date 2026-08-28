@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: Completed 10-01-PLAN.md
-last_updated: "2026-08-28T17:12:10.547Z"
+stopped_at: Completed 10-02-PLAN.md
+last_updated: "2026-08-28T17:20:48.364Z"
 progress:
   total_phases: 10
   completed_phases: 9
   total_plans: 68
-  completed_plans: 63
+  completed_plans: 64
 ---
 
 # Project State
@@ -527,12 +527,33 @@ and an `[E197]` "duplicated at each inline site" warning on an anonymous class i
 10-01's task commits — MIRROR-01's central claim (no new Kettle production code needed) is proven by the diff,
 not merely asserted. Whole `:kettle-compiler-plugin:test` module green on both matrix legs. `MIRROR-01`
 deliberately remains `[ ]` Pending in REQUIREMENTS.md — only 10-06 (this phase's closing plan) may tick it.
-10-02 (Wave 2, CTXREC-01) remains to be executed next.
+10-02 (Wave 2, CTXREC-01's two ground-truth freezes) executed 2026-08-28 — see 10-02-SUMMARY.md.
+`ContextParameterIrProbeTest` (new, `kettle-compiler-plugin`, 6 tests) freezes the real Kotlin IR shape of a
+`context(name: Type)` parameter against the pinned `kotlin-compiler:2.4.0`: it compiles with NO extra
+compiler flag, its resolved IR name is `"logger"` (a plain Scala-legal identifier, unlike EXT-01's
+`<this>`), and it sits at index 0 — strictly before `ExtensionReceiver` and `Regular` parameters — with
+multi-context source order preserved and a negative control confirming `Context` is a genuinely distinct
+IR kind. `ContextParameterGroundTruthTest` (new, `kettle-tasty-emitter`, 5 tests, both matrix legs) freezes
+real scalac's `using`-clause TASTY shape: a single GIVEN-flagged `PARAM` with no separator for
+`def f(using x: T): R`; `PARAM SPLITCLAUSE PARAM` (GIVEN only on the first) for
+`def f(using x: T)(y: U): R`; `PARAM EMPTYCLAUSE` (Kettle's own always-fully-parenthesized shape, no
+`SPLITCLAUSE`) for `def f(using x: T)(): R`; and the literal `Logger ?=> String` context-function-VALUE
+form measured as structurally DIFFERENT (a PARAM-less DEFDEF) — confirming the orchestrator's locked
+`using`-clause encoding decision by measurement, not merely by prose. **The headline result — the
+GO/NO-GO 10-RESEARCH.md never checked:** `extension (using logger: Logger)(b: Box) def described: Int`
+measures as `[PARAM(GIVEN), SPLITCLAUSE, PARAM]` on BOTH 3.3.8 and 3.8.4, exactly the ordering Kettle's
+existing `defDef()` clause machinery already produces — `EXTENSION_WITH_USING_IS_REPRODUCIBLE = true`, a
+confirmed **GO** for 10-03/10-04's context-parameter + extension-receiver combination (no mapper refusal
+path needed). Every measured value across both test classes matched 10-RESEARCH.md's prior expectation on
+the FIRST run on both matrix legs — zero drift corrections. `git diff --stat -- '*/src/main/*'` was empty
+across both of 10-02's task commits. `CTXREC-01` deliberately remains `[ ]` Pending in REQUIREMENTS.md —
+only 10-06 may tick it. 10-03 (Wave 3, the pickler change) remains to be executed next.
 
-Progress: [█████████░] 63 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
+Progress: [█████████░] 64 of 68 known plans complete (Phase 1: 5/5, Phase 2: 5/5, Phase 3: 10/10, Phase 4:
 13/13 including the 04-09..04-13 gap-closure round, Phase 5: 6/6, Phase 6: 6/6, Phase 7: 2/2, Phase 8: 11/11,
-Phase 9: 4/4, Phase 10: 1/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
-(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance) executed, 10-02..10-06 remain.
+Phase 9: 4/4, Phase 10: 2/6) — Phase 9 (Configurable Scala & Kotlin Versions) is fully complete. Phase 10
+(Context Receivers & Mirror Support) is underway; 10-01 (MIRROR-01 acceptance) and 10-02 (CTXREC-01 ground
+truth) executed, 10-03..10-06 remain.
 
 ## Performance Metrics
 
@@ -607,6 +628,7 @@ tasks | 7 files | | Phase 03 P09 | 10min | 2 tasks | 7 files | | Phase 03 P10 | 
 | Phase 09 P03 | 45 | 3 tasks | 5 files |
 | Phase 09 P04 | 18min | 3 tasks | 6 files |
 | Phase 10-context-receivers-mirror-support P01 | 55min | 3 tasks | 1 files |
+| Phase 10-context-receivers-mirror-support P02 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -819,6 +841,7 @@ Decisions are logged in PROJECT.md Key Decisions table. Recent decisions affecti
 - [Phase 09]: 3.LTS/3.NEXT are documented as a permanent negative finding, not implemented as resolvable version coordinates -- verified against three independent sources with no positive evidence anywhere in the Scala/Coursier/Gradle toolchain
 - [Phase 09]: VERSCFG-01..04 ticked only after the full six-module downstream gate plus two full ./gradlew build invocations passed green on both -PscalaTestVersion=3.3.8 and =3.8.4 matrix legs
 - [Phase 10-context-receivers-mirror-support]: 10-01: MirrorAcceptanceTest.kt proves Mirror.Product/Mirror.Sum/derives-equivalent derivation against real Kettle-emitted TASTY with zero production code; confirmed by direct measurement (not analogy) that Mirror.Sum holds for a nested sealed hierarchy, closing 10-RESEARCH.md Open Question 2; Kettle's sealedChildren list order is reversed from Kotlin source declaration order (measured across all three Sum tests)
+- [Phase 10-context-receivers-mirror-support]: 10-02: ContextParameterIrProbeTest/ContextParameterGroundTruthTest freeze CTXREC-01's two ground truths as permanent CI tests -- real IrParameterKind.Context IR name ("logger", plain-identifier, index 0, Context < ExtensionReceiver < Regular) and real scalac using-clause TASTY shape (GIVEN-flagged PARAM, SPLITCLAUSE rules). Locked using-clause encoding decision confirmed by measurement (the ?=> alternative measured structurally heavier). GO/NO-GO verdict for extension+using: GO -- extension (using logger: Logger)(b: Box) def described: Int measures as [PARAM(GIVEN), SPLITCLAUSE, PARAM] on both matrix legs, exactly the ordering Kettle's existing defDef() clause machinery already produces, so 10-04's mapper needs no refusal path for the context+extension-receiver combination. Zero drift from 10-RESEARCH.md's expectations; zero production code touched.
 
 ### Pending Todos
 
@@ -1012,6 +1035,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-08-28T17:12:10.542Z
+Last session: 2026-08-28T17:20:48.364Z
 Resume file: None
-Stopped at: Completed 10-01-PLAN.md
+Stopped at: Completed 10-02-PLAN.md
