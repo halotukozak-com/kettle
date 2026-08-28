@@ -428,6 +428,145 @@ class Scala3TreePicklerTest {
         assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
     }
 
+    // ---- contextual (using) clauses (10-03 Task 2) -------------------------------------------
+
+    /** The flag tag bytes a PARAM node carries as trailing children (GIVEN, etc.), in written order. */
+    private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
+
+    @Test
+    fun `a using-only method pickles PARAM EMPTYCLAUSE with GIVEN on the sole PARAM`() {
+        val method =
+            Scala3DefDef(
+                "greetUsing",
+                STRING,
+                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+                params = emptyList(),
+                hasParamClause = true,
+            )
+        val (asts, names) = pickled(unitWithObjectMethods("GreetUsing", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetUsing" }
+
+        assertEquals(
+            ContextParameterGroundTruthTest.USING_PLUS_EMPTY_CLAUSE_TAGS,
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        val param = defDefNode.children.first { it.tag == TastyFormat.PARAM() }
+        assertEquals("logger", param.name)
+        assertEquals(
+            listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG),
+            param.paramFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `a using clause plus a regular own param pickles PARAM SPLITCLAUSE PARAM with GIVEN only on the first`() {
+        val method =
+            Scala3DefDef(
+                "greetMixed",
+                STRING,
+                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+                params = listOf(Scala3Param("name", STRING)),
+            )
+        val (asts, names) = pickled(unitWithObjectMethods("GreetMixed", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetMixed" }
+
+        assertEquals(
+            ContextParameterGroundTruthTest.USING_PLUS_REGULAR_CLAUSE_TAGS,
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
+        assertEquals(listOf("logger", "name"), params.map { it.name }) { AstDecoder.render(asts, names) }
+        assertEquals(
+            listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG),
+            params[0].paramFlagTags(),
+        ) { AstDecoder.render(asts, names) }
+        assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `two context parameters pickle as two consecutive GIVEN-flagged PARAMs with no SPLITCLAUSE between them`() {
+        val method =
+            Scala3DefDef(
+                "greetTwo",
+                STRING,
+                contextParams = listOf(Scala3Param("logger", COLOR_REF), Scala3Param("extra", STRING)),
+                params = emptyList(),
+            )
+        val (asts, names) = pickled(unitWithObjectMethods("GreetTwo", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetTwo" }
+
+        assertEquals(
+            listOf(TastyFormat.PARAM(), TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE()),
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
+        assertEquals(listOf("logger", "extra"), params.map { it.name }) { AstDecoder.render(asts, names) }
+        params.forEach {
+            assertEquals(listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG), it.paramFlagTags()) {
+                AstDecoder.render(asts, names)
+            }
+        }
+    }
+
+    @Test
+    fun `a context parameter plus an extension receiver plus own params pickles the measured combined shape`() {
+        val boxRef = Scala3TypeRef(PKG, "Box")
+        val method =
+            Scala3DefDef(
+                "described",
+                INT,
+                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+                receiverParam = Scala3Param("b", boxRef),
+                params = listOf(Scala3Param("n", INT)),
+            )
+        val (asts, names) = pickled(unitWithObjectMethods("DescribedExt", listOf(method)))
+        val template = soleModuleClassTemplateOf(asts, names)
+        val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "described" }
+
+        assertEquals(
+            listOf(
+                TastyFormat.PARAM(),
+                TastyFormat.SPLITCLAUSE(),
+                TastyFormat.PARAM(),
+                TastyFormat.SPLITCLAUSE(),
+                TastyFormat.PARAM(),
+            ),
+            defDefNode.clauseTags(),
+        ) { AstDecoder.render(asts, names) }
+        val params = defDefNode.children.filter { it.tag == TastyFormat.PARAM() }
+        assertEquals(listOf("logger", "b", "n"), params.map { it.name }) { AstDecoder.render(asts, names) }
+        assertEquals(listOf(ContextParameterGroundTruthTest.GIVEN_FLAG_TAG), params[0].paramFlagTags()) {
+            AstDecoder.render(asts, names)
+        }
+        assertTrue(params[1].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
+        assertTrue(params[2].paramFlagTags().isEmpty()) { AstDecoder.render(asts, names) }
+        assertEquals(TastyFormat.EXTENSION(), defDefNode.children.last().tag) { AstDecoder.render(asts, names) }
+    }
+
+    @Test
+    fun `an empty contextParams list emits zero GIVEN bytes`() {
+        val method = Scala3DefDef("plainGreet", STRING, params = listOf(Scala3Param("name", STRING)))
+        val (asts, _) = pickled(unitWithObjectMethods("PlainGreet", listOf(method)))
+        val tags = AstDecoder.tags(asts)
+        assertFalse(tags.contains(TastyFormat.GIVEN())) { AstDecoder.render(asts) }
+    }
+
+    @Test
+    fun `GOLDEN_BOX_ASTS is still byte-identical after contextual-clause support was added`() {
+        val (asts, names) = pickle(BOX_UNIT)
+        assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
+        assertEquals(19, names.size)
+    }
+
+    @Test
+    fun `SOLO_PRE_ENUM_ASTS is still byte-identical after contextual-clause support was added`() {
+        val (asts, _) = pickle(SOLO)
+        assertArrayEquals(SOLO_PRE_ENUM_ASTS, asts) { AstDecoder.render(asts) }
+    }
+
     // ---- type-parameter-typed members --------------------------------------------------------
 
     @Test
