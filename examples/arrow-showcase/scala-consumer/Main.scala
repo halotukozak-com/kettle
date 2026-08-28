@@ -81,14 +81,14 @@ import arrow.core.{Option, Some, None}
     println(s"  parsePositive($input) = $described")
 
   // Option<String>. Some/None are unqualified siblings of Option in arrow.core.
-  // NOTE: only the "kettle" input is exercised here, not "nope" -- lookupGreeting("nope") returns Arrow's
-  // OWN None instance (real Kotlin code: `Option.fromNullable(a) = if (a != null) Some(a) else None`), and
-  // a Kotlin `object` value produced by real Kotlin code is not the same runtime identity as Kettle's
-  // Scala-facing None$ facade, so `case None =>` genuinely fails to match it (tracked as FIDELITY-13 in
-  // .planning/REQUIREMENTS.md -- discovered building this very example). `None` constructed directly as a
-  // Scala-source literal (`val n: Option[Int] = None`) is unaffected -- proven by
-  // ArrowOptionAcceptanceTest's own existing test, which constructs it exactly that way.
-  for name <- List("kettle") do
+  // Both inputs are exercised here, including "nope" -- lookupGreeting("nope") returns Arrow's OWN None
+  // instance (real Kotlin code: `Option.fromNullable(a) = if (a != null) Some(a) else None`). This ONCE
+  // failed: a Kotlin `object` value produced by real Kotlin code was not the same runtime identity as
+  // Kettle's Scala-facing None$ facade, so `case None =>` genuinely failed to match it with a real
+  // `MatchError` -- building this very example is what found that gap, tracked and FIXED (this direction
+  // only -- see ArrowGlue.kt's own note on the SAME requirement's still-open reverse direction) as
+  // FIDELITY-13 in .planning/REQUIREMENTS.md.
+  for name <- List("kettle", "nope") do
     val result: Option[String] = lookupGreeting(name)
     val described = result match
       case Some(value) => s"Some($value)"

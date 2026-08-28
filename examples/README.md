@@ -58,6 +58,7 @@ Registry.describe(p1's shape) = registry: circle(r=1.0)
   parsePositive(42) = Right(42)
   parsePositive(-7) = Left(negative: -7)
   lookupGreeting(kettle) = Some(Hello from Kettle!)
+  lookupGreeting(nope) = None
   Left(no scores provided)
   Right(5)
   Both(both scores provided, summing, 7)
@@ -72,25 +73,31 @@ existing test in this repository had caught, because each one needs a shape none
 tests happened to exercise (a custom companion method on a data class; a top-level property actually read,
 not just typechecked; a plain class's own property; a real Gradle build targeting JVM 17+; a value a Kotlin
 function returns rather than one a Scala literal constructs). All five are tracked in
-[`.planning/REQUIREMENTS.md`](../.planning/REQUIREMENTS.md) as **FIDELITY-09 through FIDELITY-13** — three
-(09/10/11) were fixed the same day, real-pipeline-proven right here; two (12/13) remain open. In short, today:
+[`.planning/REQUIREMENTS.md`](../.planning/REQUIREMENTS.md) as **FIDELITY-09 through FIDELITY-13** — 09/10/11
+and 12 were fixed the same day, real-pipeline-proven right here; 13 is fixed for the direction this example
+exercises (a real Kotlin function returning a singleton case, matched from Scala), with one narrower direction
+still open. In short, today:
 
 - ✅ Case-class construction, pattern-matching-with-binding, `equals`/`toString`/`copy`, sealed-hierarchy
   exhaustiveness (including nested case classes), extension-method dot-syntax, top-level functions AND
   properties, a data class's own companion methods beyond `apply`/`unapply`, a plain (non-data) class's own
   constructor property accessor, declaration-site variance (as a real widening assignment), object
-  singletons called from Scala, and a real Gradle-built jar resolved by `scalac` with no Java-interop
-  fallback — all genuinely work, proven by this example actually running (`p2 = Point.origin()`,
-  `defaultOrigin`, and `boxedShape.value` in the output above are exactly the three that once crashed).
-- ⚠️ Sealed hierarchies under a JVM 17+ bytecode target (FIDELITY-12 — this example works around it by
-  pinning `kotlin-lib`'s own `jvmTarget` to 11) and a Kotlin `object` singleton value produced by real Kotlin
-  code rather than constructed as a Scala literal (FIDELITY-13, worked around by never calling
-  `lookupGreeting("nope")` from Scala) still crash at runtime with `ClassCastException`/`MatchError` despite
-  typechecking cleanly — see each requirement's entry in `REQUIREMENTS.md` for the exact mechanism and where
-  it's worked around here.
+  singletons called from Scala, a real Gradle-built jar resolved by `scalac` with no Java-interop fallback,
+  a real sealed hierarchy compiled at a real JVM 21 bytecode target (`kotlin-lib` targets 21, not a
+  workaround-friendly 11 — see its `build.gradle.kts`), and a singleton case (`Option.None`) returned by a
+  real Kotlin function (`lookupGreeting("nope")`, not a Scala-source literal) pattern-matching correctly —
+  all genuinely work, proven by this example actually running (`p2 = Point.origin()`, `defaultOrigin`,
+  `boxedShape.value`, and `lookupGreeting(nope) = None` in the output above are exactly the gaps that once
+  crashed).
+- ⚠️ One narrower direction of FIDELITY-13 remains open: a Scala-constructed `Option` value passed INTO real
+  Kotlin code that does `is None` (a hard JVM `instanceof`, not `equals`) — worked around here by
+  `noScores()`/`oneScore()`/`bothScores()` in `ArrowGlue.kt` taking no `Option`-shaped parameters at all
+  instead of a single `combineScores(a, b)`. See FIDELITY-13's own entry in `REQUIREMENTS.md` for exactly why
+  this direction is architecturally harder (the real class is both `final` and privately-constructed).
 
-None of these are hidden: `kotlin-lib`'s own source comments point at the exact gap wherever the showcase
-works around one, and `scala-consumer/Main.scala` does the same at each call site it still avoids.
+None of this is hidden: `kotlin-lib`'s own source comments point at the exact gap wherever the showcase once
+worked around one (and now says so, past tense, where it's fixed), and `scala-consumer/Main.scala`/
+`ArrowGlue.kt` do the same at the one call site still avoided.
 
 ### Rebuilding after a Kettle change
 
