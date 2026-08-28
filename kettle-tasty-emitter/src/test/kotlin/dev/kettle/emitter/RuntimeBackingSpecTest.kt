@@ -3,6 +3,7 @@ package dev.kettle.emitter
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -523,5 +524,106 @@ class RuntimeBackingSpecTest {
         assertTrue(rendered.contains("kind plain"), "rendered was: $rendered")
         assertTrue(rendered.contains("accessor value I"), "rendered was: $rendered")
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    // ---- CTXREC-01 (Phase 10, 10-05): facadeForwarders builds the descriptor with context parameters
+    // leading -- 10-RESEARCH.md Open Question 1's falsifiable prediction, tested by actually emitting a
+    // forwarder rather than assumed. ----
+
+    private val logger = Scala3TypeRef(pkg, "Logger")
+    private val box = Scala3TypeRef(pkg, "Box")
+
+    private fun facadeUnitFor(method: Scala3DefDef): Scala3SourceUnit {
+        val objectDef =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = $$"Ctx$package",
+                isSynthetic = true,
+                methods = listOf(method),
+                jvmFacadeInternalName = "kettle/sample/CtxKt",
+            )
+        return Scala3SourceUnit(pkg, $$"Ctx$package", objectDef = objectDef)
+    }
+
+    @Test
+    fun `a single context parameter is placed FIRST in the forwarder descriptor`() {
+        val method =
+            Scala3DefDef(
+                name = "greet",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", logger)),
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
+        val forwarder = spec.forwarders.single()
+        assertEquals("greet", forwarder.name)
+        assertEquals(
+            "(Lkettle/sample/Logger;Ljava/lang/String;)Ljava/lang/String;",
+            forwarder.descriptor,
+        )
+    }
+
+    @Test
+    fun `two context parameters are placed in order, both ahead of the regular parameter`() {
+        val method =
+            Scala3DefDef(
+                name = "greetTwo",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", logger), Scala3Param("extra", Scala3TypeRef.STRING)),
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
+        val forwarder = spec.forwarders.single()
+        assertEquals(
+            "(Lkettle/sample/Logger;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            forwarder.descriptor,
+        )
+    }
+
+    @Test
+    fun `context, then receiver, then regular -- matching the measured kotlinc erasure order`() {
+        val method =
+            Scala3DefDef(
+                name = "described",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", logger)),
+                receiverParam = Scala3Param("box", box),
+                params = listOf(Scala3Param("suffix", Scala3TypeRef.STRING)),
+            )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
+        val forwarder = spec.forwarders.single()
+        assertEquals(
+            "(Lkettle/sample/Logger;Lkettle/sample/Box;Ljava/lang/String;)Ljava/lang/String;",
+            forwarder.descriptor,
+        )
+    }
+
+    @Test
+    fun `a method with NO context parameters produces exactly the pre-CTXREC-01 descriptor -- regression`() {
+        val method =
+            Scala3DefDef(
+                name = "greetPlain",
+                returnType = Scala3TypeRef.STRING,
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
+        val forwarder = spec.forwarders.single()
+        assertEquals("(Ljava/lang/String;)Ljava/lang/String;", forwarder.descriptor)
+    }
+
+    @Test
+    fun `a context parameter whose type has no JVM descriptor makes the forwarder SKIPPED, not wrongly emitted`() {
+        // Scala3TypeRef.array requires exactly one type argument -- JvmDescriptorsTest's own "badArray"
+        // idiom, reused here to force JvmDescriptors.methodDescriptor to throw, exercising the existing
+        // runCatching safety contract for a context-parameter-typed forwarder specifically.
+        val badArray = Scala3TypeRef("scala", "Array", typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
+        val method =
+            Scala3DefDef(
+                name = "brokenContext",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("bad", badArray)),
+            )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
+        assertTrue(spec.forwarders.isEmpty(), "forwarders was: ${spec.forwarders}")
     }
 }

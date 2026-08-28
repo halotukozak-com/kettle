@@ -267,10 +267,21 @@ data class RuntimeBackingSpec(
                 objectDef.methods.mapNotNull { def ->
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null
+                    // CTXREC-01 (Phase 10): Kotlin context parameters erase to ORDINARY LEADING JVM method
+                    // parameters -- measured by javap against real kotlinc 2.4.0 output (10-RESEARCH.md
+                    // Pattern 1): `context(l: Logger) fun greet(name: String)` compiles to
+                    // `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular. That is
+                    // exactly the order Scala3TreePickler.defDef() writes the clauses in, so the forwarder
+                    // descriptor built here lines up with the real host method with no other change. If it
+                    // ever did not, the forwarder would be emitted with a descriptor that does not exist on
+                    // the host class -- a NoSuchMethodError at the first real call, which is precisely what
+                    // ContextParameterAcceptanceTest (Task 2/3) executes to rule out.
                     val descriptor =
                         runCatching {
                             JvmDescriptors.methodDescriptor(
-                                listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
+                                def.contextParams.map { it.type } +
+                                    listOfNotNull(def.receiverParam?.type) +
+                                    def.params.map { it.type },
                                 def.returnType,
                             )
                         }.getOrNull() ?: return@mapNotNull null
