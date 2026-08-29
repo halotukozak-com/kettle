@@ -5,6 +5,13 @@ not string-embedded test fixtures. Each one is genuinely built and run end-to-en
 Kettle compiler plugin, a real `scalac`, real JVM execution) as part of maintaining it; none of it is
 typecheck-only or illustrative pseudocode.
 
+## feature-showcase
+
+[`feature-showcase/`](feature-showcase/README.md) is Kettle's complete feature map, one Kotlin construct per
+row of [`.planning/FEATURE-PARITY.md`](../.planning/FEATURE-PARITY.md) — its own README opens with a
+top-level table of every tracked Kotlin feature, its Scala 3 mapping, and whether Kettle handles it (and
+where it doesn't). Same two-module (`kotlin-lib` + `scala-consumer`) shape as `arrow-showcase` below.
+
 ## arrow-showcase
 
 `arrow-showcase/` is a two-module example:
