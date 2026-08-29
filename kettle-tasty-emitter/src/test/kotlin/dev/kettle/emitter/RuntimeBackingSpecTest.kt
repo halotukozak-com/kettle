@@ -788,4 +788,125 @@ class RuntimeBackingSpecTest {
             )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
+
+    // ---- FIDELITY-02: operator-alias forwarder runtime backing ----
+
+    @Test
+    fun `a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source`() {
+        val vec = Scala3TypeRef(pkg, "Vec")
+        val plus =
+            Scala3DefDef(
+                name = "plus",
+                returnType = vec,
+                params = listOf(Scala3Param("other", vec)),
+                jvmOwnerInternalName = "kettle/sample/Origin",
+                jvmOwnerIsStatic = false,
+            )
+        val alias = plus.copy(name = "+", operatorAlias = "plus")
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Origin", methods = listOf(plus, alias))
+        val unit = Scala3SourceUnit(pkg, "Origin", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+        val opAlias = spec.operatorAliases.single()
+        assertEquals("+", opAlias.name)
+        assertEquals("(Lkettle/sample/Vec;)Lkettle/sample/Vec;", opAlias.descriptor)
+        assertEquals("kettle/sample/Origin", opAlias.hostInternalName)
+        assertEquals("plus", opAlias.realMethodName)
+        assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, opAlias.receiverSource)
+        assertNull(opAlias.companionOuterInternalName)
+    }
+
+    @Test
+    fun `an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly`() {
+        val vec = Scala3TypeRef(pkg, "Vec")
+        val plus =
+            Scala3DefDef(
+                name = "plus",
+                returnType = vec,
+                params = listOf(Scala3Param("other", vec)),
+                jvmOwnerInternalName = "kettle/sample/Vec",
+                jvmOwnerIsStatic = false,
+            )
+        val alias = plus.copy(name = "+", operatorAlias = "plus")
+        val classDef =
+            Scala3ClassDef(packageName = pkg, simpleName = "Vec", classParent = Scala3TypeRef.OBJECT, methods = listOf(plus, alias))
+        val unit = Scala3SourceUnit(pkg, "Vec", classDef)
+
+        val specs = RuntimeBackingSpec.allFor(unit)
+        val opSpec = specs.single { it.kind == RuntimeBackingKind.OPERATOR_ALIAS }
+        assertEquals("kettle/sample/Vec", opSpec.rootInternalName)
+        assertEquals("", opSpec.moduleInternalName)
+        val opAlias = opSpec.operatorAliases.single()
+        assertEquals("+", opAlias.name)
+        assertEquals("(Lkettle/sample/Vec;)Lkettle/sample/Vec;", opAlias.descriptor)
+        assertEquals("kettle/sample/Vec", opAlias.hostInternalName)
+        assertEquals("plus", opAlias.realMethodName)
+        assertEquals(DefaultReceiverSource.ALOAD_THIS, opAlias.receiverSource)
+    }
+
+    @Test
+    fun `a companion's own operator member function gets GETSTATIC_COMPANION_FIELD receiver source`() {
+        // Point(x, y) with a Kotlin companion declaring `operator fun invoke(x: Int): Point`, merged into
+        // this unit's objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does -- mirrors
+        // the FIDELITY-09 companion-forwarder test above.
+        val invoke =
+            Scala3DefDef(
+                name = "invoke",
+                returnType = point,
+                params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                jvmOwnerIsStatic = false,
+            )
+        val alias = invoke.copy(name = "apply", operatorAlias = "invoke")
+        val companionWithInvoke =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods = listOf(invoke, alias),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.CASE_CLASS, spec.kind)
+        val opAlias = spec.operatorAliases.single()
+        assertEquals("apply", opAlias.name)
+        assertEquals("invoke", opAlias.realMethodName)
+        assertEquals($$"kettle/sample/Point$Companion", opAlias.hostInternalName)
+        assertEquals(DefaultReceiverSource.GETSTATIC_COMPANION_FIELD, opAlias.receiverSource)
+        assertEquals("kettle/sample/Point", opAlias.companionOuterInternalName)
+        assertEquals("Companion", opAlias.companionFieldName)
+    }
+
+    @Test
+    fun `render-parse round-trips an operatoralias line, with and without the companion suffix`() {
+        val plain =
+            RuntimeBackingSpec.OperatorAlias(
+                name = "+",
+                descriptor = "(Lkettle/sample/Vec;)Lkettle/sample/Vec;",
+                hostInternalName = "kettle/sample/Vec",
+                realMethodName = "plus",
+                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+            )
+        val withCompanion =
+            RuntimeBackingSpec.OperatorAlias(
+                name = "apply",
+                descriptor = "(I)Lkettle/sample/Point;",
+                hostInternalName = $$"kettle/sample/Point$Companion",
+                realMethodName = "invoke",
+                receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+                companionOuterInternalName = "kettle/sample/Point",
+                companionFieldName = "Companion",
+            )
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.OPERATOR_ALIAS,
+                rootInternalName = "kettle/sample/Vec",
+                moduleInternalName = "",
+                simpleName = "Vec",
+                operatorAliases = listOf(plain, withCompanion),
+            )
+        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
 }
