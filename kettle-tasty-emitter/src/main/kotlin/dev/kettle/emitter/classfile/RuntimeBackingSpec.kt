@@ -17,8 +17,18 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * [ModuleFacadeRuntimeBacking]/[CaseClassRuntimeBacking] for the sibling case (a facade/module/companion
  * class's own [RuntimeBackingSpec.defaultForwarders]) that reuses the identical bytecode shape but targets
  * a DIFFERENT (Kettle-authored) class.
+ *
+ * [RuntimeBackingKind.OPERATOR_ALIAS] (FIDELITY-02) is [DEFAULT_FORWARD]'s own sibling: an ordinary Kotlin
+ * class member operator function (e.g. `operator fun plus(other: Vec): Vec`) is likewise called straight
+ * through TASTY onto its own real root class, so its extra Scala-symbolic-named alias method
+ * (`RuntimeBackingSpec.operatorAliases`) must land there too — patched DIRECTLY onto the real root class,
+ * simpler than [DEFAULT_FORWARD] since every parameter is always supplied (no dummy values, no mask). A
+ * plain Kotlin `object`'s (or companion's) own operator member function reaches the FACADE path instead —
+ * [RuntimeBackingSpec.operatorAliases] sits on a [MODULE_FACADE]/[CASE_CLASS] spec exactly the way
+ * [RuntimeBackingSpec.defaultForwarders] already does — see [OperatorAliasRuntimeBacking] for the shared
+ * body-emission logic.
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -90,6 +100,14 @@ data class RuntimeBackingSpec(
      * [DefaultForwarderRuntimeBacking] for the shared body it turns each entry into.
      */
     val defaultForwarders: List<DefaultForwarder> = emptyList(),
+    /**
+     * One entry per operator-alias forwarder (FIDELITY-02) whose new method lands on THIS spec's own
+     * target class: [moduleInternalName] for MODULE_FACADE/CASE_CLASS (a Kettle-authored facade/companion
+     * — same target [forwarders]/[defaultForwarders] already use), or [rootInternalName] for OPERATOR_ALIAS
+     * (a real, kotlinc-compiled root class, patched directly). See [OperatorAliasRuntimeBacking] for the
+     * shared body it turns each entry into.
+     */
+    val operatorAliases: List<OperatorAlias> = emptyList(),
 ) {
     /** One case-class accessor: its name and its JVM descriptor. */
     data class Accessor(
@@ -126,6 +144,35 @@ data class RuntimeBackingSpec(
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
         val companionOuterInternalName: String? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */
+        val companionFieldName: String? = null,
+    )
+
+    /**
+     * One operator-alias forwarder's runtime backing (FIDELITY-02): a NEW, INSTANCE method with the SAME
+     * descriptor as [realMethodName] (unlike [DefaultForwarder], no mask or dropped/dummy parameters —
+     * every parameter is always supplied) that loads every parameter from local slots, `INVOKEVIRTUAL`s
+     * [realMethodName] on [hostInternalName], and returns its result directly — see
+     * [OperatorAliasRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE method (never
+     * `static`: a Kotlin operator convention function always needs a receiver, so [receiverSource] is never
+     * [DefaultReceiverSource.NONE] in practice), whether it lands on a Kettle-authored facade/module/
+     * companion class or directly on a real root class — [receiverSource] says how the SEPARATE, real
+     * receiver this new method calls [realMethodName] ON is obtained, never what this new method's own kind
+     * is.
+     */
+    data class OperatorAlias(
+        /** The Scala-visible alias name (`+`, `apply`, `unary_-`, ...) — this new method's OWN name. */
+        val name: String,
+        /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
+        val descriptor: String,
+        /** JVM internal name of the class that declares the real [realMethodName] instance method kotlinc compiled — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
+        val hostInternalName: String,
+        /** The ORIGINAL, plain-named Kotlin method this alias forwards to — always genuinely declared on [hostInternalName] with [descriptor] (verified against the real class file, never trusted blind). */
+        val realMethodName: String,
+        /** How to obtain the receiver this new method calls [realMethodName] on. */
+        val receiverSource: DefaultReceiverSource,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [DefaultForwarder.companionOuterInternalName]. */
+        val companionOuterInternalName: String? = null,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [DefaultForwarder.companionFieldName]. */
         val companionFieldName: String? = null,
     )
 
@@ -171,6 +218,7 @@ data class RuntimeBackingSpec(
         private const val KIND_PLAIN = "plain"
         private const val KIND_FACADE = "facade"
         private const val KIND_DEFAULT_FORWARD = "default_forward"
+        private const val KIND_OPERATOR_ALIAS = "operator_alias"
         private const val HOST_STATIC = "static"
         private const val HOST_INSTANCE = "instance"
         private const val RECEIVER_NONE = "none"
@@ -215,6 +263,7 @@ data class RuntimeBackingSpec(
                             simpleName = unit.rootName,
                             forwarders = facade.forwarders,
                             defaultForwarders = facade.defaultForwarders,
+                            operatorAliases = facade.operatorAliases,
                             parentInternalName =
                                 obj.classParent
                                     .takeIf { it != Scala3TypeRef.OBJECT }
@@ -240,6 +289,7 @@ data class RuntimeBackingSpec(
                                 classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
                             forwarders = facade?.forwarders ?: emptyList(),
                             defaultForwarders = facade?.defaultForwarders ?: emptyList(),
+                            operatorAliases = facade?.operatorAliases ?: emptyList(),
                         )
                     }
 
@@ -305,7 +355,26 @@ data class RuntimeBackingSpec(
                         )
                     }
 
-            return listOfNotNull(ownSpec, defaultForwardSpec) + (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
+            // FIDELITY-02: [DEFAULT_FORWARD]'s own sibling -- a Kotlin class's OWN operator member methods
+            // (`classDef.methods`) likewise get NO module-class forwarder at all, called straight through
+            // TASTY onto their real root class. Its own OPERATOR_ALIAS spec, independent of `ownSpec`'s
+            // branch, patches [rootInternalName] DIRECTLY.
+            val operatorAliasSpec =
+                classDef?.methods
+                    ?.mapNotNull { def -> buildOperatorAlias(def, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS) }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { entries ->
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.OPERATOR_ALIAS,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = "",
+                            simpleName = unit.rootName,
+                            operatorAliases = entries,
+                        )
+                    }
+
+            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec) +
+                (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
         /**
@@ -368,10 +437,12 @@ data class RuntimeBackingSpec(
          *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
          *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
          */
-        /** What [facadeForwarders] produces: ordinary forwarders, plus (FIDELITY-01) any trailing-default-suffix overload forwarders for the same members. */
+        /** What [facadeForwarders] produces: ordinary forwarders, plus (FIDELITY-01) any trailing-default-suffix
+         *  overload forwarders, plus (FIDELITY-02) any operator-alias forwarders, for the same members. */
         private data class FacadeForwarders(
             val forwarders: List<Forwarder>,
             val defaultForwarders: List<DefaultForwarder>,
+            val operatorAliases: List<OperatorAlias> = emptyList(),
         )
 
         private fun facadeForwarders(
@@ -459,7 +530,32 @@ data class RuntimeBackingSpec(
                         companionFieldName = companionFieldNameFor(host),
                     )
                 }
-            return FacadeForwarders(methodForwarders + valueForwarders, defaultForwarders)
+            // FIDELITY-02: one OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
+            // Kotlin `object`'s own operator member function (e.g. `object Origin { operator fun plus(...) }`)
+            // or a companion's own operator member function (e.g. `companion object { operator fun invoke(...) }`)
+            // both reach this FACADE path, unlike a top-level function (a non-extension top-level operator
+            // function is not legal Kotlin, so this list is empty for the `$package` facade in practice). Same
+            // receiver-shape decision as defaultForwarders above.
+            val operatorAliases =
+                objectDef.methods.mapNotNull { def ->
+                    if (def.operatorAlias == null) return@mapNotNull null
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val receiverSource =
+                        when {
+                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                        }
+                    buildOperatorAlias(
+                        def,
+                        host = host,
+                        receiverSource = receiverSource,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            return FacadeForwarders(methodForwarders + valueForwarders, defaultForwarders, operatorAliases)
         }
 
         /**
@@ -502,6 +598,37 @@ data class RuntimeBackingSpec(
             }.getOrNull()
         }
 
+        /**
+         * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.operatorAlias`
+         * must be non-null; returns null otherwise, or when a type is not descriptor-representable) that
+         * lands on [host], the real class declaring [def.operatorAlias]'s plain-named method. [def]'s own
+         * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3DefDef.operatorAlias]'s
+         * own KDoc), so unlike [buildDefaultForwarder] this new method's descriptor is the SAME as the real
+         * method's -- no receiver descriptor, no mask/marker suffix. Mirrors [facadeForwarders]'s own
+         * never-throw contract: a computation failure drops just this one alias.
+         */
+        private fun buildOperatorAlias(
+            def: Scala3DefDef,
+            host: String,
+            receiverSource: DefaultReceiverSource,
+            companionOuterInternalName: String? = null,
+            companionFieldName: String? = null,
+        ): OperatorAlias? {
+            val realName = def.operatorAlias ?: return null
+            return runCatching {
+                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+                OperatorAlias(
+                    name = def.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    realMethodName = realName,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldName,
+                )
+            }.getOrNull()
+        }
+
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
         private fun kotlinGetterName(propertyName: String): String =
             "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
@@ -518,6 +645,7 @@ data class RuntimeBackingSpec(
                     RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
                     RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
                     RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
+                    RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
                 }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -560,6 +688,27 @@ data class RuntimeBackingSpec(
                     "defaultforward ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.defaultMethodDescriptor} " +
                         "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
             }
+            // FIDELITY-02: one line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
+            // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
+            // supplied).
+            spec.operatorAliases.forEach {
+                val receiverText =
+                    when (it.receiverSource) {
+                        DefaultReceiverSource.NONE -> RECEIVER_NONE
+                        DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+                        DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+                        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                    }
+                val companionSuffix =
+                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
+                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
+                    } else {
+                        ""
+                    }
+                lines +=
+                    "operatoralias ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.realMethodName} " +
+                        receiverText + companionSuffix
+            }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -578,6 +727,7 @@ data class RuntimeBackingSpec(
             val entries = mutableListOf<String>()
             val forwarders = mutableListOf<Forwarder>()
             val defaultForwarders = mutableListOf<DefaultForwarder>()
+            val operatorAliases = mutableListOf<OperatorAlias>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -590,6 +740,7 @@ data class RuntimeBackingSpec(
                                 KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
                                 KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
                                 KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
+                                KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
                                 else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                             }
                     }
@@ -687,6 +838,38 @@ data class RuntimeBackingSpec(
                             )
                     }
 
+                    line.startsWith("operatoralias ") -> {
+                        val parts = line.removePrefix("operatoralias ").split(" ")
+                        require(parts.size == 5 || parts.size == 8) { "malformed operatoralias line '$line'" }
+                        val receiverSource =
+                            when (parts[4]) {
+                                RECEIVER_NONE -> DefaultReceiverSource.NONE
+                                RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+                                RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                                // Same unambiguous-within-this-line's-own-shape reasoning as `defaultforward`'s
+                                // own RECEIVER_GETSTATIC_INSTANCE branch above.
+                                RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                                else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
+                            }
+                        val (companionOuter, companionField) =
+                            if (parts.size == 8) {
+                                require(parts[5] == "companion") { "malformed operatoralias line '$line'" }
+                                parts[6] to parts[7]
+                            } else {
+                                null to null
+                            }
+                        operatorAliases +=
+                            OperatorAlias(
+                                name = parts[0],
+                                descriptor = parts[1],
+                                hostInternalName = parts[2],
+                                realMethodName = parts[3],
+                                receiverSource = receiverSource,
+                                companionOuterInternalName = companionOuter,
+                                companionFieldName = companionField,
+                            )
+                    }
+
                     else -> {
                         throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
                     }
@@ -703,6 +886,7 @@ data class RuntimeBackingSpec(
                 forwarders = forwarders,
                 parentInternalName = parent,
                 defaultForwarders = defaultForwarders,
+                operatorAliases = operatorAliases,
             )
         }
     }
