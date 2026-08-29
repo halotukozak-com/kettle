@@ -120,6 +120,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 24 | Function literals with receiver DSL ergonomics (`T.() -> R`, implicit-receiver body)                  | The FUNCTIONAL half is row 6 (Complete) — this row is specifically the ergonomics Scala 3 has no direct syntax for                          | 🔭 Deferred (v2+, FUTURE-07 residual) — Scala 3 has no literal equivalent to Kotlin's implicit-receiver lambda body; a caller must reference the receiver explicitly, not a representability gap Kettle can close alone                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 25 | Reflective callable/property references (`KFunction`/`KProperty`, `.name`/`.parameters`/`.call(...)`) | The FUNCTION-TYPE half is row 19 (Complete) — this row is specifically `kotlin-reflect`'s own runtime introspection API                     | 🔭 Deferred (v2+, FUTURE-10 residual) — a genuinely different, heavier mechanism (the separate `kotlin-reflect` runtime library, no Scala 3 reflection-bridge equivalent attempted)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 26 | Mutable class-body properties (`var` outside a primary constructor)                                   | Found 2026-08-29 verifying row 12 (FIDELITY-04): every `var` body property, delegated or not, currently pickles as an immutable Scala `val` | 🔭 Deferred (v2+, new) — `Scala3ValDef` carries no mutability flag at all, and `KPropertyDecl.isMutable` (already extracted from Kotlin IR by `IrModuleExtractor`) is never read by `KotlinToScala3Mapper.mapProperty`; a real Scala 3 consumer's `b.tracked = 5` against a Kotlin `var tracked: Int` fails to typecheck with `[E052] Reassignment to val`. Needs a `Scala3ValDef.isMutable` field, pickler support for a `var`-shaped VALDEF plus a real setter DEFDEF in TASTY, and runtime backing for a setter forwarder (`INVOKEVIRTUAL setX(...)`, the write-side mirror of row 12's read-side getter fallback) — not attempted here |
+| 27 | Bare construction of a GENERIC plain class (`Foo(args)`, Scala 3's "Creator Applications" — SIP 46) without `new` | Found 2026-08-29 building `examples/feature-showcase`: real, unmodified scalac synthesizes a per-class "constructor proxy" companion member for ANY class (not just a case class) purely from its own primary constructor, no companion needed | 🔭 Deferred (v2+, new) — confirmed to work today for a Kettle-emitted NON-generic plain class (`Widget("gadget")`, no `new`, compiles and runs correctly) but MIS-INFERS the type argument for a Kettle-emitted GENERIC one (`class Box<out T>(val value: T)`; Scala's `Box(Circle(1.0))` fails to typecheck with `Required: Nothing & Box#T`) — confirmed as a genuine Kettle gap, not a Scala 3 limitation, by reproducing the IDENTICAL native-Scala class (`class Box[+T](val value: T)`) constructing correctly bare against real, unmodified scalac with no Kettle involved at all. `new Box[Circle](...)` remains the correct, always-working workaround (used throughout the example) while this is open; root cause not yet investigated beyond confirming it is real and isolated to the generic case |
 
 **Reading this table:** roughly 55% of the raw-interop pain points a Scala 3 project would hit calling Kotlin directly
 are already eliminated by Kettle's v1 (.x) feature set (rows 5, 6, 7, 9, 11, 13, 14, 15, 16, 19, 20, 21, 22, and likely
@@ -315,6 +316,29 @@ property — delegated or not — currently pickles as an immutable Scala `val`;
 one fails to typecheck with `[E052] Reassignment to val`. Deliberately scoped out of this fix (needs a mutability flag
 on the TASTY model, a real setter DEFDEF, and a setter runtime-backing forwarder) — `DelegatedPropertyAcceptanceTest`,
 both matrix legs.*
+*Updated: 2026-08-29 — `examples/feature-showcase/` added: a real, independently-buildable example (same
+two-module shape as `examples/arrow-showcase`) demonstrating every ✅ Complete/🚧 Partial row of this file's Core
+Shapes and Extended Fidelity tables in one place, real kotlinc → real Kettle plugin → real scalac → real JVM.
+Building it (not merely typechecking it — the same discipline that found FIDELITY-09..13 building
+`arrow-showcase`) surfaced two more real findings, neither tied to a single row:
+- **Fixed the same day**: `RuntimeBackingSpec.facadeForwarders`'s ordinary passthrough-forwarder loop walked a
+  default-forward/operator-alias `def`'s own SYNTHETIC entry too (its `defaultForward`/`operatorAlias` field
+  non-null) — e.g. a top-level defaulted function's reduced-arity overload, or a companion's `invoke`→`apply`
+  alias — always failing its own verify() check with a confusing "expected `Foo.apply`, but that host declares
+  under 'apply': []" runtime-backing skip. Harmless in isolation (the correct forwarder, from the dedicated
+  `defaultForwarders`/`operatorAliases` lists, still got built right after), but real signal noise in a build
+  log, unnoticed because every prior acceptance test asserted on `out.kettleWarnings` (a different,
+  compiler-plugin-side diagnostic channel) rather than `out.attribution.runtimeBacking.skipped` (this pass's
+  own report) — a genuine test-coverage gap, not just a production one. Fixed by skipping any
+  `defaultForward`/`operatorAlias`-carrying `def` in the ordinary forwarder loop; new regression assertions
+  added to `DefaultArgumentAcceptanceTest`/`CompanionFactoryAcceptanceTest`. Both matrix legs, full five-module
+  downstream gate green.
+- **New row 27, still open**: Scala 3's own "Creator Applications" (bare `Foo(args)`, no `new`, for ANY class
+  with a visible primary constructor) works for a Kettle-emitted NON-generic plain class but mis-infers the
+  type argument for a Kettle-emitted GENERIC one (`Box(Circle(1.0))`: `Required: Nothing & Box#T`) — confirmed
+  a genuine Kettle gap, not a Scala 3 limitation, by reproducing the identical native-Scala generic class
+  constructing correctly bare with real, unmodified scalac. `new Box[Circle](...)` is the correct, always-safe
+  workaround, used throughout the example; root cause not yet investigated.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file exists
 yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
