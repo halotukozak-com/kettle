@@ -67,7 +67,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Kotlin construct                                      | Target Scala 3 shape                                   | Status            | Requirement |
 |-------------------------------------------------------|--------------------------------------------------------|-------------------|-------------|
 | Default/named parameters                              | Scala 3 default/named parameters                       | 🚧 Partial — named args ✅ complete (`NamedArgumentAcceptanceTest`); default VALUES 🚧 trailing-suffix parameters only (`DefaultArgumentAcceptanceTest`), see row 8/9 below | FIDELITY-01 |
-| Operator overloading (`operator fun`)                 | Scala symbolic methods                                 | 🔭 Deferred (v2+) | FIDELITY-02 |
+| Operator overloading (`operator fun`)                 | Scala symbolic methods                                 | ✅ Complete — a Kotlin `operator fun` matching a recognized Scala convention (`plus`→`+`, `minus`→`-`, `times`→`*`, `div`→`/`, `rem`→`%`, `unaryPlus`/`unaryMinus`/`not`→`unary_+`/`unary_-`/`unary_!`, `get`/`invoke`→`apply`, `set`→`update`) gets a real, executable alias forwarding to the unchanged plain-named method (`RuntimeBackingKind.OPERATOR_ALIAS` patches the alias straight onto the real root class for an ordinary class member; a plain `object`'s or companion's own operator member gets the same alias on its facade/companion class instead); `contains`/`compareTo`/`rangeTo`/compound-assignment operators (`plusAssign`, ...) deliberately excluded — different Scala mechanisms (`Ordered`, `Range`, `var`-rebinding), not a simple rename — `OperatorOverloadAcceptanceTest` | FIDELITY-02 |
 | Nullable types (`T?`)                                 | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
 | Delegated properties                                  | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
 | Companion factory patterns                            | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
@@ -115,11 +115,12 @@ which Kettle's TASTY emission is designed to eliminate.
 | 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection                       | 🔭 Deferred (v2+, FUTURE-10 — new)                                                                                                                                                                                                     |
 | 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics                         | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                                                                                          |
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
+| 22 | Operator overloading (`operator fun`)                             | `operator` never changes the compiled JVM method name; Scala dispatches on method name/convention, so `a + b` finds no method | ✅ **Complete** (FIDELITY-02 — new) — `plus`/`minus`/`times`/`div`/`rem`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` get a real, executable Scala-callable alias (`+`/`-`/`*`/`/`/`%`/`unary_+`/`unary_-`/`unary_!`/`apply`/`apply`/`update`) forwarding to the unchanged plain-named method; `contains`/`compareTo`/`rangeTo`/compound-assignment operators out of scope (different Scala mechanisms, not a simple rename) — `OperatorOverloadAcceptanceTest`                              |
 
-**Reading this table:** roughly 40% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
-directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 9, 11, 13, 14, 16, 20, 21, and likely 17), plus
-one more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed gaps — most
-now tracked as explicit v2+ requirements (FUTURE-05..10) rather than left as an undocumented "known
+**Reading this table:** roughly 45% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
+directly are already eliminated by Kettle's v1(.x) feature set (rows 5, 7, 9, 11, 13, 14, 16, 20, 21, 22, and likely
+17), plus one more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed gaps
+— most now tracked as explicit v2+ requirements (FUTURE-05..10) rather than left as an undocumented "known
 limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of scope; one (context
 parameters, row 7) is now Complete (Phase 10, CTXREC-01) — Kotlin's actual stable construct is context PARAMETERS
 (`context(name: Type)`), not the deprecated unnamed context receivers this row previously named. Row 9 (named
@@ -128,7 +129,11 @@ Kettle already emits). Row 8 (default argument values) is Partial: a strict TRAI
 parameters gets real, executable Scala overloads; a non-trailing default, a constructor/`copy()`, or an abstract
 member stays unrepresented. Row 21 (functional interfaces / SAM conversion) is Complete with zero production code
 — a `fun interface` is an ordinary one-abstract-method JVM interface, already a Scala 3 trait, and Scala 3's own
-SAM conversion (the same mechanism FIDELITY-07 proved for `kotlin.jvm.functions.FunctionN`) handles the rest.
+SAM conversion (the same mechanism FIDELITY-07 proved for `kotlin.jvm.functions.FunctionN`) handles the rest. Row 22
+(operator overloading) is Complete: `operator fun`'s compiled JVM method name is measurably unchanged by the
+modifier (javap-verified against real kotlinc 2.4.0), so a new alias method — real scalac's own
+`NameTransformer`-encoded JVM name for a symbolic alias (e.g. `$plus`, not the bare `+` its own TASTY name carries)
+— is patched directly onto the real host class alongside the always-unchanged plain-named method.
 
 ---
 
@@ -214,6 +219,22 @@ values) partially closed for the trailing-suffix case via real overloads forward
 method; FUTURE-11 (functional interfaces / SAM conversion) confirmed complete with zero production code; FIDELITY-06
 (`internal` visibility) confirmed complete with zero production code — `KotlinToScala3Mapper` already filters every
 declaration list to `PUBLIC` only, so an `internal` member was already fully absent from the emitted TASTY surface.*
+*Updated: 2026-08-29 — FIDELITY-02 (operator overloading) shipped: `RuntimeBackingKind.OPERATOR_ALIAS` patches a
+real, executable Scala-callable alias directly onto the real host class (an ordinary class member's own root class,
+or a plain `object`'s/companion's facade), mirroring FIDELITY-01's `DEFAULT_FORWARD` structurally throughout.
+`OperatorOverloadAcceptanceTest` (real kotlinc → real plugin → real scalac → real JVM, both matrix legs) surfaced
+two real bugs beyond the already-committed model/mapper work: (1) a symbolic alias name needed
+`scala.reflect.NameTransformer` encoding for the REAL JVM method Kettle emits (`$plus`, not the bare TASTY name
+`+`) — real scalac's own backend applies this encoding at every call site regardless of where the method is
+defined; (2) a prefix-unary alias (`unary_-`/`unary_+`/`unary_!`) needed `hasParamClause = false` (no parameter
+clause at all), not the default `()`-clause every other Kotlin-derived member correctly carries — Scala 3's
+prefix-unary convention rejects a paramful nullary method for bare `-a` syntax. Both fixed in the mapper/
+runtime-backing layers this same session (dd1e0a0's own model fields untouched). `get`/`invoke` both alias to
+`apply` when unambiguous; a same-owner/same-signature collision between two aliases (e.g. `get` and `invoke` both
+targeting `apply(Int)`) drops the later one as `MEMBER_NAME_COLLISION`, keeping the earlier — never aborts the
+module. Facade/companion reachability (a plain `object`'s or companion's own `operator` member, e.g. a factory
+`companion object { operator fun invoke(...) }`) was confirmed real by re-reading the mapper's own
+`mapObjectDef`/`facadeForwarders` wiring, not assumed absent as this task's own prompt speculated.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
