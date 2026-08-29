@@ -42,7 +42,7 @@ explicitly not) in one place.
 | 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | 🔭 Deferred — separate, heavier mechanism                                 | not shown                                  |
 | 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete — found AND fixed 2026-08-29, see FEATURE-PARITY.md row 26    | `Basics.kt` (`Counter`)                    |
-| 31 | Bare construction of a GENERIC class (`Foo(args)`, Scala 3's "Creator Applications") | native scalac synthesizes a constructor proxy per class | 🔭 Deferred — found 2026-08-29 building THIS example; works for a non-generic Kettle class, mis-infers the type argument for a generic one (`Box(x)`: `Required: Nothing & Box#T`) | `new Box[Circle](...)` used instead, see below |
+| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | broader than construction sugar — inference itself is broken, `new` or not | 🔭 Deferred — found 2026-08-29 building THIS example, then root-caused (see below); works for a non-generic Kettle class either way, mis-infers the type argument for a generic one (`Required: Nothing & Box#T`) whether or not `new` is written | `new Box[Circle](...)` (explicit type argument) used instead, see below |
 
 Rows 1-20 and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's Partial). The rest
 (21-29, 31) are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
@@ -140,14 +140,20 @@ single-construct test happened to combine:
   Gradle build now reports `skipped=0`, matching zero skips before this fix too, silently, once. See the
   RuntimeBackingSpec.kt/DefaultArgumentAcceptanceTest/CompanionFactoryAcceptanceTest changes committed
   alongside this example.
-- **Still open** (`FEATURE-PARITY.md` row 31): Scala 3's own "Creator Applications" (bare `Foo(args)`,
-  without `new`, for ANY class with a visible primary constructor — not just a case class) works for a
-  Kettle-emitted NON-generic plain class (confirmed: `Widget("gadget")` compiles and runs with no `new`) but
-  mis-infers the type argument against a Kettle-emitted GENERIC one (`Box(Circle(1.0))` fails with
-  `Required: Nothing & Box#T`) — confirmed as a genuine Kettle gap, not a Scala 3 limitation, by reproducing
-  the SAME native-Scala class (`class Box[+T](val value: T)`) working correctly with real, unmodified scalac.
-  `Main.scala` uses `new Box[Circle](...)` throughout for this reason (and for every OTHER plain class here,
-  for consistency, even where bare construction would already work).
+- **Still open, and root-caused since** (`FEATURE-PARITY.md` row 27): what looked at first like pure "Creator
+  Applications" ergonomics (bare `Foo(args)`, without `new`) turned out to be broader — type-argument
+  INFERENCE against a Kettle-emitted GENERIC class's constructor is broken outright, `new` or not (`new
+  Box(Circle(1.0))`, only the type argument omitted, fails identically to the bare form). Works fine for a
+  NON-generic Kettle class either way (confirmed: `Widget("gadget")` compiles and runs with no `new`).
+  Root cause, measured via a real ground-truth AST dump: real scalac shares ONE symbol between a class's own
+  type parameter and its primary constructor's matching one (a `SHAREDtype` address back-reference);
+  `Scala3TreePickler` writes the constructor's own type parameter as a fresh, disconnected symbol instead —
+  consistent with this pickler's own documented "never do address bookkeeping" invariant, proven fine for
+  ordinary typechecking/execution, but not for inference. A real fix needs genuine cross-scope address-based
+  symbol sharing, a real architectural departure — not attempted here.
+  `GenericConstructorInferenceAcceptanceTest` pins the current behavior. `Main.scala` uses
+  `new Box[Circle](...)` throughout for this reason (and for every OTHER plain class here, for consistency,
+  even where bare construction would already work).
 
 ### Rebuilding after a Kettle change
 
