@@ -15,6 +15,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -746,11 +747,30 @@ class KotlinToScala3Mapper {
      * `INSTANCE`), and false-but-irrelevant for a class/enum member (no module-class forwarder is ever
      * built for a root class's own methods).
      */
+    /**
+     * Maps one Kotlin function/method to Scala 3 `DefDef`s: the ordinary, unchanged full-arity one, PLUS
+     * (FIDELITY-01, default-value half) one extra SYNTHESIZED overload per member of a strict TRAILING run
+     * of Kotlin default-valued parameters, each one Scala-callable with that many fewer trailing arguments
+     * — `kettle-tasty-emitter`'s runtime backing gives each a real forwarding body that computes kotlinc's
+     * own `<name>$default` mask and `INVOKESTATIC`s it (`DefaultArgumentGroundTruthTest` measures that
+     * ABI). Returns `emptyList()` on refusal (mirrors the old `mapFunction(...): Scala3DefDef?` returning
+     * null — every call site now `flatMap`s instead of `mapNotNull`s).
+     *
+     * Deliberately scoped to a TRAILING run only — `fun f(a: Int, b: Int = 1, c: Int)` (a default
+     * followed by a required parameter) gets NO extra overload for `b`; that parameter is silently
+     * extracted as an ordinary required Scala parameter, exactly as it always was (no representation for
+     * a non-trailing default is new work v1 never had). ABSTRACT members (`fn.isAbstract`) get no extra
+     * overloads either — no real body exists to own a `$default` forwarder for. An extension receiver or a
+     * context parameter also suppresses the extra overloads: kotlinc's `$default` leading-parameter shape
+     * for those combinations was not part of `DefaultArgumentGroundTruthTest`'s measurement, so rather than
+     * guess, Kettle degrades to the pre-existing behaviour (full-arity method only, defaults unrepresented)
+     * for exactly those functions.
+     */
     private fun mapFunction(
         ownerFullName: String,
         fn: KFunctionDecl,
         jvmOwnerIsStatic: Boolean = true,
-    ): Scala3DefDef? {
+    ): List<Scala3DefDef> {
         val fullName = "$ownerFullName.${fn.name}"
 
         // 08-06: a method-level type parameter is now representable -- 08-03 measured the DEFDEF-level
@@ -761,7 +781,7 @@ class KotlinToScala3Mapper {
         // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
         val mappedTypeParams = mutableListOf<Scala3TypeParam>()
         for (param in fn.typeParameters) {
-            val mapped = mapTypeParam(fullName, param, fn.location) ?: return null
+            val mapped = mapTypeParam(fullName, param, fn.location) ?: return emptyList()
             mappedTypeParams += mapped
         }
         if (fn.isOutOfScope) {
@@ -772,17 +792,17 @@ class KotlinToScala3Mapper {
                 "uses parameter kinds ${fn.skippedParameterKinds}, which Kettle cannot represent",
                 fn.location,
             )
-            return null
+            return emptyList()
         }
         if (!Scala3TypeMapping.PLAIN_IDENTIFIER.matches(fn.name)) {
             refuse(UnsupportedConstruct.NON_IDENTIFIER_NAME, "function", fullName, "name is not a plain identifier", fn.location)
-            return null
+            return emptyList()
         }
 
         val returnTypeReason = Scala3TypeMapping.unrepresentableReason(fn.returnType)
         if (returnTypeReason != null) {
             refuse(Scala3TypeMapping.unrepresentableConstruct(fn.returnType)!!, "function", fullName, returnTypeReason, fn.location)
-            return null
+            return emptyList()
         }
 
         // CTXREC-01 (Phase 10): Kotlin context parameters become a leading Scala 3 `using` clause. Each is
@@ -802,7 +822,7 @@ class KotlinToScala3Mapper {
                     "its context parameter name '${cp.name}' is not a plain identifier",
                     fn.location,
                 )
-                return null
+                return emptyList()
             }
             val reason = Scala3TypeMapping.unrepresentableReason(cp.type)
             if (reason != null) {
@@ -813,7 +833,7 @@ class KotlinToScala3Mapper {
                     reason,
                     fn.location,
                 )
-                return null
+                return emptyList()
             }
             contextParams += Scala3Param(cp.name, Scala3TypeMapping.toScala3(cp.type))
         }
@@ -833,7 +853,7 @@ class KotlinToScala3Mapper {
                     receiverReason,
                     fn.location,
                 )
-                return null
+                return emptyList()
             }
             if (fn.valueParameters.any { it.name == receiver.name }) {
                 refuse(
@@ -843,7 +863,7 @@ class KotlinToScala3Mapper {
                     "its receiver name '${receiver.name}' collides with one of its own parameters",
                     fn.location,
                 )
-                return null
+                return emptyList()
             }
             receiverParam = Scala3Param(receiver.name, Scala3TypeMapping.toScala3(receiver.type))
         }
@@ -853,7 +873,7 @@ class KotlinToScala3Mapper {
             val reason = Scala3TypeMapping.unrepresentableReason(type)
             if (reason != null) {
                 refuse(Scala3TypeMapping.unrepresentableConstruct(type)!!, "function", fullName, reason, fn.location)
-                return null
+                return emptyList()
             }
             params += Scala3Param(name, Scala3TypeMapping.toScala3(type))
         }
@@ -871,20 +891,49 @@ class KotlinToScala3Mapper {
                 "one of its context parameter names collides with its receiver or one of its own parameters",
                 fn.location,
             )
-            return null
+            return emptyList()
         }
 
-        return Scala3DefDef(
-            name = fn.name,
-            returnType = Scala3TypeMapping.toScala3(fn.returnType),
-            typeParams = mappedTypeParams,
-            receiverParam = receiverParam,
-            contextParams = contextParams,
-            params = params,
-            hasParamClause = true,
-            jvmOwnerInternalName = fn.jvmOwnerInternalName,
-            jvmOwnerIsStatic = jvmOwnerIsStatic,
-        )
+        val primary =
+            Scala3DefDef(
+                name = fn.name,
+                returnType = Scala3TypeMapping.toScala3(fn.returnType),
+                typeParams = mappedTypeParams,
+                receiverParam = receiverParam,
+                contextParams = contextParams,
+                params = params,
+                hasParamClause = true,
+                jvmOwnerInternalName = fn.jvmOwnerInternalName,
+                jvmOwnerIsStatic = jvmOwnerIsStatic,
+            )
+
+        // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
+        // parameters gets one extra Scala-callable overload per dropped suffix length. Scoped to
+        // non-abstract functions with neither an extension receiver nor a context parameter -- see this
+        // function's own KDoc for why. `params`/`fn.valueParameters` are the same length and order (the
+        // loop above builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
+        if (fn.isAbstract || receiverParam != null || contextParams.isNotEmpty()) {
+            return listOf(primary)
+        }
+        var trailingDefaultRun = 0
+        for (param in fn.valueParameters.asReversed()) {
+            if (!param.hasDefault) break
+            trailingDefaultRun++
+        }
+        if (trailingDefaultRun == 0) {
+            return listOf(primary)
+        }
+        val overloads =
+            (1..trailingDefaultRun).map { dropCount ->
+                val keepCount = params.size - dropCount
+                val droppedParams = params.subList(keepCount, params.size).toList()
+                val mask = (keepCount until params.size).sumOf { 1 shl it }
+                primary.copy(
+                    params = params.subList(0, keepCount).toList(),
+                    defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                )
+            }
+        return listOf(primary) + overloads
     }
 
     private fun mapProperty(
