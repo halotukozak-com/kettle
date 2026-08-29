@@ -243,12 +243,30 @@ internal object ModuleFacadeRuntimeBacking {
                                 false,
                             )
                         } else {
-                            visitFieldInsn(
-                                Opcodes.GETSTATIC,
-                                forwarder.hostInternalName,
-                                "INSTANCE",
-                                "L${forwarder.hostInternalName};",
-                            )
+                            // FIDELITY-09/companion-facade gap (found 2026-08-29): a COMPANION's singleton
+                            // is a named static field on its OUTER class (`GETSTATIC outer.<CompanionName>`),
+                            // never an INSTANCE field on the companion class itself -- mirrors
+                            // CaseClassRuntimeBacking's own identical branch. Before this fix, a plain
+                            // class's own companion facade (now built by `allFor`'s `companionFacadeSpec`)
+                            // was the FIRST caller to ever reach this INSTANCE-only branch with a companion
+                            // host, producing bytecode that read a real, reproduced
+                            // `NoSuchFieldError: <Companion> INSTANCE` -- a companion class never declares
+                            // one.
+                            if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
+                                visitFieldInsn(
+                                    Opcodes.GETSTATIC,
+                                    forwarder.companionOuterInternalName,
+                                    forwarder.companionFieldName,
+                                    "L${forwarder.hostInternalName};",
+                                )
+                            } else {
+                                visitFieldInsn(
+                                    Opcodes.GETSTATIC,
+                                    forwarder.hostInternalName,
+                                    "INSTANCE",
+                                    "L${forwarder.hostInternalName};",
+                                )
+                            }
                             loadArgs(paramDescriptors, firstSlot = 1)
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,

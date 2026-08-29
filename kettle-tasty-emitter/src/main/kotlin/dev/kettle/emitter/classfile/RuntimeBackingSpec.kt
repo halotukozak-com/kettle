@@ -321,9 +321,9 @@ data class RuntimeBackingSpec(
                     // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
                     // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
                     // objectDef (a plain class need not have a companion at all, e.g. `class
-                    // Box<out T>(val value: T)`) -- deliberately does NOT also attempt to back a
-                    // companion's own extra methods here, which stays the documented out-of-scope shape
-                    // ("of returns null only for a plain class with a companion" in RuntimeBackingSpecTest).
+                    // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
+                    // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
+                    // `ownSpec` branch, since a plain class can have both properties AND a companion.
                     classDef.values.isNotEmpty() -> {
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.PLAIN_ACCESSORS,
@@ -381,7 +381,36 @@ data class RuntimeBackingSpec(
                         )
                     }
 
-            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec) +
+            // Companion-facade gap (found 2026-08-29, verifying FIDELITY-05): a PLAIN (non-case, non-enum)
+            // class's own companion object previously got NO runtime backing at all -- `Point$.class` was
+            // written as a completely empty stub (`ClassFileEditor`'s zero-member shape) with no `MODULE$`
+            // field, so ANY companion member call, including the "companion factory" `operator fun
+            // invoke(...)` idiom FIDELITY-05 targets, threw a real, reproduced `NoSuchFieldError: MODULE$`
+            // at the CONSUMER's runtime -- only ever typechecked (03-01's `TopLevelAndObjectAcceptanceTest`
+            // proved companion LINKAGE, never companion EXECUTION). Independent of `ownSpec` above (a plain
+            // class can have BOTH its own constructor properties -- PLAIN_ACCESSORS -- AND a companion at
+            // once), reusing the EXACT SAME MODULE_FACADE machinery a plain top-level object and a case
+            // class's own companion already get: [objectDef] is the companion's own model,
+            // `companionOuterInternalName = rootInternalName` (the outer class holding the static
+            // `Companion` field), [moduleInternalName] is the companion's Kettle-authored facade class
+            // (`Point$`).
+            val companionFacadeSpec =
+                if (classDef != null && !classDef.isCase && !classDef.isEnum && objectDef != null) {
+                    val facade = facadeForwarders(objectDef, companionOuterInternalName = rootInternalName)
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.MODULE_FACADE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        forwarders = facade.forwarders,
+                        defaultForwarders = facade.defaultForwarders,
+                        operatorAliases = facade.operatorAliases,
+                    )
+                } else {
+                    null
+                }
+
+            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec, companionFacadeSpec) +
                 (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
