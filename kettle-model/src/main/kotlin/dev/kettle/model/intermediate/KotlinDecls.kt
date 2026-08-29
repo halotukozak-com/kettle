@@ -78,6 +78,19 @@ data class KTypeParam(
     val name: String,
     val variance: KVariance = KVariance.INVARIANT,
     val upperBounds: List<KTypeRef> = emptyList(),
+    /**
+     * True for a Kotlin `reified` type parameter (`inline fun <reified T> ...`) — FUTURE-01
+     * (`.planning/FEATURE-PARITY.md`). Reification is achieved ENTIRELY by kotlinc inlining the function's
+     * SOURCE at every call site, substituting the real type argument directly into the inlined code; the
+     * function's own separately-compiled fallback method (kept for Java interop/reflection) has no
+     * parameter carrying that type info at all, so calling it directly — which is unavoidable for a Scala
+     * caller, which cannot inline Kotlin source — throws at runtime rather than doing anything useful
+     * (measured: a real `InvocationTargetException`, not a clean typecheck-time refusal, BEFORE this field
+     * existed). `KotlinToScala3Mapper.mapFunction` refuses the WHOLE function when any type parameter here
+     * is reified, matching `UnsupportedFeature.REIFIED_TYPE_PARAMETER`'s already-declared (previously
+     * unused) category.
+     */
+    val isReified: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KTypeParam needs a name" }

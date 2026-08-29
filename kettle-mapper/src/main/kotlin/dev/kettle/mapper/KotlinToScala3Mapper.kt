@@ -843,6 +843,27 @@ class KotlinToScala3Mapper {
     ): List<Scala3DefDef> {
         val fullName = "$ownerFullName.${fn.name}"
 
+        // FUTURE-01 (found 2026-08-29, previously an UNUSED registry entry -- reified functions were
+        // silently mapped as ordinary generic methods with no refusal at all): a `reified` type parameter
+        // is achieved ENTIRELY by kotlinc inlining the function's SOURCE at every call site; its own
+        // separately-compiled fallback method (kept for Java interop) carries no runtime type info a Scala
+        // caller could ever supply, so calling it directly -- unavoidable, since Scala cannot inline Kotlin
+        // source -- throws at runtime (measured: a real InvocationTargetException) rather than doing
+        // anything useful. Refused here, before any other mapping, so the whole function is excluded from
+        // TASTY with a located, categorised warning instead of being silently exposed as a runtime trap.
+        if (fn.typeParameters.any { it.isReified }) {
+            refuse(
+                UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
+                "function",
+                fullName,
+                "has a reified type parameter -- only reachable via kotlinc's own source inlining, which " +
+                    "a Scala caller can never trigger; the compiled fallback method has no representable " +
+                    "runtime shape",
+                fn.location,
+            )
+            return emptyList()
+        }
+
         // 08-06: a method-level type parameter is now representable -- 08-03 measured the DEFDEF-level
         // TYPEPARAM's flags match constructorLevelTypeParam's shape exactly (no PRIVATE/LOCAL/variance), so
         // Scala3TreePickler needs no new writer, only this mapper-gate change. Reuse mapTypeParam, which
