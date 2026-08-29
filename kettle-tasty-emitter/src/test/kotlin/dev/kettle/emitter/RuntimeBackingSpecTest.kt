@@ -809,7 +809,9 @@ class RuntimeBackingSpecTest {
         val spec = requireNotNull(RuntimeBackingSpec.of(unit))
         assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
         val opAlias = spec.operatorAliases.single()
-        assertEquals("+", opAlias.name)
+        // NameTransformer-encoded, ground-truth measured against real scalac: the consumer's own compiled
+        // `a + b` call site emits `INVOKEVIRTUAL Vec.$plus(...)`, never the bare TASTY name `+`.
+        assertEquals("\$plus", opAlias.name)
         assertEquals("(Lkettle/sample/Vec;)Lkettle/sample/Vec;", opAlias.descriptor)
         assertEquals("kettle/sample/Origin", opAlias.hostInternalName)
         assertEquals("plus", opAlias.realMethodName)
@@ -838,7 +840,7 @@ class RuntimeBackingSpecTest {
         assertEquals("kettle/sample/Vec", opSpec.rootInternalName)
         assertEquals("", opSpec.moduleInternalName)
         val opAlias = opSpec.operatorAliases.single()
-        assertEquals("+", opAlias.name)
+        assertEquals("\$plus", opAlias.name, "NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment")
         assertEquals("(Lkettle/sample/Vec;)Lkettle/sample/Vec;", opAlias.descriptor)
         assertEquals("kettle/sample/Vec", opAlias.hostInternalName)
         assertEquals("plus", opAlias.realMethodName)
@@ -880,10 +882,37 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a mixed alphanumeric-plus-symbolic alias name is encoded per character, the alphanumeric prefix left untouched`() {
+        // unaryMinus -> "unary_-": only the trailing "-" is symbolic -- NameTransformer.encode's own
+        // per-character behaviour, ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest)
+        // to compile `-a` down to an INVOKEVIRTUAL of `unary_$minus`, not `unary_-`.
+        val vec = Scala3TypeRef(pkg, "Vec")
+        val unaryMinus =
+            Scala3DefDef(
+                name = "unaryMinus",
+                returnType = vec,
+                jvmOwnerInternalName = "kettle/sample/Vec",
+                jvmOwnerIsStatic = false,
+            )
+        val alias = unaryMinus.copy(name = "unary_-", operatorAlias = "unaryMinus")
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Vec",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(unaryMinus, alias),
+            )
+        val unit = Scala3SourceUnit(pkg, "Vec", classDef)
+
+        val opSpec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.OPERATOR_ALIAS }
+        assertEquals("unary_\$minus", opSpec.operatorAliases.single().name)
+    }
+
+    @Test
     fun `render-parse round-trips an operatoralias line, with and without the companion suffix`() {
         val plain =
             RuntimeBackingSpec.OperatorAlias(
-                name = "+",
+                name = "\$plus",
                 descriptor = "(Lkettle/sample/Vec;)Lkettle/sample/Vec;",
                 hostInternalName = "kettle/sample/Vec",
                 realMethodName = "plus",

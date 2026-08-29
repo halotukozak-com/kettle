@@ -160,7 +160,15 @@ data class RuntimeBackingSpec(
      * is.
      */
     data class OperatorAlias(
-        /** The Scala-visible alias name (`+`, `apply`, `unary_-`, ...) — this new method's OWN name. */
+        /**
+         * This new method's OWN, real JVM-legal name — already `scala.reflect.NameTransformer`-encoded
+         * (e.g. `$plus`, `unary_$minus`) when the TASTY-visible Scala name is symbolic; unchanged when it
+         * is already a plain identifier (`apply`, `update`). The TASTY-visible name a Scala consumer
+         * actually resolves `a + b` against (e.g. literally `+`) is a SEPARATE, unencoded
+         * [dev.kettle.model.scala3.Scala3DefDef.name] the mapper already pickled — this field is what real
+         * scalac's own JVM backend expects to `INVOKEVIRTUAL`, measured ground-truth against a real scalac
+         * 3.x consumer (see the encoding table's own KDoc on [scalaJvmOperatorName]).
+         */
         val name: String,
         /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
         val descriptor: String,
@@ -618,7 +626,7 @@ data class RuntimeBackingSpec(
             return runCatching {
                 val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
                 OperatorAlias(
-                    name = def.name,
+                    name = scalaJvmOperatorName(def.name),
                     descriptor = descriptor,
                     hostInternalName = host,
                     realMethodName = realName,
@@ -632,6 +640,47 @@ data class RuntimeBackingSpec(
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
         private fun kotlinGetterName(propertyName: String): String =
             "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+
+        /**
+         * `scala.reflect.NameTransformer`'s own per-character encoding of a JVM-illegal-for-tooling
+         * symbolic identifier character into its `$word` form — the STANDARD table real dotc's own JVM
+         * backend applies to EVERY reference to a symbolic-named method, at BOTH the definition site (were
+         * dotc itself compiling one) and every CALL site, regardless of where that method is really defined.
+         * Ground-truth measured (FIDELITY-02 Task 2): a real scalac 3.x consumer compiling `a + b` against
+         * this alias's OWN TASTY name (`Scala3DefDef.name`, e.g. literally `"+"`, pickled UNENCODED --
+         * `Scala3TreePickler` needs no change) emits `INVOKEVIRTUAL Vec.$plus(...)`, not `INVOKEVIRTUAL
+         * Vec.+(...)` -- so the REAL JVM method Kettle patches onto the host class must be named `$plus`,
+         * never the bare TASTY name, or the consumer's own compiled call site finds no such method
+         * (`NoSuchMethodError`, reproduced before this table existed). `unary_-`-style mixed identifiers
+         * encode PER-CHARACTER, leaving an alphanumeric/underscore prefix like `unary_` untouched --
+         * `unary_-` -> `unary_$minus` -- exactly what this function does by mapping one [Char] at a time.
+         */
+        private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> =
+            mapOf(
+                '~' to "\$tilde",
+                '=' to "\$eq",
+                '<' to "\$less",
+                '>' to "\$greater",
+                '!' to "\$bang",
+                '#' to "\$hash",
+                '%' to "\$percent",
+                '^' to "\$up",
+                '&' to "\$amp",
+                '|' to "\$bar",
+                '+' to "\$plus",
+                '-' to "\$minus",
+                ':' to "\$colon",
+                '\\' to "\$bslash",
+                '/' to "\$div",
+                '*' to "\$times",
+                '?' to "\$qmark",
+                '@' to "\$at",
+            )
+
+        /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
+         *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */
+        private fun scalaJvmOperatorName(name: String): String =
+            name.map { ch -> OPERATOR_CHAR_ENCODINGS[ch] ?: ch.toString() }.joinToString("")
 
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
         fun render(spec: RuntimeBackingSpec): String {

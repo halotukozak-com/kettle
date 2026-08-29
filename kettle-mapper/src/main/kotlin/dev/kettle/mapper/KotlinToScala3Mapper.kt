@@ -1016,7 +1016,23 @@ class KotlinToScala3Mapper {
         // rename; a separate, larger problem if ever revisited).
         if (fn.isOperator) {
             OPERATOR_ALIAS_MAP[fn.name]?.let { aliasName ->
-                forwarders += primary.copy(name = aliasName, operatorAlias = fn.name)
+                // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
+                // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
+                // measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary alias
+                // rejects bare prefix syntax ("method unary_- ... must be called with () argument"),
+                // forcing callers to write `v.unary_-()` explicitly instead. This mirrors the SAME
+                // hasParamClause = false idiom CaseClassSynthesis/EnumSynthesis already use for their own
+                // genuinely-nullary synthesized members (toString/hashCode/productArity/...) -- every OTHER
+                // Kotlin-derived member, including this SAME function's own primary plain-named copy, keeps
+                // hasParamClause = true unconditionally (Kotlin call syntax always uses explicit parens,
+                // even for a zero-arg method).
+                val isUnaryAlias = aliasName.startsWith("unary_")
+                forwarders +=
+                    primary.copy(
+                        name = aliasName,
+                        operatorAlias = fn.name,
+                        hasParamClause = !isUnaryAlias,
+                    )
             }
         }
 
