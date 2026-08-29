@@ -239,6 +239,17 @@ data class Scala3DefDef(
      * exists.
      */
     val defaultForward: Scala3DefaultForward? = null,
+    /**
+     * Non-null ONLY on a SYNTHESIZED operator-alias forwarder (FIDELITY-02): `KotlinToScala3Mapper.mapFunction`
+     * builds one extra `Scala3DefDef`, alongside the ordinary Kotlin-named method (which always keeps this
+     * null), when the Kotlin function carries `operator` and its name is one of the recognized aliasable
+     * conventions (`plus` → `+`, `get`/`invoke` → `apply`, `set` → `update`, ...). [operatorAlias] is the
+     * ORIGINAL Kotlin method name to forward to — this `Scala3DefDef`'s own `name`/`params`/`returnType`/
+     * `receiverParam`/`jvmOwner*` are otherwise IDENTICAL to the real method's (same descriptor), so
+     * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [defaultForward]) —
+     * just a pure pass-through call to the real method under this different name.
+     */
+    val operatorAlias: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -247,6 +258,12 @@ data class Scala3DefDef(
         }
         require(defaultForward == null || defaultForward.droppedParams.isNotEmpty()) {
             "$name carries a defaultForward with zero droppedParams; a trailing-default overload must drop at least one parameter"
+        }
+        require(operatorAlias == null || operatorAlias.isNotBlank()) {
+            "$name carries a blank operatorAlias"
+        }
+        require(defaultForward == null || operatorAlias == null) {
+            "$name carries both a defaultForward and an operatorAlias -- a synthesized forwarder is exactly one kind"
         }
         require(receiverParam == null || hasParamClause) {
             "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +

@@ -330,6 +330,7 @@ class IrModuleExtractor {
             visibility = function.visibility.toKVisibility(),
             skippedParameterKinds = skipped,
             location = function.locationIn(file),
+            isOperator = function.isOperator,
         )
     }
 

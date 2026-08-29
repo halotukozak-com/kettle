@@ -83,6 +83,32 @@ data class MappedModule(
  * and lets the rest of the module emit; this only makes WHY diagnosable.
  */
 class KotlinToScala3Mapper {
+    private companion object {
+        /**
+         * FIDELITY-02: Kotlin `operator` function name -> the Scala 3 method name a caller needs to invoke
+         * via operator/indexing syntax. Measured by javap (real kotlinc 2.4.0): the compiled JVM method
+         * name for an `operator fun` is ALWAYS the plain Kotlin name (`plus`, `get`, `invoke`, ...) --
+         * `operator` never mangles the bytecode name. Scala 3 instead dispatches purely on the METHOD NAME:
+         * a SYMBOLIC name (`+`, `-`, ...) for infix/prefix operator syntax, or the fixed names `apply`/
+         * `update` for indexing/call syntax (`a(i)`, `a(i) = v`, `a(x)`). Unary operators use Scala's own
+         * `unary_X` convention, distinct from infix `X`.
+         */
+        val OPERATOR_ALIAS_MAP: Map<String, String> =
+            mapOf(
+                "plus" to "+",
+                "minus" to "-",
+                "times" to "*",
+                "div" to "/",
+                "rem" to "%",
+                "unaryPlus" to "unary_+",
+                "unaryMinus" to "unary_-",
+                "not" to "unary_!",
+                "get" to "apply",
+                "invoke" to "apply",
+                "set" to "update",
+            )
+    }
+
     private val unsupported = mutableListOf<UnsupportedFeature>()
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
@@ -128,6 +154,7 @@ class KotlinToScala3Mapper {
                 file.topLevelFunctions
                     .filter { it.visibility == KVisibility.PUBLIC }
                     .flatMap { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
+                    .let { resolveOperatorAliasCollisions(it, file.facadeBaseName) }
             val values =
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
@@ -282,6 +309,7 @@ class KotlinToScala3Mapper {
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .let { resolveOperatorAliasCollisions(it, decl.fullName) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -331,6 +359,7 @@ class KotlinToScala3Mapper {
                     ?.functions
                     ?.filter { it.visibility == KVisibility.PUBLIC }
                     ?.flatMap { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
+                    ?.let { resolveOperatorAliasCollisions(it, companion.fullName) }
                     ?: emptyList()
             ) + EnumSynthesis.companionMembers(selfType)
 
@@ -537,6 +566,7 @@ class KotlinToScala3Mapper {
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .let { resolveOperatorAliasCollisions(it, decl.fullName) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -698,6 +728,7 @@ class KotlinToScala3Mapper {
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
+                .let { resolveOperatorAliasCollisions(it, decl.fullName) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -766,6 +797,45 @@ class KotlinToScala3Mapper {
      * guess, Kettle degrades to the pre-existing behaviour (full-arity method only, defaults unrepresented)
      * for exactly those functions.
      */
+    /**
+     * FIDELITY-02: drops a synthesized operator-alias [Scala3DefDef] (`operatorAlias != null`, never a
+     * real, ordinarily-named one) whose (name, receiver type, parameter types) signature collides with an
+     * earlier entry already produced for the SAME owner, keeping the earlier entry and refusing the later
+     * one as [UnsupportedConstruct.MEMBER_NAME_COLLISION] rather than emitting a duplicate-signature TASTY
+     * member (a real scalac double-definition error at the CONSUMER'S compile time, not Kettle's own).
+     *
+     * The only realistic collision is two DIFFERENT Kotlin operator functions of the same owner mapping to
+     * the SAME Scala alias name with the SAME parameter types — e.g. both `get(Int)` and `invoke(Int)`
+     * alias to `apply(Int)`. An ordinary, plain-Kotlin-named method can never coincidentally collide with a
+     * symbolic alias (`+`, `-`, ...): those characters are not legal Kotlin identifiers. Kotlin itself
+     * already rejects two members sharing (name, erased parameter types), so a non-alias entry never needs
+     * dropping here — this function only ever removes an alias, never original user code.
+     */
+    private fun resolveOperatorAliasCollisions(
+        methods: List<Scala3DefDef>,
+        ownerFullName: String,
+    ): List<Scala3DefDef> {
+        val seenSignatures = mutableSetOf<Triple<String, Scala3TypeRef?, List<Scala3TypeRef>>>()
+        val result = mutableListOf<Scala3DefDef>()
+        for (method in methods) {
+            val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
+            if (!seenSignatures.add(signature) && method.operatorAlias != null) {
+                refuse(
+                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                    "operator alias",
+                    "$ownerFullName.${method.name}",
+                    "the Scala alias '${method.name}' for Kotlin operator '${method.operatorAlias}' collides " +
+                        "with another already-mapped member of the same signature on the same owner; the " +
+                        "alias is skipped, the original plain-named Kotlin method is unaffected",
+                    KSourceLocation.UNKNOWN,
+                )
+                continue
+            }
+            result += method
+        }
+        return result
+    }
+
     private fun mapFunction(
         ownerFullName: String,
         fn: KFunctionDecl,
@@ -907,33 +977,50 @@ class KotlinToScala3Mapper {
                 jvmOwnerIsStatic = jvmOwnerIsStatic,
             )
 
-        // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
-        // parameters gets one extra Scala-callable overload per dropped suffix length. Scoped to
-        // non-abstract functions with neither an extension receiver nor a context parameter -- see this
-        // function's own KDoc for why. `params`/`fn.valueParameters` are the same length and order (the
-        // loop above builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
+        // Both FIDELITY-01's default-value overloads and FIDELITY-02's operator alias are scoped the same
+        // way: non-abstract, no extension receiver, no context parameter (kept simple deliberately -- see
+        // each block's own comment). `params`/`fn.valueParameters` are the same length and order (the loop
+        // above builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
         if (fn.isAbstract || receiverParam != null || contextParams.isNotEmpty()) {
             return listOf(primary)
         }
+        val forwarders = mutableListOf<Scala3DefDef>()
+
+        // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
+        // parameters gets one extra Scala-callable overload per dropped suffix length.
         var trailingDefaultRun = 0
         for (param in fn.valueParameters.asReversed()) {
             if (!param.hasDefault) break
             trailingDefaultRun++
         }
-        if (trailingDefaultRun == 0) {
-            return listOf(primary)
+        if (trailingDefaultRun > 0) {
+            forwarders +=
+                (1..trailingDefaultRun).map { dropCount ->
+                    val keepCount = params.size - dropCount
+                    val droppedParams = params.subList(keepCount, params.size).toList()
+                    val mask = (keepCount until params.size).sumOf { 1 shl it }
+                    primary.copy(
+                        params = params.subList(0, keepCount).toList(),
+                        defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                    )
+                }
         }
-        val overloads =
-            (1..trailingDefaultRun).map { dropCount ->
-                val keepCount = params.size - dropCount
-                val droppedParams = params.subList(keepCount, params.size).toList()
-                val mask = (keepCount until params.size).sumOf { 1 shl it }
-                primary.copy(
-                    params = params.subList(0, keepCount).toList(),
-                    defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
-                )
+
+        // FIDELITY-02: a Kotlin `operator`-flagged function whose name matches a recognized Scala operator
+        // convention (measured by javap: the compiled JVM method name is UNCHANGED by `operator`, e.g.
+        // `plus`/`get`/`invoke` -- Scala instead relies on the METHOD NAME matching its own symbolic/
+        // `apply`/`update` conventions) gets one extra alias forwarding to the real, unchanged, plain-named
+        // method. Deliberately excludes `contains` (Scala already calls a plain-named `contains` method
+        // directly, no alias needed) and `compareTo`/`rangeTo`/`plusAssign`-style compound-assignment
+        // operators (a different Scala mechanism -- `Ordered`, `Range`, `var`-rebinding -- not a simple
+        // rename; a separate, larger problem if ever revisited).
+        if (fn.isOperator) {
+            OPERATOR_ALIAS_MAP[fn.name]?.let { aliasName ->
+                forwarders += primary.copy(name = aliasName, operatorAlias = fn.name)
             }
-        return listOf(primary) + overloads
+        }
+
+        return listOf(primary) + forwarders
     }
 
     private fun mapProperty(
