@@ -80,10 +80,28 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `nullability is discarded`() {
-        val nullable = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int", isNullable = true))
-        val nonNullable = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int", isNullable = false))
+    fun `nullability is discarded for reference types`() {
+        val nullable = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "String", isNullable = true))
+        val nonNullable = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "String", isNullable = false))
         assertEquals(nonNullable, nullable)
+    }
+
+    @Test
+    fun `FIDELITY-03 -- a nullable Kotlin primitive boxes to its real java-lang wrapper class`() {
+        // Fixed 2026-08-29: a nullable Int? boxes to java.lang.Integer at the real compiled JVM level
+        // (javap-verified), unlike a non-nullable Int which stays the primitive scala.Int -- discarding
+        // nullability here (as the old version of this test asserted) pickled a TASTY signature the real
+        // compiled method does not have.
+        val nullableInt = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int", isNullable = true))
+        assertEquals(Scala3TypeRef("java.lang", "Integer"), nullableInt)
+        val nonNullableInt = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int", isNullable = false))
+        assertEquals(Scala3TypeRef("scala", "Int"), nonNullableInt)
+
+        val nullableBoolean = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Boolean", isNullable = true))
+        assertEquals(Scala3TypeRef("java.lang", "Boolean"), nullableBoolean)
+
+        val nullableChar = Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Char", isNullable = true))
+        assertEquals(Scala3TypeRef("java.lang", "Character"), nullableChar)
     }
 
     // 08-06: an ordinary applied type now maps recursively instead of being refused -- the pickler's

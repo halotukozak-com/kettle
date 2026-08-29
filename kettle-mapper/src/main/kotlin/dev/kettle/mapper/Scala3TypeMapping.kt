@@ -31,9 +31,21 @@ import dev.kettle.model.scala3.Scala3TypeRef
  *    an object" discriminator is ever needed. The ONE remaining refusal is a dot chain with a segment that is not a
  *    plain identifier — [PLAIN_IDENTIFIER], shared with `KotlinToScala3Mapper`'s own name check.
  *
- * Nullability is DISCARDED: `T?` becomes plain `T`. FIDELITY-03 defers the `T | Null` decision to v2 and
- * STATE.md records it as an open concern; plain `T` is the v1 choice, made explicitly here rather than by
- * omission.
+ * Nullability is DISCARDED for REFERENCE types: `String?` becomes plain `String`, `Foo?` becomes plain
+ * `Foo`. This is a deliberate design choice, not an oversight (found 2026-08-29, verifying FIDELITY-03):
+ * Scala 3's DEFAULT compilation mode (no `-Yexplicit-nulls`, an experimental opt-in flag essentially no
+ * real project enables) does not track nullability in its type system at all — `null` is assignable to any
+ * reference type regardless of what the Kotlin source declared, and Kotlin's OWN compiled null-check
+ * intrinsics (`Intrinsics.checkNotNullParameter`) still enforce non-null parameters at the call boundary
+ * independent of anything Scala's type checker does or does not track. Emitting a literal `T | Null` union
+ * unconditionally would make the ordinary (non-explicit-nulls) caller strictly worse off for no benefit —
+ * see `NullableTypeAcceptanceTest`.
+ *
+ * Nullability is NOT discarded for Kotlin's 8 JVM-primitive-backed builtins (`Int`, `Long`, `Short`, `Byte`,
+ * `Boolean`, `Char`, `Float`, `Double`) — see [NULLABLE_PRIMITIVE_BOXES]. There, nullability changes the
+ * REAL compiled JVM descriptor (a nullable `Int?` boxes to `java.lang.Integer`; a non-nullable `Int` stays
+ * the primitive `int`), so discarding it would pickle a TASTY signature the real compiled method does not
+ * have — a correctness bug, not a style choice, unlike the reference-type case above.
  */
 object Scala3TypeMapping {
     /**
@@ -78,6 +90,28 @@ object Scala3TypeMapping {
             "kotlin.collections.MutableSet" to Scala3TypeRef("java.util", "Set"),
             "kotlin.collections.Map" to Scala3TypeRef("java.util", "Map"),
             "kotlin.collections.MutableMap" to Scala3TypeRef("java.util", "Map"),
+        )
+
+    /**
+     * FIDELITY-03: Kotlin's 8 JVM-primitive-backed builtins box to a DIFFERENT, distinct `java.lang.*`
+     * wrapper class when the reference is nullable (`T?`) — unlike every other [BUILTINS] entry (`String`,
+     * `Any`, the collection views, ...), which are already reference types with no primitive/boxed
+     * distinction to make. Nullability changing the real compiled JVM descriptor here is a genuine
+     * CORRECTNESS issue, not the style/design choice the class KDoc's "nullability is discarded" note
+     * describes for reference types — javap-verified: `fun findEven(x: Int): Int?` compiles its return type
+     * as `java.lang.Integer`, never `int`; leaving it mapped to `scala.Int` (as every non-nullable `Int`
+     * correctly is) pickles a TASTY signature the real compiled method does not have.
+     */
+    private val NULLABLE_PRIMITIVE_BOXES: Map<String, Scala3TypeRef> =
+        mapOf(
+            "kotlin.Int" to Scala3TypeRef("java.lang", "Integer"),
+            "kotlin.Long" to Scala3TypeRef("java.lang", "Long"),
+            "kotlin.Short" to Scala3TypeRef("java.lang", "Short"),
+            "kotlin.Byte" to Scala3TypeRef("java.lang", "Byte"),
+            "kotlin.Boolean" to Scala3TypeRef("java.lang", "Boolean"),
+            "kotlin.Char" to Scala3TypeRef("java.lang", "Character"),
+            "kotlin.Float" to Scala3TypeRef("java.lang", "Float"),
+            "kotlin.Double" to Scala3TypeRef("java.lang", "Double"),
         )
 
     /** Exposed for the test that pins every row of the table. */
@@ -229,6 +263,12 @@ object Scala3TypeMapping {
                 simpleName = ref.simpleName,
                 typeArguments = mappedArguments,
             )
+        }
+        // FIDELITY-03: a nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct
+        // java.lang.* class -- checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable)
+        // path below is completely unchanged.
+        if (ref.isNullable) {
+            NULLABLE_PRIMITIVE_BOXES[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         }
         BUILTINS[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         return Scala3TypeRef(
