@@ -18,6 +18,23 @@ typechecks it directly from the generated TASTY — extension methods, data clas
 Java-interop fallback needed. **Validated in v1.0**, including against a real, non-trivial library (Arrow),
 not just synthetic examples.
 
+## Current Milestone: v1.1 Extended Kotlin Fidelity
+
+**Goal:** Deepen Kotlin→Scala 3 TASTY fidelity — finish the partial features, add genuinely new language
+constructs, and fix the one architectural gap blocking generic-constructor type inference.
+
+**Target features:**
+- Finish default argument *values* (FIDELITY-01) — non-trailing defaults, constructor/`copy()` parameters,
+  abstract members (trailing-suffix run already ships)
+- Full `@JvmInline value class` / unsigned primitive support (FUTURE-05/06) — real name mangling, box/unbox,
+  `constructor-impl` awareness (currently only safely refused)
+- Generic-constructor type-argument inference (FEATURE-PARITY row 27) — cross-scope address-based symbol
+  sharing in the pickler so `Box(x)` / `new Box(x)` infer `T` (currently only `new Box[T](x)` works)
+- New constructs: `typealias` → Scala 3 `type` alias; interface delegation (`class X : Y by z`); `inner class`
+  with outer reference; complex/named type-parameter bounds (`where T : A, T : B`)
+- Retroactively formalize the 2026-08-29 post-v1.0 gap-closure work (FIDELITY-02..06, FUTURE-07/10/11,
+  mutable `var` properties) as tracked, Validated v1.1 requirements
+
 ## Requirements
 
 ### Validated
@@ -47,22 +64,41 @@ not just synthetic examples.
   `derives` — v1.0 (Phase 10, MIRROR-01) — proven to require ZERO dedicated Kettle-side Mirror code
 - ✓ Scala 3 and Kotlin compiler versions are configurable Gradle properties, not hardcoded — v1.0 (Phase 9,
   VERSCFG-01..04)
+- ✓ Named arguments resolve against Kettle-emitted TASTY parameter names — post-v1.0 2026-08-29 (FIDELITY-01,
+  zero production code; to be formalized in v1.1)
+- ✓ Operator overloading (`operator fun`) gets a real executable Scala-callable symbolic alias — post-v1.0
+  2026-08-29 (FIDELITY-02; to be formalized in v1.1)
+- ✓ Nullable types: reference types map to plain `T`, nullable primitives box to their real wrapper — post-v1.0
+  2026-08-29 (FIDELITY-03; to be formalized in v1.1)
+- ✓ Delegated properties (`by lazy`, custom delegate), `val` and `var` — post-v1.0 2026-08-29 (FIDELITY-04;
+  to be formalized in v1.1)
+- ✓ Companion factory patterns (`companion object { operator fun invoke }`) → factory call site — post-v1.0
+  2026-08-29 (FIDELITY-05; to be formalized in v1.1)
+- ✓ `internal` visibility excluded from the emitted TASTY surface — post-v1.0 2026-08-29 (FIDELITY-06, zero
+  production code; to be formalized in v1.1)
+- ✓ Function literals with receiver — functional half (receiver as leading positional param) — post-v1.0
+  2026-08-29 (FUTURE-07; to be formalized in v1.1)
+- ✓ Callable/property references used as a function type — post-v1.0 2026-08-29 (FUTURE-10 function-type half,
+  zero production code; to be formalized in v1.1)
+- ✓ Functional interfaces (`fun interface`, SAM) → automatic Scala 3 lambda conversion — post-v1.0 2026-08-29
+  (FUTURE-11, zero production code; to be formalized in v1.1)
+- ✓ Mutable class-body `var` properties readable and writable from Scala — post-v1.0 2026-08-29 (to be
+  formalized in v1.1)
 
 ### Active
 
-Candidate v1.1 scope (from `.planning/FEATURE-PARITY.md`'s Extended Fidelity table — not yet a committed
-roadmap; run `/gsd:new-milestone` to formalize):
+v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.md` once the roadmap is built):
 
-- [ ] Default/named parameters (FIDELITY-01) — highest real impact; already blocks a full-arity-free `copy()`
-- [ ] Functional interfaces / SAM conversion (`fun interface`) (FUTURE-11)
-- [ ] `internal` visibility modifier → Scala 3 package-private (FIDELITY-06)
-- [ ] Operator overloading (`operator fun`) → Scala symbolic methods (FIDELITY-02)
-- [ ] Companion factory patterns → Scala 3 `apply` (FIDELITY-05)
-- [ ] Function literals with receiver (`T.() -> R`) (FUTURE-07)
-- [ ] Nullable types (`T?`) — needs a design decision (`T | Null` vs. plain type), not just implementation
-  (FIDELITY-03)
-- [ ] Delegated properties (`by delegate`) (FIDELITY-04)
-- [ ] `@JvmInline value class` / unsigned primitives (FUTURE-05/06)
+- [ ] Default argument *values* — full: non-trailing defaults, constructor/`copy()` parameters, abstract
+  members (FIDELITY-01; trailing-suffix run already ships)
+- [ ] Full `@JvmInline value class` / unsigned primitive support — name mangling, box/unbox (FUTURE-05/06;
+  currently only safely refused)
+- [ ] Generic-constructor type-argument inference — cross-scope address-based symbol sharing in the pickler
+  (FEATURE-PARITY row 27; currently only `new Box[T](x)` works)
+- [ ] `typealias` → Scala 3 `type` alias in emitted TASTY
+- [ ] Interface delegation (`class X : Y by z`) → forwarding members
+- [ ] `inner class` with outer-instance reference
+- [ ] Complex / named type-parameter bounds (`where T : A, T : B`)
 
 ### Out of Scope
 
@@ -144,4 +180,4 @@ roadmap; run `/gsd:new-milestone` to formalize):
 | Only a phase's designated closing plan may tick that phase's requirement IDs | A real past bug: an executor previously marked multi-plan requirements complete too early | ✓ Good — held across every multi-plan phase in v1.0, verified at milestone audit |
 
 ---
-*Last updated: 2026-08-28 after v1.0 milestone*
+*Last updated: 2026-08-29 — v1.1 milestone (Extended Kotlin Fidelity) started*

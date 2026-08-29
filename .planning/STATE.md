@@ -1,51 +1,50 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: Kotlin-to-Scala 3 TASTY Bridge
-status: shipped
-stopped_at: v1.0 milestone complete — all 10 phases, 68/68 plans, audit passed
-last_updated: "2026-08-28T21:30:00.000Z"
+milestone: v1.1
+milestone_name: Extended Kotlin Fidelity
+status: defining_requirements
+stopped_at: v1.1 milestone started — defining requirements
+last_updated: "2026-08-29T00:00:00.000Z"
 progress:
-  total_phases: 10
-  completed_phases: 10
-  total_plans: 68
-  completed_plans: 68
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-08-28 after v1.0 milestone).
+See: `.planning/PROJECT.md` (updated 2026-08-29 — v1.1 milestone started).
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
 resolves and typechecks it directly from the generated TASTY — extension methods, data classes, sealed class
 hierarchies, `Mirror` derivation, and context parameters behave as native Scala 3 constructs, no Java-interop
 fallback needed. **Validated in v1.0.**
 
-**Current focus:** v1.0 is shipped (tag `v1.0`, archived to `.planning/milestones/v1.0-*`). No v1.1 roadmap
-exists yet — `PROJECT.md`'s Active requirements section lists candidate scope pulled from
-`.planning/FEATURE-PARITY.md`'s Extended Fidelity table (FIDELITY-01..06, FUTURE-05/06/07/11 in particular).
-Run `/gsd:new-milestone` to turn that into a committed roadmap, or continue ad-hoc TDD gap-closure work
-directly against `FEATURE-PARITY.md` per the user's own established preference this session.
+**Current focus:** v1.1 (Extended Kotlin Fidelity) — deepen Kotlin→Scala 3 fidelity: finish default argument
+values (FIDELITY-01), full `@JvmInline value class` support (FUTURE-05/06), fix generic-constructor type
+inference (FEATURE-PARITY row 27, architectural), and add new constructs (`typealias`, interface delegation,
+`inner class`, complex type bounds). Also retroactively formalize the 2026-08-29 post-v1.0 gap-closure work
+(FIDELITY-02..06, FUTURE-07/10/11, mutable `var` properties) as tracked v1.1 requirements. Scala 2 → TASTY
+stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-v1.0 complete. All 10 phases shipped 2026-08-28 (see `.planning/MILESTONES.md` for the full summary and
-`.planning/milestones/v1.0-ROADMAP.md`/`v1.0-REQUIREMENTS.md` for the archived phase-by-phase record).
-Full per-phase execution history (plan-by-plan) lives in git log and each phase's own `SUMMARY.md`/
-`VERIFICATION.md` files under `.planning/phases/`.
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-08-29 — Milestone v1.1 started
 
-Milestone audit: `.planning/v1.0-MILESTONE-AUDIT.md` (also archived to `.planning/milestones/`) —
-**status: passed**, 31/31 requirements satisfied, 867/867 tests green on a forced fresh re-run, zero broken
-cross-phase wiring.
+v1.0 shipped 2026-08-28 (tag `v1.0`, archived to `.planning/milestones/v1.0-*`). Between v1.0 and v1.1's
+formal start, 37 ad-hoc post-v1.0 commits (2026-08-29) closed most of the original v1.1 candidate list
+directly against `FEATURE-PARITY.md` — those become retroactively-formalized Validated requirements in v1.1.
 
 ## Performance Metrics
 
-See `.planning/milestones/v1.0-ROADMAP.md` and individual phase `SUMMARY.md` files for per-plan duration/task/
-file-count metrics accumulated during v1.0. Not re-summarized here to keep this file lean for the next
-milestone — this section resets per milestone.
+Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` and phase `SUMMARY.md` files.
 
 ## Accumulated Context
 
@@ -53,10 +52,10 @@ milestone — this section resets per milestone.
 
 - **"Measured, not assumed"**: every new TASTY/JVM shape is verified against real dotc/scalac/kotlinc output
   (javap, TASTY byte dumps, tasty-query) before being implemented. Founding discipline since Phase 1,
-  reconfirmed every phase through Phase 10.
+  reconfirmed every phase through Phase 10 and every 2026-08-29 gap-closure commit.
 - **Rung-3 evidence bar**: a requirement is only tickable with real kotlinc → real Kettle plugin → real scalac
   → real JVM EXECUTION, not typecheck-only success. Typecheck-only success has historically hidden real gaps
-  (the `MODULE$` bug, FIDELITY-09/10/11).
+  (the `MODULE$` bug, FIDELITY-09/10/11, the reified/value-class runtime traps found 2026-08-29).
 - **Multi-plan-requirements bookkeeping**: only a phase's designated CLOSING plan may mark that phase's
   requirement IDs `[x]` Complete in REQUIREMENTS.md. A real past bug (an executor ticking early) is why this
   is enforced — held across every multi-plan phase in v1.0 (3, 4, 5, 6, 8, 10), verified at milestone audit.
@@ -65,20 +64,23 @@ milestone — this section resets per milestone.
   for this reason.
 - **"Skip with warning, never abort"**: an unrepresentable Kotlin construct is refused via the
   `UnsupportedFeature`/`UnsupportedConstruct` registry with a located, categorized diagnostic — the module
-  still compiles, nothing is silently mis-emitted.
+  still compiles, nothing is silently mis-emitted. Reconfirmed 2026-08-29 for reified type params and value
+  classes (both were silently-broken runtime traps before, now correctly refused).
 
-### Open Items Carried Into Next Milestone
+### Open Items Carried Into v1.1
 
-- Candidate v1.1 scope: see `PROJECT.md`'s Active requirements section (FIDELITY-01..06, FUTURE-05/06/07/11,
-  in a roughly prioritized order the user and I discussed at v1.0's close).
-- Non-blocking tech debt (documented, not regressing): parameterized enum cases remain typecheck-only, not
+- **Retroactive formalization**: the 2026-08-29 gap-closure commits (FIDELITY-02/03/04/05/06, FUTURE-07
+  functional half, FUTURE-10 function-type half, FUTURE-11, mutable `var` properties, FIDELITY-01 named args
+  + trailing-default-suffix) need v1.1 REQ-IDs and Validated status. Source of truth today: `FEATURE-PARITY.md`.
+- **Non-blocking tech debt** (documented, not regressing): parameterized enum cases remain typecheck-only, not
   execution-proven (Phase 4); a pre-existing flaky multi-module parallel-test-execution race unrelated to
-  Kettle's own code (Phase 3). See `.planning/v1.0-MILESTONE-AUDIT.md` for full detail.
-- `Raise` DSL's own context-receiver-shaped surface (FUTURE-02) remains unaddressed — CTXREC-01 delivered the
-  underlying context-parameter mechanism it would need, but Arrow's `Raise` DSL usage itself was not attempted.
+  Kettle's own code (Phase 3). See `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
+- **FUTURE-02** (`Raise` DSL surface), **FUTURE-04** (Scala 2 → TASTY), FUTURE-07 DSL-ergonomics residual
+  (row 24), FUTURE-10 reflective-handle residual (row 25), FIDELITY-13 Scala→Kotlin `Option.None` identity
+  direction — all remain out of v1.1 scope, tracked in `FEATURE-PARITY.md`.
 
 ## Session Continuity
 
-Last session: 2026-08-28T21:30:00.000Z
+Last session: 2026-08-29
 Resume file: None
-Stopped at: v1.0 milestone shipped and archived; tag `v1.0` created.
+Stopped at: v1.1 milestone started; PROJECT.md + STATE.md updated, requirements next.
