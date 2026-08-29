@@ -31,6 +31,12 @@ import com.example.features.*
   println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")
   println(s"Registry.describe(a circle) = ${Registry.describe(Circle(1.0))}, Registry.count() = ${Registry.count()}")
 
+  // row 26: a class-body `var` is genuinely WRITABLE from Scala, not just readable -- c.value = 5 really
+  // mutates the underlying Kotlin instance.
+  val counter = new Counter()
+  counter.value = 10
+  println(s"counter.value = 10 [written from Scala], counter.increment() = ${counter.increment()}, counter.value = ${counter.value}")
+
   // sealed hierarchy: real Scala 3 exhaustiveness checking, no `case _ =>` needed.
   val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))
   for shape <- shapes do
@@ -91,6 +97,9 @@ import com.example.features.*
   println(s"lazyHolder.value [by lazy] = ${lazyHolder.value}")
   val tracked = new Tracked(42)
   println(s"tracked.current [custom delegate] = ${tracked.current}")
+  val mutableTracked = new MutableTracked(1)
+  mutableTracked.current = 7
+  println(s"mutableTracked.current [custom read-write delegate, written from Scala] = ${mutableTracked.current}")
 
   // FIDELITY-05: companion factory pattern -- a bare `Coord(x, y)` factory call, not `Coord.Companion.invoke`.
   val c = Coord(7, 8)
