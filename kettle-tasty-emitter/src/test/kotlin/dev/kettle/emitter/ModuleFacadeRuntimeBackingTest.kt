@@ -357,6 +357,119 @@ class ModuleFacadeRuntimeBackingTest {
         }
     }
 
+    /**
+     * `kettle/sample/Point`: a public static final field `Companion` of type `Point$Companion`, populated
+     * in `<clinit>` -- the real Kotlin shape for an outer class holding its companion's singleton (never an
+     * `INSTANCE` field on the companion class itself, unlike a plain top-level `object`).
+     */
+    private fun stubPointOuterBytes(): ByteArray {
+        val outerInternalName = "kettle/sample/Point"
+        val companionInternalName = $$"kettle/sample/Point$Companion"
+        val companionDescriptor = "L$companionInternalName;"
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, outerInternalName, null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "Companion", companionDescriptor, null, null)
+
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, companionInternalName)
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, companionInternalName, "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, outerInternalName, "Companion", companionDescriptor)
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/Point$Companion`: a public `<init>` and `origin()` returning `"origin"` -- no `INSTANCE` field at all. */
+    private fun stubPointCompanionBytes(): ByteArray {
+        val internalName = $$"kettle/sample/Point$Companion"
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val origin = cw.visitMethod(Opcodes.ACC_PUBLIC, "origin", "()Ljava/lang/String;", null, null)
+        origin.visitCode()
+        origin.visitLdcInsn("origin")
+        origin.visitInsn(Opcodes.ARETURN)
+        origin.visitMaxs(0, 0)
+        origin.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `companion-facade gap (found 2026-08-29) -- a companion forwarder reaches its host through the OUTER class's named field, never an INSTANCE field on the companion itself`(
+        @TempDir tmp: Path,
+    ) {
+        // Reproduces the real, measured NoSuchFieldError this bug produced: a plain class's own companion
+        // facade (`allFor`'s new `companionFacadeSpec`) is the FIRST caller that ever reached
+        // ModuleFacadeRuntimeBacking's plain-forwarder branch with a companion host -- which, before this
+        // fix, always emitted `GETSTATIC <host>.INSTANCE` regardless of `companionOuterInternalName`, and a
+        // companion class never declares that field.
+        val outerInternalName = "kettle/sample/Point"
+        val companionInternalName = $$"kettle/sample/Point$Companion"
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = outerInternalName,
+                moduleInternalName = $$"kettle/sample/Point$",
+                simpleName = "Point",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "origin",
+                            descriptor = "()Ljava/lang/String;",
+                            hostInternalName = companionInternalName,
+                            hostIsStatic = false,
+                            companionOuterInternalName = outerInternalName,
+                            companionFieldName = "Companion",
+                        ),
+                    ),
+            )
+        val outerBytes = stubPointOuterBytes()
+        val companionBytes = stubPointCompanionBytes()
+        val result =
+            ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                when (host) {
+                    outerInternalName -> outerBytes
+                    companionInternalName -> companionBytes
+                    else -> null
+                }
+            }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+
+        write(tmp, outerInternalName, outerBytes)
+        write(tmp, companionInternalName, companionBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Point\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val returned = moduleClass.getMethod("origin").invoke(module)
+        assertEquals("origin", returned)
+    }
+
     @Test
     fun `FIDELITY-13 -- the facade recognizes any instance of its real host class as equal`(
         @TempDir tmp: Path,

@@ -154,11 +154,17 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `of returns null only for a plain class with a companion -- neither case nor enum semantics`() {
-        // A plain class + companion pair has no root-class runtime protocol to build (no accessors, no
-        // enum entries) and its companion's real JVM host is a different, unmeasured shape -- still out of
-        // scope, per RuntimeBackingSpec.of's own KDoc.
-        assertNull(RuntimeBackingSpec.of(plainClassUnit))
+    fun `of returns a MODULE_FACADE spec for a plain class's own companion -- neither case nor enum semantics`() {
+        // Fixed 2026-08-29 (found while verifying FIDELITY-05): a plain class + companion pair previously
+        // built NO spec at all for the companion, a real, reproduced NoSuchFieldError: MODULE$ at the
+        // consumer's runtime the moment ANY companion member was called. `allFor` now builds a
+        // companionFacadeSpec independent of ownSpec (which stays null here -- the fixture's plain class
+        // has no properties of its own, only a companion).
+        val spec = requireNotNull(RuntimeBackingSpec.of(plainClassUnit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+        assertEquals("kettle/sample/Widget", spec.rootInternalName)
+        assertEquals($$"kettle/sample/Widget$", spec.moduleInternalName)
+        assertTrue(spec.forwarders.isEmpty(), "the fixture companion declares no methods")
     }
 
     @Test
@@ -295,7 +301,7 @@ class RuntimeBackingSpecTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(caseUnit, tmp, createRootClassFile = false)
 
-        val sidecarPath = tmp.resolve("kettle/sample/Point.kettle-backing")
+        val sidecarPath = tmp.resolve("kettle/sample/Point.case_class.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertTrue(written.contains(sidecarPath))
         assertEquals(expectedCaseText, Files.readString(sidecarPath))
@@ -307,25 +313,25 @@ class RuntimeBackingSpecTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(enumUnit, tmp, createRootClassFile = false)
 
-        val sidecarPath = tmp.resolve("kettle/sample/Color.kettle-backing")
+        val sidecarPath = tmp.resolve("kettle/sample/Color.enum.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertTrue(written.contains(sidecarPath))
         assertEquals(expectedEnumText, Files.readString(sidecarPath))
     }
 
     @Test
-    fun `writeTo a plain class-object unit writes no sidecar`(
+    fun `writeTo a plain class-object unit now writes a MODULE_FACADE sidecar for its companion -- companion-facade gap closed 2026-08-29`(
         @TempDir tmp: Path,
     ) {
+        // Mirrors `writeTo a plain object-only unit now writes a MODULE_FACADE sidecar` right below: a
+        // plain class's own companion previously got NO spec at all (see `allFor`'s `companionFacadeSpec`
+        // KDoc) -- now it does, exactly like a plain top-level object.
         val written = Scala3TastyEmitter().writeTo(plainClassUnit, tmp, createRootClassFile = false)
 
-        assertTrue(written.none { it.toString().endsWith(".kettle-backing") })
-        assertTrue(
-            Files
-                .list(tmp.resolve("kettle/sample"))
-                .use { it.toList() }
-                .none { it.toString().endsWith(".kettle-backing") },
-        )
+        val sidecarPath = tmp.resolve("kettle/sample/Widget.module_facade.kettle-backing")
+        assertTrue(Files.exists(sidecarPath), "written was: $written")
+        assertTrue(written.contains(sidecarPath))
+        assertTrue(Files.readString(sidecarPath).contains("kind facade"))
     }
 
     @Test
@@ -334,7 +340,7 @@ class RuntimeBackingSpecTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(plainObjectOnlyUnit, tmp, createRootClassFile = false)
 
-        val sidecarPath = tmp.resolve("kettle/sample/Solo.kettle-backing")
+        val sidecarPath = tmp.resolve("kettle/sample/Solo.module_facade.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertTrue(written.contains(sidecarPath))
         assertTrue(Files.readString(sidecarPath).contains("kind facade"))
@@ -365,27 +371,33 @@ class RuntimeBackingSpecTest {
     private val eitherUnit = Scala3SourceUnit(pkg, "Either", eitherClassDef, eitherObjectDef)
 
     @Test
-    fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names`() {
+    fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec`() {
         val specs = RuntimeBackingSpec.allFor(eitherUnit)
 
-        // eitherClassDef is neither case nor enum, so it contributes no spec of its own -- only the
-        // nested one.
-        assertEquals(1, specs.size, "specs was: $specs")
-        val nestedSpec = specs.single()
-        assertEquals(RuntimeBackingKind.CASE_CLASS, nestedSpec.kind)
+        // eitherClassDef is neither case nor enum, so it contributes no ownSpec of its own -- but it DOES
+        // have a companion (eitherObjectDef), so `allFor` now also builds that companion's own
+        // MODULE_FACADE spec (companion-facade gap closed 2026-08-29), listed BEFORE the nested one.
+        assertEquals(2, specs.size, "specs was: $specs")
+        val nestedSpec = specs.single { it.kind == RuntimeBackingKind.CASE_CLASS }
         assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName)
         assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName)
         assertEquals("Left", nestedSpec.simpleName)
         assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), nestedSpec.accessors)
+
+        val companionSpec = specs.single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        assertEquals("kettle/sample/Either", companionSpec.rootInternalName)
     }
 
     @Test
-    fun `of still returns only the unit's own spec, never a nested one`() {
-        // eitherUnit's own classDef is neither case nor enum, so of() (allFor().firstOrNull()) now
-        // surfaces the FIRST NESTED spec instead of null -- a shape that could not occur before 08-07
-        // added Scala3ObjectDef.nestedClasses. Documented here rather than left as a surprise.
+    fun `of now returns the unit's OWN companion facade spec, never a nested one -- companion-facade gap closed 2026-08-29`() {
+        // Before the companion-facade fix, eitherUnit's own classDef (neither case nor enum, no properties)
+        // contributed no spec at all, so of() (allFor().firstOrNull()) fell through to the FIRST NESTED
+        // spec instead. Now `allFor` lists the unit's OWN companion facade spec first, so of() returns
+        // THAT -- matching its own documented contract ("for unit's OWN root/companion pair only -- never
+        // a nested one"), a genuine improvement, not a regression to explain away.
         val spec = requireNotNull(RuntimeBackingSpec.of(eitherUnit))
-        assertEquals("Left", spec.simpleName)
+        assertEquals("Either", spec.simpleName)
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
     }
 
     @Test
@@ -394,12 +406,17 @@ class RuntimeBackingSpecTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(eitherUnit, tmp, createRootClassFile = false)
 
-        val nestedSidecarPath = tmp.resolve($$"kettle/sample/Either$Left.kettle-backing")
+        val nestedSidecarPath = tmp.resolve($$"kettle/sample/Either$Left.case_class.kettle-backing")
         assertTrue(Files.exists(nestedSidecarPath), "written was: $written")
         assertTrue(written.contains(nestedSidecarPath))
         assertTrue(Files.readString(nestedSidecarPath).contains($$"root kettle/sample/Either$Left"))
-        // The outer Either itself is neither case nor enum, so it gets no sidecar of its own.
-        assertTrue(written.none { it.toString() == tmp.resolve("kettle/sample/Either.kettle-backing").toString() })
+
+        // The outer Either itself is neither case nor enum, but it DOES have a companion (eitherObjectDef)
+        // -- companion-facade gap closed 2026-08-29 -- so it now ALSO gets its own sidecar.
+        val outerSidecarPath = tmp.resolve("kettle/sample/Either.module_facade.kettle-backing")
+        assertTrue(Files.exists(outerSidecarPath), "written was: $written")
+        assertTrue(written.contains(outerSidecarPath))
+        assertTrue(Files.readString(outerSidecarPath).contains("root kettle/sample/Either"))
     }
 
     // ---- 08-11: FIDELITY-09/10/11 -- forwarders/accessors this project's own example project surfaced as missing ----
@@ -937,5 +954,69 @@ class RuntimeBackingSpecTest {
                 operatorAliases = listOf(plain, withCompanion),
             )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
+
+    // ---- Sidecar-collision bug (found 2026-08-29, verifying FIDELITY-05): two DIFFERENT specs for the
+    // SAME unit that share a rootInternalName must each get their OWN sidecar file, not silently overwrite
+    // each other on disk. ----
+
+    @Test
+    fun `writeTo a class combining constructor properties and a defaulted member method writes TWO DISTINCT sidecars, not one overwriting the other`(
+        @TempDir tmp: Path,
+    ) {
+        // class Box(val width: Int, val height: Int) { fun handle(n: Int, x: Int = 5): String } -- Box's
+        // own PLAIN_ACCESSORS spec (width/height) and its own DEFAULT_FORWARD spec (handle's reduced-arity
+        // overload) both carry rootInternalName == "kettle/sample/Box". Before the fix, `writeTo` named
+        // every sidecar solely after its rootInternalName, so only the LAST-written spec's file survived --
+        // `width()`/`height()` silently lost their runtime backing (measured via javap on the real emitted
+        // class: `handle(int)` present, `width()`/`height()` entirely absent).
+        val primary =
+            Scala3DefDef(
+                name = "handle",
+                returnType = Scala3TypeRef.STRING,
+                params = listOf(Scala3Param("n", Scala3TypeRef.INT), Scala3Param("x", Scala3TypeRef.INT)),
+                jvmOwnerInternalName = "kettle/sample/Box",
+                jvmOwnerIsStatic = false,
+            )
+        val overload =
+            primary.copy(
+                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("x", Scala3TypeRef.INT)), mask = 2),
+            )
+        val boxClassDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Box",
+                classParent = Scala3TypeRef.OBJECT,
+                values = listOf(Scala3ValDef("width", Scala3TypeRef.INT), Scala3ValDef("height", Scala3TypeRef.INT)),
+                methods = listOf(primary, overload),
+            )
+        val unit = Scala3SourceUnit(pkg, "Box", boxClassDef, objectDef = null)
+
+        // Confirms the fixture actually exercises both specs, independent of writeTo's own file naming.
+        val specs = RuntimeBackingSpec.allFor(unit)
+        assertEquals(2, specs.size, "specs was: $specs")
+        assertTrue(specs.any { it.kind == RuntimeBackingKind.PLAIN_ACCESSORS })
+        assertTrue(specs.any { it.kind == RuntimeBackingKind.DEFAULT_FORWARD })
+
+        val written = Scala3TastyEmitter().writeTo(unit, tmp, createRootClassFile = false)
+
+        val accessorsSidecar = tmp.resolve("kettle/sample/Box.plain_accessors.kettle-backing")
+        val defaultForwardSidecar = tmp.resolve("kettle/sample/Box.default_forward.kettle-backing")
+        assertTrue(Files.exists(accessorsSidecar), "written was: $written")
+        assertTrue(Files.exists(defaultForwardSidecar), "written was: $written")
+        assertTrue(written.contains(accessorsSidecar))
+        assertTrue(written.contains(defaultForwardSidecar))
+
+        val accessorsSpec = RuntimeBackingSpec.parse(Files.readString(accessorsSidecar))
+        assertEquals(RuntimeBackingKind.PLAIN_ACCESSORS, accessorsSpec.kind)
+        assertEquals(
+            listOf(RuntimeBackingSpec.Accessor("width", "I"), RuntimeBackingSpec.Accessor("height", "I")),
+            accessorsSpec.accessors,
+        )
+
+        val defaultForwardSpecParsed = RuntimeBackingSpec.parse(Files.readString(defaultForwardSidecar))
+        assertEquals(RuntimeBackingKind.DEFAULT_FORWARD, defaultForwardSpecParsed.kind)
+        assertEquals("handle", defaultForwardSpecParsed.defaultForwarders.single().name)
     }
 }

@@ -192,6 +192,42 @@ class DefaultArgumentAcceptanceTest {
     }
 
     @Test
+    fun `constructor properties and a defaulted member method on the SAME class both work together -- sidecar-collision bug fixed 2026-08-29`(
+        @TempDir tmp: Path,
+    ) {
+        // Box's own PLAIN_ACCESSORS spec (width/height) and its own DEFAULT_FORWARD spec (resize's
+        // reduced-arity overload) share the SAME rootInternalName ("kettle/sample/Box") -- before the
+        // sidecar-collision fix, Scala3TastyEmitter.writeTo named every sidecar solely after its
+        // rootInternalName, so only the LAST-written spec's sidecar survived on disk and
+        // RuntimeBackingPass never saw the other. Measured via javap on the real emitted class BEFORE this
+        // fix: `resize(int)` present, `width()`/`height()` entirely absent. The existing "instance method
+        // with a trailing default" test above only ever called `resize`, never `width`/`height`, so it
+        // never caught this. This test calls all three together on the SAME instance.
+        val result =
+            run(
+                tmp,
+                "AccessorsAndDefaultTogether",
+                //language=Scala
+                """
+                package kettle.consumer.defaults
+                import kettle.sample.Box
+
+                object AccessorsAndDefaultTogether:
+                  def run: String =
+                    val b = new Box(2, 3)
+                    val resized = b.resize(7)
+                    b.width.toString + "," + b.height.toString + "," + resized.toString
+                """.trimIndent(),
+            )
+        assertEquals(
+            "2,3,12",
+            result,
+            "expected width=2, height=3 (PLAIN_ACCESSORS) and resize(7)=7+5=12 (DEFAULT_FORWARD) all " +
+                "working together on the same real Box instance; got: $result",
+        )
+    }
+
+    @Test
     fun `a default parameter that is not at the end gets no new overload -- only the full-arity call works`(
         @TempDir tmp: Path,
     ) {
