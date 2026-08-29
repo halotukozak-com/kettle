@@ -71,7 +71,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Nullable types (`T?`)                                 | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
 | Delegated properties                                  | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
 | Companion factory patterns                            | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
-| `internal` visibility modifier                        | Scala 3 package-private (vs. Kotlin's mangled-public)  | 🔭 Deferred (v2+) | FIDELITY-06 |
+| `internal` visibility modifier                        | Excluded from the emitted TASTY surface entirely        | ✅ Complete       | FIDELITY-06 |
 | Inline functions with `reified` type parameters       | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01   |
 | Coroutines/`suspend` functions                        | No direct Scala 3 equivalent                           | ⛔ Out of scope   | FUTURE-03   |
 | Scala 2 → TASTY generation                            | (separate generation path, no Kotlin compiler plugin)  | 🔭 Deferred (v2+) | FUTURE-04   |
@@ -106,7 +106,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 10 | Compiler contracts (`contracts { ... }`)                         | Smart-casting/conditional guarantees ignored by scalac                                      | 🔭 Deferred (v2+, FUTURE-08 — new)                                                                                                                                                                                                     |
 | 11 | Sealed hierarchy exhaustiveness checking                         | scalac doesn't inspect Kotlin `@Metadata` to check exhaustiveness                           | ✅ **Complete** (SEALED-01/02/03, BODY-02) — this is exactly what Kettle fixes                                                                                                                                                         |
 | 12 | Delegated properties (`by delegate`)                             | No native consumption; must go through synthetic `$delegate` fields                         | 🔭 Deferred (v2+, FIDELITY-04)                                                                                                                                                                                                         |
-| 13 | `internal` visibility modifier                                   | Compiles to public-with-mangled-name, breaking clean encapsulation                          | 🔭 Deferred (v2+, FIDELITY-06 — new)                                                                                                                                                                                                   |
+| 13 | `internal` visibility modifier                                   | Compiles to public-with-mangled-name, breaking clean encapsulation                          | ✅ **Complete** — `KotlinToScala3Mapper` already filters every declaration list to `PUBLIC` only; an `internal` member is absent from Kettle-emitted TASTY entirely (cleaner than the row's originally-imagined "package-private" shape) — `InternalVisibilityAcceptanceTest`                                                        |
 | 14 | Top-level functions/properties                                   | Must invoke via the synthetic `FileNameKt` wrapper class                                    | ✅ **Complete** (TYPE-04) — properties confirmed broken at runtime 2026-08-28, then fixed the same day (FIDELITY-10 RESOLVED, `getter-name forwarder`)                                                                                 |
 | 15 | Null-safety enforcement (`T` vs `T?`)                            | Collapses to Java platform types, bypassing compile-time null-safety                        | 🔭 Deferred (v2+, FIDELITY-03)                                                                                                                                                                                                         |
 | 16 | Companion members without `@JvmStatic`/`@JvmField`               | Must reference `Class.Companion.method()`, not `Class.method()`                             | ✅ **Complete** (TYPE-05) — real TASTY companion linkage, no `@JvmStatic` workaround needed                                                                                                                                            |
@@ -117,9 +117,9 @@ which Kettle's TASTY emission is designed to eliminate.
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
 
 **Reading this table:** roughly 40% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
-directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 9, 11, 14, 16, 20, 21, and likely 17), plus
+directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 9, 11, 13, 14, 16, 20, 21, and likely 17), plus
 one more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed gaps — most
-now tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..10) rather than left as an undocumented "known
+now tracked as explicit v2+ requirements (FUTURE-05..10) rather than left as an undocumented "known
 limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of scope; one (context
 parameters, row 7) is now Complete (Phase 10, CTXREC-01) — Kotlin's actual stable construct is context PARAMETERS
 (`context(name: Type)`), not the deprecated unnamed context receivers this row previously named. Row 9 (named
@@ -211,8 +211,9 @@ label.*
 *Updated: 2026-08-29 — post-v1.0 ad-hoc gap closure (no formal phase/requirement, milestone requirements now tracked
 only here): FIDELITY-01 (named args) confirmed complete with zero production code; FIDELITY-01 (default argument
 values) partially closed for the trailing-suffix case via real overloads forwarding to kotlinc's own `$default`
-method; FUTURE-11 (functional interfaces / SAM conversion) confirmed complete with zero production code, the same
-"already works via an existing platform mechanism" pattern as MIRROR-01 and named arguments.*
+method; FUTURE-11 (functional interfaces / SAM conversion) confirmed complete with zero production code; FIDELITY-06
+(`internal` visibility) confirmed complete with zero production code — `KotlinToScala3Mapper` already filters every
+declaration list to `PUBLIC` only, so an `internal` member was already fully absent from the emitted TASTY surface.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
