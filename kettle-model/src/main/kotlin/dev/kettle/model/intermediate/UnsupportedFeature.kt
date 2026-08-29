@@ -44,6 +44,14 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
+    /**
+     * Still UNUSED (verified by grep) after FIDELITY-01's default-value half shipped
+     * (`KotlinToScala3Mapper.mapFunction`'s trailing-suffix overloads, `DefaultArgumentAcceptanceTest`):
+     * every case that degrades rather than fully represents a default (a non-trailing default parameter,
+     * an abstract member) degrades SILENTLY, exactly as it always did pre-FIDELITY-01 -- there is no new
+     * refusal path whose diagnostic this constant would back. Retained as a documented, deliberately-unused
+     * registry entry rather than removed, in case a future phase's refusal path does need it.
+     */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
     OPERATOR_OVERLOAD("operator overload", "FIDELITY-02"),
     TYPE_ALIAS("type alias", "v1 representability limit"),
