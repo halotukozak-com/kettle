@@ -1055,6 +1055,7 @@ class KotlinToScala3Mapper {
             Scala3TypeMapping.toScala3(prop.type),
             jvmOwnerInternalName = prop.jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
+            isMutable = prop.isMutable,
         )
     }
 

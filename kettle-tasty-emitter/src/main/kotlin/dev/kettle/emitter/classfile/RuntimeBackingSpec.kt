@@ -109,10 +109,15 @@ data class RuntimeBackingSpec(
      */
     val operatorAliases: List<OperatorAlias> = emptyList(),
 ) {
-    /** One case-class accessor: its name and its JVM descriptor. */
+    /** One case-class/plain-class accessor: its name and its JVM descriptor. [isMutable] (row 26,
+     *  `.planning/FEATURE-PARITY.md`) is read only by [RuntimeBackingKind.PLAIN_ACCESSORS] backing (a
+     *  case-class accessor is a constructor `val`, never a class-body `var` — always false there) — when
+     *  true, [dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking] also backs the `<name>_=` setter
+     *  [Scala3TreePickler]'s `mutableSetterDefDef` pickled alongside the getter. */
     data class Accessor(
         val name: String,
         val descriptor: String,
+        val isMutable: Boolean = false,
     )
 
     /**
@@ -331,7 +336,9 @@ data class RuntimeBackingSpec(
                             moduleInternalName = "",
                             simpleName = unit.rootName,
                             accessors =
-                                classDef.values.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                                classDef.values.map {
+                                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
+                                },
                         )
                     }
 
@@ -747,7 +754,7 @@ data class RuntimeBackingSpec(
             // Content lines are printed whenever non-empty, independent of `kind` -- 08-11 gave CASE_CLASS
             // its own `forwarders` too (FIDELITY-09), so gating strictly by kind (the pre-08-11 shape)
             // would have silently dropped them from the sidecar.
-            spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}" }
+            spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}${if (it.isMutable) " mutable" else ""}" }
             spec.entryNames.forEach { lines += "entry $it" }
             spec.parentInternalName?.let { lines += "parent $it" }
             spec.forwarders.forEach {
@@ -853,8 +860,10 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("accessor ") -> {
                         val parts = line.removePrefix("accessor ").split(" ")
-                        require(parts.size == 2) { "malformed accessor line '$line'" }
-                        accessors += Accessor(parts[0], parts[1])
+                        require(parts.size == 2 || (parts.size == 3 && parts[2] == "mutable")) {
+                            "malformed accessor line '$line'"
+                        }
+                        accessors += Accessor(parts[0], parts[1], isMutable = parts.size == 3)
                     }
 
                     line.startsWith("entry ") -> {
