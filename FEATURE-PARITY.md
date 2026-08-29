@@ -78,7 +78,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | `@JvmInline value class`                              | Scala 3 `AnyVal`/opaque type, resolving name mangling  | 🔭 Deferred (v2+) | FUTURE-05   |
 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | Real unboxing (depends on FUTURE-05)                   | 🔭 Deferred (v2+) | FUTURE-06   |
 | Function literals with receiver (`T.() -> R`)         | Ordinary Scala lambda, receiver as a leading positional param | ✅ Complete (functional; DSL ergonomics not preserved, see row 24) | FUTURE-07   |
-| Compiler contracts (`contracts { ... }`)              | Scala 3 smart-casting, where equivalent exists         | 🔭 Deferred (v2+) | FUTURE-08   |
+| Compiler contracts (`contracts { ... }`)              | No Scala 3 equivalent                                   | ⛔ Out of scope   | FUTURE-08   |
 | `@DslMarker` scope isolation                          | Preserved for Scala 3 DSL consumers                    | 🔭 Deferred (v2+) | FUTURE-09   |
 | Callable/property references (`::foo`, `KProperty`)   | Scala 3 function types/reflection bridge               | 🔭 Deferred (v2+) | FUTURE-10   |
 | Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | ✅ Complete       | FUTURE-11   |
@@ -103,7 +103,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 7  | Context parameters/receivers (`context(...)`)                    | Raw Kotlin interop: invisible to Scala's given/implicit system, must be passed positionally | ✅ **Complete** — CTXREC-01 (Phase 10); `ContextParameterAcceptanceTest`                                                                                                                                                               |
 | 8  | Default argument values                                          | Cannot omit without `@JvmOverloads` (limited Java overload generation)                      | 🚧 **Partial** (FIDELITY-01) — a strict TRAILING run of Kotlin-defaulted parameters (`fun f(a, b = 1, c = 2)`) gets one real, executable Scala overload per dropped suffix length, forwarding via `INVOKESTATIC` to kotlinc's own real `<name>$default`; a non-trailing default (`fun f(a, b = 1, c)`) stays unrepresented (silently extracted as an ordinary required parameter, unchanged), and constructors/`copy()`/abstract members are explicitly out of scope — `DefaultArgumentAcceptanceTest`, `DefaultArgumentGroundTruthTest`                              |
 | 9  | Named arguments                                                  | Kotlin parameter names not targetable by Scala's named-arg syntax                           | ✅ **Complete** — Scala 3's `f(y = 2, x = 1)` reads the callee's real parameter names straight out of TASTY, which Kettle already emits; zero production code needed — `NamedArgumentAcceptanceTest`                                 |
-| 10 | Compiler contracts (`contracts { ... }`)                         | Smart-casting/conditional guarantees ignored by scalac                                      | 🔭 Deferred (v2+, FUTURE-08 — new)                                                                                                                                                                                                     |
+| 10 | Compiler contracts (`contracts { ... }`)                         | Smart-casting/conditional guarantees ignored by scalac                                      | ⛔ **Out of scope** (FUTURE-08, reclassified 2026-08-29) — a Kotlin contract is a pure KOTLIN-COMPILER-internal smart-cast hint with ZERO bytecode/TASTY representation of any kind; Scala 3 has no analogous "callee tells caller's flow-typer X" mechanism to target, matching FUTURE-03's own "no Scala 3 equivalent exists" framing rather than a real v1-vs-v2 scope choice                                          |
 | 11 | Sealed hierarchy exhaustiveness checking                         | scalac doesn't inspect Kotlin `@Metadata` to check exhaustiveness                           | ✅ **Complete** (SEALED-01/02/03, BODY-02) — this is exactly what Kettle fixes                                                                                                                                                         |
 | 12 | Delegated properties (`by delegate`)                             | No native consumption; must go through synthetic `$delegate` fields                         | 🔭 Deferred (v2+, FIDELITY-04)                                                                                                                                                                                                         |
 | 13 | `internal` visibility modifier                                   | Compiles to public-with-mangled-name, breaking clean encapsulation                          | ✅ **Complete** — `KotlinToScala3Mapper` already filters every declaration list to `PUBLIC` only; an `internal` member is absent from Kettle-emitted TASTY entirely (cleaner than the row's originally-imagined "package-private" shape) — `InternalVisibilityAcceptanceTest`                                                        |
@@ -200,6 +200,7 @@ populates both `Scala3DefDef.contextParams` and `Scala3DefDef.receiverParam`, an
 | HKT emulation (`Kind<F, A>`)                                            | Historical pre-0.11 Arrow pattern, unused by current Arrow             |
 | Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first                            |
 | Byte-for-bit Scala `lazy val` reconstruction                            | Plain forwarding getter/setter is functionally correct                 |
+| Compiler contracts (`contracts { ... }`)                                | No Scala 3 equivalent; a pure Kotlin-compiler-internal smart-cast hint with zero bytecode representation |
 
 ---
 *Generated: 2026-08-27, from REQUIREMENTS.md/ROADMAP.md as of commit `b882651`.*
@@ -277,6 +278,11 @@ real, separate correctness bug: a nullable Kotlin PRIMITIVE (`Int?`, `Boolean?`,
 primitive (`scala.Int`) instead of its real compiled boxed wrapper (`java.lang.Integer`) — fixed in
 `Scala3TypeMapping` (`NULLABLE_PRIMITIVE_BOXES`, checked before the ordinary `BUILTINS` lookup, zero effect on the
 non-nullable path) — `NullableTypeAcceptanceTest`, both matrix legs.*
+*Updated: 2026-08-29 — FUTURE-08 (compiler contracts) reclassified from "Deferred (v2+)" to "Out of scope": a
+Kotlin `contracts { ... }` block is a pure Kotlin-compiler-internal smart-cast hint with ZERO bytecode/TASTY
+representation of any kind, and Scala 3 has no analogous callee-tells-caller's-flow-typer mechanism to target —
+this was never a real v1-vs-v2 scope choice, matching FUTURE-03's own "no Scala 3 equivalent exists" framing.
+Documentation-only correction, no code change.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
