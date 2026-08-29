@@ -1,282 +1,581 @@
 # Feature Research
 
-**Domain:** Cross-language compiler interop — Kotlin compiler plugin emitting Scala 3 TASTY **Researched:** 2026-08-01
-**Confidence:** MEDIUM (TASTY's official overview docs confirm the format captures full post-typecheck ASTs and
-Scala-3-specific constructs like unions/intersections/parameterized traits, but the spec itself does not publicly
-enumerate a field-by-field mapping for every AST node kind — tree-shape details below are inferred from JVM bytecode
-behavior of both languages, cross-checked with official Kotlin docs and the Scala 3 TASTY overview. Byte-level claims
-about Kotlin coroutine/delegate internals are sourced from community deep-dives, not official spec, and are flagged LOW
-where that is the sole source.)
+**Domain:** Kotlin → Scala 3 TASTY compiler-plugin fidelity (Kettle v1.1 "Extended Kotlin Fidelity")
+**Researched:** 2026-08-29
+**Confidence:** HIGH for constructs measured in-repo (default-arg ABI, value-class refusal, row-27 root cause,
+delegation IR shape, type-param bound mapper); MEDIUM for the JVM-ABI edges not yet measured against pinned
+kotlinc 2.4.0 (interface-`$default` under `-jvm-default=all`, value-class mangling-hash reproduction,
+inner-class `this$0` ctor shape); these are flagged per-feature and are the natural first measurement tasks.
+
+> **Scope.** This file covers ONLY the seven NEW v1.1 work items. The 2026-08-29 post-v1.0 gap-closure set
+> (FIDELITY-02..06, FUTURE-07/10/11, mutable `var`, named args, trailing-default run) is already shipped and
+> is being *formalized* as v1.1 requirements, not re-researched. Every "done" statement below is a concrete
+> Scala-3-caller snippet that must **compile AND run** (rung-3 evidence, both CI matrix legs: Scala 3.3.8 LTS
+> and 3.8.4), matching this project's standing discipline.
+
+---
+
+## Observable-success bar (how every v1.1 feature is judged)
+
+Pattern, from the existing `*AcceptanceTest` suite (`DefaultArgumentAcceptanceTest`,
+`GenericConstructorInferenceAcceptanceTest`, `ValueClassAcceptanceTest`, `MutablePropertyAcceptanceTest`, …):
+
+1. real kotlinc 2.4.0 compiles a Kotlin fixture, with the real Kettle plugin attached (`KettleEmittedClasspath.from`)
+2. assert `out.kettleWarnings.isEmpty()` **and** `out.attribution.runtimeBacking.skipped.isEmpty()` (a
+   real signal channel a whole class of bugs hid behind pre-2026-08-29)
+3. real scalac (both legs) compiles a Scala 3 consumer against the emitted `.tasty` + `.class`, `-Werror`
+4. `ScalaOracle.invokeObjectMethod(...)` runs the consumer on a real JVM and the returned value is asserted
+5. for a *refusal*, instead assert the located, categorised `FUTURE-xx`/`FIDELITY-xx` warning fires AND the
+   symbol is genuinely absent from TASTY (consumer fails to resolve it) — never silently present-and-broken
+
+A "GroundTruthTest" (changes no production code) freezes the real kotlinc ABI first; the acceptance test
+then depends on those frozen constants. Expect a `*GroundTruthTest` for value-class mangling, inner-class
+ctor shape, constructor-`$default`, and the `copy$default` / interface-`$default` ABIs.
+
+---
 
 ## Feature Landscape
 
-### Table Stakes (Users Expect These)
+### Table Stakes (a "native fidelity" bridge is expected to have these)
 
-These are the features PROJECT.md already names as v1 requirements. Without all of them, "a Kotlin library behaves as
-native Scala 3" is false, and the whole value proposition collapses back to "just use Java interop."
+| Feature | Why expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| **Interface delegation** (`class Store : Repo by backing`) | Common Kotlin composition idiom; a Scala caller expects `Store` to *be* a `Repo` with the full method surface | **LOW** | Very likely **zero production code** — kotlinc emits the forwarders as ordinary `DELEGATED_MEMBER` methods that already pass `isEligibleMember()` and get body-less DEFDEFs + real-bytecode dispatch. Needs an acceptance test + a `jvmOwnerInternalName` check. |
+| **`inner class` — safe refusal** | Silent runtime trap today (mapped as a static nested class; real ctor needs an outer `this`) — same failure family as pre-fix value classes / reified | **LOW** | One `IrClass.isInner` boolean threaded into `KClassDecl` + one `refuse(...)` in the mapper. Correctness fix, not a feature. Should land first. |
+| **`copy()` with partial args** on a data class (`x.copy(field = y)`) | *The* idiomatic case-class operation; `feature-showcase` already had to write the un-idiomatic `p1.copy(x = 10, y = p1.y)` | **MEDIUM** | Default values are trivially `this.<field>` — no expression reconstruction. Needs Scala default-getter accessors (`copy$default$N`) + `HASDEFAULT` param flag + runtime backing that returns `this.componentN()`. |
+| **Non-trailing default arg, single-param drop** (`f(a, b = 1, c)` callable as `f(a, x)` / `f(a, c = x)`) | Named/default args already "work"; the trailing-only restriction is an obvious hole a caller hits immediately | **MEDIUM** | `$default`-method ABI + `Scala3DefaultForward` + mask machinery already exist for the trailing run. Generalise the mapper loop (`KotlinToScala3Mapper` ~line 1038) to emit one reduced overload per individually-droppable defaulted param, with a signature-collision guard. |
+| **`typealias` (monomorphic)** → `type Name = Other` | A named public type in a Kotlin API should be nameable from Scala | **LOW–MEDIUM** | kotlinc already *expands* every use site in IR, so calls work without it — this is additive sugar. Un-drop `IrTypeAlias` in the extractor + reuse the existing `Scala3TypeAlias` pickler path (built for `MirroredMonoType`). |
+| **Multiple upper bounds** (`where T : A, T : B`) → `T <: A & B` | Bounded generics are everywhere in real Kotlin libs (and Arrow); Kettle currently *refuses* them (`MULTIPLE_UPPER_BOUNDS`) | **MEDIUM** | Model: `Scala3TypeParam.upperBound` → intersection (list / `AndType`). Pickler: new `ANDtpt`/`AndType` node. Mapper: delete the refusal at `mapTypeParam`. |
+| **Value class / unsigned primitive — table-stakes pass-through** | `UInt`/`ULong`/… and one-field wrappers appear in real APIs (Arrow `NonEmptyList`: 111 refused decls today); a bridge that refuses all of them feels broken | **MEDIUM** | Erase the value class to its underlying type everywhere (`Wrapper` → `Int`), forward to the **real mangled method name read from the compiled `.class`** (don't reproduce kotlinc's hash). Covers: fn taking one VC param, fn returning a VC, `UInt` params/returns. |
 
-| Feature                                                               | Why Expected                                                                                                                                                                                                          | Complexity  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-|-----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Classes/interfaces + inheritance                                      | Baseline OOP mapping; everything else builds on this                                                                                                                                                                  | LOW–MEDIUM  | Kotlin classes/interfaces and Scala 3 classes/traits are both compiled to ordinary JVM classes/interfaces already — the JVM shapes are nearly identical. Main work is re-expressing Kotlin IR class/member trees as TASTY class/member trees (symbol tables, `Definitions` linkage) rather than a semantic gap.                                                                                                                                                                                                                                                                                       |
-| Data classes → case classes                                           | Kotlin data classes and Scala case classes serve the same purpose (value-style equality/copy/destructuring) and users expect `copy()`, structural `equals`/`hashCode`, and pattern-match destructuring to "just work" | MEDIUM      | Kotlin auto-generates `equals`/`hashCode`/`toString`/`copy`/`componentN()`; Scala case classes auto-generate `equals`/`hashCode`/`toString`/`copy`/`unapply`/`productElement`. The generated *methods* differ in name and shape (`componentN` vs `productElement`+`unapply`), so faithful emission means synthesizing genuine case-class-shaped TASTY members, not just copying Kotlin's synthetic methods as-is.                                                                                                                                                                                     |
-| Sealed classes/interfaces → sealed hierarchies                        | This is Arrow's (and most idiomatic Kotlin FP code's) primary modeling tool for ADTs; without it, exhaustive `match` on a Kotlin `Either`/`Option`-style type is impossible from Scala                                | MEDIUM–HIGH | Map to a **sealed trait/abstract class + case-class subtypes** (not a Scala 3 `enum`) — see Dependency notes below for why enums are the wrong default target. Requires: (a) marking the base type `sealed` in TASTY so the Scala 3 compiler's exhaustiveness checker can enumerate known subtypes, (b) correct subtype linkage even when Kotlin permits subclasses to live in separate files (same-module sealed hierarchies, allowed since Kotlin 1.5), (c) faithful translation of each subtype's shape (many sealed subtypes are themselves data classes, e.g. Arrow's `Either.Left`/`Right`).    |
-| Extension functions → Scala 3 extension methods                       | Named explicitly by user; Arrow's entire API surface (`.left()`, `.map`, `.getOrElse`, typeclass-style extensions) is delivered as extension functions                                                                | MEDIUM      | Both compile to a static-ish method with the receiver as an implicit first parameter — the JVM shapes are structurally close. The gap is that Scala 3 needs the TASTY tree tagged with the `Extension` modifier/flag (and typically grouped under an `extension (x: T)` clause) so that `receiver.method()` dot-syntax resolves; without that tag it's just a static helper method, not a discoverable extension. Kotlin's receiver-as-first-JVM-arg convention and Scala 3's extension-method convention are compatible enough that this is a tagging/reshaping problem, not a semantic-gap problem. |
-| Objects/companion objects → Scala objects                             | Singletons and static-style members are pervasive in both languages (factory methods, constants, typeclass instances)                                                                                                 | LOW–MEDIUM  | Both Kotlin objects and Scala objects compile to a singleton class with a static `INSTANCE`/`MODULE$` field — already structurally aligned at the JVM level. For *companion* objects specifically, TASTY needs the companion-linkage relationship (class ↔ its companion module) recorded explicitly so Scala 3 treats members as "on the companion," not just an unrelated nested object.                                                                                                                                                                                                            |
-| Generics + variance (in/out ↔ -/+)                                    | Kotlin and Scala 3 both use declaration-site variance with near-identical semantics; Arrow's `Either<out A, out B>` etc. depend on this                                                                               | LOW–MEDIUM  | This is the cleanest mapping in the whole feature set: Kotlin `out T`/`in T` correspond directly to Scala `+T`/`-T`. Star-projections (`List<*>`) and use-site variance (Kotlin's `List<out T>` at call sites, closer to Java wildcards) need explicit handling since Scala 3 doesn't have use-site variance in the same form — likely projected to existential-ish bounds or the declared variance, needs a concrete decision per case.                                                                                                                                                              |
-| Top-level functions/properties                                        | Scala 3 (unlike Scala 2) supports genuine top-level defs/vals, so this is a first-class target, not a package-object workaround                                                                                       | LOW         | Good fit: Kotlin already compiles top-level declarations into a synthetic `FooKt` facade class; Scala 3 TASTY needs top-level defs represented directly (no wrapper class exposed), which TASTY supports natively since Scala 3 dropped the package-object requirement for top-level members.                                                                                                                                                                                                                                                                                                         |
-| Enum classes → Scala 3 enums                                          | Direct conceptual match; both are closed sets of singleton-like cases                                                                                                                                                 | LOW–MEDIUM  | Kotlin `enum class` (fixed set of instances, optionally with constructor args and abstract members per-entry) maps cleanly onto Scala 3 `enum` (which also supports per-case constructor args and can carry abstract members). This is a much cleaner 1:1 mapping than sealed-class-hierarchy handling — keep enum-class support separate/simpler from general sealed-hierarchy support (see dependency notes).                                                                                                                                                                                       |
-| Method-body IR translation (control flow, `when`, `if`, loops, calls) | Every table-stakes construct above is empty scaffolding unless the *bodies* of methods (the actual logic) are translated faithfully — TASTY stores full post-typecheck ASTs, not just signatures                      | HIGH        | This is the largest hidden table-stakes item, easy to underweight because it's not called out as its own PROJECT.md checkbox but is implied by "generated TASTY represents Kotlin data classes / extension functions / etc." A `when` expression over a sealed hierarchy needs to become a genuine Scala 3 `match` (or the underlying `if`/`isInstanceOf` chain) in the TASTY tree — this is where "does downstream Scala code actually get correct exhaustiveness checking and correct runtime behavior" gets decided, not just at the type-signature level.                                         |
+### Differentiators (raise the fidelity bar past "good enough")
 
-### Differentiators (Competitive Advantage)
+| Feature | Value proposition | Complexity | Notes |
+|---------|------------------|------------|-------|
+| **Generic-constructor type inference** (row 27): `Box(Circle(1.0))` / `new Box(Circle(1.0))` infer `T = Circle` | The single documented gap that forces un-idiomatic `new Box[Circle](...)` throughout `feature-showcase`; "Creator Applications" (SIP 46) is a headline Scala 3 ergonomic | **HIGH** | Architectural: the pickler must share ONE symbol between a class's `TYPEPARAM` (written in the TEMPLATE) and its primary-constructor DEFDEF's matching one, via a `SHAREDtype`/`TYPEREFdirect` back-reference across a TEMPLATE→DEFDEF scope boundary — a deliberate departure from the pickler's "Invariant 1" (never do address bookkeeping). 08-06 built a *narrower* precedent (method-type-param self-reference within one DEFDEF). |
+| **Full value-class support** | Genuine name-mangling / box-unbox / `constructor-impl` awareness — makes VC-heavy APIs first-class, not just "callable if you squint" | **HIGH** | Beyond pass-through: nested VCs, a VC implementing an interface (boxed form appears at interface-typed sites → box/unbox insertion), a VC in a generic position (`List<Wrapper>` always boxed), VC `equals`/`hashCode`. Construction lowering (`Wrapper(5)` → `constructor-impl`). |
+| **`typealias` (generic)** → `type Name[T] = Other[T, String]` | Parameterised aliases are the common case (`typealias StringMap<V> = Map<String, V>`) | **MEDIUM** | Needs `Scala3TypeAlias.typeParams` + a type-lambda RHS in TASTY (`LAMBDAtpt` / `HKTypeLambda`) — real pickler work the monomorphic case doesn't touch. Alias-to-function-type is free once function types map (already do). Nested aliases: emit fully-expanded (IR already expands). |
+| **f-bounded type params on classes** (`class Sorter<T : Comparable<T>>`) | Self-referential bounds are standard for comparable/builder-style APIs | **MEDIUM** | 08-06's `TYPEREFdirect` + `Picked`/label/patch machinery already handles a *method* type-param self-reference; extend to `classLevelTypeParam`. Overlaps the row-27 "address sharing" family. |
+| **Full path-dependent `inner class`** — `val i = outer.Inner(...)`, captured outer ref usable | Kotlin inner classes model "a thing that belongs to an instance"; a real translation preserves that | **HIGH** | Requires the class-body-nested `Scala3ClassDef` + `SELECTtpt` type-projection shape that **08-07 explicitly deferred** ("never written and only partially measured"). New runtime backing: `new Outer$Inner(outer, args)` with the outer ref as leading ctor arg. |
+| **Constructor default args** (`class Foo(val a: Int, val b: Int = 1)` → `new Foo(1)`) | Symmetry with function defaults; common in config-object-style Kotlin | **MEDIUM–HIGH** | `<init>$default` / `DefaultConstructorMarker` ABI. No existing "extra constructor overload" pickler path (constructors go through `ClassPickler`/`primaryConstructor`). Interacts with case-class synthesis for data classes. |
+| **Abstract / interface members with defaults** (`interface I { fun f(x: Int = 1) }`) | Completes FIDELITY-01 | **HIGH**, lower value | Kotlin 2.2+ (2.4.0 pinned) compiles interface bodies to real JVM default methods, but the *default-arg* `f$default` is still a separate synthetic static. No single impl to forward from; Kettle would emit a genuine default method on the trait calling `f$default`. Candidate to **partial / defer**. |
 
-Harder features. These are what make Kettle useful for **real** Kotlin libraries (like Arrow) rather than toy classes,
-but each carries meaningfully higher translation risk and should come after table stakes are proven end-to-end.
+### Anti-Features (tempting, wrong for this milestone)
 
-| Feature                                                                    | Value Proposition                                                                                                                                                                                                                                          | Complexity  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Default & named parameters                                                 | Extremely common in idiomatic Kotlin APIs (including Arrow's constructors/DSL builders); without it, every call site loses ergonomics and Scala consumers must supply every argument                                                                       | MEDIUM      | Actually a *favorable* pairing: Scala already has its own default-parameter mechanism (synthetic `x$default$N` companion methods) and native named-argument call syntax, so the target shape already exists in Scala 3's own compiler model — this isn't "bytecode-hack vs bytecode-hack," it's "two different synthetic-method conventions for the same source-level feature," and TASTY represents defaults as tree-level default value expressions above the bytecode layer. The real cost is faithfully re-expressing Kotlin's default-value *expressions* (which can be arbitrary code referencing earlier parameters) as Scala-compatible TASTY trees, which requires general expression-IR translation — this pulls in the same complexity as method-body translation above.                                                                                                                         |
-| Operator overloading                                                       | Kotlin's `operator fun plus/get/set/invoke/compareTo/...` conventions correspond to Scala's symbolic-method convention (`+`, `apply`, `update`, ordering) — supporting this lets `a + b`, `xs(i)`, `f(x)` "just work" from Scala on a Kotlin-authored type | MEDIUM      | Not a semantic gap — the two languages use different *naming conventions* for the same JVM mechanism (a method the language recognizes specially at call sites). Since we control the emitted TASTY method name directly (not constrained to reuse Kotlin's `plus`/`get`/`invoke` names), each Kotlin operator convention can be re-emitted under Scala's symbolic name. Requires a maintained conversion table (Kotlin operator name → Scala operator symbol) and correct arity/variance handling per operator.                                                                                                                                                                                                                                                                                                                                                                                            |
-| Nullable types (`T?`) — fidelity choice                                    | Kotlin's null-safety is central to its API design (nearly every Arrow signature uses `T?` or `Either`); getting this wrong makes every Kotlin API feel like raw Java interop again, defeating the project's core value proposition                         | MEDIUM–HIGH | Two real target options, not a settled decision: **(a)** emit as a plain (non-null) type, matching today's Java-interop behavior — cheap, but loses the null-safety information Kotlin encodes, so this is really just "no worse than Java interop." **(b)** emit as Scala 3's `T                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Null` union type under its **explicit nulls** feature — a closer semantic match (Kotlin `T?` and Scala 3 `T | Null` are structurally very similar: both are "ordinary type or a null value" unions), but explicit nulls is an **opt-in, non-default Scala 3 compiler flag**, so downstream consumers only get real safety if they've enabled it, and mixing explicit-nulls types into a codebase that hasn't enabled the flag has rough edges. This needs an explicit decision, not an assumption — recommend option (b) as the differentiator (real fidelity), gated behind detecting/flagging when the consuming project has explicit nulls enabled, falling back to (a) otherwise. |
-| Delegated properties (`by lazy`, `Delegates.observable`, custom delegates) | Common idiom in Kotlin for lazy singletons, observable state, and custom property semantics — appears throughout real-world Kotlin code                                                                                                                    | MEDIUM      | At the JVM level a delegated property is "just" a hidden field holding a delegate object plus a getter/setter that calls `getValue()`/`setValue()` on it — there is no special bytecode magic, so the underlying value is reachable through ordinary method calls regardless of what TASTY tree shape is chosen. The pragmatic path: expose as a plain `val`/`var` backed by a getter/setter that forwards to the delegate — functionally correct dot-syntax access from Scala, without attempting to reconstruct Scala's own `lazy val` bitmap-field mechanism (which has a different internal shape). Full fidelity (e.g., making a `by lazy` val show up as an idiomatic Scala `lazy val` in TASTY, rather than a def-backed getter) is a nice-to-have refinement, not required for correctness.                                                                                                         |
-| Inline functions with `reified` type parameters                            | Common in Kotlin generic utility APIs (e.g. `inline fun <reified T> ...`) including some Arrow helpers                                                                                                                                                     | HIGH        | `reified` only exists because the Kotlin compiler inlines the function body at every call site and substitutes the concrete type — there is no non-inlined JVM method carrying the same runtime-type-availability behavior. This means the *feature itself* (as Kotlin defines it) cannot be represented as a single ordinary TASTY method signature; genuine fidelity would require either (a) treating it like a Scala 3 `inline def` with a `scala.compiletime` type-class-tag style mechanism (a real but nontrivial re-implementation on the Scala side, since Scala's own reified-type story is `ClassTag`/`TypeTest`-based, not inline-substitution-based), or (b) emitting a type-erased fallback signature that compiles but loses the reification guarantee. Treat as differentiator-tier at best; do not assume this is solvable with the same machinery as ordinary inline/generic translation. |
-| `when` exhaustiveness ↔ Scala 3 `match` exhaustiveness                     | Arrow-style code relies heavily on exhaustive `when` over sealed hierarchies; Scala users expect the equivalent compiler-enforced exhaustiveness on `match`                                                                                                | MEDIUM      | This mostly falls out "for free" once (a) sealed-hierarchy translation (table stakes) and (b) method-body IR translation (table stakes) are both correct — Scala 3's own compiler performs exhaustiveness checking on `match` against whatever sealed hierarchy TASTY declares, so there's no separate exhaustiveness-checking logic to build. The remaining differentiator-tier work is translating Kotlin `when` expressions (which support subject-less boolean chains, range checks, multiple labels per branch, and `is` type checks) into the closest faithful Scala 3 `match` pattern shape, rather than a generic `if`-chain that would compile but wouldn't get exhaustiveness checking from Scala's compiler.                                                                                                                                                                                     |
-| Companion-object factory patterns as Scala 3 `apply`/smart constructors    | Idiomatic in both ecosystems (Kotlin: `companion object { fun of(...) }`, Scala: companion `apply`) — Arrow leans on this for constructing `Either`/`Option`/etc. via extension-style helpers                                                              | LOW–MEDIUM  | Mostly inherits from companion-object support (table stakes) plus default/named-parameter support; the main differentiator-tier addition is recognizing Kotlin factory-method naming conventions (`of`, `invoke`-via-companion, etc.) and optionally re-exposing them under Scala's `apply` convention so `Foo(...)` call syntax works from Scala, not just `Foo.of(...)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Feature | Why requested | Why problematic | Better approach |
+|---------|---------------|-----------------|-----------------|
+| Reproduce kotlinc's value-class mangling hash in Kettle | "Then we don't need the class file" | Undocumented, versioned (changed in 1.4.30, has a compat flag), a moving target across kotlinc releases | Read the real method name from the compiled `.class` in the runtime-backing pass (`ClassFileFacts` already gives Kettle this access) |
+| Emit true Scala-level default parameter *expressions* for arbitrary functions | Full `f(a, c = x)` for any subset | Needs the default *value expression* as standalone Scala — kotlinc never exposes it as a callable; would require an expression→TASTY translator Phase 7 deliberately avoided | Named-arg-friendly reduced-arity overloads for the individually-droppable params; skip-with-warning on erased-signature collision |
+| Nest `Scala3ClassDef` inside `Scala3ClassDef` for every nested class | "Cleaner than the companion-object-member model" | 08-07 measured this needs an unmeasured `SELECTtpt` projection shape; would destabilise the working static-nested model | Keep static-nested-as-companion-member; add class-body nesting ONLY for `inner` (where it's semantically required) if full support is in scope |
+| `typealias` transparent in *signatures* (caller must see the alias, not its expansion) | "Looks like the Kotlin docs" | kotlinc already expands aliases in IR; forcing un-expansion means reconstructing alias applications from erased types | Emit the alias as an additive top-level `type` for *naming*; signatures stay expanded (semantically identical) |
+| Full `contains`/`compareTo`/`rangeTo`/compound-assign operator mapping while here | "Finish operators" | Already ruled out in FIDELITY-02 — different Scala mechanisms (`Ordered`, `Range`, `var`-rebind), not renames | Out of scope, unchanged |
 
-### Anti-Features (Explicitly Out of Scope for v1)
+---
 
-Features that look appealing (full Kotlin coverage, "everything that's possible" as stated in PROJECT.md) but would sink
-the schedule or introduce open research problems if attempted before the core pipeline is proven.
+## Per-feature dossier
 
-| Feature                                                                                                                                                                         | Why Requested                                                                                                                                                                                                                          | Why Problematic                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Alternative                                                                                                                                                                                                                                                                                                                                                   |
-|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Coroutines / `suspend` functions — full semantic translation                                                                                                                    | Coroutines are everywhere in modern Kotlin, and Arrow itself has coroutine-flavored APIs; "everything that's possible" suggests covering them                                                                                          | `suspend` functions are compiled via a continuation-passing-style transform: the compiler rewrites the function into a state machine, appends a hidden `Continuation` parameter, and changes the return type to `Any?` with a sentinel for "suspended." There is no equivalent language-level construct in Scala 3's core (no built-in coroutine/continuation primitive tied to the type system) — a faithful translation would mean either emitting Scala 3 signatures that reference Kotlin's `Continuation`/`kotlinx.coroutines` runtime types directly (workable but is really "Java-interop-style raw exposure," not native fidelity) or building a from-scratch effect-translation layer (an open research project on its own, not a v1-scope feature). | Ship without `suspend` support in v1. If a Kotlin library exposes `suspend` APIs, exclude those members from TASTY generation (or expose them at the raw-JVM-signature level, equivalent to today's Java interop) rather than attempting semantic translation. Revisit once the non-coroutine pipeline is proven — PROJECT.md already lists this as deferred. |
-| Full Java-interop edge cases (checked exceptions modeling, `@JvmStatic`/`@JvmOverloads`/`@JvmName` interop annotation semantics, wildcard-heavy generic Java-facing signatures) | Kotlin has a rich set of JVM-interop annotations specifically to control how it looks from Java; tempting to fully honor all of them for "maximum compatibility"                                                                       | These annotations exist to shape Kotlin's *Java*-facing surface, which is a different target than Kotlin's own semantic model — chasing every interop annotation risks building a Java-compatibility layer instead of a Kotlin-to-Scala3-native-semantics layer, which is explicitly not the goal (PROJECT.md: "full native fidelity instead of lossy Java interop").                                                                                                                                                                                                                                                                                                                                                                                         | Translate from Kotlin's own semantic/IR model (what the Kotlin compiler frontend sees), not from the Java-facing bytecode view. Treat `@JvmStatic`/`@JvmName`/etc. as irrelevant to TASTY generation since they target a different consumer (javac), not Scala 3.                                                                                             |
-| Kotlin Multiplatform-specific constructs (`expect`/`actual` declarations, platform-specific source sets)                                                                        | Arrow and other modern Kotlin libraries are increasingly multiplatform, so "handle everything Arrow uses" could be read as needing multiplatform awareness                                                                             | This project is explicitly JVM-only (PROJECT.md constraint); `expect`/`actual` resolution is a build-system/multi-target concept with no meaning once you're only ever compiling the JVM target's actual bytecode. Attempting to model this would require reasoning about source sets the compiler plugin has no visibility into at JVM-target compile time.                                                                                                                                                                                                                                                                                                                                                                                                  | Only ever compile/read the JVM-target actual declarations (what `kotlinc -Xmulti-platform` already resolves to for the JVM target) — from the plugin's point of view this looks like ordinary JVM Kotlin, no special handling needed or possible.                                                                                                             |
-| Context receivers / context parameters (used by Arrow's `Raise<E>` DSL for typed errors)                                                                                        | Arrow's modern typed-error API (`Raise` DSL) is built on Kotlin context receivers, so "validate against real-world Arrow" could be read as requiring this                                                                              | Kotlin context receivers are themselves an experimental, still-evolving Kotlin feature (acknowledged as such by Kotlin's own docs), and their intended long-term replacement (context parameters) was still stabilizing as of this research. Building translation for a moving-target experimental host-language feature, into a Scala 3 near-equivalent (context function types / `given` clauses) that itself has its own nuances, is a second experimental-to-experimental translation layered on top of an already-ambitious project.                                                                                                                                                                                                                     | Validate against Arrow's stable, non-context-receiver surface first (`Either`, `Ior`, sealed hierarchies, extension functions, generics — all present without needing `Raise`/context receivers). Treat `Raise`-DSL/context-receiver support as a clearly-labeled future milestone, not a v1 Arrow-validation blocker.                                        |
-| Reconstructing genuine Scala 3 `lazy val` / native delegate semantics bit-for-bit                                                                                               | Delegated properties look like they "should" map to Scala's own `lazy val` mechanism for maximum idiomaticity                                                                                                                          | Kotlin's delegate mechanism (hidden field holding a `Lazy`/delegate object + forwarding getter) and Scala's `lazy val` mechanism (bitmap flag field + double-checked init inlined into the accessor) are different internal shapes; forcing a byte-for-bit reconstruction of Scala's mechanism from Kotlin's is unnecessary work since a plain forwarding getter/setter is already functionally correct and dot-syntax-compatible.                                                                                                                                                                                                                                                                                                                            | Expose delegated properties as ordinary get/set-backed members (see Differentiators table) rather than attempting to synthesize Scala's specific `lazy val` internal bytecode pattern.                                                                                                                                                                        |
-| HKT (higher-kinded type) emulation layers                                                                                                                                       | Older functional-Kotlin material (and older Arrow versions, pre-0.11) used a `Kind<F, A>`-style emulation trick to fake higher-kinded types, which might look like something worth specially supporting for "FP library compatibility" | Modern Arrow (the version actively maintained and the realistic v1 validation target) dropped the `Kind`/higher-kinded emulation pattern in favor of concrete generic types + suspend-based composition; building special support for the old emulation pattern would target a largely historical API shape rather than the library surface real users depend on today.                                                                                                                                                                                                                                                                                                                                                                                       | Validate against current Arrow (concrete `Either`/`Option`/`Ior` and friends, ordinary generics), not the pre-0.11 HKT-emulation-era API. Confirm current Arrow module structure at implementation time since library structure may have shifted further since this research.                                                                                 |
+### 1. Full default argument values (FIDELITY-01)
+
+**Already shipped:** a strict *trailing* run of defaulted params (`fun f(a, b = 1, c = 2)`) → one real
+reduced-arity Scala overload per dropped suffix length, each forwarding via `INVOKESTATIC` to kotlinc's
+`<name>$default(<receiver?>, <all value-param types>, int mask, Object marker)`. Mask bit for value-param
+index `i` is `1 shl i`. `$default` is always `ACC_STATIC` even for instance methods (receiver = explicit
+leading param). Frozen by `DefaultArgumentGroundTruthTest`.
+
+**Remaining case (a) — non-trailing defaults `fun f(a: Int, b: Int = 1, c: Int): Int`**
+- *kotlinc emits:* real `f(int,int,int)` **plus** `f$default(int,int,int,int,Object)`. The `$default`
+  method exists whenever *any* param has a default and can fill *any* subset via the mask — the ABI is
+  already fully general; only Kettle's mapper restricts to a trailing run.
+- *Today:* `b` is silently extracted as an ordinary required param (`middleDefault(1, 3)` does not compile;
+  `DefaultArgumentAcceptanceTest` pins this).
+- *Scala 3 target:* an extra overload `def f(a: Int, c: Int)` whose runtime backing calls
+  `f$default(a, <dummy>, c, mask = 1 shl 1, null)`.
+- *Done looks like:*
+  ```scala
+  middleDefault(1, 3)          // == 1 + 1 + 3 == 5   (positional, b dropped)
+  middleDefault(1, c = 3)      // == 5                 (named, against the 2-arg overload)
+  middleDefault(1, 2, 3)       // == 6                 (full arity, unchanged — regression)
+  ```
+- *Collision hazard:* `f(a, b = 1, c = 2, d)` — dropping `{b}` gives `f(a,c,d)`, dropping `{c}` gives
+  `f(a,b,d)`, **same erased signature `(int,int,int)`**. Native Scala avoids this with positional
+  default-getters; Kettle by overload cannot. Rule: emit each single-param drop + the trailing run;
+  on an erased-signature collision, keep the first and `MEMBER_NAME_COLLISION`-skip the rest (never abort).
+- *Complexity:* **MEDIUM.** Mapper-loop generalisation + collision guard; the pickler/runtime-backing side
+  is unchanged (`Scala3DefaultForward` already carries `droppedParams` + `mask`).
+
+**Remaining case (b) — constructor params + `copy()`**
+- *Constructor:* `class Foo(val a: Int, val b: Int = 1)` → kotlinc emits `<init>(int,int)` **plus**
+  `<init>(int, int, int, kotlin.jvm.internal.DefaultConstructorMarker)`.
+  - *Scala 3 target:* an auxiliary constructor `def this(a: Int)` (body-less DEFDEF `<init>`), runtime
+    backing → `new Foo(a, 0, mask, null)`. No existing pickler path for a second constructor.
+  - *Done:* `new Foo(1)` compiles and runs; `Foo(1)` (Creator App) also — **but only once row 27 is fixed
+    if `Foo` is generic**. For non-generic `Foo`, `Foo(1)` already works today.
+  - *Complexity:* **MEDIUM–HIGH** (new constructor-overload pickling; case-class interaction).
+- *`copy()`:* `CaseClassSynthesis.classMembers` currently emits `copy` with **all params required**. Native
+  Scala's `copy` defaults every param to `this.<field>`.
+  - *kotlinc emits:* `copy(...)` + `copy$default(Foo, ...args, int, Object)` static — but the Scala shape is
+    per-param default-getters, not a mask call.
+  - *Scala 3 target:* mark each `copy` param `HASDEFAULT`; emit `copy$default$N(): T` accessors; runtime
+    backing for `copy$default$N` = `return this.componentN()` (or the field getter) — **trivial, no
+    expression reconstruction**. Scala then desugars `x.copy(x = 10)` → `x.copy(10, x.copy$default$2())`.
+  - *Done:*
+    ```scala
+    val p1 = Point(3, 4)
+    p1.copy(x = 10)        // Point(10, 4)   <-- fails today
+    p1.copy(y = 99)        // Point(3, 99)
+    p1.copy()             // Point(3, 4)
+    ```
+  - *Complexity:* **MEDIUM.** Highest value-to-cost ratio in FIDELITY-01. **Independent of case (a)** —
+    different code path (`CaseClassSynthesis`), and default values are always `this.field`.
+
+**Remaining case (c) — abstract / interface members with defaults**
+- `interface I { fun f(x: Int = 1): Int }`. Kotlin 2.4.0 (`-jvm-default=all` is the 2.2+ default) compiles
+  `f` as an abstract JVM interface method; the default arg lives in a synthetic static `I.f$default` (or
+  `I$DefaultImpls.f$default` under `disable`). There is **no single implementation** to forward from.
+- *Scala 3 target:* a real default method on the emitted trait: `def f(): Int` with a genuine body
+  `f$default(this, 0, 1, null)` — Kettle emits body-less DEFDEFs everywhere else, so this needs the
+  runtime-backing pass to synthesise an actual default method on the trait's interface.
+- *Done:* `val i: I = <kotlin impl>; i.f()  // == impl.f(1)` for *any* concrete impl.
+- *Complexity:* **HIGH**, lowest value of the three. **Recommend: partial (document as unrepresented, or
+  refuse with a located warning) unless cheap after (a).**
+
+**Zero-production-code flag:** NO for all three, but (a) and the (b)-`copy()` half are small, well-scoped
+extensions of existing machinery. (c) is real new work.
+
+---
+
+### 2. Full `@JvmInline value class` + unsigned primitives (FUTURE-05 / FUTURE-06)
+
+**Already shipped:** *safe refusal.* `KTypeRef.isValueClass` (from `IrType.classOrNull.owner.isValue`) →
+`Scala3TypeMapping.unrepresentableReason` refuses every declaration referencing a VC type, located
+`FUTURE-05` warning. The VC's own declaration was already dropped at extraction
+(`IrModuleExtractor.extractClass`'s `irClass.isValue` early-return). `UInt`/`ULong`/`UByte`/`UShort` are
+themselves `@JvmInline value class`es → covered by the same refusal, zero extra code.
+
+**JVM compilation (measured facts already in `ValueClassAcceptanceTest` KDoc + KEEP):**
+- `<init>` is **private + synthetic**; construction goes through static `constructor-impl(<underlying>): <underlying>`
+  which returns the *unboxed* value in the common case.
+- a function taking a VC param is mangled: `takesWrapper` → `takesWrapper-jj2u0mU` (`<name>-<hash>`, hash
+  over the signature). Return-type-only use does **not** mangle. Mangling scheme is versioned (changed
+  1.4.30; `-Xuse-14-...` compat flag exists) — **do not reproduce it; read the real name from the `.class`.**
+- member functions of the VC: `doubled()` → static `doubled-impl(<underlying>): Int`.
+- `box-impl` / `unbox-impl` exist for when a boxed `Wrapper` reference is genuinely needed (generics,
+  nullable VC, interface-typed position).
+
+**Scala 3 target (recommended, v1.1 table-stakes):** *erase the VC to its underlying type* everywhere —
+`Wrapper` disappears, every occurrence becomes `Int`. Runtime backing forwards to the real mangled method
+name (read from classfile). Accept the loss of the `Wrapper`/`Int` type distinction, exactly as nullable
+reference types map to plain `T` (FIDELITY-03) and Kotlin function types map to raw `FunctionN` (FIDELITY-07).
+
+**Table-stakes done:**
+```scala
+// Kotlin: @JvmInline value class Wrapper(val raw: Int) { fun doubled(): Int = raw*2 }
+//         fun takesWrapper(w: Wrapper): Int = w.doubled()
+//         fun makeWrapper(x: Int): Wrapper = Wrapper(x)
+takesWrapper(5)      // == 10   (5 passed straight to takesWrapper-<hash>(int))
+makeWrapper(21)      // == 21   (Int in, Int out)
+// Kotlin: fun sumU(a: UInt, b: UInt): UInt
+sumU(3, 4)           // == 7
+```
+(`Wrapper(x)` construction from Scala: either not offered — you just use the underlying `Int` — or a
+companion `apply` forwarding to `constructor-impl`.)
+
+**Deep-cut (differentiator, likely v2 or a stretch):**
+- nested VC (`value class Meters(val raw: Cm)`) — chained `constructor-impl`
+- VC implementing an interface — the boxed form appears at interface-typed call sites → box/unbox insertion
+- VC in a generic position (`List<Wrapper>`, `Box<Wrapper>`) — **always boxed**; erase-to-underlying is
+  wrong here, must use the boxed `Wrapper` reference type
+- VC `equals`/`hashCode`/`toString` (`equals-impl0`, …)
+
+**Dependencies:** **NOT dependent on row 27** — value classes are almost never themselves generic. Depends
+on classfile-name-read in the runtime-backing pass (that access already exists). The generic-*position*
+deep-cut interacts with applied generics (08-06, shipped).
+
+**Zero-production-code flag:** NO. Genuine work: drop/loosen the refusal, mangled-name resolution,
+construction lowering, `Scala3TypeMapping` erasure rule.
+
+---
+
+### 3. Generic-constructor type inference (FEATURE-PARITY row 27)
+
+**Today:** only `new Box[Circle](new Circle(1.0))` (explicit type arg) works. Both `new Box(new Circle(1.0))`
+and bare `Box(new Circle(1.0))` fail identically: `Found: Circle, Required: Nothing & Box#T`.
+`GenericConstructorInferenceAcceptanceTest` PINS the broken behaviour with a "flip this assertion when
+fixed" note.
+
+**Root cause (measured, in that test's KDoc):** real scalac reuses **one `Symbol`** for a class's type
+parameter and its primary constructor's matching type parameter, pickled as a `SHAREDtype` address
+back-reference. `Scala3TreePickler.constructorLevelTypeParam` instead writes a **fresh, independently-bounded
+`TYPEPARAM`** (same name, same bounds, different symbol post-unpickle) — the pickler's documented
+"Invariant 1" (never do address bookkeeping). Fine for typechecking/execution; **broken for inference**,
+which needs the shared identity.
+
+**Fix shape:** genuine address-based symbol sharing between the class-level `TYPEPARAM` (written first, in
+the TEMPLATE) and the primary-constructor DEFDEF's type-param clause (written later, referencing backward).
+Same *family* as 08-06's one narrow exception (`TYPEREFdirect` + `Picked`/label/patch for a method
+type-param self-reference **within one DEFDEF**), but across a TEMPLATE→DEFDEF scope boundary — "a
+materially bigger, riskier version" per the codebase's own note. Architectural, not a patch.
+
+**Full observable success set (all must compile + run):**
+```scala
+// class Box<out T>(val value: T);  class Circle(val radius: Double)
+val a: Box[Circle] = new Box(new Circle(1.0))     // inferred via `new`
+val b: Box[Circle] = Box(new Circle(1.0))         // Creator Application, no `new` (SIP 46)
+val c = new Box(new Circle(1.0)); c.value.radius  // inferred, no expected type
+// multi-param
+// class Pair<A, B>(val a: A, val b: B)
+val p = Pair(1, "x")                              // A = Int, B = String
+// bounded
+// class Shelf<T : Shape>(val item: T)
+val s = Shelf(new Circle(1.0))                    // T = Circle
+// generic DATA class (verify separately — case-class `apply` in companion may be a distinct manifestation)
+// data class Wrap<T>(val value: T)
+val w = Wrap(new Circle(1.0)); w.value.radius
+val w2 = w.copy(value = new Circle(2.0))          // interacts with FIDELITY-01 copy() defaults
+```
+Regression control: `new Box[Circle](...)` (explicit) keeps working; used throughout existing tests.
+
+**Open question to resolve during the phase:** does a Kettle-emitted generic *data* class already infer
+through its companion `apply` (`Wrap(Circle(1.0))`), or does `apply` share the same fresh-symbol defect?
+MIRROR-01 proved generic data classes get `Mirror` instances; inference through `apply` is untested.
+
+**Complexity:** **HIGH.** Riskiest single item; touches the pickler's core invariant. Recommend its own
+phase, sequenced early (it unblocks idiomatic examples and the `copy()` interaction).
+
+**Zero-production-code flag:** NO — explicitly the opposite ("a real architectural departure").
+
+---
+
+### 4. `typealias`
+
+**Today:** `IrModuleExtractor` drops `IrTypeAlias` (`... -> Unit`, "out of Phase 3 scope"). kotlinc has
+already **expanded every use site** in the IR, so signatures that *use* an alias work today (they carry the
+expanded type). Only the alias *name* is unavailable to Scala callers.
+
+**Does a Scala caller need transparent resolution in signatures?** **No.** Because kotlinc pre-expands,
+`fun f(): StringMap<Int>` already emits as `def f(): Map[String, Int]` — semantically identical, fully
+callable. The alias is purely additive naming sugar.
+
+**Scala 3 target:** additive top-level `type Name[T] = Other[T, String]` in the emitted unit
+(`Scala3SourceUnit.typeAliases` field already exists; `Scala3TypeAlias` already picklable for
+`MirroredMonoType`).
+
+**Done:**
+```scala
+// Kotlin: typealias Name = com.foo.Other            (monomorphic)
+val x: Name = mkOther()          // Name resolves to Other; assignment typechecks
+// Kotlin: typealias Handler = (Int) -> String       (alias to a function type)
+val h: Handler = i => i.toString
+// Kotlin: typealias StringMap<V> = Map<String, V>   (generic)
+val m: StringMap[Int] = getMap()  // StringMap[Int] =:= Map[String, Int]
+```
+
+**Complexity split:**
+- monomorphic + alias-to-function-type: **LOW** — un-drop `IrTypeAlias`, map, reuse existing pickler path.
+  Near "just a test + tiny extraction code".
+- generic alias: **MEDIUM** — needs `Scala3TypeAlias.typeParams` + a type-lambda RHS in TASTY
+  (`LAMBDAtpt` / `HKTypeLambda`), which the `MirroredMonoType` path never exercised.
+- nested aliases (`typealias A = B; typealias B = Int`): emit fully expanded (`type A = Int`) — IR already
+  expands; no chaining logic needed.
+
+**Zero-production-code flag:** PARTIAL — the monomorphic case is close (small extractor change); generic is
+real pickler work.
+
+**Value:** LOW (readability only). Could be de-scoped to monomorphic-only for v1.1.
+
+---
+
+### 5. Interface delegation (`class Store : Repo by backing`)
+
+**JVM compilation:** kotlinc synthesises a `private final Repo $$delegate_0` field and, for **every** member
+of `Repo`, a real forwarding method in `Store` (`IrDeclarationOrigin.DELEGATED_MEMBER`) with a body
+`return $$delegate_0.method(args)`. These are **not** fake overrides.
+
+**Kettle today:** those forwarders pass `isEligibleMember()` (`!isFakeOverride`, not a synthesized
+data/enum member) → extracted as ordinary `KFunctionDecl`s → emitted as body-less DEFDEFs → runtime
+dispatches to kotlinc's real forwarder bytecode. `Store`'s `superInterfaces` already lists `Repo` → Scala
+sees `Store <: Repo`. **This should already work end-to-end with no production change.**
+
+**Done:**
+```scala
+// Kotlin: interface Repo { fun get(id: Int): String; val size: Int }
+//         class Store(private val backing: Repo) : Repo by backing
+val s = new Store(new InMemoryRepo())
+val r: Repo = s                 // Store <: Repo
+s.get(1)                        // forwards to backing.get(1), runs correctly
+s.size                         // delegated property getter forwards correctly
+```
+
+**Anything lost vs hand-written delegation?** Investigate during the phase:
+- delegated **properties** (`val`/`var` from the interface) — rely on FIDELITY-04 / row-26 accessor
+  runtime-backing; a delegated `var` needs the setter forwarder path (shipped 2026-08-29).
+- a member of `Repo` that Kettle can't represent (returns a value class, etc.) → refused like anywhere else.
+- manually overriding one delegated member alongside `by` — just a normal member, fine.
+- verify each `DELEGATED_MEMBER`'s `jvmOwnerInternalName` is `Store`'s internal name so runtime backing
+  resolves the forwarder.
+
+**Complexity:** **LOW.** Acceptance test (both legs) proving the full `Repo` surface on `Store` compiles +
+runs; fix only if the `jvmOwnerInternalName` / property-forwarder assumption breaks.
+
+**Zero-production-code flag:** **YES — strong candidate.** Same profile as FUTURE-11 / named args /
+FIDELITY-06 (each "zero production code, just a test").
+
+**Dependencies:** none.
+
+---
+
+### 6. `inner class`
+
+**JVM compilation:** `inner class Inner` in `Outer` → class `Outer$Inner` with a synthetic
+`final Outer this$0` field and constructor `Outer$Inner(Outer, <declared params>)`. Kotlin construction:
+`outer.Inner(args)`. **No static factory.**
+
+**Kettle today:** `IrClass.isInner` is **not tracked anywhere** (verified by grep across
+`kettle-*/src/main`). An inner class is picked up by `IrModuleExtractor`'s `filterIsInstance<IrClass>()`
+nested walk and mapped by the **static-nested model** (08-07: member of the outer's companion object). A
+Scala caller would get `Outer.Inner(args)` resolving to a constructor call missing the required `Outer`
+receiver → **silent runtime trap** (`NoSuchMethodError` / verify error), same failure family as pre-fix
+value classes and reified type params.
+
+**Minimum viable — safe refusal (table-stakes correctness):**
+- thread `IrClass.isInner` → `KClassDecl.isInner`
+- in the mapper's nested-class handling, `refuse(NESTED_CLASS or new INNER_CLASS, ...)` with a located
+  warning, tracked as `FUTURE-xx`
+- *done:* the inner class is genuinely absent from TASTY (consumer can't resolve `Outer.Inner`); a
+  located warning names it; sibling declarations unaffected
+- **complexity: LOW**, near-zero production code (one bool + one refuse). **Land this first.**
+
+**Full support (differentiator):**
+- Scala 3 path-dependent nested class: `class Outer(x: Int) { class Inner(y: String) { def combined = x + y.length } }`
+- requires the **class-body-nested `Scala3ClassDef`** + `SELECTtpt` type-projection shape that **08-07
+  explicitly deferred** ("a `SELECTtpt` shape Kettle's pickler has never written and only partially
+  measured")
+- new runtime backing: `new Outer$Inner(outer, args)` — outer ref as the leading ctor argument
+- *done:*
+  ```scala
+  val o = new Outer(10)
+  val i = new o.Inner("abc")      // or o.Inner("abc")
+  i.combined                       // == 13  (uses captured outer.x AND inner.y)
+  ```
+- **complexity: HIGH.** Depends on the deferred 08-07 SELECTtpt/nested-ClassDef machinery.
+
+**Contrast with already-handled nested/static:** a non-`inner` nested class is modelled as a member of the
+outer's companion object (`Scala3ObjectDef.nestedClasses`), reusing the proven
+`TYPEREF -> THIS -> TYPEREF owner$ -> TERMREFpkg` chain — no outer instance, no projection.
+
+**Zero-production-code flag:** the **refusal** is near-zero; **full support is not.**
+
+---
+
+### 7. Complex type bounds (`where T : Comparable<T>, T : Serializable`)
+
+**Today:** `KotlinToScala3Mapper.mapTypeParam` **refuses**:
+- multiple upper bounds → `UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS` (`else -> refuse(...)` at ~line 1142)
+- an unrepresentable single bound → refused via `unrepresentableReason`
+- a single representable bound (e.g. `T : Shape`) already maps to `Scala3TypeParam.upperBound`
+- `java.lang.Object` bounds are filtered out (treated as unbounded)
+
+**JVM compilation:** erases to the leftmost bound; the generic signature attribute carries the full
+intersection (`<T::Comparable<TT;>::Serializable>`). No runtime component — this is a **typecheck-only**
+fidelity feature (the emitted method bodies are body-less DEFDEFs; only scalac's bound-checking at the
+caller's instantiation site is affected).
+
+**Scala 3 target:** `T <: Comparable[T] & Serializable` — an intersection (`AndType` / `ANDtpt`) as the
+upper bound. Single f-bound `T : Comparable<T>` → `T <: Comparable[T]` (type-param self-reference in its
+own bound).
+
+**Complexity:**
+- **multiple bounds:** MEDIUM. Model: `Scala3TypeParam.upperBound: Scala3TypeRef` →
+  `upperBounds: List<Scala3TypeRef>` (or an intersection type node). Pickler: new `ANDtpt`/`AndType` node
+  (measure against real scalac first — `GroundTruthTest`). Mapper: delete the `MULTIPLE_UPPER_BOUNDS`
+  refusal.
+- **f-bounded (single):** MEDIUM. 08-06 already added `TYPEREFdirect` + `Picked`/label/patch for a
+  *method* type-param self-reference; `classLevelTypeParam` needs the same. Overlaps row 27's "address
+  sharing" family — sequence them together or back-to-back.
+- **combined (f-bound + multiple):** both mechanisms at once.
+- applied-generic bounds (`Comparable<T>` is one): applied generics shipped in 08-06, so the bound *type*
+  is representable; the open question is only the self-reference + intersection.
+
+**Done (typecheck + a trivial run to satisfy rung-3):**
+```scala
+// Kotlin: class Sorter<T> where T : Comparable<T>, T : java.io.Serializable { fun pick(a: T, b: T): T }
+class Key(val n: Int) extends Comparable[Key] with java.io.Serializable:
+  def compareTo(o: Key) = n - o.n
+val s = new Sorter[Key]()
+s.pick(new Key(1), new Key(2))          // compiles: Key satisfies BOTH bounds; runs
+val s2 = new Sorter[String]()            // compiles: String is Comparable[String] & Serializable
+// negative: new Sorter[Object]() must NOT compile (fails Comparable bound)
+```
+
+**Value:** MEDIUM. Bounded/f-bounded generics are common in real libraries (comparable keys, builders,
+recursive generics); Arrow uses them. Currently a hard refusal → a real coverage hole.
+
+**Zero-production-code flag:** NO — model + pickler + mapper changes. Bounded in scope though.
+
+**Dependencies:** f-bound class-level self-reference shares machinery with row 27; both are "pickler
+address-sharing" work — consider one phase.
+
+---
 
 ## Feature Dependencies
 
 ```
-Classes/interfaces + inheritance (foundation)
-    ├──requires──> Generics + variance (class type parameters need variance translation)
-    ├──enables───> Data classes → case classes
-    ├──enables───> Sealed classes/interfaces → sealed hierarchies
-    ├──enables───> Objects/companion objects → Scala objects
-    └──enables───> Enum classes → Scala 3 enums
+inner class (safe refusal)            typealias (monomorphic)          interface delegation
+   └── standalone, land FIRST            └── near-standalone               └── ZERO production code
+                                                                              (just a test)
 
-Method-body IR translation (control flow, calls, `when`/`if`)
-    ├──enables───> `when` exhaustiveness ↔ match exhaustiveness   (needs sealed hierarchies too)
-    ├──enables───> Default parameter *value expressions* (arbitrary code)
-    └──enables───> Operator overloading (call-site translation of `a + b` etc.)
+FIDELITY-01 non-trailing default ──shares──> $default/mask machinery (already built, trailing run)
+FIDELITY-01 copy() defaults ──independent──> (default value is always this.field; CaseClassSynthesis path)
+FIDELITY-01 constructor defaults ──uses──> $default ABI + NEW aux-constructor pickling
+FIDELITY-01 copy() defaults + generic data class ──interacts with──> row 27 (Wrap(x).copy(...))
 
-Sealed classes/interfaces → sealed hierarchies
-    └──requires──> Data classes → case classes (most real sealed subtypes, e.g. Arrow's
-                    Either.Left/Right, are themselves data classes)
-    └──enhances──> `when` exhaustiveness ↔ match exhaustiveness
+row 27 (generic-ctor inference)  ─┐
+                                  ├──same pickler family: address-based symbol sharing,
+complex bounds: f-bounded class  ─┘   extends 08-06's narrow TYPEREFdirect/Picked/label/patch precedent
 
-Extension functions → Scala 3 extension methods
-    └──requires──> Classes/interfaces + inheritance (needs a resolvable receiver type)
-    └──enhances──> Companion-object factory patterns (Arrow's `.left()`/`.right()`-style helpers)
+complex bounds: multiple bounds ──needs──> new ANDtpt/AndType pickler node (standalone)
 
-Objects/companion objects → Scala objects
-    └──enables───> Companion-object factory patterns as Scala 3 `apply`/smart constructors
-    └──enhances──> Default & named parameters (factory methods are where these show up most)
+value class full support ──needs──> classfile mangled-name read (access already exists)
+value class full support ──NOT dependent on──> row 27  (VCs are ~never generic)
+value class generic-position deep-cut ──interacts with──> applied generics (08-06, shipped)
 
-Nullable types (T?) fidelity choice
-    └──conflicts (partially)──> downstream consumers without explicit-nulls enabled
-                                  (the `T | Null` target option only pays off if the
-                                  consuming Scala 3 project opts into explicit nulls)
+typealias (generic) ──needs──> type-lambda TASTY (LAMBDAtpt/HKTypeLambda) — NOT the monomorphic path
 
-Inline + reified generics
-    └──conflicts──> ordinary method-signature translation (reified types have no single
-                     non-inlined JVM signature to translate — fundamentally different shape)
+inner class (full support) ──needs──> class-body-nested Scala3ClassDef + SELECTtpt  (deferred by 08-07)
 
-Coroutines/suspend (anti-feature)
-    └──conflicts──> "native fidelity" framing (would surface Kotlin runtime types directly,
-                     which is the Java-interop pattern the project exists to avoid)
-
-Context receivers / Raise DSL (anti-feature)
-    └──requires (if ever built)──> stable Kotlin context-parameters feature landing first
-                                     (currently experimental, moving target)
+abstract/interface member defaults ──needs──> synthesised real default method on the trait (new runtime backing)
 ```
 
-### Dependency Notes
+### Dependency notes
 
-- **Sealed hierarchies should not default to Scala 3 `enum`, even though `enum` is the newer, cleaner Scala 3 ADT
-  construct.** Scala 3 enums require all cases to be declared together in one enum body with a shared, regular shape.
-  Kotlin sealed classes/interfaces impose no such constraint — subclasses can be `data class`, plain `class`, or nested
-  `object`, can live in separate files (same-module sealed hierarchy, permitted since Kotlin 1.5), and can carry
-  arbitrary extra members per subtype. The general, always-correct target is a **sealed trait/abstract class +
-  independent case-class/object subtypes**; reserve Scala 3 `enum` emission specifically for the narrower case of Kotlin
-  `enum class` (fixed, uniform, closed set of instances), which really is a 1:1 match.
-- **Data classes → case classes is a prerequisite for sealed-hierarchy fidelity**, not an independent feature, because
-  the overwhelming majority of real sealed-class subtypes in idiomatic Kotlin (including Arrow's `Either.Left(value)`/
-  `Right(value)`) are themselves data classes. Shipping sealed-hierarchy support without solid data-class translation
-  would only handle the (rarer) object-only sealed hierarchies.
-- **Method-body IR translation is the hidden dependency underneath almost every other checkbox.** PROJECT.md's
-  requirements list reads like a set of independent, checkable items ("represents data classes," "represents extension
-  functions," etc.), but every one of them only matters if the *code inside* those declarations is also translated
-  correctly — a perfectly-shaped empty case class is trivial; a case class whose methods actually run Kotlin business
-  logic (as in Arrow) requires full expression/statement IR translation to be correct. Treat this as its own phase-sized
-  concern, not folded silently into "data classes" or "extension functions."
-- **The nullable-types fidelity choice interacts with downstream consumer configuration**, which is unusual among these
-  features — most translation choices are unilateral (Kettle decides, done), but choosing the `T | Null` union-type
-  target only delivers value if the consuming Scala 3 project has opted into the `-Yexplicit-nulls`-style feature. This
-  is worth flagging explicitly for the roadmap/requirements phase as a decision point, not an implementation detail.
+- **`copy()` defaults ⟂ non-trailing function defaults.** Different code paths, different default-value
+  stories. Sequence independently; `copy()` is higher value.
+- **row 27 ↔ f-bounded class bounds.** Both are "make the pickler share a symbol via an address
+  back-reference across a scope boundary". 08-06 built the in-DEFDEF version. Doing them in one phase
+  amortises the risk and the ground-truth measurement.
+- **value-class support is NOT gated on row 27.** The 2026-08-29 note pairs them narratively (both found
+  in `feature-showcase`) but they are technically unrelated.
+- **inner-class full support is gated on 08-07's deferred SELECTtpt work** — this is the real cost driver;
+  the safe refusal is not gated on anything.
+- **generic data class `apply`-inference is an untested unknown** that row 27's phase must resolve.
 
-## MVP Definition
+---
 
-### Launch With (v1)
+## MVP Definition (v1.1 committed scope)
 
-Directly mirrors PROJECT.md's Active requirements — this is deliberately the same list, re-expressed with the dependency
-reasoning above made explicit.
+### Launch with (v1.1)
 
-- [ ] Classes/interfaces + inheritance — foundation everything else depends on
-- [ ] Data classes → case classes — required both standalone and as a prerequisite for sealed-hierarchy fidelity
-- [ ] Sealed classes/interfaces → sealed trait + case-class hierarchies (not `enum`) — core Arrow-validation target
-  (`Either`, `Ior`)
-- [ ] Extension functions → Scala 3 extension methods (with correct `Extension` tagging) — core Arrow-validation target
-- [ ] Objects/companion objects → Scala objects (with companion linkage) — needed for factory-style construction
-  patterns pervasive in Kotlin/Arrow
-- [ ] Generics + declaration-site variance (`out`/`in` ↔ `+`/`-`) — needed for `Either<out A, out B>`-style Arrow
-  generics
-- [ ] Enum classes → Scala 3 enums — cleanest, lowest-risk mapping, worth including in v1 for completeness
-- [ ] Top-level functions/properties — natural fit given Scala 3 already supports top-level defs
-- [ ] Method-body IR translation for control flow used inside the above (calls, `if`, `when` over sealed types) —
-  otherwise the shapes above are empty scaffolding
-- [ ] End-to-end acceptance test: real Scala 3 project depends on a Kettle-built Kotlin library and `scalac`
-  resolves/typechecks it
-- [ ] Per-feature automated test suite (explicit user priority)
-- [ ] Validation against Arrow's stable core surface (`Either`, `Option`, `Ior`, extension functions, generics) —
-  excluding `Raise`/context-receiver-based APIs
+- [ ] **`inner class` safe refusal** — closes a live silent runtime trap; near-zero code; land first
+- [ ] **Interface delegation acceptance test** — confirm the zero-production-code hypothesis, both legs
+- [ ] **FIDELITY-01 `copy()` partial args** — the idiomatic case-class operation; `feature-showcase` proof
+- [ ] **FIDELITY-01 non-trailing default (single-param drop + trailing run)** with collision guard
+- [ ] **Multiple upper bounds** → `T <: A & B` (delete the `MULTIPLE_UPPER_BOUNDS` refusal)
+- [ ] **`typealias` monomorphic + alias-to-function-type** → top-level `type` (small extractor change)
+- [ ] **Row 27 — generic-constructor type inference** (its own phase; sequence early; highest risk)
+- [ ] **Value class / unsigned primitive table-stakes pass-through** — erase-to-underlying + real
+      mangled-name forwarding (one VC param, VC return, `UInt`/`ULong`/… params & returns)
 
-### Add After Validation (v1.x)
+### Add after validation (v1.x, if the phase has slack)
 
-Trigger: v1 pipeline proven end-to-end against Arrow's stable surface; these extend fidelity without touching the core
-pipeline shape.
+- [ ] **FIDELITY-01 constructor default args** (`new Foo(1)`) — new aux-constructor pickling
+- [ ] **f-bounded class type params** (`class Sorter<T : Comparable<T>>`) — pair with row 27's machinery
+- [ ] **`typealias` generic** (`type Name[T] = ...`) — type-lambda TASTY
+- [ ] **Value-class deep-cut** — VC implementing an interface; VC in generic position; nested VC
 
-- [ ] Default & named parameters — add once method-body/expression IR translation (built for v1) is solid, since
-  default-value expressions reuse that machinery
-- [ ] Operator overloading — add once extension-method emission (v1) is solid, since it's largely a naming-convention
-  layer on the same mechanism
-- [ ] Nullable types (`T?`) fidelity — resolve the `T | Null`-vs-plain-type decision once there's a real downstream
-  Scala 3 consumer to validate against (need to know whether validation targets enable explicit nulls)
-- [ ] Delegated properties (plain getter/setter forwarding, not native `lazy val` reconstruction) — add once basic
-  property translation is proven
-- [ ] Companion-object factory patterns re-exposed as `apply` — natural follow-on once companion objects (v1) and
-  default parameters (v1.x) both exist
+### Future consideration (v2+)
 
-### Future Consideration (v2+)
+- [ ] **Full path-dependent `inner class`** — needs 08-07's deferred `SELECTtpt` / nested-`ClassDef` work
+- [ ] **Abstract / interface members with default args** — HIGH cost, low marginal value; synthesised
+      trait default methods
+- [ ] **Arbitrary-subset default-arg omission** with true Scala default-getters — needs an expression
+      translator Phase 7 deliberately avoided
+- [ ] **Value-class semantic fidelity** (unsigned arithmetic semantics, `equals-impl0`, box identity)
 
-- [ ] Inline functions with `reified` type parameters — defer until there's a concrete decision on which fallback
-  strategy (inline-def re-implementation vs erased-signature fallback) to pursue; treat as a research spike, not a
-  scheduled feature
-- [ ] `when`-to-`match` shape refinement beyond the basic case (multi-label branches, range checks, boolean chains) —
-  basic sealed-type `when`→`match` ships in v1's method-body translation; richer `when` shapes are a refinement
-- [ ] Context receivers / Kotlin `Raise` DSL translation — defer until Kotlin's context-parameters feature stabilizes
-  upstream
-- [ ] Coroutines/`suspend` — explicitly deferred per PROJECT.md; revisit only after the non-coroutine pipeline is proven
-  and only with a dedicated design spike (this is closer to a second project than a feature addition)
-- [ ] Scala 2 → TASTY generation path — already sequenced as a separate, later milestone in PROJECT.md
+---
 
 ## Feature Prioritization Matrix
 
-| Feature                                       | User Value     | Implementation Cost | Priority                       |
-|-----------------------------------------------|----------------|---------------------|--------------------------------|
-| Classes/interfaces + inheritance              | HIGH           | LOW–MEDIUM          | P1                             |
-| Data classes → case classes                   | HIGH           | MEDIUM              | P1                             |
-| Sealed hierarchies (trait + case classes)     | HIGH           | MEDIUM–HIGH         | P1                             |
-| Extension functions → extension methods       | HIGH           | MEDIUM              | P1                             |
-| Objects/companion objects                     | HIGH           | LOW–MEDIUM          | P1                             |
-| Generics + variance                           | HIGH           | LOW–MEDIUM          | P1                             |
-| Enum classes → Scala 3 enums                  | MEDIUM         | LOW–MEDIUM          | P1                             |
-| Top-level functions/properties                | MEDIUM         | LOW                 | P1                             |
-| Method-body IR translation                    | HIGH           | HIGH                | P1                             |
-| Default & named parameters                    | HIGH           | MEDIUM              | P2                             |
-| Operator overloading                          | MEDIUM         | MEDIUM              | P2                             |
-| Nullable types (`T?`) fidelity                | HIGH           | MEDIUM–HIGH         | P2                             |
-| Delegated properties                          | MEDIUM         | MEDIUM              | P2                             |
-| Companion factory → `apply`                   | MEDIUM         | LOW–MEDIUM          | P2                             |
-| `when`/`match` exhaustiveness (beyond basics) | MEDIUM         | MEDIUM              | P2                             |
-| Inline + reified generics                     | LOW–MEDIUM     | HIGH                | P3                             |
-| Context receivers / `Raise` DSL               | LOW (v1 scope) | HIGH                | P3                             |
-| Coroutines/`suspend`                          | LOW (v1 scope) | HIGH (open-ended)   | P3 (excluded from v1 entirely) |
+| Feature | User value | Impl cost | Priority |
+|---------|------------|-----------|----------|
+| `inner class` safe refusal | MEDIUM (correctness) | LOW | **P1** |
+| Interface delegation (test-only) | HIGH | LOW | **P1** |
+| FIDELITY-01 `copy()` partial args | HIGH | MEDIUM | **P1** |
+| FIDELITY-01 non-trailing default (bounded) | MEDIUM | MEDIUM | **P1** |
+| Multiple upper bounds → `A & B` | MEDIUM | MEDIUM | **P1** |
+| Row 27 generic-constructor inference | HIGH | HIGH | **P1** (own phase, early) |
+| Value class table-stakes pass-through | HIGH | MEDIUM | **P1** |
+| `typealias` monomorphic / fn-type | LOW | LOW | **P2** |
+| FIDELITY-01 constructor default args | MEDIUM | MEDIUM–HIGH | **P2** |
+| f-bounded class type params | MEDIUM | MEDIUM | **P2** (with row 27) |
+| `typealias` generic | LOW | MEDIUM | **P3** |
+| Value-class deep-cut (iface / generic pos / nested) | MEDIUM | HIGH | **P3** |
+| Full path-dependent `inner class` | MEDIUM | HIGH | **P3** (v2 — 08-07 dep) |
+| Abstract/interface member defaults | LOW | HIGH | **P3** (v2) |
 
-**Priority key:**
+**Priority key:** P1 must-have for v1.1 · P2 add when the phase permits · P3 defer.
 
-- P1: Must have for launch (v1)
-- P2: Should have, add when possible (v1.x)
-- P3: Nice to have, future consideration (v2+) — several of these are explicit anti-features for v1, not merely deferred
-  conveniences
+---
 
-## Arrow-kt Stress-Test Analysis
+## "Zero production code, just a test" scorecard
 
-Arrow's public API surface (`Either<A, B>`, `Ior<A, B>`, `Option<A>`, plus extension-function-delivered operations like
-`.left()`/`.right()`/`.map`/`.flatMap`/`.getOrElse`) was specifically named in PROJECT.md as the real-world validation
-target. Concrete fidelity risks identified:
+Several 2026-08-29 items (named args, `fun interface`, `internal`, callable-refs-as-function-type) turned
+out to need only a test. v1.1 candidates:
 
-1. **`Either`/`Ior` are sealed hierarchies whose cases are themselves data classes with type parameters** (`Left(a: A)`,
-   `Right(b: B)`, `Both(a: A, b: B)` for `Ior`). This directly exercises the
-   sealed-hierarchy-depends-on-data-class-translation dependency noted above, plus generic variance (`out A, out B`) on
-   both the sealed base and each case.
-2. **Arrow's method surface (`.map`, `.flatMap`, `.fold`, etc.) is delivered almost entirely via extension functions**,
-   not instance methods — this makes extension-method translation (with correct `Extension` TASTY tagging) load-bearing
-   for basically every operation a Scala consumer would want to call on an `Either`/`Ior` value, not an edge case.
-3. **Construction helpers (`.left()`, `.right()`, companion-style `of`/smart constructors) mix extension-function and
-   companion-object patterns** — stress-tests the extension-function ↔ companion-object interaction noted in the
-   dependency graph.
-4. **Arrow's typed-error DSL (`Raise<E>`) is built on Kotlin context receivers**, a still-experimental host-language
-   feature. This is explicitly scoped out for v1 (see Anti-Features) — validation should target Arrow's stable `Either`/
-   `Ior`/extension-function surface, which is fully usable without ever touching `Raise`.
-5. **Historical Arrow (pre-0.11) used a `Kind<F, A>` higher-kinded-type emulation pattern** for typeclass-style APIs;
-   current, actively-maintained Arrow does not use this pattern. Confirm the actual current Arrow module/version used
-   for validation at implementation time, since library structure may shift further before implementation begins — do
-   not build around the older emulation pattern.
-6. **Arrow leans on generics-with-variance extensively** (`Either<out A, out B>`), which is a clean mapping (see Table
-   Stakes) but at high volume — a good forcing function for making sure variance translation is robust across many call
-   sites, not just a single hand-picked example.
+| Feature | Verdict | Rationale |
+|---------|---------|-----------|
+| **Interface delegation** | **LIKELY ZERO CODE** | `DELEGATED_MEMBER` forwarders already pass `isEligibleMember()`, get body-less DEFDEFs, dispatch to real bytecode; `superInterfaces` already carries the parent. Only risk: `jvmOwnerInternalName` / delegated-property forwarder. |
+| **`inner class` safe refusal** | **NEAR-ZERO** | one `isInner` boolean + one `refuse()` call. |
+| **`typealias` monomorphic** | **SMALL** | un-drop `IrTypeAlias` in the extractor + reuse `Scala3TypeAlias` pickler; no new pickler nodes. |
+| FIDELITY-01 non-trailing default | SMALL, not zero | mapper-loop generalisation + collision guard; pickler/runtime-backing unchanged. |
+| FIDELITY-01 `copy()` defaults | NOT zero | new default-getter accessors + `HASDEFAULT` flag + runtime backing (though the backing body is trivial: `this.componentN()`). |
+| Multiple upper bounds | NOT zero | new `ANDtpt`/`AndType` pickler node + model change. |
+| Value class (any level) | NOT zero | refusal removal + mangled-name resolution + construction lowering. |
+| Row 27 | NOT zero | explicitly "a real architectural departure from Invariant 1". |
+| Full `inner class` | NOT zero | needs 08-07's deferred `SELECTtpt` machinery. |
+
+---
 
 ## Sources
 
-- [An Overview of TASTy — Scala 3 official docs](https://docs.scala-lang.org/scala3/guides/tasty-overview.html) — HIGH
-  confidence: confirms TASTY stores the full post-typecheck AST plus complete type/position info, and exists to capture
-  Scala-3-specific constructs (unions, intersections, parameterized traits) beyond what plain JVM class files express.
-  Does not itself enumerate a full node-by-node mapping table.
-- [Kotlin custom compiler plugins — official docs](https://kotlinlang.org/docs/custom-compiler-plugins.html) —
-  MEDIUM–HIGH confidence: confirms plugin architecture (frontend/IR-generation/backend hooks) and that Kotlin IR retains
-  full declaration-level information suitable for cross-target code generation.
-- [Either & Ior (& Result) — Arrow official docs](https://arrow-kt.io/learn/typed-errors/wrappers/either-and-ior/) —
-  HIGH confidence, official source: confirms `Either`/`Ior` sealed-class shape and extension-function-delivered API
-  surface.
-- [Working with typed errors — Arrow official docs](https://arrow-kt.io/learn/typed-errors/working-with-typed-errors/)
-  and [Your own error wrappers — Arrow official docs](https://arrow-kt.io/learn/typed-errors/own-error-types/) — HIGH
-  confidence: confirm `Raise<E>` DSL is built on Kotlin context receivers and that this is an explicitly experimental
-  Kotlin feature with known limitations (single-receiver restriction, pending "context parameters" replacement).
-- [Explicit Nulls in Scala 3 — Scala 3 internals docs](https://cs-214.epfl.ch/scala-3.7.2-docs/docs/internals/explicit-nulls.html)
-  and community explainers — MEDIUM confidence: confirms explicit nulls is an opt-in (non-default) Scala 3 feature using
-  `T | Null` union types once enabled, with `Null` removed from the normal `AnyRef` hierarchy under the flag.
-- Kotlin nullability & Java interop
-  docs: [Nullability in Java and Kotlin](https://kotlinlang.org/docs/java-to-kotlin-nullability-guide.html) — HIGH
-  confidence (official): confirms `T`/`T?` compile to identical bytecode, with `@Nullable`/JSpecify annotations as the
-  only carrier of nullability info at the JVM level.
-- Kotlin suspend/coroutine internals: community deep-dives
-  ([Kotlin Suspend Function Internals](https://kotlin-deepdive.com/en/guides/suspend-function-internals), [Digging into Kotlin Continuations](https://jorgecastillo.dev/digging-into-kotlin-continuations))
-  and
-  the [Kotlin language spec, coroutines chapter](https://kotlinlang.org/spec/asynchronous-programming-with-coroutines.html) —
-  MEDIUM confidence overall (language spec is official; bytecode-shape specifics sourced from community analysis,
-  cross-checked across multiple independent write-ups agreeing on the continuation-parameter/state-machine shape).
-- Kotlin inline/reified
-  generics: [Baeldung on Kotlin — Reified Functions](https://www.baeldung.com/kotlin/reified-functions) and multiple
-  independent community explainers agreeing on the inline-substitution mechanism — MEDIUM confidence (no single official
-  deep-dive found, but strong cross-source agreement on the core mechanism, which also matches Kotlin's own official
-  generics documentation on type erasure).
-- Kotlin delegated
-  properties: [Kotlin official docs — Delegated Properties](https://kotlinlang.org/docs/delegated-properties.html) —
-  HIGH confidence for the language-level mechanism (getValue/setValue forwarding); bytecode-level "hidden field" framing
-  is LOW confidence, sourced from secondary community write-ups rather than official spec.
+- `.planning/FEATURE-PARITY.md` — Extended Fidelity table, JVM Interop Pain Points rows 3/4/8/27, and all
+  2026-08-29 dated footer entries (value-class refusal, row-27 root cause, default-arg partial scope)
+- `.planning/PROJECT.md` — v1.1 committed scope, Key Decisions (body-less DEFDEF, pickler Invariant 1,
+  08-06 address-bookkeeping exception)
+- `.planning/MILESTONES.md` — v1.0 delivered surface
+- `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt` — measured
+  `<name>$default(<recv?>, <params>, int mask, Object)` ABI, `1 shl i` mask, always-`ACC_STATIC`
+- `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentAcceptanceTest.kt` — trailing-run
+  behaviour, non-trailing default explicitly unrepresented (`middleDefault`), sidecar-collision regression
+- `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericConstructorInferenceAcceptanceTest.kt` —
+  row-27 PINNED failure, `SHAREDtype` vs fresh-`TYPEPARAM` root cause, `new Box[Circle](...)` workaround
+- `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt` — VC ABI
+  (`constructor-impl`, private `<init>`, `takesWrapper-jj2u0mU` mangling), refusal + genuine-absence pattern
+- `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt` — `IrTypeAlias` dropped
+  (~line 129), `isEligibleMember()` (`!isFakeOverride` — admits `DELEGATED_MEMBER`), `primaryConstructorParams`
+  extracted for every class, no `isInner` anywhere
+- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` — `mapTypeParam`
+  `MULTIPLE_UPPER_BOUNDS` refusal (~line 1142), FIDELITY-01 trailing-run mapper loop (~line 1038),
+  nested-class-as-companion-member model (~line 196), abstract/receiver/context suppression of overloads
+- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt` — `copy` synthesised with all
+  params **required** (`Scala3DefDef("copy", selfType, params = ctorParams)`)
+- `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt` — `Scala3TypeParam` single
+  `upperBound`, `Scala3TypeAlias` has **no type params**, `Scala3SourceUnit`/`Scala3ObjectDef.typeAliases`
+- `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` — `TYPE_ALIAS`,
+  `MULTIPLE_UPPER_BOUNDS`, `VALUE_CLASS`, unused `DEFAULT_ARGUMENT` registry entries
+- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` — Invariant 1,
+  `constructorLevelTypeParam` (fresh symbol, no address bookkeeping), 08-06's `TYPEREFdirect`/`Picked`/
+  label/patch precedent for a same-DEFDEF type-param self-reference
+- `examples/feature-showcase/` — `scala-consumer/Main.scala` (`p1.copy(x = 10, y = p1.y)` workaround for
+  missing `copy` defaults; `new Box[Circle](...)` workaround for row 27), `kotlin-lib/.../Variance.kt`
+- [Kotlin/KEEP `inline-classes.md`](https://github.com/Kotlin/KEEP/blob/master/proposals/inline-classes.md) —
+  `<name>-<hash>` mangling, `constructor-impl`/`box-impl`/`unbox-impl`, versioned scheme (changed 1.4.30)
+- [Kotlin inline value classes docs](https://kotlinlang.org/docs/inline-classes.html) — mangling rationale,
+  `@JvmName` opt-out, boxing rules (generic position / nullable / interface always box)
+- [What's new in Kotlin 2.2](https://kotlinlang.org/docs/whatsnew22.html) — interface functions compile to
+  real JVM default methods by default (`-jvm-default=all`); pinned kotlinc 2.4.0 inherits this
+- [Kotlin 2.2 compatibility guide](https://kotlinlang.org/docs/compatibility-guide-22.html) — `-Xjvm-default`
+  → stable `-jvm-default`, `disable` restores `DefaultImpls`
 
 ---
-*Feature research for: Kotlin-to-TASTY compiler plugin (Kettle)*
-*Researched: 2026-08-01*
+*Feature research for: Kotlin→Scala 3 TASTY fidelity, v1.1 milestone*
+*Researched: 2026-08-29*
