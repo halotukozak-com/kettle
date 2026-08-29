@@ -70,7 +70,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Operator overloading (`operator fun`)                 | Scala symbolic methods                                 | ✅ Complete — a Kotlin `operator fun` matching a recognized Scala convention (`plus`→`+`, `minus`→`-`, `times`→`*`, `div`→`/`, `rem`→`%`, `unaryPlus`/`unaryMinus`/`not`→`unary_+`/`unary_-`/`unary_!`, `get`/`invoke`→`apply`, `set`→`update`) gets a real, executable alias forwarding to the unchanged plain-named method (`RuntimeBackingKind.OPERATOR_ALIAS` patches the alias straight onto the real root class for an ordinary class member; a plain `object`'s or companion's own operator member gets the same alias on its facade/companion class instead); `contains`/`compareTo`/`rangeTo`/compound-assignment operators (`plusAssign`, ...) deliberately excluded — different Scala mechanisms (`Ordered`, `Range`, `var`-rebinding), not a simple rename — `OperatorOverloadAcceptanceTest` | FIDELITY-02 |
 | Nullable types (`T?`)                                 | `T \| Null` vs. plain-type (undecided)                 | 🔭 Deferred (v2+) | FIDELITY-03 |
 | Delegated properties                                  | Plain get/set-backed members                           | 🔭 Deferred (v2+) | FIDELITY-04 |
-| Companion factory patterns                            | Scala 3 `apply`                                        | 🔭 Deferred (v2+) | FIDELITY-05 |
+| Companion factory patterns                            | Scala 3 `apply`                                        | ✅ Complete — not a distinct mechanism: a Kotlin `companion object { operator fun invoke(...) }` is EXACTLY FIDELITY-02's own `invoke`→`apply` operator alias, applied to a companion member (`OperatorAliasRuntimeBacking`'s `GETSTATIC_COMPANION_FIELD` receiver-source case, already implemented for FIDELITY-02); verifying it surfaced the more fundamental finding — a PLAIN (non-case, non-enum) class's own companion got NO runtime backing at all (`Point$.class` a zero-member stub, no `MODULE$` field), a real, reproduced `NoSuchFieldError: MODULE$` at ANY companion call, never caught because the pre-existing companion-linkage test only ever typechecked, never executed — `CompanionFactoryAcceptanceTest` (real kotlinc → real plugin → real scalac → real JVM, both matrix legs) | FIDELITY-05 |
 | `internal` visibility modifier                        | Excluded from the emitted TASTY surface entirely        | ✅ Complete       | FIDELITY-06 |
 | Inline functions with `reified` type parameters       | (re-typechecked at call sites, no direct TASTY analog) | 🔭 Deferred (v2+) | FUTURE-01   |
 | Coroutines/`suspend` functions                        | No direct Scala 3 equivalent                           | ⛔ Out of scope   | FUTURE-03   |
@@ -116,6 +116,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics                         | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                                                                                          |
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
 | 22 | Operator overloading (`operator fun`)                             | `operator` never changes the compiled JVM method name; Scala dispatches on method name/convention, so `a + b` finds no method | ✅ **Complete** (FIDELITY-02 — new) — `plus`/`minus`/`times`/`div`/`rem`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` get a real, executable Scala-callable alias (`+`/`-`/`*`/`/`/`%`/`unary_+`/`unary_-`/`unary_!`/`apply`/`apply`/`update`) forwarding to the unchanged plain-named method; `contains`/`compareTo`/`rangeTo`/compound-assignment operators out of scope (different Scala mechanisms, not a simple rename) — `OperatorOverloadAcceptanceTest`                              |
+| 23 | Companion factory patterns (`companion object { operator fun invoke(...) }`) | Reads as `Foo(args)` in Kotlin; raw Scala interop sees only `Foo.Companion.invoke(args)`, an ordinary named call, never a factory-call site | ✅ **Complete** (FIDELITY-05 — new) — reuses FIDELITY-02's `invoke`→`apply` alias unchanged; found and fixed the SAME day (2026-08-29) that verifying it surfaced a companion-facade gap (below) with no runtime backing at all for a plain class's companion — `CompanionFactoryAcceptanceTest` |
 
 **Reading this table:** roughly 45% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
 directly are already eliminated by Kettle's v1(.x) feature set (rows 5, 7, 9, 11, 13, 14, 16, 20, 21, 22, and likely
@@ -133,7 +134,22 @@ SAM conversion (the same mechanism FIDELITY-07 proved for `kotlin.jvm.functions.
 (operator overloading) is Complete: `operator fun`'s compiled JVM method name is measurably unchanged by the
 modifier (javap-verified against real kotlinc 2.4.0), so a new alias method — real scalac's own
 `NameTransformer`-encoded JVM name for a symbolic alias (e.g. `$plus`, not the bare `+` its own TASTY name carries)
-— is patched directly onto the real host class alongside the always-unchanged plain-named method.
+— is patched directly onto the real host class alongside the always-unchanged plain-named method. Row 23 (companion
+factory patterns) is Complete: verifying it (2026-08-29) surfaced and fixed TWO real bugs in the same session, both
+predating this row and unrelated to any single FIDELITY item — (a) a PLAIN (non-case, non-enum) Kotlin class's own
+companion object got NO runtime backing at all (`RuntimeBackingSpec.allFor` never built a `MODULE_FACADE` spec for
+it), so `Point$.class` was written as a completely empty stub with no `MODULE$` field — ANY companion member call
+threw a real, reproduced `NoSuchFieldError: MODULE$` at the consumer's runtime, never caught because the only prior
+companion-linkage test typechecked but never executed; (b) `Scala3TastyEmitter.writeTo` named every `.kettle-backing`
+sidecar solely after its spec's `rootInternalName`, so when a unit produces MULTIPLE different-kind specs sharing the
+same root — e.g. a plain class combining constructor properties (`PLAIN_ACCESSORS`) with a defaulted or operator
+member method (`DEFAULT_FORWARD`/`OPERATOR_ALIAS`) and/or a companion (`MODULE_FACADE`), a common Kotlin shape —
+`Files.writeString` silently overwrote all but the LAST-written spec's sidecar, so every earlier spec's backing was
+lost before `RuntimeBackingPass` ever ran (measured via javap: `class Box(val width: Int, val height: Int) { fun
+handle(n: Int, x: Int = 5) }` emitted `handle(int)` but `width()`/`height()` were entirely absent). Fixed by folding
+each spec's own `kind` into its sidecar filename unconditionally (`<Root>.<kind>.kettle-backing`), guaranteeing one
+file per spec with no separate collision-detection logic — `RuntimeBackingSpecTest`,
+`ModuleFacadeRuntimeBackingTest`, `DefaultArgumentAcceptanceTest`'s extended `Box` fixture.
 
 ---
 
@@ -235,6 +251,18 @@ targeting `apply(Int)`) drops the later one as `MEMBER_NAME_COLLISION`, keeping 
 module. Facade/companion reachability (a plain `object`'s or companion's own `operator` member, e.g. a factory
 `companion object { operator fun invoke(...) }`) was confirmed real by re-reading the mapper's own
 `mapObjectDef`/`facadeForwarders` wiring, not assumed absent as this task's own prompt speculated.*
+*Updated: 2026-08-29 — FIDELITY-05 (companion factory patterns) shipped, verifying it found and fixed two more real
+bugs the same day: (1) a plain class's own companion object got no runtime backing at all (`allFor`'s new
+`companionFacadeSpec`, a real, reproduced `NoSuchFieldError: MODULE$`); (2) `Scala3TastyEmitter.writeTo` silently
+dropped every earlier spec's sidecar whenever two different-kind specs for one unit shared a `rootInternalName` —
+now fixed by folding each spec's own `kind` into its sidecar filename unconditionally. A third, smaller bug found
+while fixing (1): `ModuleFacadeRuntimeBacking`'s plain-forwarder body emission always read a companion host's
+singleton via `GETSTATIC host.INSTANCE` (the plain-`object` shape), never checking `companionOuterInternalName`/
+`companionFieldName` the way its sibling `CaseClassRuntimeBacking` already did — the new companion-facade spec was
+the first caller to ever reach that branch with a companion host. All three fixed and covered by
+`CompanionFactoryAcceptanceTest`, `RuntimeBackingSpecTest`, `ModuleFacadeRuntimeBackingTest`, and
+`DefaultArgumentAcceptanceTest`'s extended `Box` fixture (real kotlinc → real plugin → real scalac → real JVM, both
+matrix legs).*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
