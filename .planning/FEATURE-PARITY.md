@@ -81,7 +81,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Compiler contracts (`contracts { ... }`)              | Scala 3 smart-casting, where equivalent exists         | 🔭 Deferred (v2+) | FUTURE-08   |
 | `@DslMarker` scope isolation                          | Preserved for Scala 3 DSL consumers                    | 🔭 Deferred (v2+) | FUTURE-09   |
 | Callable/property references (`::foo`, `KProperty`)   | Scala 3 function types/reflection bridge               | 🔭 Deferred (v2+) | FUTURE-10   |
-| Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | 🔭 Deferred (v2+) | FUTURE-11   |
+| Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | ✅ Complete       | FUTURE-11   |
 
 ---
 
@@ -114,19 +114,21 @@ which Kettle's TASTY emission is designed to eliminate.
 | 18 | `@DslMarker` scope markers                                       | Scope isolation/implicit-receiver restriction ignored                                       | 🔭 Deferred (v2+, FUTURE-09 — new)                                                                                                                                                                                                     |
 | 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection                       | 🔭 Deferred (v2+, FUTURE-10 — new)                                                                                                                                                                                                     |
 | 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics                         | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                                                                                          |
-| 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | 🔭 Deferred (v2+, FUTURE-11 — new)                                                                                                                                                                                                     |
+| 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
 
-**Reading this table:** roughly a third of the raw-interop pain points a Scala 3 project would hit calling Kotlin
-directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 9, 11, 14, 16, 20, and likely 17), plus one
-more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed gaps — most now
-tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..11) rather than left as an undocumented "known
+**Reading this table:** roughly 40% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
+directly are already eliminated by Kettle's v1 feature set (rows 5, 7, 9, 11, 14, 16, 20, 21, and likely 17), plus
+one more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed gaps — most
+now tracked as explicit v2+ requirements (FIDELITY-06, FUTURE-05..10) rather than left as an undocumented "known
 limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of scope; one (context
 parameters, row 7) is now Complete (Phase 10, CTXREC-01) — Kotlin's actual stable construct is context PARAMETERS
 (`context(name: Type)`), not the deprecated unnamed context receivers this row previously named. Row 9 (named
 arguments) is Complete with zero production code (Scala 3's named-arg syntax reads TASTY parameter names, which
 Kettle already emits). Row 8 (default argument values) is Partial: a strict TRAILING run of Kotlin-defaulted
 parameters gets real, executable Scala overloads; a non-trailing default, a constructor/`copy()`, or an abstract
-member stays unrepresented.
+member stays unrepresented. Row 21 (functional interfaces / SAM conversion) is Complete with zero production code
+— a `fun interface` is an ordinary one-abstract-method JVM interface, already a Scala 3 trait, and Scala 3's own
+SAM conversion (the same mechanism FIDELITY-07 proved for `kotlin.jvm.functions.FunctionN`) handles the rest.
 
 ---
 
@@ -206,5 +208,11 @@ row-level (FIDELITY-07 was never one of the original 21-item pain-points list).*
 code, including a generic data class and a nested sealed hierarchy; terminology corrected throughout this file (context
 receivers → context parameters) and in `UnsupportedFeature.kt`'s `CONTEXT_RECEIVER_OR_RAISE`
 label.*
-*Maintain alongside REQUIREMENTS.md — update when a phase closes, a requirement's status changes, or new scope is
-added.*
+*Updated: 2026-08-29 — post-v1.0 ad-hoc gap closure (no formal phase/requirement, milestone requirements now tracked
+only here): FIDELITY-01 (named args) confirmed complete with zero production code; FIDELITY-01 (default argument
+values) partially closed for the trailing-suffix case via real overloads forwarding to kotlinc's own `$default`
+method; FUTURE-11 (functional interfaces / SAM conversion) confirmed complete with zero production code, the same
+"already works via an existing platform mechanism" pattern as MIRROR-01 and named arguments.*
+*Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
+REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
+exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
