@@ -311,6 +311,15 @@ data class Scala3ValDef(
      *  method on a Kotlin `object` singleton reached through its `INSTANCE` field (mirrors
      *  [Scala3DefDef.jvmOwnerIsStatic]). */
     val jvmOwnerIsStatic: Boolean = true,
+    /**
+     * True for a Kotlin `var` property — a class-body one only (row 26, `.planning/FEATURE-PARITY.md`); a
+     * primary-constructor `var` is a distinct shape ([Scala3ClassDef.values]' own PARAM/CASEaccessor
+     * encoding, not this VALDEF one) not affected by this field. Ground-truth measured
+     * (`MutablePropertyGroundTruthTest`): real scalac pickles a class-body `var x: T` as a `MUTABLE`-flagged
+     * VALDEF (this flag) PLUS a SEPARATE sibling `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and
+     * `FIELDaccessor` — [Scala3TreePickler.classDef] emits that second DEFDEF only when this is true.
+     */
+    val isMutable: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

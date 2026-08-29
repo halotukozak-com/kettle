@@ -31,11 +31,12 @@ import java.nio.file.Paths
  * compiles a field literally named `x$delegate`, holding the WRAPPED `Lazy<T>` instance). Fixed by falling
  * back to `INVOKEVIRTUAL`ing the real JavaBean-style getter method when no same-named field exists.
  *
- * **Scope**: this class covers `val` (read-only) delegated properties only. A `var` delegated property
- * needs a working SETTER forwarder too, which surfaced a SEPARATE, broader, NOT-yet-fixed gap unrelated to
- * delegation specifically: `Scala3ValDef` carries no mutability flag at all, so EVERY class-body `var`
- * property (delegated or not) is currently pickled as an immutable Scala `val` — tracked separately in
- * `.planning/FEATURE-PARITY.md`, not attempted here.
+ * **Scope**: this class covers `val` (read-only) delegated properties only — at the time it was written, a
+ * `var` delegated property needed a working SETTER forwarder too, which surfaced a SEPARATE, broader gap
+ * unrelated to delegation specifically (`Scala3ValDef` carried no mutability flag at all, so EVERY
+ * class-body `var` property pickled as an immutable Scala `val`). That gap is now fixed, the same day it
+ * was found — see `MutablePropertyAcceptanceTest`, whose own delegated-var case is this class's own missing
+ * write-side proof, and row 26 in `.planning/FEATURE-PARITY.md`.
  */
 class DelegatedPropertyAcceptanceTest {
     private companion object {

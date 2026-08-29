@@ -122,7 +122,15 @@ class Scala3TreePickler(
         val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
-        val members = cls.methods.map { defDef(it, cls) } + cls.values.map { plain(valDef(it, cls)) }
+        val members =
+            cls.methods.map { defDef(it, cls) } +
+                cls.values.flatMap { value ->
+                    // row 26 (`.planning/FEATURE-PARITY.md`): a MUTABLE value gets its own setter DEFDEF as
+                    // an immediately-following sibling, matching real scalac's own measured placement
+                    // (`MutablePropertyGroundTruthTest`).
+                    listOf(plain(valDef(value, cls))) +
+                        if (value.isMutable) listOf(plain(mutableSetterDefDef(value, cls))) else emptyList()
+                }
 
         val template =
             lengthFramedPicked(
@@ -531,8 +539,42 @@ class Scala3TreePickler(
     ): ByteArray =
         lengthFramed(
             TastyFormat.VALDEF(),
-            buffer { it.writeNat(names.utf8(value.name)) } + tpt(value.type, owner),
+            buffer { it.writeNat(names.utf8(value.name)) } + tpt(value.type, owner) +
+                buffer { if (value.isMutable) it.writeByte(TastyFormat.MUTABLE()) },
         )
+
+    /**
+     * The synthetic setter `DEFDEF` a `MUTABLE` (Kotlin `var`) class-body [Scala3ValDef] needs alongside its
+     * own [valDef] — a class-body property ONLY (row 26, `.planning/FEATURE-PARITY.md`); a
+     * primary-constructor `var` is [Scala3ClassDef.caseAccessors]' own distinct PARAM/CASEaccessor shape,
+     * unaffected. Ground-truth measured (`MutablePropertyGroundTruthTest`): real scalac pickles a
+     * class-body `var x: T` as `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and `FIELDaccessor`,
+     * immediately following the VALDEF itself. Body-less, the same BODY-01 convention every other ordinary
+     * DEFDEF here already follows — [dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking]'s own setter
+     * counterpart dispatches to kotlinc's REAL compiled `setX(...)` method (or a direct field write) at
+     * runtime; this DEFDEF exists purely so a Scala 3 caller's own typechecking sees a real settable member
+     * (`b.x = 5` desugars to a call on exactly this method).
+     */
+    private fun mutableSetterDefDef(
+        value: Scala3ValDef,
+        owner: Scala3ClassDef?,
+    ): ByteArray {
+        val nameRef = names.utf8("${value.name}_=")
+        val paramNameRef = names.utf8("${value.name}\$1")
+        val param =
+            lengthFramed(
+                TastyFormat.PARAM(),
+                buffer { it.writeNat(paramNameRef) } + typeRef(value.type, owner),
+            )
+        val content =
+            buffer { it.writeNat(nameRef) } + param +
+                typeRef(Scala3TypeRef.UNIT, owner = null) +
+                buffer {
+                    it.writeByte(TastyFormat.MUTABLE())
+                    it.writeByte(TastyFormat.FIELDaccessor())
+                }
+        return lengthFramed(TastyFormat.DEFDEF(), content)
+    }
 
     // ---- objects and modules --------------------------------------------------------------------
 

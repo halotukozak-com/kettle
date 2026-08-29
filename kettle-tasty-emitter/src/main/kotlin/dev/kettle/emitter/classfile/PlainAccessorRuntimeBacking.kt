@@ -26,10 +26,12 @@ import org.objectweb.asm.Type
  * same-named `T`-typed field) is the measured example, but this also covers any other body property whose
  * getter does real work beyond a trivial field read — falls back to `INVOKEVIRTUAL`ing the real, already-
  * correct JavaBean-style getter method (`getX()`, Kotlin's own universal property-accessor convention,
- * [kotlinGetterName]) whenever no same-named field exists. This is a pure GETTER fix — a MUTABLE (`var`)
- * body property still has no runtime-backed SETTER and no TASTY `var`-shape at all (`Scala3ValDef` carries
- * no mutability flag), a separate, broader, NOT-yet-fixed gap unrelated to delegation specifically (it
- * affects every `var` body property, delegated or not) — tracked in `.planning/FEATURE-PARITY.md`.
+ * [kotlinGetterName]) whenever no same-named field exists.
+ *
+ * Row 26 (`.planning/FEATURE-PARITY.md`, found the same day, fixed 2026-08-29): a MUTABLE (`var`) body
+ * property now gets a real, executable `<name>_=(T)Unit` setter too, backing the `MUTABLE`-flagged VALDEF +
+ * sibling setter DEFDEF `Scala3TreePickler.mutableSetterDefDef` pickles — the write-side mirror of the
+ * getter fix above, same field-then-real-setter-method fallback ([kotlinSetterName]/[ResolvedSetter]).
  *
  * Deliberately does NOT attempt a plain class's own companion (its OWN extra methods, if any) — that stays
  * the explicitly out-of-scope shape `RuntimeBackingSpecTest` documents ("of returns null only for a plain
@@ -98,6 +100,10 @@ internal object PlainAccessorRuntimeBacking {
      *  established small-helper-duplication convention (see this file's own class KDoc). */
     private fun kotlinGetterName(propertyName: String): String = "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
 
+    /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] (row 26,
+     *  `.planning/FEATURE-PARITY.md`) -- the write-side mirror of [kotlinGetterName]. */
+    private fun kotlinSetterName(propertyName: String): String = "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
+
     /** Where a resolved accessor's real value comes from — a same-named field (the common case,
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (FIDELITY-04: a
      *  delegated property, or any other body property whose getter does real work). */
@@ -115,6 +121,28 @@ internal object PlainAccessorRuntimeBacking {
             override val descriptor: String,
             val getterMethodName: String,
         ) : ResolvedAccessor
+    }
+
+    /** Where a resolved MUTABLE accessor's write goes — a same-named field (`PUTFIELD`), or a JavaBean-style
+     *  setter method when no same-named field exists (row 26: the write-side mirror of [ResolvedAccessor]).
+     *  Resolved independently of the accessor's own getter — in practice a real Kotlin `var` always compiles
+     *  both `getX()`/`setX()` (or both are absent) together, but the DESCRIPTOR SAFETY RULE still applies
+     *  per direction: a readable-but-unresolvable-to-write property keeps its getter and simply has no
+     *  setter emitted, never bytecode that lies. */
+    private sealed interface ResolvedSetter {
+        val name: String
+        val descriptor: String
+
+        data class Field(
+            override val name: String,
+            override val descriptor: String,
+        ) : ResolvedSetter
+
+        data class Setter(
+            override val name: String,
+            override val descriptor: String,
+            val setterMethodName: String,
+        ) : ResolvedSetter
     }
 
     /**
@@ -150,6 +178,21 @@ internal object PlainAccessorRuntimeBacking {
                 }
                 null
             }
+        // row 26 (`.planning/FEATURE-PARITY.md`): the write-side mirror, only attempted for a MUTABLE
+        // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
+        // falling back to the real JavaBean-style setter method.
+        val realSetters =
+            spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
+                fieldDescriptors[accessor.name]?.let { real ->
+                    return@mapNotNull ResolvedSetter.Field(accessor.name, real)
+                }
+                val setterName = kotlinSetterName(accessor.name)
+                val setterDescriptor = "(${accessor.descriptor})V"
+                if (methodDescriptors[setterName] == setterDescriptor) {
+                    return@mapNotNull ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
+                }
+                null
+            }
         if (realAccessors.isEmpty()) {
             return BackingResult.Skipped(
                 "kettle: $root has none of its expected fields or getter methods " +
@@ -175,6 +218,34 @@ internal object PlainAccessorRuntimeBacking {
                                 )
                         }
                         visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
+                    }
+                }
+                realSetters.forEach { setter ->
+                    // NameTransformer encoding (FIDELITY-02's own finding, reproduced here): TASTY's own
+                    // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
+                    // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
+                    // but real scalac's OWN compiled JVM method name encodes the symbolic `=` character to
+                    // `$eq` -- `x_$eq`, not the bare `x_=` -- or a real consumer's compiled call site finds
+                    // no such method (measured: NoSuchMethodError: Counter.label_$eq(...) before this fix).
+                    // The suffix is always exactly "_=" (never a general operator name), so a fixed
+                    // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
+                    // scalaJvmOperatorName encoder.
+                    method("${setter.name}_\$eq", "(${setter.descriptor})V") {
+                        visitVarInsn(Opcodes.ALOAD, 0)
+                        visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
+                        when (setter) {
+                            is ResolvedSetter.Field ->
+                                visitFieldInsn(Opcodes.PUTFIELD, root, setter.name, setter.descriptor)
+                            is ResolvedSetter.Setter ->
+                                visitMethodInsn(
+                                    Opcodes.INVOKEVIRTUAL,
+                                    root,
+                                    setter.setterMethodName,
+                                    "(${setter.descriptor})V",
+                                    false,
+                                )
+                        }
+                        visitInsn(Opcodes.RETURN)
                     }
                 }
             }
