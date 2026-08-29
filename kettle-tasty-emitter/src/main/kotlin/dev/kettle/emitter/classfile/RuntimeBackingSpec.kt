@@ -494,6 +494,22 @@ data class RuntimeBackingSpec(
 
             val methodForwarders =
                 objectDef.methods.mapNotNull { def ->
+                    // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
+                    // module facade -- masked in every prior single-construct acceptance test, see this
+                    // function's own class-level note below): a synthesized default-forward or
+                    // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
+                    // ordinary same-named passthrough member -- its real host method is a DIFFERENT
+                    // name/descriptor (a `$default` bounce, or the unaliased operator name), which
+                    // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
+                    // Falling through to an ordinary [Forwarder] here targets a same-named host method that
+                    // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
+                    // `greet(String,String)` and `greet$default`), always failing its own verify() check.
+                    // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
+                    // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
+                    // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
+                    // declares under ...: []" skip reason for every default/operator-aliased top-level
+                    // function or plain-object/companion member, real signal noise in a real build log.
+                    if (def.defaultForward != null || def.operatorAlias != null) return@mapNotNull null
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null
                     // CTXREC-01 (Phase 10): Kotlin context parameters erase to ORDINARY LEADING JVM method

@@ -56,6 +56,16 @@ class CompanionFactoryAcceptanceTest {
     ): Any? {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        // Found 2026-08-29 (feature-showcase example): facadeForwarders' ordinary `methodForwarders` loop
+        // used to walk the operator-alias def's own SYNTHETIC "apply"-named entry too, producing a spurious
+        // "expected Point$Companion.apply(...), but that host declares under 'apply': []" runtime-backing
+        // skip -- the real alias still got built correctly right after (from `operatorAliases`), so the
+        // fixture still executed, but the skip reason itself was signal noise. Fixed in
+        // RuntimeBackingSpec.facadeForwarders; see DefaultArgumentAcceptanceTest's identical note.
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled =
@@ -111,6 +121,10 @@ class CompanionFactoryAcceptanceTest {
             """.trimIndent()
         val out = KettleEmittedClasspath.from(tmp, "Factory2.kt" to src)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
         val consumerOut = Files.createDirectories(tmp.resolve("PlainFactory"))
         val compiled =
             ScalaOracle.compile(

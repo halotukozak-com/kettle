@@ -84,6 +84,19 @@ class DefaultArgumentAcceptanceTest {
     ): Any? {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        // Found 2026-08-29 (feature-showcase example): facadeForwarders' ordinary `methodForwarders` loop
+        // used to walk EVERY objectDef.methods entry, including a default-forward overload's own SYNTHETIC
+        // reduced-arity def (e.g. greet(String), alongside the real greet(String,String)) -- producing a
+        // spurious "expected DefaultsKt.greet(String)..., but that host declares under 'greet': [...]"
+        // runtime-backing skip for every top-level defaulted function, even though the CORRECT forwarder
+        // (built separately, from `defaultForwarders`) still gets emitted right after and the fixture still
+        // executes correctly either way. Silent in every earlier acceptance test here because none asserted
+        // on `out.attribution.runtimeBacking.skipped` -- only on `out.kettleWarnings` (a different,
+        // compiler-plugin-side diagnostic channel). Fixed in RuntimeBackingSpec.facadeForwarders.
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled =
