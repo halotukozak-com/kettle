@@ -1,5 +1,5 @@
 emittedTastyCount: 36
-unsupportedCount: 2
+unsupportedCount: 11
 
 | UnsupportedConstruct | count |
 |---|---|
@@ -11,7 +11,7 @@ unsupportedCount: 2
 | method-level type parameter | 0 |
 | unrepresentable context/Raise construct | 0 |
 | suspend function | 0 |
-| reified type parameter | 0 |
+| reified type parameter | 9 |
 | delegated property | 0 |
 | default argument | 0 |
 | operator overload | 0 |
@@ -50,16 +50,34 @@ runtime-backing mismatch specific to Kotlin's inline value-class ABI — not att
 fix, and irrelevant to any currently-in-scope requirement (only reachable via the already-excluded `Raise`
 surface).
 
-**Remaining gap, unchanged**:
+**FUTURE-01 wired up, 2026-08-29 (deliberate rise: 2 → 11, NOT a regression)**: `reified type parameter`
+(`UnsupportedConstruct.REIFIED_TYPE_PARAMETER`) existed in the model since Phase 8 but was NEVER actually
+checked anywhere — every `inline fun <reified T>` in real Arrow was silently mapped as an ordinary generic
+method, typechecking fine from a Scala 3 consumer but THROWING at runtime the moment one was actually called
+(`InvocationTargetException`; root-caused and fixed the same day building `examples/feature-showcase`, see
+`.planning/FEATURE-PARITY.md` FUTURE-01 and `ReifiedTypeParameterAcceptanceTest`). `KotlinToScala3Mapper.mapFunction`
+now refuses these up front instead of silently exposing a runtime trap. Real vendored Arrow uses `reified` in 9
+places: `Either.catchOrThrow`/`Either.catch`, `Option.filterIsInstance`, `Map.filterIsInstance`,
+`ErrorHandlers.catch` (×2 overloads), `Raise.recover`, `Raise.catch` (×2 overloads) — all 9 were previously
+silently broken for any real Scala consumer that called them, now correctly, diagnosably refused instead.
+`emittedTastyCount` stays 36 (unchanged): these are function-level exclusions within units that still emit
+`.tasty`, not whole-unit failures.
 
-1. **Sealed hierarchy with an unemittable child (2 of 2, effectively all of what remains).** Both instances
+**Remaining gap**:
+
+1. **Sealed hierarchy with an unemittable child (2 of 11).** Both instances
    are `arrow.core.raise.RaiseCancellationException`'s own `@Child` list pointing at a non-public subclass
    (`NoTraceImpl`) Kettle cannot itself emit — SEALED-01's own registry category, already tracked, already
    diagnosable (Kettle emits `RaiseCancellationException` as an ordinary open type instead of a sealed one
    rather than silently mis-picturing its hierarchy). Closing this narrow case would mean either representing
    a non-public sealed-hierarchy member some other way, or accepting Kotlin's own visibility choice as a
    permanent, correctly-diagnosed limitation — it does not generalize.
-2. **Every other category: 0.** Real Arrow's surface is now fully representable by Kettle, function-typed
-   members included — the honest, durable answer to "how far is Kettle from full Arrow support" narrowed from
-   "one dominant, unfixed gap" to "one narrow, already-diagnosed edge case plus the separately-scoped
-   `Raise`/context-receiver surface (Phase 10)".
+2. **Reified type parameter (9 of 11).** FUTURE-01, reclassified `⛔` Out of scope in
+   `.planning/FEATURE-PARITY.md` (2026-08-29, matching FUTURE-03/08/09's own precedent) — a pure
+   Kotlin-compiler-internal mechanism (reification only happens via inlining Kotlin SOURCE at each call
+   site); no Scala 3 caller can ever trigger that, so there is no representable runtime shape to emit,
+   ever, regardless of future Kettle investment. Correctly, permanently out of reach — not a v1-vs-v2 gap.
+3. **Every other category: 0.** Real Arrow's surface is otherwise fully representable by Kettle, function-typed
+   members included — the honest, durable answer to "how far is Kettle from full Arrow support" is "two narrow,
+   already-diagnosed edge cases (one structural, one a fundamental Kotlin-compiler-internal mechanism) plus the
+   separately-scoped `Raise`/context-receiver surface (Phase 10, since closed)".

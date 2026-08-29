@@ -504,6 +504,7 @@ class IrModuleExtractor {
             name = name.asString(),
             variance = variance.toKVariance(),
             upperBounds = superTypes.map { it.toKTypeRef() },
+            isReified = isReified,
         )
 
     private fun IrValueParameter.toKValueParam(): KValueParam =
