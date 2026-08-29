@@ -24,8 +24,10 @@ import org.objectweb.asm.Type
  *    exact descriptors (`(Ljava/lang/Object;)Z`, `()I`, `()Ljava/lang/String;`) and are semantically
  *    correct for a Scala consumer (04-09 measurement). [ClassFileEditor.Emitter.method] silently skips
  *    already-declared members anyway.
- *  - `copy$default$1..N`: Kettle's TASTY declares `copy` with NO default parameters (FIDELITY-01 is v2),
- *    so scalac never calls these accessors — a deliberate, known difference from native Scala 3.
+ *  - `copy$default$1..N`: Kettle's TASTY declares `copy` with NO default parameters. FIDELITY-01's
+ *    default-VALUE half (trailing-suffix overloads) explicitly excludes constructors/`copy` — Kettle
+ *    synthesizes `copy` itself, it never comes from a real kotlinc method a `$default` forwarder could
+ *    target — so this stays a deliberate, known difference from native Scala 3, not a v2 deferral.
  *  - static forwarders (`Point.apply`/`Point.unapply`/`Point.fromProduct`): 04-09 measured that a real
  *    consumer reaches these only through `Point$.MODULE$`, never through the root class directly, and
  *    `RuntimeContract.REQUIRED` carries no `Point.apply` entry — not emitted.
@@ -332,6 +334,21 @@ internal object CaseClassRuntimeBacking {
                         )
                     }
                     emitReturn(fwdReturnDescriptor)
+                }
+            }
+
+            // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-default-
+            // suffix overload among the companion's own methods -- identical shape to
+            // ModuleFacadeRuntimeBacking's own use of DefaultForwarderRuntimeBacking, just landing on THIS
+            // (case-class companion) module class.
+            spec.defaultForwarders.forEach { forwarder ->
+                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
+                if (reason != null) {
+                    skippedForwarders += reason
+                    return@forEach
+                }
+                method(forwarder.name, forwarder.descriptor) {
+                    DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
                 }
             }
         }

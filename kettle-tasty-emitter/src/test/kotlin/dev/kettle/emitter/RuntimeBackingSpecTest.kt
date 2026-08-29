@@ -1,9 +1,11 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3DefaultForward
 import dev.kettle.model.scala3.Scala3EnumCase
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
@@ -625,5 +627,165 @@ class RuntimeBackingSpecTest {
             )
         val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitFor(method)))
         assertTrue(spec.forwarders.isEmpty(), "forwarders was: ${spec.forwarders}")
+    }
+
+    // ---- FIDELITY-01 (default-value half): trailing-default-suffix overload runtime backing ----
+
+    @Test
+    fun `a top-level function's trailing-default overload gets a MODULE_FACADE defaultForwarders entry`() {
+        val primary =
+            Scala3DefDef(
+                name = "greet",
+                returnType = Scala3TypeRef.STRING,
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING), Scala3Param("greeting", Scala3TypeRef.STRING)),
+                jvmOwnerInternalName = "kettle/sample/TopsKt",
+                jvmOwnerIsStatic = true,
+            )
+        val overload =
+            primary.copy(
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("greeting", Scala3TypeRef.STRING)), mask = 2),
+            )
+        val objectDef =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = $$"Tops$package",
+                isSynthetic = true,
+                methods = listOf(primary, overload),
+                jvmFacadeInternalName = "kettle/sample/TopsKt",
+            )
+        val unit = Scala3SourceUnit(pkg, $$"Tops$package", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+        val forwarder = spec.defaultForwarders.single()
+        assertEquals("greet", forwarder.name)
+        assertEquals("(Ljava/lang/String;)Ljava/lang/String;", forwarder.descriptor)
+        assertEquals("kettle/sample/TopsKt", forwarder.hostInternalName)
+        assertEquals(
+            "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals(DefaultReceiverSource.NONE, forwarder.receiverSource)
+        assertEquals(2, forwarder.mask)
+        assertEquals(listOf("Ljava/lang/String;"), forwarder.droppedParamDescriptors)
+    }
+
+    @Test
+    fun `a plain object's own method with a trailing default gets GETSTATIC_INSTANCE receiver source`() {
+        val primary =
+            Scala3DefDef(
+                name = "bar",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+                jvmOwnerInternalName = "kettle/sample/Foo",
+                jvmOwnerIsStatic = false,
+            )
+        val overload =
+            primary.copy(
+                params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("y", Scala3TypeRef.INT)), mask = 2),
+            )
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = "Foo", methods = listOf(primary, overload))
+        val unit = Scala3SourceUnit(pkg, "Foo", objectDef = objectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.defaultForwarders.single()
+        assertEquals(DefaultReceiverSource.GETSTATIC_INSTANCE, forwarder.receiverSource)
+        assertEquals("(Lkettle/sample/Foo;IIILjava/lang/Object;)I", forwarder.defaultMethodDescriptor)
+        assertNull(forwarder.companionOuterInternalName)
+    }
+
+    @Test
+    fun `an ordinary class member method's trailing-default overload gets its own DEFAULT_FORWARD spec targeting the root class directly`() {
+        val primary =
+            Scala3DefDef(
+                name = "resize",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("newW", Scala3TypeRef.INT), Scala3Param("newH", Scala3TypeRef.INT)),
+                jvmOwnerInternalName = "kettle/sample/Box",
+                jvmOwnerIsStatic = false,
+            )
+        val overload =
+            primary.copy(
+                params = listOf(Scala3Param("newW", Scala3TypeRef.INT)),
+                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("newH", Scala3TypeRef.INT)), mask = 2),
+            )
+        val classDef =
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Box",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(primary, overload),
+            )
+        val unit = Scala3SourceUnit(pkg, "Box", classDef)
+
+        val specs = RuntimeBackingSpec.allFor(unit)
+        val defaultSpec = specs.single { it.kind == RuntimeBackingKind.DEFAULT_FORWARD }
+        assertEquals("kettle/sample/Box", defaultSpec.rootInternalName)
+        val forwarder = defaultSpec.defaultForwarders.single()
+        assertEquals("resize", forwarder.name)
+        assertEquals("(I)I", forwarder.descriptor)
+        assertEquals("kettle/sample/Box", forwarder.hostInternalName)
+        assertEquals("(Lkettle/sample/Box;IIILjava/lang/Object;)I", forwarder.defaultMethodDescriptor)
+        assertEquals(DefaultReceiverSource.ALOAD_THIS, forwarder.receiverSource)
+        assertEquals(2, forwarder.mask)
+    }
+
+    @Test
+    fun `a plain class with no ctor properties still gets a DEFAULT_FORWARD spec when a method has a trailing default -- closes the pre-existing null gap`() {
+        val primary =
+            Scala3DefDef(
+                name = "greet",
+                returnType = Scala3TypeRef.STRING,
+                params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+                jvmOwnerInternalName = "kettle/sample/Widget",
+                jvmOwnerIsStatic = false,
+            )
+        val overload =
+            primary.copy(
+                params = emptyList(),
+                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("name", Scala3TypeRef.STRING)), mask = 1),
+            )
+        val classDef =
+            Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT, methods = listOf(primary, overload))
+        val unit = Scala3SourceUnit(pkg, "Widget", classDef)
+
+        // Pre-existing behaviour (no defaultForward methods): allFor(unit) would be emptyList() here (this
+        // is exactly the "plain class with no properties, no companion-worthy shape" null case). The
+        // trailing-default overload must NOT be silently unbacked.
+        assertEquals(1, RuntimeBackingSpec.allFor(unit).size)
+        val spec = RuntimeBackingSpec.allFor(unit).single()
+        assertEquals(RuntimeBackingKind.DEFAULT_FORWARD, spec.kind)
+    }
+
+    @Test
+    fun `render-parse round-trips a defaultforward line, with and without the companion suffix`() {
+        val plain =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "resize",
+                descriptor = "(I)I",
+                hostInternalName = "kettle/sample/Box",
+                defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+            )
+        val withCompanion =
+            plain.copy(
+                receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+                companionOuterInternalName = "kettle/sample/Point",
+                companionFieldName = "Companion",
+            )
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.DEFAULT_FORWARD,
+                rootInternalName = "kettle/sample/Box",
+                moduleInternalName = "",
+                simpleName = "Box",
+                defaultForwarders = listOf(plain, withCompanion),
+            )
+        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 }

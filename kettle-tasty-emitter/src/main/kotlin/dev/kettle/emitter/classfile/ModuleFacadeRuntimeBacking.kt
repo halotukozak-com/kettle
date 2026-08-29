@@ -262,6 +262,22 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                 }
 
+                // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-
+                // default-suffix overload -- identical body shape to CaseClassRuntimeBacking's own use of
+                // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
+                // instead of a real root class. Verified against the real host's own compiled bytes before
+                // being emitted -- never bytecode that lies.
+                spec.defaultForwarders.forEach { forwarder ->
+                    val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
+                    if (reason != null) {
+                        skippedMembers += reason
+                        return@forEach
+                    }
+                    method(forwarder.name, forwarder.descriptor) {
+                        DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
+                    }
+                }
+
                 // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
                 // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
                 // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
