@@ -195,6 +195,12 @@ object Scala3TypeMapping {
             // FIDELITY-07 (fixed 2026-08-28): a Kotlin function type is representable now -- see
             // isKotlinFunctionType's KDoc. No longer refused here.
 
+            // FUTURE-05 (found 2026-08-29): a @JvmInline value class -- see KTypeRef.isValueClass's own
+            // KDoc for the measured ABI reasons (private/synthetic real constructor, kotlinc's own
+            // undocumented parameter-position name mangling) this is refused rather than silently mapped
+            // as an ordinary class.
+            ref.isValueClass -> UnsupportedConstruct.VALUE_CLASS
+
             // Higher-kinded: an applied type-parameter reference such as `F<A>` (08-06). Ordinary applied
             // types (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
             ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> UnsupportedConstruct.HIGHER_KINDED_TYPE
@@ -224,6 +230,15 @@ object Scala3TypeMapping {
     fun unrepresentableReason(ref: KTypeRef): String? =
         when {
             // FIDELITY-07 (fixed 2026-08-28): representable now -- see isKotlinFunctionType's KDoc.
+
+            // FUTURE-05 (found 2026-08-29): a @JvmInline value class's real compiled ABI (private/synthetic
+            // <init>, a static constructor-impl factory, kotlinc's own undocumented parameter-position name
+            // mangling) is fundamentally incompatible with ordinary-class mapping -- measured directly: a
+            // Kettle-emitted value class TYPECHECKED fine from a real Scala 3 consumer and THREW
+            // InvocationTargetException at runtime the moment a value-class-typed function was actually
+            // called. See KTypeRef.isValueClass's own KDoc.
+            ref.isValueClass -> "${ref.dottedName} is a @JvmInline value class; its real compiled ABI " +
+                "(a private/synthetic constructor, parameter-position name mangling) is not representable"
 
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists

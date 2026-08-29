@@ -53,6 +53,27 @@ data class KTypeRef(
     val typeArguments: List<KTypeRef> = emptyList(),
     val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
+    /**
+     * True when this reference resolves to a Kotlin `@JvmInline value class` (FUTURE-05,
+     * `.planning/FEATURE-PARITY.md`). Found 2026-08-29 (not assumed): a value class's real compiled ABI is
+     * fundamentally incompatible with Kettle's ordinary-class mapping — its primary constructor's real
+     * `<init>` is PRIVATE+SYNTHETIC (construction instead goes through a static `constructor-impl` factory
+     * that returns the UNBOXED underlying value, never a `Wrapper` reference in the common case), and any
+     * method taking the value class as a PARAMETER gets kotlinc's own undocumented internal name-mangling
+     * hash suffix (`-jj2u0mU`-style) to avoid an erasure collision. Before this field existed, Kettle
+     * mapped a value class as an ordinary class with none of this accounted for — TYPECHECKED fine from a
+     * real Scala 3 consumer, then genuinely THREW `InvocationTargetException` at runtime the moment a
+     * value-class-typed function was actually called (measured directly, the SAME silent-breakage shape
+     * FUTURE-01/reified had). `Scala3TypeMapping.unrepresentableReason` now treats a value-class reference
+     * as intrinsically unrepresentable, refusing every OTHER declaration that uses it as a
+     * parameter/return/property type — the class's OWN declaration was already (silently, since 08-01,
+     * before this field existed) excluded from extraction entirely, `IrModuleExtractor.extractClass`'s own
+     * `irClass.isValue` early-return, so [KClassDecl.isValueClass] never actually reaches this field's own
+     * consumer today (`KotlinToScala3Mapper.mapClassDef`'s check is a currently-unreachable backstop, kept
+     * documented rather than removed — see that check's own comment). Full mangling/boxing support is NOT
+     * attempted here (a separately-scoped, materially larger feature).
+     */
+    val isValueClass: Boolean = false,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }
@@ -303,6 +324,9 @@ data class KClassDecl(
     val isAbstract: Boolean = false,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
+    /** True for a Kotlin `@JvmInline value class` (FUTURE-05) — see [KTypeRef.isValueClass]'s own KDoc for
+     *  why this refuses the WHOLE class declaration rather than attempting to represent it. */
+    val isValueClass: Boolean = false,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
