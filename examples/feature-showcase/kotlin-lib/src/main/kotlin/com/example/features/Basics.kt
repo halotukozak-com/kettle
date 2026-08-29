@@ -42,3 +42,14 @@ object Registry {
 
     fun count(): Int = seen.size
 }
+
+/** Row 26 (`.planning/FEATURE-PARITY.md`): a class-body `var` -- not just readable but genuinely WRITABLE
+ *  from Scala (`c.value = 5` really mutates the underlying Kotlin instance). */
+class Counter {
+    var value: Int = 0
+
+    fun increment(): Int {
+        value += 1
+        return value
+    }
+}

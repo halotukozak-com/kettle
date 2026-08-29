@@ -25,7 +25,7 @@ explicitly not) in one place.
 | 11 | Named/default parameters                                          | named args + trailing-default overloads             | 🚧 Partial — named ✅; only a *trailing run* of defaults gets an overload | `Defaults.kt`                              |
 | 12 | Operator overloading (`operator fun`)                             | symbolic Scala methods (`+`, `apply`, ...)          | ✅ Complete                                                               | `Operators.kt` (`Vec`/`Grid`/`Adder`)      |
 | 13 | Nullable types (`T?`)                                             | plain `T`; nullable primitives box to `java.lang.*` | ✅ Complete                                                               | `Nullables.kt`                             |
-| 14 | Delegated properties (`by delegate`)                              | plain get-backed member                             | 🚧 Partial — `val` (read-only) only; `var` blocked on #30 below           | `Delegated.kt`                             |
+| 14 | Delegated properties (`by delegate`)                              | plain get/set-backed member                         | ✅ Complete — `val` and `var` (row 30 below is what unblocked `var`)      | `Delegated.kt`                             |
 | 15 | Companion factory (`companion object { operator fun invoke }`)    | `Foo(args)` factory call                            | ✅ Complete                                                               | `Factory.kt` (`Coord`)                     |
 | 16 | `internal` visibility                                             | excluded from TASTY entirely                        | ✅ Complete                                                               | `Internal.kt` (`Widget`)                   |
 | 17 | Context parameters (`context(name: Type)`)                        | `using`-clause method                               | ✅ Complete                                                               | `ContextParams.kt`                         |
@@ -41,12 +41,12 @@ explicitly not) in one place.
 | 27 | Compiler contracts (`contracts { ... }`)                          | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | 🔭 Deferred — separate, heavier mechanism                                 | not shown                                  |
-| 30 | Mutable class-body properties (`var` outside a constructor)       | still pickles as an immutable `val` today           | 🔭 Deferred — found 2026-08-29, see FEATURE-PARITY.md row 26              | not shown                                  |
+| 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete — found AND fixed 2026-08-29, see FEATURE-PARITY.md row 26    | `Basics.kt` (`Counter`)                    |
 | 31 | Bare construction of a GENERIC class (`Foo(args)`, Scala 3's "Creator Applications") | native scalac synthesizes a constructor proxy per class | 🔭 Deferred — found 2026-08-29 building THIS example; works for a non-generic Kettle class, mis-infers the type argument for a generic one (`Box(x)`: `Required: Nothing & Box#T`) | `new Box[Circle](...)` used instead, see below |
 
-Rows 1-20 are exercised for real by `scala-consumer/Main.scala` (rows 11 and 14 to the extent they're Partial); rows
-21-31 are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS used
-throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
+Rows 1-20 and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's Partial). The rest
+(21-29, 31) are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
+used throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
 `.planning/FEATURE-PARITY.md` is the authoritative, continuously-updated source; re-check there before trusting a status
 here on an old checkout.
 
@@ -83,6 +83,7 @@ describePoint(p1) = Point(3, 4)
 defaultOrigin = Point(x=0, y=0)
 p1.manhattanDistanceTo(defaultOrigin) = 7
 Registry.describe(a circle) = registry: circle, Registry.count() = 1
+counter.value = 10 [written from Scala], counter.increment() = 11, counter.value = 11
   circle -> circle, area = 12.566370614359172
   rectangle -> rectangle, area = 12.0
   triangle -> triangle, area = 15.0
@@ -108,6 +109,7 @@ greetNullable("Cleo") = hello Cleo
 findEven(4) = 4, findEven(5) = null
 lazyHolder.value [by lazy] = computed-once
 tracked.current [custom delegate] = 42
+mutableTracked.current [custom read-write delegate, written from Scala] = 7
 Coord(7, 8).show() = (7, 8)
 widget.publicMethod() = widget:gadget:internal-detail
 applyTransformer(5, x => x * x) = 25
