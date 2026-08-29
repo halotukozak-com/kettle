@@ -144,6 +144,15 @@ data class KFunctionDecl(
      * unknown; a runtime-backing forwarder is then skipped rather than guessed (08-05).
      */
     val jvmOwnerInternalName: String = "",
+    /**
+     * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`,
+     * FIDELITY-02). The compiled JVM method name is UNCHANGED by this modifier — `operator fun plus(...)`
+     * still compiles to a plain method literally named `plus` — this flag exists purely so
+     * `KotlinToScala3Mapper` can offer an ADDITIONAL Scala-symbolic-named forwarder (`+`, `apply`, ...) for
+     * the recognized subset of Kotlin operator conventions, alongside the always-unchanged plain-named
+     * method.
+     */
+    val isOperator: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
