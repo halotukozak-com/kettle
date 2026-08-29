@@ -80,7 +80,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Function literals with receiver (`T.() -> R`)         | Ordinary Scala lambda, receiver as a leading positional param | ✅ Complete (functional; DSL ergonomics not preserved, see row 24) | FUTURE-07   |
 | Compiler contracts (`contracts { ... }`)              | No Scala 3 equivalent                                   | ⛔ Out of scope   | FUTURE-08   |
 | `@DslMarker` scope isolation                          | No Scala 3 equivalent                                   | ⛔ Out of scope   | FUTURE-09   |
-| Callable/property references (`::foo`, `KProperty`)   | Scala 3 function types/reflection bridge               | 🔭 Deferred (v2+) | FUTURE-10   |
+| Callable/property references (`::foo`, `KProperty`)   | Scala lambda for the function-type case; reflective `KFunction`/`KProperty` still deferred | 🚧 Partial — function-type usage ✅ complete (`CallableReferenceAcceptanceTest`), see row 25 | FUTURE-10   |
 | Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | ✅ Complete       | FUTURE-11   |
 
 ---
@@ -112,17 +112,20 @@ which Kettle's TASTY emission is designed to eliminate.
 | 16 | Companion members without `@JvmStatic`/`@JvmField`               | Must reference `Class.Companion.method()`, not `Class.method()`                             | ✅ **Complete** (TYPE-05) — real TASTY companion linkage, no `@JvmStatic` workaround needed                                                                                                                                            |
 | 17 | Property accessor interop (`val`/`var`)                          | No native field-assignment syntax; must call Java-style `getProp()`/`setProp()`             | ✅ **Complete** — case-class properties via `RuntimeBackingKind.CASE_CLASS` accessors; plain-class properties confirmed broken 2026-08-28, then fixed the same day via new `RuntimeBackingKind.PLAIN_ACCESSORS` (FIDELITY-11 RESOLVED) |
 | 18 | `@DslMarker` scope markers                                       | Scope isolation/implicit-receiver restriction ignored                                       | ⛔ **Out of scope** (FUTURE-09, reclassified 2026-08-29) — `@DslMarker` restricts which IMPLICIT RECEIVER is visible in a nested Kotlin lambda-with-receiver block, purely at Kotlin compile time; row 24 (FUTURE-07 residual) already establishes Scala 3 has no implicit-receiver-scoped lambda syntax for a Scala caller to begin with, so there is nothing on the Scala side for this marker to restrict — not a real v1-vs-v2 scope choice                                          |
-| 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection                       | 🔭 Deferred (v2+, FUTURE-10 — new)                                                                                                                                                                                                     |
+| 19 | Callable/property references used AS a function type (`val f: (Int) -> Int = ::square`) | `kotlin-reflect` handles don't map to Scala function types/reflection                       | ✅ **Complete** (FUTURE-10, function-type half) — kotlinc compiles a reference used where a function type is expected to a synthetic class implementing `kotlin.jvm.functions.FunctionN` directly, the EXACT shape FIDELITY-07 already covers; the Scala caller's own syntax (an ordinary lambda, SAM conversion) is unaffected by whether the Kotlin side used a reference or a lambda internally — `CallableReferenceAcceptanceTest`                                          |
 | 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics                         | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                                                                                          |
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
 | 22 | Operator overloading (`operator fun`)                             | `operator` never changes the compiled JVM method name; Scala dispatches on method name/convention, so `a + b` finds no method | ✅ **Complete** (FIDELITY-02 — new) — `plus`/`minus`/`times`/`div`/`rem`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` get a real, executable Scala-callable alias (`+`/`-`/`*`/`/`/`%`/`unary_+`/`unary_-`/`unary_!`/`apply`/`apply`/`update`) forwarding to the unchanged plain-named method; `contains`/`compareTo`/`rangeTo`/compound-assignment operators out of scope (different Scala mechanisms, not a simple rename) — `OperatorOverloadAcceptanceTest`                              |
 | 23 | Companion factory patterns (`companion object { operator fun invoke(...) }`) | Reads as `Foo(args)` in Kotlin; raw Scala interop sees only `Foo.Companion.invoke(args)`, an ordinary named call, never a factory-call site | ✅ **Complete** (FIDELITY-05 — new) — reuses FIDELITY-02's `invoke`→`apply` alias unchanged; found and fixed the SAME day (2026-08-29) that verifying it surfaced a companion-facade gap (below) with no runtime backing at all for a plain class's companion — `CompanionFactoryAcceptanceTest` |
 | 24 | Function literals with receiver DSL ergonomics (`T.() -> R`, implicit-receiver body) | The FUNCTIONAL half is row 6 (Complete) — this row is specifically the ergonomics Scala 3 has no direct syntax for | 🔭 Deferred (v2+, FUTURE-07 residual) — Scala 3 has no literal equivalent to Kotlin's implicit-receiver lambda body; a caller must reference the receiver explicitly, not a representability gap Kettle can close alone |
+| 25 | Reflective callable/property references (`KFunction`/`KProperty`, `.name`/`.parameters`/`.call(...)`) | The FUNCTION-TYPE half is row 19 (Complete) — this row is specifically `kotlin-reflect`'s own runtime introspection API | 🔭 Deferred (v2+, FUTURE-10 residual) — a genuinely different, heavier mechanism (the separate `kotlin-reflect` runtime library, no Scala 3 reflection-bridge equivalent attempted) |
 
 **Reading this table:** roughly 55% of the raw-interop pain points a Scala 3 project would hit calling Kotlin
-directly are already eliminated by Kettle's v1(.x) feature set (rows 5, 6, 7, 9, 11, 13, 14, 15, 16, 20, 21, 22, and
-likely 17), plus one more (row 8, default argument values) partially closed. The rest are real, currently-unaddressed
-gaps — most now tracked as explicit v2+ requirements (FUTURE-05/06/08/09/10) rather than left as an undocumented "known
+directly are already eliminated by Kettle's v1(.x) feature set (rows 5, 6, 7, 9, 11, 13, 14, 15, 16, 19, 20, 21, 22,
+and likely 17), plus two more (row 8, default argument values; row 23, companion factory patterns via row 22's own
+mechanism) — see the Extended Fidelity table above for the exact partial/complete breakdown per row. The rest are
+real, currently-unaddressed gaps — most now tracked as explicit v2+ requirements (FUTURE-05/06) or reclassified
+out-of-scope (FUTURE-08/09) rather than left as an undocumented "known
 limitation." One (coroutines/suspend) has no Scala 3 equivalent and stays permanently out of scope; one (context
 parameters, row 7) is now Complete (Phase 10, CTXREC-01) — Kotlin's actual stable construct is context PARAMETERS
 (`context(name: Type)`), not the deprecated unnamed context receivers this row previously named. Row 9 (named
@@ -289,6 +292,13 @@ which implicit receiver is visible in a nested Kotlin lambda-with-receiver block
 row 24 (FUTURE-07's own residual finding) already establishes Scala 3 has no implicit-receiver-scoped lambda syntax
 for a Scala caller to begin with — there is nothing on the Scala side for this marker to restrict. Documentation-only
 correction, no code change.*
+*Updated: 2026-08-29 — FUTURE-10 (callable/property references) split into its function-type half (row 19, now
+Complete) and its reflective-handle half (new row 25, still Deferred): a Kotlin reference used where a function
+type is expected (`val f: (Int) -> Int = ::square`) compiles to a synthetic `kotlin.jvm.functions.FunctionN`
+class, the exact shape FIDELITY-07 already covers — the Scala caller's own syntax (an ordinary lambda) is
+unaffected by whether the Kotlin side used a reference or a lambda internally. `KFunction`/`KProperty`'s own
+runtime introspection API (`kotlin-reflect`) remains a genuinely separate, heavier mechanism, not attempted —
+`CallableReferenceAcceptanceTest`, both matrix legs.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
