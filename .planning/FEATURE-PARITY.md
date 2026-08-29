@@ -79,7 +79,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | Real unboxing (depends on FUTURE-05)                   | 🔭 Deferred (v2+) | FUTURE-06   |
 | Function literals with receiver (`T.() -> R`)         | Ordinary Scala lambda, receiver as a leading positional param | ✅ Complete (functional; DSL ergonomics not preserved, see row 24) | FUTURE-07   |
 | Compiler contracts (`contracts { ... }`)              | No Scala 3 equivalent                                   | ⛔ Out of scope   | FUTURE-08   |
-| `@DslMarker` scope isolation                          | Preserved for Scala 3 DSL consumers                    | 🔭 Deferred (v2+) | FUTURE-09   |
+| `@DslMarker` scope isolation                          | No Scala 3 equivalent                                   | ⛔ Out of scope   | FUTURE-09   |
 | Callable/property references (`::foo`, `KProperty`)   | Scala 3 function types/reflection bridge               | 🔭 Deferred (v2+) | FUTURE-10   |
 | Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                    | ✅ Complete       | FUTURE-11   |
 
@@ -111,7 +111,7 @@ which Kettle's TASTY emission is designed to eliminate.
 | 15 | Null-safety enforcement (`T` vs `T?`)                            | Collapses to Java platform types, bypassing compile-time null-safety                        | ✅ **Complete** (FIDELITY-03) — Scala 3's default (non-`-Yexplicit-nulls`) mode has no type-level null tracking at all, so a reference type genuinely needs no distinction (`null` passed where Kotlin expects non-null `String` is still safely rejected by Kotlin's own compiled `Intrinsics.checkNotNullParameter`); a nullable PRIMITIVE (`Int?`) now correctly boxes to its real `java.lang.Integer`-style wrapper class, a genuine correctness fix found while verifying this row (`fun findEven(x: Int): Int?` previously pickled `Int`, but the real compiled method returns `java.lang.Integer`) — `NullableTypeAcceptanceTest`                                    |
 | 16 | Companion members without `@JvmStatic`/`@JvmField`               | Must reference `Class.Companion.method()`, not `Class.method()`                             | ✅ **Complete** (TYPE-05) — real TASTY companion linkage, no `@JvmStatic` workaround needed                                                                                                                                            |
 | 17 | Property accessor interop (`val`/`var`)                          | No native field-assignment syntax; must call Java-style `getProp()`/`setProp()`             | ✅ **Complete** — case-class properties via `RuntimeBackingKind.CASE_CLASS` accessors; plain-class properties confirmed broken 2026-08-28, then fixed the same day via new `RuntimeBackingKind.PLAIN_ACCESSORS` (FIDELITY-11 RESOLVED) |
-| 18 | `@DslMarker` scope markers                                       | Scope isolation/implicit-receiver restriction ignored                                       | 🔭 Deferred (v2+, FUTURE-09 — new)                                                                                                                                                                                                     |
+| 18 | `@DslMarker` scope markers                                       | Scope isolation/implicit-receiver restriction ignored                                       | ⛔ **Out of scope** (FUTURE-09, reclassified 2026-08-29) — `@DslMarker` restricts which IMPLICIT RECEIVER is visible in a nested Kotlin lambda-with-receiver block, purely at Kotlin compile time; row 24 (FUTURE-07 residual) already establishes Scala 3 has no implicit-receiver-scoped lambda syntax for a Scala caller to begin with, so there is nothing on the Scala side for this marker to restrict — not a real v1-vs-v2 scope choice                                          |
 | 19 | Callable/property references (`::foo`, `KProperty`, `KFunction`) | `kotlin-reflect` handles don't map to Scala function types/reflection                       | 🔭 Deferred (v2+, FUTURE-10 — new)                                                                                                                                                                                                     |
 | 20 | Declaration-site variance (`in`/`out`)                           | Maps to Java wildcards (`? extends T`), often incompatible generics                         | ✅ **Complete** (TYPE-03) — this is exactly what Kettle fixes                                                                                                                                                                          |
 | 21 | Functional interfaces / SAM conversion (`fun interface`)         | Kotlin SAM types don't always trigger Scala lambda auto-conversion                          | ✅ **Complete** — a Kotlin `fun interface` compiles to an ordinary one-abstract-method JVM interface, already represented as a Scala 3 trait (TYPE-02); Scala 3's own SAM conversion (the same mechanism FIDELITY-07 proved) does the rest, zero production code — `FunInterfaceAcceptanceTest`                                                                                                       |
@@ -201,6 +201,7 @@ populates both `Scala3DefDef.contextParams` and `Scala3DefDef.receiverParam`, an
 | Scala 2 → TASTY generation                                              | Sequencing choice — Kotlin path ships first                            |
 | Byte-for-bit Scala `lazy val` reconstruction                            | Plain forwarding getter/setter is functionally correct                 |
 | Compiler contracts (`contracts { ... }`)                                | No Scala 3 equivalent; a pure Kotlin-compiler-internal smart-cast hint with zero bytecode representation |
+| `@DslMarker` scope isolation                                            | No Scala 3 equivalent; restricts implicit-receiver scope, a Scala feature that doesn't exist for a Scala caller (see FUTURE-07 row 24) |
 
 ---
 *Generated: 2026-08-27, from REQUIREMENTS.md/ROADMAP.md as of commit `b882651`.*
@@ -283,6 +284,11 @@ Kotlin `contracts { ... }` block is a pure Kotlin-compiler-internal smart-cast h
 representation of any kind, and Scala 3 has no analogous callee-tells-caller's-flow-typer mechanism to target —
 this was never a real v1-vs-v2 scope choice, matching FUTURE-03's own "no Scala 3 equivalent exists" framing.
 Documentation-only correction, no code change.*
+*Updated: 2026-08-29 — FUTURE-09 (`@DslMarker`) reclassified from "Deferred (v2+)" to "Out of scope": it restricts
+which implicit receiver is visible in a nested Kotlin lambda-with-receiver block, purely at Kotlin compile time, but
+row 24 (FUTURE-07's own residual finding) already establishes Scala 3 has no implicit-receiver-scoped lambda syntax
+for a Scala caller to begin with — there is nothing on the Scala side for this marker to restrict. Documentation-only
+correction, no code change.*
 *Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
 REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file
 exists yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
