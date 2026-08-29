@@ -81,6 +81,22 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.DEFAULT_FORWARD -> {
+                            // FIDELITY-01 (default-value half): an ordinary Kotlin class member method's
+                            // trailing-default-suffix overload patches its own real root class directly --
+                            // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
+                            // defaultForwarders (which land on a Kettle-authored companion/module class and
+                            // are applied inside THEIR OWN branches above, not here).
+                            val result = DefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is DefaultForwarderRuntimeBacking.BackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                backedFiles.add(rootClassFile)
+                                skippedReasons += result.skipped
+                            } else if (result is DefaultForwarderRuntimeBacking.BackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
+                        }
+
                         RuntimeBackingKind.ENUM -> {
                             val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
                             if (result is EnumRuntimeBacking.EnumBackingResult.Backed) {

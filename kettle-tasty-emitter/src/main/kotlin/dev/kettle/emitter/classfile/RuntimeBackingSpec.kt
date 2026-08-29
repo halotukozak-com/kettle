@@ -1,11 +1,57 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 
-/** Which runtime shape a [RuntimeBackingSpec] describes. */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS }
+/**
+ * Which runtime shape a [RuntimeBackingSpec] describes.
+ *
+ * [RuntimeBackingKind.DEFAULT_FORWARD] (FIDELITY-01, default-value half) is the one kind that patches a
+ * REAL, already kotlinc-compiled root class DIRECTLY, rather than a Kettle-authored facade/module class:
+ * an ordinary Kotlin class member method with a trailing-default-suffix overload is called straight
+ * through TASTY onto its own real root class (no facade indirection at all, unlike a top-level function or
+ * a plain `object`'s own methods), so the new reduced-arity overload must be added to that SAME real class.
+ * See [DefaultForwarderRuntimeBacking] for the shared body-emission logic, and
+ * [ModuleFacadeRuntimeBacking]/[CaseClassRuntimeBacking] for the sibling case (a facade/module/companion
+ * class's own [RuntimeBackingSpec.defaultForwarders]) that reuses the identical bytecode shape but targets
+ * a DIFFERENT (Kettle-authored) class.
+ */
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD }
+
+/**
+ * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
+ * must pass to the real `<name>$default` static method, when the original function is an instance member
+ * (a static original, e.g. a top-level function, needs none — [NONE]). Measured, real shapes only — see
+ * [DefaultArgumentGroundTruthTest] and [ModuleFacadeRuntimeBacking]'s own KDoc for [GETSTATIC_INSTANCE] /
+ * [Forwarder.companionOuterInternalName]'s KDoc for [GETSTATIC_COMPANION_FIELD].
+ */
+enum class DefaultReceiverSource {
+    /** The original function is static (e.g. a top-level/file-facade function) — no receiver argument at all. */
+    NONE,
+
+    /**
+     * The new method is added DIRECTLY to the real class that declares the original instance method
+     * ([RuntimeBackingKind.DEFAULT_FORWARD]) — its own `this` (local slot 0) IS the correct receiver, with
+     * exactly the right static type already.
+     */
+    ALOAD_THIS,
+
+    /**
+     * The new method is added to a Kettle-authored FACADE for a plain Kotlin `object`'s own instance
+     * methods — the real singleton is reached via `GETSTATIC host.INSTANCE`, exactly like an ordinary
+     * (non-default) [RuntimeBackingSpec.Forwarder] with `hostIsStatic = false` and no companion fields.
+     */
+    GETSTATIC_INSTANCE,
+
+    /**
+     * The new method is added to a case/enum class's COMPANION facade — the companion singleton is reached
+     * via the OUTER class's own named static field, exactly like an ordinary [RuntimeBackingSpec.Forwarder]
+     * with [RuntimeBackingSpec.Forwarder.companionOuterInternalName]/[RuntimeBackingSpec.Forwarder.companionFieldName] set.
+     */
+    GETSTATIC_COMPANION_FIELD,
+}
 
 /**
  * What post-compile runtime backing needs to know that a `.class` file cannot tell it.
@@ -36,11 +82,51 @@ data class RuntimeBackingSpec(
      * confirmed on the real `.class` file.
      */
     val parentInternalName: String? = null,
+    /**
+     * One entry per trailing-default-suffix overload (FIDELITY-01, default-value half) whose new method
+     * lands on THIS spec's own target class: [moduleInternalName] for MODULE_FACADE/CASE_CLASS/ENUM (a
+     * Kettle-authored facade — same target [forwarders] already uses), or [rootInternalName] for
+     * DEFAULT_FORWARD (a real, kotlinc-compiled root class, patched directly). See
+     * [DefaultForwarderRuntimeBacking] for the shared body it turns each entry into.
+     */
+    val defaultForwarders: List<DefaultForwarder> = emptyList(),
 ) {
     /** One case-class accessor: its name and its JVM descriptor. */
     data class Accessor(
         val name: String,
         val descriptor: String,
+    )
+
+    /**
+     * One trailing-default-suffix overload's runtime backing (FIDELITY-01, default-value half): a NEW,
+     * reduced-arity, INSTANCE method whose body loads the supplied leading parameters, pushes a dummy for
+     * each of [droppedParamDescriptors] (one per dropped trailing parameter, in order), pushes [mask],
+     * pushes a `null` marker, and `INVOKESTATIC`s kotlinc's own real `<name>$default` on [hostInternalName]
+     * — see [DefaultForwarderRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE
+     * method (never `static`), whether it lands on a Kettle-authored facade/module/companion class (whose
+     * own singleton is this method's `this`) or directly on a real root class (whose own instance is this
+     * method's `this`) — [receiverSource] says how the SEPARATE, real `$default` receiver argument (if the
+     * ORIGINAL Kotlin function is an instance member) is obtained, never what this new method's own kind is.
+     */
+    data class DefaultForwarder(
+        /** The Scala-visible name of BOTH this new method and the real function it forwards to (they always match — unlike [Forwarder.hostName], no getter-style renaming ever applies to a `fun`). */
+        val name: String,
+        /** This new method's OWN descriptor, exactly as declared on the target class — its params are the SUPPLIED leading parameters only (no receiver: every new method is an instance method reached the same way this spec's other members are). */
+        val descriptor: String,
+        /** JVM internal name of the class that declares the real `<name>$default` static method kotlinc generated — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
+        val hostInternalName: String,
+        /** The real, full `<name>$default` descriptor on [hostInternalName]: `(<receiver?>, <all original value-parameter types>, int, java.lang.Object)<returnType>` — measured by `DefaultArgumentGroundTruthTest`. */
+        val defaultMethodDescriptor: String,
+        /** How to obtain the `$default` call's leading receiver argument, or [DefaultReceiverSource.NONE] when the original function is static. */
+        val receiverSource: DefaultReceiverSource,
+        /** Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context not counted): bit `i` set means value-parameter `i` is dropped by this overload. */
+        val mask: Int,
+        /** JVM descriptor of each DROPPED trailing parameter, in order, so a correctly-shaped dummy (0/0L/0.0f/0.0d/`aconst_null`) can be pushed for each. */
+        val droppedParamDescriptors: List<String>,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
+        val companionOuterInternalName: String? = null,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */
+        val companionFieldName: String? = null,
     )
 
     /** One module-class method that forwards into kotlinc's own real bytecode (08-05). */
@@ -84,8 +170,13 @@ data class RuntimeBackingSpec(
         private const val KIND_ENUM = "enum"
         private const val KIND_PLAIN = "plain"
         private const val KIND_FACADE = "facade"
+        private const val KIND_DEFAULT_FORWARD = "default_forward"
         private const val HOST_STATIC = "static"
         private const val HOST_INSTANCE = "instance"
+        private const val RECEIVER_NONE = "none"
+        private const val RECEIVER_ALOAD_THIS = "this"
+        private const val RECEIVER_GETSTATIC_INSTANCE = "instance"
+        private const val RECEIVER_GETSTATIC_COMPANION_FIELD = "companion"
 
         /**
          * Every [RuntimeBackingSpec] [unit] needs: the unit's own spec (if any), PLUS one per nested case
@@ -116,12 +207,14 @@ data class RuntimeBackingSpec(
                     classDef == null -> {
                         // objectDef is non-null here (the classDef==null && objectDef==null case returned above).
                         val obj = requireNotNull(objectDef)
+                        val facade = facadeForwarders(obj)
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.MODULE_FACADE,
                             rootInternalName = rootInternalName,
                             moduleInternalName = moduleInternalName,
                             simpleName = unit.rootName,
-                            forwarders = facadeForwarders(obj),
+                            forwarders = facade.forwarders,
+                            defaultForwarders = facade.defaultForwarders,
                             parentInternalName =
                                 obj.classParent
                                     .takeIf { it != Scala3TypeRef.OBJECT }
@@ -130,6 +223,14 @@ data class RuntimeBackingSpec(
                     }
 
                     classDef.isCase -> {
+                        // FIDELITY-09: a data class's OWN Kotlin companion can declare extra methods
+                        // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
+                        // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
+                        // unit's objectDef; without this, they typecheck (TASTY says they're companion
+                        // members) but had NO runtime backing at all -- a real, reproduced
+                        // NoSuchMethodError. Empty when there is no companion (a data class can be
+                        // declared with none) or it declares nothing beyond apply/unapply.
+                        val facade = objectDef?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.CASE_CLASS,
                             rootInternalName = rootInternalName,
@@ -137,17 +238,8 @@ data class RuntimeBackingSpec(
                             simpleName = unit.rootName,
                             accessors =
                                 classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
-                            // FIDELITY-09: a data class's OWN Kotlin companion can declare extra methods
-                            // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
-                            // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
-                            // unit's objectDef; without this, they typecheck (TASTY says they're companion
-                            // members) but had NO runtime backing at all -- a real, reproduced
-                            // NoSuchMethodError. Empty when there is no companion (a data class can be
-                            // declared with none) or it declares nothing beyond apply/unapply.
-                            forwarders =
-                                objectDef?.let {
-                                    facadeForwarders(it, companionOuterInternalName = rootInternalName)
-                                } ?: emptyList(),
+                            forwarders = facade?.forwarders ?: emptyList(),
+                            defaultForwarders = facade?.defaultForwarders ?: emptyList(),
                         )
                     }
 
@@ -190,7 +282,30 @@ data class RuntimeBackingSpec(
                     }
                 }
 
-            return listOfNotNull(ownSpec) + (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
+            // FIDELITY-01 (default-value half): a Kotlin class's OWN methods (`classDef.methods`) get NO
+            // module-class forwarder at all -- unlike a top-level function or a plain `object`'s own
+            // methods, they are called straight through TASTY onto their real root class, whatever `kind`
+            // (or lack of one) that root class's `ownSpec` above is. A trailing-default-suffix overload
+            // among them therefore needs its OWN spec, independent of `ownSpec`'s branch, that patches
+            // [rootInternalName] DIRECTLY (kotlinc's real, already-compiled class) rather than a
+            // Kettle-authored facade. Deliberately does NOT recurse into a nested class's own methods
+            // (`nestedSpecsFor` below) -- out of scope, same "documented gap, not this phase's job" shape
+            // [nestedSpecsFor]'s own KDoc already accepts for nested case classes' methods in general.
+            val defaultForwardSpec =
+                classDef?.methods
+                    ?.mapNotNull { def -> buildDefaultForwarder(def, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS) }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { entries ->
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.DEFAULT_FORWARD,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = "",
+                            simpleName = unit.rootName,
+                            defaultForwarders = entries,
+                        )
+                    }
+
+            return listOfNotNull(ownSpec, defaultForwardSpec) + (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
         /**
@@ -253,10 +368,16 @@ data class RuntimeBackingSpec(
          *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
          *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
          */
+        /** What [facadeForwarders] produces: ordinary forwarders, plus (FIDELITY-01) any trailing-default-suffix overload forwarders for the same members. */
+        private data class FacadeForwarders(
+            val forwarders: List<Forwarder>,
+            val defaultForwarders: List<DefaultForwarder>,
+        )
+
         private fun facadeForwarders(
             objectDef: Scala3ObjectDef,
             companionOuterInternalName: String? = null,
-        ): List<Forwarder> {
+        ): FacadeForwarders {
             // A companion class's own simple Kotlin name (the Kotlin-real, `$`-joined internal name's last
             // segment, e.g. "Companion" from "kettle/sample/Point$Companion") IS the outer class's static
             // field name holding it — Kotlin's own, measured convention.
@@ -315,7 +436,70 @@ data class RuntimeBackingSpec(
                         companionFieldName = companionFieldNameFor(host),
                     )
                 }
-            return methodForwarders + valueForwarders
+            // FIDELITY-01 (default-value half): one DefaultForwarder per trailing-default-suffix overload
+            // among objectDef.methods (a top-level function, a plain object's own method, or a case/enum
+            // class's own companion method) -- see buildDefaultForwarder's own KDoc for the receiver-shape
+            // decision (NONE/GETSTATIC_INSTANCE/GETSTATIC_COMPANION_FIELD).
+            val defaultForwarders =
+                objectDef.methods.mapNotNull { def ->
+                    if (def.defaultForward == null) return@mapNotNull null
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val receiverSource =
+                        when {
+                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                        }
+                    buildDefaultForwarder(
+                        def,
+                        host = host,
+                        receiverSource = receiverSource,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            return FacadeForwarders(methodForwarders + valueForwarders, defaultForwarders)
+        }
+
+        /**
+         * Builds one [DefaultForwarder] for [def] (a trailing-default-suffix overload -- `def.defaultForward`
+         * must be non-null; returns null otherwise, or when a type is not descriptor-representable) that
+         * lands on [host], its own `<name>$default` real host. [receiverSource] decides how the SEPARATE
+         * `$default` receiver argument (if the original function is an instance member) is obtained; when
+         * it needs one, [host] IS that receiver's static JVM type. Mirrors [facadeForwarders]'s own
+         * never-throw contract: a computation failure drops just this one forwarder.
+         */
+        private fun buildDefaultForwarder(
+            def: Scala3DefDef,
+            host: String,
+            receiverSource: DefaultReceiverSource,
+            companionOuterInternalName: String? = null,
+            companionFieldName: String? = null,
+        ): DefaultForwarder? {
+            val forward = def.defaultForward ?: return null
+            return runCatching {
+                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+                val receiverDescriptor = if (receiverSource == DefaultReceiverSource.NONE) "" else "L$host;"
+                val fullParamDescriptors =
+                    (def.params.map { it.type } + forward.droppedParams.map { it.type })
+                        .joinToString("") { JvmDescriptors.descriptorOf(it) }
+                val defaultMethodDescriptor =
+                    "($receiverDescriptor$fullParamDescriptors" +
+                        "ILjava/lang/Object;)" +
+                        JvmDescriptors.descriptorOf(def.returnType)
+                DefaultForwarder(
+                    name = def.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    defaultMethodDescriptor = defaultMethodDescriptor,
+                    receiverSource = receiverSource,
+                    mask = forward.mask,
+                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldName,
+                )
+            }.getOrNull()
         }
 
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
@@ -333,6 +517,7 @@ data class RuntimeBackingSpec(
                     RuntimeBackingKind.ENUM -> KIND_ENUM
                     RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
                     RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
+                    RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
                 }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -354,6 +539,27 @@ data class RuntimeBackingSpec(
                     "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
                         (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix
             }
+            // FIDELITY-01 (default-value half): one line per trailing-default-suffix overload. Descriptors
+            // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
+            // contains a comma either), so this splits by space exactly like `forwarder` does.
+            spec.defaultForwarders.forEach {
+                val receiverText =
+                    when (it.receiverSource) {
+                        DefaultReceiverSource.NONE -> RECEIVER_NONE
+                        DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+                        DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+                        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                    }
+                val companionSuffix =
+                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
+                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
+                    } else {
+                        ""
+                    }
+                lines +=
+                    "defaultforward ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.defaultMethodDescriptor} " +
+                        "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
+            }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -371,6 +577,7 @@ data class RuntimeBackingSpec(
             val accessors = mutableListOf<Accessor>()
             val entries = mutableListOf<String>()
             val forwarders = mutableListOf<Forwarder>()
+            val defaultForwarders = mutableListOf<DefaultForwarder>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -382,6 +589,7 @@ data class RuntimeBackingSpec(
                                 KIND_ENUM -> RuntimeBackingKind.ENUM
                                 KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
                                 KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
+                                KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
                                 else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                             }
                     }
@@ -443,6 +651,42 @@ data class RuntimeBackingSpec(
                             )
                     }
 
+                    line.startsWith("defaultforward ") -> {
+                        val parts = line.removePrefix("defaultforward ").split(" ")
+                        require(parts.size == 7 || parts.size == 10) { "malformed defaultforward line '$line'" }
+                        val receiverSource =
+                            when (parts[5]) {
+                                RECEIVER_NONE -> DefaultReceiverSource.NONE
+                                RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+                                RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                                // RECEIVER_GETSTATIC_INSTANCE shares its literal text with RECEIVER_NONE's
+                                // sibling constant HOST_INSTANCE, not with any other defaultforward token,
+                                // so this branch is unambiguous within this line's own 7/10-part shape.
+                                RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                                else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
+                            }
+                        val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
+                        val (companionOuter, companionField) =
+                            if (parts.size == 10) {
+                                require(parts[7] == "companion") { "malformed defaultforward line '$line'" }
+                                parts[8] to parts[9]
+                            } else {
+                                null to null
+                            }
+                        defaultForwarders +=
+                            DefaultForwarder(
+                                name = parts[0],
+                                descriptor = parts[1],
+                                hostInternalName = parts[2],
+                                defaultMethodDescriptor = parts[3],
+                                receiverSource = receiverSource,
+                                mask = parts[4].toInt(),
+                                droppedParamDescriptors = droppedParamDescriptors,
+                                companionOuterInternalName = companionOuter,
+                                companionFieldName = companionField,
+                            )
+                    }
+
                     else -> {
                         throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
                     }
@@ -458,6 +702,7 @@ data class RuntimeBackingSpec(
                 entryNames = entries,
                 forwarders = forwarders,
                 parentInternalName = parent,
+                defaultForwarders = defaultForwarders,
             )
         }
     }
