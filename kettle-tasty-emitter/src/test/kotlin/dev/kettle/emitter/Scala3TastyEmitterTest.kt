@@ -90,7 +90,7 @@ class Scala3TastyEmitterTest {
         )
         // 08-05: RuntimeBackingSpec.of() now returns a MODULE_FACADE spec for a plain object too, so the
         // sidecar RuntimeBackingPass later consumes to build a real MODULE$ is now also written here.
-        val sidecarPath = tmp.resolve("kettle/emitted/Solo.kettle-backing")
+        val sidecarPath = tmp.resolve("kettle/emitted/Solo.module_facade.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertEquals(
             listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath, sidecarPath),
@@ -117,7 +117,7 @@ class Scala3TastyEmitterTest {
 
         // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
-        val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.kettle-backing")
+        val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.module_facade.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertEquals(listOf(tastyPath, classPath, moduleClassPath, sidecarPath), written)
     }
