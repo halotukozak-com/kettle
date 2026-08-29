@@ -282,6 +282,7 @@ class IrModuleExtractor {
                     extractClass(pkg, it, file, ownerInternalName = classInternalName)
                 },
             isCompanion = irClass.isCompanion,
+            isValueClass = irClass.isValue,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED || irClass.kind == ClassKind.INTERFACE,
@@ -538,6 +539,7 @@ class IrModuleExtractor {
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = isNullable(),
+            isValueClass = classSymbol.owner.isValue,
         )
     }
 

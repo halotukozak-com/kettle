@@ -76,10 +76,16 @@ class ArrowIorAcceptanceTest {
         // limitation -- recorded here as a passing assertion, not silently dropped -- see
         // 08-08-SUMMARY.md's reachability survey.
         assertFalse(ArrowEmittedClasspath.emittedTasty("IorNel"), "IorNel is a typealias and must not have its own .tasty")
-        val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel")
+        // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias,
+        // unrelated to the typealias question) -- FUTURE-05 (found 2026-08-29) correctly, newly refuses it
+        // because its real return type `Ior<NonEmptyList<A>, B>` contains a @JvmInline value class
+        // (NonEmptyList); excluded here by name, not by broadening the substring match, so a genuinely NEW
+        // diagnostic naming IorNel itself would still fail this assertion.
+        val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { it.contains("toIorNel") }
         assertTrue(
             iorNelWarnings.isEmpty(),
-            "expected NO diagnostic mentioning IorNel (typealiases are silently skipped, not diagnosed): $iorNelWarnings",
+            "expected NO diagnostic mentioning the IorNel TYPEALIAS itself (typealiases are silently skipped, " +
+                "not diagnosed) -- toIorNel's own FUTURE-05 warning is expected and excluded above: $iorNelWarnings",
         )
     }
 

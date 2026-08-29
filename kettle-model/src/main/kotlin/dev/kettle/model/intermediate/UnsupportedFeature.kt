@@ -43,6 +43,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     CONTEXT_RECEIVER_OR_RAISE("unrepresentable context/Raise construct", "FUTURE-02"),
     SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
+    VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
     /**
      * Still UNUSED (verified by grep) after FIDELITY-01's default-value half shipped

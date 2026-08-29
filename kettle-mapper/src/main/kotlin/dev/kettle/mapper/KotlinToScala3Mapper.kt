@@ -498,6 +498,32 @@ class KotlinToScala3Mapper {
         decl: KClassDecl,
         childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     ): Scala3ClassDef? {
+        // FUTURE-05 (found 2026-08-29): a defensive backstop, currently UNREACHABLE in practice --
+        // IrModuleExtractor.extractClass already excludes `irClass.isValue` at EXTRACTION time (08-01,
+        // predating this constant and the whole UnsupportedFeature registry: "letting one reach the
+        // mapper/emitter produces a confusing internal pickler crash... instead of a diagnosable skip"), so
+        // a KClassDecl with isValueClass=true is never actually built today. Kept, not removed, so this
+        // stays SAFE and DIAGNOSABLE (rather than a silent `decl.isValueClass`-shaped mapper crash) if that
+        // extraction-level exclusion is ever loosened later -- same "keep a currently-unused registry entry
+        // documented rather than delete it" convention DEFAULT_ARGUMENT/SUSPEND_FUNCTION already follow.
+        // The REAL, currently-active fix is Scala3TypeMapping.unrepresentableReason (see
+        // KTypeRef.isValueClass's own KDoc): every OTHER declaration that references a value class as a
+        // parameter/return/property type is refused there, WITH a proper diagnostic -- before this fix,
+        // such a declaration was silently mapped as if the value class were ordinary and ordinary-mapped,
+        // TYPECHECKING fine from Scala while genuinely throwing at runtime (the value class's own silent
+        // extraction-time disappearance gave the type mapper no way to know it was unrepresentable).
+        if (decl.isValueClass) {
+            refuse(
+                UnsupportedConstruct.VALUE_CLASS,
+                "class",
+                decl.fullName,
+                "is a @JvmInline value class; its real compiled ABI (a private/synthetic constructor, " +
+                    "parameter-position name mangling) is not representable",
+                decl.location,
+            )
+            return null
+        }
+
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
             val mapped = mapTypeParam(decl.fullName, param, decl.location) ?: return null
