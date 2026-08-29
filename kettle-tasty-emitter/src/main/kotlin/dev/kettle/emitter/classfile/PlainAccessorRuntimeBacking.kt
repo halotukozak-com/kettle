@@ -18,7 +18,18 @@ import org.objectweb.asm.Type
  * The fix reuses [CaseClassRuntimeBacking]'s own proven shape for its case-accessor methods verbatim
  * (`ALOAD 0; GETFIELD root.name descriptor; <return>`) — a Kotlin constructor property's backing field is
  * always named exactly the property name, the same fact that makes case-class accessors work, so no
- * getter-method-name translation (unlike [ModuleFacadeRuntimeBacking]'s `hostName`) is needed here at all.
+ * getter-method-name translation (unlike [ModuleFacadeRuntimeBacking]'s `hostName`) is needed for THAT case.
+ *
+ * FIDELITY-04 (found 2026-08-29, verifying delegated properties): a class-BODY property whose real backing
+ * field is NOT named exactly the property name — a Kotlin DELEGATED property (`val x by lazy { ... }`
+ * compiles a field literally named `x$delegate`, holding the WRAPPED `Lazy<T>`/delegate instance, never a
+ * same-named `T`-typed field) is the measured example, but this also covers any other body property whose
+ * getter does real work beyond a trivial field read — falls back to `INVOKEVIRTUAL`ing the real, already-
+ * correct JavaBean-style getter method (`getX()`, Kotlin's own universal property-accessor convention,
+ * [kotlinGetterName]) whenever no same-named field exists. This is a pure GETTER fix — a MUTABLE (`var`)
+ * body property still has no runtime-backed SETTER and no TASTY `var`-shape at all (`Scala3ValDef` carries
+ * no mutability flag), a separate, broader, NOT-yet-fixed gap unrelated to delegation specifically (it
+ * affects every `var` body property, delegated or not) — tracked in `.planning/FEATURE-PARITY.md`.
  *
  * Deliberately does NOT attempt a plain class's own companion (its OWN extra methods, if any) — that stays
  * the explicitly out-of-scope shape `RuntimeBackingSpecTest` documents ("of returns null only for a plain
@@ -59,12 +70,62 @@ internal object PlainAccessorRuntimeBacking {
         return fields
     }
 
+    /** "name descriptor" -> true when declared non-static, gathered without visiting any code -- the same
+     *  idiom [DefaultForwarderRuntimeBacking.readStaticMembers]/[ModuleFacadeRuntimeBacking] already use. A
+     *  deliberate, documented duplicate, not a visibility widening (see this file's own class KDoc). */
+    private fun readInstanceMethodDescriptors(rootClassBytes: ByteArray): Map<String, String> {
+        val methods = mutableMapOf<String, String>()
+        ClassReader(rootClassBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): org.objectweb.asm.MethodVisitor? {
+                    if (access and Opcodes.ACC_STATIC == 0) methods[name] = descriptor
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return methods
+    }
+
+    /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
+     *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
+     *  established small-helper-duplication convention (see this file's own class KDoc). */
+    private fun kotlinGetterName(propertyName: String): String = "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+
+    /** Where a resolved accessor's real value comes from — a same-named field (the common case,
+     *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (FIDELITY-04: a
+     *  delegated property, or any other body property whose getter does real work). */
+    private sealed interface ResolvedAccessor {
+        val name: String
+        val descriptor: String
+
+        data class Field(
+            override val name: String,
+            override val descriptor: String,
+        ) : ResolvedAccessor
+
+        data class Getter(
+            override val name: String,
+            override val descriptor: String,
+            val getterMethodName: String,
+        ) : ResolvedAccessor
+    }
+
     /**
      * Augments [rootClassBytes] (kotlinc's real root `.class`) with one accessor method per
-     * [RuntimeBackingSpec.accessors] entry, reading the real declared field directly (`GETFIELD`) — the
-     * DESCRIPTOR SAFETY RULE, matching [CaseClassRuntimeBacking.apply]: a field missing from the real class
-     * file is SKIPPED (not emitted as bytecode that lies), and only the accessors that resolve cleanly are
-     * backed — a single unrepresentable property does not sacrifice every other property on the same class.
+     * [RuntimeBackingSpec.accessors] entry. Tries a same-named field first (`GETFIELD`, the common case,
+     * matching [CaseClassRuntimeBacking.apply]'s own proven shape), then falls back to `INVOKEVIRTUAL`ing
+     * the real JavaBean-style getter method (FIDELITY-04) when no same-named field exists — the
+     * DESCRIPTOR SAFETY RULE either way: an accessor resolving to neither a matching field NOR a matching
+     * getter method is SKIPPED (not emitted as bytecode that lies), and only the accessors that resolve
+     * cleanly are backed — a single unrepresentable property does not sacrifice every other property on the
+     * same class.
      */
     fun apply(
         spec: RuntimeBackingSpec,
@@ -75,15 +136,23 @@ internal object PlainAccessorRuntimeBacking {
         }
         val root = spec.rootInternalName
         val fieldDescriptors = readFieldDescriptors(rootClassBytes)
+        val methodDescriptors = readInstanceMethodDescriptors(rootClassBytes)
 
         val realAccessors =
             spec.accessors.mapNotNull { accessor ->
-                val real = fieldDescriptors[accessor.name] ?: return@mapNotNull null
-                RuntimeBackingSpec.Accessor(accessor.name, real)
+                fieldDescriptors[accessor.name]?.let { real ->
+                    return@mapNotNull ResolvedAccessor.Field(accessor.name, real)
+                }
+                val getterName = kotlinGetterName(accessor.name)
+                val getterDescriptor = "()${accessor.descriptor}"
+                if (methodDescriptors[getterName] == getterDescriptor) {
+                    return@mapNotNull ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName)
+                }
+                null
             }
         if (realAccessors.isEmpty()) {
             return BackingResult.Skipped(
-                "kettle: $root has none of its expected fields " +
+                "kettle: $root has none of its expected fields or getter methods " +
                     "(${spec.accessors.map { it.name }}); runtime backing skipped",
             )
         }
@@ -93,7 +162,18 @@ internal object PlainAccessorRuntimeBacking {
                 realAccessors.forEach { accessor ->
                     method(accessor.name, "()${accessor.descriptor}") {
                         visitVarInsn(Opcodes.ALOAD, 0)
-                        visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                        when (accessor) {
+                            is ResolvedAccessor.Field ->
+                                visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                            is ResolvedAccessor.Getter ->
+                                visitMethodInsn(
+                                    Opcodes.INVOKEVIRTUAL,
+                                    root,
+                                    accessor.getterMethodName,
+                                    "()${accessor.descriptor}",
+                                    false,
+                                )
+                        }
                         visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                     }
                 }
