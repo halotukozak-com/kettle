@@ -44,6 +44,26 @@ class OperatorAliasMappingTest {
         assertEquals("plus", alias.operatorAlias)
         assertEquals(listOf("other"), alias.params.map { it.name })
         assertEquals(methods.single { it.name == "plus" }.returnType, alias.returnType)
+        assertTrue(alias.hasParamClause, "a binary/infix alias keeps its ordinary () parameter clause")
+    }
+
+    @Test
+    fun `an operator unaryMinus function's alias is declared with NO parameter clause -- Scala's prefix-unary convention`() {
+        // Ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary
+        // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
+        // Scala 3's prefix-unary convention requires NO parameter clause at all, unlike every other alias.
+        val unaryMinus = KFunctionDecl("unaryMinus", INT_REF, isOperator = true)
+        val holder = KClassDecl(PKG, "Vec", KDeclKind.CLASS, functions = listOf(unaryMinus))
+        val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val methods = result.units.single().unit.classDef!!.methods
+        assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name })
+        val alias = methods.single { it.name == "unary_-" }
+        assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
+        val primaryMethod = methods.single { it.name == "unaryMinus" }
+        assertTrue(primaryMethod.hasParamClause, "the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()")
     }
 
     @Test
