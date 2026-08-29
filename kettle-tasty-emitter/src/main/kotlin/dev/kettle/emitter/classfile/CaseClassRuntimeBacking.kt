@@ -351,6 +351,20 @@ internal object CaseClassRuntimeBacking {
                     DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
                 }
             }
+
+            // FIDELITY-02: one new INSTANCE method per operator-alias forwarder among the companion's own
+            // methods -- identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking,
+            // just landing on THIS (case-class companion) module class.
+            spec.operatorAliases.forEach { alias ->
+                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+                if (reason != null) {
+                    skippedForwarders += reason
+                    return@forEach
+                }
+                method(alias.name, alias.descriptor) {
+                    OperatorAliasRuntimeBacking.emitBody(this, alias)
+                }
+            }
         }
     }
 

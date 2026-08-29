@@ -278,6 +278,22 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                 }
 
+                // FIDELITY-02: one new INSTANCE method per operator-alias forwarder -- identical shape to
+                // this object's own use of DefaultForwarderRuntimeBacking just above, just calling through
+                // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
+                // of bouncing through kotlinc's own `$default`. Verified against the real host's own
+                // compiled bytes before being emitted -- never bytecode that lies.
+                spec.operatorAliases.forEach { alias ->
+                    val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+                    if (reason != null) {
+                        skippedMembers += reason
+                        return@forEach
+                    }
+                    method(alias.name, alias.descriptor) {
+                        OperatorAliasRuntimeBacking.emitBody(this, alias)
+                    }
+                }
+
                 // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
                 // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
                 // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function

@@ -97,6 +97,22 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.OPERATOR_ALIAS -> {
+                            // FIDELITY-02: an ordinary Kotlin class member operator function's alias
+                            // patches its own real root class directly -- no facade indirection, unlike
+                            // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
+                            // Kettle-authored companion/module class and are applied inside THEIR OWN
+                            // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
+                            val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is OperatorAliasRuntimeBacking.BackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                backedFiles.add(rootClassFile)
+                                skippedReasons += result.skipped
+                            } else if (result is OperatorAliasRuntimeBacking.BackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
+                        }
+
                         RuntimeBackingKind.ENUM -> {
                             val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
                             if (result is EnumRuntimeBacking.EnumBackingResult.Backed) {
