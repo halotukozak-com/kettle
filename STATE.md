@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: roadmap_created
-stopped_at: v1.1 roadmap created — Phases 11-18, 24/24 requirements mapped; ready to plan Phase 11
-last_updated: "2026-08-30T00:00:00.000Z"
+status: executing
+stopped_at: Completed 11-02-PLAN.md (row 27 spike — GO verdict); 11-03 closing plan next
+last_updated: "2026-08-30T19:06:05.935Z"
+last_activity: 2026-08-30 — 11-02 row 27 spike complete, GO verdict (148f414, df9fe3d)
 progress:
   total_phases: 8
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 3
+  completed_plans: 2
 ---
 
 # Project State
@@ -34,9 +34,9 @@ stays out of scope. Currently defining requirements → roadmap.
 ## Current Position
 
 Phase: 11 — Retroactive Formalization & Row 27 Spike (in progress)
-Plan: 11-01 complete (test hardening); 11-02 (row 27 spike) next
-Status: Executing Phase 11 — wave 1 done, wave 2 pending
-Last activity: 2026-08-30 — 11-01 test hardening committed (2c96b3e, e6689fd, 0a57768)
+Plan: 11-01 complete (test hardening); 11-02 complete (row 27 spike — GO verdict); 11-03 closing plan next
+Status: Executing Phase 11 — waves 1 & 2 done, closing plan pending
+Last activity: 2026-08-30 — 11-02 row 27 spike committed (148f414 ground-truth test, df9fe3d verdict); throwaway prototype branch deleted
 
 **Note:** `git stash@{0}` holds a rogue project-wide reformat (85 files) left by the rate-limited 11-01
 executor — NOT committed, not part of any plan. Drop it in 11-03 unless the team wants a formatting pass.
@@ -55,6 +55,11 @@ directly against `FEATURE-PARITY.md` — Phase 11 formalizes those as tracked v1
 ## Performance Metrics
 
 Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` and phase `SUMMARY.md` files.
+
+| Phase-Plan | Duration | Tasks | Files |
+|------------|----------|-------|-------|
+| 11-01 | ~40 min | 3 | 8 |
+| 11-02 | ~90 min | 3 | 2 (0 production on master) |
 
 ## Accumulated Context
 
@@ -77,6 +82,24 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
   still compiles, nothing is silently mis-emitted. Reconfirmed 2026-08-29 for reified type params and value
   classes (both were silently-broken runtime traps before, now correctly refused).
 
+### Row 27 / GENINFER-01 spike verdict (11-02, 2026-08-30)
+
+- **GO.** Full evidence in `.planning/phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`.
+- **Corrected root cause:** real scalac writes a FRESH `TYPEPARAM` in the primary-constructor `DEFDEF`
+  (not the hypothesised cross-scope `SHAREDtype`) and references it from the ctor's value-parameter types
+  via `TYPEREFdirect` — the existing DEFDEF-local 08-06 `Picked`/`Patch`/`resolvePatches` mechanism.
+  `Row27GroundTruthTest` (permanent, MEASUREMENT ONLY) pins this on both legs.
+- **Prototype proven:** pickling `primaryConstructor` exactly like a generic method (~53-line change to one
+  function + one call site, no `Scala3TypeMapping.kt` change) turned all three PINNED
+  `GenericConstructorInferenceAcceptanceTest` cases green on 3.3.8 AND 3.8.4, with 0 newly-red tests,
+  0 golden-byte movement, `TastyQueryReadBackTest` clean, both showcases clean on both consumer legs.
+- **Per-leg answer:** inference-acceptance — on 3.3.8: yes, on 3.8.4: yes.
+- **Generic data-class companion `apply`** already infers on the unmodified baseline (both legs) — the
+  defect is `primaryConstructor`-specific; no companion-apply work needed in Phase 16.
+- Phase 16 (GENINFER-02) can be scoped from the verdict's § "What Phase 16 must do" without re-measuring.
+- 11-02 ticked NO requirement IDs and merged NO production code (spike branch `spike/row-27-shared-typeparam`
+  deleted). GENINFER-01 is ticked only by 11-03.
+
 ### Open Items Carried Into v1.1
 
 - **Retroactive formalization**: the 2026-08-29 gap-closure commits (FIDELITY-02/03/04/05/06, FUTURE-07
@@ -91,6 +114,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-08-29
+Last session: 2026-08-30T19:06:05.932Z
 Resume file: None
-Stopped at: v1.1 milestone started; PROJECT.md + STATE.md updated, requirements next.
+Stopped at: Completed 11-02-PLAN.md (row 27 spike — GO verdict); 11-03 closing plan next
