@@ -31,12 +31,12 @@ import java.nio.file.Paths
  * compiles a field literally named `x$delegate`, holding the WRAPPED `Lazy<T>` instance). Fixed by falling
  * back to `INVOKEVIRTUAL`ing the real JavaBean-style getter method when no same-named field exists.
  *
- * **Scope**: this class covers `val` (read-only) delegated properties only — at the time it was written, a
- * `var` delegated property needed a working SETTER forwarder too, which surfaced a SEPARATE, broader gap
- * unrelated to delegation specifically (`Scala3ValDef` carried no mutability flag at all, so EVERY
- * class-body `var` property pickled as an immutable Scala `val`). That gap is now fixed, the same day it
- * was found — see `MutablePropertyAcceptanceTest`, whose own delegated-var case is this class's own missing
- * write-side proof, and row 26 in `.planning/FEATURE-PARITY.md`.
+ * **Scope**: this class proves BOTH halves of FIDELITY-04's literal text — a `val` delegated property is
+ * readable from Scala (standard `by lazy` and a custom read-only delegate), and a `var` delegated property
+ * is BOTH readable AND writable from Scala through the real getter/setter, with the write mutating the real
+ * instance. FIDELITY-04 is therefore self-contained here. `MutablePropertyAcceptanceTest` (FIDELITY-14) is
+ * the counterpart for a NON-delegated class-body `var` property — a different pickled shape, not this
+ * class's missing proof. Row 26 in `.planning/FEATURE-PARITY.md`.
  */
 class DelegatedPropertyAcceptanceTest {
     private companion object {
@@ -64,6 +64,15 @@ class DelegatedPropertyAcceptanceTest {
 
             class Box(initial: Int) {
                 val tracked: Int by ReadOnlyDelegate(initial)
+            }
+
+            class MutableDelegate(private var backing: String) {
+                operator fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>): String = backing
+                operator fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: String) { backing = value }
+            }
+
+            class Slot {
+                var current: String by MutableDelegate("start")
             }
             """
     }
@@ -140,5 +149,29 @@ class DelegatedPropertyAcceptanceTest {
                 """.trimIndent(),
             )
         assertEquals(42, result, "expected tracked = 42; got: $result")
+    }
+
+    @Test
+    fun `a var property delegated to a custom read-write delegate is readable AND writable from Scala`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "MutableDelegateConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.delegated
+                import kettle.sample.Slot
+
+                object MutableDelegateConsumer:
+                  def run: String =
+                    val s = new Slot()
+                    val before = s.current
+                    s.current = "changed"
+                    before + "->" + s.current
+                """.trimIndent(),
+            )
+        assertEquals("start->changed", result, "expected the delegated var to read back the written value; got: $result")
     }
 }
