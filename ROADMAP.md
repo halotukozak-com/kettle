@@ -79,7 +79,11 @@ and a measurement-only spike.
   2. Every formalized acceptance test asserts `out.attribution.runtimeBacking.skipped.isEmpty()` and `out.kettleWarnings.isEmpty()` (not `.compile().success`), and `internal` members are confirmed genuinely absent from emitted TASTY (a Scala consumer cannot resolve them).
   3. A written GENINFER-01 go/no-go decision exists, backed by ground-truth cross-scope `SHAREDtype` byte dumps for `class Box[T]` and `class Pair[A, B]` on both 3.3.8 and 3.8.4, a throwaway-branch prototype validated by `TastyQueryReadBackTest` + a real `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and a measured regression list.
   4. `examples/feature-showcase` and `examples/arrow-showcase` rebuild green on both legs; the full downstream test gate is green on both legs; only the closing plan has ticked the phase's requirement IDs (the spike plan carries none).
-**Plans**: TBD
+**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+Plans:
+- [ ] 11-01-PLAN.md — Test hardening: `runtimeBacking.skipped` assertion across all 10 acceptance tests, plus the FIDELITY-02/03/04 coverage gaps (no requirement IDs)
+- [ ] 11-02-PLAN.md — Row 27 spike: ground-truth `SHAREDtype` dumps both legs, throwaway-branch prototype, both-legs regression run, go/no-go verdict doc (measurement only, no requirement IDs)
+- [ ] 11-03-PLAN.md — Closing: full gate both legs + both showcases, then tick all 11 requirement IDs and update `FEATURE-PARITY.md`
 
 ### Phase 12: Type Aliases & Interface Delegation
 **Goal**: A Kotlin `typealias` is a usable Scala 3 `type` alias (monomorphic and alias-to-function-type), and a
@@ -198,7 +202,7 @@ acceptance bar.
 | 8. Arrow Real-World Validation               | v1.0      | 11/11          | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions      | v1.0      | 4/4            | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
-| 11. Retroactive Formalization & Row 27 Spike | v1.1      | 0/TBD          | Not started | -          |
+| 11. Retroactive Formalization & Row 27 Spike | v1.1      | 0/3            | Planned     | -          |
 | 12. Type Aliases & Interface Delegation      | v1.1      | 0/TBD          | Not started | -          |
 | 13. Inner Classes                            | v1.1      | 0/TBD          | Not started | -          |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
