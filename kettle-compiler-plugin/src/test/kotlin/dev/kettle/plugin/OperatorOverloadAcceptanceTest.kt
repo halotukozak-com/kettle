@@ -20,6 +20,12 @@ import java.nio.file.Paths
  * method. Real pipeline, executed (not just typechecked): real kotlinc 2.4.0 -> real Kettle plugin -> real
  * scalac -> real JVM. Follows [FunInterfaceAcceptanceTest]'s/[InternalVisibilityAcceptanceTest]'s exact
  * harness idiom.
+ *
+ * Exercises `plus`/`minus`/`times`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set` (9 of FIDELITY-02's
+ * 11 named operators) rung-3 executed, plus the negative control. `contains`/`compareTo`/`rangeTo` and the
+ * compound-assignment operators (`plusAssign`, ...) are deliberately EXCLUDED from FIDELITY-02's scope
+ * (`.planning/FEATURE-PARITY.md` row 22) — they map to different Scala mechanisms (`Ordered`, `Range`,
+ * `var`-rebinding), not a simple symbolic rename.
  */
 class OperatorOverloadAcceptanceTest {
     private companion object {
@@ -48,7 +54,20 @@ class OperatorOverloadAcceptanceTest {
             class Vec(private val x: Int, private val y: Int) {
                 fun show(): String = x.toString() + "," + y.toString()
                 operator fun plus(other: Vec): Vec = Vec(x + other.x, y + other.y)
+                operator fun minus(other: Vec): Vec = Vec(x - other.x, y - other.y)
+                operator fun times(k: Int): Vec = Vec(x * k, y * k)
+                operator fun unaryPlus(): Vec = Vec(x, y)
                 operator fun unaryMinus(): Vec = Vec(-x, -y)
+            }
+
+            class Flag(private val on: Boolean) {
+                operator fun not(): Boolean = !on
+            }
+
+            class Slots {
+                private val backing = HashMap<Int, Int>()
+                operator fun get(i: Int): Int = backing[i] ?: -1
+                operator fun set(i: Int, v: Int) { backing[i] = v }
             }
 
             class Grid(private val base: Int) {
@@ -125,6 +144,110 @@ class OperatorOverloadAcceptanceTest {
                 """.trimIndent(),
             )
         assertEquals("11,22", result, "expected Vec(1,2) + Vec(10,20) = Vec(11,22); got: $result")
+    }
+
+    @Test
+    fun `operator fun minus is callable as a minus b`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "MinusOperator",
+                //language=Scala
+                """
+                package kettle.consumer.ops
+                import kettle.sample.Vec
+
+                object MinusOperator:
+                  def run: String = (new Vec(10, 20) - new Vec(1, 2)).show()
+                """.trimIndent(),
+            )
+        assertEquals("9,18", result, "expected Vec(10,20) - Vec(1,2) = Vec(9,18); got: $result")
+    }
+
+    @Test
+    fun `operator fun times is callable as a times k`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "TimesOperator",
+                //language=Scala
+                """
+                package kettle.consumer.ops
+                import kettle.sample.Vec
+
+                object TimesOperator:
+                  def run: String = (new Vec(2, 3) * 4).show()
+                """.trimIndent(),
+            )
+        assertEquals("8,12", result, "expected Vec(2,3) * 4 = Vec(8,12); got: $result")
+    }
+
+    @Test
+    fun `operator fun unaryPlus is callable as plus a -- Scala's unary_plus convention`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "UnaryPlusOperator",
+                //language=Scala
+                """
+                package kettle.consumer.ops
+                import kettle.sample.Vec
+
+                object UnaryPlusOperator:
+                  def run: String = (+(new Vec(3, -4))).show()
+                """.trimIndent(),
+            )
+        assertEquals("3,-4", result, "expected +Vec(3,-4) = Vec(3,-4); got: $result")
+    }
+
+    @Test
+    fun `operator fun not is callable as bang a -- Scala's unary_bang convention`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "NotOperator",
+                //language=Scala
+                """
+                package kettle.consumer.ops
+                import kettle.sample.Flag
+
+                object NotOperator:
+                  def run: Boolean = !(new Flag(true))
+                """.trimIndent(),
+            )
+        assertEquals(false, result, "expected !Flag(true) = false; got: $result")
+    }
+
+    @Test
+    fun `operator fun set is callable as index assignment -- Scala's set-to-update convention`(
+        @TempDir tmp: Path,
+    ) {
+        // set->update is a genuinely distinct alias path from get->apply -- index ASSIGNMENT, not read.
+        val result =
+            run(
+                tmp,
+                "SetOperator",
+                //language=Scala
+                """
+                package kettle.consumer.ops
+                import kettle.sample.Slots
+
+                object SetOperator:
+                  def run: Int =
+                    val m = new Slots()
+                    m(2) = 7
+                    m(2)
+                """.trimIndent(),
+            )
+        assertEquals(7, result, "expected m(2) = 7 then m(2) = 7 via set->update; got: $result")
     }
 
     @Test
