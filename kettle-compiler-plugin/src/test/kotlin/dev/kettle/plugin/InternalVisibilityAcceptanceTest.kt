@@ -68,6 +68,10 @@ class InternalVisibilityAcceptanceTest {
     ): Pair<Boolean, String> {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled =

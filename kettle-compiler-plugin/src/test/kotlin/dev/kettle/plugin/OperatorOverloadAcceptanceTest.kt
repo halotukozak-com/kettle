@@ -91,6 +91,10 @@ class OperatorOverloadAcceptanceTest {
     ): Any? {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         val compiled = compileConsumer(tmp, name, source, out.classesDir)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
@@ -218,6 +222,10 @@ class OperatorOverloadAcceptanceTest {
     ) {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         // The indexing-syntax call must FAIL to compile: no `apply` alias exists for a non-operator `get`.
         val indexingCompiled =
