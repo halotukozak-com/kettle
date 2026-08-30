@@ -81,8 +81,8 @@ and a measurement-only spike.
   4. `examples/feature-showcase` and `examples/arrow-showcase` rebuild green on both legs; the full downstream test gate is green on both legs; only the closing plan has ticked the phase's requirement IDs (the spike plan carries none).
 **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
 Plans:
-- [ ] 11-01-PLAN.md — Test hardening: `runtimeBacking.skipped` assertion across all 10 acceptance tests, plus the FIDELITY-02/03/04 coverage gaps (no requirement IDs)
-- [ ] 11-02-PLAN.md — Row 27 spike: ground-truth `SHAREDtype` dumps both legs, throwaway-branch prototype, both-legs regression run, go/no-go verdict doc (measurement only, no requirement IDs)
+- [x] 11-01-PLAN.md — Test hardening: `runtimeBacking.skipped` assertion across all 10 acceptance tests, plus the FIDELITY-02/03/04 coverage gaps (no requirement IDs)
+- [x] 11-02-PLAN.md — Row 27 spike: ground-truth dumps both legs, throwaway-branch prototype, both-legs regression run, go/no-go verdict doc — GO (measurement only, no requirement IDs)
 - [ ] 11-03-PLAN.md — Closing: full gate both legs + both showcases, then tick all 11 requirement IDs and update `FEATURE-PARITY.md`
 
 ### Phase 12: Type Aliases & Interface Delegation
@@ -202,7 +202,7 @@ acceptance bar.
 | 8. Arrow Real-World Validation               | v1.0      | 11/11          | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions      | v1.0      | 4/4            | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
-| 11. Retroactive Formalization & Row 27 Spike | 1/3 | In Progress|  | -          |
+| 11. Retroactive Formalization & Row 27 Spike | 2/3 | In Progress|  | -          |
 | 12. Type Aliases & Interface Delegation      | v1.1      | 0/TBD          | Not started | -          |
 | 13. Inner Classes                            | v1.1      | 0/TBD          | Not started | -          |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
