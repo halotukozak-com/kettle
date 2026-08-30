@@ -22,25 +22,25 @@ Post-v1.0 ad-hoc gap-closure work (37 commits, tracked only in `FEATURE-PARITY.m
 capture that work as tracked v1.1 scope; the owning phase re-verifies each is rung-3 on both legs and hardens
 the acceptance test before ticking.
 
-- [ ] **FIDELITY-01a**: Scala 3 named-argument syntax (`f(y = 2, x = 1)`) resolves against Kettle-emitted
+- [x] **FIDELITY-01a**: Scala 3 named-argument syntax (`f(y = 2, x = 1)`) resolves against Kettle-emitted
   TASTY parameter names (zero production code — TASTY already carries the names)
-- [ ] **FIDELITY-02**: A Kotlin `operator fun` matching a recognized Scala convention
+- [x] **FIDELITY-02**: A Kotlin `operator fun` matching a recognized Scala convention
   (`plus`/`minus`/`times`/`div`/`rem`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set`) gets a real,
   executable Scala-callable symbolic alias forwarding to the unchanged plain-named method
-- [ ] **FIDELITY-03**: Kotlin nullable types — reference types map to plain `T`; a nullable primitive (`Int?`)
+- [x] **FIDELITY-03**: Kotlin nullable types — reference types map to plain `T`; a nullable primitive (`Int?`)
   boxes to its real `java.lang.*` wrapper class
-- [ ] **FIDELITY-04**: Kotlin delegated properties (`by lazy`, custom delegate class), both `val` and `var`,
+- [x] **FIDELITY-04**: Kotlin delegated properties (`by lazy`, custom delegate class), both `val` and `var`,
   are readable and writable from Scala via the real getter/setter methods
-- [ ] **FIDELITY-05**: Kotlin companion factory patterns (`companion object { operator fun invoke(...) }`)
+- [x] **FIDELITY-05**: Kotlin companion factory patterns (`companion object { operator fun invoke(...) }`)
   are callable as a factory call site from Scala, including a plain (non-case) class's companion
-- [ ] **FIDELITY-06**: Kotlin `internal` members are absent from the Kettle-emitted TASTY surface entirely
-- [ ] **FIDELITY-14**: Mutable class-body `var` properties (outside the primary constructor), delegated or
+- [x] **FIDELITY-06**: Kotlin `internal` members are absent from the Kettle-emitted TASTY surface entirely
+- [x] **FIDELITY-14**: Mutable class-body `var` properties (outside the primary constructor), delegated or
   not, pickle as a mutable Scala `val` + setter and are assignable from a Scala consumer
-- [ ] **FUTURE-07**: Kotlin function literals with receiver (`T.() -> R`) — functional half: the receiver is a
+- [x] **FUTURE-07**: Kotlin function literals with receiver (`T.() -> R`) — functional half: the receiver is a
   leading positional parameter, an ordinary Scala lambda works at runtime
-- [ ] **FUTURE-10**: A Kotlin callable/property reference used where a function type is expected
+- [x] **FUTURE-10**: A Kotlin callable/property reference used where a function type is expected
   (`val f: (Int) -> Int = ::square`) is consumable as an ordinary Scala function value
-- [ ] **FUTURE-11**: A Kotlin `fun interface` (SAM) triggers automatic Scala 3 lambda conversion
+- [x] **FUTURE-11**: A Kotlin `fun interface` (SAM) triggers automatic Scala 3 lambda conversion
 
 ### Default Argument Values — finish FIDELITY-01
 
@@ -75,7 +75,7 @@ value class; value class implementing an interface; `kotlin.Result`; unsigned ar
 
 Architectural: violates the pickler's "Invariant 1". Spike-gated.
 
-- [ ] **GENINFER-01**: A written go/no-go decision exists, backed by ground-truth `SHAREDtype` cross-scope
+- [x] **GENINFER-01**: A written go/no-go decision exists, backed by ground-truth `SHAREDtype` cross-scope
   byte dumps on both matrix legs, a throwaway-branch prototype validated by `TastyQueryReadBackTest` + a real
   `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and a measured regression
   list
@@ -164,17 +164,17 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 
 | Requirement  | Phase    | Status  |
 |--------------|----------|---------|
-| FIDELITY-01a | Phase 11 | Pending |
-| FIDELITY-02  | Phase 11 | Pending |
-| FIDELITY-03  | Phase 11 | Pending |
-| FIDELITY-04  | Phase 11 | Pending |
-| FIDELITY-05  | Phase 11 | Pending |
-| FIDELITY-06  | Phase 11 | Pending |
-| FIDELITY-14  | Phase 11 | Pending |
-| FUTURE-07    | Phase 11 | Pending |
-| FUTURE-10    | Phase 11 | Pending |
-| FUTURE-11    | Phase 11 | Pending |
-| GENINFER-01  | Phase 11 | Pending |
+| FIDELITY-01a | Phase 11 | Validated |
+| FIDELITY-02  | Phase 11 | Validated |
+| FIDELITY-03  | Phase 11 | Validated |
+| FIDELITY-04  | Phase 11 | Validated |
+| FIDELITY-05  | Phase 11 | Validated |
+| FIDELITY-06  | Phase 11 | Validated |
+| FIDELITY-14  | Phase 11 | Validated |
+| FUTURE-07    | Phase 11 | Validated |
+| FUTURE-10    | Phase 11 | Validated |
+| FUTURE-11    | Phase 11 | Validated |
+| GENINFER-01  | Phase 11 | Validated |
 | TYPEALIAS-01 | Phase 12 | Pending |
 | TYPEALIAS-02 | Phase 12 | Pending |
 | DELEG-01     | Phase 12 | Pending |
