@@ -146,6 +146,32 @@ class NullableTypeAcceptanceTest {
     }
 
     @Test
+    fun `a nullable Int return boxes to a real java lang Integer at the JVM boundary`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            runAndInvoke(
+                tmp,
+                "BoxedReturnConsumer",
+                //language=Scala
+                """
+                package kettle.consumer.nullable
+                import kettle.sample.findEven
+
+                object BoxedReturnConsumer:
+                  def run: String =
+                    val v: Any = findEven(4)
+                    v.getClass.getName
+                """.trimIndent(),
+            )
+        assertEquals(
+            "java.lang.Integer",
+            result,
+            "Int? must box to its real java.lang wrapper (Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES); got: $result",
+        )
+    }
+
+    @Test
     fun `passing null where Kotlin expects a NON-nullable String is rejected at runtime by Kotlin's own null-check`(
         @TempDir tmp: Path,
     ) {
