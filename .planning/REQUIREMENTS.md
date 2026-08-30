@@ -1,0 +1,198 @@
+# Requirements: Kettle v1.1 — Extended Kotlin Fidelity
+
+**Defined:** 2026-08-29
+**Core Value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
+resolves and typechecks it directly from the generated TASTY — Kotlin constructs behave as native Scala 3
+constructs, no Java-interop fallback needed.
+
+**Evidence bar (applies to every requirement below):** a requirement is only tickable with **rung-3
+evidence** — real kotlinc → real Kettle plugin → real scalac → **real JVM execution** (`invokeObjectMethod`
+asserting a concrete return value), on **both** matrix legs (Scala 3.3.8 and 3.8.4), with
+`examples/feature-showcase` and `examples/arrow-showcase` rebuilt (not just typechecked). Measurement / spike /
+ground-truth plans **must not** carry a requirement ID — only a phase's designated closing plan ticks its
+requirement IDs (a tracked past bookkeeping bug).
+
+---
+
+## v1.1 Requirements
+
+### Retroactive Formalization — shipped 2026-08-29, pre-roadmap
+
+Post-v1.0 ad-hoc gap-closure work (37 commits, tracked only in `FEATURE-PARITY.md`). These requirements
+capture that work as tracked v1.1 scope; the owning phase re-verifies each is rung-3 on both legs and hardens
+the acceptance test before ticking.
+
+- [ ] **FIDELITY-01a**: Scala 3 named-argument syntax (`f(y = 2, x = 1)`) resolves against Kettle-emitted
+  TASTY parameter names (zero production code — TASTY already carries the names)
+- [ ] **FIDELITY-02**: A Kotlin `operator fun` matching a recognized Scala convention
+  (`plus`/`minus`/`times`/`div`/`rem`/`unaryPlus`/`unaryMinus`/`not`/`get`/`invoke`/`set`) gets a real,
+  executable Scala-callable symbolic alias forwarding to the unchanged plain-named method
+- [ ] **FIDELITY-03**: Kotlin nullable types — reference types map to plain `T`; a nullable primitive (`Int?`)
+  boxes to its real `java.lang.*` wrapper class
+- [ ] **FIDELITY-04**: Kotlin delegated properties (`by lazy`, custom delegate class), both `val` and `var`,
+  are readable and writable from Scala via the real getter/setter methods
+- [ ] **FIDELITY-05**: Kotlin companion factory patterns (`companion object { operator fun invoke(...) }`)
+  are callable as a factory call site from Scala, including a plain (non-case) class's companion
+- [ ] **FIDELITY-06**: Kotlin `internal` members are absent from the Kettle-emitted TASTY surface entirely
+- [ ] **FIDELITY-14**: Mutable class-body `var` properties (outside the primary constructor), delegated or
+  not, pickle as a mutable Scala `val` + setter and are assignable from a Scala consumer
+- [ ] **FUTURE-07**: Kotlin function literals with receiver (`T.() -> R`) — functional half: the receiver is a
+  leading positional parameter, an ordinary Scala lambda works at runtime
+- [ ] **FUTURE-10**: A Kotlin callable/property reference used where a function type is expected
+  (`val f: (Int) -> Int = ::square`) is consumable as an ordinary Scala function value
+- [ ] **FUTURE-11**: A Kotlin `fun interface` (SAM) triggers automatic Scala 3 lambda conversion
+
+### Default Argument Values — finish FIDELITY-01
+
+Trailing-suffix defaults already ship (real overloads forwarding to kotlinc's `<name>$default`). These close
+the remaining cases.
+
+- [ ] **DEFARG-01**: A Scala consumer can call a Kettle-emitted data class's `copy()` with a partial argument
+  list (`p.copy(x = 10)`), omitted fields taking their current value
+- [ ] **DEFARG-02**: A Kotlin function with a non-trailing default (`fun f(a, b = 1, c)`) — single-parameter
+  drop plus trailing run — is callable from Scala omitting the defaulted parameter, with an erased-signature
+  collision guard (skip-with-warning, never abort)
+- [ ] **DEFARG-03**: A Kotlin constructor / secondary constructor with default parameters is callable from
+  Scala omitting the defaulted parameters (`new Foo(1)`)
+
+*Deferred (v2+):* abstract / interface-member defaults; arbitrary-subset omission with true Scala
+default-getters (needs an expression translator Phase 7 deliberately avoided).
+
+### `@JvmInline value class` & Unsigned Primitives — FUTURE-05/06
+
+Currently safely refused. This delivers table-stakes pass-through only.
+
+- [ ] **VALCLASS-01**: A Kotlin function taking or returning a single-field `@JvmInline value class` (over a
+  primitive or `String`) is callable from Scala and executes correctly, via erase-to-underlying plus
+  forwarding to the real mangled method name read from the compiled `.class`
+- [ ] **VALCLASS-02**: Kotlin unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) as parameters and return
+  types are callable from Scala and execute correctly
+
+*Deferred (v2+):* value class at a generic / nullable / `Any` position; non-primitive underlying type; nested
+value class; value class implementing an interface; `kotlin.Result`; unsigned arithmetic semantics.
+
+### Generic-Constructor Type Inference — FEATURE-PARITY row 27
+
+Architectural: violates the pickler's "Invariant 1". Spike-gated.
+
+- [ ] **GENINFER-01**: A written go/no-go decision exists, backed by ground-truth `SHAREDtype` cross-scope
+  byte dumps on both matrix legs, a throwaway-branch prototype validated by `TastyQueryReadBackTest` + a real
+  `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and a measured regression
+  list
+- [ ] **GENINFER-02** *(gated on GENINFER-01 = "go")*: A Scala consumer can construct a Kettle-emitted
+  single-type-parameter generic class with the type argument inferred — `Box(Circle(1.0))` and
+  `new Box(Circle(1.0))` both resolve `T = Circle`. On "no-go": `new Box[Circle](...)` is documented as the
+  permanent form and row 27 is closed won't-fix (GENINFER-02 descoped, not failed)
+
+### Type Aliases
+
+- [ ] **TYPEALIAS-01**: A Kotlin monomorphic `typealias` is emitted as a Scala 3 top-level `type` alias and
+  resolves transparently in signatures a Scala consumer calls; `Mirror` derivation and pattern matching work
+  through the alias
+- [ ] **TYPEALIAS-02**: A Kotlin `typealias` to a function type is emitted and usable from Scala
+
+*Deferred (v2+):* generic `typealias` (`typealias Name<T> = ...`, needs type-lambda TASTY) unless the owning
+phase has slack; alias cycles and aliases to unrepresentable targets are hard-refused.
+
+### Interface Delegation
+
+- [ ] **DELEG-01**: A Kotlin class using interface delegation (`class Store : Repo by backing`) exposes
+  `Repo`'s full surface to a Scala consumer and every delegated member executes correctly
+
+*Deferred (v2+):* diamond delegation with conflicting forwarders; `by` to a generic interface with variance
+conflicts.
+
+### Inner Classes
+
+- [ ] **INNER-01**: A single-level Kotlin `inner class` is constructible from Scala with a correctly-wired
+  outer-instance reference (outer as a leading constructor parameter, "Option B"), and executes correctly —
+  OR, if measurement shows Option B is not cheap, the construct is safely refused with a located diagnostic
+  (closing the current silent runtime trap), full support deferred to v2. The existing nested-class /
+  `Either.Left` companion-member routing is not regressed.
+
+*Deferred (v2+):* full path-dependent `inner class` (`val i = new o.Inner(...)` via `SELECTtpt`); multi-level
+nested `inner`; `inner` in a companion / `object`.
+
+### Type-Parameter Bounds
+
+- [ ] **BOUNDS-01**: A Kotlin type parameter with multiple upper bounds (`where T : Comparable<T>, T :
+  Serializable`) is emitted as a Scala 3 intersection bound (`T <: Comparable[T] & Serializable`), replacing
+  the current `MULTIPLE_UPPER_BOUNDS` refusal
+- [ ] **BOUNDS-02** *(gated on GENINFER-01 outcome)*: A class-level f-bounded type parameter
+  (`class Sorter<T : Comparable<T>>`) is emitted correctly; method-level f-bounded self-reference is included
+  only if the GENINFER spike resolves the shared-symbol mechanism, otherwise it stays refused
+
+### Milestone Validation
+
+- [ ] **VALID-01**: `examples/feature-showcase` is extended to demonstrate every new v1.1 construct
+  (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, BOUNDS-01, and GENINFER-02 if shipped),
+  real kotlinc → real Kettle plugin → real scalac → real JVM, both matrix legs, in CI
+
+---
+
+## v2+ Requirements
+
+Deferred, tracked, not in this roadmap. See `FEATURE-PARITY.md` for the authoritative list.
+
+- **FUTURE-02**: Kotlin `Raise` DSL's own context-receiver-shaped surface
+- **FUTURE-04**: Scala 2 → TASTY generation (separate path, `.class` + pickled metadata, no compiler plugin)
+- **FUTURE-07 residual**: function-literal-with-receiver DSL ergonomics (implicit-receiver lambda body)
+- **FUTURE-10 residual**: reflective `KFunction`/`KProperty` (`kotlin-reflect` runtime introspection)
+- **FIDELITY-13 residual**: `Option.None` cross-boundary identity in the Scala→Kotlin direction
+- Value-class deep-cut, generic `typealias`, full path-dependent `inner class`, abstract-member default args
+  (see per-section "Deferred" notes above)
+- Parameterized enum cases (`enum class Planet(val mass: Double)`) execution-proven, not typecheck-only
+  (carried tech debt from v1.0 Phase 4)
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Coroutines / `suspend` | No Scala 3 equivalent (FUTURE-03) |
+| Kotlin Multiplatform (`expect`/`actual`) | Project is JVM-only |
+| Compiler contracts (`contracts { }`) | Pure kotlinc-internal smart-cast hint, zero bytecode/TASTY representation (FUTURE-08) |
+| `@DslMarker` scope isolation | Restricts implicit-receiver scope, no Scala 3 analog for a Scala caller (FUTURE-09) |
+| Reified type parameters (`inline fun <reified T>`) | Reification is entirely kotlinc source-inlining; no representable runtime shape (FUTURE-01) |
+| Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, `@JvmOverloads`) | Target `javac`-facing interop, not Scala 3 |
+
+---
+
+## Traceability
+
+Populated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FIDELITY-01a | — | Pending |
+| FIDELITY-02 | — | Pending |
+| FIDELITY-03 | — | Pending |
+| FIDELITY-04 | — | Pending |
+| FIDELITY-05 | — | Pending |
+| FIDELITY-06 | — | Pending |
+| FIDELITY-14 | — | Pending |
+| FUTURE-07 | — | Pending |
+| FUTURE-10 | — | Pending |
+| FUTURE-11 | — | Pending |
+| DEFARG-01 | — | Pending |
+| DEFARG-02 | — | Pending |
+| DEFARG-03 | — | Pending |
+| VALCLASS-01 | — | Pending |
+| VALCLASS-02 | — | Pending |
+| GENINFER-01 | — | Pending |
+| GENINFER-02 | — | Pending |
+| TYPEALIAS-01 | — | Pending |
+| TYPEALIAS-02 | — | Pending |
+| DELEG-01 | — | Pending |
+| INNER-01 | — | Pending |
+| BOUNDS-01 | — | Pending |
+| BOUNDS-02 | — | Pending |
+| VALID-01 | — | Pending |
+
+**Coverage:**
+- v1.1 requirements: 24 total
+- Mapped to phases: 0
+- Unmapped: 24 ⚠️
+
+---
+*Requirements defined: 2026-08-29*
+*Last updated: 2026-08-29 after initial definition*
