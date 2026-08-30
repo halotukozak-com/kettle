@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: defining_requirements
-stopped_at: v1.1 milestone started — defining requirements
-last_updated: "2026-08-29T00:00:00.000Z"
+status: roadmap_created
+stopped_at: v1.1 roadmap created — Phases 11-18, 24/24 requirements mapped; ready to plan Phase 11
+last_updated: "2026-08-30T00:00:00.000Z"
 progress:
-  total_phases: 0
+  total_phases: 8
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -33,14 +33,21 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 11 — Retroactive Formalization & Row 27 Spike (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-08-29 — Milestone v1.1 started
+Status: Roadmap created — ready to plan Phase 11
+Last activity: 2026-08-30 — v1.1 roadmap created (Phases 11-18, 24 requirements)
+
+v1.1 roadmap: 8 phases (11-18), execute in numeric order.
+- **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
+  **13** Inner Classes → **14** Default Argument Values (Full) → **15** Complex Type-Parameter Bounds →
+  **16** Generic-Constructor Type Inference & F-Bounds (gated on Phase 11 verdict) →
+  **17** Value Classes & Unsigned Primitives → **18** Milestone Validation
 
 v1.0 shipped 2026-08-28 (tag `v1.0`, archived to `.planning/milestones/v1.0-*`). Between v1.0 and v1.1's
 formal start, 37 ad-hoc post-v1.0 commits (2026-08-29) closed most of the original v1.1 candidate list
-directly against `FEATURE-PARITY.md` — those become retroactively-formalized Validated requirements in v1.1.
+directly against `FEATURE-PARITY.md` — Phase 11 formalizes those as tracked v1.1 requirements
+(FIDELITY-01a/02..06/14, FUTURE-07/10/11).
 
 ## Performance Metrics
 
