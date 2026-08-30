@@ -1,8 +1,8 @@
 ---
 phase: 11
 slug: retroactive-formalization-row-27-spike
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-08-30
 ---
@@ -84,6 +84,6 @@ created: 2026-08-30
 - [ ] Wave 0 covers all MISSING references (`Row27GroundTruthTest.kt`, verdict doc)
 - [ ] No watch-mode flags
 - [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-08-30 (gsd-plan-checker: plans satisfy the strategy substantively)
