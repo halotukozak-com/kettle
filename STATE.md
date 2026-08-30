@@ -33,10 +33,13 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 11 — Retroactive Formalization & Row 27 Spike (not started)
-Plan: —
-Status: Roadmap created — ready to plan Phase 11
-Last activity: 2026-08-30 — v1.1 roadmap created (Phases 11-18, 24 requirements)
+Phase: 11 — Retroactive Formalization & Row 27 Spike (in progress)
+Plan: 11-01 complete (test hardening); 11-02 (row 27 spike) next
+Status: Executing Phase 11 — wave 1 done, wave 2 pending
+Last activity: 2026-08-30 — 11-01 test hardening committed (2c96b3e, e6689fd, 0a57768)
+
+**Note:** `git stash@{0}` holds a rogue project-wide reformat (85 files) left by the rate-limited 11-01
+executor — NOT committed, not part of any plan. Drop it in 11-03 unless the team wants a formatting pass.
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →

@@ -202,7 +202,7 @@ acceptance bar.
 | 8. Arrow Real-World Validation               | v1.0      | 11/11          | Complete    | 2026-08-28 |
 | 9. Configurable Scala & Kotlin Versions      | v1.0      | 4/4            | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
-| 11. Retroactive Formalization & Row 27 Spike | v1.1      | 0/3            | Planned     | -          |
+| 11. Retroactive Formalization & Row 27 Spike | 1/3 | In Progress|  | -          |
 | 12. Type Aliases & Interface Delegation      | v1.1      | 0/TBD          | Not started | -          |
 | 13. Inner Classes                            | v1.1      | 0/TBD          | Not started | -          |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
