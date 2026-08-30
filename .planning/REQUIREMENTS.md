@@ -159,40 +159,51 @@ Deferred, tracked, not in this roadmap. See `FEATURE-PARITY.md` for the authorit
 
 ## Traceability
 
-Populated during roadmap creation.
+Every v1.1 requirement maps to exactly one phase. Status is ticked only by the owning phase's designated
+closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| FIDELITY-01a | — | Pending |
-| FIDELITY-02 | — | Pending |
-| FIDELITY-03 | — | Pending |
-| FIDELITY-04 | — | Pending |
-| FIDELITY-05 | — | Pending |
-| FIDELITY-06 | — | Pending |
-| FIDELITY-14 | — | Pending |
-| FUTURE-07 | — | Pending |
-| FUTURE-10 | — | Pending |
-| FUTURE-11 | — | Pending |
-| DEFARG-01 | — | Pending |
-| DEFARG-02 | — | Pending |
-| DEFARG-03 | — | Pending |
-| VALCLASS-01 | — | Pending |
-| VALCLASS-02 | — | Pending |
-| GENINFER-01 | — | Pending |
-| GENINFER-02 | — | Pending |
-| TYPEALIAS-01 | — | Pending |
-| TYPEALIAS-02 | — | Pending |
-| DELEG-01 | — | Pending |
-| INNER-01 | — | Pending |
-| BOUNDS-01 | — | Pending |
-| BOUNDS-02 | — | Pending |
-| VALID-01 | — | Pending |
+| Requirement  | Phase    | Status  |
+|--------------|----------|---------|
+| FIDELITY-01a | Phase 11 | Pending |
+| FIDELITY-02  | Phase 11 | Pending |
+| FIDELITY-03  | Phase 11 | Pending |
+| FIDELITY-04  | Phase 11 | Pending |
+| FIDELITY-05  | Phase 11 | Pending |
+| FIDELITY-06  | Phase 11 | Pending |
+| FIDELITY-14  | Phase 11 | Pending |
+| FUTURE-07    | Phase 11 | Pending |
+| FUTURE-10    | Phase 11 | Pending |
+| FUTURE-11    | Phase 11 | Pending |
+| GENINFER-01  | Phase 11 | Pending |
+| TYPEALIAS-01 | Phase 12 | Pending |
+| TYPEALIAS-02 | Phase 12 | Pending |
+| DELEG-01     | Phase 12 | Pending |
+| INNER-01     | Phase 13 | Pending |
+| DEFARG-01    | Phase 14 | Pending |
+| DEFARG-02    | Phase 14 | Pending |
+| DEFARG-03    | Phase 14 | Pending |
+| BOUNDS-01    | Phase 15 | Pending |
+| GENINFER-02  | Phase 16 | Pending |
+| BOUNDS-02    | Phase 16 | Pending |
+| VALCLASS-01  | Phase 17 | Pending |
+| VALCLASS-02  | Phase 17 | Pending |
+| VALID-01     | Phase 18 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 24 total
-- Mapped to phases: 0
-- Unmapped: 24 ⚠️
+- Mapped to phases: 24 ✓
+- Unmapped: 0 ✓
+
+**Mapping notes:**
+- **GENINFER-01** (Phase 11) is the spike/measurement deliverable gating **GENINFER-02** (Phase 16). The
+  Phase 11 spike plan produces the go/no-go verdict but must NOT carry GENINFER-02's ID. On "no-go",
+  GENINFER-02 is closed won't-fix (descoped, not failed); `new Box[Circle](...)` is documented as permanent.
+- **BOUNDS-02** (Phase 16): class-level f-bounds ship regardless; method-level f-bounded self-reference ships
+  only if the shared-symbol mechanism resolves (it shares machinery with GENINFER-02), otherwise stays
+  refused with a located diagnostic.
+- **VALID-01** (Phase 18) is the milestone-wide integration check — it exercises every construct shipped by
+  Phases 12-17 (plus GENINFER-02 if shipped) in `examples/feature-showcase` on both legs in CI.
 
 ---
 *Requirements defined: 2026-08-29*
-*Last updated: 2026-08-29 after initial definition*
+*Last updated: 2026-08-30 — roadmap created; 24/24 requirements mapped to Phases 11-18*
