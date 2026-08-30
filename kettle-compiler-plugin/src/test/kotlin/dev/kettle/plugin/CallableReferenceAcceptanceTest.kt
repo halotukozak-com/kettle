@@ -66,6 +66,10 @@ class CallableReferenceAcceptanceTest {
     ): Any? {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
         val compiled =
@@ -124,6 +128,10 @@ class CallableReferenceAcceptanceTest {
             """.trimIndent()
         val out = KettleEmittedClasspath.from(tmp, "CallableRef2.kt" to src)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
         val consumerOut = Files.createDirectories(tmp.resolve("RefBuiltConsumer"))
         val compiled =
             ScalaOracle.compile(
