@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: executing
-stopped_at: Completed 11-02-PLAN.md (row 27 spike — GO verdict); 11-03 closing plan next
-last_updated: "2026-08-30T19:06:05.935Z"
-last_activity: 2026-08-30 — 11-02 row 27 spike complete, GO verdict (148f414, df9fe3d)
+stopped_at: Completed 11-03-PLAN.md (Phase 11 closing plan - 11 requirement IDs Validated)
+last_updated: "2026-08-30T19:24:14.610Z"
+last_activity: 2026-08-30 — 11-03 closing plan committed (64a10a0); 11 Phase 11 requirement IDs Validated; rogue reformat stash dropped; Phase 11 complete
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -33,13 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 11 — Retroactive Formalization & Row 27 Spike (in progress)
-Plan: 11-01 complete (test hardening); 11-02 complete (row 27 spike — GO verdict); 11-03 closing plan next
-Status: Executing Phase 11 — waves 1 & 2 done, closing plan pending
-Last activity: 2026-08-30 — 11-02 row 27 spike committed (148f414 ground-truth test, df9fe3d verdict); throwaway prototype branch deleted
-
-**Note:** `git stash@{0}` holds a rogue project-wide reformat (85 files) left by the rate-limited 11-01
-executor — NOT committed, not part of any plan. Drop it in 11-03 unless the team wants a formatting pass.
+Phase: 11 — Retroactive Formalization & Row 27 Spike (COMPLETE)
+Plan: 11-01 complete (test hardening); 11-02 complete (row 27 spike — GO verdict); 11-03 complete (closing plan — 11 requirement IDs Validated)
+Status: Phase 11 done — next is Phase 12 (Type Aliases & Interface Delegation)
+Last activity: 2026-08-30 — 11-03 closing plan committed (64a10a0); full both-legs gate green + both showcases rebuilt on both consumer legs; FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01 flipped Validated; FEATURE-PARITY.md dated footer added; rogue 11-01 reformat stash dropped (git stash list empty); zero production code changed across all of Phase 11
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -60,6 +57,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 |------------|----------|-------|-------|
 | 11-01 | ~40 min | 3 | 8 |
 | 11-02 | ~90 min | 3 | 2 (0 production on master) |
+| 11-03 | ~35 min | 2 | 2 (0 production) |
 
 ## Accumulated Context
 
@@ -100,11 +98,24 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 - 11-02 ticked NO requirement IDs and merged NO production code (spike branch `spike/row-27-shared-typeparam`
   deleted). GENINFER-01 is ticked only by 11-03.
 
+### Phase 11 close (11-03, 2026-08-30)
+
+- Full phase-close gate green on BOTH legs, run sequentially: `./gradlew build --continue -PscalaTestVersion=3.3.8`
+  (6m28s, 693 tests) and `-PscalaTestVersion=3.8.4` (test tasks FROM-CACHE = green); 10 formalization acceptance
+  tests + 2 ground-truth tests re-run with `--rerun` on each leg (38 + 5 green per leg); both showcases REBUILT
+  (not typechecked) clean on both consumer legs (`run.sh` 3.3.8, `scala-cli --scala 3.8.4`).
+- **11 requirement IDs Validated:** FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01 — checkbox list
+  + traceability table; REQUIREMENTS.md diff reviewed line by line (exactly 11 + 11 flips, 24 total unchanged,
+  no Phase 12–18 row touched, GENINFER-02 still `- [ ]`).
+- FEATURE-PARITY.md: dated 2026-08-30 footer (v1.1 formalization + row 27 GO verdict); row 27 status cell updated
+  to record GO + Phase 16 (GENINFER-02) scoping.
+- `git stash@{0}` (the rogue 85-file 11-01 reformat) **dropped**; `git stash list` empty.
+- **Zero production code changed across all three Phase 11 plans.**
+
 ### Open Items Carried Into v1.1
 
-- **Retroactive formalization**: the 2026-08-29 gap-closure commits (FIDELITY-02/03/04/05/06, FUTURE-07
-  functional half, FUTURE-10 function-type half, FUTURE-11, mutable `var` properties, FIDELITY-01 named args
-  + trailing-default-suffix) need v1.1 REQ-IDs and Validated status. Source of truth today: `FEATURE-PARITY.md`.
+- ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
+  are `[x]` Validated in `.planning/REQUIREMENTS.md`.
 - **Non-blocking tech debt** (documented, not regressing): parameterized enum cases remain typecheck-only, not
   execution-proven (Phase 4); a pre-existing flaky multi-module parallel-test-execution race unrelated to
   Kettle's own code (Phase 3). See `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
@@ -114,6 +125,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-08-30T19:06:05.932Z
+Last session: 2026-08-30T19:24:14.607Z
 Resume file: None
-Stopped at: Completed 11-02-PLAN.md (row 27 spike — GO verdict); 11-03 closing plan next
+Stopped at: Completed 11-03-PLAN.md (Phase 11 closing plan - 11 requirement IDs Validated)
