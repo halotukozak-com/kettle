@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: completed
-stopped_at: Completed 11-03-PLAN.md (Phase 11 closing plan - 11 requirement IDs Validated)
-last_updated: "2026-08-30T22:56:39.062Z"
-last_activity: 2026-08-30 — 11-03 closing plan committed (64a10a0); full both-legs gate green + both showcases rebuilt on both consumer legs; FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01 flipped Validated; FEATURE-PARITY.md dated footer added; rogue 11-01 reformat stash dropped (git stash list empty); zero production code changed across all of Phase 11
+status: in_progress
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-08-31T07:43:32.274Z"
+last_activity: "2026-08-31 — 12-01 committed (162d985, 9e090a7); TypeAliasGroundTruthTest froze real-scalac package-level alias TYPEDEF shapes both legs (no TEMPLATE, lives in the Alias$package$ module TEMPLATE), Mirror/match transparency proven by JVM execution under -Werror; InterfaceDelegationProbeTest + 12-DELEGATION-PROBE.md: delegation zero production code, generic-supertype delegation resolved (GStore.pick extracts kotlin.Int); full fast-leg gate green; zero production code changed"
 progress:
   total_phases: 8
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 6
+  completed_plans: 4
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 11 — Retroactive Formalization & Row 27 Spike (COMPLETE)
-Plan: 11-01 complete (test hardening); 11-02 complete (row 27 spike — GO verdict); 11-03 complete (closing plan — 11 requirement IDs Validated)
-Status: Phase 11 done — next is Phase 12 (Type Aliases & Interface Delegation)
-Last activity: 2026-08-30 — 11-03 closing plan committed (64a10a0); full both-legs gate green + both showcases rebuilt on both consumer legs; FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01 flipped Validated; FEATURE-PARITY.md dated footer added; rogue 11-01 reformat stash dropped (git stash list empty); zero production code changed across all of Phase 11
+Phase: 12 — Type Aliases & Interface Delegation (IN PROGRESS)
+Plan: 12-01 complete (ground truth & delegation probe — measurement only); next is 12-02 (typealias implementation)
+Status: 12-01 done — `delegation zero-code: yes` means 12-02 is typealias-only; 12-03 closes and ticks TYPEALIAS-01/02 + DELEG-01
+Last activity: 2026-08-31 — 12-01 committed (162d985, 9e090a7); TypeAliasGroundTruthTest froze real-scalac package-level alias TYPEDEF shapes both legs (no TEMPLATE, lives in the Alias$package$ module TEMPLATE), Mirror/match transparency proven by JVM execution under -Werror; InterfaceDelegationProbeTest + 12-DELEGATION-PROBE.md: delegation zero production code, generic-supertype delegation resolved (GStore.pick extracts kotlin.Int); full fast-leg gate green; zero production code changed
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -58,6 +58,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | 11-01 | ~40 min | 3 | 8 |
 | 11-02 | ~90 min | 3 | 2 (0 production on master) |
 | 11-03 | ~35 min | 2 | 2 (0 production) |
+| Phase 12 P01 | 35min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,27 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 - `git stash@{0}` (the rogue 85-file 11-01 reformat) **dropped**; `git stash list` empty.
 - **Zero production code changed across all three Phase 11 plans.**
 
+### Phase 12 — 12-01 ground truth & delegation probe (2026-08-31)
+
+- **`delegation zero-code: yes`** (`12-DELEGATION-PROBE.md`, `InterfaceDelegationProbeTest`). kotlinc's
+  `DELEGATED_MEMBER` forwarders (`find` / `getCount` / `getCursor` / `setCursor` on `class Store : Repo by b`)
+  are plain `public` methods carrying neither `ACC_SYNTHETIC` nor `ACC_BRIDGE`; they pass
+  `IrModuleExtractor.isEligibleMember()` unchanged, `cursor` extracts mutable, the `$$delegate_0` `IrField`
+  is dropped and never reaches TASTY, dual-channel clean. **12-02 is typealias-only**; 12-03 covers DELEG-01
+  with acceptance tests only.
+- **`generic-supertype delegation: resolved`** — `class GStore : GRepo<Int> by b`: forwarder
+  `pick()Ljava/lang/Integer;` (+ erased `()Ljava/lang/Object;` bridge), extracted `GStore.pick` return type
+  is `kotlin.Int`. The monomorphic generic-supertype case is free, not refused.
+- **`typealias` shape frozen both legs** (`TypeAliasGroundTruthTest`, MEASUREMENT ONLY): a package-level
+  `type Name = Box` pickles as `TYPEDEF [IDENTtpt, TYPEREF, SHAREDtype]` with NO `TEMPLATE`, sitting inside
+  the `Alias$package$` module-class `TEMPLATE`. `PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE = true` — 12-02
+  reuses `Scala3ObjectDef.typeAliases` / the `$package`-object route with no new pickler branch. Function-type
+  alias `type F = Int => String` → `TYPEDEF [APPLIEDtpt, TYPEREF(Function1), ...]`; Kettle will write
+  `kotlin.jvm.functions.Function1` (only the structure is reused).
+- **Transparency proven by execution**: real scalac under `-Werror` compiled and ran
+  `summon[Mirror.ProductOf[B]]` + `case Box(v)` through `type B = Box` to `"7|9"`, both legs.
+- 12-01 ticked NO requirement IDs; ZERO production code changed; full fast-leg gate green (9m 22s).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -125,6 +147,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-08-30T19:24:14.607Z
+Last session: 2026-08-31T07:43:32.270Z
 Resume file: None
-Stopped at: Completed 11-03-PLAN.md (Phase 11 closing plan - 11 requirement IDs Validated)
+Stopped at: Completed 12-01-PLAN.md

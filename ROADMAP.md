@@ -98,7 +98,7 @@ with every member executing correctly. Both are additive / low-code and barely t
   4. Alias cycles and aliases to unrepresentable targets are refused with a located diagnostic naming the alias and the underlying reason; `NestedClassShapeAcceptanceTest`, the Arrow tests, and both showcases stay green on both legs.
 **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
 Plans:
-- [ ] 12-01-PLAN.md — Ground truth & delegation probe: real-scalac package-level `TYPEDEF` + function-type-alias shapes both legs, `Mirror`/`match` transparency proven by execution, javap/ASM + extractor probe of `DELEGATED_MEMBER` forwarders, `12-DELEGATION-PROBE.md` zero-code verdict (measurement only, no requirement IDs)
+- [x] 12-01-PLAN.md — Ground truth & delegation probe: real-scalac package-level `TYPEDEF` + function-type-alias shapes both legs, `Mirror`/`match` transparency proven by execution, javap/ASM + extractor probe of `DELEGATED_MEMBER` forwarders, `12-DELEGATION-PROBE.md` zero-code verdict (measurement only, no requirement IDs) — `delegation zero-code: yes`, 12-02 is typealias-only
 - [ ] 12-02-PLAN.md — `typealias` implementation: extractor `IrTypeAlias` arm, `KTypeAliasDecl` + `KFileDecl.topLevelTypeAliases`, mapper `mapTypeAlias` + `$package` wiring + refusals; no pickler change (no requirement IDs)
 - [ ] 12-03-PLAN.md — Closing: rung-3 `TypeAliasAcceptanceTest` + `InterfaceDelegationAcceptanceTest` both legs, full gate both legs + both showcases, then tick TYPEALIAS-01/TYPEALIAS-02/DELEG-01 and update `FEATURE-PARITY.md`
 
@@ -207,7 +207,7 @@ acceptance bar.
 | 9. Configurable Scala & Kotlin Versions      | v1.0      | 4/4            | Complete    | 2026-08-28 |
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
 | 11. Retroactive Formalization & Row 27 Spike | v1.1      | 3/3            | Complete    | 2026-08-30 |
-| 12. Type Aliases & Interface Delegation      | v1.1      | 0/TBD          | Not started | -          |
+| 12. Type Aliases & Interface Delegation      | 1/3 | In Progress|  | -          |
 | 13. Inner Classes                            | v1.1      | 0/TBD          | Not started | -          |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
 | 15. Complex Type-Parameter Bounds            | v1.1      | 0/TBD          | Not started | -          |
