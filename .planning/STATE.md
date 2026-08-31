@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: in_progress
-stopped_at: Completed 12-01-PLAN.md
-last_updated: "2026-08-31T07:43:32.274Z"
-last_activity: "2026-08-31 — 12-01 committed (162d985, 9e090a7); TypeAliasGroundTruthTest froze real-scalac package-level alias TYPEDEF shapes both legs (no TEMPLATE, lives in the Alias$package$ module TEMPLATE), Mirror/match transparency proven by JVM execution under -Werror; InterfaceDelegationProbeTest + 12-DELEGATION-PROBE.md: delegation zero production code, generic-supertype delegation resolved (GStore.pick extracts kotlin.Int); full fast-leg gate green; zero production code changed"
+stopped_at: Completed 12-02-PLAN.md
+last_updated: "2026-08-31T08:20:20.909Z"
+last_activity: "2026-08-31 — 12-02 committed (3063729, 23013a9, 82e3184, b6ebee1); top-level typealias emitted end-to-end: KTypeAliasDecl + IrModuleExtractor is-IrTypeAlias arm + KotlinToScala3Mapper.mapTypeAlias onto the $package module, NO pickler change; generic + unrepresentable-target aliases refused with a located diagnostic (propagating the underlying reason); alias cycles measured to be rejected by kotlinc itself; Arrow ratchet bumped 122→128 (6 generic Arrow typealiases now diagnosed); full fast-leg gate green (8m5s); REQUIREMENTS.md/FEATURE-PARITY.md untouched"
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -34,9 +34,9 @@ stays out of scope. Currently defining requirements → roadmap.
 ## Current Position
 
 Phase: 12 — Type Aliases & Interface Delegation (IN PROGRESS)
-Plan: 12-01 complete (ground truth & delegation probe — measurement only); next is 12-02 (typealias implementation)
-Status: 12-01 done — `delegation zero-code: yes` means 12-02 is typealias-only; 12-03 closes and ticks TYPEALIAS-01/02 + DELEG-01
-Last activity: 2026-08-31 — 12-01 committed (162d985, 9e090a7); TypeAliasGroundTruthTest froze real-scalac package-level alias TYPEDEF shapes both legs (no TEMPLATE, lives in the Alias$package$ module TEMPLATE), Mirror/match transparency proven by JVM execution under -Werror; InterfaceDelegationProbeTest + 12-DELEGATION-PROBE.md: delegation zero production code, generic-supertype delegation resolved (GStore.pick extracts kotlin.Int); full fast-leg gate green; zero production code changed
+Plan: 12-02 complete (typealias implementation); next is 12-03 (closing — ticks TYPEALIAS-01/02 + DELEG-01)
+Status: 12-02 done — typealias emitted end-to-end via the $package-object route, no pickler change; generic/bad-target aliases refused; 12-03 closes the phase
+Last activity: 2026-08-31 — 12-02 committed (3063729, 23013a9, 82e3184, b6ebee1); KTypeAliasDecl + IrModuleExtractor is-IrTypeAlias arm + KotlinToScala3Mapper.mapTypeAlias onto the $package module (NO pickler change); real scalac resolves a Kettle-pickled monomorphic + Function1 top-level alias under -Werror both legs; generic/unrepresentable-target aliases refused with a located diagnostic; alias cycles rejected by kotlinc's own frontend; Arrow ratchet 122→128; full fast-leg gate green; REQUIREMENTS.md/FEATURE-PARITY.md untouched
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -59,6 +59,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | 11-02 | ~90 min | 3 | 2 (0 production on master) |
 | 11-03 | ~35 min | 2 | 2 (0 production) |
 | Phase 12 P01 | 35min | 3 tasks | 3 files |
+| Phase 12 P02 | 60min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,28 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
   `summon[Mirror.ProductOf[B]]` + `case Box(v)` through `type B = Box` to `"7|9"`, both legs.
 - 12-01 ticked NO requirement IDs; ZERO production code changed; full fast-leg gate green (9m 22s).
 
+### Phase 12 — 12-02 typealias implementation (2026-08-31)
+
+- **Top-level `typealias` emitted end-to-end, NO pickler change.** `KTypeAliasDecl` + `KFileDecl.topLevelTypeAliases`
+  (`hasTopLevelDeclarations` counts it); `IrModuleExtractor` `is IrTypeAlias` arm (PUBLIC-only) replaces the silent
+  `else -> Unit` drop, carrying the expanded target + type-parameter names + location; `KotlinToScala3Mapper.mapTypeAlias`
+  populates `Scala3ObjectDef.typeAliases` on the `<Base>$package` module. `Scala3TreePickler.kt` byte-identical.
+- **Refusals** (located diagnostic, never abort): a GENERIC alias → `UnsupportedConstruct.TYPE_ALIAS` (type-lambda
+  gap); an unrepresentable TARGET → propagates `Scala3TypeMapping.unrepresentableReason`/`unrepresentableConstruct`
+  verbatim (e.g. a `@JvmInline value class` target → `VALUE_CLASS`).
+- **Alias cycles: no Kettle path** — measured: kotlinc's own frontend rejects `typealias A = B; typealias B = A`
+  (`RECURSIVE_TYPEALIAS_EXPANSION`) before IR. `TYPE_ALIAS` is not used for cycles; no dead code added.
+- **`KTypeAliasDecl` is 4-field** (`name, target, typeParameterNames, location`), deviating from 12-RESEARCH §1's
+  3-field proposal — the extractor has no `UnsupportedFeature` channel, so a generic alias must reach the mapper.
+- **Real scalac resolves it** — `TypeAliasShapeAcceptanceTest`: a Kettle-pickled monomorphic AND
+  `kotlin.jvm.functions.Function1` top-level alias resolves under `-Werror` on 3.8.4 + 3.3.8, negative control +
+  `TastyInspector` confirm the TASTY is genuinely read.
+- **Deviation (Rule 1):** two pre-existing Arrow tests encoded the now-obsolete "typealias silently dropped"
+  contract. `ARROW-COVERAGE-BASELINE.md` ratchet bumped 122→128 (6 generic vendored-Arrow typealiases now
+  diagnosed: `Atomic`, `EitherNel`, `IorNel`, `Nel`, `Effect`, `EagerEffect`), `emittedTastyCount` 33→34,
+  `type alias` row 0→6; `ArrowIorAcceptanceTest` `IorNel` assertion inverted. Two test-only files.
+- 12-02 ticked NO requirement IDs; `REQUIREMENTS.md`/`FEATURE-PARITY.md` UNCHANGED; full fast-leg gate green (8m 5s).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -147,6 +170,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-08-31T07:43:32.270Z
+Last session: 2026-08-31T08:20:20.906Z
 Resume file: None
-Stopped at: Completed 12-01-PLAN.md
+Stopped at: Completed 12-02-PLAN.md
