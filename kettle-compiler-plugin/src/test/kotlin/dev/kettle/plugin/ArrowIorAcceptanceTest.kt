@@ -68,24 +68,25 @@ class ArrowIorAcceptanceTest {
         // 08-07's companion-object-member model: Left/Right/Both live inside Ior's own .tasty file.
         assertFalse(ArrowEmittedClasspath.emittedTasty("Both"), "expected NO separate Both.tasty; files: " + ArrowEmittedClasspath.output.files)
 
-        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15): Kotlin typealiases are not
-        // extracted by IrModuleExtractor (its extractFile `when` has an explicit `else -> Unit` for
-        // IrTypeAlias, per 08-03-SUMMARY.md/08-06-SUMMARY.md), so IorNel is silently ABSENT -- no .tasty,
-        // and no diagnostic names it either (a typealias is never routed through the 08-04 registry at
-        // all; it never reaches a point where anything could refuse it). This is a real, permanent, tracked
-        // limitation -- recorded here as a passing assertion, not silently dropped -- see
-        // 08-08-SUMMARY.md's reachability survey.
+        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. Since
+        // Phase 12 (12-02) a top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed
+        // through the mapper, which REFUSES a generic alias with a located, categorized diagnostic -- a
+        // Scala 3 generic alias needs a type lambda (LAMBDAtpt) whose TASTY shape Kettle has not measured.
+        // It is never silently dropped and never emitted: no `.tasty`, one diagnostic that names it.
         assertFalse(ArrowEmittedClasspath.emittedTasty("IorNel"), "IorNel is a typealias and must not have its own .tasty")
-        // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias,
-        // unrelated to the typealias question) -- FUTURE-05 (found 2026-08-29) correctly, newly refuses it
-        // because its real return type `Ior<NonEmptyList<A>, B>` contains a @JvmInline value class
-        // (NonEmptyList); excluded here by name, not by broadening the substring match, so a genuinely NEW
-        // diagnostic naming IorNel itself would still fail this assertion.
+        // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias)
+        // -- FUTURE-05 (found 2026-08-29) refuses it because its real return type contains a @JvmInline
+        // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
         val iorNelWarnings = ArrowEmittedClasspath.warningsMentioning("IorNel").filterNot { it.contains("toIorNel") }
+        assertEquals(
+            1,
+            iorNelWarnings.size,
+            "expected exactly one diagnostic — the generic-typealias refusal naming IorNel: $iorNelWarnings",
+        )
         assertTrue(
-            iorNelWarnings.isEmpty(),
-            "expected NO diagnostic mentioning the IorNel TYPEALIAS itself (typealiases are silently skipped, " +
-                "not diagnosed) -- toIorNel's own FUTURE-05 warning is expected and excluded above: $iorNelWarnings",
+            iorNelWarnings.single().contains("type alias arrow.core.IorNel") &&
+                iorNelWarnings.single().contains("type lambda"),
+            "expected the IorNel diagnostic to be the located generic-typealias refusal: $iorNelWarnings",
         )
     }
 
