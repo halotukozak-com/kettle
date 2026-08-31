@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -26,6 +27,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
@@ -121,17 +123,30 @@ class IrModuleExtractor {
         val classes = mutableListOf<KClassDecl>()
         val functions = mutableListOf<KFunctionDecl>()
         val properties = mutableListOf<KPropertyDecl>()
+        val typeAliases = mutableListOf<KTypeAliasDecl>()
         file.declarations.forEach { decl ->
             when (decl) {
                 is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
                 is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
                 is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
-                else -> Unit // IrTypeAlias, IrScript, IrField, fake overrides: out of Phase 3 scope
+                is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC ->
+                    typeAliases +=
+                        KTypeAliasDecl(
+                            name = decl.name.asString(),
+                            target = decl.expandedType.toKTypeRef(),
+                            // A GENERIC alias is carried through (not filtered) so the mapper -- the only
+                            // component with an UnsupportedFeature channel -- can refuse it with a location.
+                            typeParameterNames = decl.typeParameters.map { it.name.asString() },
+                            location = decl.locationIn(file),
+                        )
+                else -> Unit // IrScript, IrField, non-public type aliases, fake overrides: out of scope
             }
         }
         // KFileDecl.jvmFacadeInternalName's own contract: empty when the file declares no top-level
         // functions or properties -- there is then nothing a runtime-backing forwarder would ever need to
-        // target on this file's facade, and computing it unconditionally would be a wasted IR read.
+        // target on this file's facade, and computing it unconditionally would be a wasted IR read. A type
+        // alias is a pure TASTY-level declaration with no JVM member behind it, so a typealias-only file
+        // still has an empty facade name -- kotlinc emits no facade class for it to target.
         val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) file.jvmFacadeInternalName() else ""
         return KFileDecl(
             packageName = pkg,
@@ -140,6 +155,7 @@ class IrModuleExtractor {
             topLevelFunctions = functions.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
             topLevelProperties = properties.map { it.copy(jvmOwnerInternalName = facadeInternalName) },
             jvmFacadeInternalName = facadeInternalName,
+            topLevelTypeAliases = typeAliases,
         )
     }
 
