@@ -96,7 +96,11 @@ with every member executing correctly. Both are additive / low-code and barely t
   2. A Scala consumer uses a Kotlin `typealias` to a function type as an ordinary function value, and `invokeObjectMethod` returns the asserted result on both legs.
   3. A Scala consumer calls every member of the delegated interface on a `class Store : Repo by backing` instance — methods and properties (`val`/`var`) — each forwards to the backing instance and returns the asserted value on both legs, and `Store` is usable where a `Repo` is expected.
   4. Alias cycles and aliases to unrepresentable targets are refused with a located diagnostic naming the alias and the underlying reason; `NestedClassShapeAcceptanceTest`, the Arrow tests, and both showcases stay green on both legs.
-**Plans**: TBD
+**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+Plans:
+- [ ] 12-01-PLAN.md — Ground truth & delegation probe: real-scalac package-level `TYPEDEF` + function-type-alias shapes both legs, `Mirror`/`match` transparency proven by execution, javap/ASM + extractor probe of `DELEGATED_MEMBER` forwarders, `12-DELEGATION-PROBE.md` zero-code verdict (measurement only, no requirement IDs)
+- [ ] 12-02-PLAN.md — `typealias` implementation: extractor `IrTypeAlias` arm, `KTypeAliasDecl` + `KFileDecl.topLevelTypeAliases`, mapper `mapTypeAlias` + `$package` wiring + refusals; no pickler change (no requirement IDs)
+- [ ] 12-03-PLAN.md — Closing: rung-3 `TypeAliasAcceptanceTest` + `InterfaceDelegationAcceptanceTest` both legs, full gate both legs + both showcases, then tick TYPEALIAS-01/TYPEALIAS-02/DELEG-01 and update `FEATURE-PARITY.md`
 
 ### Phase 13: Inner Classes
 **Goal**: A single-level Kotlin `inner class` is constructible from Scala with a correctly-wired outer-instance
