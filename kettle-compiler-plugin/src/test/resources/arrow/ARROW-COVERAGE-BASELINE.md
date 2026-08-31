@@ -1,5 +1,5 @@
-emittedTastyCount: 33
-unsupportedCount: 122
+emittedTastyCount: 34
+unsupportedCount: 128
 
 | UnsupportedConstruct | count |
 |---|---|
@@ -16,7 +16,7 @@ unsupportedCount: 122
 | delegated property | 0 |
 | default argument | 0 |
 | operator overload | 0 |
-| type alias | 0 |
+| type alias | 6 |
 | multiple upper bounds | 0 |
 | declaration in the default (unnamed) package | 0 |
 | name that is not a plain identifier | 0 |
@@ -80,6 +80,19 @@ drops 36 → 33 as a direct, expected consequence: 3 whole source files' top-lev
 ENTIRELY NonEmptyList/NonEmptySet-shaped, so their `$package` facade unit is no longer built at all
 (`KotlinToScala3Mapper.mapFile` only creates one when at least one method or value survives mapping) — not a
 silently-dropped file, a correctly-empty one.
+
+**Phase 12 / TYPEALIAS-01/02, 2026-08-31 (deliberate rise: 122 → 128, emittedTastyCount 33 → 34, NEITHER a
+regression)**: `type alias` (`UnsupportedConstruct.TYPE_ALIAS`) was in the model since Phase 8 but never
+referenced — a top-level `typealias` was silently dropped by `IrModuleExtractor`'s `else -> Unit` arm and
+never reached a point anything could refuse it. Phase 12 (12-02) un-drops it: a public top-level `typealias`
+is now a `KTypeAliasDecl` on its `KFileDecl`, mapped by `KotlinToScala3Mapper.mapTypeAlias` onto the file's
+`$package` module as a Scala 3 `type` alias. A GENERIC alias (`typealias N<T> = ...`) needs a Scala 3 type
+lambda (`LAMBDAtpt`), whose TASTY shape Kettle has not measured, so it is now REFUSED with a located,
+categorised diagnostic instead of vanishing. Real vendored Arrow declares 6 generic public typealiases —
+`arrow.atomic.Atomic`, `arrow.core.EitherNel`, `arrow.core.IorNel`, `arrow.core.Nel`,
+`arrow.core.raise.Effect`, `arrow.core.raise.EagerEffect` — each previously an invisible gap, now diagnosed.
+`emittedTastyCount` rises 33 → 34: a source file whose only top-level declaration is a MONOMORPHIC typealias
+now produces a `$package` unit that maps successfully, where before it emitted nothing.
 
 **Remaining gap**:
 
