@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
@@ -159,7 +160,8 @@ class KotlinToScala3Mapper {
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
                     .mapNotNull { mapProperty(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
-            if (methods.isNotEmpty() || values.isNotEmpty()) {
+            val typeAliases = file.topLevelTypeAliases.mapNotNull { mapTypeAlias(file.packageName, it) }
+            if (methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
                 val facadeName = $$"$${file.facadeBaseName}$package"
                 val objectDef =
                     Scala3ObjectDef(
@@ -168,6 +170,7 @@ class KotlinToScala3Mapper {
                         isSynthetic = true,
                         methods = methods,
                         values = values,
+                        typeAliases = typeAliases,
                         jvmFacadeInternalName = file.jvmFacadeInternalName,
                     )
                 val unit =
@@ -179,6 +182,51 @@ class KotlinToScala3Mapper {
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = true)
             }
         }
+    }
+
+    /**
+     * A top-level Kotlin `typealias` -> a Scala 3 `type` member of the file's `$package` module
+     * (TYPEALIAS-01/02, Phase 12). The `$package`-module placement — rather than a third top-level PACKAGE
+     * child — is the shape real scalac itself produces, frozen by
+     * `TypeAliasGroundTruthTest.PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE` (12-01).
+     *
+     * Returns null (after refusing, with a located diagnostic) for the cases Phase 12 does not support:
+     * a GENERIC alias, which needs a Scala 3 type lambda (`LAMBDAtpt`, unmeasured TASTY shape), and an
+     * alias whose TARGET is itself unrepresentable — in which case the underlying
+     * [Scala3TypeMapping.unrepresentableReason] (a value-class target, a non-identifier nested reference,
+     * a higher-kinded target, ...) is propagated verbatim rather than replaced by a generic "type alias"
+     * message, so the diagnostic still names the real cause.
+     *
+     * Alias CYCLES need no path here: kotlinc's own frontend rejects them before IR
+     * (`TypeAliasExtractionTest`, 12-02).
+     */
+    private fun mapTypeAlias(
+        pkg: String,
+        alias: KTypeAliasDecl,
+    ): Scala3TypeAlias? {
+        val fullName = "$pkg.${alias.name}"
+        if (alias.typeParameterNames.isNotEmpty()) {
+            refuse(
+                UnsupportedConstruct.TYPE_ALIAS,
+                "type alias",
+                fullName,
+                "a generic type alias needs a Scala 3 type lambda (LAMBDAtpt), whose TASTY shape Kettle has not measured",
+                alias.location,
+            )
+            return null
+        }
+        val reason = Scala3TypeMapping.unrepresentableReason(alias.target)
+        if (reason != null) {
+            refuse(
+                Scala3TypeMapping.unrepresentableConstruct(alias.target) ?: UnsupportedConstruct.TYPE_ALIAS,
+                "type alias",
+                fullName,
+                reason,
+                alias.location,
+            )
+            return null
+        }
+        return Scala3TypeAlias(name = alias.name, target = Scala3TypeMapping.toScala3(alias.target))
     }
 
     private fun mapTopLevelClass(
