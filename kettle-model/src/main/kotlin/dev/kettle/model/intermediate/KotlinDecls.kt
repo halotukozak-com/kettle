@@ -373,6 +373,27 @@ data class KClassDecl(
         get() = enumEntries.mapIndexed { index, entry -> entry to index }
 }
 
+/**
+ * One top-level Kotlin `typealias`. This declaration is the ONLY place an alias survives: Fir2Ir expands
+ * every USE site, so downstream type mapping never sees an alias reference (12-RESEARCH.md § 1).
+ *
+ * [typeParameterNames] is non-empty only for a GENERIC alias (`typealias N<T> = ...`), which Phase 12
+ * deliberately does not support — a Scala 3 generic alias needs a type lambda (`LAMBDAtpt`), whose TASTY
+ * shape is unmeasured. It is carried here rather than filtered out in the extractor because the extractor
+ * has no diagnostic channel: only `KotlinToScala3Mapper` can refuse it with a located, categorized
+ * `UnsupportedFeature`, which is this project's "skip with warning, never abort" contract.
+ */
+data class KTypeAliasDecl(
+    val name: String,
+    val target: KTypeRef,
+    val typeParameterNames: List<String> = emptyList(),
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
+) {
+    init {
+        require(name.isNotBlank()) { "KTypeAliasDecl needs a name" }
+    }
+}
+
 /** Everything Kettle read out of one Kotlin source file. */
 data class KFileDecl(
     val packageName: String,
@@ -387,6 +408,8 @@ data class KFileDecl(
      * cases). Empty when the file declares no top-level functions or properties.
      */
     val jvmFacadeInternalName: String = "",
+    /** Public top-level `typealias` declarations (TYPEALIAS-01/02, Phase 12). */
+    val topLevelTypeAliases: List<KTypeAliasDecl> = emptyList(),
 ) {
     init {
         require(fileName.isNotBlank()) { "KFileDecl needs a file name" }
@@ -407,7 +430,7 @@ data class KFileDecl(
                 .replaceFirstChar { it.uppercaseChar() }
 
     val hasTopLevelDeclarations: Boolean
-        get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty()
+        get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()
 }
 
 /** Everything Kettle read out of one Kotlin compilation module. */
