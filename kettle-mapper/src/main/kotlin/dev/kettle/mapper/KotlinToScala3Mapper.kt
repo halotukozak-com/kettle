@@ -229,6 +229,30 @@ class KotlinToScala3Mapper {
         return Scala3TypeAlias(name = alias.name, target = Scala3TypeMapping.toScala3(alias.target))
     }
 
+    /**
+     * Why Kettle refuses this `inner class`, or null if it is the single-level case Phase 13 supports.
+     * Ordered most-specific-first so the diagnostic names the real cause, never a generic "inner class"
+     * message. Every branch here corresponds to a bullet in `.planning/REQUIREMENTS.md` § Inner Classes'
+     * "Deferred (v2+)" note, or to a hazard measured in 13-INNER-VERDICT.md.
+     */
+    private fun innerRefusalReason(
+        owner: KClassDecl,
+        inner: KClassDecl,
+    ): String? =
+        when {
+            inner.isOuterGeneric ->
+                "an inner class of a generic outer captures the outer's type parameters, which Kettle does " +
+                    "not represent; only a single-level inner class of a non-generic outer is supported"
+            inner.isData ->
+                "an inner `data class` would expose the folded-in outer instance as a data component of the " +
+                    "synthesized copy/componentN/Mirror surface; not representable"
+            owner.isCompanion || owner.kind == KDeclKind.OBJECT ->
+                "an inner class declared inside a companion object or an `object` is not supported"
+            inner.nested.any { it.isInner } ->
+                "a multi-level nested inner class (Outer.Middle.Inner) is not supported; only single-level is"
+            else -> null
+        }
+
     private fun mapTopLevelClass(
         pkg: String,
         decl: KClassDecl,
@@ -249,7 +273,31 @@ class KotlinToScala3Mapper {
                 // which nested children actually mapped. A nested OBJECT/ENUM_CLASS stays out of this
                 // plan's scope and is refused as NESTED_CLASS, same as before 08-07.
                 val nestedDecls = decl.nested.filterNot { it.isCompanion }.filter { it.visibility == KVisibility.PUBLIC }
-                nestedDecls.filter { it.kind == KDeclKind.OBJECT || it.kind == KDeclKind.ENUM_CLASS }.forEach { bad ->
+                // INNER-01 (Phase 13): an `inner class` is routed through the SAME companion-hosted
+                // nested-class mechanism as a static nested class (08-07's model) — with its outer instance
+                // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
+                // ("Option B", 13-CONTEXT.md). That is deliberately NOT Scala's own path-dependent
+                // `outer.Inner` model (Option A needs SELECTtpt, a node this pickler has never written);
+                // it is an honest, documented partial. This branch must be evaluated BEFORE `nestedDecls`
+                // is consumed below, so a refused sub-case never reaches the routing that would emit it —
+                // and it must never alter the non-`inner` path, whose TASTY triple
+                // (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
+                // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS and carries Arrow's Either.Left /
+                // Ior.Both. The extractor cannot refuse anything itself (the UnsupportedFeature registry is
+                // populated exclusively by `refuse` here), so it threads flags through instead — the same
+                // pattern mapTypeAlias uses for a generic alias (12-02).
+                val refusedInner = nestedDecls.filter { it.isInner && innerRefusalReason(decl, it) != null }
+                refusedInner.forEach { bad ->
+                    refuse(
+                        UnsupportedConstruct.INNER_CLASS,
+                        "inner class",
+                        bad.fullName,
+                        innerRefusalReason(decl, bad)!!,
+                        bad.location,
+                    )
+                }
+                val emittableNested = nestedDecls - refusedInner.toSet()
+                emittableNested.filter { it.kind == KDeclKind.OBJECT || it.kind == KDeclKind.ENUM_CLASS }.forEach { bad ->
                     val kindLabel = if (bad.kind == KDeclKind.OBJECT) "object" else "enum class"
                     refuse(
                         UnsupportedConstruct.NESTED_CLASS,
@@ -261,7 +309,7 @@ class KotlinToScala3Mapper {
                     )
                 }
                 val nestedClasses =
-                    nestedDecls
+                    emittableNested
                         .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
                         .mapNotNull { mapClassDef(pkg, it) }
                         .map { it.copy(owner = Scala3TypeRef(pkg, decl.simpleName)) }
