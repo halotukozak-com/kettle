@@ -104,6 +104,15 @@ v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.
 
 - Scala 2 → TASTY generation (`.class` + Scala 2 pickled metadata reader, no compiler plugin) — still deferred
   until further Kotlin-path coverage lands; sequencing choice, not a rejection (unchanged from v1.0)
+- **Kotlin binary → TASTY generation, consumer-side, no compiler plugin required from the library author**
+  (read a prebuilt `.class` + Kotlin `@Metadata`/`kotlin-metadata-jvm`, generate TASTY locally) — requested
+  2026-09-02, deferred to a NEW milestone (**v1.2**) after v1.1 ships, via `/gsd:new-milestone` with its own
+  research/requirements/roadmap. A third, architecturally distinct TASTY-generation path alongside the
+  shipped compiler-plugin path and the still-deferred Scala 2 path — comparable in scope to the latter, not
+  a v1.1 fidelity phase. Scope call already made: start `.class` + `kotlin-metadata-jvm` only (same JVM
+  domain, reuses `kettle-mapper`/`kettle-tasty-emitter`, only the extraction front-end changes); `.klib`
+  (Kotlin/Native/Multiplatform's own container format) is a separate, larger problem — stretch goal for a
+  later v1.2 phase, not its foundation.
 - Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope (FUTURE-03)
 - Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
