@@ -212,7 +212,7 @@ acceptance bar.
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
 | 11. Retroactive Formalization & Row 27 Spike | v1.1      | 3/3            | Complete    | 2026-08-30 |
 | 12. Type Aliases & Interface Delegation      | v1.1      | 3/3            | Complete    | 2026-09-02 |
-| 13. Inner Classes                            | v1.1      | 0/TBD          | Not started | -          |
+| 13. Inner Classes                            | 1/3 | In Progress|  | -          |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
 | 15. Complex Type-Parameter Bounds            | v1.1      | 0/TBD          | Not started | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1  | 0/TBD          | Not started | -          |
