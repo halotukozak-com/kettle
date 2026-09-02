@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: in_progress
-stopped_at: Completed 12-02-PLAN.md
-last_updated: "2026-08-31T08:20:20.909Z"
-last_activity: "2026-08-31 — 12-02 committed (3063729, 23013a9, 82e3184, b6ebee1); top-level typealias emitted end-to-end: KTypeAliasDecl + IrModuleExtractor is-IrTypeAlias arm + KotlinToScala3Mapper.mapTypeAlias onto the $package module, NO pickler change; generic + unrepresentable-target aliases refused with a located diagnostic (propagating the underlying reason); alias cycles measured to be rejected by kotlinc itself; Arrow ratchet bumped 122→128 (6 generic Arrow typealiases now diagnosed); full fast-leg gate green (8m5s); REQUIREMENTS.md/FEATURE-PARITY.md untouched"
+stopped_at: Completed 12-03-PLAN.md — Phase 12 complete
+last_updated: "2026-09-02T18:39:06.727Z"
+last_activity: 2026-09-02 — 12-03 committed (a1525f2); full both-legs gate + all four showcase rebuilds green; TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest prove TYPEALIAS-01/02 + DELEG-01 by real JVM execution both legs; TYPEALIAS-01, TYPEALIAS-02, DELEG-01 ticked Validated in REQUIREMENTS.md (exactly 6/6 numstat); FEATURE-PARITY.md rows 28/29 + dated footer added; Phase 12 closed
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 6
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 12 — Type Aliases & Interface Delegation (IN PROGRESS)
-Plan: 12-02 complete (typealias implementation); next is 12-03 (closing — ticks TYPEALIAS-01/02 + DELEG-01)
-Status: 12-02 done — typealias emitted end-to-end via the $package-object route, no pickler change; generic/bad-target aliases refused; 12-03 closes the phase
-Last activity: 2026-08-31 — 12-02 committed (3063729, 23013a9, 82e3184, b6ebee1); KTypeAliasDecl + IrModuleExtractor is-IrTypeAlias arm + KotlinToScala3Mapper.mapTypeAlias onto the $package module (NO pickler change); real scalac resolves a Kettle-pickled monomorphic + Function1 top-level alias under -Werror both legs; generic/unrepresentable-target aliases refused with a located diagnostic; alias cycles rejected by kotlinc's own frontend; Arrow ratchet 122→128; full fast-leg gate green; REQUIREMENTS.md/FEATURE-PARITY.md untouched
+Phase: 12 — Type Aliases & Interface Delegation (COMPLETE)
+Plan: 12-03 complete (phase close — ticked TYPEALIAS-01, TYPEALIAS-02, DELEG-01); next is Phase 13 (Inner Classes)
+Status: Phase 12 closed — TYPEALIAS-01/02 + DELEG-01 Validated on rung-3 evidence (real JVM execution, both matrix legs); full both-legs gate + all four showcase rebuilds green
+Last activity: 2026-09-02 — 12-03 committed (a1525f2); TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest (committed prior session as 4a8f7ab/fc40831) proved by real JVM execution both legs; full gate green 3.3.8 + 3.8.4; feature-showcase + arrow-showcase rebuilt clean on both consumer legs; REQUIREMENTS.md exactly 6/6 numstat (3 checkbox + 3 traceability flips); FEATURE-PARITY.md rows 28/29 + dated 2026-08-31 footer; new deferred finding: generic-supertype delegation's TASTY-unpickling gap (pre-existing pickler issue, not Phase-12-introduced)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -60,6 +60,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | 11-03 | ~35 min | 2 | 2 (0 production) |
 | Phase 12 P01 | 35min | 3 tasks | 3 files |
 | Phase 12 P02 | 60min | 3 tasks | 8 files |
+| Phase 12 P03 | ~50min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -157,6 +158,28 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
   `type alias` row 0→6; `ArrowIorAcceptanceTest` `IorNel` assertion inverted. Two test-only files.
 - 12-02 ticked NO requirement IDs; `REQUIREMENTS.md`/`FEATURE-PARITY.md` UNCHANGED; full fast-leg gate green (8m 5s).
 
+### Phase 12 close (12-03, 2026-09-02)
+
+- Executed across two sessions: Task 1 (`TypeAliasAcceptanceTest`, `4a8f7ab`) and Task 2
+  (`InterfaceDelegationAcceptanceTest`, `fc40831`) committed in a prior session that hit a rate limit; this
+  session verified both commits, re-confirmed both test classes green on the fast leg, then ran Task 3 in full.
+- Full phase-close gate green on BOTH legs, run sequentially: `./gradlew build --continue -PscalaTestVersion=3.3.8`
+  and `-PscalaTestVersion=3.8.4`; 4 Phase-12 plugin test classes (18 tests) + 2 Phase-12 tasty-emitter test
+  classes (6 tests) re-run with `--rerun` on each leg — 24 tests green per leg, 0 failed. Both showcases REBUILT
+  (not typechecked) clean on both consumer legs (`run.sh` 3.3.8, `scala-cli --scala 3.8.4`).
+- **3 requirement IDs Validated:** TYPEALIAS-01, TYPEALIAS-02, DELEG-01 — checkbox list + traceability table;
+  REQUIREMENTS.md diff reviewed line by line (exactly 3 + 3 flips, 6/6 numstat, 24 total unchanged, no Phase
+  13-18 row touched, Phase 13-17 Pending count unchanged at 9).
+- FEATURE-PARITY.md: rows 28 (type aliases) and 29 (interface delegation) added to the raw-interop pain-points
+  table, matching Extended Fidelity rows, updated "Reading this table" enumeration, dated 2026-08-31 footer.
+- **NEW deferred finding**: generic-supertype interface delegation (`class GStore : GRepo<Int> by b`) — real
+  scalac cannot unpickle Kettle's emitted TASTY for it (`scala.MatchError: 162`, `APPLIEDtpt`); Kettle's
+  `Scala3TreePickler` emits an applied class-path mixin parent inside-out. A latent, pre-existing pickler gap
+  affecting ANY `class X : SomeInterface<Concrete>`, not delegation-specific and not introduced by Phase 12 —
+  deliberately not fixed, per the phase's premise of not touching the risky pickler surface. DELEG-01's literal
+  (monomorphic) requirement is unaffected and fully proven.
+- `git stash list` empty throughout; zero production code changed in 12-03 (bookkeeping + tests only).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -167,9 +190,15 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 - **FUTURE-02** (`Raise` DSL surface), **FUTURE-04** (Scala 2 → TASTY), FUTURE-07 DSL-ergonomics residual
   (row 24), FUTURE-10 reflective-handle residual (row 25), FIDELITY-13 Scala→Kotlin `Option.None` identity
   direction — all remain out of v1.1 scope, tracked in `FEATURE-PARITY.md`.
+- **NEW (12-03, not yet a requirement ID)**: `Scala3TreePickler` emits an applied class-path mixin parent
+  (`class X : SomeInterface<Concrete>`) inside-out, causing real scalac's `scala.MatchError: 162` while
+  unpickling — found via the generic-supertype interface-delegation case, but the bug is in applied-supertype
+  pickling generally, not delegation-specific. Not scoped to any current phase; a future phase touching
+  `Scala3TreePickler`'s applied-type/mixin-parent handling (possibly Phase 16, which already touches the
+  pickler for GENINFER-02) should be aware of it.
 
 ## Session Continuity
 
-Last session: 2026-08-31T08:20:20.906Z
+Last session: 2026-09-02T18:39:06.724Z
 Resume file: None
-Stopped at: Completed 12-02-PLAN.md
+Stopped at: Completed 12-03-PLAN.md — Phase 12 complete
