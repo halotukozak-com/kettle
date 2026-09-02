@@ -86,17 +86,17 @@ Architectural: violates the pickler's "Invariant 1". Spike-gated.
 
 ### Type Aliases
 
-- [ ] **TYPEALIAS-01**: A Kotlin monomorphic `typealias` is emitted as a Scala 3 top-level `type` alias and
+- [x] **TYPEALIAS-01**: A Kotlin monomorphic `typealias` is emitted as a Scala 3 top-level `type` alias and
   resolves transparently in signatures a Scala consumer calls; `Mirror` derivation and pattern matching work
   through the alias
-- [ ] **TYPEALIAS-02**: A Kotlin `typealias` to a function type is emitted and usable from Scala
+- [x] **TYPEALIAS-02**: A Kotlin `typealias` to a function type is emitted and usable from Scala
 
 *Deferred (v2+):* generic `typealias` (`typealias Name<T> = ...`, needs type-lambda TASTY) unless the owning
 phase has slack; alias cycles and aliases to unrepresentable targets are hard-refused.
 
 ### Interface Delegation
 
-- [ ] **DELEG-01**: A Kotlin class using interface delegation (`class Store : Repo by backing`) exposes
+- [x] **DELEG-01**: A Kotlin class using interface delegation (`class Store : Repo by backing`) exposes
   `Repo`'s full surface to a Scala consumer and every delegated member executes correctly
 
 *Deferred (v2+):* diamond delegation with conflicting forwarders; `by` to a generic interface with variance
@@ -175,9 +175,9 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | FUTURE-10    | Phase 11 | Validated |
 | FUTURE-11    | Phase 11 | Validated |
 | GENINFER-01  | Phase 11 | Validated |
-| TYPEALIAS-01 | Phase 12 | Pending |
-| TYPEALIAS-02 | Phase 12 | Pending |
-| DELEG-01     | Phase 12 | Pending |
+| TYPEALIAS-01 | Phase 12 | Validated |
+| TYPEALIAS-02 | Phase 12 | Validated |
+| DELEG-01     | Phase 12 | Validated |
 | INNER-01     | Phase 13 | Pending |
 | DEFARG-01    | Phase 14 | Pending |
 | DEFARG-02    | Phase 14 | Pending |
