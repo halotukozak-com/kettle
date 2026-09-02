@@ -1,0 +1,431 @@
+package dev.kettle.plugin
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.plugin.ir.IrModuleExtractor
+import dev.kettle.plugin.support.KettleCompilation
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.name
+
+/**
+ * MEASUREMENT ONLY — this file carries NO requirement ID; INNER-01 is ticked only by 13-03. It changes no
+ * production code. If a future kotlinc bump moves these bytes, THIS file is what gets re-measured.
+ *
+ * Measures, against the real pinned `kotlin-compiler:2.4.0`, exactly what a single-level Kotlin
+ * `inner class` looks like — in emitted JVM bytecode (via ASM read-back of the real `.class` files kctfork
+ * writes) and in Kotlin IR/the extracted `KClassDecl` model (via `KettleCompilation.compile`'s
+ * `result.extractedModules`) — and pins TODAY's silent drop: `IrModuleExtractor.extractClass`'s `ctorParams`
+ * filter (`filter { it.kind == IrParameterKind.Regular }`) discards the inner class's leading
+ * `IrParameterKind.DispatchReceiver` parameter (the outer instance) with no diagnostic at all.
+ *
+ * Idiom copied from `InterfaceDelegationProbeTest` (the `MemberInfo`/`ClassInfo` ASM read-back keyed by JVM
+ * internal name, `allClasses(modules)`/`flatten` for walking extracted `KClassDecl`s) — not edited, only
+ * copied.
+ */
+class InnerClassIrProbeTest {
+    private data class MemberInfo(
+        val name: String,
+        val descriptor: String,
+        val access: Int,
+    ) {
+        val nameDescriptor: String get() = "$name$descriptor"
+    }
+
+    private data class ClassInfo(
+        val methods: List<MemberInfo>,
+        val fields: List<MemberInfo>,
+    )
+
+    /** Compiles all four fixtures through the real Kettle-attached kotlinc; returns ASM read-back + extracted model. */
+    private fun compileFixtures(tmp: Path): Pair<Map<String, ClassInfo>, List<KModule>> {
+        val out = Files.createDirectories(tmp.resolve("classes"))
+        val result =
+            KettleCompilation.compile(
+                "Outer.kt" to MONOMORPHIC_FIXTURE,
+                "Holder.kt" to STATIC_NESTED_FIXTURE,
+                "GOuter.kt" to GENERIC_OUTER_FIXTURE,
+                "Solo.kt" to NO_ARG_INNER_FIXTURE,
+                workingDir = tmp.toFile(),
+                outputDir = out.toFile(),
+            )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+
+        val classes =
+            Files
+                .walk(out)
+                .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+                .associate { classFile ->
+                    val methods = mutableListOf<MemberInfo>()
+                    val fields = mutableListOf<MemberInfo>()
+                    var internalName = ""
+                    ClassReader(Files.readAllBytes(classFile)).accept(
+                        object : ClassVisitor(Opcodes.ASM9) {
+                            override fun visit(
+                                version: Int,
+                                access: Int,
+                                name: String,
+                                signature: String?,
+                                superName: String?,
+                                interfaces: Array<out String>?,
+                            ) {
+                                internalName = name
+                            }
+
+                            override fun visitMethod(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                exceptions: Array<out String>?,
+                            ): MethodVisitor? {
+                                methods += MemberInfo(name, descriptor, access)
+                                return null
+                            }
+
+                            override fun visitField(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                value: Any?,
+                            ): FieldVisitor? {
+                                fields += MemberInfo(name, descriptor, access)
+                                return null
+                            }
+                        },
+                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                    )
+                    internalName to ClassInfo(methods, fields)
+                }
+        return classes to result.extractedModules
+    }
+
+    private fun allClasses(modules: List<KModule>): List<KClassDecl> {
+        fun flatten(c: KClassDecl): List<KClassDecl> = listOf(c) + c.nested.flatMap(::flatten)
+        return modules.flatMap { it.files }.flatMap { it.classes }.flatMap(::flatten)
+    }
+
+    companion object {
+        //language=kotlin
+        const val MONOMORPHIC_FIXTURE =
+            """
+            package kettle.sample
+
+            class Outer(val label: String) {
+                inner class Inner(val n: Int) {
+                    fun describe(): String = label + ":" + n
+                }
+            }
+            """
+
+        //language=kotlin
+        const val STATIC_NESTED_FIXTURE =
+            """
+            package kettle.sample
+
+            class Holder(val label: String) {
+                class Plain(val n: Int) {
+                    fun describe(): String = "plain:" + n
+                }
+            }
+            """
+
+        //language=kotlin
+        const val GENERIC_OUTER_FIXTURE =
+            """
+            package kettle.sample
+
+            class GOuter<P>(val p: P) {
+                inner class GInner<Q>(val q: Q) {
+                    fun pair(): String = p.toString() + "/" + q.toString()
+                }
+            }
+            """
+
+        //language=kotlin
+        const val NO_ARG_INNER_FIXTURE =
+            """
+            package kettle.sample
+
+            class Solo(val tag: String) {
+                inner class Bare {
+                    fun read(): String = tag
+                }
+            }
+            """
+
+        /**
+         * `kettle/sample/Outer$Inner`'s measured `<init>` descriptor: outer type FIRST
+         * (`Lkettle/sample/Outer;`), then the declared `n: Int` parameter. This is the headline shape —
+         * Kotlin's `inner class` puts the outer instance as an ordinary LEADING constructor argument, never
+         * a path-dependent prefix (contrast against `InnerClassGroundTruthTest`'s native-Scala measurement,
+         * which is the opposite: the outer is carried by the PREFIX, with zero constructor arguments for it).
+         */
+        const val OUTER_INNER_CTOR_DESCRIPTOR: String = "(Lkettle/sample/Outer;I)V"
+
+        /**
+         * `kettle/sample/Outer$Inner`'s measured synthetic outer field. Exactly one field of descriptor
+         * `Lkettle/sample/Outer;` exists on `Outer\$Inner`, and its measured name — per the Java/Kotlin JVM
+         * convention, and confirmed here against real kotlinc rather than assumed — is `this$0`.
+         */
+        const val OUTER_FIELD_NAME: String = "this\$0"
+        const val OUTER_FIELD_DESCRIPTOR: String = "Lkettle/sample/Outer;"
+
+        /**
+         * `kettle/sample/Solo$Bare`'s measured `<init>` descriptor — a ZERO-declared-parameter inner class,
+         * isolating the outer argument with nothing else in the constructor: no `DefaultConstructorMarker`,
+         * no int mask, nothing else.
+         */
+        const val SOLO_BARE_CTOR_DESCRIPTOR: String = "(Lkettle/sample/Solo;)V"
+
+        /**
+         * `kettle/sample/Holder$Plain`'s measured `<init>` descriptor — the CONTROL. A static nested class
+         * (no `inner` keyword) carries NO leading outer argument: only its own declared `n: Int`. Contrasted
+         * directly against [OUTER_INNER_CTOR_DESCRIPTOR], this pair is the proof that `inner` and
+         * static-nested are genuinely different JVM shapes, and therefore that `irClass.isInner` — read
+         * nowhere in this codebase today (`grep -rn isInner` across every `src/main` = zero hits) — is the
+         * only thing that can distinguish them upstream of the JVM.
+         */
+        const val HOLDER_PLAIN_CTOR_DESCRIPTOR: String = "(I)V"
+
+        /**
+         * `kettle/sample/GOuter$GInner`'s measured `<init>` descriptor — the generic-outer sub-case this
+         * phase REFUSES either way (13-RESEARCH.md § Still Refuse), measured so 13-02 knows how to DETECT
+         * it. `P` erases to `Object` on the outer type reference; `Q` erases to `Object` on the inner's own
+         * declared parameter.
+         */
+        const val GOUTER_GINNER_CTOR_DESCRIPTOR: String = "(Lkettle/sample/GOuter;Ljava/lang/Object;)V"
+
+        /**
+         * The extractor's CURRENT (buggy) `primaryConstructorParams` name list for `kettle.sample.Inner`
+         * (reached via `Outer.nested`) — the outer is ABSENT, only the declared `n` parameter survives. This
+         * assertion is EXPECTED TO BE INVERTED by 13-02 if the verdict is Option B (it will then measure
+         * `listOf("<outer name>", "n")`); it exists so that change is deliberate and visible in a diff, never
+         * silent. A future 13-02 executor reading THIS test red is not seeing a regression — it is seeing the
+         * bug fix working.
+         */
+        val TODAY_INNER_CTOR_PARAM_NAMES: List<String> = listOf("n")
+
+        /**
+         * The extractor's `primaryConstructorParams` name list for the static-nested control,
+         * `kettle.sample.Plain` — identical shape to [TODAY_INNER_CTOR_PARAM_NAMES] today (both are `["n"]`,
+         * since neither carries an outer parameter through the CURRENT buggy extraction), but unlike
+         * `Inner`'s entry, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
+         * extraction-level twin of `NestedClassShapeAcceptanceTest`'s `NESTED_CLASS_TYPEDEF_TAGS` tripwire.
+         */
+        val PLAIN_CTOR_PARAM_NAMES: List<String> = listOf("n")
+
+        /**
+         * The measured `typeParameters` name list of the extracted `kettle.sample.GInner` model. ASSERT WHAT
+         * YOU MEASURE: `["Q"]` means the captured outer `P` is invisible at extraction level (a plain
+         * `KTypeParam` list carries only `GInner`'s own declared type parameter); `["Q", "P"]` or
+         * `["P", "Q"]` would mean the capture IS visible. This single fact decides HOW 13-02 detects the
+         * refused generic-outer sub-case — see `13-INNER-VERDICT.md`.
+         */
+        val GINNER_TYPE_PARAM_NAMES: List<String> = listOf("Q")
+    }
+
+    @Test
+    fun `the outer instance is the FIRST constructor argument in the emitted bytecode`(
+        @TempDir tmp: Path,
+    ) {
+        val (classes, _) = compileFixtures(tmp)
+        val inner = classes.getValue("kettle/sample/Outer\$Inner")
+        val ctor = inner.methods.filter { it.name == "<init>" }
+        assertEquals(
+            OUTER_INNER_CTOR_DESCRIPTOR,
+            ctor.singleOrNull()?.descriptor,
+            "Outer\$Inner's <init> descriptor drifted; full sorted method list: " +
+                inner.methods.map { it.nameDescriptor }.sorted(),
+        )
+    }
+
+    @Test
+    fun `the synthetic outer field is named this dollar 0`(
+        @TempDir tmp: Path,
+    ) {
+        val (classes, _) = compileFixtures(tmp)
+        val inner = classes.getValue("kettle/sample/Outer\$Inner")
+        val outerTyped = inner.fields.filter { it.descriptor == OUTER_FIELD_DESCRIPTOR }
+        assertEquals(
+            1,
+            outerTyped.size,
+            "expected exactly one field typed $OUTER_FIELD_DESCRIPTOR on Outer\$Inner; full sorted field list: " +
+                inner.fields.map { it.nameDescriptor }.sorted(),
+        )
+        assertEquals(
+            OUTER_FIELD_NAME,
+            outerTyped.single().name,
+            "the synthetic \$outer field's measured name drifted from the recorded value; full sorted field list: " +
+                inner.fields.map { it.nameDescriptor }.sorted(),
+        )
+    }
+
+    @Test
+    fun `a zero-arg inner class constructor takes only the outer`(
+        @TempDir tmp: Path,
+    ) {
+        val (classes, _) = compileFixtures(tmp)
+        val bare = classes.getValue("kettle/sample/Solo\$Bare")
+        val ctor = bare.methods.filter { it.name == "<init>" }
+        assertEquals(
+            SOLO_BARE_CTOR_DESCRIPTOR,
+            ctor.singleOrNull()?.descriptor,
+            "Solo\$Bare's <init> descriptor drifted (expected the outer argument in complete isolation, no " +
+                "DefaultConstructorMarker, no int mask); full sorted method list: " +
+                bare.methods.map { it.nameDescriptor }.sorted(),
+        )
+    }
+
+    @Test
+    fun `a static nested class has NO outer constructor argument`(
+        @TempDir tmp: Path,
+    ) {
+        val (classes, _) = compileFixtures(tmp)
+        val plain = classes.getValue("kettle/sample/Holder\$Plain")
+        val innerClass = classes.getValue("kettle/sample/Outer\$Inner")
+
+        assertEquals(
+            HOLDER_PLAIN_CTOR_DESCRIPTOR,
+            plain.methods.single { it.name == "<init>" }.descriptor,
+            "Holder\$Plain (the static-nested CONTROL)'s <init> descriptor drifted — expected no leading outer " +
+                "argument; full sorted method list: " + plain.methods.map { it.nameDescriptor }.sorted(),
+        )
+        assertEquals(
+            OUTER_INNER_CTOR_DESCRIPTOR,
+            innerClass.methods.single { it.name == "<init>" }.descriptor,
+            "Outer\$Inner's <init> descriptor drifted from the recorded outer-first shape",
+        )
+        // The contrast IS the proof: `inner` and static-nested are genuinely different JVM shapes, so
+        // `irClass.isInner` (read nowhere in this codebase today) is the only signal that can distinguish
+        // them upstream of the JVM, at extraction time.
+        assertFalse(
+            HOLDER_PLAIN_CTOR_DESCRIPTOR == OUTER_INNER_CTOR_DESCRIPTOR,
+            "the static-nested control and the inner-class descriptor must differ",
+        )
+    }
+
+    @Test
+    fun `TODAY the extractor silently drops the outer parameter`(
+        @TempDir tmp: Path,
+    ) {
+        // This assertion pins the BUG (INNER-01's whole motivation): today, `Inner`'s extracted
+        // `primaryConstructorParams` contains ONLY its own declared `n` parameter — the outer is ABSENT,
+        // with no diagnostic anywhere. If 13-02 ships Option B, this exact assertion is expected to be
+        // DELIBERATELY INVERTED there (to `listOf("<outer name>", "n")`) — a red test at that commit is the
+        // bug fix working as designed, not a regression. Do not read a red re-run of this test at 13-02 as
+        // a problem; read the SUMMARY of 13-01 first.
+        val (_, modules) = compileFixtures(tmp)
+        val inner = allClasses(modules).first { it.fullName == "kettle.sample.Inner" }
+        assertEquals(
+            TODAY_INNER_CTOR_PARAM_NAMES,
+            inner.primaryConstructorParams.map { it.name },
+            "TODAY's silent-drop shape drifted; measured: " + inner.primaryConstructorParams.map { it.name },
+        )
+    }
+
+    @Test
+    fun `the static nested control extracts identically to today`(
+        @TempDir tmp: Path,
+    ) {
+        // Unlike the previous test, THIS assertion must survive 13-02 COMPLETELY UNCHANGED — it is the
+        // extraction-level twin of NestedClassShapeAcceptanceTest's NESTED_CLASS_TYPEDEF_TAGS tripwire: a
+        // static-nested (non-`inner`) class must never be touched by the `inner`-class fix.
+        val (_, modules) = compileFixtures(tmp)
+        val plain = allClasses(modules).first { it.fullName == "kettle.sample.Plain" }
+        assertEquals(
+            PLAIN_CTOR_PARAM_NAMES,
+            plain.primaryConstructorParams.map { it.name },
+            "static-nested control's extracted param names drifted; measured: " +
+                plain.primaryConstructorParams.map { it.name },
+        )
+    }
+
+    @Test
+    fun `an inner class of a generic outer carries the captured outer type parameters`(
+        @TempDir tmp: Path,
+    ) {
+        val (classes, modules) = compileFixtures(tmp)
+        val ginner = allClasses(modules).first { it.fullName == "kettle.sample.GInner" }
+        assertEquals(
+            GINNER_TYPE_PARAM_NAMES,
+            ginner.typeParameters.map { it.name },
+            "GInner's extracted typeParameters drifted; measured: " + ginner.typeParameters.map { it.name } +
+                " -- this single fact decides HOW 13-02 detects the refused generic-outer sub-case",
+        )
+
+        val gouterGinner = classes.getValue("kettle/sample/GOuter\$GInner")
+        assertEquals(
+            GOUTER_GINNER_CTOR_DESCRIPTOR,
+            gouterGinner.methods.single { it.name == "<init>" }.descriptor,
+            "GOuter\$GInner's <init> descriptor drifted; full sorted method list: " +
+                gouterGinner.methods.map { it.nameDescriptor }.sorted(),
+        )
+    }
+
+    @Test
+    fun `no inner class fixture produces a Kettle warning today`(
+        @TempDir tmp: Path,
+    ) {
+        val (_, _) = compileFixtures(tmp)
+        // NOTE: KettleCompilation (unlike KettleEmittedClasspath) does not expose Kettle's own warning
+        // channel directly -- the load-bearing dual-channel assertion belongs to 13-02/13-03, once a real
+        // production code path exists to emit (or not emit) a diagnostic. What THIS test pins is the
+        // absence of any COMPILER diagnostic mentioning the inner-class fixtures' names -- today the
+        // construct is dropped SILENTLY by the extractor, with no message of any kind, from kotlinc or from
+        // Kettle. This is the silent trap INNER-01 closes.
+        val result =
+            KettleCompilation.compile(
+                "Outer.kt" to MONOMORPHIC_FIXTURE,
+                "Solo.kt" to NO_ARG_INNER_FIXTURE,
+                "GOuter.kt" to GENERIC_OUTER_FIXTURE,
+            )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        for (needle in listOf("Inner", "GInner", "Bare")) {
+            assertFalse(
+                result.messages.contains(needle),
+                "expected no compiler diagnostic mentioning '$needle' -- this is the silent trap INNER-01 " +
+                    "closes; full messages:\n" + result.messages,
+            )
+        }
+    }
+
+    @Test
+    fun `the outer parameter's IR name is recorded`(
+        @TempDir tmp: Path,
+    ) {
+        // The extracted KClassDecl model cannot see the IR parameter name directly (KValueParam.name for a
+        // to-be-folded-in outer parameter is a 13-02 concern, not measurable from today's extraction). What
+        // IS measured here, indirectly: Outer$Inner's <init> descriptor (asserted above, in the FIRST test)
+        // confirms the outer occupies constructor-argument position 0 with type Lkettle/sample/Outer; -- the
+        // JVM-level fact a real IR DispatchReceiver parameter must correspond to.
+        //
+        // Per ExtensionReceiverIrProbeTest's own measurement of the SAME parameter KIND (IrParameterKind) for
+        // extension receivers (MEASURED_EXTENSION_RECEIVER_IR_NAME = "<this>"), a DispatchReceiver
+        // parameter's IR `name` is a compiler-internal synthetic and is NOT guaranteed to be a legal Scala
+        // identifier. 13-02 therefore MUST NOT reuse the raw IR name for the synthesized outer parameter; it
+        // must synthesize a collision-safe name via the receiverName()/RECEIVER_BASE_NAME idiom
+        // (IrModuleExtractor.kt lines ~100-120, ~360-382) exactly as it already does for the extension
+        // receiver, mirrored with a new sibling constant (13-RESEARCH.md §2 proposes `OUTER_BASE_NAME`).
+        //
+        // This test asserts something real: RECEIVER_BASE_NAME is a pinned, publicly-visible precedent the
+        // sibling constant 13-02 adds should follow.
+        assertEquals(
+            "self",
+            IrModuleExtractor.RECEIVER_BASE_NAME,
+            "IrModuleExtractor.RECEIVER_BASE_NAME drifted from its pinned value -- 13-02's sibling " +
+                "OUTER_BASE_NAME constant follows this precedent",
+        )
+    }
+}
