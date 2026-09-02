@@ -114,7 +114,11 @@ Option B is not cheap, the construct is safely refused with a located diagnostic
   2. If Option B ships: a Scala consumer constructs the inner class with the outer instance as leading constructor argument and calls a method that reads both outer and inner state, and `invokeObjectMethod` returns the asserted value (not a `NullPointerException`) on both legs.
   3. If safe refusal ships: a Scala consumer cannot resolve the inner class, a located `INNER_CLASS`-category diagnostic fires, sibling declarations are unaffected, and no silent runtime trap remains.
   4. `NestedClassShapeAcceptanceTest` (`NESTED_CLASS_TYPEDEF_TAGS` triple), `ArrowEitherAcceptanceTest`, `ArrowIorAcceptanceTest`, and `NestedSubtypeAcceptanceTest` are unchanged on both legs; both showcases rebuild green.
-**Plans**: TBD
+**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+Plans:
+- [ ] 13-01-PLAN.md — Ground truth: javap the Kotlin `inner class` `$outer` field + ctor descriptor, dump real scalac's own native inner class (comparison only), write the machine-readable Option-B-vs-safe-refusal verdict (measurement only, no requirement IDs)
+- [ ] 13-02-PLAN.md — Implementation or refusal per 13-01's verdict: `KClassDecl.isInner`, extractor outer-param folding into `primaryConstructorParams`, mapper-side `INNER_CLASS` refusals for the deferred sub-cases (no requirement IDs)
+- [ ] 13-03-PLAN.md — Closing: rung-3 `InnerClassAcceptanceTest` both legs, the mandatory 4-test regression guard, full gate both legs + both showcases both consumer legs, then tick INNER-01 and update `FEATURE-PARITY.md`
 
 ### Phase 14: Default Argument Values (Full)
 **Goal**: Kotlin default argument values work from a Scala consumer for `copy()` partial application, non-trailing
