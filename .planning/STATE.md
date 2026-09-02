@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: in_progress
-stopped_at: Completed 12-03-PLAN.md — Phase 12 complete
-last_updated: "2026-09-02T18:39:06.727Z"
-last_activity: 2026-09-02 — 12-03 committed (a1525f2); full both-legs gate + all four showcase rebuilds green; TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest prove TYPEALIAS-01/02 + DELEG-01 by real JVM execution both legs; TYPEALIAS-01, TYPEALIAS-02, DELEG-01 ticked Validated in REQUIREMENTS.md (exactly 6/6 numstat); FEATURE-PARITY.md rows 28/29 + dated footer added; Phase 12 closed
+status: Phase 12 closed — TYPEALIAS-01/02 + DELEG-01 Validated on rung-3 evidence (real JVM execution, both matrix legs); full both-legs gate + all four showcase rebuilds green
+stopped_at: "Completed 13-01-PLAN.md — inner class ground truth, verdict: B"
+last_updated: "2026-09-02T20:26:33.769Z"
+last_activity: "2026-09-02 — 12-03 committed (a1525f2); TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest (committed prior session as 4a8f7ab/fc40831) proved by real JVM execution both legs; full gate green 3.3.8 + 3.8.4; feature-showcase + arrow-showcase rebuilt clean on both consumer legs; REQUIREMENTS.md exactly 6/6 numstat (3 checkbox + 3 traceability flips); FEATURE-PARITY.md rows 28/29 + dated 2026-08-31 footer; new deferred finding: generic-supertype delegation's TASTY-unpickling gap (pre-existing pickler issue, not Phase-12-introduced)"
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 9
+  completed_plans: 7
 ---
 
 # Project State
@@ -61,6 +61,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 12 P01 | 35min | 3 tasks | 3 files |
 | Phase 12 P02 | 60min | 3 tasks | 8 files |
 | Phase 12 P03 | ~50min | 3 tasks | 4 files |
+| Phase 13 P01 | 70min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -199,6 +200,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-09-02T18:39:06.724Z
+Last session: 2026-09-02T20:26:33.726Z
 Resume file: None
-Stopped at: Completed 12-03-PLAN.md — Phase 12 complete
+Stopped at: Completed 13-01-PLAN.md — inner class ground truth, verdict: B
