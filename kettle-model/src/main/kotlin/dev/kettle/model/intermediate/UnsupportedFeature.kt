@@ -33,6 +33,16 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     KOTLIN_FUNCTION_TYPE("Kotlin function type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
+    /**
+     * A Kotlin `inner class` sub-case Kettle does not represent (INNER-01, Phase 13). Distinct from
+     * [NESTED_CLASS], which is about a STATIC nested declaration Kettle cannot host on the outer's
+     * companion: this category is specifically about the OUTER-INSTANCE relationship. Phase 13 closes the
+     * single-level case; everything that captures outer TYPE parameters, nests more than one level, or lives
+     * inside a companion/`object` is deferred to v2 and refused here — loudly, with a location, replacing
+     * what used to be a silent wrong-arity constructor and a real `NoSuchMethodError` at the consumer's
+     * runtime (`.planning/REQUIREMENTS.md` § Inner Classes, and its "Deferred (v2+)" note).
+     */
+    INNER_CLASS("inner class", "INNER-01"),
     METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),
     /**
      * Kotlin CONTEXT PARAMETERS (`context(name: Type)`) are represented as of Phase 10/CTXREC-01 — this

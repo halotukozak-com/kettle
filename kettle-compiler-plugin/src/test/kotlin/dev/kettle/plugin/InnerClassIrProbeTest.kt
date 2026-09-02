@@ -208,14 +208,13 @@ class InnerClassIrProbeTest {
         const val GOUTER_GINNER_CTOR_DESCRIPTOR: String = "(Lkettle/sample/GOuter;Ljava/lang/Object;)V"
 
         /**
-         * The extractor's CURRENT (buggy) `primaryConstructorParams` name list for `kettle.sample.Inner`
-         * (reached via `Outer.nested`) — the outer is ABSENT, only the declared `n` parameter survives. This
-         * assertion is EXPECTED TO BE INVERTED by 13-02 if the verdict is Option B (it will then measure
-         * `listOf("<outer name>", "n")`); it exists so that change is deliberate and visible in a diff, never
-         * silent. A future 13-02 executor reading THIS test red is not seeing a regression — it is seeing the
-         * bug fix working.
+         * The extractor's `primaryConstructorParams` name list for `kettle.sample.Inner` (reached via
+         * `Outer.nested`), AFTER 13-02's fix: the outer instance is folded in as the LEADING parameter,
+         * synthesized as `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), followed by the declared `n`
+         * parameter. Before 13-02 this list was `["n"]` — the outer silently ABSENT, no diagnostic anywhere
+         * (INNER-01's whole motivation). This inversion IS the visible diff proving the silent drop is gone.
          */
-        val TODAY_INNER_CTOR_PARAM_NAMES: List<String> = listOf("n")
+        val TODAY_INNER_CTOR_PARAM_NAMES: List<String> = listOf("outer", "n")
 
         /**
          * The extractor's `primaryConstructorParams` name list for the static-nested control,
@@ -317,15 +316,15 @@ class InnerClassIrProbeTest {
     }
 
     @Test
-    fun `TODAY the extractor silently drops the outer parameter`(
+    fun `the extractor folds the outer instance in as the leading constructor parameter`(
         @TempDir tmp: Path,
     ) {
-        // This assertion pins the BUG (INNER-01's whole motivation): today, `Inner`'s extracted
-        // `primaryConstructorParams` contains ONLY its own declared `n` parameter — the outer is ABSENT,
-        // with no diagnostic anywhere. If 13-02 ships Option B, this exact assertion is expected to be
-        // DELIBERATELY INVERTED there (to `listOf("<outer name>", "n")`) — a red test at that commit is the
-        // bug fix working as designed, not a regression. Do not read a red re-run of this test at 13-02 as
-        // a problem; read the SUMMARY of 13-01 first.
+        // BEFORE 13-02 (pinned by this test's own prior revision, see 13-01-SUMMARY.md): `Inner`'s
+        // extracted `primaryConstructorParams` contained ONLY its own declared `n` parameter — the outer
+        // was ABSENT, with no diagnostic anywhere. This was the silent drop INNER-01 exists to close. As of
+        // 13-02 (Option B), the outer instance is folded in as the LEADING parameter, synthesized as
+        // `"outer"` (`IrModuleExtractor.OUTER_BASE_NAME`), so this assertion now measures
+        // `listOf("outer", "n")` — the deliberate inversion that proves the fix landed.
         val (_, modules) = compileFixtures(tmp)
         val inner = allClasses(modules).first { it.fullName == "kettle.sample.Inner" }
         assertEquals(

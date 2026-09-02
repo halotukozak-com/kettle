@@ -113,6 +113,9 @@ class IrModuleExtractor {
         /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
         const val RECEIVER_BASE_NAME: String = "self"
 
+        /** Kettle's synthesized name for an `inner class`'s folded-in outer-instance constructor parameter. */
+        const val OUTER_BASE_NAME: String = "outer"
+
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
     }
 
@@ -225,12 +228,42 @@ class IrModuleExtractor {
         val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toKTypeRef()
         // Extracted for every class, not just data classes — Phase 5's sealed subtypes need primary-
         // constructor parameters too, and a non-data class's parameters are otherwise unreachable.
-        val ctorParams =
+        val declaredCtorParams =
             irClass.primaryConstructor
                 ?.parameters
                 .orEmpty()
                 .filter { it.kind == IrParameterKind.Regular }
                 .map { it.toKValueParam() }
+        // INNER-01 (Phase 13): an `inner class`'s primary constructor additionally carries a leading
+        // IrParameterKind.DispatchReceiver parameter holding the OUTER INSTANCE — measured
+        // (13-INNER-VERDICT.md) as the first JVM argument, `Outer$Inner.<init>(Lkettle/sample/Outer;I)V`.
+        // Before Phase 13 the `Regular` filter above dropped it silently, producing a wrong-arity
+        // constructor and a real, undiagnosed NoSuchMethodError at a Scala consumer's runtime. It is folded
+        // in here as an ORDINARY LEADING VALUE PARAMETER ("Option B", 13-CONTEXT.md) — structurally the
+        // same move EXT-01 already makes for an extension receiver, and the reason the mapper, the pickler
+        // and every runtime-backing path need no change at all: they already treat every entry in
+        // primaryConstructorParams uniformly. The IR name of this parameter is a compiler-internal
+        // synthetic and not a legal Scala identifier, so a collision-safe name is synthesized from
+        // OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
+        val outerParam =
+            if (irClass.isInner) {
+                irClass.primaryConstructor
+                    ?.parameters
+                    ?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
+                    ?.let { dispatch ->
+                        KValueParam(
+                            name = outerParamName(declaredCtorParams.map { it.name }),
+                            type = dispatch.type.toKTypeRef(),
+                        )
+                    }
+            } else {
+                null
+            }
+        val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
+        // The generic-outer-refusal detection mechanism 13-INNER-VERDICT.md measured: GInner's OWN
+        // typeParameters never exposes the captured outer type parameter P (always just ["Q"]), so the
+        // actual signal is whether the OUTER class itself declares its own type parameters.
+        val isOuterGeneric = irClass.isInner && (irClass.parent as? IrClass)?.typeParameters?.isNotEmpty() == true
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
         // order is IR declaration order, which is Kotlin's ordinal order.
@@ -299,6 +332,8 @@ class IrModuleExtractor {
                 },
             isCompanion = irClass.isCompanion,
             isValueClass = irClass.isValue,
+            isInner = irClass.isInner,
+            isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED || irClass.kind == ClassKind.INTERFACE,
@@ -377,6 +412,16 @@ class IrModuleExtractor {
         val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
         return generateSequence(base) { it + "_" }.first { it !in takenNames }
     }
+
+    /**
+     * The name Kettle gives an `inner class`'s folded-in outer-instance constructor parameter. Follows
+     * [receiverName]'s own rationale exactly: the `DispatchReceiver` parameter's IR name is a
+     * compiler-internal synthetic (`<this>`, measured by `InnerClassIrProbeTest`/13-01), never a legal
+     * Scala identifier, so it is never reused — a deterministic [OUTER_BASE_NAME] is synthesized instead,
+     * with `_` appended as many times as needed to avoid colliding with a name in [takenNames].
+     */
+    private fun outerParamName(takenNames: List<String>): String =
+        generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /**
      * Kotlin extension PROPERTIES are a separate, unmeasured construct explicitly out of EXT-01/EXT-02's

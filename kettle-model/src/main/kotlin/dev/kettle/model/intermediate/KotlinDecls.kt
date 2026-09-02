@@ -327,9 +327,31 @@ data class KClassDecl(
     /** True for a Kotlin `@JvmInline value class` (FUTURE-05) — see [KTypeRef.isValueClass]'s own KDoc for
      *  why this refuses the WHOLE class declaration rather than attempting to represent it. */
     val isValueClass: Boolean = false,
+    /**
+     * True for a Kotlin `inner class` — a nested class holding an implicit reference to an instance of
+     * its outer class (INNER-01, Phase 13). Nothing read `IrClass.isInner` before Phase 13, so an
+     * `inner class` reached the mapper indistinguishable from a static nested one, with its outer
+     * receiver silently dropped by the extractor's `IrParameterKind.Regular` filter — a real, SILENT
+     * wrong-arity `NoSuchMethodError` for any Scala consumer who constructed one.
+     */
+    val isInner: Boolean = false,
+    /**
+     * True when an [isInner] class's OUTER class declares its own type parameters, so the inner class
+     * captures them. Deliberately NOT represented in Phase 13 (`.planning/REQUIREMENTS.md` § Inner
+     * Classes, "Deferred (v2+)"): the flag exists solely so `KotlinToScala3Mapper` can refuse the case
+     * with a located [UnsupportedConstruct.INNER_CLASS] diagnostic. It is carried on the declaration
+     * rather than filtered out in the extractor because the extractor has NO diagnostic channel — the
+     * `UnsupportedFeature` registry is populated exclusively by `KotlinToScala3Mapper.refuse`. This is
+     * the same extractor-can't-refuse/mapper-refuses pattern `KTypeAliasDecl.typeParameterNames`
+     * established in Phase 12 (12-02).
+     */
+    val isOuterGeneric: Boolean = false,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
+        require(!isOuterGeneric || isInner) {
+            "$simpleName is marked isOuterGeneric but is not an inner class"
+        }
         require(kind != KDeclKind.INTERFACE || superClass == null) {
             "$simpleName is an interface but declares a super CLASS ${superClass?.dottedName}"
         }
