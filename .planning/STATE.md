@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: Phase 12 closed — TYPEALIAS-01/02 + DELEG-01 Validated on rung-3 evidence (real JVM execution, both matrix legs); full both-legs gate + all four showcase rebuilds green
-stopped_at: "Completed 13-01-PLAN.md — inner class ground truth, verdict: B"
-last_updated: "2026-09-02T20:26:33.769Z"
-last_activity: "2026-09-02 — 12-03 committed (a1525f2); TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest (committed prior session as 4a8f7ab/fc40831) proved by real JVM execution both legs; full gate green 3.3.8 + 3.8.4; feature-showcase + arrow-showcase rebuilt clean on both consumer legs; REQUIREMENTS.md exactly 6/6 numstat (3 checkbox + 3 traceability flips); FEATURE-PARITY.md rows 28/29 + dated 2026-08-31 footer; new deferred finding: generic-supertype delegation's TASTY-unpickling gap (pre-existing pickler issue, not Phase-12-introduced)"
+status: in_progress
+stopped_at: "Completed 13-02-PLAN.md — inner class Option B implemented, real scalac resolves it, pickler untouched"
+last_updated: "2026-09-02T21:45:00.000Z"
+last_activity: "2026-09-02 — 13-02 committed (a874f4c, d2e1c09, dec5d19); isInner folded into primaryConstructorParams, mapper refuses generic-outer/inner-data-class/multi-level/inner-in-companion; real scalac resolves new Outer.Inner(o, 5) under -Werror both legs; Scala3TreePickler.kt untouched; regression tripwires green; 13-03 (closing) next"
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 9
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 12 — Type Aliases & Interface Delegation (COMPLETE)
-Plan: 12-03 complete (phase close — ticked TYPEALIAS-01, TYPEALIAS-02, DELEG-01); next is Phase 13 (Inner Classes)
-Status: Phase 12 closed — TYPEALIAS-01/02 + DELEG-01 Validated on rung-3 evidence (real JVM execution, both matrix legs); full both-legs gate + all four showcase rebuilds green
-Last activity: 2026-09-02 — 12-03 committed (a1525f2); TypeAliasAcceptanceTest + InterfaceDelegationAcceptanceTest (committed prior session as 4a8f7ab/fc40831) proved by real JVM execution both legs; full gate green 3.3.8 + 3.8.4; feature-showcase + arrow-showcase rebuilt clean on both consumer legs; REQUIREMENTS.md exactly 6/6 numstat (3 checkbox + 3 traceability flips); FEATURE-PARITY.md rows 28/29 + dated 2026-08-31 footer; new deferred finding: generic-supertype delegation's TASTY-unpickling gap (pre-existing pickler issue, not Phase-12-introduced)
+Phase: 13 — Inner Classes (in progress)
+Plan: 13-01 complete (ground truth, verdict B); 13-02 complete (Option B implemented); 13-03 (closing) next
+Status: Inner class outer-instance folded into primaryConstructorParams; real scalac resolves it; pickler untouched; awaiting rung-3 acceptance + full gate + INNER-01 tick
+Last activity: 2026-09-02 — 13-02 committed (a874f4c, d2e1c09, dec5d19); see "13-02 close" note below
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -180,6 +180,32 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
   deliberately not fixed, per the phase's premise of not touching the risky pickler surface. DELEG-01's literal
   (monomorphic) requirement is unaffected and fully proven.
 - `git stash list` empty throughout; zero production code changed in 12-03 (bookkeeping + tests only).
+
+### Phase 13 — 13-01 ground truth (2026-09-02)
+
+- Measured Kotlin's `inner class` JVM+IR shape (javap: `$outer` field, outer-first ctor descriptor) and
+  real scalac's own native inner-class shape as a comparison reference (NOT a target — Option B deliberately
+  does not reproduce it). Pinned today's silent outer-receiver drop.
+- **Verdict: Option B** (`inner option: B` in `13-INNER-VERDICT.md`) — fold the outer instance into
+  `primaryConstructorParams` as an ordinary leading value parameter; reuses all existing downstream
+  machinery. Zero production change in this plan.
+
+### Phase 13 — 13-02 implementation (2026-09-02)
+
+- `KClassDecl.isInner` (+ `isOuterGeneric`) added; `IrModuleExtractor` folds the `DispatchReceiver` (outer)
+  into `primaryConstructorParams` with a collision-safe name (`OUTER_BASE_NAME`) instead of dropping it.
+- `KotlinToScala3Mapper` refuses every unsupported sub-case (generic outer, `inner data class`, multi-level
+  nesting, `inner` in a companion/object) with a located `INNER_CLASS` diagnostic, placed BEFORE the
+  existing nested-class companion-member routing — that routing (`NESTED_CLASS_TYPEDEF_TAGS`) is untouched.
+- **`Scala3TreePickler.kt` needed ZERO changes** — confirmed by both `git diff` and a passing
+  `InnerClassShapeAcceptanceTest`: real scalac resolves `new Outer.Inner(o, 5)` under `-Werror` (omitting
+  the outer argument fails to compile — the compile-time replacement for the old silent wrong-arity
+  `NoSuchMethodError`), both legs, plus all 5 named golden-byte/regression tripwires green.
+- Executor rate-limited right after Task 3's commit; SUMMARY/STATE/ROADMAP finalized by the orchestrator
+  (same pattern as 11-01/11-02/12-03/13-01). All 3 task commits verified clean, scoped to exactly the
+  planned files.
+- 13-03 (closing) remains: rung-3 `InnerClassAcceptanceTest`, full gate both legs + both showcases,
+  regression guard re-run, tick INNER-01.
 
 ### Open Items Carried Into v1.1
 
