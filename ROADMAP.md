@@ -344,7 +344,19 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 3. `examples/arrow-showcase` rebuilds green on both legs and the full downstream test gate (867+ tests, 5 modules) is
    green on both legs independently.
 4. `FEATURE-PARITY.md` and REQUIREMENTS.md traceability reflect the final v1.1 status (shipped / descoped) of every
-   requirement. **Plans**: TBD
+   requirement. **Plans**: 4 plans (sequential — waves 1/2/3/4, per the concurrent-Gradle-build hazard)
+   Plans:
+
+- [ ] 18-01-PLAN.md — Showcase extension: real Kotlin fixtures + assertion-bearing `Main.scala` demos for
+  DEFARG-01/02/03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, GENINFER-02; removes the stale
+  GENINFER-02 workaround comment (no requirement IDs)
+- [ ] 18-02-PLAN.md — CI wiring: `scala-cli` setup step + matrixed `feature-showcase`/`arrow-showcase` run
+  steps in `.github/workflows/ci.yml`, both matrix legs (no requirement IDs)
+- [ ] 18-03-PLAN.md — The milestone's single both-legs gate: full `./gradlew build --continue` + the complete
+  mandatory regression guard + both showcases rebuilt, on 3.3.8 then 3.8.4 sequentially; `18-03-GATE-EVIDENCE.md`
+  (no requirement IDs)
+- [ ] 18-04-PLAN.md — Closing: reconcile REQUIREMENTS.md/FEATURE-PARITY.md to final both-legs-confirmed
+  status, then tick VALID-01 and update STATE.md/ROADMAP.md to record v1.1 as shipped
 
 ## Progress
 
@@ -369,7 +381,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
+| 18. Milestone Validation                          | v1.1      | 0/4            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 7/8 phases, 25 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
