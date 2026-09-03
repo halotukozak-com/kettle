@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "16-02 (GENINFER-02) implemented: Scala3TreePickler.primaryConstructor pickles a generic class's primary constructor exactly like defDef pickles a generic method (fresh labelled TYPEPARAM + TYPEREFdirect self-reference via a new selfAwareCtorParamTpt helper). GenericConstructorInferenceAcceptanceTest's 4 cases green (Box/Pair inference, -Werror, executed values); class Sorter<T : Comparable<T>> no longer throws at emit as a side effect (consumer-usability still refused, deferred to 16-03/v2 per the class-level tag bug 16-01 found). 0 golden-byte movement (new GOLDEN_GENERIC_CTOR_ASTS added, nothing existing edited); one same-session Rule-1 bug fix (selfAwareCtorParamTpt) preserved byte-identity for non-type-param ctor params. 16-03 next (class-level refuse guard + method-level f-bound fork)."
-stopped_at: Completed 16-02-PLAN.md
-last_updated: "2026-09-03T18:02:05.873Z"
-last_activity: 2026-09-03 — 16-02 committed (`7e33c7b`/`2ef0397`/`bd67202`/`66ef4c5`); Phase 16 in progress
+status: "BOUNDS-02 (Phase 16, 16-03) is REFUSED for BOTH the class-level and method-level cases, not shipped — deferred to v2, per the user's 2026-09-03 decision. `KotlinToScala3Mapper.mapTypeParam` gained two owner-kind-scoped refuse guards: `CLASS_LEVEL_APPLIED_FBOUND` (class/trait/enum-class-level type parameter with any applied upper bound — `classLevelTypeParam`'s wrong-tag bug 16-01 found, untouched) and `FBOUNDED_METHOD_TYPE_PARAMETER` (method-level type parameter whose own bound transitively self-references — Phase 15's own Problem B, `JvmErasure` untouched). `FBoundAcceptanceTest.kt` proves both refusals fire with a located diagnostic while the module still compiles and a sibling declaration still emits; Arrow's sibling-bound `Atomic.update` is unaffected. Real vendored Arrow surfaced 9 genuine self-referential method-level f-bounds (4 newly refused, 5 re-categorized from `@JvmInline value class`); `ARROW-COVERAGE-BASELINE.md` updated deliberately (128 → 132 warnings). `git status --porcelain` clean on `classLevelTypeParam`/`JvmErasure`/`Scala3TreePickler.kt`. 16-04 next (closes Phase 16, documents BOUNDS-02 as refused/deferred-to-v2 for both levels, ticks GENINFER-02)."
+stopped_at: Completed 16-03-PLAN.md
+last_updated: "2026-09-03T18:39:31.632Z"
+last_activity: 2026-09-03 — 16-03 committed (`cd97b79`/`88e579c`); Phase 16 in progress, 16-04 next
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 25
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01/16-02 complete, 16-03 next.
-Plan: 16-02 (GENINFER-02 implementation) done — carried NO requirement ID (16-04 owns GENINFER-02/BOUNDS-02).
-Status: `Scala3TreePickler.primaryConstructor` pickles a generic class's primary constructor exactly like `defDef` pickles a generic method — own `patchScopeCounter` scope, fresh labelled `TYPEPARAM` via `selfAwareConstructorLevelTypeParam`, value-param types via a new `selfAwareCtorParamTpt` helper (see Accumulated Context below for why NOT `defDef`'s own `selfAwareTpt`). `GenericConstructorInferenceAcceptanceTest`'s 4 cases green (`new Box(Circle(1.0))`, bare `Box(Circle(1.0))`, `Pair(x, y)`, the explicit-type-argument control). `class Sorter<T : Comparable<T>>` no longer throws at emit as a side effect — NOT consumer-usable yet (16-03 refuses it with a diagnostic; the class-level tag fix stays deferred to v2 per the user's 2026-09-03 decision). 0 golden-byte movement; every named regression guard green.
-Last activity: 2026-09-03 — 16-02 committed (`7e33c7b`/`2ef0397`/`bd67202`/`66ef4c5`); Phase 16 in progress
+Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01/16-02/16-03 complete, 16-04 next.
+Plan: 16-03 (BOUNDS-02 class-level + method-level refuse guards) done — carried NO requirement ID (16-04 owns GENINFER-02/BOUNDS-02).
+Status: BOUNDS-02 is REFUSED for BOTH the class-level and method-level f-bound cases, not shipped — deferred to v2 (user decision 2026-09-03). `KotlinToScala3Mapper.mapTypeParam` gained `ownerIsClass`/`ownerIsMethod`-scoped guards: `CLASS_LEVEL_APPLIED_FBOUND` (any class/trait/enum-class-level type parameter with an applied upper bound — `classLevelTypeParam`'s wrong-tag bug, untouched) and `FBOUNDED_METHOD_TYPE_PARAMETER` (a method-level type parameter whose own bound transitively self-references — Phase 15's Problem B, `JvmErasure` untouched). `FBoundAcceptanceTest.kt` proves both refusals: located diagnostic, module still compiles, sibling declaration still emits; Arrow's sibling-bound `Atomic.update` unaffected. Real vendored Arrow surfaced 9 genuine self-referential method-level f-bounds (4 newly refused, 5 re-categorized from `@JvmInline value class`); `ARROW-COVERAGE-BASELINE.md` updated deliberately (128 → 132). Full `./gradlew build --continue -PscalaTestVersion=3.8.4` green; `classLevelTypeParam`/`JvmErasure`/`Scala3TreePickler.kt` untouched (`git status --porcelain` clean).
+Last activity: 2026-09-03 — 16-03 committed (`cd97b79`/`88e579c`); Phase 16 in progress, 16-04 next
 Phase 15 CLOSED — Complex Type-Parameter Bounds. **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -75,6 +75,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 15 P03 | ~20min (orchestrator descope bookkeeping) | — | REQUIREMENTS.md + FEATURE-PARITY.md |
 | Phase 16 P01 | ~110min | 2 tasks | 2 files |
 | Phase 16 P02 | 70min | 3 tasks | 3 files |
+| Phase 16 P03 | 75min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -634,6 +635,6 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
 
 ## Session Continuity
 
-Last session: 2026-09-03T18:02:05.867Z
+Last session: 2026-09-03T18:39:31.629Z
 Resume file: None
-Stopped at: Completed 16-02-PLAN.md
+Stopped at: Completed 16-03-PLAN.md
