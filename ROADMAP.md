@@ -69,7 +69,7 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
   refusal closing today's silent trap (completed 2026-09-03)
 - [x] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor /
   secondary-constructor defaults (completed 2026-09-03)
-- [ ] **Phase 15: Complex Type-Parameter Bounds** — `where T : A, T : B` → Scala 3 intersection bound `T <: A & B`
+- [x] **Phase 15: Complex Type-Parameter Bounds** — `ANDtype` intersection-bound *emission* shipped; **BOUNDS-01 itself deferred to v2** (rung-3 runtime blocked by a Kotlin↔Scala `erasedGlb` erasure divergence for all-interface bounds — user decision 2026-09-03) (completed 2026-09-03)
 - [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the
   Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
 - [ ] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
@@ -320,10 +320,10 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
-| 15. Complex Type-Parameter Bounds                 | v1.1      | 1/3            | In Progress | -          |
+| 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 4/8 phases, 14 plans complete.**
+**v1.1: 5/8 phases, 18 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped.)
