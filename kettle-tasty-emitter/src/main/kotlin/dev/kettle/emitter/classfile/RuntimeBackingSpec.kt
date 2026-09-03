@@ -281,7 +281,21 @@ data class RuntimeBackingSpec(
         /** The static field name on [companionOuterInternalName] holding the companion instance — see
          *  [companionOuterInternalName]'s own KDoc. Non-null exactly when that field is. */
         val companionFieldName: String? = null,
+        /**
+         * VALCLASS-01 (Phase 17): [EXACT][HostNameResolution.EXACT] for a plain `fun` / a FIDELITY-10
+         * getter — the real host method is named exactly [hostName].
+         * [KOTLIN_VALUE_CLASS_MANGLED][HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED] means the real host
+         * method carries kotlinc's undocumented `-<hash>` value-class name-mangle, so
+         * [ModuleFacadeRuntimeBacking] must resolve it by scanning the compiled host `.class` for the single
+         * method whose name `startsWith("$name-")` and whose descriptor is exactly [descriptor] (already the
+         * erased `(D)D`-style descriptor, because `Scala3TypeMapping` erased the value class before
+         * [JvmDescriptors] ran).
+         */
+        val hostNameResolution: HostNameResolution = HostNameResolution.EXACT,
     )
+
+    /** See [Forwarder.hostNameResolution]. */
+    enum class HostNameResolution { EXACT, KOTLIN_VALUE_CLASS_MANGLED }
 
     companion object {
         const val SIDECAR_EXTENSION: String = "kettle-backing"
@@ -299,6 +313,9 @@ data class RuntimeBackingSpec(
         private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
         private const val HOST_STATIC = "static"
         private const val HOST_INSTANCE = "instance"
+
+        /** VALCLASS-01: the optional trailing `forwarder` sidecar token — see [Forwarder.hostNameResolution]. */
+        private const val FORWARDER_MANGLED = "mangled"
         private const val RECEIVER_NONE = "none"
         private const val RECEIVER_ALOAD_THIS = "this"
         private const val RECEIVER_GETSTATIC_INSTANCE = "instance"
@@ -649,6 +666,13 @@ data class RuntimeBackingSpec(
                         hostIsStatic = def.jvmOwnerIsStatic,
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
+                        // VALCLASS-01: a value-class-erased `fun` forwards to kotlinc's name-mangled method.
+                        hostNameResolution =
+                            if (def.valueClassMangledHost) {
+                                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+                            } else {
+                                HostNameResolution.EXACT
+                            },
                     )
                 }
             // FIDELITY-10: a top-level/module/companion `val` property (objectDef.values) had NO forwarder
@@ -897,9 +921,13 @@ data class RuntimeBackingSpec(
                     } else {
                         ""
                     }
+                // VALCLASS-01: an optional trailing " mangled" token (always LAST, after any companion
+                // suffix) marks a forwarder whose real host method name must be resolved by a value-class
+                // name-mangle .class scan. Absent => EXACT, so every pre-17-02 sidecar parses unchanged.
+                val mangledSuffix = if (it.hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) " $FORWARDER_MANGLED" else ""
                 lines +=
                     "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
-                        (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix
+                        (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
             }
             // FIDELITY-01 (default-value half): one line per trailing-default-suffix overload. Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
@@ -1027,7 +1055,11 @@ data class RuntimeBackingSpec(
                     }
 
                     line.startsWith("forwarder ") -> {
-                        val parts = line.removePrefix("forwarder ").split(" ")
+                        val rawParts = line.removePrefix("forwarder ").split(" ")
+                        // VALCLASS-01: strip an optional trailing " mangled" token before the arity check,
+                        // so a pre-17-02 5-or-8-part line still parses identically.
+                        val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
+                        val parts = if (mangled) rawParts.dropLast(1) else rawParts
                         require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$line'" }
                         val hostIsStatic =
                             when (parts[4]) {
@@ -1054,6 +1086,8 @@ data class RuntimeBackingSpec(
                                 hostName = parts[1],
                                 companionOuterInternalName = companionOuter,
                                 companionFieldName = companionField,
+                                hostNameResolution =
+                                    if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
                             )
                     }
 

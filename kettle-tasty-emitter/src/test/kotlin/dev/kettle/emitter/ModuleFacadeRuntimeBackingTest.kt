@@ -503,6 +503,146 @@ class ModuleFacadeRuntimeBackingTest {
         assertTrue(!(equals.invoke(facade, null) as Boolean), "facade.equals(null) should be false")
     }
 
+    /**
+     * `kettle/sample/MetersKt`: a kotlinc-value-class-mangled `stretch-abc123(D)D` static method returning
+     * `arg * 2.0`, PLUS an unrelated `plain(D)D`. VALCLASS-01: the real host method of a value-class-erased
+     * top-level function is name-mangled with an undocumented `-<hash>` suffix; the module facade must
+     * resolve it by a prefix + erased-descriptor `.class` scan, never by the bare Scala-visible name.
+     */
+    private fun stubMetersKtBytes(mangledSuffix: String = "abc123"): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        for (name in listOf("stretch-$mangledSuffix", "plain")) {
+            val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, name, "(D)D", null, null)
+            m.visitCode()
+            m.visitVarInsn(Opcodes.DLOAD, 0)
+            m.visitLdcInsn(2.0)
+            m.visitInsn(Opcodes.DMUL)
+            m.visitInsn(Opcodes.DRETURN)
+            m.visitMaxs(0, 0)
+            m.visitEnd()
+        }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    private fun mangledStretchSpec() =
+        RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Meters$package",
+            moduleInternalName = $$"kettle/sample/Meters$package$",
+            simpleName = "Meters",
+            forwarders =
+                listOf(
+                    RuntimeBackingSpec.Forwarder(
+                        name = "stretch",
+                        descriptor = "(D)D",
+                        hostInternalName = "kettle/sample/MetersKt",
+                        hostIsStatic = true,
+                        hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
+                    ),
+                ),
+        )
+
+    @Test
+    fun `VALCLASS-01 -- a value-class-mangled forwarder resolves the real hashed name and really calls it`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = mangledStretchSpec()
+        val hostBytes = stubMetersKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+
+        write(tmp, "kettle/sample/MetersKt", hostBytes)
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Meters\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val returned = moduleClass.getMethod("stretch", Double::class.javaPrimitiveType).invoke(module, 3.0)
+        assertEquals(6.0, returned)
+    }
+
+    @Test
+    fun `VALCLASS-01 -- zero matching mangled candidates is skipped with a located reason, never emitted`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = mangledStretchSpec()
+        // host declares only `plain(D)D` and `stretchTOOLONG-x(D)D` -- neither matches `stretch-*(D)D`.
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        for (name in listOf("plain", "stretchX-y")) {
+            val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)
+            m.visitCode(); m.visitVarInsn(Opcodes.DLOAD, 0); m.visitInsn(Opcodes.DRETURN); m.visitMaxs(0, 0); m.visitEnd()
+        }
+        cw.visitEnd()
+        val hostBytes = cw.toByteArray()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
+        assertTrue(result.skippedMembers.single().contains("name-mangled") && result.skippedMembers.single().contains("found 0"))
+
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.Meters\$package\$")
+        assertThrows(NoSuchMethodException::class.java) { moduleClass.getMethod("stretch", Double::class.javaPrimitiveType) }
+    }
+
+    @Test
+    fun `VALCLASS-01 -- more than one matching mangled candidate is skipped with a located reason, never emitted`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = mangledStretchSpec()
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        for (name in listOf("stretch-abc123", "stretch-def456")) {
+            val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)
+            m.visitCode(); m.visitVarInsn(Opcodes.DLOAD, 0); m.visitInsn(Opcodes.DRETURN); m.visitMaxs(0, 0); m.visitEnd()
+        }
+        cw.visitEnd()
+        val hostBytes = cw.toByteArray()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
+        assertTrue(result.skippedMembers.single().contains("found 2"))
+
+        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.Meters\$package\$")
+        assertThrows(NoSuchMethodException::class.java) { moduleClass.getMethod("stretch", Double::class.javaPrimitiveType) }
+    }
+
+    @Test
+    fun `VALCLASS-01 -- an EXACT forwarder against the same host is byte-identical to the pre-change output`(
+        @TempDir tmp: Path,
+    ) {
+        // The EXACT path must be entirely unchanged: a plain `fun` forwarder still resolves by exact name.
+        val exactSpec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Tops$package",
+                moduleInternalName = $$"kettle/sample/Tops$package$",
+                simpleName = "Tops",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "greet",
+                            descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                            hostInternalName = "kettle/sample/TopsKt",
+                            hostIsStatic = true,
+                        ),
+                    ),
+            )
+        val hostBytes = stubTopsKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+        write(tmp, "kettle/sample/TopsKt", hostBytes)
+        write(tmp, exactSpec.moduleInternalName, result.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.Tops\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+        assertEquals("hi world", moduleClass.getMethod("greet", String::class.java).invoke(module, "world"))
+    }
+
     @Test
     fun `FIDELITY-13 -- a $package facade with no real host class gets no equals override`(
         @TempDir tmp: Path,
