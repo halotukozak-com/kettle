@@ -187,7 +187,28 @@ FIDELITY-01. Self-contained in mapper + `CaseClassSynthesis` + runtime backing; 
    the omitted fields hold the Kotlin defaults; asserted on both legs.
 4. The emitted `DEFDEF` / constructor parameter lists contain no `DefaultConstructorMarker` and no `int mask` (verified
    by grepping the pickled tree); `out.attribution.runtimeBacking.skipped.isEmpty()`; both showcases rebuild green on
-   both legs. The ground-truth plan carries no requirement ID. **Plans**: TBD
+   both legs. The ground-truth plan carries no requirement ID.
+   **Plans**: 5 plans (sequential — waves 1/2/3/4/5, per the concurrent-Gradle-build hazard)
+   Plans:
+
+- [ ] 14-01-PLAN.md — Ground truth: kotlinc's real constructor-default JVM ABI (marker+mask, proven by reflective
+  execution), real scalac's auxiliary-constructor TASTY shape vs. an ordinary method's, the native
+  `copy$default$N` reference dump, and today's two consumer gaps pinned; writes the three machine-readable verdict
+  lines (`ctor default abi:`, `aux ctor route:`, `secondary ctor scope:`) that 14-02/03/04 branch on (measurement
+  only, no requirement IDs)
+- [ ] 14-02-PLAN.md — DEFARG-02 implementation: mask-driven dummy interleaving in
+  `DefaultForwarderRuntimeBacking.emitBody` (the trailing path stays byte-identical), the non-trailing
+  single-drop mapper trigger, a `JvmErasure` deliberate duplicate in `kettle-mapper`, and the mandatory
+  erased-signature collision guard refusing with a located `DEFAULT_ARGUMENT` diagnostic (no requirement IDs)
+- [ ] 14-03-PLAN.md — DEFARG-01 implementation: `Scala3CopyOverload` + `CaseClassSynthesis.copyOverloads` +
+  `GETFIELD`-sourced `CaseClassRuntimeBacking` bytecode; deliberately NOT Scala's `HASDEFAULT`/`DEFAULTGETTER`
+  mechanism, so `Scala3TreePickler.kt` stays byte-identical (no requirement IDs)
+- [ ] 14-04-PLAN.md — DEFARG-03 implementation per 14-01's verdict: reduced-arity `<init>` overloads delegating
+  into kotlinc's own marker+mask constructor via `CtorDefaultForwarderRuntimeBacking`; secondary constructors
+  either implemented or given a located, scoped refusal (no requirement IDs)
+- [ ] 14-05-PLAN.md — Closing: mandatory regression guard (`DefaultArgumentGroundTruthTest` unedited, pickler
+  goldens, `TastyQueryReadBackTest`, Arrow, `MirrorAcceptanceTest`), criterion-4 TASTY read-back, full gate both
+  legs + both showcases both consumer legs, then tick DEFARG-01/02/03 and update `FEATURE-PARITY.md`
 
 ### Phase 15: Complex Type-Parameter Bounds
 
@@ -286,7 +307,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 11. Retroactive Formalization & Row 27 Spike      | v1.1      | 3/3            | Complete    | 2026-08-30 |
 | 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
-| 14. Default Argument Values (Full)                | v1.1      | 0/TBD          | Not started | -          |
+| 14. Default Argument Values (Full)                | v1.1      | 0/5            | Planned     | -          |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 0/TBD          | Not started | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
