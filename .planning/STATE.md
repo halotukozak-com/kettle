@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: in_progress
-stopped_at: "Completed 13-03-PLAN.md — Phase 13 closed, INNER-01 Validated at rung-3 on both legs"
-last_updated: "2026-09-03T00:10:00.000Z"
-last_activity: "2026-09-03 — 13-03 committed (e8bf5ac test, 2bb0627 deviation fix, 3dcb667 docs, 78bb13e summary); InnerClassAcceptanceTest proves INNER-01 by real JVM execution both legs (\"L:5\", \"A:1|B:2\", outer-omitting call fails to compile); mandatory regression guard + full gate + all four showcases green both legs; INNER-01 ticked (only ID this phase ticks); Phase 14 (Default Argument Values) next"
+stopped_at: "Completed 14-01-PLAN.md — Phase 14 ground truth; three DEFARG verdict lines written"
+last_updated: "2026-09-03T18:00:00.000Z"
+last_activity: "2026-09-03 — 14-01 committed (e016eca test, 75239f0 test, d409d07 docs); ConstructorDefaultGroundTruthTest (10) + AuxConstructorGroundTruthTest (6, both legs) green; 14-DEFARG-VERDICT.md: ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse; fast-leg full gate green (7m 6s); zero production code changed, no requirement ID ticked; Phase 14 next: 14-02 (DEFARG-02)"
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 14
+  completed_plans: 10
 ---
 
 # Project State
@@ -33,10 +33,11 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 13 — Inner Classes (complete)
-Plan: 13-01 complete (ground truth, verdict B); 13-02 complete (Option B implemented); 13-03 complete (closing — INNER-01 Validated)
-Status: Phase 13 closed. Next: Phase 14 — Default Argument Values (Full)
-Last activity: 2026-09-03 — 13-03 committed (e8bf5ac, 2bb0627, 3dcb667, 78bb13e); see "13-03 close" note below
+Phase: 14 — Default Argument Values (Full) (in progress)
+Plan: 14-01 complete (ground truth, DEFARG verdict written); 14-02 (DEFARG-02) next
+Status: Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase.
+Last activity: 2026-09-03 — 14-01 committed (e016eca, 75239f0, d409d07); see "Phase 14 — 14-01 ground truth" note below
+Parallel: Phase 15 planning pipelined (15-RESEARCH.md + 15-VALIDATION.md done; planner mid-run writing PLANs)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -64,6 +65,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 13 P01 | 70min | 3 tasks | 3 files |
 | Phase 13 P02 | ~75min | 3 tasks | 4 files |
 | Phase 13 P03 | ~2h | 3 tasks | 1 created + 3 bookkeeping (+1 deviation fix) |
+| Phase 14 P01 | ~2h (multiple agent deaths to rate limit/sleep; orchestrator finished bookkeeping) | 3 tasks | 2 test files created, verdict doc |
 
 ## Accumulated Context
 
@@ -104,8 +106,10 @@ for phases 14-17 ONLY:
 - **Risk accepted:** a Scala 3.3.8-specific regression introduced in phase 14-17 is not caught until Phase 18.
 - Infra to support the speedup (also user-approved 2026-09-03): a second git worktree at
   `../kettle-lts` (detached HEAD, kept synced to the master SHA under test) so any both-legs work that IS
-  needed can run the two legs truly in parallel; `org.gradle.configuration-cache=true` added to
-  `gradle.properties`; next-phase planning pipelined against current-phase execution.
+  needed can run the two legs truly in parallel; next-phase planning pipelined against current-phase
+  execution. **Gradle `configuration-cache` was evaluated and REJECTED** — 5 build-script incompatibilities
+  ("cannot serialize Gradle script object references" in the `test` tasks of 4 modules + `checkModelPurity`).
+  `org.gradle.caching=true` (build cache) is already on and doing the heavy lifting.
 
 ### Row 27 / GENINFER-01 spike verdict (11-02, 2026-08-30)
 
@@ -262,6 +266,39 @@ for phases 14-17 ONLY:
   Phase 13 (columns shifted left by one, missing the `v1.1` milestone cell) — same class of bug as the
   Phase-11 substring-match incident, different manifestation. Fixed manually; see
   `project_kettle_requirements_bug.md` memory (updated with this new occurrence).
+
+### Phase 14 — 14-01 ground truth (2026-09-03)
+
+- Measured, `ConstructorDefaultGroundTruthTest` (10 tests) + `AuxConstructorGroundTruthTest` (6, both legs):
+  - **`ctor default abi: marker-mask`** — kotlinc compiles a defaulted primary-ctor parameter the same way
+    as a defaulted function: a synthetic second `<init>` with a trailing `int` mask +
+    `kotlin.jvm.internal.DefaultConstructorMarker`, reached by `INVOKESPECIAL` (NOT a static
+    `<init>$default`). Proven by real reflective execution: `new Sized(w=3, dummy h=999, mask=2, marker=null)`
+    → `area()==15` (uses the real default `h=5`, ignores the dummy). Mask bit for value-param index `i` is
+    `1 shl i`, non-trailing included (`Middle`'s `b` at index 1 → mask 2).
+  - **`aux ctor route: methods-list`** — a native Scala aux constructor is a second `<init>` DEFDEF in the
+    same `TEMPLATE` member list as ordinary methods; its signature is byte-identical to an ordinary method's
+    modulo name + return-type node; the aux `<init>` carries NO `STABLE` flag (the primary does). 14-04
+    appends `Scala3DefDef(name="<init>", returnType=Unit, params=<reduced>)` to `Scala3ClassDef.methods` and
+    **`Scala3TreePickler.kt` stays byte-identical** — the generic `defDef()` writer already handles it.
+  - **`secondary ctor scope: refuse`** — a Kotlin secondary constructor is ENTIRELY invisible to Kettle today
+    (no `KClassDecl` field, `IrConstructor` excluded from every extraction walk). Supporting its defaults
+    would first require representing/emitting the secondary constructor at all — beyond the phase boundary.
+    So: **primary-ctor default omission ships fully (14-04, not optional)**; a secondary constructor
+    *carrying a defaulted parameter* gets a located `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic (the
+    INNER-01 / Phase 13 "requirement text allows a safe located refusal" precedent). A secondary ctor
+    without defaults keeps today's silent-unrepresented behaviour unchanged.
+- Native `copy` default mechanism measured = the bare `HASDEFAULT` PARAM flag (tag 31), **no `copy$default$N`
+  getter** on this pinned scala3 — 14-RESEARCH.md's `DEFAULTGETTER` cite was for a different scala3.
+  `Scala3TreePickler` has never emitted `HASDEFAULT`. DEFARG-01 (14-03) does NOT reproduce this — it
+  synthesizes real reduced-arity `copy` overloads sourcing omitted args from `GETFIELD this.<field>`.
+- Two ground-truth consumer-gap assertions are DELIBERATELY inverted later: `new Sized(3)` fails-to-compile
+  today (14-04 flips it), `Point(1,2).copy(x=10)` fails-to-compile today (14-03 flips it). A red there = the
+  feature landing.
+- 14-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green (7m 6s). Multiple
+  agent deaths (rate limit + sleep) during the run; orchestrator finished SUMMARY/STATE/ROADMAP.
+- The three locked implementation design decisions for 14-02/03/04 are recorded in
+  `.planning/phases/14-default-argument-values-full/14-DEFARG-VERDICT.md` § "Consequences".
 
 ### Open Items Carried Into v1.1
 
