@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: **PHASE 17 CLOSED — FULL SHIP (fast leg).** VALCLASS-01 (value classes over primitive/String) and VALCLASS-02 (`UInt`/`ULong`/`UByte`/`UShort`) ticked `[x]` "Validated (fast leg)" in REQUIREMENTS.md; FEATURE-PARITY.md value-class/unsigned rows (Extended Fidelity FUTURE-05/06 + pain-points rows 3/4) moved Deferred → Complete in place (73% → 80%, 24/30), dated 2026-09-04 footer. Erase-everywhere + `.class`-scan mangled-name forwarder; `Scala3TreePickler.kt` byte-identical 17-01→17-04. Full fast-leg gate green (1194 tests); the complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests) — Phase 15 `ANDtype` and Phase 16 generic-constructor inference both re-confirmed unmoved. Arrow `@JvmInline` baseline unmoved at 106. Both showcases rebuilt clean on 3.8.4. Zero production code changed by 17-04. **Both-legs (3.3.8) confirmation of VALCLASS-01/02 batched into Phase 18.** Phase 18 (Milestone Validation) next.
-stopped_at: Completed 17-04-PLAN.md — Phase 17 CLOSED (VALCLASS-01/02 fast-leg ticked); Phase 18 next
-last_updated: "2026-09-04T22:45:00.000Z"
-last_activity: 2026-09-04 — 17-04 closed Phase 17 (VALCLASS-01/02 "Validated (fast leg)"); FEATURE-PARITY rows 3/4 + FUTURE-05/06 → Complete; Phase 18 next
+status: **PHASE 17 CLOSED — FULL SHIP on fast-leg evidence.** Ship-or-refuse fork resolved FULL SHIP (decided in `17-VALUE-CLASS-VERDICT.md` / executed by 17-02/17-03; 17-04 only gathered evidence + worded the tracking files).
+stopped_at: Phase 18 context gathered
+last_updated: "2026-09-03T22:44:13.455Z"
+last_activity: 2026-09-03 — 16-04 committed (`ea954db`/`e6c574f`); Phase 16 CLOSED, Phase 17 next
 progress:
   total_phases: 8
   completed_phases: 7
@@ -943,6 +943,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T22:37:31.263Z
-Resume file: None
-Stopped at: Completed 17-04-PLAN.md — Phase 17 CLOSED (VALCLASS-01/02 fast-leg ticked); Phase 18 next
+Last session: 2026-09-03T22:44:13.449Z
+Resume file: .planning/phases/18-milestone-validation/18-CONTEXT.md
+Stopped at: Phase 18 context gathered
