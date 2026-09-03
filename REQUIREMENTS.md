@@ -115,9 +115,18 @@ nested `inner`; `inner` in a companion / `object`.
 
 ### Type-Parameter Bounds
 
-- [ ] **BOUNDS-01**: A Kotlin type parameter with multiple upper bounds (`where T : Comparable<T>, T :
-  Serializable`) is emitted as a Scala 3 intersection bound (`T <: Comparable[T] & Serializable`), replacing
-  the current `MULTIPLE_UPPER_BOUNDS` refusal
+- [~] **BOUNDS-01** — **deferred to v2 (2026-09-03).** The *emission* half shipped in Phase 15 (multi-upper-bound
+  type params now emit a Scala 3 `ANDtype` intersection bound instead of the `MULTIPLE_UPPER_BOUNDS` refusal;
+  real scalac unpickles and typechecks it under `-Werror`; the single-bound path is byte-identical). The
+  *rung-3 runtime* half is **not** met for the requirement's own headline all-interface case
+  (`where T : Comparable<T>, T : Serializable`): a Scala consumer's `new Pick[Person](...)` typechecks but
+  throws `NoSuchMethodError` at runtime because Kotlin erases a multi-interface bound to the FIRST bound while
+  Scala's `erasedGlb` is commutative with a lexicographic tie-break — a language-level erasure divergence, not
+  a Kettle bug. It DOES round-trip when ≥1 bound is a class, or when consumed via parameter/factory position
+  rather than `new`. Full rung-3 (all-interface `new`, method f-bound forwarders) → v2. Original text:
+  *A Kotlin type parameter with multiple upper bounds (`where T : Comparable<T>, T : Serializable`) is emitted
+  as a Scala 3 intersection bound (`T <: Comparable[T] & Serializable`), replacing the current
+  `MULTIPLE_UPPER_BOUNDS` refusal.*
 - [ ] **BOUNDS-02** *(gated on GENINFER-01 outcome)*: A class-level f-bounded type parameter
   (`class Sorter<T : Comparable<T>>`) is emitted correctly; method-level f-bounded self-reference is included
   only if the GENINFER spike resolves the shared-symbol mechanism, otherwise it stays refused
@@ -125,8 +134,9 @@ nested `inner`; `inner` in a companion / `object`.
 ### Milestone Validation
 
 - [ ] **VALID-01**: `examples/feature-showcase` is extended to demonstrate every new v1.1 construct
-  (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, BOUNDS-01, and GENINFER-02 if shipped),
+  (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 if shipped),
   real kotlinc → real Kettle plugin → real scalac → real JVM, both matrix legs, in CI
+  (BOUNDS-01 dropped from this list — deferred to v2; BOUNDS-02 class-level f-bounds included if Phase 16 ships them)
 
 ---
 
@@ -139,6 +149,10 @@ Deferred, tracked, not in this roadmap. See `FEATURE-PARITY.md` for the authorit
 - **FUTURE-07 residual**: function-literal-with-receiver DSL ergonomics (implicit-receiver lambda body)
 - **FUTURE-10 residual**: reflective `KFunction`/`KProperty` (`kotlin-reflect` runtime introspection)
 - **FIDELITY-13 residual**: `Option.None` cross-boundary identity in the Scala→Kotlin direction
+- **BOUNDS-01 residual** (deferred 2026-09-03): rung-3 runtime round-trip for an ALL-INTERFACE multiple-upper-bound
+  type parameter via a Scala-side `new` (Kotlin first-bound vs Scala commutative `erasedGlb` erasure divergence),
+  and Kettle's own bounded-method-type-param forwarder erasure (`JvmErasure` erases to `Object` not the bound).
+  The `ANDtype` emission itself shipped in Phase 15.
 - Value-class deep-cut, generic `typealias`, full path-dependent `inner class`, abstract-member default args
   (see per-section "Deferred" notes above)
 - Parameterized enum cases (`enum class Planet(val mass: Double)`) execution-proven, not typecheck-only
@@ -182,7 +196,7 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | DEFARG-01    | Phase 14 | Validated (fast leg) |
 | DEFARG-02    | Phase 14 | Validated (fast leg) |
 | DEFARG-03    | Phase 14 | Validated (fast leg) |
-| BOUNDS-01    | Phase 15 | Pending |
+| BOUNDS-01    | Phase 15 | Deferred to v2 (emission shipped) |
 | GENINFER-02  | Phase 16 | Pending |
 | BOUNDS-02    | Phase 16 | Pending |
 | VALCLASS-01  | Phase 17 | Pending |
@@ -190,11 +204,17 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | VALID-01     | Phase 18 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 24 total
+- v1.1 requirements: 24 total (23 tickable — **BOUNDS-01 deferred to v2 2026-09-03**, emission-half shipped in Phase 15)
 - Mapped to phases: 24 ✓
 - Unmapped: 0 ✓
 
 **Mapping notes:**
+- **BOUNDS-01** (Phase 15) — **deferred to v2 2026-09-03** (user decision). Phase 15 shipped the `ANDtype`
+  intersection-bound *emission* (multi-bound no longer refused; scalac typechecks it under `-Werror`;
+  single-bound path byte-identical). The rung-3 *runtime* half is blocked by a Kotlin↔Scala JVM erasure
+  divergence for all-interface bounds (`erasedGlb` commutativity) plus Kettle's own `JvmErasure` erasing a
+  bounded type-param to `Object` in forwarders — both moved to the v2 list. Phase 15 closes without ticking
+  BOUNDS-01. BOUNDS-02 (Phase 16, class-level f-bounds) is a distinct concern and unaffected.
 - **GENINFER-01** (Phase 11) is the spike/measurement deliverable gating **GENINFER-02** (Phase 16). The
   Phase 11 spike plan produces the go/no-go verdict but must NOT carry GENINFER-02's ID. On "no-go",
   GENINFER-02 is closed won't-fix (descoped, not failed); `new Box[Circle](...)` is documented as permanent.

@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 15 in progress; 15-01 (ground truth, no requirement ID) complete, 15-02 next. Measured: the intersection-bound TASTY encoding is SLOT-DEPENDENT (TYPEBOUNDStpt uses APPLIEDtpt(scala.&), only class-level TYPEBOUNDS uses ANDtype) — see 15-ANDTYPE-VERDICT.md."
-stopped_at: Completed 15-01-PLAN.md — intersection-bound ground truth; verdict written; zero production code
-last_updated: "2026-09-03T15:30:00.000Z"
-last_activity: 2026-09-03 — 15-01 committed (feb99de test, 32ec1c6 verdict); Phase 15 ground truth done, 15-02 next; see "Phase 15 — 15-01 ground truth" note below
+status: "Phase 15 CLOSED — BOUNDS-01 deferred to v2 (user decision). The ANDtype intersection-bound EMISSION shipped (15-02, committed) and stays; the rung-3 runtime round-trip is blocked by a Kotlin↔Scala erasedGlb erasure divergence for all-interface bounds. Next: Phase 16 (GENINFER-02 + BOUNDS-02)."
+stopped_at: Phase 15 closed (15-03 orchestrator bookkeeping) — emission shipped, BOUNDS-01 → v2
+last_updated: "2026-09-03T17:30:00.000Z"
+last_activity: 2026-09-03 — 15-02 committed (3c0ab0d/a88c035/7882e48, ANDtype emission, single-bound byte-identical); erasure divergence found → BOUNDS-01 descoped to v2; Phase 15 closed via orchestrator bookkeeping; see "Phase 15 close (descope)" note below
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 20
-  completed_plans: 15
+  completed_plans: 18
 ---
 
 # Project State
@@ -33,11 +33,11 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 15 in progress — Complex Type-Parameter Bounds. 15-01 complete, 15-02 next.
-Plan: 15-01 (ground truth, NO requirement ID) complete — `IntersectionBoundGroundTruthTest` (8 tests, both legs) + `15-ANDTYPE-VERDICT.md`
-Status: `andtype hi-position: other` / `andtype nesting: left-associative`. The encoding is SLOT-DEPENDENT: class-level `TYPEBOUNDS` (163) uses a direct `ANDtype` (165) with bare operands; method/ctor `TYPEBOUNDStpt` (164) uses `APPLIEDtpt` (162) of `scala.&` with IDENTtpt-wrapped operands — 15-RESEARCH's ANDtype-everywhere assumption is overturned. Native execution value `14` pinned for 15-02's acceptance test. Zero production code changed; NO requirement ID ticked; REQUIREMENTS.md / FEATURE-PARITY.md untouched (15-03 owns those).
-Last activity: 2026-09-03 — 15-01 committed (feb99de test, 32ec1c6 verdict); fast-leg full gate green (1m 57s)
-Parallel: Phase 15 fully planned (3 plans, commit 250c884)
+Phase: 15 CLOSED — Complex Type-Parameter Bounds. Next: Phase 16 (GENINFER-02 + BOUNDS-02).
+Plan: 15-01 (ground truth) + 15-02 (emission) done; 15-03 = orchestrator descope bookkeeping.
+Status: **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
+Last activity: 2026-09-03 — 15-02 committed (3c0ab0d/a88c035/7882e48); descope decided; Phase 15 closed
+Phase 16: research done (16-RESEARCH.md, 16-CONTEXT.md committed) — planning not yet started
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -70,6 +70,9 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 14 P03 | ~3h | 3 tasks | 10 files |
 | Phase 14 P04 | ~2.5h | 3 tasks | 11 files |
 | Phase 14 P05 | ~30min | 3 tasks | 2 files (0 production) |
+| Phase 15 P01 | ~40min | 2 tasks | 2 files (0 production) |
+| Phase 15 P02 | ~4h (rate-limit interruption; STOPPED on an erasure-divergence finding) | 2.5/3 tasks | 3 production + 5 test |
+| Phase 15 P03 | ~20min (orchestrator descope bookkeeping) | — | REQUIREMENTS.md + FEATURE-PARITY.md |
 
 ## Accumulated Context
 
@@ -498,6 +501,39 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   cleanly — expected yes, 15-02's acceptance fixture confirms.
 - 15-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green (1m 57s);
   `git stash list` empty. Two files created: the test + the verdict.
+
+### Phase 15 close (15-02 + descope, 2026-09-03)
+
+- **15-02 shipped the `ANDtype` intersection-bound EMISSION** (`3c0ab0d` mapper + model, `a88c035` pickler +
+  `IntersectionBoundShapeAcceptanceTest`, `7882e48` 4 stale-test flips). Key finding overturning 15-01's own
+  verdict hedge: **a bare `ANDtype` node IS accepted by scalac in the `TYPEBOUNDStpt` slot too** — so ONE
+  shared left-nested `andType` writer with bare `TYPEREF` operands covers all three type-param sites; the
+  slot-dependent `APPLIEDtpt(scala.&)` fallback is not needed. `Scala3TypeParam.additionalUpperBounds`
+  additive (empty ⇒ structurally byte-identical single-bound path); `mapTypeParam` builds the intersection
+  instead of `refuse(MULTIPLE_UPPER_BOUNDS)`; `typeParamIsMappable` size cap relaxed. Three production files.
+  All golden-byte / `TastyQueryReadBackTest` / `MirrorAcceptanceTest` / `*GroundTruthTest` green AND
+  byte-unmoved. Fast-leg gate green.
+- **BOUNDS-01 DEFERRED TO v2 (user decision).** 15-02 STOPPED before the rung-3 `MultipleUpperBoundsAcceptanceTest`
+  on a **Kotlin↔Scala JVM erasure divergence**: Kotlin erases a multi-interface bound to the FIRST declared
+  bound; Scala's `TypeErasure.erasedGlb` is commutative with a lexicographic full-name tie-break — so
+  `Named & Aged` → `Aged` for scalac, `Named` for kotlinc. A typechecked Scala-side `new Pick[Person](p,p)`
+  throws `NoSuchMethodError: Pick.<init>(Aged, Aged)` at runtime. This is BOUNDS-01's own headline case
+  (`Comparable<T> & Serializable`). Emitted `ANDtype` operand order can't fix it (`erasedGlb` commutative).
+  Also v2: Kettle's `JvmErasure.descriptorOf` unconditionally erases a `Scala3TypeRef.typeParam` to
+  `Object` — so a *bounded* method type-param's module-facade forwarder descriptor mismatches kotlinc's real
+  bound-erased method → `runtimeBacking.skipped`. Both recorded in `REQUIREMENTS.md` § v2+.
+- **What round-trips today** (executes to `14`, dual-channel, `-Werror`): multi-bound with ≥1 CLASS bound via
+  `new`; all-interface multi-bound consumed via Kotlin factory / parameter position (not Scala `new`);
+  negative controls; bad-bound refusal.
+- **Flagged, likely pre-existing** (unrelated to `ANDtype`): an `abstract class` used as a bound produced a
+  corrupt `.tasty` at unpickle; `open class` as a bound is fine. Not investigated.
+- 15-03 = orchestrator bookkeeping (no requirement tick): REQUIREMENTS.md BOUNDS-01 → `[~]` deferred +
+  traceability row + v2 residuals + VALID-01 list trimmed + Coverage "23 tickable"; FEATURE-PARITY.md new
+  Extended Fidelity row + dated footer; `15-VERIFICATION.md` status `passed_with_descope`.
+- **For Phase 16 / 18:** the `ANDtype` emission code is IN the tree and must not regress — an f-bound can be
+  a multi-bound. BOUNDS-02 (class-level f-bounds) is a distinct concern (self-reference, not multi-interface
+  erasure) and unaffected by the BOUNDS-01 descope. Phase 15's 15-01 OQ3 (single-bound class-level f-bound
+  `requireNotNull(owner)` throw) is still Phase 16's to fix.
 
 ### Open Items Carried Into v1.1
 
