@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 15 CLOSED — BOUNDS-01 deferred to v2 (user decision). The ANDtype intersection-bound EMISSION shipped (15-02, committed) and stays; the rung-3 runtime round-trip is blocked by a Kotlin↔Scala erasedGlb erasure divergence for all-interface bounds. Next: Phase 16 (GENINFER-02 + BOUNDS-02)."
-stopped_at: Phase 15 closed (15-03 orchestrator bookkeeping) — emission shipped, BOUNDS-01 → v2
-last_updated: "2026-09-03T17:30:00.000Z"
-last_activity: 2026-09-03 — 15-02 committed (3c0ab0d/a88c035/7882e48, ANDtype emission, single-bound byte-identical); erasure divergence found → BOUNDS-01 descoped to v2; Phase 15 closed via orchestrator bookkeeping; see "Phase 15 close (descope)" note below
+status: "Phase 16's ground truth re-confirms the 11-02 GO verdict (`verdict still holds: yes`, 0 golden movement, all 3 `GenericConstructorInferenceAcceptanceTest` cases green under the re-applied throwaway prototype, fully discarded afterward) and finds BOUNDS-02's class-level f-bound needs a SEPARATE fix beyond the merged GENINFER-02 change (`class-level f-bound sufficiency: no` — `classLevelTypeParam`'s applied-bound tag `APPLIEDtpt` (162) vs native `APPLIEDtype` (161), `scala.MatchError: 162` on unpickle; see Accumulated Context below). 16-02 implements GENINFER-02 + BOUNDS-02's throw-fix half from the verdict + `16-RESEARCH.md` (not from the discarded prototype); 16-02/16-03 must decide how to handle the class-level tag-fix escalation."
+stopped_at: Completed 16-01-PLAN.md — ground truth + throwaway prototype re-confirmation; 16-02 next
+last_updated: "2026-09-03T17:25:56.447Z"
+last_activity: 2026-09-03 — 16-01 committed (`23a8e1c`/`e5f7644`); Phase 16 in progress
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 20
+  total_plans: 25
   completed_plans: 18
 ---
 
@@ -33,11 +33,11 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 15 CLOSED — Complex Type-Parameter Bounds. Next: Phase 16 (GENINFER-02 + BOUNDS-02).
-Plan: 15-01 (ground truth) + 15-02 (emission) done; 15-03 = orchestrator descope bookkeeping.
-Status: **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
-Last activity: 2026-09-03 — 15-02 committed (3c0ab0d/a88c035/7882e48); descope decided; Phase 15 closed
-Phase 16: research done (16-RESEARCH.md, 16-CONTEXT.md committed) — planning not yet started
+Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01 complete, 16-02 next.
+Plan: 16-01 (ground truth + throwaway prototype re-confirmation) done — carried NO requirement ID.
+Status: Phase 16's ground truth re-confirms the 11-02 GO verdict (`verdict still holds: yes`, 0 golden movement, all 3 `GenericConstructorInferenceAcceptanceTest` cases green under the re-applied throwaway prototype, fully discarded afterward) and finds BOUNDS-02's class-level f-bound needs a SEPARATE fix beyond the merged GENINFER-02 change (`class-level f-bound sufficiency: no` — `classLevelTypeParam`'s applied-bound tag `APPLIEDtpt` (162) vs native `APPLIEDtype` (161), `scala.MatchError: 162` on unpickle; see Accumulated Context below). 16-02 implements GENINFER-02 + BOUNDS-02's throw-fix half from the verdict + `16-RESEARCH.md` (not from the discarded prototype); 16-02/16-03 must decide how to handle the class-level tag-fix escalation.
+Last activity: 2026-09-03 — 16-01 committed (`23a8e1c`/`e5f7644`); Phase 16 in progress
+Phase 15 CLOSED — Complex Type-Parameter Bounds. **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -73,6 +73,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 15 P01 | ~40min | 2 tasks | 2 files (0 production) |
 | Phase 15 P02 | ~4h (rate-limit interruption; STOPPED on an erasure-divergence finding) | 2.5/3 tasks | 3 production + 5 test |
 | Phase 15 P03 | ~20min (orchestrator descope bookkeeping) | — | REQUIREMENTS.md + FEATURE-PARITY.md |
+| Phase 16 P01 | ~110min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -535,6 +536,41 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   erasure) and unaffected by the BOUNDS-01 descope. Phase 15's 15-01 OQ3 (single-bound class-level f-bound
   `requireNotNull(owner)` throw) is still Phase 16's to fix.
 
+### Phase 16 — 16-01 ground truth (2026-09-03)
+
+- **`verdict still holds: yes`** — re-confirmed the 11-02 GO verdict against current (post-Phase-15) source,
+  a month later: re-applying the verdict's exact 6-row `primaryConstructor` -> `Picked` change as a
+  throwaway, uncommitted prototype turned all 3 `GenericConstructorInferenceAcceptanceTest` cases green (fast
+  leg), 0 `GOLDEN_*` byte movement, `Row27GroundTruthTest` (both legs) + `TastyQueryReadBackTest` +
+  `MirrorAcceptanceTest` + the full Arrow suite green, both showcases rebuilt clean on the 3.8.4 consumer
+  leg. Baseline re-confirmed first: `Row27GroundTruthTest` green both legs, GCIAT's 2 PINNED cases still
+  red-as-expected (`Found: Circle, Required: Nothing & Box#T`, captured verbatim). Prototype fully discarded
+  (`git checkout --`, no branch, empty stash) — `16-02` re-implements from the verdict + `16-RESEARCH.md`,
+  it does NOT resurrect this session's prototype.
+- **`FBoundGroundTruthTest`** (new, permanent, MEASUREMENT ONLY): pins that emitting
+  `class Sorter<T : Comparable<T>>` through the CURRENT pickler throws `IllegalArgumentException` from
+  `typeRef`'s `requireNotNull(owner)` (`Scala3TreePickler.kt:987`) — an uncaught crash, not a located
+  refusal; this test's throw-pin is EXPECTED to invert once 16-02 lands (confirmed empirically: it DID
+  invert under the re-applied prototype). Freezes real scalac's native class-level f-bound `TYPEPARAM` tag
+  sequence and records the inner `T` inside `Comparable[T]` as a `THIS`-chained by-name projection (NOT
+  `TYPEREFdirect`) — matching Kettle's own `classLevelTypeParam` by-name form.
+- **`class-level f-bound sufficiency: no` — BOUNDS-02's class-level f-bound needs a SEPARATE fix beyond the
+  merged GENINFER-02 change.** Not the symbol-sharing architectural concern `16-RESEARCH`'s Open Question 1
+  anticipated: `classLevelTypeParam`'s bound writer unconditionally uses `appliedType`'s `APPLIEDtpt` (162,
+  tree-position) tag for an applied class-level upper bound, but real scalac's class-level `TYPEBOUNDS` slot
+  expects the semantic `APPLIEDtype` (161) tag there (mirroring Phase 15's own class-level-vs-`TYPEBOUNDStpt`
+  tag split) — causing `scala.MatchError: 162` on unpickle. Previously UNREACHABLE because
+  `primaryConstructor`'s throw always crashed the emit first. **This generalizes the 12-03 open item below**
+  (the applied class-path mixin-parent `MatchError: 162`) — it is one instance of the same defect, not
+  mixin-parent-specific. Full analysis + the 16-02/16-03 escalation ask (fix the tag now vs.
+  refuse-with-diagnostic and defer, mirroring BOUNDS-01) in
+  `.planning/phases/16-generic-constructor-type-inference-f-bounds/16-PROTOTYPE-FINDINGS.md`. The
+  METHOD-level f-bound (Open Question 2) is unaffected — it never touches `classLevelTypeParam`.
+- 16-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green after the prototype
+  revert; `git stash list` empty throughout. Two files created: `FBoundGroundTruthTest.kt` +
+  `16-PROTOTYPE-FINDINGS.md`. One session rate-limit interruption between Task 1's commit and Task 2's start;
+  resumed cleanly, no rework.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -554,6 +590,6 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
 
 ## Session Continuity
 
-Last session: 2026-09-03T15:30:00.000Z
+Last session: 2026-09-03T17:25:56.443Z
 Resume file: None
-Stopped at: Completed 15-01-PLAN.md — intersection-bound ground truth; 15-02 next
+Stopped at: Completed 16-01-PLAN.md — ground truth + throwaway prototype re-confirmation; 16-02 next
