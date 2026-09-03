@@ -67,8 +67,8 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
   the full delegated surface (completed 2026-09-02)
 - [x] **Phase 13: Inner Classes** — Single-level `inner class` constructible with a wired outer reference, or safe
   refusal closing today's silent trap (completed 2026-09-03)
-- [ ] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor /
-  secondary-constructor defaults
+- [x] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor /
+  secondary-constructor defaults (completed 2026-09-03)
 - [ ] **Phase 15: Complex Type-Parameter Bounds** — `where T : A, T : B` → Scala 3 intersection bound `T <: A & B`
 - [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the
   Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
@@ -319,11 +319,11 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 11. Retroactive Formalization & Row 27 Spike      | v1.1      | 3/3            | Complete    | 2026-08-30 |
 | 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
-| 14. Default Argument Values (Full)                | v1.1      | 4/5            | In Progress | -          |
+| 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 0/3            | Planned     | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 3/8 phases, 9 plans complete.**
+**v1.1: 4/8 phases, 14 plans complete.**
