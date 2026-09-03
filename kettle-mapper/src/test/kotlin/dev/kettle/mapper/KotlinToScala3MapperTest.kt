@@ -155,8 +155,12 @@ class KotlinToScala3MapperTest {
         )
     }
 
+    // BOUNDS-01 (Phase 15): a Kotlin `where A : Bar, A : Baz` clause now becomes a Scala 3 intersection
+    // upper bound (`A <: Bar & Baz`) carried by `Scala3TypeParam.additionalUpperBounds`, replacing the old
+    // `MULTIPLE_UPPER_BOUNDS` refusal. The first bound stays in `upperBound`; the rest go in
+    // `additionalUpperBounds` in declaration order.
     @Test
-    fun `type parameter with two non-Any upper bounds skips the whole class with a diagnostic`() {
+    fun `type parameter with two non-Any upper bounds becomes an intersection Scala3TypeParam`() {
         val decl =
             KClassDecl(
                 PKG,
@@ -172,10 +176,36 @@ class KotlinToScala3MapperTest {
                         ),
                     ),
             )
+        val unit = mapOne(decl)
+        val tp = unit.classDef!!.typeParams.single()
+        assertEquals(Scala3TypeRef(PKG, "Bar"), tp.upperBound)
+        assertEquals(listOf(Scala3TypeRef(PKG, "Baz")), tp.additionalUpperBounds)
+    }
+
+    // A multi-bound where ONE bound is individually unrepresentable is still refused with the propagated
+    // per-bound diagnostic (the per-bound `unrepresentableReason` filter above the intersection build is
+    // unchanged) -- the Phase-12 typealias-bad-target precedent.
+    @Test
+    fun `a multi-bound where one bound is unrepresentable is still refused with a located diagnostic`() {
+        val decl =
+            KClassDecl(
+                PKG,
+                "Box",
+                KDeclKind.CLASS,
+                superClass = ANY_REF,
+                typeParameters =
+                    listOf(
+                        KTypeParam(
+                            "A",
+                            KVariance.INVARIANT,
+                            upperBounds = listOf(KTypeRef(PKG, "Bar"), KTypeRef(PKG, "Outer.9Inner")),
+                        ),
+                    ),
+            )
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
         assertTrue(
-            result.diagnostics.any { it.contains("A") && it.contains("multiple upper bounds") },
+            result.diagnostics.any { it.contains("A") && it.contains("nested-class reference") },
             "diagnostics: ${result.diagnostics}",
         )
     }

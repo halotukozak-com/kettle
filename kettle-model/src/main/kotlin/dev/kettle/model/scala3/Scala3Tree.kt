@@ -115,12 +115,21 @@ data class Scala3TypeRef(
  * [COVARIANT|CONTRAVARIANT]`.
  *
  * Defaults match every measured shape: unbounded parameters pickle `scala.Nothing` .. `scala.Any`.
+ *
+ * BOUNDS-01 (Phase 15) adds [additionalUpperBounds] — bounds 2..n of a Kotlin type parameter with
+ * multiple upper bounds (`where T : A, T : B`). [upperBound] stays the FIRST bound; the rest are carried
+ * here in declaration order. An EMPTY list means the pickler runs its exact single-bound code path, so the
+ * single-upper-bound byte sequence is structurally (not merely test-) identical. When non-empty, the
+ * pickler emits a Scala 3 intersection upper bound (`T <: A & B`) — a slot-dependent encoding measured in
+ * `15-ANDTYPE-VERDICT.md`. This mirrors the established defaulted-extra-field evolution pattern in this
+ * file ([Scala3DefDef.receiverParam] / [Scala3DefDef.defaultForward] / [Scala3ObjectDef.nestedClasses]).
  */
 data class Scala3TypeParam(
     val name: String,
     val variance: Scala3Variance = Scala3Variance.INVARIANT,
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
     val upperBound: Scala3TypeRef = Scala3TypeRef.ANY,
+    val additionalUpperBounds: List<Scala3TypeRef> = emptyList(),
 ) {
     init {
         require(name.isNotBlank()) { "Scala3TypeParam needs a name" }
