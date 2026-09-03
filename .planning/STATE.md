@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "DEFARG-01/02/03 all now have full implementation evidence on both matrix legs. 14-05 (closing) next: mandatory regression guard, both-legs status still pending, tick DEFARG-01/02/03."
-stopped_at: Completed 14-04-PLAN.md — DEFARG-03 (constructor default omission, both matrix legs)
-last_updated: "2026-09-03T13:10:35.721Z"
-last_activity: 2026-09-03 — 14-04 committed (77d7a70 feat, 2c48ae8 feat, 5692c48 test); DEFARG-03 (constructor default omission) shipped on BOTH matrix legs; see "Phase 14 — 14-04" note below
+status: "Phase 14 (Default Argument Values, Full) closed on fast-leg evidence. DEFARG-01/02/03 ticked 'Validated (fast leg)' (provisional, Phase 18 confirms on 3.3.8). Next: Phase 15 — Complex Type-Parameter Bounds (fully planned, commit 250c884)."
+stopped_at: Completed 14-05-PLAN.md — Phase 14 closed; DEFARG-01/02/03 ticked (fast leg)
+last_updated: "2026-09-03T13:27:00.000Z"
+last_activity: 2026-09-03 — 14-05 committed (2486e65 docs); Phase 14 closed on fast-leg evidence, DEFARG-01/02/03 ticked "Validated (fast leg)"; see "Phase 14 close (14-05)" note below
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 14 — Default Argument Values (Full) (in progress)
-Plan: 14-04 complete; 14-05 (closing) next
-Status: DEFARG-01/02/03 all now have full implementation evidence on both matrix legs. Scala3TreePickler.kt stayed byte-identical the whole phase. 14-05 closes the phase: mandatory regression guard, full fast-leg gate + both showcases, tick DEFARG-01/02/03.
-Last activity: 2026-09-03 — 14-04 committed (77d7a70 feat, 2c48ae8 feat, 5692c48 test); DEFARG-03 (constructor default omission) shipped on BOTH matrix legs; see "Phase 14 — 14-04" note below
+Phase: 14 closed. Next: Phase 15 — Complex Type-Parameter Bounds (already fully planned, commit 250c884)
+Plan: 14-05 (closing) complete
+Status: DEFARG-01/02/03 ticked "Validated (fast leg)" in REQUIREMENTS.md (provisional, per the Phases-14-17 fast-leg-only policy — Phase 18 confirms on 3.3.8). FEATURE-PARITY.md row 8 moved Partial -> Complete. Scala3TreePickler.kt stayed byte-identical the whole phase. Zero production code changed by 14-05.
+Last activity: 2026-09-03 — 14-05 committed (2486e65 docs); Phase 14 (Default Argument Values, Full) closed on fast-leg evidence; see "Phase 14 close (14-05)" note below
 Parallel: Phase 15 fully planned (3 plans, commit 250c884)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -69,6 +69,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 14 P02 | ~2h | 3 tasks | 9 files |
 | Phase 14 P03 | ~3h | 3 tasks | 10 files |
 | Phase 14 P04 | ~2.5h | 3 tasks | 11 files |
+| Phase 14 P05 | ~30min | 3 tasks | 2 files (0 production) |
 
 ## Accumulated Context
 
@@ -416,6 +417,53 @@ for phases 14-17 ONLY:
   golden-byte tests stayed untouched and green; `ARROW-COVERAGE-BASELINE.md` unmoved; `git stash list` empty
   throughout. Session hit one transient 529 (server overload, not a rate limit) right after Task 1's own
   verification step; resumed cleanly from `git log`/`git status` with no rework.
+
+### Phase 14 close (14-05, 2026-09-03)
+
+**Phase 14 (Default Argument Values, Full) is closed on FAST-LEG evidence only**, per the "v1.1 Phases 14-17 —
+fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation ran anywhere in 14-05.
+
+- **Regression guard, fast leg, `--rerun`**: `DefaultArgumentGroundTruthTest` (Phase 11 FIDELITY-01a ABI
+  freeze) confirmed to have ZERO Phase-14 commits and byte-identical on disk; `Scala3TreePicklerTest`'s golden
+  bytes, `CaseClassGroundTruthTest`, `NestedClassShapeAcceptanceTest`, `TastyQueryReadBackTest`,
+  `MirrorAcceptanceTest`, the three Arrow acceptance tests, and `ARROW-COVERAGE-BASELINE.md` all green and
+  unmoved. `DefaultArgumentAcceptanceTest`'s whole-phase diff (since pre-Phase-14 commit `eed70ac`) reviewed
+  line by line — only 14-02's planned extension, `invokeObjectMethod`/`-Werror`/`runtimeBacking.skipped`
+  counts unchanged (2/2/3), `must NOT compile` count `0`.
+- **Criterion-4 evidence**: `ConstructorDefaultAcceptanceTest > the emitted TASTY contains no
+  DefaultConstructorMarker and no int mask` — a real `TastyInspector`/tasty-query signature read-back, never a
+  binary grep. All four Phase-14 acceptance tests confirmed `runtimeBacking.skipped` counts ≥ 1.
+- **Full fast-leg gate**: `./gradlew build --continue -PscalaTestVersion=3.8.4` — BUILD SUCCESSFUL, 1118 tests
+  across all 6 modules; every Phase-14 test class independently re-run with `--rerun` and confirmed green
+  (13 classes, exact per-class counts in `14-05-SUMMARY.md`).
+- **Both showcases REBUILT on the 3.8.4 consumer leg only** (`Main.scala`'s own `//> using scala 3.3.8`
+  directive overridden via `scala-cli run Main.scala --scala 3.8.4`, after running each showcase's own publish
+  steps directly) — real output recorded verbatim in `14-05-SUMMARY.md`. Neither showcase source edited.
+- **DEFARG-01, DEFARG-02, DEFARG-03 ticked `[x]` + `"Validated (fast leg)"`** (not bare `"Validated"` — the
+  fast-leg-provisional convention this policy establishes) in `.planning/REQUIREMENTS.md`, `7/7` numstat (the
+  base 6/6 plus the plan's own authorized secondary-constructor deferred-note sentence, since 14-04 shipped
+  that as a located refusal); Pending 9 → 6, ticked 15 → 18, Coverage block (24 total) unmoved, no other
+  requirement row touched.
+- **`.planning/FEATURE-PARITY.md`**: row 8 and the Extended Fidelity default/named-parameters row moved
+  Partial → Complete (no duplicate row added); "Reading this table" prose corrected in both places; the
+  "roughly 55%" figure recomputed to "roughly 70%" (21/30 Complete pain-points rows, a real, disclosed
+  change); dated 2026-09-03 footer records the full fast-leg evidence, the three `14-DEFARG-VERDICT.md`
+  verdict lines, every executed acceptance value, and the complete deviation/deferral list (DEFARG-01/03
+  top-level-classes-only scoping; DEFARG-01's silent copy-collision resolution vs. DEFARG-02's diagnosed
+  guard; DEFARG-03's secondary-constructor refusal and companion-apply gap).
+- **`Scala3TreePickler.kt` confirmed untouched across the ENTIRE phase** (14-01 through 14-05) — Phase 14
+  stayed fully inside its ROADMAP boundary.
+- **Carried into Phase 18 (Milestone Validation)**: DEFARG-01/02/03's tick is provisional pending the 3.3.8
+  leg. Note that `CopyPartialApplicationAcceptanceTest` (DEFARG-01) and `ConstructorDefaultAcceptanceTest` +
+  `ConstructorDefaultGroundTruthTest` (DEFARG-03) already ran on BOTH legs as a bonus inside 14-03/14-04
+  themselves — only `DefaultArgumentAcceptanceTest`/`DefaultArgumentCollisionAcceptanceTest` (DEFARG-02) and
+  the full both-legs gate genuinely remain unconfirmed on 3.3.8 for this phase. Also carried forward
+  (documented, not regressions): DEFARG-01/03's top-level-classes-only scoping (nested-class partial
+  `copy`/reduced-arity `<init>` unavailable until a future phase touches `Scala3TreePickler`'s nested-owner
+  qualification) and DEFARG-03's companion-apply gap (`Point(1)` vs `new Point(1)`).
+- Zero production code changed by 14-05 (`git status --porcelain -- '*/src/main/*'` empty throughout);
+  `git stash list` empty. Two files modified: `.planning/REQUIREMENTS.md`, `.planning/FEATURE-PARITY.md`,
+  one commit (`2486e65`).
 
 ### Open Items Carried Into v1.1
 
