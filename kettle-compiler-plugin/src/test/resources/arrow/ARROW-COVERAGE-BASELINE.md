@@ -1,5 +1,5 @@
 emittedTastyCount: 34
-unsupportedCount: 128
+unsupportedCount: 132
 
 | UnsupportedConstruct | count |
 |---|---|
@@ -12,7 +12,7 @@ unsupportedCount: 128
 | unrepresentable context/Raise construct | 0 |
 | suspend function | 0 |
 | reified type parameter | 9 |
-| @JvmInline value class | 111 |
+| @JvmInline value class | 106 |
 | delegated property | 0 |
 | default argument | 0 |
 | operator overload | 0 |
@@ -22,6 +22,8 @@ unsupportedCount: 128
 | name that is not a plain identifier | 0 |
 | sealed hierarchy with an unemittable child | 2 |
 | member name collision with a synthesized member | 0 |
+| class-level applied type-parameter bound | 0 |
+| f-bounded method type parameter | 9 |
 | unsupported construct | 0 |
 
 Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (08-01,
@@ -93,6 +95,31 @@ categorised diagnostic instead of vanishing. Real vendored Arrow declares 6 gene
 `arrow.core.raise.Effect`, `arrow.core.raise.EagerEffect` — each previously an invisible gap, now diagnosed.
 `emittedTastyCount` rises 33 → 34: a source file whose only top-level declaration is a MONOMORPHIC typealias
 now produces a `$package` unit that maps successfully, where before it emitted nothing.
+
+**BOUNDS-02 method-level f-bound guard wired up, Phase 16 / 16-03, 2026-09-03 (deliberate rise: 128 → 132,
+emittedTastyCount UNCHANGED at 34, NOT a regression)**: `f-bounded method type parameter`
+(`UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER`, new) — `KotlinToScala3Mapper.mapTypeParam`'s new
+`ownerIsMethod` self-reference guard refuses a method/extension-function type parameter whose own upper
+bound transitively references itself (`<A : Comparable<A>>`), per Phase 15's own measured Problem B
+(`15-02-SUMMARY.md`): `JvmErasure` erases the bounded type-param to `Object` in the module-facade
+forwarder's descriptor, which no longer matches kotlinc's real, bound-erased method — the forwarder is
+skipped and any real Scala consumer's call was previously silently broken at runtime (or, for these
+extension-function cases, never even typechecked correctly against the wrong bound). Real vendored Arrow
+declares 9 such f-bounded method type parameters: `Either.compareTo`, `Ior.compareTo`, `Iterable.compareTo`,
+`Option.compareTo` (all `operator fun <A : Comparable<A>> ...compareTo`, 4 declarations, PREVIOUSLY
+UNREFUSED — a genuinely new correctly-diagnosed gap), plus `NonEmptyList.compareTo`/`.minBy`/`.maxBy`/`.min`/`.max`
+(5 declarations that were ALREADY refused before this guard, under `@JvmInline value class` — `NonEmptyList`
+is itself a value class, so these methods' OTHER unrepresentable aspects were previously caught further
+down the mapper; this guard now catches their f-bounded type parameter FIRST, at an earlier, more precise
+stage, replacing that category's warning with this one for the same 5 declarations). Net effect: `@JvmInline
+value class` drops 111 → 106 (-5, those 5 re-categorized, not newly fixed), `f-bounded method type parameter`
+appears at 9 (new), for a net `unsupportedCount` rise of +4 (128 → 132) — exactly the 4 previously-silent
+`compareTo` gaps now correctly, diagnosably refused instead. `emittedTastyCount` is unchanged: these are
+function-level exclusions within units that still emit `.tasty`, matching FUTURE-01's own precedent, not
+whole-unit failures. **`class-level applied type-parameter bound` (`UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND`,
+new, count 0)**: real vendored Arrow declares no class-level applied f-bound (e.g. `class Sorter<T :
+Comparable<T>>`), so this category is present in the table (documenting the registry entry exists) but
+contributes zero to Arrow's own coverage.
 
 **Remaining gap**:
 

@@ -86,6 +86,20 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * fixing the tag now, 2026-09-03, mirroring `BOUNDS-01`'s own erasure-divergence descope (Phase 15).
      */
     CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
+    /**
+     * A METHOD (or top-level function) type parameter whose own upper bound transitively references
+     * itself — e.g. `fun <T : Comparable<T>> maxOf(...)` — cannot currently be called from a real Scala
+     * consumer (BOUNDS-02 residual, Phase 16, measured 16-03 Task 2). The root cause is Phase 15's own
+     * Problem B (`15-02-SUMMARY.md`): `JvmErasure.descriptorOf` erases the bounded method type-param to
+     * `Object` in the module-facade forwarder's descriptor, which no longer matches kotlinc's real,
+     * bound-erased method — `RuntimeBackingSpec` skips the forwarder (`runtimeBacking.skipped`) and a real
+     * Scala consumer's call fails. `JvmErasure` is NOT modified here; the fix is deferred to v2
+     * (`REQUIREMENTS.md` § v2+ BOUNDS-01 residual). A SIBLING-typed bound (e.g. Arrow's
+     * `Atomic.update <V, U: V, R>`, where `U`'s bound is `V`, not `U`) is NOT self-referential and is
+     * unaffected. The class-level applied-bound case ([CLASS_LEVEL_APPLIED_FBOUND]) is a DIFFERENT root
+     * cause and unaffected by this category.
+     */
+    FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
     OTHER("unsupported construct", "v1 representability limit"),
 }
 

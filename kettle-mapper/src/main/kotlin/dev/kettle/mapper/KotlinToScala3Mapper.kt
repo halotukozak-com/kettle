@@ -12,6 +12,7 @@ import dev.kettle.model.intermediate.KSealedSubclass
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -1136,7 +1137,7 @@ class KotlinToScala3Mapper {
         // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
         val mappedTypeParams = mutableListOf<Scala3TypeParam>()
         for (param in fn.typeParameters) {
-            val mapped = mapTypeParam(fullName, param, fn.location) ?: return emptyList()
+            val mapped = mapTypeParam(fullName, param, fn.location, ownerIsMethod = true) ?: return emptyList()
             mappedTypeParams += mapped
         }
         if (fn.isOutOfScope) {
@@ -1373,6 +1374,7 @@ class KotlinToScala3Mapper {
         param: KTypeParam,
         ownerLocation: KSourceLocation = KSourceLocation.UNKNOWN,
         ownerIsClass: Boolean = false,
+        ownerIsMethod: Boolean = false,
     ): Scala3TypeParam? {
         val variance = mapVariance(param.variance)
 
@@ -1406,10 +1408,10 @@ class KotlinToScala3Mapper {
         // `scala.MatchError: 162` while a real Scala consumer unpickles the class. This is general to any
         // applied class-level bound, self-referential or not -- refuse the WHOLE clause (not just the
         // applied component) rather than emit a broken-for-consumers shape, per the user's 2026-09-03
-        // refuse-and-defer decision (mirrors BOUNDS-01, Phase 15). A METHOD-level owner is unaffected --
-        // `selfAwareConstructorLevelTypeParam` already resolves a method type-param's own applied bound
-        // correctly (Phase 15's `where T : Comparable<T>, T : Serializable` ships). A class-level bound
-        // consisting ONLY of plain (non-applied) traits is unaffected (Phase 15's shipped shape).
+        // refuse-and-defer decision (mirrors BOUNDS-01, Phase 15). A class-level bound consisting ONLY of
+        // plain (non-applied) traits is unaffected (Phase 15's shipped shape). METHOD-level owners are
+        // handled by a SEPARATE, narrower self-reference guard below -- an applied method-level bound that
+        // does NOT reference its own type parameter (e.g. a sibling-typed bound `U : V`) is fine.
         if (ownerIsClass) {
             val appliedBound = mapped.firstOrNull { it.isApplied }
             if (appliedBound != null) {
@@ -1425,6 +1427,33 @@ class KotlinToScala3Mapper {
             }
         }
 
+        // BOUNDS-02 (Phase 16, 16-03): a METHOD-level type parameter whose own upper bound transitively
+        // references itself (`fun <T : Comparable<T>> maxOf(...)`) hits Phase 15's own Problem B
+        // (`15-02-SUMMARY.md`): `JvmErasure` erases the bounded method type-param to `Object` in the
+        // module-facade forwarder's descriptor, which no longer matches kotlinc's real, bound-erased
+        // method -- `RuntimeBackingSpec` skips the forwarder (`runtimeBacking.skipped`) and a real Scala
+        // caller's typecheck/call fails. MEASURED here (16-03 Task 2 probe): the single-bound case hits
+        // the identical `runtimeBacking.skipped` shape Phase 15 already found for the multi-bound
+        // self-referential case (`where T : Comparable<T>, T : Serializable`) -- neither shape has ever
+        // shipped end-to-end (executed) through the mapper; only their TASTY typecheck-time shape was
+        // proven, at the emitter layer, bypassing this mapper entirely (`IntersectionBoundShapeAcceptanceTest`).
+        // Refuse rather than expose a runtime trap, per the user's 2026-09-03 decision; do NOT fix
+        // `JvmErasure` (that is v2, `REQUIREMENTS.md` § v2+ BOUNDS-01 residual). A SIBLING-typed bound
+        // (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT self-referential and must
+        // NOT be refused; the detector below only matches when `param.name` itself appears, transitively,
+        // inside one of `param`'s own upper bounds' type arguments.
+        if (ownerIsMethod && remainingBounds.any { boundReferencesTypeParam(it, param.name) }) {
+            refuse(
+                UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
+                "type parameter",
+                "$ownerFullName.${param.name}",
+                "the method type parameter's upper bound references itself; Kettle erases it to Object in " +
+                    "the module forwarder (BOUNDS-02 residual, v2)",
+                ownerLocation,
+            )
+            return null
+        }
+
         return Scala3TypeParam(
             name = param.name,
             variance = variance,
@@ -1432,6 +1461,15 @@ class KotlinToScala3Mapper {
             additionalUpperBounds = mapped.drop(1),
         )
     }
+
+    /** True when [bound] transitively refers to the type parameter named [paramName] in one of its own type arguments. */
+    private fun boundReferencesTypeParam(
+        bound: KTypeRef,
+        paramName: String,
+    ): Boolean =
+        bound.typeArguments.any { arg ->
+            (arg.isTypeParameterRef && arg.simpleName == paramName) || boundReferencesTypeParam(arg, paramName)
+        }
 
     private fun mapVariance(variance: KVariance): Scala3Variance =
         when (variance) {
