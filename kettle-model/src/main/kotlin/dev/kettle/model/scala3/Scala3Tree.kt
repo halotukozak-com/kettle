@@ -1,5 +1,7 @@
 package dev.kettle.model.scala3
 
+// DEFARG-03, aux ctor route: methods-list (14-DEFARG-VERDICT.md)
+
 /**
  * The Scala 3 shape Kettle intends to emit, in target terms rather than Kotlin terms.
  *
@@ -201,6 +203,24 @@ data class Scala3DefaultForward(
      */
     val mask: Int,
 )
+
+/**
+ * The TASTY/JVM name of a constructor DEFDEF. A [Scala3DefDef] carrying this name in
+ * [Scala3ClassDef.methods] is an AUXILIARY constructor overload (DEFARG-03, Phase 14) — the PRIMARY
+ * constructor is still written separately from [Scala3ClassDef.ctorParams] by
+ * `Scala3TreePickler.primaryConstructor`, which stays byte-identical (`14-DEFARG-VERDICT.md`, `aux ctor
+ * route: methods-list`): a reduced-arity `Scala3DefDef` named `<init>` pickles as an ORDINARY Scala
+ * overload through the pre-existing generic `Scala3TreePickler.defDef()` writer, exactly like every other
+ * synthesized overload this file already models ([Scala3DefaultForward]/[Scala3CopyOverload]) — measured
+ * to need no new writer, no new node kind, no new modifier flag (`AUX_MATCHES_ORDINARY_DEFDEF == true`).
+ *
+ * [Scala3DefDef.defaultForward] is REUSED for a constructor overload rather than adding a new marker type
+ * — a constructor overload is distinguished purely by `name == CONSTRUCTOR_NAME`; when so,
+ * `kettle-tasty-emitter`'s runtime backing (`CtorDefaultForwarderRuntimeBacking`) knows the forward targets
+ * kotlinc's own real marker+mask `<init>` via `INVOKESPECIAL` constructor chaining, never a static
+ * `$default` via `INVOKESTATIC` (kotlinc measured: a JVM `<init>` can never be `INVOKESTATIC`d).
+ */
+const val CONSTRUCTOR_NAME: String = "<init>"
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload (DEFARG-01, Phase 14).
