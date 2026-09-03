@@ -60,8 +60,9 @@ import kotlin.io.path.name
  * regression-guard tripwires in 14-05.
  *
  * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED by 14-03 (DEFARG-01 landed);
- * the `new Sized(3)` "TODAY this fails to compile" assertion is still EXPECTED to be inverted by 14-04
- * (DEFARG-03) — a red test there is the intended feature landing, not a regression.
+ * the `new Sized(3)` "TODAY this fails to compile" assertion was likewise deliberately INVERTED, on
+ * 2026-09-03, by 14-04 (DEFARG-03 landed) — a red test there was the intended feature landing, not a
+ * regression.
  */
 class ConstructorDefaultGroundTruthTest {
     /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
@@ -441,12 +442,14 @@ class ConstructorDefaultGroundTruthTest {
     // ---------------------------------------------------------------------------------------------------
 
     @Test
-    fun `TODAY a Scala consumer cannot omit a defaulted constructor parameter`(
+    fun `a Scala consumer CAN omit a defaulted constructor parameter -- DEFARG-03, inverted by 14-04`(
         @TempDir tmp: Path,
     ) {
+        // INVERTED 2026-09-03 by 14-04 (DEFARG-03): `new kettle.sample.Sized(3)` now compiles AND executes
+        // against Kettle-emitted TASTY -- the reduced-arity <init> overload delegates via INVOKESPECIAL into
+        // kotlinc's own real marker+mask constructor, so the real Kotlin default (not a dummy) comes back.
         val out = KettleEmittedClasspath.from(tmp, "Sized.kt" to PRIMARY_CTOR_FIXTURE.trimIndent())
 
-        // EXPECTED TO BE INVERTED by 14-04: a red test there is the deliberate feature landing.
         val omitted =
             compileConsumer(
                 tmp,
@@ -460,10 +463,19 @@ class ConstructorDefaultGroundTruthTest {
                 """.trimIndent(),
                 out.classesDir,
             )
-        assertFalse(
+        assertTrue(
             omitted.success,
-            "TODAY `new kettle.sample.Sized(3)` (omitting the defaulted `h`) must NOT compile against " +
-                "Kettle-emitted TASTY — this is the DEFARG-03 gap 14-04 closes; compiler said:\n" + omitted.output,
+            "`new kettle.sample.Sized(3)` (omitting the defaulted `h`) must compile against Kettle-emitted " +
+                "TASTY as of DEFARG-03 (14-04); compiler said:\n" + omitted.output,
+        )
+        assertEquals(
+            15,
+            ScalaOracle.invokeObjectMethod(
+                listOf(tmp.resolve("SizedOmitted"), out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.ctordefaults.SizedOmitted",
+                "run",
+            ),
+            "expected new Sized(3).area() = 3 * real default 5 = 15",
         )
 
         val fullArity =

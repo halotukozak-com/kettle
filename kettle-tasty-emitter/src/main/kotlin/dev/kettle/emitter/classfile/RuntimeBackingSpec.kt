@@ -427,8 +427,16 @@ data class RuntimeBackingSpec(
             // Kettle-authored facade. Deliberately does NOT recurse into a nested class's own methods
             // (`nestedSpecsFor` below) -- out of scope, same "documented gap, not this phase's job" shape
             // [nestedSpecsFor]'s own KDoc already accepts for nested case classes' methods in general.
+            //
+            // DEFARG-03 (Phase 14, found by this plan's own mandatory acceptance run): a constructor
+            // overload REUSES `Scala3DefDef.defaultForward` (see `CONSTRUCTOR_NAME`'s own KDoc) rather than
+            // adding a new marker type, so it must be excluded HERE -- otherwise this ordinary FIDELITY-01
+            // walk also tries to build a static `<init>$default` forwarder for it (which never exists; a
+            // JVM `<init>` can never be `INVOKESTATIC`d), producing a spurious runtime-backing skip even
+            // though [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
             val defaultForwardSpec =
                 classDef?.methods
+                    ?.filter { it.name != CONSTRUCTOR_NAME }
                     ?.mapNotNull { def -> buildDefaultForwarder(def, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS) }
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { entries ->
