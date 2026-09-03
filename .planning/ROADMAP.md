@@ -381,7 +381,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 18. Milestone Validation                          | v1.1      | 1/4            | In Progress | -          |
+| 18. Milestone Validation                          | v1.1      | 2/4            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 7/8 phases, 25 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
