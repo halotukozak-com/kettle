@@ -236,4 +236,72 @@ class Scala3TypeMappingTest {
         val wrongName = KTypeRef("kotlin", "FunctionLike")
         assertEquals(Scala3TypeRef("kotlin", "FunctionLike"), Scala3TypeMapping.toScala3(wrongName))
     }
+
+    // VALCLASS-01 (Phase 17): a table-stakes @JvmInline value class erases to its underlying primitive/String
+    // at a direct non-nullable parameter/return position -- via tableStakesValueClassUnderlying, NOT toScala3,
+    // so the unrepresentableReason refusal chain is byte-unchanged and every non-table-stakes shape stays
+    // refused.
+
+    private fun meters(
+        nullable: Boolean = false,
+        underlying: KTypeRef = KTypeRef("kotlin", "Double"),
+    ) = KTypeRef("kettle.sample", "Meters", isValueClass = true, isNullable = nullable, valueClassUnderlying = underlying)
+
+    @Test
+    fun `a primitive-underlying value class erases to its underlying Scala type`() {
+        assertEquals(Scala3TypeRef("scala", "Double"), Scala3TypeMapping.tableStakesValueClassUnderlying(meters()))
+    }
+
+    @Test
+    fun `a String-underlying value class erases exactly as toScala3 maps kotlin String`() {
+        val name = KTypeRef("kettle.sample", "Name", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "String"))
+        assertEquals(
+            Scala3TypeMapping.toScala3(KTypeRef("kotlin", "String")),
+            Scala3TypeMapping.tableStakesValueClassUnderlying(name),
+        )
+    }
+
+    @Test
+    fun `a nullable value class does not erase`() {
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(meters(nullable = true)))
+    }
+
+    @Test
+    fun `a value class with a non-primitive underlying does not erase`() {
+        val names =
+            KTypeRef(
+                "kettle.sample",
+                "Names",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String"))),
+            )
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(names))
+    }
+
+    @Test
+    fun `a value class whose underlying is itself a value class does not erase`() {
+        val nested =
+            KTypeRef(
+                "kettle.sample",
+                "Outer",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kettle.sample", "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int")),
+            )
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nested))
+    }
+
+    @Test
+    fun `an ordinary reference never erases`() {
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(KTypeRef("kotlin", "Int")))
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(KTypeRef("com.example", "Widget")))
+    }
+
+    @Test
+    fun `the value-class refusal chain is unchanged - every value class still has an unrepresentableReason`() {
+        assertFalse(Scala3TypeMapping.unrepresentableReason(meters()) == null)
+        assertEquals(dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS, Scala3TypeMapping.unrepresentableConstruct(meters()))
+        // a value class at a type-argument position stays refused via the unchanged argument recursion
+        val listOfMeters = KTypeRef("kotlin.collections", "List", typeArguments = listOf(meters()))
+        assertFalse(Scala3TypeMapping.unrepresentableReason(listOfMeters) == null)
+    }
 }

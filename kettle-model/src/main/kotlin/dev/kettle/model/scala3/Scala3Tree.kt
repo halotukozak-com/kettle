@@ -309,9 +309,23 @@ data class Scala3DefDef(
      * exact reduced descriptor, which never exists (there is no kotlinc `copy$default$N` to forward to).
      */
     val copyOverload: Scala3CopyOverload? = null,
+    /**
+     * VALCLASS-01 (Phase 17): true when at least one parameter or the return type was a `@JvmInline value
+     * class` erased to its underlying primitive/`String` by
+     * `Scala3TypeMapping.tableStakesValueClassUnderlying`. The real kotlinc-compiled method this forwards to
+     * carries an undocumented `-<hash>` name-mangle keyed off the erased value-class parameter shape, so
+     * `kettle-tasty-emitter`'s runtime-backing forwarder must resolve the real host method name by scanning
+     * the compiled host `.class` (name-prefix + erased-descriptor match) rather than trusting [name]. Adds
+     * NO new TASTY shape — the pickler never reads it; the emitted signature already carries the erased
+     * underlying types.
+     */
+    val valueClassMangledHost: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
+        require(!valueClassMangledHost || operatorAlias == null) {
+            "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
+        }
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"
         }

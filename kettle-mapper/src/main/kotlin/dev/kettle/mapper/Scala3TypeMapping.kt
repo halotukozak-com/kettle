@@ -256,6 +256,38 @@ object Scala3TypeMapping {
         }
 
     /**
+     * VALCLASS-01 (Phase 17): the primitive/`String` underlying types a `@JvmInline value class` is allowed
+     * to erase to at a direct non-nullable parameter/return position — the same set as [BUILTINS]'s
+     * primitive + `String` rows. Every other underlying (a collection, another class, a nested value class)
+     * keeps the whole value class refused by the unchanged [unrepresentableReason] chain.
+     */
+    private val VALUE_CLASS_UNDERLYING_ALLOWLIST: Set<String> =
+        setOf(
+            "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte",
+            "kotlin.Boolean", "kotlin.Char", "kotlin.Float", "kotlin.Double", "kotlin.String",
+        )
+
+    /**
+     * VALCLASS-01: the mapped underlying [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value
+     * class` usable at a DIRECT non-nullable parameter/return position (single primitive/`String` field),
+     * else null — in which case the caller falls through to the ordinary [unrepresentableReason] path,
+     * which still refuses every non-table-stakes value-class shape (generic position, nullable, `Any`
+     * position, non-primitive underlying, nested value class).
+     *
+     * This is deliberately NOT a branch inside [toScala3]: the erase is position-scoped, applied only at
+     * `KotlinToScala3Mapper.mapFunction`'s return-type and value-parameter sites, so `List<Meters>` /
+     * `Box<Meters>` / `Meters?` / a `Meters` extension receiver all stay refused by construction.
+     */
+    fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? {
+        if (!ref.isValueClass || ref.isNullable) return null
+        val underlying = ref.valueClassUnderlying ?: return null
+        if (underlying.isValueClass) return null // nested value class -> refuse
+        if (underlying.dottedName !in VALUE_CLASS_UNDERLYING_ALLOWLIST) return null
+        // 17-03: iface-impl guard goes here (refuse a value class declaring a non-kotlin.Any supertype).
+        return toScala3(underlying) // reuses BUILTINS; underlying is a proven-representable primitive/String
+    }
+
+    /**
      * Translates [ref]. Nullability is dropped; see the class KDoc. Type arguments are mapped RECURSIVELY
      * (08-06) — including through the [BUILTINS] table, whose entries carry no type arguments themselves
      * and must have the mapped arguments re-attached (`it.copy(typeArguments = mappedArguments)`), so e.g.
