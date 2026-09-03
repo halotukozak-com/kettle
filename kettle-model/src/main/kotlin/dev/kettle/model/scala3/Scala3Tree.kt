@@ -202,6 +202,24 @@ data class Scala3DefaultForward(
     val mask: Int,
 )
 
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload (DEFARG-01, Phase 14).
+ *
+ * [suppliedIndices] are the 0-indexed positions, in `Scala3ClassDef.ctorParams` order, of the
+ * constructor parameters this overload DOES take as arguments; every other position is sourced at
+ * runtime from the receiver's own current field value (`ALOAD 0; GETFIELD this.<name>`), which is
+ * exactly Scala's `copy` semantics for an omitted argument.
+ *
+ * Deliberately NOT [Scala3DefaultForward]: that type's entire design assumes the omitted value comes
+ * from `INVOKESTATIC <name>$default`, i.e. from kotlinc's own compiled default-computation. `copy` is
+ * Kettle-synthesized from scratch; no kotlinc `copy$default$N` exists to forward to.
+ *
+ * Adds NO new TASTY shape: a reduced-arity [Scala3DefDef] pickles as an ordinary Scala overload through
+ * the pre-existing generic `Scala3TreePickler.defDef()` writer, and the pickler never reads this field.
+ * It exists purely as the signal `kettle-tasty-emitter`'s runtime backing needs.
+ */
+data class Scala3CopyOverload(val suppliedIndices: List<Int>)
+
 data class Scala3DefDef(
     val name: String,
     val returnType: Scala3TypeRef,
@@ -250,6 +268,18 @@ data class Scala3DefDef(
      * just a pure pass-through call to the real method under this different name.
      */
     val operatorAlias: String? = null,
+    /**
+     * Non-null ONLY on a SYNTHESIZED partial-`copy` overload (DEFARG-01, Phase 14): [CaseClassSynthesis]
+     * builds one extra `Scala3DefDef` named `copy` per omittable constructor-parameter set, alongside the
+     * ordinary, unchanged full-arity `copy` (which always keeps this null). A `Scala3DefDef` with fewer
+     * [params] pickles as an ordinary Scala overload through the EXISTING `Scala3TreePickler` machinery —
+     * this field adds NO new TASTY shape and the pickler never reads it. It exists purely as the signal
+     * `kettle-tasty-emitter`'s runtime backing needs to know it must synthesize a REAL reduced-arity `copy`
+     * body sourcing every omitted argument from `ALOAD 0; GETFIELD this.<field>` (Scala's own
+     * omitted-`copy`-argument semantics), rather than relying on any real kotlinc-compiled method of this
+     * exact reduced descriptor, which never exists (there is no kotlinc `copy$default$N` to forward to).
+     */
+    val copyOverload: Scala3CopyOverload? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -264,6 +294,18 @@ data class Scala3DefDef(
         }
         require(defaultForward == null || operatorAlias == null) {
             "$name carries both a defaultForward and an operatorAlias -- a synthesized forwarder is exactly one kind"
+        }
+        require(copyOverload == null || name == "copy") {
+            "$name carries a copyOverload but is not named copy; only CaseClassSynthesis synthesizes these"
+        }
+        require(copyOverload == null || copyOverload.suppliedIndices == copyOverload.suppliedIndices.sorted()) {
+            "$name: copyOverload.suppliedIndices must be in ascending constructor-parameter order, got ${copyOverload?.suppliedIndices}"
+        }
+        require(copyOverload == null || copyOverload.suppliedIndices.size == params.size) {
+            "$name: copyOverload supplies ${copyOverload?.suppliedIndices?.size} indices but the DefDef declares ${params.size} parameters"
+        }
+        require(copyOverload == null || (defaultForward == null && operatorAlias == null)) {
+            "$name carries a copyOverload alongside a defaultForward/operatorAlias -- a synthesized forwarder is exactly one kind"
         }
         require(receiverParam == null || hasParamClause) {
             "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +

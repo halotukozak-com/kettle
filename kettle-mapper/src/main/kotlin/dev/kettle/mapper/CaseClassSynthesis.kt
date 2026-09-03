@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.model.scala3.Scala3CopyOverload
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3TypeAlias
@@ -36,25 +37,71 @@ internal object CaseClassSynthesis {
                     hasParamClause = false,
                 )
             }
-        return listOf(
-            Scala3DefDef("copy", selfType, params = ctorParams),
-            Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
-            Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
-            Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
-            Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
-            Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
-            Scala3DefDef(
-                "productElement",
-                Scala3TypeRef.ANY,
-                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
-            ),
-            Scala3DefDef(
-                "productElementName",
-                Scala3TypeRef.STRING,
-                params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
-            ),
-        ) + positional
+        val fullArityCopy = Scala3DefDef("copy", selfType, params = ctorParams)
+        val protocol =
+            listOf(
+                Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+                Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+                Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
+                Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
+                Scala3DefDef(
+                    "productElement",
+                    Scala3TypeRef.ANY,
+                    params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                ),
+                Scala3DefDef(
+                    "productElementName",
+                    Scala3TypeRef.STRING,
+                    params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                ),
+            )
+        return listOf(fullArityCopy) + copyOverloads(selfType, ctorParams) + protocol + positional
+    }
+
+    /**
+     * DEFARG-01: the partial-`copy` overload set. Candidates, in this exact priority order:
+     *  1. every TRAILING-suffix drop -- supply the first `(n - k)` parameters, `k = 1..n`. (`k = n` yields
+     *     the zero-argument `p.copy()`, which real Scala supports.)
+     *  2. every SINGLE-parameter drop at a non-final position -- supply all but index `i`, `i = 0..n-2`.
+     *     (`i = n-1` is already candidate 1's `k = 1` case.)
+     *
+     * Anything beyond these -- an arbitrary SUBSET omission -- needs real Scala default-getters
+     * (`HASDEFAULT` + `DEFAULTGETTER`, new `Scala3TreePickler` work) and stays deferred v2+, per
+     * `.planning/REQUIREMENTS.md`'s own "Deferred (v2+)" note for this section.
+     *
+     * Collision rule (deliberate, and deliberately SILENT): a candidate whose [JvmErasure.overloadKey]
+     * duplicates an earlier candidate's -- including the full-arity `copy`'s -- is DROPPED with no
+     * diagnostic. `copy` is entirely Kettle-synthesized; there is no user-written Kotlin declaration to
+     * refuse, so a `kettleWarnings` entry here would be noise about a construct the user never wrote, and
+     * would fire on the extremely common `data class Point(val x: Int, val y: Int)` (where drop-x and
+     * drop-y both erase to `(I)LPoint;`). Contrast DEFARG-02's collision guard, which DOES diagnose,
+     * because there the user really did write `fun f(a, b = 1, c, d = 2)`.
+     * Consequence, documented honestly: for a data class whose fields share a JVM type, only the
+     * trailing-suffix drops survive -- `p.copy(x = 10)` works on `Point(x, y)`, `p.copy(y = 20)` does not.
+     */
+    fun copyOverloads(
+        selfType: Scala3TypeRef,
+        ctorParams: List<Scala3Param>,
+    ): List<Scala3DefDef> {
+        val n = ctorParams.size
+        val trailingDrops = (1..n).map { k -> (0 until n - k).toList() }
+        val singleNonFinalDrops = (0 until n - 1).map { i -> (0 until n).filter { it != i } }
+        val candidateIndexSets = trailingDrops + singleNonFinalDrops
+
+        val fullArityCopy = Scala3DefDef("copy", selfType, params = ctorParams)
+        val seen = mutableSetOf(JvmErasure.overloadKey(fullArityCopy))
+        return candidateIndexSets.mapNotNull { suppliedIndices ->
+            val candidate =
+                Scala3DefDef(
+                    name = "copy",
+                    returnType = selfType,
+                    params = suppliedIndices.map { ctorParams[it] },
+                    copyOverload = Scala3CopyOverload(suppliedIndices),
+                )
+            candidate.takeIf { seen.add(JvmErasure.overloadKey(it)) }
+        }
     }
 
     /**
