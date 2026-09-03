@@ -584,12 +584,12 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `TODAY every function mentioning a value class is refused with a located FUTURE-05 diagnostic and is absent from TASTY`(
+    fun `SINCE 17-02 a direct-position primitive-underlying value-class fun ships, its nullable-generic-Any siblings stay refused`(
         @TempDir tmp: Path,
     ) {
-        // A trivial always-supported sibling function is included alongside the two value-class fixtures so
-        // KettleEmittedClasspath.from's own `attribution.total > 0` sanity check has something to attribute
-        // -- every OTHER declaration in these two files references a value class and is refused.
+        // 17-01 pinned stretch/raw/addU as refused and predicted this would INVERT once 17-02 (stretch/raw)
+        // and the same generic mechanism (addU: kotlin.UInt rides it unchanged, verdict `valclass-02 route:
+        // rides-01`) landed. It has: stretch/raw/addU now erase to their underlying and ship.
         val out =
             KettleEmittedClasspath.from(
                 tmp,
@@ -598,22 +598,21 @@ class ValueClassIrProbeTest {
                 "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
             )
         val warningsText = out.kettleWarnings.joinToString("\n")
-        assertTrue(
-            out.kettleWarnings.any { it.contains("stretch") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming stretch; got:\n$warningsText",
-        )
-        assertTrue(
-            out.kettleWarnings.any { it.contains("raw") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming raw; got:\n$warningsText",
-        )
-        assertTrue(
-            out.kettleWarnings.any { it.contains("addU") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming addU; got:\n$warningsText",
-        )
-        // EXPECTED TO BE INVERTED for stretch/raw (17-02) and addU (17-03) -- a red here after those plans
-        // land is the feature LANDING, not a regression; 17-04's regression guard does not include this
-        // test's current form for these three functions (see this file's class KDoc).
+        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU")) {
+            assertFalse(
+                out.kettleWarnings.any { it.contains(".$shipped:") },
+                "SINCE 17-02, $shipped (direct-position primitive-underlying value class) must NOT be refused; got:\n$warningsText",
+            )
+        }
+        // Still refused from the SAME fixture: nullable position, generic position, Any-return position.
+        for (refused in listOf("boxNullable", "inList", "asAny")) {
+            assertTrue(
+                out.kettleWarnings.any { it.contains(".$refused:") && it.contains("FUTURE-05") },
+                "$refused must stay refused with a located FUTURE-05 diagnostic; got:\n$warningsText",
+            )
+        }
 
+        // A -Werror Scala consumer now RESOLVES stretch (writing the erased Double type).
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled =
             ScalaOracle.compile(
@@ -629,15 +628,16 @@ class ValueClassIrProbeTest {
                 ),
                 consumerOut,
                 extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+                options = listOf("-Werror"),
             )
-        assertFalse(
+        assertTrue(
             compiled.success,
-            "expected stretch to be genuinely unresolvable from Scala (not silently present and broken at runtime):\n" + compiled.output,
+            "SINCE 17-02 stretch must resolve from Scala as Double => Double:\n" + compiled.output,
         )
     }
 
     @Test
-    fun `TODAY a non-primitive-underlying value class and an Any-position value class stay refused`(
+    fun `a non-primitive-underlying value class and an Any-position value class stay refused`(
         @TempDir tmp: Path,
     ) {
         val out =

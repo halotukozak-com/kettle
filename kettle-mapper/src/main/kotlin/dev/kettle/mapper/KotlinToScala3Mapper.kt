@@ -1259,6 +1259,24 @@ class KotlinToScala3Mapper {
             return emptyList()
         }
 
+        // VALCLASS-01: an `Any`/type-parameter RETURN position stays refused even when a parameter erased.
+        // Measured (17-01 `BOX_VS_ERASE_MATRIX`): `fun asAny(m: Meters): Any` compiles to
+        // `asAny-WBzxQrk(D)Ljava/lang/Object;` -- the parameter erases to `D`, but the returned value class
+        // is BOXED (`box-impl`) up to `Object`. Erase-everywhere cannot represent that box (the consumer
+        // would receive a phantom `kettle.sample.Meters` instance typed `Any`), so the whole function is
+        // refused with a located diagnostic rather than shipped with a value-class-name leak at runtime.
+        if (valueClassMangledHost && (fn.returnType.dottedName == "kotlin.Any" || fn.returnType.isTypeParameterRef)) {
+            refuse(
+                UnsupportedConstruct.VALUE_CLASS,
+                "function",
+                fullName,
+                "takes or returns a @JvmInline value class AND returns kotlin.Any / a type parameter; the " +
+                    "returned value class is boxed to a name it cannot be given in TASTY",
+                fn.location,
+            )
+            return emptyList()
+        }
+
         // Scala3DefDef's 10-03 invariants THROW on a collision; a throw inside the mapper is not a
         // diagnostic, it aborts the whole module. Refuse explicitly, in the mapper's own established
         // refuse-and-return-null style, before ever constructing the Scala3DefDef.
