@@ -245,9 +245,10 @@ class KettleTastyPipelineTest {
     fun `an unrepresentable declaration is reported as a warning and does not fail the build`(
         @TempDir tmp: Path,
     ) {
-        // 08-06: a function's own (single-bound) type parameter is now representable (`fun <T> id(x: T): T`
-        // no longer refuses) -- this fixture uses a type parameter with MULTIPLE upper bounds (a `where`
-        // clause) instead, still genuinely unrepresentable in v1 (UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS).
+        // 08-06 made a function's own single-bound type parameter representable and BOUNDS-01 (Phase 15)
+        // made a multi-upper-bound one representable (emitted as a Scala 3 intersection bound) -- this
+        // fixture uses a REIFIED type parameter instead, still genuinely unrepresentable in v1
+        // (UnsupportedConstruct.REIFIED_TYPE_PARAMETER, tracked as FUTURE-01).
         val (result, _) =
             compileAndList(
                 tmp,
@@ -256,11 +257,8 @@ class KettleTastyPipelineTest {
                     """
                     package a.b
 
-                    interface Named
-                    interface Aged
-
                     class G {
-                      fun <T> id(x: T): T where T : Named, T : Aged = x
+                      inline fun <reified T> id(x: T): String = T::class.simpleName ?: "?"
                     }
                     """.trimIndent(),
             )
