@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 16's ground truth re-confirms the 11-02 GO verdict (`verdict still holds: yes`, 0 golden movement, all 3 `GenericConstructorInferenceAcceptanceTest` cases green under the re-applied throwaway prototype, fully discarded afterward) and finds BOUNDS-02's class-level f-bound needs a SEPARATE fix beyond the merged GENINFER-02 change (`class-level f-bound sufficiency: no` — `classLevelTypeParam`'s applied-bound tag `APPLIEDtpt` (162) vs native `APPLIEDtype` (161), `scala.MatchError: 162` on unpickle; see Accumulated Context below). 16-02 implements GENINFER-02 + BOUNDS-02's throw-fix half from the verdict + `16-RESEARCH.md` (not from the discarded prototype); 16-02/16-03 must decide how to handle the class-level tag-fix escalation."
-stopped_at: Completed 16-01-PLAN.md — ground truth + throwaway prototype re-confirmation; 16-02 next
-last_updated: "2026-09-03T17:25:56.447Z"
-last_activity: 2026-09-03 — 16-01 committed (`23a8e1c`/`e5f7644`); Phase 16 in progress
+status: "16-02 (GENINFER-02) implemented: Scala3TreePickler.primaryConstructor pickles a generic class's primary constructor exactly like defDef pickles a generic method (fresh labelled TYPEPARAM + TYPEREFdirect self-reference via a new selfAwareCtorParamTpt helper). GenericConstructorInferenceAcceptanceTest's 4 cases green (Box/Pair inference, -Werror, executed values); class Sorter<T : Comparable<T>> no longer throws at emit as a side effect (consumer-usability still refused, deferred to 16-03/v2 per the class-level tag bug 16-01 found). 0 golden-byte movement (new GOLDEN_GENERIC_CTOR_ASTS added, nothing existing edited); one same-session Rule-1 bug fix (selfAwareCtorParamTpt) preserved byte-identity for non-type-param ctor params. 16-03 next (class-level refuse guard + method-level f-bound fork)."
+stopped_at: Completed 16-02-PLAN.md
+last_updated: "2026-09-03T18:02:05.873Z"
+last_activity: 2026-09-03 — 16-02 committed (`7e33c7b`/`2ef0397`/`bd67202`/`66ef4c5`); Phase 16 in progress
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 25
-  completed_plans: 18
+  completed_plans: 19
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01 complete, 16-02 next.
-Plan: 16-01 (ground truth + throwaway prototype re-confirmation) done — carried NO requirement ID.
-Status: Phase 16's ground truth re-confirms the 11-02 GO verdict (`verdict still holds: yes`, 0 golden movement, all 3 `GenericConstructorInferenceAcceptanceTest` cases green under the re-applied throwaway prototype, fully discarded afterward) and finds BOUNDS-02's class-level f-bound needs a SEPARATE fix beyond the merged GENINFER-02 change (`class-level f-bound sufficiency: no` — `classLevelTypeParam`'s applied-bound tag `APPLIEDtpt` (162) vs native `APPLIEDtype` (161), `scala.MatchError: 162` on unpickle; see Accumulated Context below). 16-02 implements GENINFER-02 + BOUNDS-02's throw-fix half from the verdict + `16-RESEARCH.md` (not from the discarded prototype); 16-02/16-03 must decide how to handle the class-level tag-fix escalation.
-Last activity: 2026-09-03 — 16-01 committed (`23a8e1c`/`e5f7644`); Phase 16 in progress
+Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01/16-02 complete, 16-03 next.
+Plan: 16-02 (GENINFER-02 implementation) done — carried NO requirement ID (16-04 owns GENINFER-02/BOUNDS-02).
+Status: `Scala3TreePickler.primaryConstructor` pickles a generic class's primary constructor exactly like `defDef` pickles a generic method — own `patchScopeCounter` scope, fresh labelled `TYPEPARAM` via `selfAwareConstructorLevelTypeParam`, value-param types via a new `selfAwareCtorParamTpt` helper (see Accumulated Context below for why NOT `defDef`'s own `selfAwareTpt`). `GenericConstructorInferenceAcceptanceTest`'s 4 cases green (`new Box(Circle(1.0))`, bare `Box(Circle(1.0))`, `Pair(x, y)`, the explicit-type-argument control). `class Sorter<T : Comparable<T>>` no longer throws at emit as a side effect — NOT consumer-usable yet (16-03 refuses it with a diagnostic; the class-level tag fix stays deferred to v2 per the user's 2026-09-03 decision). 0 golden-byte movement; every named regression guard green.
+Last activity: 2026-09-03 — 16-02 committed (`7e33c7b`/`2ef0397`/`bd67202`/`66ef4c5`); Phase 16 in progress
 Phase 15 CLOSED — Complex Type-Parameter Bounds. **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -74,6 +74,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 15 P02 | ~4h (rate-limit interruption; STOPPED on an erasure-divergence finding) | 2.5/3 tasks | 3 production + 5 test |
 | Phase 15 P03 | ~20min (orchestrator descope bookkeeping) | — | REQUIREMENTS.md + FEATURE-PARITY.md |
 | Phase 16 P01 | ~110min | 2 tasks | 2 files |
+| Phase 16 P02 | 70min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -571,6 +572,49 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   `16-PROTOTYPE-FINDINGS.md`. One session rate-limit interruption between Task 1's commit and Task 2's start;
   resumed cleanly, no rework.
 
+### Phase 16 — 16-02 GENINFER-02 implementation (2026-09-03)
+
+- **`Scala3TreePickler.primaryConstructor` now returns `Picked` and pickles a generic class's primary
+  constructor exactly like `defDef` pickles a generic method** — own `patchScopeCounter` scope
+  (`ctorTypeParamLabels`), each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via
+  `selfAwareConstructorLevelTypeParam` (not the plain, unaware `constructorLevelTypeParam`), value-param
+  types via a NEW `selfAwareCtorParamTpt` helper. `pickleClass` folds the constructor's `Picked` directly
+  (`plain(constructor)` → `constructor`); patches/labels bubble to `pickle()`'s single `resolvePatches()` —
+  still entirely DEFDEF-local, a second exception structurally identical to 08-06's, documented verbatim in
+  the class KDoc. `constructorLevelTypeParam` has no remaining call site — kept, `@Suppress("unused")`d, body
+  unchanged (verdict row 6). `patchScopeCounter` ordering shifts (ctor now `scopeId=0`, first method `=1`) —
+  confirmed zero-byte-impact (`scopeId` is a label-map key only).
+- **Deviation (Rule 1 - bug), found deriving the new golden**: reusing `defDef`'s own `selfAwareTpt` verbatim
+  for the constructor's value-parameter types (as the verdict table's row 4 literally specifies) silently
+  dropped the pre-existing UNCONDITIONAL `IDENTtpt` wrap real scalac's own primary constructor always uses
+  (`CaseClassGroundTruthTest`'s measured ground truth) for a NON-type-param-typed parameter (`class
+  Circle(val radius: Double)`, `class Plain(val n: Int)`) — `selfAwareTpt`'s fallback is `tpt()` (wraps
+  `IDENTtpt` ONLY for a type-param ref), correct for `defDef`'s own ordinary method params but wrong for the
+  constructor's own idiosyncratic always-wrap shape. No existing golden/regression test caught it (`BOX_UNIT`'s
+  `ctorParams` is empty), so the full Task-2 regression run passed regardless — real scalac accepts either
+  shape at the `PARAM.tpt` slot (not a correctness bug, a byte-identity violation of the plan's own stated
+  invariant). Fixed with a new `selfAwareCtorParamTpt` (falls back to `identTpt`, not `tpt`) — restores exact
+  pre-plan bytes for every ordinary constructor parameter; the T-typed self-reference path is unaffected.
+- **`GenericConstructorInferenceAcceptanceTest`'s 4 cases green, fast leg**: `new Box(Circle(1.0))` → `1.0`;
+  bare `Box(Circle(1.0))` (Creator Applications) → `1.0`; `Pair(Tag("k"), Circle(2.0))` (both type args
+  inferred) → `"k:2.0"`; the explicit-type-argument control unchanged → `1.0`. All `-Werror`, all execute via
+  `invokeObjectMethod`. `class Sorter<T : Comparable<T>>` no longer throws `IllegalArgumentException` at emit
+  (a SIDE EFFECT, not a claimed BOUNDS-02 fix — it is NOT consumer-usable: `classLevelTypeParam`'s own
+  applied-bound tag bug from 16-01 is untouched by this plan; `FBoundGroundTruthTest`'s throw-pin test is now
+  expectedly inverted, 16-03 replaces it with a positive/refuse test).
+- **0 golden-byte movement, confirmed on disk**: every existing `GOLDEN_*` array, `Row27GroundTruthTest`,
+  `TastyQueryReadBackTest`, `MirrorAcceptanceTest`, `IntersectionBoundShapeAcceptanceTest`,
+  `IntersectionBoundGroundTruthTest`, and the full Arrow suite green and byte-unmoved
+  (`git status --porcelain kettle-tasty-emitter/src/test` clean after every `--rerun`). New
+  `GOLDEN_GENERIC_CTOR_ASTS` added (a generic class WITH a `T`-typed ctor value parameter — the one shape
+  `GOLDEN_BOX_ASTS` never covered, since `BOX_UNIT`'s `ctorParams` is empty) — added, not edited into the
+  existing golden. `./gradlew build --continue -PscalaTestVersion=3.8.4` green module-wide except the one
+  expected `FBoundGroundTruthTest` inversion (408 `kettle-tasty-emitter` tests, 1 expected fail).
+- 16-02 ticked NO requirement ID (16-04 owns GENINFER-02/BOUNDS-02); `REQUIREMENTS.md`/`FEATURE-PARITY.md`
+  unmodified. `Scala3TypeMapping.kt` and `kettle-model` untouched; `Row27GroundTruthTest` unedited; `git stash
+  list` empty throughout. Four commits: `7e33c7b` (test, Task 1 RED), `2ef0397` (feat, Task 2 GENINFER-02),
+  `bd67202` (fix, the Rule-1 deviation above), `66ef4c5` (test, Task 3 golden guard).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -590,6 +634,6 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
 
 ## Session Continuity
 
-Last session: 2026-09-03T17:25:56.443Z
+Last session: 2026-09-03T18:02:05.867Z
 Resume file: None
-Stopped at: Completed 16-01-PLAN.md — ground truth + throwaway prototype re-confirmation; 16-02 next
+Stopped at: Completed 16-02-PLAN.md
