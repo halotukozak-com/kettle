@@ -1359,6 +1359,54 @@ class Scala3TreePicklerTest {
         assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
     }
 
+    // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
+
+    /**
+     * `GOLDEN_GENERIC_CTOR_ASTS` guards the ONE shape no existing golden covers: a generic class with a
+     * `T`-typed CONSTRUCTOR VALUE PARAMETER (`BOX_UNIT` is generic but has EMPTY `ctorParams` — see "an
+     * isCase false class with empty ctorParams still pickles the golden Box bytes byte-for-byte" above).
+     * A NEW golden constant, added alongside the existing frozen `Box` golden byte array — not edited into it.
+     */
+    @Test
+    fun `a generic class with a T-typed constructor value parameter pickles a fresh ctor TYPEPARAM plus a TYPEREFdirect self-reference`() {
+        val (asts, names) = pickled(GBOX_UNIT)
+        assertArrayEquals(GOLDEN_GENERIC_CTOR_ASTS, asts) {
+            "expected golden generic-ctor bytes, got:\n" + AstDecoder.render(asts, names)
+        }
+        val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
+
+        // The type-param-clause's FIRST child is a fresh TYPEPARAM (133), NOT a SHAREDtype (61) back-reference
+        // to the class-level TYPEPARAM.
+        val firstChild = ctor.children.first()
+        assertEquals(TastyFormat.TYPEPARAM(), firstChild.tag) { AstDecoder.render(asts, names) }
+        assertNotEquals(TastyFormat.SHAREDtype(), firstChild.tag) { AstDecoder.render(asts, names) }
+
+        // The item PARAM subtree contains a TYPEREFdirect (63) local-symbol address, not the owner-qualified
+        // by-name Box#T chain.
+        val itemParam = ctor.children.first { it.tag == TastyFormat.PARAM() && it.name == "item" }
+        assertTrue(flatTags(itemParam).contains(TastyFormat.TYPEREFdirect())) { AstDecoder.render(asts, names) }
+    }
+
+    /**
+     * A NON-generic class's primary constructor is unaffected by GENINFER-02: no `TYPEPARAM` clause (there
+     * are no class type parameters to re-emit), no `TYPEREFdirect` (nothing self-references), and the `n`
+     * PARAM keeps the plain `IDENTtpt -> TYPEREF` by-name form every ordinary (non-type-param) constructor
+     * value parameter always used.
+     */
+    @Test
+    fun `a non-generic class's primary constructor is byte-identical to the pre-GENINFER-02 shape`() {
+        val (asts, names) = pickled(PLAIN_CTOR_UNIT)
+        val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
+        assertFalse(flatTags(ctor).contains(TastyFormat.TYPEPARAM())) { AstDecoder.render(asts, names) }
+        assertFalse(flatTags(ctor).contains(TastyFormat.TYPEREFdirect())) { AstDecoder.render(asts, names) }
+
+        val nParam = ctor.children.first { it.tag == TastyFormat.PARAM() && it.name == "n" }
+        assertEquals(TastyFormat.IDENTtpt(), nParam.children.first().tag) { AstDecoder.render(asts, names) }
+        val typeRefNode = nParam.children.first().children.first()
+        assertEquals(TastyFormat.TYPEREF(), typeRefNode.tag) { AstDecoder.render(asts, names) }
+        assertEquals("Int", typeRefNode.name) { AstDecoder.render(asts, names) }
+    }
+
     companion object {
         private const val PKG = "kettle.emitted"
 
@@ -1383,6 +1431,51 @@ class Scala3TreePicklerTest {
                 "80 d4 40 83 83 d0 84 9c cd 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
                     "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8b 91 2d 6f " +
                     "85 75 85 5a 75 84 40 83 81 8a 92 6f 85 75 85 5a 75 84 40 83",
+            )
+
+        // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
+
+        /** `class GBox<T>(val item: T)` — generic, ONE type parameter, ONE T-typed constructor value
+         *  parameter (a shape [BOX_UNIT] does NOT cover — its `ctorParams` is empty). */
+        private val GBOX_UNIT =
+            Scala3SourceUnit(
+                PKG,
+                "GBox",
+                classDef =
+                    Scala3ClassDef(
+                        PKG,
+                        "GBox",
+                        typeParams = listOf(Scala3TypeParam("T")),
+                        classParent = Scala3TypeRef.OBJECT,
+                        ctorParams = listOf(Scala3Param("item", Scala3TypeRef.typeParam("T"))),
+                    ),
+            )
+
+        /** `class Plain(val n: Int)` — a non-generic control for the same [GOLDEN_GENERIC_CTOR_ASTS] guard. */
+        private val PLAIN_CTOR_UNIT =
+            Scala3SourceUnit(
+                PKG,
+                "Plain",
+                classDef =
+                    Scala3ClassDef(
+                        PKG,
+                        "Plain",
+                        classParent = Scala3TypeRef.OBJECT,
+                        ctorParams = listOf(Scala3Param("n", Scala3TypeRef("scala", "Int"))),
+                    ),
+            )
+
+        /**
+         * The measured ASTs section for [GBOX_UNIT], captured the same way the frozen `Box` golden byte
+         * array (above) was (pickle once, decode, paste the actual bytes) — 16-02's NEW golden guard for
+         * the one shape no existing golden covers (a generic class with a `T`-typed constructor value
+         * parameter). ADDED, not edited into the existing `Box` golden.
+         */
+        private val GOLDEN_GENERIC_CTOR_ASTS: ByteArray =
+            hexToBytes(
+                "80 c3 40 83 83 bf 84 9c bc 85 8d 85 a3 88 75 86 40 87 75 88 40 87 06 16 88 8c b0 8a 8f 5f 75 8d " +
+                    "40 8c 75 8d 40 8c 82 9d 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 86 88 90 6f 85 3f 00 00 00 a9 " +
+                    "75 91 40 87 20",
             )
 
         // ---- object / companion / $package fixtures (03-05) ----------------------------------
