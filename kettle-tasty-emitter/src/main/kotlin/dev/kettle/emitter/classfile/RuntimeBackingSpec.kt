@@ -1,5 +1,9 @@
 package dev.kettle.emitter.classfile
 
+// DEFARG-03, ctor default abi: marker-mask; aux ctor route: methods-list (14-DEFARG-VERDICT.md)
+
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
+import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
@@ -27,8 +31,18 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * [RuntimeBackingSpec.operatorAliases] sits on a [MODULE_FACADE]/[CASE_CLASS] spec exactly the way
  * [RuntimeBackingSpec.defaultForwarders] already does — see [OperatorAliasRuntimeBacking] for the shared
  * body-emission logic.
+ *
+ * [RuntimeBackingKind.CTOR_DEFAULT_FORWARD] (DEFARG-03, Phase 14) is [DEFAULT_FORWARD]'s constructor
+ * sibling: a Kotlin class whose PRIMARY constructor carries a defaulted parameter gets one reduced-arity
+ * `Scala3DefDef` named [CONSTRUCTOR_NAME] per omittable parameter set (`KotlinToScala3Mapper.mapClassDef`),
+ * appended to `Scala3ClassDef.methods` exactly like [DEFAULT_FORWARD]'s own trailing-default-suffix
+ * overloads — patched DIRECTLY onto the real, kotlinc-compiled root class, never a facade. Structurally
+ * DIFFERENT from [DEFAULT_FORWARD] in exactly one way (`14-DEFARG-VERDICT.md`, `ctor default abi:
+ * marker-mask`): kotlinc never compiles a static `<init>$default` (a JVM `<init>` can never be
+ * `INVOKESTATIC`d), so the new constructor overload's body `INVOKESPECIAL`s kotlinc's own real,
+ * already-compiled marker+mask `<init>` instead — see [CtorDefaultForwarderRuntimeBacking].
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -115,6 +129,14 @@ data class RuntimeBackingSpec(
      * [dev.kettle.emitter.classfile.CaseClassRuntimeBacking] for the `ALOAD 0; GETFIELD`-sourced body.
      */
     val copyOverloads: List<CopyOverload> = emptyList(),
+    /**
+     * One entry per synthesized reduced-arity constructor overload (DEFARG-03, Phase 14) whose new `<init>`
+     * lands on THIS spec's own [rootInternalName] (kotlinc's real, already-compiled root class, patched
+     * directly). See [CtorDefaultForwarder] and
+     * [dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking] for the `INVOKESPECIAL`-into-
+     * kotlinc's-own-marker+mask-`<init>` body.
+     */
+    val ctorDefaultForwarders: List<CtorDefaultForwarder> = emptyList(),
 ) {
     /**
      * One synthesized partial-`copy` overload's runtime backing (DEFARG-01): a NEW instance method named
@@ -123,6 +145,25 @@ data class RuntimeBackingSpec(
      * [RuntimeBackingSpec.accessors], which is in constructor-parameter order.
      */
     data class CopyOverload(val suppliedIndices: List<Int>)
+
+    /**
+     * One reduced-arity constructor overload's runtime backing (DEFARG-03): a NEW `<init>` on the real,
+     * kotlinc-compiled root class whose body loads `this`, interleaves the supplied arguments and a dummy
+     * per dropped parameter at their ORIGINAL positions, pushes [mask] and a null
+     * `DefaultConstructorMarker`, and `INVOKESPECIAL`s kotlinc's own marker+mask `<init>` on the same
+     * class. Nothing about this shape appears in Kettle's emitted TASTY — the TASTY declares an ordinary
+     * reduced-arity Scala constructor (`.planning/ROADMAP.md` Phase 14 success criterion 4).
+     */
+    data class CtorDefaultForwarder(
+        /** This new `<init>`'s OWN descriptor: the supplied parameters only, returning V. */
+        val descriptor: String,
+        /** The real marker+mask `<init>` descriptor kotlinc compiled, measured in 14-01. */
+        val defaultCtorDescriptor: String,
+        /** Bitmask over ALL original constructor value parameters, 0-indexed. */
+        val mask: Int,
+        /** JVM descriptor of each DROPPED parameter, in ORIGINAL declaration order. */
+        val droppedParamDescriptors: List<String>,
+    )
 
     /** One case-class/plain-class accessor: its name and its JVM descriptor. [isMutable] (row 26,
      *  `.planning/FEATURE-PARITY.md`) is read only by [RuntimeBackingKind.PLAIN_ACCESSORS] backing (a
@@ -252,6 +293,10 @@ data class RuntimeBackingSpec(
         private const val KIND_FACADE = "facade"
         private const val KIND_DEFAULT_FORWARD = "default_forward"
         private const val KIND_OPERATOR_ALIAS = "operator_alias"
+        private const val KIND_CTOR_DEFAULT_FORWARD = "ctor_default_forward"
+
+        /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (measured, 14-01). */
+        private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
         private const val HOST_STATIC = "static"
         private const val HOST_INSTANCE = "instance"
         private const val RECEIVER_NONE = "none"
@@ -414,6 +459,25 @@ data class RuntimeBackingSpec(
                         )
                     }
 
+            // DEFARG-03 (Phase 14): [CTOR_DEFAULT_FORWARD]'s own spec -- a Kotlin class's OWN reduced-arity
+            // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
+            // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
+            // facade indirection, exactly parallel to [defaultForwardSpec]/[operatorAliasSpec] above.
+            val ctorDefaultForwardSpec =
+                classDef?.methods
+                    ?.filter { it.name == CONSTRUCTOR_NAME }
+                    ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef) }
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { entries ->
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.CTOR_DEFAULT_FORWARD,
+                            rootInternalName = rootInternalName,
+                            moduleInternalName = "",
+                            simpleName = unit.rootName,
+                            ctorDefaultForwarders = entries,
+                        )
+                    }
+
             // Companion-facade gap (found 2026-08-29, verifying FIDELITY-05): a PLAIN (non-case, non-enum)
             // class's own companion object previously got NO runtime backing at all -- `Point$.class` was
             // written as a completely empty stub (`ClassFileEditor`'s zero-member shape) with no `MODULE$`
@@ -443,7 +507,7 @@ data class RuntimeBackingSpec(
                     null
                 }
 
-            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec, companionFacadeSpec) +
+            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec, ctorDefaultForwardSpec, companionFacadeSpec) +
                 (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
@@ -722,6 +786,33 @@ data class RuntimeBackingSpec(
             }.getOrNull()
         }
 
+        /**
+         * Builds one [CtorDefaultForwarder] for [def] (a synthesized reduced-arity constructor overload --
+         * `def.name == CONSTRUCTOR_NAME` and `def.defaultForward` must be non-null; returns null otherwise,
+         * or when a type is not descriptor-representable). The full ORIGINAL constructor parameter list is
+         * read straight from [classDef.ctorParams][Scala3ClassDef.ctorParams] -- already in original
+         * declaration order, so no mask-driven reconstruction from `def.params + def.defaultForward.droppedParams`
+         * is needed and cannot drift. Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw
+         * contract: a computation failure drops just this one forwarder.
+         */
+        private fun buildCtorDefaultForwarder(
+            def: Scala3DefDef,
+            classDef: Scala3ClassDef,
+        ): CtorDefaultForwarder? {
+            val forward = def.defaultForward ?: return null
+            return runCatching {
+                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
+                val fullParamDescriptors = classDef.ctorParams.joinToString("") { JvmDescriptors.descriptorOf(it.type) }
+                val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
+                CtorDefaultForwarder(
+                    descriptor = descriptor,
+                    defaultCtorDescriptor = defaultCtorDescriptor,
+                    mask = forward.mask,
+                    droppedParamDescriptors = forward.droppedParams.map { JvmDescriptors.descriptorOf(it.type) },
+                )
+            }.getOrNull()
+        }
+
         /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
         private fun kotlinGetterName(propertyName: String): String =
             "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
@@ -780,6 +871,7 @@ data class RuntimeBackingSpec(
                     RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
                     RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
                     RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
+                    RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
                 }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -850,6 +942,15 @@ data class RuntimeBackingSpec(
                     "operatoralias ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.realMethodName} " +
                         receiverText + companionSuffix
             }
+            // DEFARG-03 (Phase 14): one line per reduced-arity constructor overload. Descriptors never
+            // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
+            // comma either) with `-` as the empty-list sentinel, same convention as `copyoverload`/
+            // `defaultforward`.
+            spec.ctorDefaultForwarders.forEach {
+                lines +=
+                    "ctordefaultforward ${it.descriptor} ${it.defaultCtorDescriptor} ${it.mask} " +
+                        (if (it.droppedParamDescriptors.isEmpty()) "-" else it.droppedParamDescriptors.joinToString(","))
+            }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -870,6 +971,7 @@ data class RuntimeBackingSpec(
             val defaultForwarders = mutableListOf<DefaultForwarder>()
             val operatorAliases = mutableListOf<OperatorAlias>()
             val copyOverloads = mutableListOf<CopyOverload>()
+            val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -883,6 +985,7 @@ data class RuntimeBackingSpec(
                                 KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
                                 KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
                                 KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
+                                KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
                                 else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                             }
                     }
@@ -1021,6 +1124,19 @@ data class RuntimeBackingSpec(
                             )
                     }
 
+                    line.startsWith("ctordefaultforward ") -> {
+                        val parts = line.removePrefix("ctordefaultforward ").split(" ")
+                        require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
+                        val droppedParamDescriptors = if (parts[3] == "-") emptyList() else parts[3].split(",")
+                        ctorDefaultForwarders +=
+                            CtorDefaultForwarder(
+                                descriptor = parts[0],
+                                defaultCtorDescriptor = parts[1],
+                                mask = parts[2].toInt(),
+                                droppedParamDescriptors = droppedParamDescriptors,
+                            )
+                    }
+
                     else -> {
                         throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
                     }
@@ -1039,6 +1155,7 @@ data class RuntimeBackingSpec(
                 defaultForwarders = defaultForwarders,
                 operatorAliases = operatorAliases,
                 copyOverloads = copyOverloads,
+                ctorDefaultForwarders = ctorDefaultForwarders,
             )
         }
     }
