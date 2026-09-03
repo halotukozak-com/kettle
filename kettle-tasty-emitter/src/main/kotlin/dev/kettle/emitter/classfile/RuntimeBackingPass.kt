@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+// DEFARG-03, ctor default abi: marker-mask (14-DEFARG-VERDICT.md)
+
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -109,6 +111,22 @@ object RuntimeBackingPass {
                                 backedFiles.add(rootClassFile)
                                 skippedReasons += result.skipped
                             } else if (result is OperatorAliasRuntimeBacking.BackingResult.Skipped) {
+                                skippedReasons += result.reason
+                            }
+                        }
+
+                        RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> {
+                            // DEFARG-03: a reduced-arity constructor overload patches its own real root
+                            // class directly -- no facade indirection, exactly parallel to DEFAULT_FORWARD/
+                            // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
+                            // marker+mask <init> rather than INVOKESTATIC-ing a static $default (no such
+                            // method ever exists for a constructor).
+                            val result = CtorDefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            if (result is CtorDefaultForwarderRuntimeBacking.BackingResult.Backed) {
+                                Files.write(rootClassFile, result.rootBytes)
+                                backedFiles.add(rootClassFile)
+                                skippedReasons += result.skipped
+                            } else if (result is CtorDefaultForwarderRuntimeBacking.BackingResult.Skipped) {
                                 skippedReasons += result.reason
                             }
                         }
