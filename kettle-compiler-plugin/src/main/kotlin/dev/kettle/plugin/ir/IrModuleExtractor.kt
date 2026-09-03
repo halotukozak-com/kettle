@@ -645,7 +645,26 @@ class IrModuleExtractor {
                 } else {
                     null
                 },
+            // VALCLASS-02 (17-03, `iface-impl guard: targeted`): a value class implementing an interface
+            // (`Ordinal : Comparable<Ordinal>`) is kept refused. Measured (17-01 `IFACE_VC_DETECTABLE_FROM_CLASSFILE`):
+            // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
+            // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
+            valueClassHasExtraSupertype =
+                classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
         )
+    }
+
+    /**
+     * True when [this] refers to `kotlin.Any` — used by [toKTypeRef] to decide whether a `@JvmInline value
+     * class` declares an EXTRA supertype (an interface). Measured (17-01): kotlinc omits the implicit `Any`
+     * from a class's `superTypes` the moment any explicit supertype is present, so an interface-implementing
+     * value class's `superTypes` is `[Comparable<...>]` (no `Any`) while a plain one's is `[Any]`; checking
+     * explicitly is correct either way.
+     */
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrType.isKotlinAny(): Boolean {
+        val classId = classOrNull?.owner?.classIdOrFail ?: return false
+        return classId.packageFqName.asString() == "kotlin" && classId.relativeClassName.asString() == "Any"
     }
 
     /**

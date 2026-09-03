@@ -83,6 +83,16 @@ data class KTypeRef(
      * chain, so this field is purely additive and position-scoped (never consulted from `toScala3`).
      */
     val valueClassUnderlying: KTypeRef? = null,
+    /**
+     * VALCLASS-02 (Phase 17, 17-03 — `17-VALUE-CLASS-VERDICT.md` `iface-impl guard: targeted`): true when
+     * [isValueClass] AND the value class declares at least one supertype other than `kotlin.Any` (i.e. it
+     * implements an interface, such as `@JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal>`).
+     * Such a value class is kept REFUSED in v1.1 (a scope decision per `17-CONTEXT.md`): kotlinc would box
+     * it whenever it is used AS the interface, and the table-stakes erase cannot represent that.
+     * `Scala3TypeMapping.tableStakesValueClassUnderlying` gates on `!valueClassHasExtraSupertype`. Additive,
+     * defaulted false, so every pre-Phase-17 and every 17-02 caller is unaffected.
+     */
+    val valueClassHasExtraSupertype: Boolean = false,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }
