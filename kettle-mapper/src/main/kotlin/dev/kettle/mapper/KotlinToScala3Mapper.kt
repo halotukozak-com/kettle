@@ -312,7 +312,7 @@ class KotlinToScala3Mapper {
                 val nestedClasses =
                     emittableNested
                         .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-                        .mapNotNull { mapClassDef(pkg, it) }
+                        .mapNotNull { mapClassDef(pkg, it, nested = true) }
                         .map { it.copy(owner = Scala3TypeRef(pkg, decl.simpleName)) }
                 val nestedObjects = nestedClasses.filter { it.isCase }.map { nestedCaseCompanion(pkg, it) }
                 val nestedSimpleNames = nestedClasses.map { it.simpleName }.toSet()
@@ -596,6 +596,7 @@ class KotlinToScala3Mapper {
         pkg: String,
         decl: KClassDecl,
         childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
+        nested: Boolean = false,
     ): Scala3ClassDef? {
         // FUTURE-05 (found 2026-08-29): a defensive backstop, currently UNREACHABLE in practice --
         // IrModuleExtractor.extractClass already excludes `irClass.isValue` at EXTRACTION time (08-01,
@@ -709,7 +710,7 @@ class KotlinToScala3Mapper {
                 traitParents
             }
         if (decl.isData) {
-            methods = methods + CaseClassSynthesis.classMembers(selfType, mappedCtorParams)
+            methods = methods + CaseClassSynthesis.classMembers(selfType, mappedCtorParams, synthesizePartialCopy = !nested)
         }
         val caseAccessors =
             if (decl.isData) {

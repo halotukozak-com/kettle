@@ -478,6 +478,9 @@ data class RuntimeBackingSpec(
                         moduleInternalName = "$nestedRootInternalName$",
                         simpleName = cls.simpleName,
                         accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                        // DEFARG-01 partial `copy` is TOP-LEVEL-data-class only (see
+                        // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
+                        // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
                         copyOverloads =
                             cls.methods.mapNotNull { m ->
                                 m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
