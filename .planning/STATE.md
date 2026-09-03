@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: **VALCLASS-02 SHIPS (fast leg) + deep-cut refusal guards landed.** UInt/ULong/UByte/UShort round-trip rung-3 via 17-02's erase+mangle mechanism (valclass-02 route: rides-01, with a SANCTIONED_UNSIGNED_PRIMITIVES carve-out since the stdlib unsigned types implement Comparable). iface-impl guard (targeted) + explicit kotlin.Result diagnostic added. Nullable / non-primitive-underlying / interface-impl / kotlin.Result all refused with a located FUTURE-05 diagnostic, proven by real fixtures. Arrow @JvmInline count unmoved at 106 (not 111 -- Phase 16 re-categorized 5). Scala3TreePickler.kt byte-identical 17-01..17-03. NO requirement ID ticked (17-04 owns VALCLASS-01/02). 17-04 (closing) next.
-stopped_at: Completed 17-03-PLAN.md (VALCLASS-02 + deep-cut refusal guards); 17-04 (closing) next
-last_updated: "2026-09-03T22:18:52.897Z"
-last_activity: 2026-09-04 — 17-03 committed (`8c3473d`/`525d1ba`/`cd75d84`); VALCLASS-02 ships (fast leg), 17-04 (closing) next
+status: **PHASE 17 CLOSED — FULL SHIP (fast leg).** VALCLASS-01 (value classes over primitive/String) and VALCLASS-02 (`UInt`/`ULong`/`UByte`/`UShort`) ticked `[x]` "Validated (fast leg)" in REQUIREMENTS.md; FEATURE-PARITY.md value-class/unsigned rows (Extended Fidelity FUTURE-05/06 + pain-points rows 3/4) moved Deferred → Complete in place (73% → 80%, 24/30), dated 2026-09-04 footer. Erase-everywhere + `.class`-scan mangled-name forwarder; `Scala3TreePickler.kt` byte-identical 17-01→17-04. Full fast-leg gate green (1194 tests); the complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests) — Phase 15 `ANDtype` and Phase 16 generic-constructor inference both re-confirmed unmoved. Arrow `@JvmInline` baseline unmoved at 106. Both showcases rebuilt clean on 3.8.4. Zero production code changed by 17-04. **Both-legs (3.3.8) confirmation of VALCLASS-01/02 batched into Phase 18.** Phase 18 (Milestone Validation) next.
+stopped_at: Completed 17-04-PLAN.md — Phase 17 CLOSED (VALCLASS-01/02 fast-leg ticked); Phase 18 next
+last_updated: "2026-09-04T22:45:00.000Z"
+last_activity: 2026-09-04 — 17-04 closed Phase 17 (VALCLASS-01/02 "Validated (fast leg)"); FEATURE-PARITY rows 3/4 + FUTURE-05/06 → Complete; Phase 18 next
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 25
-  completed_plans: 24
+  completed_plans: 25
 ---
 
 # Project State
@@ -33,20 +33,16 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (3/4 plans complete). Phase 16 CLOSED.
-Plan: 17-03 (VALCLASS-02 + deep-cut refusal guards, NO req ID) done — see "### Phase 17 — 17-03 VALCLASS-02
-+ deep-cut refusal guards (2026-09-04)" below. 17-01/17-02 done before it.
-Status: **VALCLASS-02 SHIPS (fast leg).** `kotlin.UInt`/`ULong`/`UByte`/`UShort` round-trip rung-3 from a `-Werror`
-Scala consumer through 17-02's erase-to-signed-underlying + mangled-name-forwarder mechanism UNCHANGED (`valclass-02
-route: rides-01`) — the RAW round-trip value only (`addU(2,3)==5` etc.), NOT unsigned-correct arithmetic. ONE carve-out
-(`SANCTIONED_UNSIGNED_PRIMITIVES`): the four stdlib unsigned types implement `Comparable<T>`, so the new iface-impl
-guard would otherwise refuse them. **iface-impl guard: targeted** — `KTypeRef.valueClassHasExtraSupertype` from
-`classSymbol.owner.superTypes`; an interface-implementing value class (`Ordinal : Comparable`) is refused with a located
-`FUTURE-05` diagnostic. **`kotlin.Result`** gets an explicit named diagnostic (same `VALUE_CLASS` category, dotted-name
-matched). Nullable / non-primitive-underlying / interface-impl / `kotlin.Result` all proven refused by real fixtures.
-Arrow `@JvmInline value class` count unmoved at **106** (NOT 111 — Phase 16 re-categorized 5; `ValueClassAcceptanceTest`
-pins 106). `Scala3TreePickler.kt` byte-identical 17-01→17-03. Full fast-leg gate green (`BUILD SUCCESSFUL in 8m 4s`,
-after a one-deviation fix); NO requirement ID ticked (17-04 ticks VALCLASS-01/02). 17-04 (closing) next.
+Phase: 17 CLOSED — Value Classes & Unsigned Primitives (4/4 plans complete). Phase 16 CLOSED. **Phase 18 (Milestone Validation) next.**
+Plan: 17-04 (closing, `requirements: [VALCLASS-01, VALCLASS-02]`) done — see "### Phase 17 close (17-04, 2026-09-04)" below. 17-01/02/03 done before it.
+Status: **PHASE 17 CLOSED — FULL SHIP on fast-leg evidence.** Ship-or-refuse fork resolved FULL SHIP (decided in `17-VALUE-CLASS-VERDICT.md` / executed by 17-02/17-03; 17-04 only gathered evidence + worded the tracking files).
+- **VALCLASS-01** (`[x]` "Validated (fast leg)"): a Kotlin function taking/returning a single-field `@JvmInline value class` over a primitive or `String` is Scala-callable and executes — erase-EVERYWHERE to the underlying (zero `Scala3TreePickler` change) + `ModuleFacadeRuntimeBacking` `.class`-scan of kotlinc's `-<hash>` mangle. `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"`. TOP-LEVEL functions only.
+- **VALCLASS-02** (`[x]` "Validated (fast leg)"): `UInt`/`ULong`/`UByte`/`UShort` ride VALCLASS-01's mechanism unchanged (`valclass-02 route: rides-01`) → `kotlin.Int/Long/Byte/Short`; `SANCTIONED_UNSIGNED_PRIMITIVES` carve-out from the iface guard. `addU(2,3)==5` etc. — RAW round-trip value only; unsigned-correct arithmetic permanently out of scope.
+- **Refused with located `FUTURE-05` diagnostics** (deferred to v2): generic/nullable/`Any`/type-param position, non-primitive underlying, nested value class, interface-impl value class, `kotlin.Result`, value-class-mangled fun + Kotlin default, class-member/property/ctor-param positions.
+- **Evidence**: full fast-leg gate green (1194 tests); every Phase-17 test class + the complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests) — `Scala3TreePickler.kt` byte-identical across the WHOLE phase (17-01→17-04, last touched by 16-02); Phase 15 `IntersectionBoundGroundTruthTest` / Phase 16 `Row27GroundTruthTest` + `GenericConstructorInferenceAcceptanceTest` re-confirmed unmoved; Arrow `@JvmInline` baseline byte-unmoved at **106** (NOT 111); both showcases REBUILT clean on the 3.8.4 consumer leg. See `.planning/phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`.
+- **FEATURE-PARITY.md**: FUTURE-05/06 Extended Fidelity rows + pain-points rows 3/4 moved `🔭 Deferred` → `✅ Complete` in place; "roughly N%" recomputed 73% (22/30) → **80% (24/30)**; dated 2026-09-04 footer.
+- **Bookkeeping discipline held**: 17-01/02/03 all carried `requirements: []` and left REQUIREMENTS.md/FEATURE-PARITY.md untouched; only 17-04 ticked VALCLASS-01/02 — verified `git log 8b9843c..HEAD`. Zero production code changed by 17-04.
+- **Carried to Phase 18**: VALCLASS-01/02 tick is FAST-LEG-PROVISIONAL — the both-legs (3.3.8) gate is batched into Phase 18 alongside DEFARG-01/02/03, BOUNDS-01/02, GENINFER-02. VALID-01 must extend `examples/feature-showcase` with value-class + unsigned consumer code.
 
 --- (prior status, retained for context) ---
 Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
@@ -101,6 +97,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 17 P01 | ~3h | 3 tasks | 3 files |
 | Phase 17 P02 | ~2.5h | 3 tasks | 14 files |
 | Phase 17 P03 | ~3.5h | 2 tasks | 6 files |
+| Phase 17-value-classes-unsigned-primitives P04 | ~40min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -863,6 +860,65 @@ anywhere in 16-04.
   invocations (the documented 08-05/08-10 hazard); caught immediately, killed all daemons, re-ran the two
   guards strictly sequentially → both green, no corruption (the prior full gate had already succeeded).
 
+### Phase 17 close (17-04, 2026-09-04)
+
+**Phase 17 (Value Classes & Unsigned Primitives) is CLOSED on FAST-LEG evidence only**, per the "v1.1 Phases
+14-17 — fast-leg-only execution" policy. No `-PscalaTestVersion=3.3.8` invocation ran anywhere in 17-04.
+
+- **Ship-or-refuse fork outcome: FULL SHIP.** Both VALCLASS-01 and VALCLASS-02 round-trip rung-3 on the fast
+  leg (17-02 / 17-03). Decided in `17-VALUE-CLASS-VERDICT.md` (`valclass-01 route: ship`, `valclass-02 route:
+  rides-01`), executed by 17-02/17-03; 17-04 gathered evidence + worded the tracking files, never re-derived.
+- **2 requirement IDs Validated (fast leg): VALCLASS-01, VALCLASS-02** — the ONLY IDs this phase ticks.
+  Checkbox `[ ]`→`[x]` (text unchanged) + traceability rows `Pending`→`Validated (fast leg)`; REQUIREMENTS.md
+  diff `grep -Ev 'VALCLASS-0[12]|Coverage|tickable|Last updated'` == 0 (no unrelated line moved); Coverage
+  "tickable" line annotated (21 Validated, only VALID-01 remains), footer dated 2026-09-04.
+- **Regression guard, fast leg, `--rerun`** (26 classes / 209 tests / 0 failures, sequential): `Scala3TreePicklerTest`
+  goldens, every `dev.kettle.emitter.*GroundTruthTest` (incl. **Phase 15 `IntersectionBoundGroundTruthTest`**
+  and **Phase 16 `Row27GroundTruthTest` / `FBoundGroundTruthTest`**), `NestedClassShapeAcceptanceTest`,
+  `TastyQueryReadBackTest`, `MirrorAcceptanceTest`, `ArrowEitherAcceptanceTest`, `ArrowIorAcceptanceTest`,
+  **Phase 16 `GenericConstructorInferenceAcceptanceTest`**, plus every Phase-17 class (`ValueClassIrProbeTest`,
+  `ValueClassAcceptanceTest`, `UnsignedPrimitiveAcceptanceTest`, `ValueClassGroundTruthTest`). All green +
+  byte-unmoved on disk. **`Scala3TreePickler.kt` byte-identical across the ENTIRE phase (17-01 → 17-04)** —
+  last touched by 16-02 (`bd67202`/`2ef0397`). Phase 15's `ANDtype` emission and Phase 16's
+  generic-constructor inference explicitly re-confirmed unmoved.
+- **Arrow `@JvmInline value class` baseline: `git diff --stat` empty, row = `106`** (NOT 111 — 16-03
+  re-categorized 5 `NonEmptyList` `compareTo` refusals to `f-bounded method type parameter`). The plan/verdict's
+  original "111" was pre-Phase-16 stale; used 106 in the baseline-unmoved assertion and the FEATURE-PARITY footer.
+- **Full fast-leg gate**: `./gradlew build --continue -PscalaTestVersion=3.8.4` — BUILD SUCCESSFUL, 1194 tests
+  across all 6 modules, 0 failures (cache-served from 17-03's final gate; underlying on-disk XML is the real result).
+- **ROADMAP criterion 4 proven**: `runtimeBacking.skipped.isEmpty()` asserted for every shipped fixture
+  (`ValueClassAcceptanceTest` METERS/NAME, `UnsignedPrimitiveAcceptanceTest` — verbatim lines in the gate-evidence
+  file); a located `FUTURE-05` diagnostic for every still-refused sub-case (generic/nullable/`Any`, non-primitive
+  underlying, nested, interface-impl, `kotlin.Result`), each listed by test name.
+- **Both showcases REBUILT (not typechecked) on the 3.8.4 consumer leg** — `feature-showcase` (`backed=34
+  skipped=0`) and `arrow-showcase` (`backed=58 skipped=28`, the unchanged out-of-scope FUTURE-02 surface) —
+  real verbatim output identical to 16-04's. Neither showcase source edited (that is VALID-01, Phase 18).
+- **`.planning/FEATURE-PARITY.md`**: Extended Fidelity `@JvmInline value class` (FUTURE-05) + Unsigned primitives
+  (FUTURE-06) rows, and JVM-Interop-Pain-Points rows 3 and 4, moved `🔭 Deferred (v2+)` → `✅ Complete` **in
+  place** (not duplicated), rewritten with the erase-everywhere + mangled-name-forwarder mechanism, the executed
+  round-trip values, the `valclass scope: functions` scope, and the v2-deferred deep-cut. "roughly 73% (22/30)"
+  → "roughly 80% (24/30 Complete rows)", enumeration + arithmetic disclosed. Dated 2026-09-04 footer records
+  the target-shape decision (zero pickler change), the mangled-name mechanism, every guard, the 106
+  Arrow-baseline confirmation, the phase deviations, and the fast-leg-provisional / Phase-18 handoff.
+- **Multi-plan-requirements bookkeeping discipline HELD**: `git log 8b9843c..HEAD -- .planning/REQUIREMENTS.md
+  .planning/FEATURE-PARITY.md` shows only the phase-closing commits for Phases 11-16 + roadmap creation — NO
+  v1.1 Phase-17 (value-classes) commit touched either file before 17-04. (A naive `grep '17-0'` matches
+  `996449e docs(17-01): complete DurationSyntax` — a 2026-04-19 commit from a separate milestone's
+  "17-duration-scala-side-ux" phase, predating this REQUIREMENTS.md; not a violation.)
+- **`gsd-tools state advance-plan` errored** ("Cannot parse Current Plan or Total Plans in Phase from
+  STATE.md" — the file uses a prose Current Position, not the field format the tool expects); STATE.md frontmatter
+  + Current Position updated by hand. `state update-progress` worked (25/25, 100%). `roadmap
+  update-plan-progress 17` output verified by hand against Phase 15's row (the documented garble bug).
+- **Zero production/test code changed by 17-04** (`git status --porcelain -- '*/src/*'` empty throughout);
+  `git stash list` empty; no concurrent Gradle build (`./gradlew --status` IDLE + `ps aux` checked before every
+  invocation; `kettle-lts` idle; strictly sequential). Deviations: all doc/instruction (Arrow count 106 not 111;
+  separate `17-04-GATE-EVIDENCE.md` per user instruction + 16-04 precedent; `MirrorAcceptanceTest` re-run in the
+  plugin module; the bookkeeping-grep false positive) — full list in `17-04-SUMMARY.md`.
+- **Carried into Phase 18**: VALCLASS-01/02's tick is FAST-LEG-PROVISIONAL — the both-legs (3.3.8) confirmation
+  (full gate + full regression guard + both showcases on 3.3.8) is batched into Phase 18 alongside
+  DEFARG-01/02/03, BOUNDS-01/02, GENINFER-02. Still deferred to v2 (each with a located diagnostic today): the
+  entire value-class deep-cut (see the refused-list above) + unsigned-correct arithmetic (permanently OOS).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -887,6 +943,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T22:18:52.893Z
+Last session: 2026-09-03T22:37:31.263Z
 Resume file: None
-Stopped at: Completed 17-03-PLAN.md (VALCLASS-02 + deep-cut refusal guards); 17-04 (closing) next
+Stopped at: Completed 17-04-PLAN.md — Phase 17 CLOSED (VALCLASS-01/02 fast-leg ticked); Phase 18 next

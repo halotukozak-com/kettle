@@ -62,10 +62,10 @@ default-getters (needs an expression translator Phase 7 deliberately avoided). A
 
 Currently safely refused. This delivers table-stakes pass-through only.
 
-- [ ] **VALCLASS-01**: A Kotlin function taking or returning a single-field `@JvmInline value class` (over a
+- [x] **VALCLASS-01**: A Kotlin function taking or returning a single-field `@JvmInline value class` (over a
   primitive or `String`) is callable from Scala and executes correctly, via erase-to-underlying plus
   forwarding to the real mangled method name read from the compiled `.class`
-- [ ] **VALCLASS-02**: Kotlin unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) as parameters and return
+- [x] **VALCLASS-02**: Kotlin unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) as parameters and return
   types are callable from Scala and execute correctly
 
 *Deferred (v2+):* value class at a generic / nullable / `Any` position; non-primitive underlying type; nested
@@ -206,12 +206,12 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | BOUNDS-01    | Phase 15 | Deferred to v2 (emission shipped) |
 | GENINFER-02  | Phase 16 | Validated (fast leg) |
 | BOUNDS-02    | Phase 16 | Deferred to v2 (refused, both levels) |
-| VALCLASS-01  | Phase 17 | Pending |
-| VALCLASS-02  | Phase 17 | Pending |
+| VALCLASS-01  | Phase 17 | Validated (fast leg) |
+| VALCLASS-02  | Phase 17 | Validated (fast leg) |
 | VALID-01     | Phase 18 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 24 total (22 tickable — **BOUNDS-01 deferred to v2 2026-09-03** (emission-half shipped in
+- v1.1 requirements: 24 total (22 tickable; 21 Validated as of 2026-09-04 — VALCLASS-01/02 ticked "Validated (fast leg)" by Phase 17, only VALID-01 (Phase 18) remains — **BOUNDS-01 deferred to v2 2026-09-03** (emission-half shipped in
   Phase 15) **and BOUNDS-02 deferred to v2 2026-09-03** (refused with a located diagnostic, both class-level
   and method-level; GENINFER-02, Phase 16's other requirement, IS ticked))
 - Mapped to phases: 24 ✓
@@ -239,4 +239,4 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 
 ---
 *Requirements defined: 2026-08-29*
-*Last updated: 2026-08-30 — roadmap created; 24/24 requirements mapped to Phases 11-18*
+*Last updated: 2026-09-04 — Phase 17 closed: VALCLASS-01 and VALCLASS-02 ticked "Validated (fast leg)" (full ship — value classes over primitives/String and the four unsigned primitives round-trip rung-3 on the 3.8.4 leg via erase-to-underlying + mangled-name forwarder; 3.3.8 confirmation deferred to Phase 18); the value-class deep-cut stays refused with located diagnostics. Only VALID-01 (Phase 18) remains.*
