@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: in_progress
-stopped_at: "Completed 13-02-PLAN.md — inner class Option B implemented, real scalac resolves it, pickler untouched"
-last_updated: "2026-09-02T21:45:00.000Z"
-last_activity: "2026-09-02 — 13-02 committed (a874f4c, d2e1c09, dec5d19); isInner folded into primaryConstructorParams, mapper refuses generic-outer/inner-data-class/multi-level/inner-in-companion; real scalac resolves new Outer.Inner(o, 5) under -Werror both legs; Scala3TreePickler.kt untouched; regression tripwires green; 13-03 (closing) next"
+stopped_at: "Completed 13-03-PLAN.md — Phase 13 closed, INNER-01 Validated at rung-3 on both legs"
+last_updated: "2026-09-03T00:10:00.000Z"
+last_activity: "2026-09-03 — 13-03 committed (e8bf5ac test, 2bb0627 deviation fix, 3dcb667 docs, 78bb13e summary); InnerClassAcceptanceTest proves INNER-01 by real JVM execution both legs (\"L:5\", \"A:1|B:2\", outer-omitting call fails to compile); mandatory regression guard + full gate + all four showcases green both legs; INNER-01 ticked (only ID this phase ticks); Phase 14 (Default Argument Values) next"
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 9
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 13 — Inner Classes (in progress)
-Plan: 13-01 complete (ground truth, verdict B); 13-02 complete (Option B implemented); 13-03 (closing) next
-Status: Inner class outer-instance folded into primaryConstructorParams; real scalac resolves it; pickler untouched; awaiting rung-3 acceptance + full gate + INNER-01 tick
-Last activity: 2026-09-02 — 13-02 committed (a874f4c, d2e1c09, dec5d19); see "13-02 close" note below
+Phase: 13 — Inner Classes (complete)
+Plan: 13-01 complete (ground truth, verdict B); 13-02 complete (Option B implemented); 13-03 complete (closing — INNER-01 Validated)
+Status: Phase 13 closed. Next: Phase 14 — Default Argument Values (Full)
+Last activity: 2026-09-03 — 13-03 committed (e8bf5ac, 2bb0627, 3dcb667, 78bb13e); see "13-03 close" note below
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -62,6 +62,8 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 12 P02 | 60min | 3 tasks | 8 files |
 | Phase 12 P03 | ~50min | 3 tasks | 4 files |
 | Phase 13 P01 | 70min | 3 tasks | 3 files |
+| Phase 13 P02 | ~75min | 3 tasks | 4 files |
+| Phase 13 P03 | ~2h | 3 tasks | 1 created + 3 bookkeeping (+1 deviation fix) |
 
 ## Accumulated Context
 
@@ -207,6 +209,39 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 - 13-03 (closing) remains: rung-3 `InnerClassAcceptanceTest`, full gate both legs + both showcases,
   regression guard re-run, tick INNER-01.
 
+### Phase 13 close (13-03, 2026-09-03)
+
+- `InnerClassAcceptanceTest` (4 tests) proves INNER-01 by real JVM execution on both legs: `new
+  Outer.Inner(o, 5)` → `"L:5"`; two-outer identity control → `"A:1|B:2"` (rules out a shared/stale outer);
+  omitting the outer instance now fails scalac COMPILATION (the direct closure of the prior silent
+  wrong-arity `NoSuchMethodError`); a sibling declaration in the same file is unaffected.
+- Full phase-close gate green on BOTH legs, run sequentially: `./gradlew build --continue -PscalaTestVersion=3.3.8`
+  (6m58s, 0 failures) and `-PscalaTestVersion=3.8.4` (6m45s, 0 failures). Mandatory four-test regression guard
+  (`NestedClassShapeAcceptanceTest`'s `NESTED_CLASS_TYPEDEF_TAGS` triple, `ArrowEitherAcceptanceTest`,
+  `ArrowIorAcceptanceTest`, `NestedSubtypeAcceptanceTest`) green + byte-identical on disk, both legs, `--rerun`.
+  Golden pickler bytes + Arrow coverage ratchet unmoved. Both showcases REBUILT (not typechecked) clean on
+  both consumer legs.
+- **1 requirement ID Validated: INNER-01** — the ONLY ID this phase ticks. Checkbox + traceability table;
+  REQUIREMENTS.md diff verified line by line (exactly 2/2 numstat, Pending 10→9, Validated 14→15, 24 total
+  unchanged, no other phase row touched).
+- FEATURE-PARITY.md: row 30 (inner classes) added, "Reading this table" enumeration updated, dated
+  2026-09-03 footer.
+- **Deviation, found by the full-gate run (not a production bug):** `InnerClassIrProbeTest`'s 13-01-pinned
+  "no fixture produces a diagnostic" assertion had gone stale the moment 13-02 gave the generic-outer
+  refusal a real located diagnostic (surfaced through kotlinc's own message collector, not just the mapper).
+  Fixed (`2bb0627`) by asserting no diagnostic for the two supported shapes and a diagnostic required for the
+  refused one, matched by fully-qualified name (the bare `"Inner"` needle otherwise false-positived as a
+  substring of `"GInner"`'s own message).
+- **Process note**: a stale, redundant duplicate "13-02" background agent (13-02's work was already fully
+  committed) was still running a concurrent Gradle build during 13-03's first regression-guard attempt,
+  hitting the documented concurrent-Gradle-build corruption hazard. Stopped via `TaskStop`, then the 13-03
+  executor was resumed; after a second watchdog stall the orchestrator finished Task 2's evidence-gathering
+  and all of Task 3 directly. Zero production code changed by 13-03; `git stash list` empty throughout.
+- `gsd-tools roadmap update-plan-progress 13` again produced a garbled ROADMAP.md progress-table row for
+  Phase 13 (columns shifted left by one, missing the `v1.1` milestone cell) — same class of bug as the
+  Phase-11 substring-match incident, different manifestation. Fixed manually; see
+  `project_kettle_requirements_bug.md` memory (updated with this new occurrence).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -226,6 +261,6 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 ## Session Continuity
 
-Last session: 2026-09-02T20:26:33.726Z
+Last session: 2026-09-03T00:10:00.000Z
 Resume file: None
-Stopped at: Completed 13-01-PLAN.md — inner class ground truth, verdict: B
+Stopped at: Completed 13-03-PLAN.md — Phase 13 closed, INNER-01 Validated at rung-3 on both legs. Next: Phase 14 (Default Argument Values, Full).

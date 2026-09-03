@@ -60,7 +60,7 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
 
 - [x] **Phase 11: Retroactive Formalization & Row 27 Spike** — Formalize the post-v1.0 gap-closure work as tracked v1.1 requirements with hardened acceptance tests; produce a written go/no-go on generic-constructor inference (completed 2026-08-30)
 - [x] **Phase 12: Type Aliases & Interface Delegation** — `typealias` → Scala 3 `type` alias; `class X : Y by z` exposes the full delegated surface (completed 2026-09-02)
-- [ ] **Phase 13: Inner Classes** — Single-level `inner class` constructible with a wired outer reference, or safe refusal closing today's silent trap
+- [x] **Phase 13: Inner Classes** — Single-level `inner class` constructible with a wired outer reference, or safe refusal closing today's silent trap (completed 2026-09-03)
 - [ ] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor / secondary-constructor defaults
 - [ ] **Phase 15: Complex Type-Parameter Bounds** — `where T : A, T : B` → Scala 3 intersection bound `T <: A & B`
 - [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
@@ -212,7 +212,7 @@ acceptance bar.
 | 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
 | 11. Retroactive Formalization & Row 27 Spike | v1.1      | 3/3            | Complete    | 2026-08-30 |
 | 12. Type Aliases & Interface Delegation      | v1.1      | 3/3            | Complete    | 2026-09-02 |
-| 13. Inner Classes                            | 2/3 | In Progress|  | -          |
+| 13. Inner Classes                            | v1.1      | 3/3            | Complete    | 2026-09-03 |
 | 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
 | 15. Complex Type-Parameter Bounds            | v1.1      | 0/TBD          | Not started | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1  | 0/TBD          | Not started | -          |
@@ -220,4 +220,4 @@ acceptance bar.
 | 18. Milestone Validation                     | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 2/8 phases, 6 plans complete.**
+**v1.1: 3/8 phases, 9 plans complete.**
