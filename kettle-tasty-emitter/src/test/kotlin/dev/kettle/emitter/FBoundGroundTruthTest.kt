@@ -3,49 +3,40 @@ package dev.kettle.emitter
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
-import dev.kettle.model.scala3.Scala3ClassDef
-import dev.kettle.model.scala3.Scala3DefDef
-import dev.kettle.model.scala3.Scala3ObjectDef
-import dev.kettle.model.scala3.Scala3Param
-import dev.kettle.model.scala3.Scala3SourceUnit
-import dev.kettle.model.scala3.Scala3TypeParam
-import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.testkit.ScalaOracle
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * **MEASUREMENT ONLY — this file carries NO requirement ID (BOUNDS-02 is ticked only by 16-04).**
  *
- * Changes no production code. Two jobs:
+ * Changes no production code. One job now (16-03 retired the other, see below):
  *
- *  1. **Pins the CURRENT Kettle-emit failure mode for a class-level f-bound** (`class Sorter<T : Comparable<T>>`).
- *     Emitting it through today's `Scala3TreePickler` throws an uncaught `IllegalArgumentException` from
- *     `typeRef`'s `requireNotNull(owner)` — CURRENT source line
- *     `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt:987`
- *     (`requireNotNull(owner) { "type-parameter reference '${'$'}{ref.simpleName}' has no enclosing class to qualify it" }`,
- *     re-read at 16-01 execution time, commit `06f1c77`). Call path (16-RESEARCH §3):
- *     `pickleClass(Sorter)` -> `primaryConstructor(Sorter)` -> `constructorLevelTypeParam(T : Comparable[T])`
- *     -> `upperBoundTree(param, owner = null)` -> `typeRef(Comparable[T], null)` -> `appliedType`
- *     -> `typeRef(T, owner = null)` -> `requireNotNull(null)` throws.
- *     This is an UNCAUGHT crash of the whole emit, NOT a located `UnsupportedConstruct` refusal — so 16-02's
- *     fix target is precise. **`emitting a class-level f-bound throws ...` below is EXPECTED TO BE INVERTED
- *     by 16-02** (the emit will then succeed and resolve `T` to a `TYPEREFdirect` self-reference,
- *     16-RESEARCH §3); a red there after 16-02 is the feature landing, not a regression. 16-04's regression
- *     guard does NOT include this test's current form.
- *
- *  2. **Dumps real scalac's own native `class Sorter[T <: Comparable[T]]` class-level `TYPEPARAM` shape** as
+ *  1. **Dumps real scalac's own native `class Sorter[T <: Comparable[T]]` class-level `TYPEPARAM` shape** as
  *     a COMPARISON REFERENCE, on BOTH matrix legs — resolving the native half of 16-RESEARCH Open Question 1.
  *     `NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS` freezes the preorder tag sequence; the named boolean
  *     `NATIVE_CLASS_FBOUND_INNER_T_IS_TYPEREFDIRECT` records whether the inner `T` inside the `Comparable[T]`
  *     bound is a `TYPEREFdirect` self-reference or an owner-qualified by-name projection. The native shape is
- *     also executed (`SorterProbe.run == 5`) — the value 16-03's `FBoundAcceptanceTest` class-level case must
- *     reproduce through the Kettle path.
+ *     also executed (`SorterProbe.run == 5`) — the value `FBoundGroundTruthTest`'s own 16-01 measurement
+ *     (`16-PROTOTYPE-FINDINGS.md` "Open Question 1 resolved") independently re-derived through a real
+ *     Scala-only `Sorter`/`Num`/`SorterProbe` compile, confirming a real scalac accepts and executes a
+ *     class-level applied f-bound NATIVELY (the gap is Kettle's own `classLevelTypeParam` tag choice, not
+ *     the TASTY shape itself being unrepresentable in principle).
+ *
+ * **Retired by 16-03 (2026-09-03):** the original `emitting a class-level f-bound throws
+ * IllegalArgumentException ...` throw-pin test (16-01) is DELETED here, not converted, because this test
+ * class operates BELOW the mapper — `Scala3TastyEmitter().writeTo(sorterUnit(), ...)` calls the emitter
+ * directly over a hand-built `Scala3SourceUnit`, with no access to `KotlinToScala3Mapper.mapTypeParam` (the
+ * layer 16-03's new `CLASS_LEVEL_APPLIED_FBOUND` refuse guard lives in). 16-02 already made that emit
+ * SUCCEED (no throw) as an incidental side effect of pickling `primaryConstructor` exactly like a generic
+ * method; 16-03's refuse guard fires one layer ABOVE this emitter-level test, before a class-level applied
+ * f-bound is ever handed to `Scala3TastyEmitter` at all. `FBoundAcceptanceTest.kt`
+ * (`kettle-compiler-plugin`, real Kotlin source through the real mapper) is now the SOLE owner of proving
+ * that a class-level applied f-bound is refused, not silently emitted broken.
  *
  * Run on BOTH matrix legs independently (`-PscalaTestVersion=3.8.4` then `-PscalaTestVersion=3.3.8`,
  * sequentially — the documented concurrent-Gradle-build corruption hazard, 08-05 / 08-10 / 13-03).
@@ -116,60 +107,7 @@ class FBoundGroundTruthTest {
             ?: error("no class-level TYPEPARAM 'T' on $className:\n" + render(template))
     }
 
-    // ---- Fixture 1: the hand-built model that trips the current throw ----------------------------
-
-    /** `class kettle.ref.Sorter[T <: Comparable[T]](val value: T)` as a Kettle Scala3 model. */
-    private fun sorterUnit(): Scala3SourceUnit =
-        Scala3SourceUnit(
-            packageName = "kettle.ref",
-            rootName = "Sorter",
-            classDef =
-                Scala3ClassDef(
-                    packageName = "kettle.ref",
-                    simpleName = "Sorter",
-                    classParent = Scala3TypeRef.OBJECT,
-                    typeParams =
-                        listOf(
-                            Scala3TypeParam(
-                                name = "T",
-                                upperBound =
-                                    Scala3TypeRef(
-                                        packageName = "java.lang",
-                                        simpleName = "Comparable",
-                                        typeArguments = listOf(Scala3TypeRef.typeParam("T")),
-                                    ),
-                            ),
-                        ),
-                    ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
-                    methods =
-                        listOf(
-                            Scala3DefDef(
-                                "pick",
-                                Scala3TypeRef.INT,
-                                params = listOf(Scala3Param("other", Scala3TypeRef.typeParam("T"))),
-                            ),
-                        ),
-                ),
-        )
-
-    @Test
-    fun `emitting a class-level f-bound throws IllegalArgumentException from typeRef's requireNotNull(owner) today`() {
-        val out = Files.createTempDirectory("kettle-fbound-emit")
-        val thrown =
-            assertThrows<IllegalArgumentException> {
-                Scala3TastyEmitter().writeTo(sorterUnit(), out, createRootClassFile = true)
-            }
-        assertTrue(
-            thrown.message?.contains("has no enclosing class to qualify it") == true,
-            "expected the ownerless type-parameter-reference throw from typeRef's requireNotNull(owner) " +
-                "(Scala3TreePickler.kt:987 at commit 06f1c77) — an UNCAUGHT crash of the whole emit, NOT a " +
-                "located UnsupportedConstruct refusal. 16-02 makes this emit SUCCEED (T -> TYPEREFdirect " +
-                "self-reference); a failure here after 16-02 is the feature landing.\nactual message: " +
-                thrown.message,
-        )
-    }
-
-    // ---- Fixture 2 + 3: real scalac's native class-level f-bound --------------------------------
+    // ---- Real scalac's native class-level f-bound --------------------------------------------------
 
     @Test
     fun `real scalac's native class Sorter of T bounded by Comparable of T pickles a class-level TYPEPARAM whose inner T is recorded`() {

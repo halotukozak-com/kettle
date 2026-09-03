@@ -379,7 +379,7 @@ class KotlinToScala3Mapper {
 
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
-            val mapped = mapTypeParam(decl.fullName, param, decl.location) ?: return
+            val mapped = mapTypeParam(decl.fullName, param, decl.location, ownerIsClass = true) ?: return
             typeParams += mapped
         }
 
@@ -629,7 +629,7 @@ class KotlinToScala3Mapper {
 
         val typeParams = mutableListOf<Scala3TypeParam>()
         for (param in decl.typeParameters) {
-            val mapped = mapTypeParam(decl.fullName, param, decl.location) ?: return null
+            val mapped = mapTypeParam(decl.fullName, param, decl.location, ownerIsClass = true) ?: return null
             typeParams += mapped
         }
 
@@ -1372,6 +1372,7 @@ class KotlinToScala3Mapper {
         ownerFullName: String,
         param: KTypeParam,
         ownerLocation: KSourceLocation = KSourceLocation.UNKNOWN,
+        ownerIsClass: Boolean = false,
     ): Scala3TypeParam? {
         val variance = mapVariance(param.variance)
 
@@ -1397,6 +1398,32 @@ class KotlinToScala3Mapper {
         // on a 0- or 1-element list is empty. The per-bound `unrepresentableReason` refusal in the
         // `remainingBounds` filter above still refuses a multi-bound with one unrepresentable bound.
         val mapped = remainingBounds.map { Scala3TypeMapping.toScala3(it) }
+
+        // BOUNDS-02 (Phase 16, 16-03): `classLevelTypeParam` (untouched here; the tag fix is deferred to
+        // v2 -- 16-PROTOTYPE-FINDINGS.md "Open Question 1 resolved") writes the tree-position `APPLIEDtpt`
+        // (162) tag for ANY class-level APPLIED upper bound (e.g. `Comparable<T>`), where real scalac's
+        // class-level `TYPEBOUNDS` hi-slot expects the semantic `APPLIEDtype` (161) tag -- causing
+        // `scala.MatchError: 162` while a real Scala consumer unpickles the class. This is general to any
+        // applied class-level bound, self-referential or not -- refuse the WHOLE clause (not just the
+        // applied component) rather than emit a broken-for-consumers shape, per the user's 2026-09-03
+        // refuse-and-defer decision (mirrors BOUNDS-01, Phase 15). A METHOD-level owner is unaffected --
+        // `selfAwareConstructorLevelTypeParam` already resolves a method type-param's own applied bound
+        // correctly (Phase 15's `where T : Comparable<T>, T : Serializable` ships). A class-level bound
+        // consisting ONLY of plain (non-applied) traits is unaffected (Phase 15's shipped shape).
+        if (ownerIsClass) {
+            val appliedBound = mapped.firstOrNull { it.isApplied }
+            if (appliedBound != null) {
+                refuse(
+                    UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
+                    "type parameter",
+                    "$ownerFullName.${param.name}",
+                    "class-level bound '$appliedBound' has type arguments; Kettle cannot yet emit this " +
+                        "shape for a real Scala consumer (BOUNDS-02 residual, v2)",
+                    ownerLocation,
+                )
+                return null
+            }
+        }
 
         return Scala3TypeParam(
             name = param.name,
