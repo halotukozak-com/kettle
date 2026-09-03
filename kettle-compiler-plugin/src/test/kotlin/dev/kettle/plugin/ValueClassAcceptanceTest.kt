@@ -78,6 +78,54 @@ class ValueClassAcceptanceTest {
             fun inList(xs: List<Meters>): Int = xs.size
             fun unrelated(x: Int): Int = x + 1
             """
+
+        // 17-03 deep-cut refusal fixtures. Each carries a trivial `sanity` sibling so
+        // KettleEmittedClasspath.from's `attribution.total > 0` guard does not abort when every value-class
+        // declaration in the file is (correctly) refused -- the 17-01 precedent.
+
+        //language=kotlin
+        const val NULLABLE_VC_FIXTURE =
+            """
+            package kettle.sample
+
+            @JvmInline value class Meters(val v: Double)
+
+            fun boxNullable(m: Meters?): Meters? = m
+            fun sanityN(x: Int): Int = x
+            """
+
+        //language=kotlin
+        const val NONPRIM_VC_FIXTURE =
+            """
+            package kettle.sample
+
+            @JvmInline value class Names(val all: List<String>)
+
+            fun namesFirst(n: Names): String = n.all.first()
+            fun sanityNp(x: Int): Int = x
+            """
+
+        //language=kotlin
+        const val IFACE_VC_FIXTURE =
+            """
+            package kettle.sample
+
+            @JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal> {
+                override fun compareTo(other: Ordinal): Int = v - other.v
+            }
+
+            fun bumpOrdinal(o: Ordinal): Ordinal = Ordinal(o.v + 1)
+            fun sanityI(x: Int): Int = x
+            """
+
+        //language=kotlin
+        const val RESULT_VC_FIXTURE =
+            """
+            package kettle.sample
+
+            fun resultOf(): Result<Int> = Result.success(1)
+            fun sanityR(x: Int): Int = x
+            """
     }
 
     @Test
@@ -260,5 +308,113 @@ class ValueClassAcceptanceTest {
                 "run",
             )
         assertEquals(6, result)
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // 17-03: the still-refused deep-cut sub-cases (ROADMAP success criterion 4), each proven with a REAL
+    // fixture reaching a REAL function -- located FUTURE-05 diagnostic AND genuine absence from emitted TASTY.
+    // ------------------------------------------------------------------------------------------------------
+
+    private fun assertRefusedAndAbsentFromTasty(
+        tmp: Path,
+        fixture: String,
+        refusedFn: String,
+        consumerPackage: String,
+        extraWarningNeedle: String? = null,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to fixture.trimIndent())
+        val warningsText = out.kettleWarnings.joinToString("\n")
+        assertTrue(
+            out.kettleWarnings.any { it.contains("$refusedFn:") && it.contains("FUTURE-05") },
+            "expected a located FUTURE-05 diagnostic naming $refusedFn; got:\n$warningsText",
+        )
+        if (extraWarningNeedle != null) {
+            assertTrue(
+                out.kettleWarnings.any { it.contains("$refusedFn:") && it.contains(extraWarningNeedle) },
+                "expected $refusedFn's diagnostic to contain '$extraWarningNeedle'; got:\n$warningsText",
+            )
+        }
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled =
+            ScalaOracle.compile(
+                mapOf(
+                    "Consumer.scala" to
+                        """
+                        package $consumerPackage
+                        import kettle.sample.$refusedFn
+
+                        object Consumer:
+                          def probe = $refusedFn
+                        """.trimIndent(),
+                ),
+                consumerOut,
+                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            )
+        assertFalse(compiled.success, "$refusedFn must be genuinely unresolvable from Scala -- it never reached TASTY:\n" + compiled.output)
+    }
+
+    @Test
+    fun `a nullable value class stays refused with a located diagnostic and is absent from TASTY`(
+        @TempDir tmp: Path,
+    ) {
+        assertRefusedAndAbsentFromTasty(tmp, NULLABLE_VC_FIXTURE, "boxNullable", "kettle.consumer.vc17nullable")
+    }
+
+    @Test
+    fun `a non-primitive-underlying value class (List underlying, the NonEmptyList shape) stays refused`(
+        @TempDir tmp: Path,
+    ) {
+        assertRefusedAndAbsentFromTasty(tmp, NONPRIM_VC_FIXTURE, "namesFirst", "kettle.consumer.vc17names")
+    }
+
+    @Test
+    fun `an interface-implementing value class stays refused - iface-impl guard targeted`(
+        @TempDir tmp: Path,
+    ) {
+        // `17-VALUE-CLASS-VERDICT.md` `iface-impl guard: targeted` -- 17-03 threads
+        // KTypeRef.valueClassHasExtraSupertype from classSymbol.owner.superTypes and refuses the erase.
+        // (17-01 measured that a direct-position `bumpOrdinal(o: Ordinal)` would STILL functionally erase to
+        // `(I)I`; it is refused because 17-CONTEXT.md's deferred list says so, a scope decision.)
+        assertRefusedAndAbsentFromTasty(tmp, IFACE_VC_FIXTURE, "bumpOrdinal", "kettle.consumer.vc17ordinal")
+    }
+
+    @Test
+    fun `kotlin Result stays refused with an explicit named kotlin_Result diagnostic and is absent from TASTY`(
+        @TempDir tmp: Path,
+    ) {
+        assertRefusedAndAbsentFromTasty(
+            tmp,
+            RESULT_VC_FIXTURE,
+            "resultOf",
+            "kettle.consumer.vc17result",
+            extraWarningNeedle = "kotlin.Result",
+        )
+    }
+
+    /**
+     * The Arrow `@JvmInline value class` refusal count in `ARROW-COVERAGE-BASELINE.md` must not move: none
+     * of 17-03's new guards (nullable / non-primitive-underlying / interface-impl / `kotlin.Result`) touches
+     * Arrow's value-class cohort, which is entirely `NonEmptyList`/`NonEmptySet` (collection underlying,
+     * refused by the allowlist, unchanged here).
+     *
+     * 17-01/17-02's context put this count at **111**. Phase 16 (16-03) re-categorized 5 `NonEmptyList`
+     * `compareTo`/`minBy`/... refusals from `@JvmInline value class` to `f-bounded method type parameter`,
+     * leaving the row at **106**. This plan must leave it at 106.
+     */
+    @Test
+    fun `the Arrow JvmInline value-class refusal count in the baseline stays unmoved`() {
+        val text =
+            requireNotNull(javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")) {
+                "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
+            }.bufferedReader().readText()
+        val row =
+            Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|${'$'}""", RegexOption.MULTILINE).find(text)
+        assertEquals(
+            "106",
+            row?.groupValues?.get(1),
+            "the Arrow @JvmInline value class refusal count moved -- was 111 pre-Phase-16, 106 since; " +
+                "17-03's guards must not un-refuse any Arrow value class",
+        )
     }
 }
