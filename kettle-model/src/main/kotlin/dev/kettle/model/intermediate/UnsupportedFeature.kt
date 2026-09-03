@@ -72,6 +72,20 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
+    /**
+     * A class-level (or trait/enum-class-level) type parameter whose upper bound is an APPLIED type — e.g.
+     * `class Sorter<T : Comparable<T>>` — cannot currently be emitted for a real Scala consumer (BOUNDS-02
+     * residual, Phase 16). `classLevelTypeParam`'s bound-writing path (untouched by this guard; the fix is
+     * deferred to v2, `REQUIREMENTS.md` § v2+) writes the tree-position `APPLIEDtpt` (162) tag where real
+     * scalac's class-level `TYPEBOUNDS` hi-slot expects the semantic `APPLIEDtype` (161) tag — causing
+     * `scala.MatchError: 162` while a real Scala consumer unpickles the class
+     * (`16-PROTOTYPE-FINDINGS.md` § "Open Question 1 resolved"). General to ANY applied class-level upper
+     * bound, self-referential or not — not narrowly an f-bound-specific check. A class-level bound
+     * consisting ONLY of plain (non-applied) traits is UNAFFECTED and still ships (Phase 15,
+     * `IntersectionBoundShapeAcceptanceTest`). The user chose refuse-with-diagnostic + defer-to-v2 over
+     * fixing the tag now, 2026-09-03, mirroring `BOUNDS-01`'s own erasure-divergence descope (Phase 15).
+     */
+    CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
     OTHER("unsupported construct", "v1 representability limit"),
 }
 
