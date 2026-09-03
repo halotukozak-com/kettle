@@ -16,3 +16,9 @@ class Sink<in T> {
 
     fun count(): Int = count
 }
+
+// GENINFER-02 (Phase 16, v1.1): a two-type-parameter generic class -- `Pair(a, b)` infers BOTH A and B via
+// Scala 3 Creator Applications, no explicit type argument needed.
+class Pair<A, B>(val a: A, val b: B)
+
+class Tag(val name: String)
