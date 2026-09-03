@@ -45,9 +45,9 @@ import kotlin.io.path.name
  *
  * It also pins TODAY's extraction reality (a primary-constructor parameter's `KValueParam.hasDefault`
  * IS already populated; a SECONDARY constructor is ENTIRELY absent from the extracted `KClassDecl` —
- * `KClassDecl` has no `secondaryConstructors` field at all), and TODAY's two consumer-visible gaps
- * (`new Sized(3)` omitting a defaulted primary-ctor parameter, and `Point(1, 2).copy(x = 10)` partial
- * copy, BOTH fail to compile against Kettle-emitted TASTY).
+ * `KClassDecl` has no `secondaryConstructors` field at all). `new Sized(3)` (omitting a defaulted
+ * primary-ctor parameter) still fails to compile against Kettle-emitted TASTY — the DEFARG-03 gap 14-04
+ * closes; `Point(1, 2).copy(x = 10)` (partial copy) NOW compiles and executes — DEFARG-01 landed in 14-03.
  *
  * ASSERT WHAT YOU MEASURE: every test method embeds the raw measured value in its assertion message so
  * a future kotlinc bump that moves these bytes can be re-measured straight off a failure. If a measured
@@ -59,9 +59,9 @@ import kotlin.io.path.name
  * `DefaultArgumentAcceptanceTest`. Neither of those two files is edited — both are mandatory
  * regression-guard tripwires in 14-05.
  *
- * NOTE: `ConstructorDefaultGroundTruthTest`'s two "TODAY this fails to compile" assertions
- * (`new Sized(3)`, `Point(1, 2).copy(x = 10)`) are EXPECTED to be deliberately INVERTED by 14-03 and
- * 14-04 respectively — a red test there is the intended feature landing, not a regression.
+ * NOTE: the `Point(1, 2).copy(x = 10)` assertion was deliberately INVERTED by 14-03 (DEFARG-01 landed);
+ * the `new Sized(3)` "TODAY this fails to compile" assertion is still EXPECTED to be inverted by 14-04
+ * (DEFARG-03) — a red test there is the intended feature landing, not a regression.
  */
 class ConstructorDefaultGroundTruthTest {
     /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
@@ -494,12 +494,15 @@ class ConstructorDefaultGroundTruthTest {
     }
 
     @Test
-    fun `TODAY a Scala consumer cannot partially apply copy`(
+    fun `a Scala consumer can partially apply copy -- DEFARG-01 landed in 14-03`(
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Point.kt" to DATA_CTOR_FIXTURE.trimIndent())
 
-        // EXPECTED TO BE INVERTED by 14-03.
+        // Deliberately INVERTED by 14-03: `Point(1, 2).copy(x = 10)` now compiles and executes, with the
+        // omitted `y` keeping the receiver's CURRENT value (2), not the Kotlin ctor default. Kettle
+        // synthesizes a real reduced-arity `copy(x: Int): Point` whose omitted `y` is read via
+        // `ALOAD 0; GETFIELD`.
         val partial =
             compileConsumer(
                 tmp,
@@ -515,10 +518,19 @@ class ConstructorDefaultGroundTruthTest {
                 """.trimIndent(),
                 out.classesDir,
             )
-        assertFalse(
+        assertTrue(
             partial.success,
-            "TODAY `kettle.sample.Point(1, 2).copy(x = 10)` (partial copy) must NOT compile against " +
-                "Kettle-emitted TASTY — this is the DEFARG-01 gap 14-03 closes; compiler said:\n" + partial.output,
+            "`kettle.sample.Point(1, 2).copy(x = 10)` must compile against Kettle-emitted TASTY as of " +
+                "DEFARG-01 (14-03); compiler said:\n" + partial.output,
+        )
+        assertEquals(
+            12,
+            ScalaOracle.invokeObjectMethod(
+                listOf(tmp.resolve("PointPartialCopy"), out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.ctordefaults.PointPartialCopy",
+                "run",
+            ),
+            "expected Point(1, 2).copy(x = 10) then x + y = 10 + current-y 2 = 12",
         )
 
         val fullArity =
