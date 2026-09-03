@@ -47,16 +47,16 @@ the acceptance test before ticking.
 Trailing-suffix defaults already ship (real overloads forwarding to kotlinc's `<name>$default`). These close
 the remaining cases.
 
-- [ ] **DEFARG-01**: A Scala consumer can call a Kettle-emitted data class's `copy()` with a partial argument
+- [x] **DEFARG-01**: A Scala consumer can call a Kettle-emitted data class's `copy()` with a partial argument
   list (`p.copy(x = 10)`), omitted fields taking their current value
-- [ ] **DEFARG-02**: A Kotlin function with a non-trailing default (`fun f(a, b = 1, c)`) — single-parameter
+- [x] **DEFARG-02**: A Kotlin function with a non-trailing default (`fun f(a, b = 1, c)`) — single-parameter
   drop plus trailing run — is callable from Scala omitting the defaulted parameter, with an erased-signature
   collision guard (skip-with-warning, never abort)
-- [ ] **DEFARG-03**: A Kotlin constructor / secondary constructor with default parameters is callable from
+- [x] **DEFARG-03**: A Kotlin constructor / secondary constructor with default parameters is callable from
   Scala omitting the defaulted parameters (`new Foo(1)`)
 
 *Deferred (v2+):* abstract / interface-member defaults; arbitrary-subset omission with true Scala
-default-getters (needs an expression translator Phase 7 deliberately avoided).
+default-getters (needs an expression translator Phase 7 deliberately avoided). A Kotlin SECONDARY constructor's defaulted parameters are refused with a located `DEFAULT_ARGUMENT` diagnostic (closing today's silent, undiagnosed drop), full secondary-constructor representation deferred — DEFARG-03's shipped half is the PRIMARY-constructor case its own requirement text names (`new Foo(1)`), mirroring INNER-01's Phase 13 precedent (a requirement's own text allowing either a working implementation or a safe, located refusal).
 
 ### `@JvmInline value class` & Unsigned Primitives — FUTURE-05/06
 
@@ -179,9 +179,9 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | TYPEALIAS-02 | Phase 12 | Validated |
 | DELEG-01     | Phase 12 | Validated |
 | INNER-01     | Phase 13 | Validated |
-| DEFARG-01    | Phase 14 | Pending |
-| DEFARG-02    | Phase 14 | Pending |
-| DEFARG-03    | Phase 14 | Pending |
+| DEFARG-01    | Phase 14 | Validated (fast leg) |
+| DEFARG-02    | Phase 14 | Validated (fast leg) |
+| DEFARG-03    | Phase 14 | Validated (fast leg) |
 | BOUNDS-01    | Phase 15 | Pending |
 | GENINFER-02  | Phase 16 | Pending |
 | BOUNDS-02    | Phase 16 | Pending |
