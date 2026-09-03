@@ -24,10 +24,17 @@ import org.objectweb.asm.Type
  *    exact descriptors (`(Ljava/lang/Object;)Z`, `()I`, `()Ljava/lang/String;`) and are semantically
  *    correct for a Scala consumer (04-09 measurement). [ClassFileEditor.Emitter.method] silently skips
  *    already-declared members anyway.
- *  - `copy$default$1..N`: Kettle's TASTY declares `copy` with NO default parameters. FIDELITY-01's
- *    default-VALUE half (trailing-suffix overloads) explicitly excludes constructors/`copy` — Kettle
- *    synthesizes `copy` itself, it never comes from a real kotlinc method a `$default` forwarder could
- *    target — so this stays a deliberate, known difference from native Scala 3, not a v2 deferral.
+ *  - Scala's own `copy$default$N` / `HASDEFAULT` + `DEFAULTGETTER` default-getter mechanism: still NOT
+ *    emitted — reproducing it would need new `Scala3TreePickler` name-table and modifier-flag work, which
+ *    is outside Phase 14's boundary (`.planning/ROADMAP.md` § Phase 14). But as of DEFARG-01 (Phase 14),
+ *    partial `copy` (`p.copy(x = 10)`) DOES ship: [dev.kettle.model.scala3.Scala3CopyOverload] on a
+ *    synthesized reduced-arity `copy` `Scala3DefDef`, carried here as
+ *    [RuntimeBackingSpec.CopyOverload], drives one extra REAL `copy` method per omittable parameter set
+ *    whose omitted arguments are read with `ALOAD 0; GETFIELD this.<field>` (see
+ *    [constructFromSuppliedAndFields]). Documented limitation: where two candidate overloads erase to the
+ *    same JVM descriptor (`data class Point(val x: Int, val y: Int)` — drop-x and drop-y both `(I)LPoint;`),
+ *    the mapper's first-seen-wins rule keeps only the trailing-suffix drop, so `p.copy(y = 20)` on such a
+ *    class does not compile (arbitrary-subset omission stays a v2+ default-getter concern).
  *  - static forwarders (`Point.apply`/`Point.unapply`/`Point.fromProduct`): 04-09 measured that a real
  *    consumer reaches these only through `Point$.MODULE$`, never through the root class directly, and
  *    `RuntimeContract.REQUIRED` carries no `Point.apply` entry — not emitted.
@@ -155,6 +162,35 @@ internal object CaseClassRuntimeBacking {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
         loadArgs(paramDescriptors, firstSlot = 1)
+        visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
+        visitInsn(Opcodes.ARETURN)
+    }
+
+    /**
+     * `NEW root; DUP; <for each ctor param: load from a local slot if its index is in [suppliedIndices],
+     * else ALOAD 0 + GETFIELD this.<name>>; INVOKESPECIAL root.<init>; ARETURN` — DEFARG-01's partial-`copy`
+     * body. Local slots advance by the REAL JVM size of each SUPPLIED parameter only (a `long`/`double`
+     * occupies two); an omitted parameter reads no slot, only the receiver's own field.
+     */
+    private fun MethodVisitor.constructFromSuppliedAndFields(
+        rootInternalName: String,
+        ctorDescriptor: String,
+        accessors: List<RuntimeBackingSpec.Accessor>,
+        suppliedIndices: List<Int>,
+    ) {
+        visitTypeInsn(Opcodes.NEW, rootInternalName)
+        visitInsn(Opcodes.DUP)
+        var slot = 1
+        accessors.forEachIndexed { index, accessor ->
+            val type = Type.getType(accessor.descriptor)
+            if (index in suppliedIndices) {
+                visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+                slot += type.size
+            } else {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitFieldInsn(Opcodes.GETFIELD, rootInternalName, accessor.name, accessor.descriptor)
+            }
+        }
         visitMethodInsn(Opcodes.INVOKESPECIAL, rootInternalName, "<init>", ctorDescriptor, false)
         visitInsn(Opcodes.ARETURN)
     }
@@ -506,6 +542,19 @@ internal object CaseClassRuntimeBacking {
 
                 method("copy", "(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc") {
                     constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
+                }
+
+                // DEFARG-01 (Phase 14): one real reduced-arity `copy` overload per spec.copyOverloads entry.
+                // Its omitted arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD),
+                // which is Scala's semantics for an omitted `copy` argument -- there is no kotlinc
+                // `copy$default$N` to forward to. ClassFileEditor.Emitter.method silently skips an
+                // already-declared name+descriptor, so a candidate colliding with the full-arity `copy` is a
+                // no-op (the mapper's erasure filter should have prevented it upstream).
+                spec.copyOverloads.forEach { overload ->
+                    val supplied = overload.suppliedIndices.joinToString("") { realAccessors[it].descriptor }
+                    method("copy", "($supplied)$rootDesc") {
+                        constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, overload.suppliedIndices)
+                    }
                 }
 
                 method("canEqual", "(Ljava/lang/Object;)Z") {

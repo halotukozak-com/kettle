@@ -108,7 +108,22 @@ data class RuntimeBackingSpec(
      * shared body it turns each entry into.
      */
     val operatorAliases: List<OperatorAlias> = emptyList(),
+    /**
+     * One entry per synthesized partial-`copy` overload (DEFARG-01, Phase 14) whose new `copy` method
+     * lands on THIS spec's own [rootInternalName] (kotlinc's real, already-compiled data-class root,
+     * patched directly alongside the unchanged full-arity `copy`). See [CopyOverload] and
+     * [dev.kettle.emitter.classfile.CaseClassRuntimeBacking] for the `ALOAD 0; GETFIELD`-sourced body.
+     */
+    val copyOverloads: List<CopyOverload> = emptyList(),
 ) {
+    /**
+     * One synthesized partial-`copy` overload's runtime backing (DEFARG-01): a NEW instance method named
+     * `copy` whose [suppliedIndices] arguments come from local slots and whose every OTHER constructor
+     * parameter is read from the receiver's own field via `ALOAD 0; GETFIELD`. Indices point into
+     * [RuntimeBackingSpec.accessors], which is in constructor-parameter order.
+     */
+    data class CopyOverload(val suppliedIndices: List<Int>)
+
     /** One case-class/plain-class accessor: its name and its JVM descriptor. [isMutable] (row 26,
      *  `.planning/FEATURE-PARITY.md`) is read only by [RuntimeBackingKind.PLAIN_ACCESSORS] backing (a
      *  case-class accessor is a constructor `val`, never a class-body `var` — always false there) — when
@@ -308,6 +323,12 @@ data class RuntimeBackingSpec(
                             forwarders = facade?.forwarders ?: emptyList(),
                             defaultForwarders = facade?.defaultForwarders ?: emptyList(),
                             operatorAliases = facade?.operatorAliases ?: emptyList(),
+                            // DEFARG-01: one entry per synthesized reduced-arity `copy` overload among the
+                            // synthesized case-class members -- patched directly onto the real root class.
+                            copyOverloads =
+                                classDef.methods.mapNotNull { m ->
+                                    m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                                },
                         )
                     }
 
@@ -457,6 +478,10 @@ data class RuntimeBackingSpec(
                         moduleInternalName = "$nestedRootInternalName$",
                         simpleName = cls.simpleName,
                         accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                        copyOverloads =
+                            cls.methods.mapNotNull { m ->
+                                m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                            },
                     )
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
                 listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) } ?: emptyList())
@@ -794,6 +819,13 @@ data class RuntimeBackingSpec(
                     "defaultforward ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.defaultMethodDescriptor} " +
                         "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
             }
+            // DEFARG-01 (Phase 14): one line per synthesized partial-`copy` overload, carrying the
+            // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
+            // empty token would collapse under space-splitting, and the zero-argument `p.copy()` overload
+            // legitimately supplies no indices.
+            spec.copyOverloads.forEach {
+                lines += "copyoverload " + (if (it.suppliedIndices.isEmpty()) "-" else it.suppliedIndices.joinToString(","))
+            }
             // FIDELITY-02: one line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
             // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
             // supplied).
@@ -834,6 +866,7 @@ data class RuntimeBackingSpec(
             val forwarders = mutableListOf<Forwarder>()
             val defaultForwarders = mutableListOf<DefaultForwarder>()
             val operatorAliases = mutableListOf<OperatorAlias>()
+            val copyOverloads = mutableListOf<CopyOverload>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -946,6 +979,13 @@ data class RuntimeBackingSpec(
                             )
                     }
 
+                    line.startsWith("copyoverload ") -> {
+                        // DEFARG-01: `-` is the empty-list sentinel (the zero-argument `p.copy()` overload).
+                        val value = line.removePrefix("copyoverload ")
+                        copyOverloads +=
+                            CopyOverload(if (value == "-") emptyList() else value.split(",").map { it.toInt() })
+                    }
+
                     line.startsWith("operatoralias ") -> {
                         val parts = line.removePrefix("operatoralias ").split(" ")
                         require(parts.size == 5 || parts.size == 8) { "malformed operatoralias line '$line'" }
@@ -995,6 +1035,7 @@ data class RuntimeBackingSpec(
                 parentInternalName = parent,
                 defaultForwarders = defaultForwarders,
                 operatorAliases = operatorAliases,
+                copyOverloads = copyOverloads,
             )
         }
     }
