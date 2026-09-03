@@ -122,9 +122,11 @@ data class RuntimeBackingSpec(
 
     /**
      * One trailing-default-suffix overload's runtime backing (FIDELITY-01, default-value half): a NEW,
-     * reduced-arity, INSTANCE method whose body loads the supplied leading parameters, pushes a dummy for
-     * each of [droppedParamDescriptors] (one per dropped trailing parameter, in order), pushes [mask],
-     * pushes a `null` marker, and `INVOKESTATIC`s kotlinc's own real `<name>$default` on [hostInternalName]
+     * reduced-arity, INSTANCE method whose body reconstructs the real `$default` argument list by walking
+     * the ORIGINAL value-parameter positions — pushing a dummy from [droppedParamDescriptors] at each
+     * position [mask] marks dropped (not necessarily a trailing suffix since DEFARG-02) and loading the next
+     * supplied local slot otherwise — pushes [mask], pushes a `null` marker, and `INVOKESTATIC`s kotlinc's
+     * own real `<name>$default` on [hostInternalName]
      * — see [DefaultForwarderRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE
      * method (never `static`), whether it lands on a Kettle-authored facade/module/companion class (whose
      * own singleton is this method's `this`) or directly on a real root class (whose own instance is this
@@ -144,7 +146,10 @@ data class RuntimeBackingSpec(
         val receiverSource: DefaultReceiverSource,
         /** Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context not counted): bit `i` set means value-parameter `i` is dropped by this overload. */
         val mask: Int,
-        /** JVM descriptor of each DROPPED trailing parameter, in order, so a correctly-shaped dummy (0/0L/0.0f/0.0d/`aconst_null`) can be pushed for each. */
+        /** JVM descriptor of each DROPPED parameter, in ORIGINAL declaration order (not necessarily a
+         *  trailing suffix since DEFARG-02) — [mask] says which original positions they occupy, and
+         *  [DefaultForwarderRuntimeBacking.emitBody] interleaves them accordingly. A correctly-shaped dummy
+         *  (0/0L/0.0f/0.0d/`aconst_null`) is pushed for each. */
         val droppedParamDescriptors: List<String>,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
         val companionOuterInternalName: String? = null,

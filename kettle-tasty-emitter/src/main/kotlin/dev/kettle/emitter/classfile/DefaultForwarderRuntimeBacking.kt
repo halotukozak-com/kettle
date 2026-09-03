@@ -104,11 +104,22 @@ internal object DefaultForwarderRuntimeBacking {
 
     /**
      * Emits [forwarder]'s whole method body into [mv]: obtain the `$default` receiver argument (if any, per
-     * [RuntimeBackingSpec.DefaultForwarder.receiverSource]), load the supplied leading parameters from local
-     * slots (slot 0 is always this NEW method's own `this` — every default-forwarder method is an INSTANCE
-     * method, whether it lands on a facade/module/companion class or directly on a real root class), push a
-     * dummy for each dropped trailing parameter, push the mask, push a `null` marker, `INVOKESTATIC` the real
-     * `$default`, and return its result directly (same return type, no conversion).
+     * [RuntimeBackingSpec.DefaultForwarder.receiverSource]), then reconstruct the real `$default` argument
+     * list by walking the ORIGINAL value-parameter positions — at each dropped (mask-bit-set) position push
+     * a correctly-shaped dummy, at each kept position load the next supplied local slot (advancing the slot
+     * counter by the real JVM argument size) — then push the mask, push a `null` marker, `INVOKESTATIC` the
+     * real `$default`, and return its result directly (same return type, no conversion). Slot 0 is always
+     * this NEW method's own `this` (every default-forwarder method is an INSTANCE method, whether it lands
+     * on a facade/module/companion class or directly on a real root class); the supplied params start at
+     * slot 1 regardless of the receiver argument, which is pushed onto the operand stack, not read from a
+     * slot.
+     *
+     * For a strict TRAILING drop the "walk original positions" order and the pre-DEFARG-02 "all supplied,
+     * then all dropped-at-the-end" order coincide, so the emitted bytecode is BYTE-IDENTICAL to the
+     * pre-DEFARG-02 output — the FIDELITY-01a mechanism is provably unchanged (see
+     * `DefaultForwarderRuntimeBackingTest`'s `TRAILING_DROP_INSTRUCTIONS`). For a NON-trailing drop the two
+     * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
+     * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
     fun emitBody(
         mv: MethodVisitor,
@@ -133,12 +144,34 @@ internal object DefaultForwarderRuntimeBacking {
                     )
             }
 
-            var slot = 1
-            for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
-                visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
-                slot += argType.size
+            // FIDELITY-01 / DEFARG-02: dummies must be interleaved at each dropped parameter's ORIGINAL
+            // declaration position, not appended at the end. For a strict TRAILING drop the two orders
+            // coincide (which is why the pre-DEFARG-02 code was correct for FIDELITY-01a); for a NON-trailing
+            // drop they do not, and appending would call `$default` with permuted arguments -- a silently
+            // wrong result whenever the permuted parameters share a JVM type, a VerifyError otherwise.
+            val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
+            val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
+            // `$default`'s trailing two arguments are always (int mask, java.lang.Object marker).
+            val originalParamCount = defaultArgTypes.size - receiverCount - 2
+            require(
+                originalParamCount >= 0 &&
+                    Integer.bitCount(forwarder.mask) == forwarder.droppedParamDescriptors.size,
+            ) {
+                "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
+                    "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
             }
-            forwarder.droppedParamDescriptors.forEach { pushDummy(it) }
+            var slot = 1
+            var droppedIndex = 0
+            for (i in 0 until originalParamCount) {
+                if (forwarder.mask and (1 shl i) != 0) {
+                    pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
+                    droppedIndex++
+                } else {
+                    val argType = defaultArgTypes[receiverCount + i]
+                    visitVarInsn(argType.getOpcode(Opcodes.ILOAD), slot)
+                    slot += argType.size
+                }
+            }
             visitLdcInsn(forwarder.mask)
             visitInsn(Opcodes.ACONST_NULL)
             visitMethodInsn(
