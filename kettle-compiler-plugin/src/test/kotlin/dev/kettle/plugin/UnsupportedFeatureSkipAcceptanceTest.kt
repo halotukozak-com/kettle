@@ -28,13 +28,12 @@ class UnsupportedFeatureSkipAcceptanceTest {
         private const val CONSUMER_FQN = "kettle.consumer.registry.RegistryConsumer"
 
         /**
-         * 08-06 lifted the `METHOD_TYPE_PARAMETER` gate: `identity`'s own (single-bound) type parameter is
-         * now representable, exactly as this class's own KDoc predicted would eventually happen. Per that
-         * KDoc's own instruction ("this fixture must be changed to a construct that is still genuinely out
-         * of v1 scope... do not simply delete the negative case"), this now uses a type parameter with
-         * MULTIPLE upper bounds (a Kotlin `where` clause) instead —
-         * `UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS`, unchanged by 08-06, and the same construct
-         * `GenericSignatureAcceptanceTest`'s own registry-refusal test (08-06 Task 4) exercises.
+         * 08-06 lifted the `METHOD_TYPE_PARAMETER` gate, and BOUNDS-01 (Phase 15) lifted the
+         * multiple-upper-bounds one (`where T : Named, T : Aged` is now emitted as a Scala 3 intersection
+         * bound). Per this class's own instruction ("this fixture must be changed to a construct that is
+         * still genuinely out of v1 scope... do not simply delete the negative case"), the refused member
+         * is now a REIFIED type parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as
+         * `FUTURE-01`, the same construct `ReifiedTypeParameterAcceptanceTest` exercises.
          */
         private fun mixedFixture(tmp: Path): KettleEmittedOutput =
             KettleEmittedClasspath.from(
@@ -48,11 +47,8 @@ class UnsupportedFeatureSkipAcceptanceTest {
                         fun twice(x: Int): Int = x * 2
                     }
 
-                    interface Named
-                    interface Aged
-
                     class Unsupported {
-                        fun <T> identity(value: T): T where T : Named, T : Aged = value
+                        inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
                     }
                     """.trimIndent(),
             )
@@ -94,9 +90,9 @@ class UnsupportedFeatureSkipAcceptanceTest {
         val out = mixedFixture(tmp)
         assertEquals(1, out.kettleWarnings.size, "warnings were: " + out.kettleWarnings)
         val warning = out.kettleWarnings.single()
-        assertTrue(warning.contains("kettle.sample.Unsupported.identity"), "warning was: $warning")
+        assertTrue(warning.contains("kettle.sample.Unsupported.nameOf"), "warning was: $warning")
         assertTrue(warning.contains("[at Mixed.kt:"), "warning was: $warning")
-        assertTrue(warning.contains("multiple upper bounds"), "warning was: $warning")
+        assertTrue(warning.contains("reified type parameter"), "warning was: $warning")
     }
 
     @Test

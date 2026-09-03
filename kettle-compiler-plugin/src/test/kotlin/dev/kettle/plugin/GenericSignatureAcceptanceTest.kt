@@ -48,19 +48,28 @@ class GenericSignatureAcceptanceTest {
             """.trimIndent()
 
         /**
-         * The registry-refusal fixture for test 5. Kotlin has NO syntax for a genuinely higher-kinded
-         * reference (`F<A>` for an unconstrained `F`) — confirmed directly against production code:
-         * `IrModuleExtractor.toKTypeRef()` returns early with `KTypeRef.typeParameter(name)` for ANY
-         * type-parameter classifier, unconditionally discarding type arguments, because Kotlin's own type
-         * system never attaches them to a type-parameter classifier in the first place. This matches
-         * Arrow's own stated position (`PROJECT.md` Out of Scope: "HKT emulation (`Kind<F, A>`) —
-         * Historical, pre-0.11 Arrow pattern; not used by current maintained Arrow"). The closest REAL,
-         * Kotlin-expressible generics refusal still reachable after 08-06 Tasks 1-2 widened ordinary
-         * applied types and method type parameters is a type parameter with MULTIPLE upper bounds (a
-         * Kotlin `where` clause) — `UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS`, unchanged by this plan.
+         * The registry-refusal fixture. Kotlin has NO syntax for a genuinely higher-kinded reference
+         * (`F<A>` for an unconstrained `F`), and BOUNDS-01 (Phase 15) lifted the multiple-upper-bounds
+         * refusal this fixture used to exercise (`where A : Named, A : Aged` is now emitted as a Scala 3
+         * intersection bound `A <: Named & Aged`). Per this class's own instruction ("this fixture must be
+         * changed to a construct that is still genuinely out of v1 scope... do not simply delete the
+         * negative case"), the closest still-refused Kotlin-expressible construct is now a REIFIED type
+         * parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`.
          */
         //language=kotlin
         private val REFUSED_SOURCE =
+            """
+            package kettle.sample
+
+            inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
+            """.trimIndent()
+
+        /**
+         * The OLD `REFUSED_SOURCE` body, now a POSITIVE fixture: after BOUNDS-01 a multi-upper-bound type
+         * parameter is emitted, not refused.
+         */
+        //language=kotlin
+        private val MULTI_BOUND_SOURCE =
             """
             package kettle.sample
 
@@ -231,7 +240,7 @@ class GenericSignatureAcceptanceTest {
     }
 
     @Test
-    fun `a higher-kinded declaration is refused with a diagnosable warning, not a crash`(
+    fun `a reified declaration is refused with a diagnosable warning, not a crash`(
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Generics.kt" to GENERICS_SOURCE, "Refused.kt" to REFUSED_SOURCE)
@@ -259,8 +268,34 @@ class GenericSignatureAcceptanceTest {
 
         assertEquals(1, out.kettleWarnings.size, "expected exactly one Kettle diagnostic: " + out.kettleWarnings)
         assertTrue(
-            out.kettleWarnings.single().contains("combine"),
-            "expected the diagnostic to name the refused 'combine' declaration: " + out.kettleWarnings,
+            out.kettleWarnings.single().contains("nameOf"),
+            "expected the diagnostic to name the refused 'nameOf' declaration: " + out.kettleWarnings,
+        )
+    }
+
+    @Test
+    fun `a declaration with a multi-upper-bound type parameter is now emitted, not refused`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "MultiBound.kt" to MULTI_BOUND_SOURCE)
+        assertTrue(out.kettleWarnings.isEmpty(), "a multi-upper-bound type parameter must not be refused: " + out.kettleWarnings)
+
+        //language=Scala
+        val consumer =
+            """
+            package kettle.consumer.generics
+
+            class Person extends kettle.sample.Named, kettle.sample.Aged:
+              val displayName: String = "p"
+              val age: Int = 3
+
+            object CombineConsumer:
+              def run: String = kettle.sample.combine(new Person)
+            """.trimIndent()
+        val compiled = compile(out, tmp, "CombineConsumer.scala", consumer)
+        assertTrue(
+            compiled.success,
+            "scalac rejected a call to a Kotlin `where A : Named, A : Aged` function:\n" + compiled.output,
         )
     }
 }
