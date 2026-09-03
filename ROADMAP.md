@@ -320,7 +320,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
-| 15. Complex Type-Parameter Bounds                 | v1.1      | 0/3            | Planned     | -          |
+| 15. Complex Type-Parameter Bounds                 | v1.1      | 1/3            | In Progress | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
