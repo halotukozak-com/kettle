@@ -1155,7 +1155,12 @@ class KotlinToScala3Mapper {
             return emptyList()
         }
 
-        val returnTypeReason = Scala3TypeMapping.unrepresentableReason(fn.returnType)
+        // VALCLASS-01 (Phase 17): a table-stakes `@JvmInline value class` at a DIRECT non-nullable return
+        // position erases to its underlying primitive/String; every other value-class shape (generic,
+        // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
+        // refusal.
+        val erasedReturn = Scala3TypeMapping.tableStakesValueClassUnderlying(fn.returnType)
+        val returnTypeReason = if (erasedReturn != null) null else Scala3TypeMapping.unrepresentableReason(fn.returnType)
         if (returnTypeReason != null) {
             refuse(Scala3TypeMapping.unrepresentableConstruct(fn.returnType)!!, "function", fullName, returnTypeReason, fn.location)
             return emptyList()
@@ -1225,13 +1230,33 @@ class KotlinToScala3Mapper {
         }
 
         val params = mutableListOf<Scala3Param>()
+        var valueClassMangledHost = erasedReturn != null
         for ((name, type) in fn.valueParameters) {
-            val reason = Scala3TypeMapping.unrepresentableReason(type)
+            // VALCLASS-01: same direct-position erase as the return type above.
+            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+            val reason = if (erased != null) null else Scala3TypeMapping.unrepresentableReason(type)
             if (reason != null) {
                 refuse(Scala3TypeMapping.unrepresentableConstruct(type)!!, "function", fullName, reason, fn.location)
                 return emptyList()
             }
-            params += Scala3Param(name, Scala3TypeMapping.toScala3(type))
+            if (erased != null) valueClassMangledHost = true
+            params += Scala3Param(name, erased ?: Scala3TypeMapping.toScala3(type))
+        }
+
+        // VALCLASS-01: a value-class-mangled function with a Kotlin default parameter is a documented narrow
+        // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
+        // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
+        // rather than emit a forwarder that cannot resolve.
+        if (valueClassMangledHost && fn.valueParameters.any { it.hasDefault }) {
+            refuse(
+                UnsupportedConstruct.VALUE_CLASS,
+                "function",
+                fullName,
+                "takes or returns a @JvmInline value class AND has a default-valued parameter; the " +
+                    "name-mangled reduced-arity overload is not yet representable",
+                fn.location,
+            )
+            return emptyList()
         }
 
         // Scala3DefDef's 10-03 invariants THROW on a collision; a throw inside the mapper is not a
@@ -1253,7 +1278,7 @@ class KotlinToScala3Mapper {
         val primary =
             Scala3DefDef(
                 name = fn.name,
-                returnType = Scala3TypeMapping.toScala3(fn.returnType),
+                returnType = erasedReturn ?: Scala3TypeMapping.toScala3(fn.returnType),
                 typeParams = mappedTypeParams,
                 receiverParam = receiverParam,
                 contextParams = contextParams,
@@ -1261,6 +1286,7 @@ class KotlinToScala3Mapper {
                 hasParamClause = true,
                 jvmOwnerInternalName = fn.jvmOwnerInternalName,
                 jvmOwnerIsStatic = jvmOwnerIsStatic,
+                valueClassMangledHost = valueClassMangledHost,
             )
 
         // Both FIDELITY-01's default-value overloads and FIDELITY-02's operator alias are scoped the same
@@ -1319,7 +1345,9 @@ class KotlinToScala3Mapper {
         // directly, no alias needed) and `compareTo`/`rangeTo`/`plusAssign`-style compound-assignment
         // operators (a different Scala mechanism -- `Ordered`, `Range`, `var`-rebinding -- not a simple
         // rename; a separate, larger problem if ever revisited).
-        if (fn.isOperator) {
+        // VALCLASS-01: an operator alias forwarding to a name-mangled value-class method is out of
+        // table-stakes scope (the alias would need the same .class-scan resolution); skip it.
+        if (fn.isOperator && !valueClassMangledHost) {
             OPERATOR_ALIAS_MAP[fn.name]?.let { aliasName ->
                 // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                 // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
