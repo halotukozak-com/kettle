@@ -104,7 +104,7 @@ conflicts.
 
 ### Inner Classes
 
-- [ ] **INNER-01**: A single-level Kotlin `inner class` is constructible from Scala with a correctly-wired
+- [x] **INNER-01**: A single-level Kotlin `inner class` is constructible from Scala with a correctly-wired
   outer-instance reference (outer as a leading constructor parameter, "Option B"), and executes correctly —
   OR, if measurement shows Option B is not cheap, the construct is safely refused with a located diagnostic
   (closing the current silent runtime trap), full support deferred to v2. The existing nested-class /
@@ -178,7 +178,7 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | TYPEALIAS-01 | Phase 12 | Validated |
 | TYPEALIAS-02 | Phase 12 | Validated |
 | DELEG-01     | Phase 12 | Validated |
-| INNER-01     | Phase 13 | Pending |
+| INNER-01     | Phase 13 | Validated |
 | DEFARG-01    | Phase 14 | Pending |
 | DEFARG-02    | Phase 14 | Pending |
 | DEFARG-03    | Phase 14 | Pending |
