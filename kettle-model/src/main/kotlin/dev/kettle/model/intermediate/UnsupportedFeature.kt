@@ -56,12 +56,13 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
     /**
-     * Still UNUSED (verified by grep) after FIDELITY-01's default-value half shipped
-     * (`KotlinToScala3Mapper.mapFunction`'s trailing-suffix overloads, `DefaultArgumentAcceptanceTest`):
-     * every case that degrades rather than fully represents a default (a non-trailing default parameter,
-     * an abstract member) degrades SILENTLY, exactly as it always did pre-FIDELITY-01 -- there is no new
-     * refusal path whose diagnostic this constant would back. Retained as a documented, deliberately-unused
-     * registry entry rather than removed, in case a future phase's refusal path does need it.
+     * Used since Phase 14 (DEFARG-02) by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a
+     * synthesized non-trailing single-drop overload's JVM-erased signature collides with an existing
+     * overload of the same name, that specific overload is refused with a located diagnostic (the omitted
+     * parameter must then be supplied explicitly) and the module still compiles. DEFARG-03 additionally
+     * uses it for a Kotlin SECONDARY constructor that carries a defaulted parameter, which Kettle does not
+     * represent. Cases that still degrade SILENTLY rather than refuse (an abstract member's defaults, an
+     * extension/contextual function's defaults) are unchanged.
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
     OPERATOR_OVERLOAD("operator overload", "FIDELITY-02"),

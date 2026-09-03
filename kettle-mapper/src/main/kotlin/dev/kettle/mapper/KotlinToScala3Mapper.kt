@@ -156,6 +156,7 @@ class KotlinToScala3Mapper {
                     .filter { it.visibility == KVisibility.PUBLIC }
                     .flatMap { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
                     .let { resolveOperatorAliasCollisions(it, file.facadeBaseName) }
+                    .let { resolveDefaultOverloadCollisions(it, file.facadeBaseName, KSourceLocation(file.fileName, 0)) }
             val values =
                 file.topLevelProperties
                     .filter { it.visibility == KVisibility.PUBLIC }
@@ -406,6 +407,7 @@ class KotlinToScala3Mapper {
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
+                .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -456,6 +458,7 @@ class KotlinToScala3Mapper {
                     ?.filter { it.visibility == KVisibility.PUBLIC }
                     ?.flatMap { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
                     ?.let { resolveOperatorAliasCollisions(it, companion.fullName) }
+                    ?.let { resolveDefaultOverloadCollisions(it, companion.fullName, companion.location) }
                     ?: emptyList()
             ) + EnumSynthesis.companionMembers(selfType)
 
@@ -689,6 +692,7 @@ class KotlinToScala3Mapper {
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
+                .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -851,6 +855,7 @@ class KotlinToScala3Mapper {
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
+                .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -909,15 +914,21 @@ class KotlinToScala3Mapper {
      * ABI). Returns `emptyList()` on refusal (mirrors the old `mapFunction(...): Scala3DefDef?` returning
      * null — every call site now `flatMap`s instead of `mapNotNull`s).
      *
-     * Deliberately scoped to a TRAILING run only — `fun f(a: Int, b: Int = 1, c: Int)` (a default
-     * followed by a required parameter) gets NO extra overload for `b`; that parameter is silently
-     * extracted as an ordinary required Scala parameter, exactly as it always was (no representation for
-     * a non-trailing default is new work v1 never had). ABSTRACT members (`fn.isAbstract`) get no extra
-     * overloads either — no real body exists to own a `$default` forwarder for. An extension receiver or a
-     * context parameter also suppresses the extra overloads: kotlinc's `$default` leading-parameter shape
-     * for those combinations was not part of `DefaultArgumentGroundTruthTest`'s measurement, so rather than
-     * guess, Kettle degrades to the pre-existing behaviour (full-arity method only, defaults unrepresented)
-     * for exactly those functions.
+     * The trailing run gets one overload per dropped suffix length; DEFARG-02 additionally gives each
+     * SINGLE defaulted parameter that is NOT in the trailing run one extra overload dropping only itself
+     * (`fun f(a: Int, b: Int = 1, c: Int)` becomes callable as `f(a, c)` / `f(a = .., c = ..)`, with `b`
+     * holding kotlinc's real default). Two deliberate exclusions remain: a defaulted parameter INSIDE the
+     * trailing run gets no single-drop sibling (the trailing-run overloads already cover it, and a sibling
+     * would collide on erasure with one of them); and only ONE omission per call is representable —
+     * arbitrary-subset omission still needs a real Scala default-getter/expression translator, deferred
+     * v2+. ABSTRACT members (`fn.isAbstract`) get no extra overloads either — no real body exists to own a
+     * `$default` forwarder for. An extension receiver or a context parameter also suppresses the extra
+     * overloads (the existing exclusion guard below, inherited unchanged by DEFARG-02): kotlinc's
+     * `$default` leading-parameter shape for those combinations was not part of
+     * `DefaultArgumentGroundTruthTest`'s measurement, so rather than guess, Kettle degrades to the
+     * pre-existing behaviour (full-arity method only, defaults unrepresented) for exactly those functions.
+     * A synthesized overload whose JVM-erased signature collides with an existing overload of the same
+     * name is refused per-overload by `resolveDefaultOverloadCollisions` (the module still compiles).
      */
     /**
      * FIDELITY-02: drops a synthesized operator-alias [Scala3DefDef] (`operatorAlias != null`, never a
@@ -956,6 +967,50 @@ class KotlinToScala3Mapper {
             result += method
         }
         return result
+    }
+
+    /**
+     * DEFARG-02's mandatory erased-signature collision guard. Two Scala overloads whose JVM-erased
+     * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
+     * outright invalid bytecode. Removes any SYNTHESIZED default overload (`defaultForward != null`)
+     * whose [JvmErasure.overloadKey] duplicates an earlier entry's, and refuses it with a located
+     * diagnostic -- skip with warning, never abort (`.planning/STATE.md`).
+     *
+     * Deliberately compares JVM ERASURE, not `Scala3TypeRef` structural equality the way
+     * [resolveOperatorAliasCollisions] does: two structurally distinct Scala3TypeRefs can erase
+     * identically (a type-parameter reference and `Any`, `Box[String]` and `Box[Int]`), and only the
+     * erased form determines whether the JVM accepts both methods.
+     */
+    private fun resolveDefaultOverloadCollisions(
+        defs: List<Scala3DefDef>,
+        ownerFullName: String,
+        location: KSourceLocation,
+    ): List<Scala3DefDef> {
+        val seen = mutableSetOf<String>()
+        val kept = mutableListOf<Scala3DefDef>()
+        for (def in defs) {
+            val key = JvmErasure.overloadKey(def)
+            if (seen.add(key)) {
+                kept += def
+                continue
+            }
+            if (def.defaultForward == null) {
+                // A collision between two REAL, user-declared members is a pre-existing condition this
+                // guard deliberately does not change behaviour for -- keep the prior shape.
+                kept += def
+                continue
+            }
+            refuse(
+                UnsupportedConstruct.DEFAULT_ARGUMENT,
+                "function",
+                "$ownerFullName.${def.name}",
+                "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+                    "overload of the same name already occupies; that specific overload is skipped and " +
+                    "the parameter must be supplied explicitly",
+                location,
+            )
+        }
+        return kept
     }
 
     private fun mapFunction(
@@ -1147,6 +1202,25 @@ class KotlinToScala3Mapper {
                         defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
                     )
                 }
+        }
+
+        // DEFARG-02: a single defaulted parameter that is NOT part of the trailing default run gets one
+        // extra overload dropping only itself. Scope is deliberately exactly this (14-CONTEXT.md): ONE
+        // non-trailing parameter at a time, never an arbitrary subset -- arbitrary-subset omission needs
+        // real Scala default-getters (HASDEFAULT + DEFAULTGETTER), which would require new
+        // Scala3TreePickler work and is deferred v2+. A parameter INSIDE the trailing run is deliberately
+        // excluded here: it is already covered by the trailing-run overloads above, and synthesizing a
+        // single-drop sibling for it would collide on erasure with one of them (e.g. `sum3(a, b = 10,
+        // c = 100)`: drop-b and drop-c both erase to `(II)I`).
+        val trailingRunStart = params.size - trailingDefaultRun
+        for (index in 0 until trailingRunStart) {
+            if (!fn.valueParameters[index].hasDefault) continue
+            val droppedParam = params[index]
+            forwarders +=
+                primary.copy(
+                    params = params.filterIndexed { i, _ -> i != index },
+                    defaultForward = Scala3DefaultForward(droppedParams = listOf(droppedParam), mask = 1 shl index),
+                )
         }
 
         // FIDELITY-02: a Kotlin `operator`-flagged function whose name matches a recognized Scala operator

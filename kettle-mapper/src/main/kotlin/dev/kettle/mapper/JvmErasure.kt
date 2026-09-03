@@ -1,0 +1,93 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3TypeRef
+
+/**
+ * DEFARG-02's JVM-erasure descriptor computation, used only for the erased-signature collision guard in
+ * [KotlinToScala3Mapper.resolveDefaultOverloadCollisions].
+ *
+ * This is a **deliberate, documented duplicate** of `dev.kettle.emitter.classfile.JvmDescriptors` (like
+ * `CaseClassRuntimeBacking`/`EnumRuntimeBacking`'s own duplicated `pushInt`), **not a visibility widening**:
+ * `kettle-mapper`'s `build.gradle.kts` declares only `api(project(":kettle-model"))`, so
+ * `kettle-tasty-emitter`'s copy is genuinely unreachable from here. The two must be kept in sync by hand —
+ * any change to the erasure table below must be mirrored in
+ * `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt` (`descriptorOf` /
+ * `internalNameOf`) and vice versa.
+ *
+ * The algorithm mirrors `JvmDescriptors.descriptorOf` exactly: a type-parameter ref erases to
+ * `Ljava/lang/Object;`; an owner-qualified (nested) ref erases to `L<Owner$Inner>;`; the nine primitives
+ * and five reference aliases are written literally; `scala.Array[T]` keeps its single element type
+ * (`[` + element descriptor); every other applied type erases to its raw head's descriptor (the JVM drops
+ * generic type arguments).
+ */
+internal object JvmErasure {
+    private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
+
+    /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
+    private val PRIMITIVES: Map<String, String> =
+        mapOf(
+            "scala.Int" to "I",
+            "scala.Long" to "J",
+            "scala.Short" to "S",
+            "scala.Byte" to "B",
+            "scala.Boolean" to "Z",
+            "scala.Char" to "C",
+            "scala.Float" to "F",
+            "scala.Double" to "D",
+            "scala.Unit" to "V",
+        )
+
+    /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
+    private val REFERENCE_ALIASES: Map<String, String> =
+        mapOf(
+            "scala.Any" to OBJECT_DESCRIPTOR,
+            "scala.AnyRef" to OBJECT_DESCRIPTOR,
+            "java.lang.Object" to OBJECT_DESCRIPTOR,
+            "scala.Nothing" to "Lscala/runtime/Nothing$;",
+            "scala.Null" to "Lscala/runtime/Null$;",
+        )
+
+    /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
+    fun internalNameOf(ref: Scala3TypeRef): String {
+        val owner = ref.owner
+        return if (owner != null) {
+            internalNameOf(owner) + "$" + ref.simpleName
+        } else if (ref.packageName.isEmpty()) {
+            ref.simpleName
+        } else {
+            ref.packageName.replace('.', '/') + "/" + ref.simpleName
+        }
+    }
+
+    /** The exact JVM descriptor [ref] erases to. */
+    fun descriptorOf(ref: Scala3TypeRef): String {
+        if (ref.isTypeParamRef) return OBJECT_DESCRIPTOR
+        if (ref.isNested) return "L${internalNameOf(ref)};"
+
+        PRIMITIVES[ref.dottedName]?.let { return it }
+        REFERENCE_ALIASES[ref.dottedName]?.let { return it }
+
+        if (ref.isApplied) {
+            if (ref.simpleName == "Array") {
+                require(ref.typeArguments.size == 1) {
+                    "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                        "${ref.typeArguments.size} for ${ref.dottedName}"
+                }
+                return "[" + descriptorOf(ref.typeArguments[0])
+            }
+            return descriptorOf(ref.copy(typeArguments = emptyList()))
+        }
+
+        val internalPackage = if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+        return "L$internalPackage${ref.simpleName};"
+    }
+
+    /** Name + erased parameter descriptors — the JVM's own overload identity. The RETURN type is
+     *  deliberately excluded: the JVM permits two methods differing only in return type, but scalac will
+     *  not let a consumer disambiguate them, and Kettle must not emit a pair a consumer cannot call. */
+    fun overloadKey(def: Scala3DefDef): String =
+        def.name +
+            (listOfNotNull(def.receiverParam) + def.contextParams + def.params)
+                .joinToString("", "(", ")") { descriptorOf(it.type) }
+}
