@@ -86,6 +86,27 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
   still compiles, nothing is silently mis-emitted. Reconfirmed 2026-08-29 for reified type params and value
   classes (both were silently-broken runtime traps before, now correctly refused).
 
+### v1.1 Phases 14-17 — fast-leg-only execution, both-legs batched at Phase 18 (user decision 2026-09-03)
+
+**The user explicitly accepted this tradeoff** to speed up the remainder of v1.1 (Fazy 14-18 były "strasznie
+wolno"). It deliberately relaxes the milestone's locked "both legs at every phase close" cross-cutting rule
+for phases 14-17 ONLY:
+
+- **During phases 14, 15, 16, 17:** per-plan AND per-phase-close verification runs on the FAST leg
+  (`-PscalaTestVersion=3.8.4`) only. `./gradlew build --continue` on 3.3.8 is NOT run per phase. Showcases
+  are rebuilt on the 3.8.4 consumer leg only per phase.
+- **Requirement ticks in each phase's closing plan** are made on fast-leg evidence and are
+  **provisional ("Validated (fast leg)")** until Phase 18 confirms them on 3.3.8.
+- **Phase 18 (Milestone Validation)** becomes the single both-legs gate for everything phases 14-17 shipped:
+  full `./gradlew build --continue` on BOTH legs, the full regression guard on BOTH legs, and both showcases
+  rebuilt on BOTH consumer legs, covering DEFARG-01/02/03, BOUNDS-01/02, GENINFER-02 (if shipped),
+  VALCLASS-01/02 collectively. A 3.3.8-only regression found there is fixed there.
+- **Risk accepted:** a Scala 3.3.8-specific regression introduced in phase 14-17 is not caught until Phase 18.
+- Infra to support the speedup (also user-approved 2026-09-03): a second git worktree at
+  `../kettle-lts` (detached HEAD, kept synced to the master SHA under test) so any both-legs work that IS
+  needed can run the two legs truly in parallel; `org.gradle.configuration-cache=true` added to
+  `gradle.properties`; next-phase planning pipelined against current-phase execution.
+
 ### Row 27 / GENINFER-01 spike verdict (11-02, 2026-08-30)
 
 - **GO.** Full evidence in `.planning/phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`.
