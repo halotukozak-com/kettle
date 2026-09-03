@@ -4,7 +4,6 @@ import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -14,34 +13,40 @@ import java.nio.file.Paths
 
 /**
  * Row 27 (`.planning/FEATURE-PARITY.md`, found 2026-08-29 building `examples/feature-showcase`): Scala 3's
- * own type-argument INFERENCE against a Kettle-emitted GENERIC class's primary constructor is broken --
- * `new Box(Circle(1.0))` (type argument omitted, meant to be INFERRED) fails to typecheck with
- * `Found: Circle, Required: Nothing & Box#T`, even though the EXPLICIT-type-argument form
- * (`new Box[Circle](Circle(1.0))`, used throughout every other acceptance test in this suite and this
- * project's real examples) always works fine. This is broader than Scala 3's own "Creator Applications"
- * bare-`Foo(args)`-without-`new` sugar (also broken, confirmed the same way) — it is ANY implicit
- * type-argument inference against the constructor, `new` or not.
+ * own type-argument INFERENCE against a Kettle-emitted GENERIC class's primary constructor — `new
+ * Box(Circle(1.0))` (type argument omitted, meant to be INFERRED), and Scala 3's "Creator Applications"
+ * bare-`Foo(args)`-without-`new` sugar (`Box(Circle(1.0))`) — used to fail to typecheck with
+ * `Found: Circle, Required: Nothing & Box#T`, even though the EXPLICIT-type-argument form (`new
+ * Box[Circle](Circle(1.0))`) always worked fine.
  *
- * **Root cause, measured (not attempted to fix here):** real scalac pickles a class's OWN primary
- * constructor's type-parameter clause as a `SHAREDtype` address back-reference to the SAME type-parameter
- * SYMBOL the enclosing class itself declares (dotc's typed trees literally reuse one `Symbol` for both the
- * class's own type parameter and its primary constructor's matching one; pickling just de-duplicates that
- * shared reference). `Scala3TreePickler.constructorLevelTypeParam` instead writes a FRESH, independently-
- * bounded `TYPEPARAM` node (same name, same declared bounds, but a genuinely DIFFERENT symbol once
- * unpickled) -- the pickler's own documented "Invariant 1" (`Scala3TreePickler`'s class KDoc: never do
- * address bookkeeping, always write a referenced node out again by name), which is proven to work for
- * ordinary typechecking/execution (nothing here needs the constructor's OWN type-parameter symbol identity)
- * but breaks type-argument INFERENCE specifically, which does.
+ * **Root cause, measured and CORRECTED (11-02 spike, re-confirmed 16-01, fixed 16-02).** The original
+ * hypothesis in this KDoc — that real scalac pickles a class's own primary constructor's type-parameter
+ * clause as a `SHAREDtype` address back-reference to the SAME type-parameter symbol the enclosing class
+ * declares, requiring genuine cross-`TEMPLATE`/`DEFDEF` address bookkeeping — was WRONG. `Row27GroundTruthTest`
+ * (the permanent measurement pin) found real scalac instead writes the primary constructor **exactly like a
+ * generic method**: a FRESH `TYPEPARAM` node inside the constructor's own `DEFDEF` (not a back-reference to
+ * the class-level `TYPEPARAM`), and every reference to that parameter from a constructor value-parameter's
+ * type is a `TYPEREFdirect` byte-address reference to that FRESH local `TYPEPARAM` — the SAME DEFDEF-local
+ * `Picked`/`Patch`/`resolvePatches` machinery 08-06 already added for a method's own type parameter, not a
+ * cross-scope mechanism at all:
  *
- * A real fix needs genuine address-based symbol sharing between the class-level `TYPEPARAM` (written first,
- * in the TEMPLATE) and the constructor DEFDEF's own type-parameter clause (written later, referencing
- * backward) -- the SAME class of mechanism 08-06 already added for a NARROWER case (a method type
- * parameter's OWN bound self-referencing a SIBLING method type parameter, via `TYPEREFdirect` + this
- * pickler's `Picked`/label/patch machinery), but applied across a TEMPLATE/DEFDEF scope boundary instead of
- * within one DEFDEF -- a genuine architectural departure from Invariant 1, not a quick patch. Deliberately
- * NOT attempted in this pass; this test PINS the current (broken) behavior so a future fix has a concrete,
- * executable target to turn green, and existing/future acceptance tests keep using the always-working
- * explicit-type-argument form.
+ * > Phase 16 (GENINFER-02) adds a SECOND narrow exception, structurally identical to 08-06's: a generic
+ * > class's PRIMARY CONSTRUCTOR is pickled exactly like a generic method. It gets its own `patchScopeCounter`
+ * > scope; each class type parameter is re-emitted in the constructor `DEFDEF` as a FRESH `TYPEPARAM` node
+ * > (real scalac does the same — `Row27GroundTruthTest`), labelled at local offset 0; and every constructor
+ * > value-parameter type that references one of those parameters is written `IDENTtpt(name) ->
+ * > TYPEREFdirect(<address>)` via `selfAwareTpt`, not the owner-qualified by-name `Box#T` chain `identTpt`
+ * > produced before. Reference and target are both inside the one `DEFDEF`, so this is still DEFDEF-local:
+ * > `pickle()`'s single `resolvePatches()` call resolves it. A non-generic class emits byte-for-byte the same
+ * > output as before.
+ *
+ * (`11-ROW-27-VERDICT.md` § Prototype; the identical paragraph is pasted into `Scala3TreePickler`'s own class
+ * KDoc.) `Scala3TreePickler.primaryConstructor` was changed accordingly (16-02) — `constructorLevelTypeParam`
+ * (plain, no label scope) + `identTpt` (owner-qualified by-name) were replaced by
+ * `selfAwareConstructorLevelTypeParam` + `selfAwareTpt`, copying `defDef()`'s own generic-method idiom
+ * verbatim. This test class now VERIFIES row 27 is fixed — it no longer pins broken behaviour. See
+ * `Row27GroundTruthTest` (the measurement pin, native-scalac-only, unedited) and `11-ROW-27-VERDICT.md` (the
+ * verdict document) for the full account.
  */
 class GenericConstructorInferenceAcceptanceTest {
     private companion object {
@@ -62,6 +67,10 @@ class GenericConstructorInferenceAcceptanceTest {
             class Box<out T>(val value: T)
 
             class Circle(val radius: Double)
+
+            class Pair<A, B>(val a: A, val b: B)
+
+            class Tag(val name: String)
             """
     }
 
@@ -114,10 +123,9 @@ class GenericConstructorInferenceAcceptanceTest {
     }
 
     @Test
-    fun `PINNED, KNOWN GAP -- an inferred type argument via new fails to typecheck (row 27)`(
+    fun `an inferred type argument via new resolves T (row 27 fixed)`(
         @TempDir tmp: Path,
     ) {
-        // No -Werror: a genuine type-mismatch error is the known, current, documented behavior here.
         val compiled =
             compile(
                 tmp,
@@ -129,24 +137,22 @@ class GenericConstructorInferenceAcceptanceTest {
 
                 object InferredWithNew:
                   def run: Double =
-                    val b: Box[Circle] = new Box(new Circle(1.0))
+                    val b = new Box(new Circle(1.0))
                     b.value.radius
                 """.trimIndent(),
-                werror = false,
             )
-        assertFalse(
-            compiled.success,
-            "if this now SUCCEEDS, row 27 in FEATURE-PARITY.md has been fixed -- flip this assertion, " +
-                "update the row's status, and delete this test's own PINNED framing:\n" + compiled.output,
-        )
-        assertTrue(
-            compiled.output.contains("Box#T") || compiled.output.contains("Nothing"),
-            "expected the measured Found/Required type-mismatch shape naming Box#T or Nothing; got:\n" + compiled.output,
-        )
+        assertTrue(compiled.success, "new Box(Circle(1.0)) should infer T = Circle:\n" + compiled.output)
+        val result =
+            ScalaOracle.invokeObjectMethod(
+                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+                "kettle.consumer.genericctor.InferredWithNew",
+                "run",
+            )
+        assertEquals(1.0, result, "expected b.value.radius = 1.0; got: $result")
     }
 
     @Test
-    fun `PINNED, KNOWN GAP -- bare construction with no new also fails to typecheck (Scala 3 Creator Applications)`(
+    fun `bare construction with no new also resolves T (Creator Applications, row 27 fixed)`(
         @TempDir tmp: Path,
     ) {
         val compiled =
@@ -160,15 +166,51 @@ class GenericConstructorInferenceAcceptanceTest {
 
                 object BareConstruction:
                   def run: Double =
-                    val b: Box[Circle] = Box(new Circle(1.0))
+                    val b = kettle.sample.Box(new Circle(1.0))
                     b.value.radius
                 """.trimIndent(),
-                werror = false,
             )
-        assertFalse(
-            compiled.success,
-            "if this now SUCCEEDS, row 27 in FEATURE-PARITY.md has been fixed -- flip this assertion, " +
-                "update the row's status, and delete this test's own PINNED framing:\n" + compiled.output,
-        )
+        assertTrue(compiled.success, "bare Box(Circle(1.0)) should infer T = Circle:\n" + compiled.output)
+        val result =
+            ScalaOracle.invokeObjectMethod(
+                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+                "kettle.consumer.genericctor.BareConstruction",
+                "run",
+            )
+        assertEquals(1.0, result, "expected b.value.radius = 1.0; got: $result")
+    }
+
+    /**
+     * Multi-type-parameter inference is proven to WORK end to end (`Pair(x, y)` infers BOTH `A` and `B`),
+     * but no PARTIAL-inference machinery is built — `Pair<String, ?>` (only one type argument supplied,
+     * the other left to be inferred) is out of scope; see `16-CONTEXT.md`.
+     */
+    @Test
+    fun `a two-type-parameter generic class infers both type arguments`(
+        @TempDir tmp: Path,
+    ) {
+        val compiled =
+            compile(
+                tmp,
+                "PairInference",
+                //language=Scala
+                """
+                package kettle.consumer.genericctor
+                import kettle.sample.{Pair, Tag, Circle}
+
+                object PairInference:
+                  def run: String =
+                    val p = kettle.sample.Pair(new Tag("k"), new Circle(2.0))
+                    p.a.name + ":" + p.b.radius
+                """.trimIndent(),
+            )
+        assertTrue(compiled.success, "Pair(x, y) should infer both A and B:\n" + compiled.output)
+        val result =
+            ScalaOracle.invokeObjectMethod(
+                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+                "kettle.consumer.genericctor.PairInference",
+                "run",
+            )
+        assertEquals("k:2.0", result, "expected p.a.name + \":\" + p.b.radius = k:2.0; got: $result")
     }
 }
