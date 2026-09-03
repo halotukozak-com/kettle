@@ -75,8 +75,9 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
 - [x] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T`
   (GENINFER-02 shipped, fast-leg evidence); **BOUNDS-02 deferred to v2 in FULL** (both class-level and
   method-level f-bounds refused with a located diagnostic — user decision 2026-09-03) (completed 2026-09-03)
-- [ ] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
-  pass-through, table-stakes only
+- [x] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
+  pass-through, table-stakes only; **FULL SHIP (fast leg)** — VALCLASS-01/02 "Validated (fast leg)", the deep-cut
+  deferred to v2 with located diagnostics; both-legs (3.3.8) confirmation batched into Phase 18 (completed 2026-09-04)
 - [ ] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs,
   in CI
 
@@ -318,12 +319,17 @@ is last of the feature phases and positioned so a "refuse more sub-cases" outcom
   `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"` from a `-Werror` consumer; `kettle.sample.Meters`
   unresolvable. Unsigned primitives already ride it. Commits `7823901`/`f758b16`/`d55c176`/`d9aa080`; full fast-leg
   gate green (8m 51s). No requirement IDs.
-- [ ] 17-03-PLAN.md — VALCLASS-02 implementation: unsigned primitives riding (or extending) the VALCLASS-01 mechanism,
-  plus the still-refused guards (nullable, non-primitive underlying, interface-impl, `kotlin.Result`) and the Arrow
-  baseline guard (no requirement IDs)
-- [ ] 17-04-PLAN.md — Closing: fast-leg full gate + both showcases + mandatory regression guard (incl. post-Phase-15/16
-  pickler reconciliation), then tick VALCLASS-01/VALCLASS-02 (or record the ship-or-refuse fork outcome) and update
-  `FEATURE-PARITY.md`
+- [x] 17-03-PLAN.md — VALCLASS-02 SHIPS (fast leg): `UInt`/`ULong`/`UByte`/`UShort` ride VALCLASS-01's erase+mangle
+  mechanism unchanged (`valclass-02 route: rides-01`, `SANCTIONED_UNSIGNED_PRIMITIVES` carve-out); iface-impl guard
+  (`targeted`) + explicit `kotlin.Result` diagnostic; nullable / non-primitive-underlying / interface-impl /
+  `kotlin.Result` all refused with a located `FUTURE-05` diagnostic; Arrow `@JvmInline` baseline confirmed at 106.
+  Commits `8c3473d`/`525d1ba`/`cd75d84`; full fast-leg gate green. No requirement IDs.
+- [x] 17-04-PLAN.md — Closing: **FULL SHIP.** Fast-leg full gate green (1194 tests) + every Phase-17 test class and the
+  complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests; Phase 15 `ANDtype`
+  + Phase 16 generic-constructor inference re-confirmed) + both showcases rebuilt clean on 3.8.4. VALCLASS-01 and
+  VALCLASS-02 ticked `[x]` "Validated (fast leg)"; FEATURE-PARITY.md value-class/unsigned rows moved Deferred →
+  Complete in place (73% → 80%), dated 2026-09-04 footer. `Scala3TreePickler.kt` byte-identical across the whole
+  phase. Zero production code changed. Both-legs (3.3.8) confirmation batched into Phase 18.
 
 ### Phase 18: Milestone Validation
 
@@ -362,10 +368,11 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
-| 17. Value Classes & Unsigned Primitives           | v1.1      | 3/4            | In Progress | -          |
+| 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 6/8 phases, 24 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
+**v1.1: 7/8 phases, 25 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
 Phase 16 closed with GENINFER-02 shipped [fast-leg, both-legs confirmation the #1 Phase-18 item] and BOUNDS-02
-deferred to v2 in full — both class-level and method-level f-bounds refused.)
+deferred to v2 in full — both class-level and method-level f-bounds refused; Phase 17 closed FULL SHIP [fast leg] —
+VALCLASS-01/02 "Validated (fast leg)", value-class deep-cut deferred to v2 with located diagnostics.)
