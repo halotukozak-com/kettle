@@ -794,6 +794,64 @@ class Scala3TreePickler(
     // ---- type parameters ----------------------------------------------------------------------
 
     /**
+     * The hi-bound tree for a type parameter — a single `TYPEREF` when [Scala3TypeParam.upperBound] is the
+     * only bound, or a left-nested `ANDtype` (tag 165) intersection `A & B [& C ...]` when
+     * [Scala3TypeParam.additionalUpperBounds] is non-empty (BOUNDS-01, Phase 15).
+     *
+     * `ANDtype` is a NEW use site for Kettle (`grep -rn ANDtype kettle-tasty-emitter/src/main` was empty
+     * before this plan). An EMPTY [Scala3TypeParam.additionalUpperBounds] returns the EXACT byte sequence
+     * the single-bound path produced before this plan — structural byte-identity, not test-only — which is
+     * what keeps every golden-byte / read-back guard green and unmoved.
+     *
+     * Shape measured by `15-ANDTYPE-VERDICT.md`: `andtype hi-position: other` /
+     * `andtype nesting: left-associative`. Operands are written BARE (no `IDENTtpt` sugar), matching the
+     * class-level `TYPEBOUNDS` native encoding and this file's established simplification for every other
+     * bound; the readback acceptance test (`IntersectionBoundShapeAcceptanceTest`) confirms real scalac
+     * unpickles a bare `ANDtype` in the `TYPEBOUNDStpt` slot too.
+     */
+    private fun upperBoundTree(
+        param: Scala3TypeParam,
+        owner: Scala3ClassDef?,
+    ): ByteArray =
+        if (param.additionalUpperBounds.isEmpty()) {
+            typeRef(param.upperBound, owner)
+        } else {
+            andType(listOf(param.upperBound) + param.additionalUpperBounds, owner)
+        }
+
+    /** Left-nested `ANDtype(ANDtype(A, B), C)` fold over [refs] (2+ elements), bare operands. */
+    private fun andType(
+        refs: List<Scala3TypeRef>,
+        owner: Scala3ClassDef?,
+    ): ByteArray =
+        refs.drop(1).fold(typeRef(refs.first(), owner)) { acc, r ->
+            lengthFramed(TastyFormat.ANDtype(), acc + typeRef(r, owner))
+        }
+
+    /** [upperBoundTree]'s self-aware `Picked` counterpart for [selfAwareConstructorLevelTypeParam]. */
+    private fun upperBoundTreePicked(
+        param: Scala3TypeParam,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        if (param.additionalUpperBounds.isEmpty()) {
+            selfAwareTypeRef(param.upperBound, owner = null, methodTypeParamLabels)
+        } else {
+            andTypePicked(listOf(param.upperBound) + param.additionalUpperBounds, methodTypeParamLabels)
+        }
+
+    /** [andType]'s `Picked` counterpart — routes each operand through [selfAwareTypeRef]. */
+    private fun andTypePicked(
+        refs: List<Scala3TypeRef>,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked =
+        refs.drop(1).fold(selfAwareTypeRef(refs.first(), owner = null, methodTypeParamLabels)) { acc, r ->
+            lengthFramedPicked(
+                TastyFormat.ANDtype(),
+                concatPicked(listOf(acc, selfAwareTypeRef(r, owner = null, methodTypeParamLabels))),
+            )
+        }
+
+    /**
      * `TYPEPARAM name TYPEBOUNDS(lo, hi) PRIVATE LOCAL [COVARIANT|CONTRAVARIANT]`.
      *
      * **Intern order matters here.** The name must be interned BEFORE the bounds — the golden name-table
@@ -810,7 +868,7 @@ class Scala3TreePickler(
         val bounds =
             lengthFramed(
                 TastyFormat.TYPEBOUNDS(),
-                typeRef(param.lowerBound, owner) + typeRef(param.upperBound, owner),
+                typeRef(param.lowerBound, owner) + upperBoundTree(param, owner),
             )
         val flags =
             buffer {
@@ -838,7 +896,7 @@ class Scala3TreePickler(
         val bounds =
             lengthFramed(
                 TastyFormat.TYPEBOUNDStpt(),
-                typeRef(param.lowerBound, owner = null) + typeRef(param.upperBound, owner = null),
+                typeRef(param.lowerBound, owner = null) + upperBoundTree(param, owner = null),
             )
         return lengthFramed(
             TastyFormat.TYPEPARAM(),
@@ -870,7 +928,7 @@ class Scala3TreePickler(
                 concatPicked(
                     listOf(
                         selfAwareTypeRef(param.lowerBound, owner = null, methodTypeParamLabels),
-                        selfAwareTypeRef(param.upperBound, owner = null, methodTypeParamLabels),
+                        upperBoundTreePicked(param, methodTypeParamLabels),
                     ),
                 ),
             )
