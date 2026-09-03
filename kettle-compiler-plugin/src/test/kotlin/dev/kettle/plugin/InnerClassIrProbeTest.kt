@@ -374,16 +374,15 @@ class InnerClassIrProbeTest {
     }
 
     @Test
-    fun `no inner class fixture produces a Kettle warning today`(
+    fun `a supported inner class fixture produces no Kettle warning, a refused one does`(
         @TempDir tmp: Path,
     ) {
-        val (_, _) = compileFixtures(tmp)
         // NOTE: KettleCompilation (unlike KettleEmittedClasspath) does not expose Kettle's own warning
-        // channel directly -- the load-bearing dual-channel assertion belongs to 13-02/13-03, once a real
-        // production code path exists to emit (or not emit) a diagnostic. What THIS test pins is the
-        // absence of any COMPILER diagnostic mentioning the inner-class fixtures' names -- today the
-        // construct is dropped SILENTLY by the extractor, with no message of any kind, from kotlinc or from
-        // Kettle. This is the silent trap INNER-01 closes.
+        // channel directly -- it only surfaces whatever kotlinc's own message collector reports. As of
+        // 13-02, the extractor's generic-outer refusal goes through that same collector as a located
+        // `w: Kettle: ...` diagnostic, so it IS visible here. Inner/Bare (supported, folded into
+        // primaryConstructorParams) still produce no diagnostic; GInner (refused: generic outer) now does
+        // -- this replaces the pre-13-02 silent drop INNER-01 closes.
         val result =
             KettleCompilation.compile(
                 "Outer.kt" to MONOMORPHIC_FIXTURE,
@@ -391,13 +390,20 @@ class InnerClassIrProbeTest {
                 "GOuter.kt" to GENERIC_OUTER_FIXTURE,
             )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
-        for (needle in listOf("Inner", "GInner", "Bare")) {
+        // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
+        // otherwise false-positive against its own (expected) refusal diagnostic below.
+        for (needle in listOf("kettle.sample.Inner", "kettle.sample.Bare")) {
             assertFalse(
                 result.messages.contains(needle),
-                "expected no compiler diagnostic mentioning '$needle' -- this is the silent trap INNER-01 " +
-                    "closes; full messages:\n" + result.messages,
+                "expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class " +
+                    "shape; full messages:\n" + result.messages,
             )
         }
+        assertTrue(
+            result.messages.contains("kettle.sample.GInner"),
+            "expected a located Kettle diagnostic refusing GInner (generic outer) -- full messages:\n" +
+                result.messages,
+        )
     }
 
     @Test
