@@ -1253,7 +1253,12 @@ class KotlinToScala3Mapper {
             }
         }
 
-        return listOf(primary) + forwarders
+        // DEFARG-02: refuse any synthesized overload whose JVM-erased signature collides with an earlier
+        // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
+        // `(III)`). Done here, with this function's own precise `fn.location`, so a single-declaration
+        // collision names the function's real source line; the same pass is also chained at every mapped-
+        // function call site to catch a cross-declaration collision.
+        return resolveDefaultOverloadCollisions(listOf(primary) + forwarders, ownerFullName, fn.location)
     }
 
     private fun mapProperty(
