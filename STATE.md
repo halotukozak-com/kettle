@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 16 (Generic-Constructor Type Inference & F-Bounds) CLOSED 2026-09-03 (16-04), fast-leg evidence only. GENINFER-02 shipped: `Scala3TreePickler.primaryConstructor` now pickles a generic class's primary constructor exactly like a generic method (own `patchScopeCounter` scope, `selfAwareConstructorLevelTypeParam`/`selfAwareCtorParamTpt`) — the SECOND narrow DEFDEF-local address-bookkeeping exception, structurally identical in kind to 08-06's, the ONE Invariant-1-adjacent change of v1.1. BOUNDS-02 deferred to v2 IN FULL — both class-level (`classLevelTypeParam`'s pre-existing APPLIEDtpt/162-vs-APPLIEDtype/161 tag bug) and method-level (Phase 15's Problem B, `JvmErasure`) f-bounds refused with a located diagnostic, mirroring BOUNDS-01. Full fast-leg gate green (1141 tests), full mandatory regression guard green + byte-unmoved (240 tests, `--rerun`), both showcases rebuilt clean on 3.8.4. **The both-legs (3.3.8) confirmation of GENINFER-02 is flagged the #1 Phase-18 item.** Next: Phase 17 (Value Classes & Unsigned Primitives)."
-stopped_at: Phase 16 closed (16-04)
-last_updated: "2026-09-03T18:55:00.000Z"
-last_activity: 2026-09-03 — 16-04 committed (`ea954db`/`e6c574f`); Phase 16 CLOSED, Phase 17 next
+status: "Phase 17 (Value Classes & Unsigned Primitives) IN PROGRESS — 17-01 ground truth done. Verdict: target shape = erase-everywhere, VALCLASS-01 route = ship, VALCLASS-02 route = rides-01, scope = top-level functions, iface-impl guard = targeted. Two MEASUREMENT-ONLY test files + 17-VALUE-CLASS-VERDICT.md, zero production code, no req ID ticked. 17-02 (VALCLASS-01) next."
+stopped_at: Completed 17-01-PLAN.md (ground truth + verdict); 17-02 (VALCLASS-01) next
+last_updated: "2026-09-03T20:57:24.621Z"
+last_activity: 2026-09-03 — 17-01 committed (`11b8c79`/`90f4fc3`/`0ed98e4`); ground truth + verdict done, 17-02 next
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 25
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -33,11 +33,20 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 16 CLOSED — Generic-Constructor Type Inference & F-Bounds (4/4 plans complete). Phase 17 (Value Classes &
-Unsigned Primitives) next.
-Plan: 16-04 (closing: fast-leg full gate + regression guard + both showcases; tick GENINFER-02, defer BOUNDS-02)
-done. See "### Phase 16 close (16-04, 2026-09-03)" below for full detail.
-Status: Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
+Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (1/4 plans complete). Phase 16 CLOSED.
+Plan: 17-01 (ground truth, NO req ID) done — `ValueClassIrProbeTest` (10 tests, both legs) + `ValueClassGroundTruthTest`
+(4 tests, both legs) + `17-VALUE-CLASS-VERDICT.md`. See "### Phase 17 — 17-01 ground truth (2026-09-03)" below.
+Status: **17-VALUE-CLASS-VERDICT.md verdict lines** — `target shape: erase-everywhere` / `valclass-01 route: ship` /
+`valclass-02 route: rides-01` / `valclass scope: functions` / `iface-impl guard: targeted`. Measured from real kotlinc
+2.4.0 bytecode: `@JvmInline value class` mangles by erased param shape (`stretch`/`raw`/`asAny` share `-WBzxQrk`),
+nullable boxes with a distinct suffix, generic position is unmangled; `MANGLED_METHOD_HAS_UNMANGLED_BRIDGE = false`;
+`kotlin.UInt`/`ULong`/`UByte`/`UShort` IR-match source value classes (`addU-feOb9K0(II)I` etc.); native `opaque type`
+dumped as COMPARISON REFERENCE only (`NATIVE_OPAQUE_TYPEDEF_TAGS`, `OPAQUE` tag 35, executes to `6.0`). Fast-leg full
+gate green (`BUILD SUCCESSFUL in 8m 2s`); ZERO production code; NO requirement ID ticked (17-04 ticks VALCLASS-01/02).
+17-02 (VALCLASS-01 implementation) next.
+
+--- (prior status, retained for context) ---
+Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
 pickler change (16-02) ships — `Box(Circle(1.0))`/`new Box(Circle(1.0))`/`Pair(...)` all infer and execute. BOUNDS-02
 `[~]` deferred to v2 (2026-09-03), mirroring BOUNDS-01: BOTH the class-level and method-level f-bound cases are
 REFUSED, not shipped — `KotlinToScala3Mapper.mapTypeParam` gained `ownerIsClass`/`ownerIsMethod`-scoped guards:
@@ -86,6 +95,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 16 P02 | 70min | 3 tasks | 3 files |
 | Phase 16 P03 | 75min | 2 tasks | 5 files |
 | Phase 16 P04 | ~35min | 3 tasks | 4 files (1 created: `16-04-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md/ROADMAP.md) |
+| Phase 17 P01 | ~3h | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -702,6 +712,57 @@ anywhere in 16-04.
   `.planning/STATE.md`, `.planning/ROADMAP.md`; one new file `16-04-GATE-EVIDENCE.md`. Two commits so far:
   `ea954db` (docs, gate evidence), `e6c574f` (docs, requirements/feature-parity tick).
 
+### Phase 17 — 17-01 ground truth (2026-09-03)
+
+- **Two MEASUREMENT-ONLY test files (no requirement ID) + `17-VALUE-CLASS-VERDICT.md`. ZERO production code
+  changed. NO requirement ID ticked** (VALCLASS-01/02 are ticked only by 17-04). Commits `11b8c79` (kotlinc/ASM
+  probe), `90f4fc3` (native opaque dump), `0ed98e4` (verdict + gate). `git stash list` empty throughout.
+- **`ValueClassIrProbeTest`** (`kettle-compiler-plugin`, 10 tests, BOTH legs) — real kotlinc 2.4.0 + ASM:
+  - `METERS_METHOD_SET` / `NAME_METHOD_SET` — the full 12-method `-impl` set + access flags. `<init>(D)V` is
+    `private synthetic` (`0x1002`); `constructor-impl(D)D` `public static` (`0x9`) returning the UNBOXED
+    underlying; `box-impl`/`unbox-impl` `synthetic`; plus a public `getV()D` getter + delegating
+    `equals`/`hashCode`/`toString`.
+  - `BOX_VS_ERASE_MATRIX` (frozen string) — the mangle hash keys off the **erased value-class parameter
+    shape**, not the full descriptor: `stretch-WBzxQrk(D)D`, `raw-WBzxQrk(D)D`,
+    `asAny-WBzxQrk(D)Ljava/lang/Object;` all share `-WBzxQrk`; a NULLABLE `Meters?` boxes
+    (`boxNullable-ZHXpzh4(Lkettle/sample/Meters;)Lkettle/sample/Meters;`, distinct suffix); a value class in
+    GENERIC position (`inList(Ljava/util/List;)I`) is **not mangled at all**.
+  - `MANGLED_METHOD_HAS_UNMANGLED_BRIDGE = false` — no plain `stretch` alongside `stretch-WBzxQrk`. The
+    `.class`-scan resolution 17-02 adds is a clean single match.
+  - `UINT_IR_MATCHES_SOURCE_VC = true` — `addU-feOb9K0(II)I`, `wideU-VKZWuLQ(J)J`, `byteU-7apg3OU(B)B`,
+    `shortU-xj2QHRw(S)S`; `constructor-impl` `(I)I`/`(J)J`/`(B)B`/`(S)S`; underlyings
+    `kotlin.Int`/`Long`/`Byte`/`Short`. Only shape difference: `kotlin.UInt` has no public `getData()I`
+    (a `getData$annotations()` synthetic instead) — immaterial to the erase mechanism.
+  - `IFACE_VC_DETECTABLE_FROM_CLASSFILE = true`; `IFACE_VC_SUPERTYPES = ["java.lang.Comparable"]`.
+    **Measured surprise:** `bump(o: Ordinal): Ordinal` STILL erases to `bump-3ee8mFU(I)I` despite
+    `Ordinal : Comparable<Ordinal>` — direct-position erase is NOT suppressed by interface implementation.
+    Interface-implementing value classes are kept refused in v1.1 as a scope decision (17-CONTEXT deferred
+    list), not a functional necessity; the `targeted` guard exists for the cases that genuinely box.
+  - Today's `FUTURE-05` refusal pinned: `stretch`/`raw`/`addU` produce located diagnostics + are absent from
+    TASTY (`-Werror` consumer import fails) — **EXPECTED TO BE INVERTED by 17-02 (`stretch`/`raw`) and 17-03
+    (`addU`)**; NOT 17-04 regression-guard members in that form. `first` (`Names`, non-primitive underlying)
+    and `asAny` (`Any`-position) also pinned — **these MUST STAY GREEN** (criterion 4).
+- **`ValueClassGroundTruthTest`** (`kettle-tasty-emitter`, 4 tests, BOTH legs) — native scalac
+  `opaque type Meters = Double`: `NATIVE_OPAQUE_TYPEDEF_TAGS = [TYPEDEF(131), IDENTtpt(111), TYPEREF(117),
+  TERMREFpkg(64), OPAQUE(35)]` — a plain type-alias TYPEDEF + a trailing `OPAQUE` flag byte, **NO
+  `TYPEBOUNDS` node**; underlying `scala.Double`; `MetersProbe.run` executes to `6.0` (the value 17-02's
+  erase path must reproduce with the consumer writing `Double`). `KETTLE_EMITS_OPAQUE = false` (0-hit grep in
+  `Scala3TreePickler`). Marked COMPARISON REFERENCE, NOT A TARGET.
+- **Verdict lines (17-04/17-03/17-02 grep for these):** `target shape: erase-everywhere` (zero
+  `Scala3TreePickler` change) / `valclass-01 route: ship` / `valclass-02 route: rides-01` (17-03 is a small
+  guards-plus-fixtures plan) / `valclass scope: functions` (top-level only, `ModuleFacadeRuntimeBacking`) /
+  `iface-impl guard: targeted` (`classSymbol.owner.superTypes` reachable in `toKTypeRef`). Full per-plan
+  consequences + locked design decisions in `17-VALUE-CLASS-VERDICT.md` §"Consequences for 17-02 / 17-03 /
+  17-04" — 17-02/17-03/17-04 follow it without re-measuring.
+- **Deviations (all test-only):** test 6's assertion re-framed to match real extractor behaviour (`Meters`
+  `KClassDecl` absent, functions present with `isValueClass=true`); tests 9/10 gained a trivial
+  always-supported sibling fn so `KettleEmittedClasspath.from`'s `attribution.total > 0` guard has something
+  to attribute; native opaque probe needed an in-object `raw` un-wrapper + the real tasty path is
+  `meters.tasty` not `meters$.tasty`.
+- Fast-leg full gate: `./gradlew build --continue -PscalaTestVersion=3.8.4` → `BUILD SUCCESSFUL in 8m 2s`,
+  managed via background task + watcher (concurrent-Gradle hazard respected). Executor stopped once mid-Task-3
+  by the user, resumed cleanly from `git log`.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -726,6 +787,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T18:55:00.000Z
+Last session: 2026-09-03T20:57:24.616Z
 Resume file: None
-Stopped at: Phase 16 closed (16-04, commits `ea954db`/`e6c574f`); Phase 17 (Value Classes & Unsigned Primitives) next
+Stopped at: Completed 17-01-PLAN.md (ground truth + verdict); 17-02 (VALCLASS-01) next
