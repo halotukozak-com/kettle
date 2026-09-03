@@ -30,9 +30,8 @@ class DefaultArgumentMappingTest {
     private fun mapHolder(
         fn: KFunctionDecl,
         holderName: String = "Holder",
-        location: KSourceLocation = KSourceLocation.UNKNOWN,
     ): MappedModule {
-        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn), location = location)
+        val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))
     }
@@ -157,9 +156,9 @@ class DefaultArgumentMappingTest {
                             KValueParam("c", INT_REF),
                             KValueParam("d", INT_REF, hasDefault = true),
                         ),
+                    location = KSourceLocation("Clash.kt", 3),
                 ),
                 holderName = "Clash",
-                location = KSourceLocation("Clash.kt", 3),
             )
 
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
