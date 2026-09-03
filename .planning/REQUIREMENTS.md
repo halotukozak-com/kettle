@@ -79,10 +79,10 @@ Architectural: violates the pickler's "Invariant 1". Spike-gated.
   byte dumps on both matrix legs, a throwaway-branch prototype validated by `TastyQueryReadBackTest` + a real
   `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and a measured regression
   list
-- [ ] **GENINFER-02** *(gated on GENINFER-01 = "go")*: A Scala consumer can construct a Kettle-emitted
-  single-type-parameter generic class with the type argument inferred — `Box(Circle(1.0))` and
-  `new Box(Circle(1.0))` both resolve `T = Circle`. On "no-go": `new Box[Circle](...)` is documented as the
-  permanent form and row 27 is closed won't-fix (GENINFER-02 descoped, not failed)
+- [x] **GENINFER-02**: A Scala consumer can construct a Kettle-emitted single-type-parameter generic class
+  with the type argument inferred — `Box(Circle(1.0))` and `new Box(Circle(1.0))` both resolve `T = Circle`.
+  **Validated (fast leg), 2026-09-03** — verdict was GO (GENINFER-01); `new Box[Circle](...)` (explicit type
+  argument) still works unchanged.
 
 ### Type Aliases
 
@@ -127,16 +127,23 @@ nested `inner`; `inner` in a companion / `object`.
   *A Kotlin type parameter with multiple upper bounds (`where T : Comparable<T>, T : Serializable`) is emitted
   as a Scala 3 intersection bound (`T <: Comparable[T] & Serializable`), replacing the current
   `MULTIPLE_UPPER_BOUNDS` refusal.*
-- [ ] **BOUNDS-02** *(gated on GENINFER-01 outcome)*: A class-level f-bounded type parameter
-  (`class Sorter<T : Comparable<T>>`) is emitted correctly; method-level f-bounded self-reference is included
-  only if the GENINFER spike resolves the shared-symbol mechanism, otherwise it stays refused
+- [~] **BOUNDS-02** — **deferred to v2 (2026-09-03).** Both the class-level (`class Sorter<T : Comparable<T>>`)
+  and method-level (`fun <T : Comparable<T>> maxOf`) forms are refused with a located `UnsupportedConstruct`
+  diagnostic rather than emitted for a real consumer — class-level hits a pre-existing `classLevelTypeParam`
+  tag-selection bug (writes `APPLIEDtpt`/162 where the semantic `APPLIEDtype`/161 is required, causing
+  `scala.MatchError: 162` at unpickle time); method-level hits Phase 15's Problem B (`JvmErasure` erasing a
+  bounded method type-param to `Object` in the forwarder). Both residuals moved to the v2 list (see Mapping
+  notes below). GENINFER-02 (Phase 16's other requirement) is unaffected and ships. Original text: *A
+  class-level f-bounded type parameter (`class Sorter<T : Comparable<T>>`) is emitted correctly; method-level
+  f-bounded self-reference is included only if the GENINFER spike resolves the shared-symbol mechanism,
+  otherwise it stays refused.*
 
 ### Milestone Validation
 
 - [ ] **VALID-01**: `examples/feature-showcase` is extended to demonstrate every new v1.1 construct
-  (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 if shipped),
+  (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 (shipped)),
   real kotlinc → real Kettle plugin → real scalac → real JVM, both matrix legs, in CI
-  (BOUNDS-01 dropped from this list — deferred to v2; BOUNDS-02 class-level f-bounds included if Phase 16 ships them)
+  (BOUNDS-01 and BOUNDS-02 both dropped from this list — both deferred to v2)
 
 ---
 
@@ -197,14 +204,16 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | DEFARG-02    | Phase 14 | Validated (fast leg) |
 | DEFARG-03    | Phase 14 | Validated (fast leg) |
 | BOUNDS-01    | Phase 15 | Deferred to v2 (emission shipped) |
-| GENINFER-02  | Phase 16 | Pending |
-| BOUNDS-02    | Phase 16 | Pending |
+| GENINFER-02  | Phase 16 | Validated (fast leg) |
+| BOUNDS-02    | Phase 16 | Deferred to v2 (refused, both levels) |
 | VALCLASS-01  | Phase 17 | Pending |
 | VALCLASS-02  | Phase 17 | Pending |
 | VALID-01     | Phase 18 | Pending |
 
 **Coverage:**
-- v1.1 requirements: 24 total (23 tickable — **BOUNDS-01 deferred to v2 2026-09-03**, emission-half shipped in Phase 15)
+- v1.1 requirements: 24 total (22 tickable — **BOUNDS-01 deferred to v2 2026-09-03** (emission-half shipped in
+  Phase 15) **and BOUNDS-02 deferred to v2 2026-09-03** (refused with a located diagnostic, both class-level
+  and method-level; GENINFER-02, Phase 16's other requirement, IS ticked))
 - Mapped to phases: 24 ✓
 - Unmapped: 0 ✓
 
@@ -218,11 +227,15 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 - **GENINFER-01** (Phase 11) is the spike/measurement deliverable gating **GENINFER-02** (Phase 16). The
   Phase 11 spike plan produces the go/no-go verdict but must NOT carry GENINFER-02's ID. On "no-go",
   GENINFER-02 is closed won't-fix (descoped, not failed); `new Box[Circle](...)` is documented as permanent.
-- **BOUNDS-02** (Phase 16): class-level f-bounds ship regardless; method-level f-bounded self-reference ships
-  only if the shared-symbol mechanism resolves (it shares machinery with GENINFER-02), otherwise stays
-  refused with a located diagnostic.
+- **BOUNDS-02** (Phase 16) — **deferred to v2 2026-09-03** (user decision), mirroring BOUNDS-01. Both the
+  class-level (`class Sorter<T : Comparable<T>>`) and method-level (`fun <T : Comparable<T>> maxOf`) forms are
+  refused with a located diagnostic, not shipped — two distinct root causes: class-level hits a pre-existing
+  `classLevelTypeParam` tag-selection bug (16-01's finding, untouched); method-level hits Phase 15's own
+  Problem B (`JvmErasure` erasing a bounded method type-param to `Object`, untouched). Full analysis in
+  `.planning/phases/16-generic-constructor-type-inference-f-bounds/16-PROTOTYPE-FINDINGS.md` and
+  `16-03-SUMMARY.md`. GENINFER-02 (Phase 16's other requirement) is a distinct concern and unaffected — it ships.
 - **VALID-01** (Phase 18) is the milestone-wide integration check — it exercises every construct shipped by
-  Phases 12-17 (plus GENINFER-02 if shipped) in `examples/feature-showcase` on both legs in CI.
+  Phases 12-17 (plus GENINFER-02, shipped) in `examples/feature-showcase` on both legs in CI.
 
 ---
 *Requirements defined: 2026-08-29*
