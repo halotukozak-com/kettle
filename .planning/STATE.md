@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase."
-stopped_at: Completed 14-03-PLAN.md — DEFARG-01 (copy() partial application, both matrix legs)
-last_updated: "2026-09-03T12:22:14.730Z"
-last_activity: 2026-09-03 — 14-03 committed (34cfafd feat, bdaf989 test, f43348e test); DEFARG-01 (copy() partial application) shipped on BOTH matrix legs; see "Phase 14 — 14-03" note below
+status: "DEFARG-01/02/03 all now have full implementation evidence on both matrix legs. 14-05 (closing) next: mandatory regression guard, both-legs status still pending, tick DEFARG-01/02/03."
+stopped_at: Completed 14-04-PLAN.md — DEFARG-03 (constructor default omission, both matrix legs)
+last_updated: "2026-09-03T13:10:35.721Z"
+last_activity: 2026-09-03 — 14-04 committed (77d7a70 feat, 2c48ae8 feat, 5692c48 test); DEFARG-03 (constructor default omission) shipped on BOTH matrix legs; see "Phase 14 — 14-04" note below
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -34,9 +34,9 @@ stays out of scope. Currently defining requirements → roadmap.
 ## Current Position
 
 Phase: 14 — Default Argument Values (Full) (in progress)
-Plan: 14-03 complete; 14-04 next (DEFARG-03, auxiliary-constructor default omission)
-Status: Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase.
-Last activity: 2026-09-03 — 14-03 committed (34cfafd feat, bdaf989 test, f43348e test); DEFARG-01 (copy() partial application) shipped on BOTH matrix legs; see "Phase 14 — 14-03" note below
+Plan: 14-04 complete; 14-05 (closing) next
+Status: DEFARG-01/02/03 all now have full implementation evidence on both matrix legs. Scala3TreePickler.kt stayed byte-identical the whole phase. 14-05 closes the phase: mandatory regression guard, full fast-leg gate + both showcases, tick DEFARG-01/02/03.
+Last activity: 2026-09-03 — 14-04 committed (77d7a70 feat, 2c48ae8 feat, 5692c48 test); DEFARG-03 (constructor default omission) shipped on BOTH matrix legs; see "Phase 14 — 14-04" note below
 Parallel: Phase 15 fully planned (3 plans, commit 250c884)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -68,6 +68,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 14 P01 | ~2h (multiple agent deaths to rate limit/sleep; orchestrator finished bookkeeping) | 3 tasks | 2 test files created, verdict doc |
 | Phase 14 P02 | ~2h | 3 tasks | 9 files |
 | Phase 14 P03 | ~3h | 3 tasks | 10 files |
+| Phase 14 P04 | ~2.5h | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -373,6 +374,49 @@ for phases 14-17 ONLY:
   owner qualification — not a regression (nested classes never had it before), a scoping fact worth noting
   when 14-05 words DEFARG-01's tick.
 
+### Phase 14 — 14-04 DEFARG-03 (2026-09-03)
+
+- **Constructor default omission (`new Sized(3)`) ships for TOP-LEVEL classes, on both matrix legs**,
+  following `14-DEFARG-VERDICT.md`'s three locked lines with no re-measurement: `ctor default abi:
+  marker-mask` (kotlinc's own second `<init>` carrying a trailing `int` mask + `DefaultConstructorMarker`,
+  reached by `INVOKESPECIAL` constructor chaining — never `INVOKESTATIC`, since a JVM `<init>` can never be
+  static, so no `<init>$default` ever exists), `aux ctor route: methods-list` (a reduced-arity
+  `Scala3DefDef(name = "<init>", ...)` appended to `Scala3ClassDef.methods`, riding the pre-existing generic
+  `defDef()` pickler writer with ZERO `Scala3TreePickler.kt` change), `secondary ctor scope: refuse` (a
+  defaulted secondary constructor gets a located `DEFAULT_ARGUMENT` diagnostic; one without defaults keeps
+  today's silent-unrepresented behaviour).
+- `KotlinToScala3Mapper.mapClassDef` synthesizes one overload per trailing-suffix drop and per single-non-
+  trailing-parameter drop (reusing 14-02's `resolveDefaultOverloadCollisions`), scoped `!nested` — a
+  deliberate, NOT re-measured, conservative narrowing mirroring DEFARG-01's own nested-class scoping against
+  the same suspected scalac `patternMatcher` TEMPLATE-shape crash risk. `CtorDefaultForwarderRuntimeBacking`
+  (new file) gives each overload real bytecode: `ALOAD 0`, mask-driven dummy/argument interleaving at
+  ORIGINAL positions, `INVOKESPECIAL` into kotlinc's own real marker+mask `<init>`.
+- `KClassDecl.secondaryConstructors` (new, diagnosis-only) + a minimal `IrModuleExtractor`
+  `filterIsInstance<IrConstructor>()` read close a previously-silent gap: a secondary constructor with a
+  default now gets a located diagnostic instead of a silent drop.
+- **Deviation (Rule 1 - Bug), found by Task 3's own mandatory acceptance run**: the pre-existing
+  `DEFAULT_FORWARD` spec builder in `RuntimeBackingSpec.allFor` did not exclude constructor-overload
+  `defaultForward` entries (DEFARG-03 deliberately reuses `Scala3DefaultForward`, no new marker type), so it
+  also tried to build a static `<init>$default` forwarder for them — which never exists — producing a
+  spurious `runtimeBacking.skipped` entry on every fixture (the constructor overloads still worked; only the
+  skip list was polluted). Fixed by excluding `name == CONSTRUCTOR_NAME` from that walk. Whole emitter suite
+  re-confirmed green afterward.
+- Rung-3 proof, both legs: `new Sized(3).area()` = `15` (real Kotlin default, not a dummy); `new Sized(3,
+  4).area()` = `12`; `new Middle(1, 3)`/`new Middle(a = 1, c = 3)` both = `5`; `new Point(1)` then `x + y` =
+  `3`; a sibling declaration = `"sibling:x"`; a real `TastyInspector`/tasty-query signature read-back proves
+  no `DefaultConstructorMarker`/int-mask shape leaked into any emitted `<init>`. 14-01's DEFARG-03 gap pin
+  genuinely inverted (`assertFalse` count 4 → 3).
+- **New tracked limitation for 14-05/18**: (a) constructor-overload synthesis is TOP-LEVEL classes only,
+  same suspected-but-unconfirmed nested-class risk as DEFARG-01; (b) the companion-apply form
+  (`kettle.sample.Point(1)`, as opposed to `new kettle.sample.Point(1)`) does NOT compile — only the `new`
+  form DEFARG-03's own requirement text names is covered; `CaseClassSynthesis`'s `apply` was never extended
+  with a DEFARG-01-style reduced-arity treatment.
+- **14-04 ticked NO requirement ID.** `REQUIREMENTS.md` / `FEATURE-PARITY.md` unmodified (14-05 owns those).
+  Fast-leg full gate green (`BUILD SUCCESSFUL in 12m 1s`, zero failures); `Scala3TreePickler.kt` and its
+  golden-byte tests stayed untouched and green; `ARROW-COVERAGE-BASELINE.md` unmoved; `git stash list` empty
+  throughout. Session hit one transient 529 (server overload, not a rate limit) right after Task 1's own
+  verification step; resumed cleanly from `git log`/`git status` with no rework.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -392,6 +436,6 @@ for phases 14-17 ONLY:
 
 ## Session Continuity
 
-Last session: 2026-09-03T12:22:14.726Z
+Last session: 2026-09-03T13:10:35.718Z
 Resume file: None
-Stopped at: Completed 14-03-PLAN.md — DEFARG-01 (copy() partial application, both matrix legs)
+Stopped at: Completed 14-04-PLAN.md
