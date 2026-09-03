@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
 status: "Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase."
-stopped_at: Completed 14-02-PLAN.md — DEFARG-02 (non-trailing function default args + erasure-collision guard)
-last_updated: "2026-09-03T22:00:00.000Z"
-last_activity: 2026-09-03 — 14-02 committed (f273002 feat, 1843659 feat, ee797bd fix, 6eb48f4 test); DEFARG-02 (non-trailing function defaults + erasure-collision guard) shipped on the fast leg; DefaultForwarderRuntimeBackingTest (4) + DefaultArgumentMappingTest (6) + DefaultArgumentCollisionAcceptanceTest (3) + 4 new DefaultArgumentAcceptanceTest cases green; fast-leg full gate green (7m 29s); Scala3TreePickler.kt untouched; no requirement ID ticked; Phase 14 next: 14-03 (DEFARG-01)
+stopped_at: Completed 14-03-PLAN.md — DEFARG-01 (copy() partial application, both matrix legs)
+last_updated: "2026-09-03T12:22:14.730Z"
+last_activity: 2026-09-03 — 14-03 committed (34cfafd feat, bdaf989 test, f43348e test); DEFARG-01 (copy() partial application) shipped on BOTH matrix legs; see "Phase 14 — 14-03" note below
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -34,10 +34,10 @@ stays out of scope. Currently defining requirements → roadmap.
 ## Current Position
 
 Phase: 14 — Default Argument Values (Full) (in progress)
-Plan: 14-02 complete; 14-03 next (DEFARG-01, copy() partial application)
+Plan: 14-03 complete; 14-04 next (DEFARG-03, auxiliary-constructor default omission)
 Status: Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase.
-Last activity: 2026-09-03 — 14-02 committed (f273002, 1843659, ee797bd, 6eb48f4); DEFARG-02 shipped on the fast leg; see "Phase 14 — 14-02" note below
-Parallel: Phase 15 planning pipelined (15-RESEARCH.md + 15-VALIDATION.md done; planner mid-run writing PLANs)
+Last activity: 2026-09-03 — 14-03 committed (34cfafd feat, bdaf989 test, f43348e test); DEFARG-01 (copy() partial application) shipped on BOTH matrix legs; see "Phase 14 — 14-03" note below
+Parallel: Phase 15 fully planned (3 plans, commit 250c884)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
 - **11** Retroactive Formalization & Row 27 Spike → **12** Type Aliases & Interface Delegation →
@@ -67,6 +67,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 13 P03 | ~2h | 3 tasks | 1 created + 3 bookkeeping (+1 deviation fix) |
 | Phase 14 P01 | ~2h (multiple agent deaths to rate limit/sleep; orchestrator finished bookkeeping) | 3 tasks | 2 test files created, verdict doc |
 | Phase 14 P02 | ~2h | 3 tasks | 9 files |
+| Phase 14 P03 | ~3h | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -336,6 +337,42 @@ for phases 14-17 ONLY:
 - Deviation: the plan's collision test value `16` was an arithmetic slip (`1+2+3+2 = 8`, not 6) → the test
   asserts `18`; the first-seen-wins order the plan predicted (drop-`d` survives) is correct.
 
+### Phase 14 — 14-03 DEFARG-01 (2026-09-03)
+
+- **`copy()` partial application ships for TOP-LEVEL data classes, on both matrix legs.** `Scala3CopyOverload`
+  on `Scala3DefDef` (adds NO TASTY shape) + `CaseClassSynthesis.copyOverloads` synthesize one extra `copy`
+  overload per trailing-suffix drop (`k=1..n`, including the zero-arg `copy()`) and per single-non-final-
+  parameter drop, filtered by a SILENT erasure-based first-seen-wins rule reusing 14-02's `JvmErasure`.
+  `RuntimeBackingSpec.CopyOverload` + a new `copyoverload` sidecar directive carry it to
+  `CaseClassRuntimeBacking.constructFromSuppliedAndFields`, which emits `ALOAD 0; GETFIELD this.<field>` for
+  every omitted argument. `Scala3TreePickler.kt` stays byte-identical — confirmed via `git status --porcelain`
+  and unmoved `Scala3TreePicklerTest` golden bytes.
+- **Deviation, found by the mandatory full-gate step (Rule 1 - Bug), not absorbed silently**: synthesizing
+  partial-copy siblings for a NESTED data class (Arrow's own `Either.Left`/`Right` shape) crashes real
+  scalac's `patternMatcher` phase (`dotty.tools.dotc.core.MissingType` on the nested class's own
+  owner-qualified name) — a pickler-level interaction outside Phase 14's boundary. Fixed by gating
+  `CaseClassSynthesis.classMembers`'s new `synthesizePartialCopy` flag off for nested classes
+  (`KotlinToScala3Mapper.mapClassDef` gained a `nested: Boolean` param) — DEFARG-01 is TOP-LEVEL data classes
+  ONLY; a nested data class keeps its single, unchanged full-arity `copy`. `ArrowEitherAcceptanceTest`/
+  `ArrowIorAcceptanceTest`/`NestedSubtypeAcceptanceTest` all confirmed green and UNEDITED afterward;
+  `ARROW-COVERAGE-BASELINE.md` did not move.
+- **Rung-3 proof, both legs (`3.8.4` AND `3.3.8`)**: `Person("ann",30).copy(name="bob")` → `"bob:30"`;
+  `copy(age=31)` → `"ann:31"`; `copy()` → `"ann:30|true"`; full-arity regression → `"cid:9"`;
+  `Trio("a",1,true)`'s every one-parameter-omission shape; `Point(1,2).copy(x=10)` → `"10:2"` while
+  `copy(y=20)` deliberately fails to compile (documented same-JVM-type limitation — `Point`'s two `Int`
+  fields collide, so only the trailing drop survives). `ConstructorDefaultGroundTruthTest`'s own
+  `copy(x=10)` gap-pin is deliberately INVERTED (now asserts success + `x+y==12`).
+- Every moved test assertion (`DataClassMappingTest`'s exact method list + per-overload `suppliedIndices`,
+  `CaseClassRuntimeBackingTest`'s reflective GETFIELD-execution proof, `RuntimeBackingSpecTest`'s
+  `copyoverload` round-trip) was made MORE precise, never weakened; one new positive control
+  (`Person(String, Int)`) proves distinct-JVM-type overloads survive the collision filter.
+- **14-03 ticked NO requirement ID.** `REQUIREMENTS.md` / `FEATURE-PARITY.md` unmodified (14-05 owns those).
+  Fast-leg full gate green (7m 15s); `git stash list` empty throughout.
+- **New tracked limitation for 14-05/18**: nested-data-class partial `copy` (e.g. `Either.Left`) is
+  permanently out of DEFARG-01's shipped scope until a future phase touches `Scala3TreePickler`'s nested-
+  owner qualification — not a regression (nested classes never had it before), a scoping fact worth noting
+  when 14-05 words DEFARG-01's tick.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -355,6 +392,6 @@ for phases 14-17 ONLY:
 
 ## Session Continuity
 
-Last session: 2026-09-03T10:42:05.488Z
+Last session: 2026-09-03T12:22:14.726Z
 Resume file: None
-Stopped at: Completed 14-02-PLAN.md — DEFARG-02 (non-trailing function default args + erasure-collision guard)
+Stopped at: Completed 14-03-PLAN.md — DEFARG-01 (copy() partial application, both matrix legs)
