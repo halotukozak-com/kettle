@@ -69,9 +69,12 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
   refusal closing today's silent trap (completed 2026-09-03)
 - [x] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor /
   secondary-constructor defaults (completed 2026-09-03)
-- [x] **Phase 15: Complex Type-Parameter Bounds** — `ANDtype` intersection-bound *emission* shipped; **BOUNDS-01 itself deferred to v2** (rung-3 runtime blocked by a Kotlin↔Scala `erasedGlb` erasure divergence for all-interface bounds — user decision 2026-09-03) (completed 2026-09-03)
-- [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the
-  Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
+- [x] **Phase 15: Complex Type-Parameter Bounds** — `ANDtype` intersection-bound *emission* shipped; **BOUNDS-01 itself
+  deferred to v2** (rung-3 runtime blocked by a Kotlin↔Scala `erasedGlb` erasure divergence for all-interface bounds —
+  user decision 2026-09-03) (completed 2026-09-03)
+- [x] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T`
+  (GENINFER-02 shipped, fast-leg evidence); **BOUNDS-02 deferred to v2 in FULL** (both class-level and
+  method-level f-bounds refused with a located diagnostic — user decision 2026-09-03) (completed 2026-09-03)
 - [ ] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
   pass-through, table-stakes only
 - [ ] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs,
@@ -187,28 +190,28 @@ FIDELITY-01. Self-contained in mapper + `CaseClassSynthesis` + runtime backing; 
    the omitted fields hold the Kotlin defaults; asserted on both legs.
 4. The emitted `DEFDEF` / constructor parameter lists contain no `DefaultConstructorMarker` and no `int mask` (verified
    by grepping the pickled tree); `out.attribution.runtimeBacking.skipped.isEmpty()`; both showcases rebuild green on
-   both legs. The ground-truth plan carries no requirement ID.
-   **Plans**: 5 plans (sequential — waves 1/2/3/4/5, per the concurrent-Gradle-build hazard)
+   both legs. The ground-truth plan carries no requirement ID. **Plans**: 5 plans (sequential — waves 1/2/3/4/5, per the
+   concurrent-Gradle-build hazard)
    Plans:
 
 - [ ] 14-01-PLAN.md — Ground truth: kotlinc's real constructor-default JVM ABI (marker+mask, proven by reflective
   execution), real scalac's auxiliary-constructor TASTY shape vs. an ordinary method's, the native
-  `copy$default$N` reference dump, and today's two consumer gaps pinned; writes the three machine-readable verdict
-  lines (`ctor default abi:`, `aux ctor route:`, `secondary ctor scope:`) that 14-02/03/04 branch on (measurement
-  only, no requirement IDs)
+  `copy$default$N` reference dump, and today's two consumer gaps pinned; writes the three machine-readable verdict lines
+  (`ctor default abi:`, `aux ctor route:`, `secondary ctor scope:`) that 14-02/03/04 branch on (measurement only, no
+  requirement IDs)
 - [ ] 14-02-PLAN.md — DEFARG-02 implementation: mask-driven dummy interleaving in
-  `DefaultForwarderRuntimeBacking.emitBody` (the trailing path stays byte-identical), the non-trailing
-  single-drop mapper trigger, a `JvmErasure` deliberate duplicate in `kettle-mapper`, and the mandatory
-  erased-signature collision guard refusing with a located `DEFAULT_ARGUMENT` diagnostic (no requirement IDs)
+  `DefaultForwarderRuntimeBacking.emitBody` (the trailing path stays byte-identical), the non-trailing single-drop
+  mapper trigger, a `JvmErasure` deliberate duplicate in `kettle-mapper`, and the mandatory erased-signature collision
+  guard refusing with a located `DEFAULT_ARGUMENT` diagnostic (no requirement IDs)
 - [ ] 14-03-PLAN.md — DEFARG-01 implementation: `Scala3CopyOverload` + `CaseClassSynthesis.copyOverloads` +
   `GETFIELD`-sourced `CaseClassRuntimeBacking` bytecode; deliberately NOT Scala's `HASDEFAULT`/`DEFAULTGETTER`
   mechanism, so `Scala3TreePickler.kt` stays byte-identical (no requirement IDs)
-- [ ] 14-04-PLAN.md — DEFARG-03 implementation per 14-01's verdict: reduced-arity `<init>` overloads delegating
-  into kotlinc's own marker+mask constructor via `CtorDefaultForwarderRuntimeBacking`; secondary constructors
-  either implemented or given a located, scoped refusal (no requirement IDs)
-- [ ] 14-05-PLAN.md — Closing: mandatory regression guard (`DefaultArgumentGroundTruthTest` unedited, pickler
-  goldens, `TastyQueryReadBackTest`, Arrow, `MirrorAcceptanceTest`), criterion-4 TASTY read-back, full gate both
-  legs + both showcases both consumer legs, then tick DEFARG-01/02/03 and update `FEATURE-PARITY.md`
+- [ ] 14-04-PLAN.md — DEFARG-03 implementation per 14-01's verdict: reduced-arity `<init>` overloads delegating into
+  kotlinc's own marker+mask constructor via `CtorDefaultForwarderRuntimeBacking`; secondary constructors either
+  implemented or given a located, scoped refusal (no requirement IDs)
+- [ ] 14-05-PLAN.md — Closing: mandatory regression guard (`DefaultArgumentGroundTruthTest` unedited, pickler goldens,
+  `TastyQueryReadBackTest`, Arrow, `MirrorAcceptanceTest`), criterion-4 TASTY read-back, full gate both legs + both
+  showcases both consumer legs, then tick DEFARG-01/02/03 and update `FEATURE-PARITY.md`
 
 ### Phase 15: Complex Type-Parameter Bounds
 
@@ -227,8 +230,8 @@ warm-up before the symbol-sharing pickler work in Phase 16. **Depends on**: Phas
    `MirrorAcceptanceTest` green on both legs); a bound referencing an unrepresentable type inherits the refusal with a
    located diagnostic.
 4. Both showcases rebuild green on both legs; the full downstream test gate is green on both legs independently.
-   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard; fast-leg-only per STATE.md
-   § "v1.1 Phases 14-17 — fast-leg-only execution", both legs batched into Phase 18)
+   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard; fast-leg-only per STATE.md §
+   "v1.1 Phases 14-17 — fast-leg-only execution", both legs batched into Phase 18)
    Plans:
 
 - [ ] 15-01-PLAN.md — Ground truth: dump real scalac's `ANDtype` `TYPEBOUNDStpt`/`TYPEBOUNDS` hi-position tag tree
@@ -264,11 +267,20 @@ dedicated, single-feature phase so any regression is unambiguously attributable.
    marked won't-fix, and REQUIREMENTS.md records GENINFER-02 as descoped; class-level f-bounds (BOUNDS-02) still ship.
 5. Both showcases rebuild green on both legs. Ground-truth / prototype plans carry no requirement ID.
 
-**Plans**: 4 plans
-- [ ] 16-01-PLAN.md — ground truth + throwaway prototype: pin the class-level f-bound throw, dump native scalac f-bound shape, re-confirm the 11-02 GO verdict, resolve Open Question 1 (no requirement ID)
-- [ ] 16-02-PLAN.md — GENINFER-02 + BOUNDS-02 class-level: pickle `primaryConstructor` exactly like a generic method (`Picked`, own `patchScopeCounter` scope, `selfAwareTpt`); flip the inference tests; add `GOLDEN_GENERIC_CTOR_ASTS` (no requirement ID)
-- [ ] 16-03-PLAN.md — BOUNDS-02 method-level: `FBoundAcceptanceTest` (class-level rung-3 + negative control + multi-bound-with-f-bound-component); ship or refuse `fun <T : Comparable<T>>` (no requirement ID)
-- [ ] 16-04-PLAN.md — closing: fast-leg full gate + both showcases + mandatory regression guard; tick GENINFER-02 + BOUNDS-02 "Validated (fast leg)"; FEATURE-PARITY row 27 + f-bounds row + dated footer; #1 Phase-18 both-legs handoff
+**Plans**: 4 plans (all complete — Phase 16 CLOSED 2026-09-03)
+
+- [ ] 16-01-PLAN.md — ground truth + throwaway prototype: pinned the class-level f-bound throw, dumped native scalac
+  f-bound shape, re-confirmed the 11-02 GO verdict, resolved Open Question 1 (no requirement ID)
+- [ ] 16-02-PLAN.md — GENINFER-02 + BOUNDS-02 class-level: pickled `primaryConstructor` exactly like a generic method
+  (`Picked`, own `patchScopeCounter` scope, `selfAwareConstructorLevelTypeParam`/`selfAwareCtorParamTpt`); flipped the
+  inference tests; added `GOLDEN_GENERIC_CTOR_ASTS` (no requirement ID)
+- [ ] 16-03-PLAN.md — BOUNDS-02 method-level: `FBoundAcceptanceTest` (class-level rung-3 + negative control +
+  multi-bound-with-f-bound-component); measured method-level hits Phase 15's Problem B → REFUSED, both levels now
+  refused with a located diagnostic (no requirement ID)
+- [ ] 16-04-PLAN.md — closing: fast-leg full gate (1141 tests, 0 failures) + both showcases + the complete mandatory
+  regression guard (240 tests, 0 failures, byte-unmoved); ticked GENINFER-02 `[x]` "Validated (fast leg)"; BOUNDS-02
+  `[~]` "deferred to v2" (both levels refused, mirroring BOUNDS-01); FEATURE-PARITY row 27 → Complete + new deferred
+  f-bounds row + dated footer; both-legs (3.3.8) confirmation of GENINFER-02 flagged as the #1 Phase-18 item
 
 ### Phase 17: Value Classes & Unsigned Primitives
 
@@ -343,9 +355,11 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
-| 16. Generic-Constructor Type Inference & F-Bounds | 3/4 | In Progress|  | -          |
+| 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/4            | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 5/8 phases, 18 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped.)
+**v1.1: 6/8 phases, 22 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
+Phase 16 closed with GENINFER-02 shipped [fast-leg, both-legs confirmation the #1 Phase-18 item] and BOUNDS-02
+deferred to v2 in full — both class-level and method-level f-bounds refused.)
