@@ -212,20 +212,48 @@ internal object ModuleFacadeRuntimeBacking {
                     // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
                     // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
                     // compiles a property to a bare-named method the way scalac's own VALDEF is called.
-                    val key = "${forwarder.hostName}${forwarder.descriptor}"
-                    val actualIsStatic = shape.members[key]
-                    if (actualIsStatic == null) {
-                        skippedMembers +=
-                            "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                                "declares under '${forwarder.hostName}': " +
-                                shape.members.keys.filter { it.startsWith(forwarder.hostName) }
-                        return@forEach
+                    // VALCLASS-01: for a value-class-erased `fun`, the real host method carries kotlinc's
+                    // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
+                    // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
+                    // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
+                    val effectiveHostName: String
+                    val actualIsStatic: Boolean
+                    when (forwarder.hostNameResolution) {
+                        RuntimeBackingSpec.HostNameResolution.EXACT -> {
+                            val key = "${forwarder.hostName}${forwarder.descriptor}"
+                            val resolvedStatic = shape.members[key]
+                            if (resolvedStatic == null) {
+                                skippedMembers +=
+                                    "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
+                                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
+                                        "declares under '${forwarder.hostName}': " +
+                                        shape.members.keys.filter { it.startsWith(forwarder.hostName) }
+                                return@forEach
+                            }
+                            effectiveHostName = forwarder.hostName
+                            actualIsStatic = resolvedStatic
+                        }
+                        RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
+                            val candidates =
+                                shape.members.keys.filter {
+                                    it.startsWith("${forwarder.name}-") && it.endsWith(forwarder.descriptor)
+                                }
+                            if (candidates.size != 1) {
+                                skippedMembers +=
+                                    "kettle: ${spec.moduleInternalName}.${forwarder.name} -> a name-mangled " +
+                                        "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
+                                        "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
+                                        "$candidates; skipped"
+                                return@forEach
+                            }
+                            effectiveHostName = candidates.single().removeSuffix(forwarder.descriptor)
+                            actualIsStatic = shape.members.getValue(candidates.single())
+                        }
                     }
                     if (actualIsStatic != forwarder.hostIsStatic) {
                         skippedMembers +=
                             "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor} to be " +
+                                "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
                                 "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
                                 "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                         return@forEach
@@ -238,7 +266,7 @@ internal object ModuleFacadeRuntimeBacking {
                             visitMethodInsn(
                                 Opcodes.INVOKESTATIC,
                                 forwarder.hostInternalName,
-                                forwarder.hostName,
+                                effectiveHostName,
                                 forwarder.descriptor,
                                 false,
                             )
@@ -271,7 +299,7 @@ internal object ModuleFacadeRuntimeBacking {
                             visitMethodInsn(
                                 Opcodes.INVOKEVIRTUAL,
                                 forwarder.hostInternalName,
-                                forwarder.hostName,
+                                effectiveHostName,
                                 forwarder.descriptor,
                                 false,
                             )

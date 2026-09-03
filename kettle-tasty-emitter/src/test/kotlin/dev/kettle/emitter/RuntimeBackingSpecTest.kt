@@ -255,6 +255,36 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `render carries the optional mangled token, and parse round-trips it -- VALCLASS-01`() {
+        val mangledForwarderSpec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = $$"kettle/sample/Meters$package",
+                moduleInternalName = $$"kettle/sample/Meters$package$",
+                simpleName = "Meters",
+                forwarders =
+                    listOf(
+                        RuntimeBackingSpec.Forwarder(
+                            name = "stretch",
+                            descriptor = "(D)D",
+                            hostInternalName = "kettle/sample/MetersKt",
+                            hostIsStatic = true,
+                            hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
+                        ),
+                    ),
+            )
+        val rendered = RuntimeBackingSpec.render(mangledForwarderSpec)
+        assertTrue(
+            rendered.contains("forwarder stretch stretch (D)D kettle/sample/MetersKt static mangled"),
+            "rendered was: $rendered",
+        )
+        assertEquals(mangledForwarderSpec, RuntimeBackingSpec.parse(rendered))
+        // A pre-17-02 line with no trailing token still parses as EXACT.
+        val legacy = RuntimeBackingSpec.parse(rendered.replace(" static mangled", " static"))
+        assertEquals(RuntimeBackingSpec.HostNameResolution.EXACT, legacy.forwarders.single().hostNameResolution)
+    }
+
+    @Test
     fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
         val companionForwarderSpec =
             RuntimeBackingSpec(
