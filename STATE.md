@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "BOUNDS-02 (Phase 16, 16-03) is REFUSED for BOTH the class-level and method-level cases, not shipped — deferred to v2, per the user's 2026-09-03 decision. `KotlinToScala3Mapper.mapTypeParam` gained two owner-kind-scoped refuse guards: `CLASS_LEVEL_APPLIED_FBOUND` (class/trait/enum-class-level type parameter with any applied upper bound — `classLevelTypeParam`'s wrong-tag bug 16-01 found, untouched) and `FBOUNDED_METHOD_TYPE_PARAMETER` (method-level type parameter whose own bound transitively self-references — Phase 15's own Problem B, `JvmErasure` untouched). `FBoundAcceptanceTest.kt` proves both refusals fire with a located diagnostic while the module still compiles and a sibling declaration still emits; Arrow's sibling-bound `Atomic.update` is unaffected. Real vendored Arrow surfaced 9 genuine self-referential method-level f-bounds (4 newly refused, 5 re-categorized from `@JvmInline value class`); `ARROW-COVERAGE-BASELINE.md` updated deliberately (128 → 132 warnings). `git status --porcelain` clean on `classLevelTypeParam`/`JvmErasure`/`Scala3TreePickler.kt`. 16-04 next (closes Phase 16, documents BOUNDS-02 as refused/deferred-to-v2 for both levels, ticks GENINFER-02)."
-stopped_at: Completed 16-03-PLAN.md
-last_updated: "2026-09-03T18:39:31.632Z"
-last_activity: 2026-09-03 — 16-03 committed (`cd97b79`/`88e579c`); Phase 16 in progress, 16-04 next
+status: "Phase 16 (Generic-Constructor Type Inference & F-Bounds) CLOSED 2026-09-03 (16-04), fast-leg evidence only. GENINFER-02 shipped: `Scala3TreePickler.primaryConstructor` now pickles a generic class's primary constructor exactly like a generic method (own `patchScopeCounter` scope, `selfAwareConstructorLevelTypeParam`/`selfAwareCtorParamTpt`) — the SECOND narrow DEFDEF-local address-bookkeeping exception, structurally identical in kind to 08-06's, the ONE Invariant-1-adjacent change of v1.1. BOUNDS-02 deferred to v2 IN FULL — both class-level (`classLevelTypeParam`'s pre-existing APPLIEDtpt/162-vs-APPLIEDtype/161 tag bug) and method-level (Phase 15's Problem B, `JvmErasure`) f-bounds refused with a located diagnostic, mirroring BOUNDS-01. Full fast-leg gate green (1141 tests), full mandatory regression guard green + byte-unmoved (240 tests, `--rerun`), both showcases rebuilt clean on 3.8.4. **The both-legs (3.3.8) confirmation of GENINFER-02 is flagged the #1 Phase-18 item.** Next: Phase 17 (Value Classes & Unsigned Primitives)."
+stopped_at: Phase 16 closed (16-04)
+last_updated: "2026-09-03T18:55:00.000Z"
+last_activity: 2026-09-03 — 16-04 committed (`ea954db`/`e6c574f`); Phase 16 CLOSED, Phase 17 next
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 25
-  completed_plans: 20
+  completed_plans: 22
 ---
 
 # Project State
@@ -33,10 +33,19 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 16 in progress — Generic-Constructor Type Inference & F-Bounds. 16-01/16-02/16-03 complete, 16-04 next.
-Plan: 16-03 (BOUNDS-02 class-level + method-level refuse guards) done — carried NO requirement ID (16-04 owns GENINFER-02/BOUNDS-02).
-Status: BOUNDS-02 is REFUSED for BOTH the class-level and method-level f-bound cases, not shipped — deferred to v2 (user decision 2026-09-03). `KotlinToScala3Mapper.mapTypeParam` gained `ownerIsClass`/`ownerIsMethod`-scoped guards: `CLASS_LEVEL_APPLIED_FBOUND` (any class/trait/enum-class-level type parameter with an applied upper bound — `classLevelTypeParam`'s wrong-tag bug, untouched) and `FBOUNDED_METHOD_TYPE_PARAMETER` (a method-level type parameter whose own bound transitively self-references — Phase 15's Problem B, `JvmErasure` untouched). `FBoundAcceptanceTest.kt` proves both refusals: located diagnostic, module still compiles, sibling declaration still emits; Arrow's sibling-bound `Atomic.update` unaffected. Real vendored Arrow surfaced 9 genuine self-referential method-level f-bounds (4 newly refused, 5 re-categorized from `@JvmInline value class`); `ARROW-COVERAGE-BASELINE.md` updated deliberately (128 → 132). Full `./gradlew build --continue -PscalaTestVersion=3.8.4` green; `classLevelTypeParam`/`JvmErasure`/`Scala3TreePickler.kt` untouched (`git status --porcelain` clean).
-Last activity: 2026-09-03 — 16-03 committed (`cd97b79`/`88e579c`); Phase 16 in progress, 16-04 next
+Phase: 16 CLOSED — Generic-Constructor Type Inference & F-Bounds (4/4 plans complete). Phase 17 (Value Classes &
+Unsigned Primitives) next.
+Plan: 16-04 (closing: fast-leg full gate + regression guard + both showcases; tick GENINFER-02, defer BOUNDS-02)
+done. See "### Phase 16 close (16-04, 2026-09-03)" below for full detail.
+Status: Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
+pickler change (16-02) ships — `Box(Circle(1.0))`/`new Box(Circle(1.0))`/`Pair(...)` all infer and execute. BOUNDS-02
+`[~]` deferred to v2 (2026-09-03), mirroring BOUNDS-01: BOTH the class-level and method-level f-bound cases are
+REFUSED, not shipped — `KotlinToScala3Mapper.mapTypeParam` gained `ownerIsClass`/`ownerIsMethod`-scoped guards:
+`CLASS_LEVEL_APPLIED_FBOUND` (`classLevelTypeParam`'s wrong-tag bug, untouched) and `FBOUNDED_METHOD_TYPE_PARAMETER`
+(Phase 15's Problem B, `JvmErasure` untouched). Full `./gradlew build --continue -PscalaTestVersion=3.8.4` green
+(1141 tests); the complete mandatory regression guard green + byte-unmoved (`--rerun`, 240 tests); both showcases
+rebuilt clean on 3.8.4. **The both-legs (3.3.8) confirmation of GENINFER-02 is the #1 Phase-18 item.**
+Last activity: 2026-09-03 — 16-04 committed (`ea954db`/`e6c574f`); Phase 16 CLOSED, Phase 17 next
 Phase 15 CLOSED — Complex Type-Parameter Bounds. **BOUNDS-01 deferred to v2** (user decision 2026-09-03). The `ANDtype` intersection-bound EMISSION shipped in 15-02 (one shared left-nested `andType` writer, bare `TYPEREF` operands — a readback experiment found bare `ANDtype` IS accepted in the `TYPEBOUNDStpt` slot too, so the verdict's slot-dependent-fallback hedge was unnecessary; single-bound path byte-identical) and stays in the tree. The rung-3 RUNTIME round-trip is blocked: Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break → `new Pick[Person](...)` typechecks but throws `NoSuchMethodError` (language-level divergence, not a Kettle bug). Works when ≥1 bound is a class, or via factory/param position. Also v2: Kettle's `JvmErasure` erases a bounded method type-param to `Object` in forwarders.
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -76,6 +85,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 16 P01 | ~110min | 2 tasks | 2 files |
 | Phase 16 P02 | 70min | 3 tasks | 3 files |
 | Phase 16 P03 | 75min | 2 tasks | 5 files |
+| Phase 16 P04 | ~35min | 3 tasks | 4 files (1 created: `16-04-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md/ROADMAP.md) |
 
 ## Accumulated Context
 
@@ -616,6 +626,82 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   list` empty throughout. Four commits: `7e33c7b` (test, Task 1 RED), `2ef0397` (feat, Task 2 GENINFER-02),
   `bd67202` (fix, the Rule-1 deviation above), `66ef4c5` (test, Task 3 golden guard).
 
+### Phase 16 — 16-03 BOUNDS-02 method-level fork (2026-09-03)
+
+- **Both class-level and method-level f-bounds REFUSED, deferred to v2** — see `16-03-SUMMARY.md` for full
+  detail (`KotlinToScala3Mapper.mapTypeParam` gained `ownerIsClass`/`ownerIsMethod`-scoped
+  `CLASS_LEVEL_APPLIED_FBOUND`/`FBOUNDED_METHOD_TYPE_PARAMETER` guards; `classLevelTypeParam`/`JvmErasure`
+  untouched; `ARROW-COVERAGE-BASELINE.md` updated deliberately 128 → 132). 16-03 ticked NO requirement ID
+  (16-04 owns GENINFER-02/BOUNDS-02's final tick). Commits `cd97b79`/`88e579c`.
+
+### Phase 16 close (16-04, 2026-09-03)
+
+**Phase 16 (Generic-Constructor Type Inference & F-Bounds) is closed on FAST-LEG evidence only**, per the
+"v1.1 Phases 14-17 — fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation ran
+anywhere in 16-04.
+
+- **What shipped — GENINFER-02.** `Scala3TreePickler.primaryConstructor` (16-02) now pickles a generic
+  class's primary constructor exactly like a generic method — its own `patchScopeCounter` scope
+  (`ctorTypeParamLabels`), each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via
+  `selfAwareConstructorLevelTypeParam`, value-parameter types via `selfAwareCtorParamTpt`. This is ONE
+  function + one call site, the SECOND narrow DEFDEF-local address-bookkeeping exception, structurally
+  identical in kind to 08-06's — **the ONE Invariant-1-adjacent pickler-symbol change of the whole v1.1
+  milestone.** No `Scala3TypeMapping.kt` / model change. `GenericConstructorInferenceAcceptanceTest`'s 4 cases
+  green (fast leg, 3.8.4, `-Werror`): `new Box(Circle(1.0))` = `1.0`; bare `Box(Circle(1.0))` (Creator
+  Applications) = `1.0`; `Pair(Tag("k"), Circle(2.0))` = `"k:2.0"`; the explicit-type-argument control
+  `new Box[Circle](...)` unchanged = `1.0`. 0 existing golden-byte movement; a new `GOLDEN_GENERIC_CTOR_ASTS`
+  was ADDED (a generic class with a `T`-typed ctor value parameter, the one shape the pre-existing golden
+  never covered), not edited into an existing golden.
+- **What did NOT ship — BOUNDS-02 deferred to v2 IN FULL** (user decision 2026-09-03), mirroring BOUNDS-01's
+  exact Phase-15 precedent (`[~]`, not `[x]`). Class-level applied f-bounds (`class Sorter<T : Comparable<T>>`)
+  no longer THROW at emit — a side effect of the GENINFER-02 pickler change, not a fix — but are refused
+  before emission by a new `CLASS_LEVEL_APPLIED_FBOUND` mapper guard: a separate, pre-existing
+  `classLevelTypeParam` tag-selection bug (writes `APPLIEDtpt`/162 where the semantic `APPLIEDtype`/161 is
+  required, causing `scala.MatchError: 162` at unpickle time), deferred, not fixed. Method-level
+  self-referential f-bounds (`fun <T : Comparable<T>> maxOf`) are also refused, by a new
+  `FBOUNDED_METHOD_TYPE_PARAMETER` guard: they hit Phase 15's own Problem B (`JvmErasure` erasing a bounded
+  method type-param to `Object` in the module-facade forwarder), also untouched. **Also note**: the STATE.md
+  12-03 open item (an applied class-path mixin parent hitting the identical `scala.MatchError: 162`)
+  generalizes to the SAME `classLevelTypeParam` tag defect found here — NOT addressed by Phase 16 either; the
+  new mapper guard refuses the broken shape before Kettle emits it, rather than emitting broken TASTY, but the
+  tag itself stays broken, deferred to v2.
+- **Full fast-leg gate**: `./gradlew build --continue -PscalaTestVersion=3.8.4` — BUILD SUCCESSFUL, 1141 tests
+  across all 6 modules, 0 failures. The complete mandatory regression guard re-run `--rerun`: 33 test classes,
+  240 tests, 0 failures, confirmed byte-unmoved on disk (`git status --porcelain kettle-tasty-emitter/src/test`
+  clean; the only test-tree change in the whole phase is 16-02's already-committed `GOLDEN_GENERIC_CTOR_ASTS`
+  addition; `ARROW-COVERAGE-BASELINE.md` unmoved by this plan).
+- **Both showcases REBUILT on the 3.8.4 consumer leg only** (`Main.scala`'s own `//> using scala 3.3.8`
+  directive overridden via `scala-cli run Main.scala --scala 3.8.4`, after each showcase's own publish steps)
+  — real output recorded verbatim in `16-04-GATE-EVIDENCE.md`. Neither showcase source edited; `Box`/generic-
+  constructor inference is not yet demonstrated IN either showcase's own source (extending the showcase with
+  GENINFER-02 is VALID-01's job, Phase 18) — this run only proves both showcases still build and execute clean
+  on the 3.8.4 leg, unaffected by Phase 16's pickler change.
+- **GENINFER-02 ticked `[x]` + `"Validated (fast leg)"`** (not bare `"Validated"` — the fast-leg-provisional
+  convention this milestone established at 15-03/14-05) in `.planning/REQUIREMENTS.md`, checkbox + traceability
+  table. **BOUNDS-02 ticked `[~]` + `"deferred to v2 (2026-09-03)"`**, mirroring BOUNDS-01's exact precedent,
+  NOT `[x]` — because BOTH levels are refused, not shipped. Coverage block updated (22 tickable — BOUNDS-01 AND
+  BOUNDS-02 both now deferred); VALID-01's note and the Mapping-notes bullet reconciled; no other requirement
+  row touched (`git diff .planning/REQUIREMENTS.md | grep -E '^\+' | grep -Ec 'Phase 1[78]'` = 0).
+- **`.planning/FEATURE-PARITY.md`**: row 27 (generic-constructor type-argument inference) flips 🔭 Deferred →
+  ✅ **Complete** — GENINFER-02 ONLY (Box/Pair type-argument inference); the multiple-upper-bounds row gains a
+  note that class-level applied f-bounds no longer throw but remain refused (deferred v2, not emitted); a NEW
+  f-bounded-type-parameter row is added to the Extended Fidelity table marked 🔭 Deferred (BOUNDS-02), NOT
+  Complete; the "Reading this table" figure recomputed 70% → 73% (21/30 → 22/30 Complete pain-points rows) and
+  disclosed; a dated 2026-09-03 footer records the full fast-leg evidence, the GENINFER-02 mechanism, the
+  BOUNDS-02 full-deferral outcome (both levels, both root causes), and the #1 Phase-18 handoff.
+- **#1 Phase-18 handoff, exact scope**: Phase 18 (Milestone Validation) must run the full `./gradlew build
+  --continue -PscalaTestVersion=3.3.8` gate, the full mandatory regression guard `--rerun` on 3.3.8, and both
+  showcases rebuilt on the 3.3.8 consumer leg — covering GENINFER-02 specifically, alongside DEFARG-01/02/03,
+  BOUNDS-01/02, VALCLASS-01/02 collectively (per the existing "v1.1 Phases 14-17" policy). GENINFER-02 is
+  named the #1 priority within that batch because it is the milestone's ONE Invariant-1-adjacent /
+  pickler-symbol change — the whole reason Phase 16 was carved out as a dedicated, single-feature phase was
+  unambiguous regression attribution, and that promise is only fully honored once the 3.3.8 leg is confirmed
+  clean too.
+- Zero production code changed by 16-04 (`git status --porcelain -- '*/src/main/*'` empty throughout); `git
+  stash list` empty. Files modified: `.planning/REQUIREMENTS.md`, `.planning/FEATURE-PARITY.md`,
+  `.planning/STATE.md`, `.planning/ROADMAP.md`; one new file `16-04-GATE-EVIDENCE.md`. Two commits so far:
+  `ea954db` (docs, gate evidence), `e6c574f` (docs, requirements/feature-parity tick).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -626,15 +712,20 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
 - **FUTURE-02** (`Raise` DSL surface), **FUTURE-04** (Scala 2 → TASTY), FUTURE-07 DSL-ergonomics residual
   (row 24), FUTURE-10 reflective-handle residual (row 25), FIDELITY-13 Scala→Kotlin `Option.None` identity
   direction — all remain out of v1.1 scope, tracked in `FEATURE-PARITY.md`.
-- **NEW (12-03, not yet a requirement ID)**: `Scala3TreePickler` emits an applied class-path mixin parent
-  (`class X : SomeInterface<Concrete>`) inside-out, causing real scalac's `scala.MatchError: 162` while
-  unpickling — found via the generic-supertype interface-delegation case, but the bug is in applied-supertype
-  pickling generally, not delegation-specific. Not scoped to any current phase; a future phase touching
-  `Scala3TreePickler`'s applied-type/mixin-parent handling (possibly Phase 16, which already touches the
-  pickler for GENINFER-02) should be aware of it.
+- **NEW (12-03, not yet a requirement ID; generalized by 16-01, still NOT addressed)**: `Scala3TreePickler`
+  emits an applied class-path mixin parent (`class X : SomeInterface<Concrete>`) inside-out, causing real
+  scalac's `scala.MatchError: 162` while unpickling — found via the generic-supertype interface-delegation
+  case. Phase 16 (16-01) confirmed this is ONE instance of a more general defect: `classLevelTypeParam`'s
+  bound writer unconditionally uses the tree-position `APPLIEDtpt` (162) tag for ANY class-level applied
+  upper bound, where real scalac's class-level `TYPEBOUNDS` slot expects the semantic `APPLIEDtype` (161) tag
+  — the SAME root cause. Phase 16 (16-03) added a mapper guard (`CLASS_LEVEL_APPLIED_FBOUND`) that REFUSES
+  the f-bound-shaped case before it reaches this broken tag path, but the tag itself, and the mixin-parent
+  case specifically, remain unfixed — deferred to v2 alongside BOUNDS-02. A future phase touching
+  `Scala3TreePickler`'s applied-type/mixin-parent/`classLevelTypeParam` handling should fix the tag itself,
+  closing both the mixin-parent case and unblocking a real BOUNDS-02 v2 implementation in one change.
 
 ## Session Continuity
 
-Last session: 2026-09-03T18:39:31.629Z
+Last session: 2026-09-03T18:55:00.000Z
 Resume file: None
-Stopped at: Completed 16-03-PLAN.md
+Stopped at: Phase 16 closed (16-04, commits `ea954db`/`e6c574f`); Phase 17 (Value Classes & Unsigned Primitives) next
