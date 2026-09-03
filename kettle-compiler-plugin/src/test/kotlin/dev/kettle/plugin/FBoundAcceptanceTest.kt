@@ -1,11 +1,15 @@
 package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 
 /**
  * BOUNDS-02 (`.planning/FEATURE-PARITY.md` row 27's f-bound half), Phase 16, 16-03.
@@ -21,8 +25,9 @@ import java.nio.file.Path
  * `Ranked` below -- while a sibling declaration with only PLAIN (non-applied) class-level bounds still
  * ships (Phase 15's own shape, `PlainMultiBound` below, mirroring `IntersectionBoundShapeAcceptanceTest`).
  *
- * The method-level fork (`fun <T : Comparable<T>> maxOf`) is Task 2's job -- see the KDoc paragraph this
- * class carries once that test is added.
+ * **BOUNDS-02 method-level self-reference: REFUSED (v2).** See the dedicated KDoc paragraph on the
+ * method-level `@Test` below for the measured failure mode (Phase 15's own Problem B, `JvmErasure`
+ * erasure of a bounded method type-param to `Object` in the module forwarder).
  */
 class FBoundAcceptanceTest {
     private companion object {
@@ -45,7 +50,21 @@ class FBoundAcceptanceTest {
             interface Aged
 
             class PlainMultiBound<T>(val value: T) where T : Named, T : Aged
+
+            object MaxOf {
+                fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a >= b) a else b
+            }
             """
+
+        /** Same idiom as `DefaultArgumentAcceptanceTest`: a real consumer needs `kotlin-stdlib` transitively. */
+        val kotlinStdlibJar: Path by lazy {
+            Paths.get(
+                Class
+                    .forName("kotlin.jvm.internal.Intrinsics")
+                    .protectionDomain.codeSource.location
+                    .toURI(),
+            )
+        }
     }
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "FBound.kt" to FIXTURE_SOURCE.trimIndent())
@@ -113,5 +132,64 @@ class FBoundAcceptanceTest {
         // `git status --porcelain` byte-unmoved confirmation for those two files is the plan's own
         // <verify>/<verification> shell-level check (more reliable than shelling out to git from inside a
         // JUnit test), and this SUMMARY records the result.
+    }
+
+    // ---- Task 2: the method-level f-bound fork -------------------------------------------------------
+
+    /**
+     * **BOUNDS-02 method-level self-reference: REFUSED (v2).** Measured (16-03 Task 2, no production
+     * change first): `fun <T : Comparable<T>> maxOf(a: T, b: T): T` hits Phase 15's own Problem B
+     * (`15-02-SUMMARY.md`) -- `RuntimeBackingSpec` builds the `MaxOf$` facade forwarder for the
+     * `JvmErasure`-erased descriptor `maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;`, but
+     * kotlinc's real compiled method is the BOUND-erased `maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
+     * -- an exact descriptor mismatch, so `runtimeBacking.skipped` lists `MaxOf.maxOf` (measured verbatim
+     * before any guard existed: `"kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"`).
+     * A real Scala consumer's `maxOf[Int](3, 7)` also fails to TYPECHECK against the emitted bound
+     * (`Int` does not conform to `kotlin.Comparable[Int]`), independently confirming the same underlying
+     * gap. `JvmErasure` is NOT modified (v2 scope); instead `mapTypeParam`'s new `ownerIsMethod`
+     * self-reference guard refuses the whole declaration with a located `FBOUNDED_METHOD_TYPE_PARAMETER`
+     * diagnostic. Arrow's sibling-bound `Atomic.update <V, U: V, R>` is NOT self-referential (`U`'s bound
+     * is `V`, not `U`) and is unaffected -- confirmed green by
+     * `ArrowExtensionFunctionAcceptanceTest`/`ArrowModuleCompileSmokeTest`.
+     */
+    @Test
+    fun `a method-level f-bounded type parameter is refused with a located diagnostic (BOUNDS-02 method-level deferred to v2)`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        val warningsText = out.kettleWarnings.joinToString("\n")
+
+        val maxOfWarnings = out.kettleWarnings.filter { it.contains("MaxOf") }
+        assertEquals(1, maxOfWarnings.size, "expected exactly one located diagnostic naming MaxOf.maxOf; got:\n$warningsText")
+        val warning = maxOfWarnings.single()
+        assertTrue(warning.contains("kettle.sample.MaxOf.maxOf") || warning.contains(".T"), "warning was: $warning")
+        assertTrue(warning.contains("[at FBound.kt:"), "warning was: $warning")
+
+        // A sibling declaration in the same file still emits real, usable TASTY -- one unrepresentable
+        // declaration doesn't sacrifice the rest of the module.
+        assertTrue(
+            out.files.contains("kettle/sample/Plain.tasty"),
+            "the sibling Plain declaration must still emit TASTY despite MaxOf.maxOf's refusal; files were: ${out.files}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("refused-consumer"))
+        val compiled =
+            ScalaOracle.compile(
+                mapOf(
+                    "Run3.scala" to
+                        """
+                        package kettle.consumer
+                        object Run3:
+                          def run: Int = kettle.sample.MaxOf.maxOf[Int](3, 7)
+                        """.trimIndent(),
+                ),
+                consumerOut,
+                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            )
+        assertFalse(
+            compiled.success,
+            "expected MaxOf.maxOf to be genuinely ABSENT from Kettle-emitted TASTY, not merely warned about " +
+                "and left broken:\n" + compiled.output,
+        )
     }
 }
