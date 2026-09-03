@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: in_progress
-stopped_at: "Completed 14-01-PLAN.md — Phase 14 ground truth; three DEFARG verdict lines written"
-last_updated: "2026-09-03T18:00:00.000Z"
-last_activity: "2026-09-03 — 14-01 committed (e016eca test, 75239f0 test, d409d07 docs); ConstructorDefaultGroundTruthTest (10) + AuxConstructorGroundTruthTest (6, both legs) green; 14-DEFARG-VERDICT.md: ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse; fast-leg full gate green (7m 6s); zero production code changed, no requirement ID ticked; Phase 14 next: 14-02 (DEFARG-02)"
+status: "Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase."
+stopped_at: Completed 14-02-PLAN.md — DEFARG-02 (non-trailing function default args + erasure-collision guard)
+last_updated: "2026-09-03T22:00:00.000Z"
+last_activity: 2026-09-03 — 14-02 committed (f273002 feat, 1843659 feat, ee797bd fix, 6eb48f4 test); DEFARG-02 (non-trailing function defaults + erasure-collision guard) shipped on the fast leg; DefaultForwarderRuntimeBackingTest (4) + DefaultArgumentMappingTest (6) + DefaultArgumentCollisionAcceptanceTest (3) + 4 new DefaultArgumentAcceptanceTest cases green; fast-leg full gate green (7m 29s); Scala3TreePickler.kt untouched; no requirement ID ticked; Phase 14 next: 14-03 (DEFARG-01)
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 14
-  completed_plans: 10
+  total_plans: 17
+  completed_plans: 11
 ---
 
 # Project State
@@ -34,9 +34,9 @@ stays out of scope. Currently defining requirements → roadmap.
 ## Current Position
 
 Phase: 14 — Default Argument Values (Full) (in progress)
-Plan: 14-01 complete (ground truth, DEFARG verdict written); 14-02 (DEFARG-02) next
+Plan: 14-02 complete; 14-03 next (DEFARG-01, copy() partial application)
 Status: Verdict — ctor default abi: marker-mask / aux ctor route: methods-list / secondary ctor scope: refuse. Primary-ctor default omission ships fully (14-04); secondary-ctor-with-default gets a located DEFARG diagnostic. Scala3TreePickler.kt stays byte-identical the whole phase.
-Last activity: 2026-09-03 — 14-01 committed (e016eca, 75239f0, d409d07); see "Phase 14 — 14-01 ground truth" note below
+Last activity: 2026-09-03 — 14-02 committed (f273002, 1843659, ee797bd, 6eb48f4); DEFARG-02 shipped on the fast leg; see "Phase 14 — 14-02" note below
 Parallel: Phase 15 planning pipelined (15-RESEARCH.md + 15-VALIDATION.md done; planner mid-run writing PLANs)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -66,6 +66,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 13 P02 | ~75min | 3 tasks | 4 files |
 | Phase 13 P03 | ~2h | 3 tasks | 1 created + 3 bookkeeping (+1 deviation fix) |
 | Phase 14 P01 | ~2h (multiple agent deaths to rate limit/sleep; orchestrator finished bookkeeping) | 3 tasks | 2 test files created, verdict doc |
+| Phase 14 P02 | ~2h | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -300,6 +301,41 @@ for phases 14-17 ONLY:
 - The three locked implementation design decisions for 14-02/03/04 are recorded in
   `.planning/phases/14-default-argument-values-full/14-DEFARG-VERDICT.md` § "Consequences".
 
+### Phase 14 — 14-02 DEFARG-02 (2026-09-03)
+
+- **Non-trailing single-drop function defaults ship (fast leg).** `DefaultForwarderRuntimeBacking.emitBody`
+  now walks ORIGINAL value-parameter positions driven by `mask` + `Type.getArgumentTypes(defaultMethodDescriptor)`
+  (`originalParamCount = defaultArgTypes.size - receiverCount - 2`), interleaving each dropped dummy at its
+  original position and advancing local slots by real JVM argument size. The strict-trailing-drop path is
+  **byte-identical** to the pre-DEFARG-02 output — pinned by `DefaultForwarderRuntimeBackingTest`'s named
+  `TRAILING_DROP_INSTRUCTIONS` constant (4 ASM-level instruction-list tests total).
+- `KotlinToScala3Mapper.mapFunction` synthesizes one extra overload per NON-trailing defaulted parameter
+  (`mask = 1 shl index`); a defaulted parameter inside the trailing run, and abstract/extension/contextual
+  functions, stay excluded. `middleDefault(a, b=1, c)` → overloads `[a,b,c]` + `[a,c]` (mask 2).
+- **`JvmErasure`** added to `kettle-mapper` — a deliberate hand-synced duplicate of
+  `kettle-tasty-emitter`'s `JvmDescriptors` (the mapper depends only on `kettle-model`). Computes erased
+  overload keys (return type excluded).
+- **`resolveDefaultOverloadCollisions`** — mandatory erased-signature collision guard: refuses a colliding
+  SYNTHESIZED overload with a located `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic
+  (`... [default argument; tracked as FIDELITY-01]`), module still compiles, first-seen wins. Runs both
+  inside `mapFunction` (with `fn.location`, for a single-declaration self-collision) and chained at every
+  mapped-function call site. `clash(a, b=1, c, d=2)` → drop-`d` and drop-`b` both erase to `(III)` →
+  drop-`b` refused, drop-`d` survives.
+- **`Scala3TreePickler.kt` untouched. No new `RuntimeBackingSpec.DefaultForwarder` field, no
+  `.kettle-backing` line-format change** (only two stale "TRAILING" KDoc passages corrected).
+- Rung-3 fast-leg proof: `middleDefault(1, 3)` == `middleDefault(a = 1, c = 3)` == `5`; `tag("a", "z")` ==
+  `"a-z"` (non-commutative interleaving proof); collision consumer `clash(1,2,3,4)+clash(1,2,3)` == `18`;
+  `safe(3)` == `8`. `DefaultArgumentGroundTruthTest` UNEDITED. Fast-leg full gate green (7m 29s), no Arrow
+  baseline / golden-byte movement.
+- **Known limitation** (documented, not a regression): `RuntimeBackingSpec.buildDefaultForwarder` composes
+  `defaultMethodDescriptor` as `def.params + droppedParams` — not original order for a non-trailing drop.
+  Harmless for same-typed fixtures (the plan's cases); a genuinely mixed-type non-trailing drop would be
+  SKIPPED by `verify()` (never mis-emitted). A future mixed-type case or DEFARG-03 may want
+  `buildDefaultForwarder` to reconstruct original order from `mask`.
+- **14-02 ticked NO requirement ID.** `REQUIREMENTS.md` / `FEATURE-PARITY.md` unmodified (14-05 owns those).
+- Deviation: the plan's collision test value `16` was an arithmetic slip (`1+2+3+2 = 8`, not 6) → the test
+  asserts `18`; the first-seen-wins order the plan predicted (drop-`d` survives) is correct.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -319,6 +355,6 @@ for phases 14-17 ONLY:
 
 ## Session Continuity
 
-Last session: 2026-09-03T00:10:00.000Z
+Last session: 2026-09-03T10:42:05.488Z
 Resume file: None
-Stopped at: Completed 13-03-PLAN.md — Phase 13 closed, INNER-01 Validated at rung-3 on both legs. Next: Phase 14 (Default Argument Values, Full).
+Stopped at: Completed 14-02-PLAN.md — DEFARG-02 (non-trailing function default args + erasure-collision guard)
