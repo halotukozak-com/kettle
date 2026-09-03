@@ -39,6 +39,16 @@ import dotty.tools.tasty.TastyFormat
  * `Patch` types this needs — see [defDef]'s own KDoc for the full account, including the real-scalac
  * ground-truth spike that measured the exact byte shape.
  *
+ * Phase 16 (GENINFER-02) adds a SECOND narrow exception, structurally identical to 08-06's: a generic
+ * class's PRIMARY CONSTRUCTOR is pickled exactly like a generic method. It gets its own `patchScopeCounter`
+ * scope; each class type parameter is re-emitted in the constructor `DEFDEF` as a FRESH `TYPEPARAM` node
+ * (real scalac does the same — `Row27GroundTruthTest`), labelled at local offset 0; and every constructor
+ * value-parameter type that references one of those parameters is written `IDENTtpt(name) ->
+ * TYPEREFdirect(<address>)` via `selfAwareTpt`, not the owner-qualified by-name `Box#T` chain `identTpt`
+ * produced before. Reference and target are both inside the one `DEFDEF`, so this is still DEFDEF-local:
+ * `pickle()`'s single `resolvePatches()` call resolves it. A non-generic class emits byte-for-byte the same
+ * output as before.
+ *
  * Objects, companion pairs and the `$package` facade (03-05) are supported the same way: the object
  * encoding is DERIVED, not byte-measured (there is no golden byte array for it — see 03-05-PLAN.md
  * `<proposed_encoding>`), and its proof is `ObjectShapeAcceptanceTest`'s real-scalac round trip rather
@@ -136,7 +146,7 @@ class Scala3TreePickler(
             lengthFramedPicked(
                 TastyFormat.TEMPLATE(),
                 concatPicked(
-                    listOf(plain(concat(typeParams)), plain(concat(caseAccessors)), plain(parents), plain(constructor)) +
+                    listOf(plain(concat(typeParams)), plain(concat(caseAccessors)), plain(parents), constructor) +
                         members,
                 ),
             )
@@ -292,34 +302,62 @@ class Scala3TreePickler(
     /**
      * `EMPTYCLAUSE` when there are no constructor value parameters; otherwise one `PARAM` per
      * [Scala3ClassDef.ctorParams], in order. Measured (04-01, `CaseClassGroundTruthTest`) accepted shape
-     * for `case class Point(x: Int, y: Int)`'s `<init>`. [owner] is passed to each parameter's `tpt` so a
-     * generic case class's `Box[A](value: A)` resolves `A` through the existing type-parameter path.
+     * for `case class Point(x: Int, y: Int)`'s `<init>`.
+     *
+     * Phase 16 (GENINFER-02, see the class KDoc's second Invariant-1-exception paragraph): pickled EXACTLY
+     * like [defDef] pickles a generic method — its own `patchScopeCounter` scope
+     * (`ctorTypeParamLabels`), each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via
+     * [selfAwareConstructorLevelTypeParam] (not the plain, unaware [constructorLevelTypeParam]), and every
+     * constructor value-parameter type written via [selfAwareTpt] (not [identTpt]) so a reference to one of
+     * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address instead of the
+     * owner-qualified by-name `Box#T` member-projection chain [identTpt] produces. [selfAwareTpt] degrades
+     * to [tpt]'s unchanged, non-type-param-ref path for every other type, so a non-generic class (or a
+     * generic class whose value-parameter types don't reference a class type parameter) emits byte-for-byte
+     * the same output as before this change. Returns [Picked]; [pickleClass] folds it directly into the
+     * `TEMPLATE`'s `concatPicked` so this DEFDEF's own patches/labels bubble up to [pickle]'s single
+     * [resolvePatches] call, exactly like [defDef]'s own `Picked` does.
      */
-    private fun primaryConstructor(cls: Scala3ClassDef): ByteArray {
-        val nameRef = names.utf8(CONSTRUCTOR_NAME)
-        val typeParams = concat(cls.typeParams.map { constructorLevelTypeParam(it) })
+    private fun primaryConstructor(cls: Scala3ClassDef): Picked {
+        val scopeId = patchScopeCounter++
+        val ctorTypeParamLabels = cls.typeParams.associate { it.name to "ctor$scopeId:${it.name}" }
+        val typeParams =
+            cls.typeParams.map { param ->
+                val picked = selfAwareConstructorLevelTypeParam(param, ctorTypeParamLabels)
+                picked.copy(labels = picked.labels + (ctorTypeParamLabels.getValue(param.name) to 0))
+            }
         val clause =
             if (cls.ctorParams.isEmpty()) {
-                buffer { it.writeByte(TastyFormat.EMPTYCLAUSE()) }
+                plain(buffer { it.writeByte(TastyFormat.EMPTYCLAUSE()) })
             } else {
-                concat(
+                concatPicked(
                     cls.ctorParams.map { param ->
-                        lengthFramed(
+                        // Measured (CaseClassGroundTruthTest, 04-01): the primary constructor's own PARAM
+                        // types itself via IDENTtpt (name-only), unlike the already-resolved case-accessor
+                        // PARAM (typeRef/TYPEREF) — the two param lists are pickled differently even though
+                        // they describe the same field.
+                        lengthFramedPicked(
                             TastyFormat.PARAM(),
-                            // Measured (CaseClassGroundTruthTest, 04-01): the primary constructor's own
-                            // PARAM types itself via IDENTtpt (name-only), unlike the already-resolved
-                            // case-accessor PARAM (typeRef/TYPEREF) — the two param lists are pickled
-                            // differently even though they describe the same field.
-                            buffer { it.writeNat(names.utf8(param.name)) } + identTpt(param.type, cls),
+                            concatPicked(
+                                listOf(
+                                    plain(buffer { it.writeNat(names.utf8(param.name)) }),
+                                    selfAwareTpt(param.type, cls, ctorTypeParamLabels),
+                                ),
+                            ),
                         )
                     },
                 )
             }
         val content =
-            buffer { it.writeNat(nameRef) } + typeParams + clause +
-                typeRef(Scala3TypeRef.UNIT, owner = null) +
-                buffer { it.writeByte(TastyFormat.STABLE()) }
-        return lengthFramed(TastyFormat.DEFDEF(), content)
+            concatPicked(
+                listOf(plain(buffer { it.writeNat(names.utf8(CONSTRUCTOR_NAME)) })) +
+                    typeParams +
+                    listOf(
+                        clause,
+                        plain(typeRef(Scala3TypeRef.UNIT, owner = null)),
+                        plain(buffer { it.writeByte(TastyFormat.STABLE()) }),
+                    ),
+            )
+        return lengthFramedPicked(TastyFormat.DEFDEF(), content)
     }
 
     /**
@@ -887,10 +925,18 @@ class Scala3TreePickler(
     }
 
     /**
-     * `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` — no flags, no variance. Used by constructors and methods.
+     * `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` — no flags, no variance.
      *
      * Same intern-order requirement as [classLevelTypeParam]: name before bounds.
+     *
+     * Phase 16 (GENINFER-02): [primaryConstructor] now calls [selfAwareConstructorLevelTypeParam] instead
+     * of this plain, unaware writer (see [primaryConstructor]'s own KDoc), so this function has no
+     * remaining call site — kept, `@Suppress`ed rather than deleted, per 16-02's verdict-table row 6
+     * ("do NOT add `constructorLevelTypeParamLegacy`; leave `constructorLevelTypeParam` reachable
+     * transitively; if the compiler flags it fully unused, inline it or `@Suppress` it"). Its body is
+     * intentionally UNCHANGED.
      */
+    @Suppress("unused")
     private fun constructorLevelTypeParam(param: Scala3TypeParam): ByteArray {
         val nameRef = names.utf8(param.name)
         val bounds =
