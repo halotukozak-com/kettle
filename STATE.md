@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: **PHASE 18 IN PROGRESS (1/4 plans)** — 18-01 (showcase extension) done; 18-02/18-03/18-04 remain.
-stopped_at: Completed 18-01-PLAN.md
-last_updated: "2026-09-03T23:18:00.864Z"
-last_activity: 2026-09-04 — 18-01 committed (`762aeaf`/`e422a52`/`355e5f7`); Phase 18 in progress, 18-02 next
+status: **PHASE 18 IN PROGRESS (2/4 plans)** — 18-01 (showcase extension) and 18-02 (CI wiring) done; 18-03/18-04 remain.
+stopped_at: Completed 18-02-PLAN.md
+last_updated: "2026-09-03T23:20:53.589Z"
+last_activity: 2026-09-04 — 18-02 committed (`fa471ba`); Phase 18 in progress, 18-03 next
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 29
-  completed_plans: 26
+  completed_plans: 27
 ---
 
 # Project State
@@ -33,11 +33,26 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 18 IN PROGRESS — Milestone Validation (1/4 plans complete). Phase 17 CLOSED. **18-02 (CI wiring) next.**
-Plan: 18-01 (showcase extension, `requirements: []`) done — see "### Phase 18-01 (2026-09-04)" below.
+Phase: 18 IN PROGRESS — Milestone Validation (2/4 plans complete). Phase 17 CLOSED. **18-03 (both-legs gate) next.**
+Plan: 18-02 (CI wiring, `requirements: []`) done — see "### Phase 18-02 (2026-09-04)" below. 18-01 done before it.
 Status: **PHASE 18 IN PROGRESS.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
 22 assertion-bearing Scala consumer demos for all 9 in-scope v1.1 constructs; `./run.sh` (3.3.8 leg) verified
-green. 18-02 (CI wiring), 18-03 (both-legs gate), 18-04 (closing/VALID-01) remain.
+green. 18-02 wired both showcases into `.github/workflows/ci.yml`'s matrixed build job (scala-cli setup +
+matrixed run steps, zero new version literals). 18-03 (both-legs gate), 18-04 (closing/VALID-01) remain.
+
+### Phase 18-02 (2026-09-04)
+- Wired both `examples/feature-showcase` and `examples/arrow-showcase` into `.github/workflows/ci.yml`'s
+  existing matrixed `build` job: added a "Set up scala-cli" step (`VirtusLab/scala-cli-setup@main`) plus
+  two matrixed showcase-run steps, positioned between "Build and test" and "Upload test reports".
+- Each showcase step republishes Kettle's 5 modules to KettleTestRepo, publishes that showcase's
+  `kotlin-lib` to `~/.ivy2/local`, then runs `scala-cli run examples/<showcase>/scala-consumer/Main.scala
+  --scala ${{ matrix.scala3-version }}` — templated against the matrix leg with zero per-leg branching.
+- Confirmed the "Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties" guard
+  step's invariant still holds (`grep -E "3\.3\.8|3\.8\.4" .github/workflows/ci.yml` → zero matches,
+  unchanged from the pre-edit baseline); confirmed `.github/workflows/ci.yml` is valid YAML.
+- Touches ONLY `.github/workflows/ci.yml` — no Kotlin/Scala source or Gradle-tested module code changed.
+- No requirement IDs ticked (by design — 18-04 owns VALID-01). See
+  `.planning/phases/18-milestone-validation/18-02-SUMMARY.md`.
 
 ### Phase 18-01 (2026-09-04)
 - Extended `Defaults.kt` (Person/middleDefault/Sized — DEFARG-01/02/03) and `Variance.kt` (Pair<A,B>/Tag —
@@ -122,6 +137,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 17 P03 | ~3.5h | 2 tasks | 6 files |
 | Phase 17-value-classes-unsigned-primitives P04 | ~40min | 2 tasks | 2 files |
 | Phase 18 P01 | 20min | 3 tasks | 7 files |
+| Phase 18 P02 | ~10min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -967,6 +983,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T23:18:00.860Z
-Resume file: .planning/phases/18-milestone-validation/18-02-PLAN.md
-Stopped at: Completed 18-01-PLAN.md
+Last session: 2026-09-03T23:20:53.585Z
+Resume file: None
+Stopped at: Completed 18-02-PLAN.md
