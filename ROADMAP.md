@@ -311,9 +311,13 @@ is last of the feature phases and positioned so a "refuse more sub-cases" outcom
   erase-everywhere` / `valclass-01 route: ship` / `valclass-02 route: rides-01` / `valclass scope: functions` /
   `iface-impl guard: targeted`.** Measurement only, ZERO production code, no requirement IDs. Commits
   `11b8c79`/`90f4fc3`/`0ed98e4`; fast-leg full gate green (8m 2s).
-- [ ] 17-02-PLAN.md — VALCLASS-01 implementation: `KTypeRef.valueClassUnderlying`, `Scala3TypeMapping` erase at the
-  mapper call sites (position-scoped), the `.class`-scanning mangled-name forwarder kind; `Scala3TreePickler.kt`
-  expected byte-identical (no requirement IDs)
+- [x] 17-02-PLAN.md — VALCLASS-01 table-stakes SHIPS (fast leg): `KTypeRef.valueClassUnderlying` (works for
+  `kotlin.UInt`), `Scala3TypeMapping.tableStakesValueClassUnderlying` erase at the `mapFunction` return + value-param
+  sites (position-scoped; refusal chains byte-unchanged), `ModuleFacadeRuntimeBacking` `.class`-scan of kotlinc's
+  `-<hash>` mangle (0/>1 → located skip). `Scala3TreePickler.kt` byte-identical (no pickler need found).
+  `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"` from a `-Werror` consumer; `kettle.sample.Meters`
+  unresolvable. Unsigned primitives already ride it. Commits `7823901`/`f758b16`/`d55c176`/`d9aa080`; full fast-leg
+  gate green (8m 51s). No requirement IDs.
 - [ ] 17-03-PLAN.md — VALCLASS-02 implementation: unsigned primitives riding (or extending) the VALCLASS-01 mechanism,
   plus the still-refused guards (nullable, non-primitive underlying, interface-impl, `kotlin.Result`) and the Arrow
   baseline guard (no requirement IDs)
@@ -358,7 +362,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
-| 17. Value Classes & Unsigned Primitives           | v1.1      | 1/4            | In Progress | -          |
+| 17. Value Classes & Unsigned Primitives           | v1.1      | 2/4            | In Progress | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
