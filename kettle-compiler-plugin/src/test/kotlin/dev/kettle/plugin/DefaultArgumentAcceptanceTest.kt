@@ -5,7 +5,6 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -23,10 +22,12 @@ import java.nio.file.Paths
  * REAL, EXECUTABLE Scala-callable overloads alongside the unchanged full-arity method -- each one loads the
  * supplied leading parameters, pushes a dummy for each dropped trailing parameter, computes kotlinc's own
  * `<name>$default` mask, and `INVOKESTATIC`s it (`DefaultArgumentGroundTruthTest` freezes that ABI).
- * A default that is NOT part of a trailing run (a default followed by a required parameter) stays
- * completely unrepresented, exactly as before -- no new overload, only the full-arity call works.
- * Constructors/`copy()` and abstract members are explicitly out of scope (see the mapper's own KDoc) and are
- * not exercised here.
+ * DEFARG-02 shipped scope: exactly ONE non-trailing defaulted parameter may be omitted per call, by
+ * position or by name (`middleDefault(1, 3)` / `middleDefault(a = 1, c = 3)`), with `b` holding kotlinc's
+ * real default. A defaulted parameter INSIDE the trailing run is covered by the trailing-run overloads and
+ * gets no single-drop sibling; an erased-signature collision is refused with a located diagnostic (see
+ * `DefaultArgumentCollisionAcceptanceTest`). Arbitrary-subset omission still needs a real default-getter
+ * translator, deferred v2+. Constructors/`copy()` and abstract members are out of scope here.
  */
 class DefaultArgumentAcceptanceTest {
     private companion object {
@@ -57,6 +58,8 @@ class DefaultArgumentAcceptanceTest {
             }
 
             fun middleDefault(a: Int, b: Int = 1, c: Int): Int = a + b + c
+
+            fun tag(prefix: String, sep: String = "-", suffix: String): String = prefix + sep + suffix
             """
     }
 
@@ -240,8 +243,14 @@ class DefaultArgumentAcceptanceTest {
         )
     }
 
+    /**
+     * The full-arity call for a function with a non-trailing default is unchanged. Before DEFARG-02 this
+     * test also asserted that `middleDefault(1, 3)` was rejected by scalac — that negative assertion WAS
+     * DEFARG-02's own scope boundary and is deliberately replaced by the positive positional / named tests
+     * below (see `.planning/phases/14-default-argument-values-full/14-02-PLAN.md`).
+     */
     @Test
-    fun `a default parameter that is not at the end gets no new overload -- only the full-arity call works`(
+    fun `a full-arity call with a non-trailing default still works unchanged -- regression`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
@@ -269,27 +278,88 @@ class DefaultArgumentAcceptanceTest {
                 "run",
             )
         assertEquals(6, result, "expected middleDefault(1, 2, 3) = 6; got: $result")
+    }
 
-        // No new overload is generated for a non-trailing default (b): a call omitting it must fail to
-        // compile -- this is the scope-boundary proof, not a new capability.
-        val droppedMiddleCompiled =
-            compileConsumer(
+    @Test
+    fun `a non-trailing defaulted parameter can be omitted POSITIONALLY`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
                 tmp,
-                "MiddleDefaultOmitted",
+                "MiddleDefaultPositional",
                 //language=Scala
                 """
                 package kettle.consumer.defaults
                 import kettle.sample.middleDefault
 
-                object MiddleDefaultOmitted:
+                object MiddleDefaultPositional:
                   def run: Int = middleDefault(1, 3)
                 """.trimIndent(),
-                out.classesDir,
             )
-        assertFalse(
-            droppedMiddleCompiled.success,
-            "middleDefault(1, 3) must NOT compile -- b is not a trailing default, so no 2-arg overload " +
-                "should exist; compiler said:\n" + droppedMiddleCompiled.output,
-        )
+        // 4 would mean b leaked through as 0 (a dummy, not the real default); 6 would mean the arguments
+        // were permuted. Exactly 5 = a(1) + real default b(1) + c(3).
+        assertEquals(5, result, "expected middleDefault(1, 3) = 1 + real default 1 + 3 = 5; got: $result")
+    }
+
+    @Test
+    fun `a non-trailing defaulted parameter can be omitted BY NAME`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "MiddleDefaultNamed",
+                //language=Scala
+                """
+                package kettle.consumer.defaults
+                import kettle.sample.middleDefault
+
+                object MiddleDefaultNamed:
+                  def run: Int = middleDefault(a = 1, c = 3)
+                """.trimIndent(),
+            )
+        assertEquals(5, result, "expected middleDefault(a = 1, c = 3) = 5; got: $result")
+    }
+
+    @Test
+    fun `the interleaved dummy lands at the dropped parameter's original position -- non-commutative proof`(
+        @TempDir tmp: Path,
+    ) {
+        // With three same-typed Int parameters a positional swap can pass by luck; "a-z" can only be
+        // produced if prefix="a", the real default sep="-" was interleaved in the MIDDLE, and suffix="z"
+        // landed last. A wrong-order call yields "az-" or similar.
+        val result =
+            run(
+                tmp,
+                "TagOmitted",
+                //language=Scala
+                """
+                package kettle.consumer.defaults
+
+                object TagOmitted:
+                  def run: String = kettle.sample.tag("a", "z")
+                """.trimIndent(),
+            )
+        assertEquals("a-z", result, "expected tag(\"a\", \"z\") = \"a\" + real default \"-\" + \"z\"; got: $result")
+    }
+
+    @Test
+    fun `the full-arity call for the new fixture still works`(
+        @TempDir tmp: Path,
+    ) {
+        val result =
+            run(
+                tmp,
+                "TagFullArity",
+                //language=Scala
+                """
+                package kettle.consumer.defaults
+
+                object TagFullArity:
+                  def run: String = kettle.sample.tag("a", "+", "z")
+                """.trimIndent(),
+            )
+        assertEquals("a+z", result, "expected tag(\"a\", \"+\", \"z\") = \"a+z\"; got: $result")
     }
 }
