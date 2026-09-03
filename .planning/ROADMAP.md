@@ -289,7 +289,23 @@ is last of the feature phases and positioned so a "refuse more sub-cases" outcom
 4. Value class at a generic / nullable / `Any` position, non-primitive underlying type, nested value class, and
    `kotlin.Result` stay refused with a located diagnostic; `out.attribution.runtimeBacking.skipped.isEmpty()` for the
    shipped sub-cases; both showcases rebuild green and the full downstream gate is green on both legs. The ground-truth
-   plan carries no requirement ID. **Plans**: TBD
+   plan carries no requirement ID. **Plans**: 4 plans (sequential — waves 1/2/3/4, per the concurrent-Gradle-build
+   hazard; fast-leg-only per STATE.md § "v1.1 Phases 14-17 — fast-leg-only execution", both legs batched into Phase 18)
+   Plans:
+
+- [ ] 17-01-PLAN.md — Ground truth: kotlinc value-class ABI + box-vs-erase matrix + UInt/interface-impl IR probes
+  (`ValueClassIrProbeTest`), native `opaque type` reference dump (`ValueClassGroundTruthTest`), today's refusal pinned,
+  writes `17-VALUE-CLASS-VERDICT.md` with the target-shape decision + the ship-or-refuse fork (measurement only, no
+  requirement IDs)
+- [ ] 17-02-PLAN.md — VALCLASS-01 implementation: `KTypeRef.valueClassUnderlying`, `Scala3TypeMapping` erase at the
+  mapper call sites (position-scoped), the `.class`-scanning mangled-name forwarder kind; `Scala3TreePickler.kt`
+  expected byte-identical (no requirement IDs)
+- [ ] 17-03-PLAN.md — VALCLASS-02 implementation: unsigned primitives riding (or extending) the VALCLASS-01 mechanism,
+  plus the still-refused guards (nullable, non-primitive underlying, interface-impl, `kotlin.Result`) and the Arrow
+  baseline guard (no requirement IDs)
+- [ ] 17-04-PLAN.md — Closing: fast-leg full gate + both showcases + mandatory regression guard (incl. post-Phase-15/16
+  pickler reconciliation), then tick VALCLASS-01/VALCLASS-02 (or record the ship-or-refuse fork outcome) and update
+  `FEATURE-PARITY.md`
 
 ### Phase 18: Milestone Validation
 
@@ -328,7 +344,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
-| 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
+| 17. Value Classes & Unsigned Primitives           | v1.1      | 0/4            | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
