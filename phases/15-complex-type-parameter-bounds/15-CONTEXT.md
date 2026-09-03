@@ -81,8 +81,10 @@ Lower bounds / `in` variance bounds: not part of BOUNDS-01. Anything in Phases 1
 - `Scala3TypeMapping` — per-bound type mapping + unrepresentable-reason propagation (reuse for the
   bad-bound-type refusal).
 - `Scala3TreePickler.kt` — the `TYPEBOUNDStpt` / TYPEPARAM writers; needs the additive `ANDtype` branch.
-  `ANDtype` (`TastyFormat` tag) is already used by Kettle for interface delegation / mixin parents — NOT a
-  brand-new tag, only a new use site.
+  **Correction (per 15-RESEARCH.md):** `ANDtype` (`TastyFormat` tag 165, binary `left_Type right_Type`) is
+  a BRAND-NEW use site for Kettle — it is NOT currently emitted anywhere (mixin parents go through
+  `identTpt`, not `ANDtype`). Plan a new writer + a left-nested fold for 3+ bounds
+  (`ANDtype(ANDtype(A,B),C)`), not a reuse.
 - `UnsupportedFeature.kt` — `MULTIPLE_UPPER_BOUNDS` category, to remove/narrow.
 - Existing tests asserting the refusal: `GenericSignatureAcceptanceTest`,
   `UnsupportedFeatureSkipAcceptanceTest`, `KettleTastyPipelineTest` — to update.
