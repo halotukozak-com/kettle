@@ -283,6 +283,18 @@ object Scala3TypeMapping {
         )
 
     /**
+     * VALCLASS-02 (17-03): the four Kotlin stdlib unsigned primitives are themselves `@JvmInline value
+     * class`es that ALSO implement `Comparable<T>` (`kotlin.UInt : Comparable<UInt>` etc.). The
+     * `iface-impl guard` below would otherwise refuse them, directly contradicting
+     * `17-VALUE-CLASS-VERDICT.md`'s `valclass-02 route: rides-01`. They are explicitly sanctioned: erasing
+     * `UInt`/`ULong`/`UByte`/`UShort` to their signed underlying at a direct position IS the VALCLASS-02
+     * deliverable. Their `Comparable` supertype is measured-irrelevant to the erase+mangle mechanism
+     * (17-01: `addU-feOb9K0(II)I` etc. mangle + erase exactly like a plain value class).
+     */
+    private val SANCTIONED_UNSIGNED_PRIMITIVES: Set<String> =
+        setOf("kotlin.UInt", "kotlin.ULong", "kotlin.UByte", "kotlin.UShort")
+
+    /**
      * VALCLASS-01: the mapped underlying [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value
      * class` usable at a DIRECT non-nullable parameter/return position (single primitive/`String` field),
      * else null — in which case the caller falls through to the ordinary [unrepresentableReason] path,
@@ -302,7 +314,9 @@ object Scala3TypeMapping {
         // (`Ordinal : Comparable<Ordinal>`) is kept refused -- kotlinc boxes it whenever it is used AS the
         // interface, which erase-everywhere cannot represent (a scope decision per 17-CONTEXT.md, even
         // though 17-01 measured that a direct-position `bump(o: Ordinal)` would still functionally erase).
-        if (ref.valueClassHasExtraSupertype) return null
+        // The four stdlib unsigned primitives are exempt: they implement `Comparable` but are a
+        // VALCLASS-02 deliverable -- see SANCTIONED_UNSIGNED_PRIMITIVES.
+        if (ref.valueClassHasExtraSupertype && ref.dottedName !in SANCTIONED_UNSIGNED_PRIMITIVES) return null
         return toScala3(underlying) // reuses BUILTINS; underlying is a proven-representable primitive/String
     }
 
