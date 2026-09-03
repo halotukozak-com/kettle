@@ -262,7 +262,13 @@ dedicated, single-feature phase so any regression is unambiguously attributable.
    mechanism resolved it, otherwise stays refused with a located diagnostic.
 4. On "no-go": `GenericConstructorInferenceAcceptanceTest`'s PINNED assertions stay as-is, `FEATURE-PARITY.md` row 27 is
    marked won't-fix, and REQUIREMENTS.md records GENINFER-02 as descoped; class-level f-bounds (BOUNDS-02) still ship.
-5. Both showcases rebuild green on both legs. Ground-truth / prototype plans carry no requirement ID. **Plans**: TBD
+5. Both showcases rebuild green on both legs. Ground-truth / prototype plans carry no requirement ID.
+
+**Plans**: 4 plans
+- [ ] 16-01-PLAN.md — ground truth + throwaway prototype: pin the class-level f-bound throw, dump native scalac f-bound shape, re-confirm the 11-02 GO verdict, resolve Open Question 1 (no requirement ID)
+- [ ] 16-02-PLAN.md — GENINFER-02 + BOUNDS-02 class-level: pickle `primaryConstructor` exactly like a generic method (`Picked`, own `patchScopeCounter` scope, `selfAwareTpt`); flip the inference tests; add `GOLDEN_GENERIC_CTOR_ASTS` (no requirement ID)
+- [ ] 16-03-PLAN.md — BOUNDS-02 method-level: `FBoundAcceptanceTest` (class-level rung-3 + negative control + multi-bound-with-f-bound-component); ship or refuse `fun <T : Comparable<T>>` (no requirement ID)
+- [ ] 16-04-PLAN.md — closing: fast-leg full gate + both showcases + mandatory regression guard; tick GENINFER-02 + BOUNDS-02 "Validated (fast leg)"; FEATURE-PARITY row 27 + f-bounds row + dated footer; #1 Phase-18 both-legs handoff
 
 ### Phase 17: Value Classes & Unsigned Primitives
 
