@@ -327,6 +327,9 @@ class Scala3TypeMappingTest {
                     name,
                     isValueClass = true,
                     valueClassUnderlying = KTypeRef("kotlin", underlyingName.substringAfter('.')),
+                    // The real stdlib types implement `Comparable<T>` -- the iface-impl guard must NOT
+                    // refuse them (they are sanctioned VALCLASS-02 deliverables).
+                    valueClassHasExtraSupertype = true,
                 )
             assertEquals(expected, Scala3TypeMapping.tableStakesValueClassUnderlying(ref), "kotlin.$name should erase to $expected")
         }
