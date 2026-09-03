@@ -290,6 +290,24 @@ data class KSealedSubclass(
     }
 }
 
+// DEFARG-03, secondary ctor scope: refuse (14-DEFARG-VERDICT.md)
+
+/**
+ * One Kotlin SECONDARY constructor (`constructor(...) : this(...)`), carried on [KClassDecl] purely so
+ * `KotlinToScala3Mapper` (`kettle-mapper`) can DIAGNOSE one -- it is never turned into a `Scala3DefDef`
+ * anywhere (`14-DEFARG-VERDICT.md`, Table C: representing/emitting a secondary constructor at all is
+ * beyond Phase 14's confinement rule). Before Phase 14 a secondary constructor was a STRUCTURAL absence
+ * from the whole extracted model (`IrConstructor` excluded from every `filterIsInstance<IrSimpleFunction>()`
+ * walk); this field exists ONLY so a defaulted secondary-constructor parameter, which was previously an
+ * undiagnosed silent drop, gets a located [UnsupportedConstruct.DEFAULT_ARGUMENT] diagnostic instead — the
+ * same extractor-can't-refuse/mapper-refuses-with-propagated-reason precedent [KClassDecl.isOuterGeneric]
+ * established in Phase 13 and [KTypeAliasDecl.typeParameterNames] established in Phase 12.
+ */
+data class KSecondaryConstructor(
+    val params: List<KValueParam>,
+    val location: KSourceLocation = KSourceLocation.UNKNOWN,
+)
+
 /**
  * A class, interface, object or enum class.
  *
@@ -346,6 +364,12 @@ data class KClassDecl(
      * established in Phase 12 (12-02).
      */
     val isOuterGeneric: Boolean = false,
+    /**
+     * This class's SECONDARY constructors (DEFARG-03, Phase 14) — see [KSecondaryConstructor]'s own KDoc
+     * for why this exists purely for diagnosis. Empty before Phase 14 (and for every class with no
+     * secondary constructor after it).
+     */
+    val secondaryConstructors: List<KSecondaryConstructor> = emptyList(),
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }

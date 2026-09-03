@@ -8,6 +8,7 @@ import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KPropertyDecl
 import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeParam
@@ -20,6 +21,7 @@ import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
@@ -42,6 +44,8 @@ import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.types.Variance
+
+// DEFARG-03, secondary ctor scope: refuse (14-DEFARG-VERDICT.md)
 
 /**
  * Reads a finished Kotlin IR module into the language-neutral [KModule] the mapper consumes.
@@ -260,6 +264,24 @@ class IrModuleExtractor {
                 null
             }
         val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
+        // DEFARG-03 (secondary ctor scope: refuse, 14-DEFARG-VERDICT.md Table C): the minimum extractor
+        // read needed to DIAGNOSE a secondary constructor, even though it is never represented/emitted --
+        // representing/emitting one at all is beyond this phase's confinement rule. `IrConstructor` is a
+        // distinct IR type from `IrSimpleFunction` and stays excluded from every `filterIsInstance<
+        // IrSimpleFunction>()` walk below (this is the ONE narrow, additional `IrConstructor` read in this
+        // whole extractor). `KSecondaryConstructor.location` lets the mapper emit a located
+        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic for one carrying a defaulted parameter, closing
+        // the previously silent, undiagnosed drop.
+        val secondaryConstructors =
+            irClass.declarations
+                .filterIsInstance<IrConstructor>()
+                .filter { !it.isPrimary }
+                .map { ctor ->
+                    KSecondaryConstructor(
+                        params = ctor.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.toKValueParam() },
+                        location = ctor.locationIn(file),
+                    )
+                }
         // The generic-outer-refusal detection mechanism 13-INNER-VERDICT.md measured: GInner's OWN
         // typeParameters never exposes the captured outer type parameter P (always just ["Q"]), so the
         // actual signal is whether the OUTER class itself declares its own type parameters.
@@ -322,6 +344,7 @@ class IrModuleExtractor {
                     .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) },
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
+            secondaryConstructors = secondaryConstructors,
             enumEntries = entries,
             isSealed = isSealed,
             sealedSubclasses = sealedChildren,
@@ -493,7 +516,11 @@ class IrModuleExtractor {
      * here), Kotlin's synthesized data-class members ([isSynthesizedDataClassMember]) and enum statics
      * ([isSynthesizedEnumMember]). Constructors are `IrConstructor`, a distinct IR type from
      * `IrSimpleFunction`, so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()`
-     * call sites and never reach this check.
+     * call sites and never reach this check. DEFARG-03 (Phase 14) added ONE narrow, separate
+     * `filterIsInstance<IrConstructor>()` read in [extractClass] for SECONDARY constructors only (never
+     * routed through this member-eligibility check) — purely to DIAGNOSE a defaulted secondary-constructor
+     * parameter, never to represent/emit the secondary constructor itself; see
+     * [KSecondaryConstructor][dev.kettle.model.intermediate.KSecondaryConstructor]'s own KDoc.
      */
     private fun IrSimpleFunction.isEligibleMember(): Boolean =
         !isFakeOverride &&

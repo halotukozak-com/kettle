@@ -1,5 +1,7 @@
 package dev.kettle.mapper
 
+// DEFARG-03, aux ctor route: methods-list; secondary ctor scope: refuse (14-DEFARG-VERDICT.md)
+
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -14,6 +16,7 @@ import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
+import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3DefaultForward
@@ -698,6 +701,86 @@ class KotlinToScala3Mapper {
             decl.properties
                 .filter { it.visibility == KVisibility.PUBLIC }
                 .mapNotNull { mapProperty(decl.fullName, it, jvmOwnerIsStatic = false) }
+
+        // DEFARG-03 (ctor default abi: marker-mask; aux ctor route: methods-list; 14-DEFARG-VERDICT.md): a
+        // defaulted PRIMARY-constructor parameter gets a real, reduced-arity Scala constructor overload --
+        // appended to Scala3ClassDef.methods as an ordinary Scala3DefDef named CONSTRUCTOR_NAME ("<init>"),
+        // through the exact SAME generic defDef() pickler writer an auxiliary Scala constructor already
+        // rides (measured: AUX_MATCHES_ORDINARY_DEFDEF == true) -- NEVER a DefaultConstructorMarker/int-mask
+        // parameter in Kettle's OWN emitted TASTY (.planning/ROADMAP.md Phase 14 success criterion 4). The
+        // overload's BODY (CtorDefaultForwarderRuntimeBacking, kettle-tasty-emitter) calls INTO kotlinc's
+        // real marker+mask <init>; that is bytecode Kettle authors, not TASTY Kettle emits.
+        //
+        // Scoped to TOP-LEVEL classes only (!nested), mirroring DEFARG-01's own nested-class scoping
+        // (14-03-SUMMARY.md): synthesizing more than one member of the same kind inside a NESTED class's
+        // TEMPLATE was measured to crash real scalac's patternMatcher for `copy` (a pickler-level
+        // owner-qualification interaction outside Phase 14's boundary). The identical TEMPLATE shape risk
+        // plausibly applies to a second `<init>` DEFDEF and was NOT re-measured here -- staying conservative
+        // is safer than risking the same crash for a nested class with a defaulted primary-constructor
+        // parameter. A documented limitation, not a regression: nested classes never had this before either.
+        val ctorOverloads = mutableListOf<Scala3DefDef>()
+        if (!nested && decl.primaryConstructorParams.any { it.hasDefault }) {
+            var trailingDefaultRun = 0
+            for (param in decl.primaryConstructorParams.asReversed()) {
+                if (!param.hasDefault) break
+                trailingDefaultRun++
+            }
+            val ctorTemplate =
+                Scala3DefDef(
+                    name = CONSTRUCTOR_NAME,
+                    returnType = Scala3TypeRef.UNIT,
+                    typeParams = emptyList(),
+                    params = mappedCtorParams,
+                    hasParamClause = true,
+                    jvmOwnerInternalName = "",
+                    jvmOwnerIsStatic = false,
+                )
+            for (dropCount in 1..trailingDefaultRun) {
+                val keepCount = mappedCtorParams.size - dropCount
+                ctorOverloads +=
+                    ctorTemplate.copy(
+                        params = mappedCtorParams.subList(0, keepCount).toList(),
+                        defaultForward =
+                            Scala3DefaultForward(
+                                droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
+                                mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
+                            ),
+                    )
+            }
+            val trailingRunStart = mappedCtorParams.size - trailingDefaultRun
+            for (index in 0 until trailingRunStart) {
+                if (!decl.primaryConstructorParams[index].hasDefault) continue
+                ctorOverloads +=
+                    ctorTemplate.copy(
+                        params = mappedCtorParams.filterIndexed { i, _ -> i != index },
+                        defaultForward = Scala3DefaultForward(droppedParams = listOf(mappedCtorParams[index]), mask = 1 shl index),
+                    )
+            }
+        }
+        if (ctorOverloads.isNotEmpty()) {
+            methods = methods + resolveDefaultOverloadCollisions(ctorOverloads, decl.fullName, decl.location)
+        }
+
+        // DEFARG-03 (secondary ctor scope: refuse, 14-DEFARG-VERDICT.md Table C): a Kotlin secondary
+        // constructor is entirely invisible to Kettle's emitted model -- KClassDecl.secondaryConstructors
+        // exists ONLY so this diagnosis can happen; it is never turned into a Scala3DefDef anywhere. The
+        // refusal is scoped EXACTLY to a secondary constructor that carries a defaulted parameter -- one
+        // without defaults keeps today's silent, unrepresented behaviour unchanged (widening this would fire
+        // a new warning on every existing fixture/vendored Arrow declaration with an ordinary secondary
+        // constructor, turning kettleWarnings.isEmpty() red across the suite).
+        decl.secondaryConstructors
+            .filter { ctor -> ctor.params.any { it.hasDefault } }
+            .forEach { ctor ->
+                refuse(
+                    UnsupportedConstruct.DEFAULT_ARGUMENT,
+                    "secondary constructor",
+                    decl.fullName,
+                    "its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one " +
+                        "constructor per class and secondary constructors are not represented; call the " +
+                        "primary constructor, or supply every parameter through a factory function",
+                    ctor.location,
+                )
+            }
 
         // Data classes (04-05): synthesize the full Scala 3 case-class member set fresh from the
         // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
