@@ -434,7 +434,7 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `TODAY KTypeRef isValueClass is set but there is no underlying-field type in the model`(
+    fun `SINCE 17-02 KTypeRef carries valueClassUnderlying and the extractor populates it for a source value class`(
         @TempDir tmp: Path,
     ) {
         val (_, _, modules) = compileFixtures(tmp)
@@ -442,15 +442,24 @@ class ValueClassIrProbeTest {
         val stretch = fns.first { it.name == "stretch" }
         assertTrue(
             stretch.returnType.isValueClass,
-            "expected stretch's extracted returnType.isValueClass == true (the ONE field the model carries today)",
+            "expected stretch's extracted returnType.isValueClass == true",
         )
-        // KTypeRef today has isValueClass but NO underlying-field type -- 17-02 adds `valueClassUnderlying`.
-        // Confirmed by reflecting over KTypeRef's own declared fields rather than assuming.
+        // 17-02 added KTypeRef.valueClassUnderlying: KTypeRef? -- confirm the field exists (by reflection,
+        // not assumption) and the extractor fills it from the value class's primary constructor.
         val fieldNames = KTypeRef::class.java.declaredFields.map { it.name }
-        assertFalse(
-            fieldNames.any { it.contains("nderlying", ignoreCase = true) },
-            "TODAY KTypeRef must carry NO underlying-type field; measured declared fields: $fieldNames -- " +
-                "17-02 adds KTypeRef.valueClassUnderlying: KTypeRef?",
+        assertTrue(
+            fieldNames.any { it == "valueClassUnderlying" },
+            "SINCE 17-02 KTypeRef must carry valueClassUnderlying; measured declared fields: $fieldNames",
+        )
+        assertEquals(
+            "kotlin.Double",
+            stretch.returnType.valueClassUnderlying?.dottedName,
+            "stretch's Meters return must carry valueClassUnderlying == kotlin.Double",
+        )
+        assertEquals(
+            "kotlin.Double",
+            stretch.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            "stretch's Meters parameter must carry valueClassUnderlying == kotlin.Double",
         )
     }
 
@@ -479,6 +488,28 @@ class ValueClassIrProbeTest {
         val returnDescriptor = constructorImpl.descriptor.substringAfter(')')
         assertEquals("D", returnDescriptor, "Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}")
         assertEquals(SOURCE_VC_UNDERLYING, "kotlin.Double", "recorded SOURCE_VC_UNDERLYING drifted")
+
+        // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
+        // no need to re-read the compiled .class.
+        assertEquals("kotlin.Double", stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
+        assertEquals("kotlin.Double", raw.valueParameters.single().type.valueClassUnderlying?.dottedName, "raw's Meters param -> kotlin.Double")
+
+        val greet = fns.first { it.name == "greet" }
+        assertEquals(
+            "kotlin.String",
+            greet.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            "Name -> kotlin.String",
+        )
+
+        // kotlin.UInt reality (17-01 recorded UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
+        // stdlib unsigned class's own primary constructor the same way it reads a source value class.
+        val addU = fns.first { it.name == "addU" }
+        assertTrue(addU.valueParameters.first().type.isValueClass, "kotlin.UInt is a value class in IR")
+        assertEquals(
+            UINT_UNDERLYING,
+            addU.valueParameters.first().type.valueClassUnderlying?.dottedName,
+            "kotlin.UInt -> kotlin.Int via primaryConstructor (17-01: UINT_IR_MATCHES_SOURCE_VC = true)",
+        )
     }
 
     @Test
