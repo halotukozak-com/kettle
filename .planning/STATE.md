@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 17 (Value Classes & Unsigned Primitives) IN PROGRESS — 17-01 ground truth done. Verdict: target shape = erase-everywhere, VALCLASS-01 route = ship, VALCLASS-02 route = rides-01, scope = top-level functions, iface-impl guard = targeted. Two MEASUREMENT-ONLY test files + 17-VALUE-CLASS-VERDICT.md, zero production code, no req ID ticked. 17-02 (VALCLASS-01) next."
-stopped_at: Completed 17-01-PLAN.md (ground truth + verdict); 17-02 (VALCLASS-01) next
-last_updated: "2026-09-03T20:57:24.621Z"
-last_activity: 2026-09-03 — 17-01 committed (`11b8c79`/`90f4fc3`/`0ed98e4`); ground truth + verdict done, 17-02 next
+status: "Phase 17 (Value Classes & Unsigned Primitives) IN PROGRESS — 17-02 (VALCLASS-01 table-stakes) SHIPPED on fast-leg evidence. A Kotlin top-level fun taking/returning a single-field @JvmInline value class over a primitive/String at a direct non-nullable position now erases the value class to its underlying in emitted TASTY (name reaches TASTY nowhere; Scala3TreePickler.kt byte-identical) and the runtime-backing forwarder resolves kotlinc's -<hash> mangle by a .class scan. raw(stretch(3.0))==6.0 and label(greet(\"bob\"))==\"hi bob\" from a -Werror Scala consumer. NO requirement ID ticked (17-04 owns VALCLASS-01/02). 17-03 (VALCLASS-02 rides it unchanged + still-refused guards) next."
+stopped_at: Completed 17-02-PLAN.md (VALCLASS-01 table-stakes ships); 17-03 (VALCLASS-02 + guards) next
+last_updated: "2026-09-03T21:42:35.959Z"
+last_activity: 2026-09-03 — 17-02 committed (`7823901`/`f758b16`/`d55c176`/`d9aa080`); VALCLASS-01 table-stakes ships, 17-03 next
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 25
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State
@@ -33,17 +33,19 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (1/4 plans complete). Phase 16 CLOSED.
-Plan: 17-01 (ground truth, NO req ID) done — `ValueClassIrProbeTest` (10 tests, both legs) + `ValueClassGroundTruthTest`
-(4 tests, both legs) + `17-VALUE-CLASS-VERDICT.md`. See "### Phase 17 — 17-01 ground truth (2026-09-03)" below.
-Status: **17-VALUE-CLASS-VERDICT.md verdict lines** — `target shape: erase-everywhere` / `valclass-01 route: ship` /
-`valclass-02 route: rides-01` / `valclass scope: functions` / `iface-impl guard: targeted`. Measured from real kotlinc
-2.4.0 bytecode: `@JvmInline value class` mangles by erased param shape (`stretch`/`raw`/`asAny` share `-WBzxQrk`),
-nullable boxes with a distinct suffix, generic position is unmangled; `MANGLED_METHOD_HAS_UNMANGLED_BRIDGE = false`;
-`kotlin.UInt`/`ULong`/`UByte`/`UShort` IR-match source value classes (`addU-feOb9K0(II)I` etc.); native `opaque type`
-dumped as COMPARISON REFERENCE only (`NATIVE_OPAQUE_TYPEDEF_TAGS`, `OPAQUE` tag 35, executes to `6.0`). Fast-leg full
-gate green (`BUILD SUCCESSFUL in 8m 2s`); ZERO production code; NO requirement ID ticked (17-04 ticks VALCLASS-01/02).
-17-02 (VALCLASS-01 implementation) next.
+Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (2/4 plans complete). Phase 16 CLOSED.
+Plan: 17-02 (VALCLASS-01 table-stakes implementation, NO req ID) done — see "### Phase 17 — 17-02 VALCLASS-01
+(2026-09-03)" below. 17-01 (ground truth + verdict) done before it.
+Status: **VALCLASS-01 table-stakes SHIPS (fast leg).** `KTypeRef.valueClassUnderlying` populated from the value class's
+primary constructor (works for `kotlin.UInt` too); `Scala3TypeMapping.tableStakesValueClassUnderlying` erases a
+primitive/String-underlying value class to its underlying at `mapFunction`'s return + value-param sites ONLY (refusal
+chains byte-unchanged, so generic/nullable/Any/type-arg positions stay refused by construction);
+`ModuleFacadeRuntimeBacking` resolves kotlinc's `-<hash>` mangle by a compiled-`.class` prefix+erased-descriptor scan
+(0/>1 → `runtimeBacking.skipped` located reason). `Scala3TreePickler.kt` byte-identical (erase-everywhere; NO pickler
+need found). `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"` from a `-Werror` consumer; `kettle.sample.Meters`
+unresolvable. Unsigned primitives (`addU`/`wideU`/`byteU`/`shortU`) ALREADY ship through the same generic mechanism →
+17-03 is purely guards + a `UnsignedPrimitiveAcceptanceTest`. Full fast-leg gate green (`BUILD SUCCESSFUL in 8m 51s`);
+NO requirement ID ticked (17-04 ticks VALCLASS-01/02). 17-03 (VALCLASS-02 + still-refused guards) next.
 
 --- (prior status, retained for context) ---
 Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
@@ -96,6 +98,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 16 P03 | 75min | 2 tasks | 5 files |
 | Phase 16 P04 | ~35min | 3 tasks | 4 files (1 created: `16-04-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md/ROADMAP.md) |
 | Phase 17 P01 | ~3h | 3 tasks | 3 files |
+| Phase 17 P02 | ~2.5h | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -763,6 +766,65 @@ anywhere in 16-04.
   managed via background task + watcher (concurrent-Gradle hazard respected). Executor stopped once mid-Task-3
   by the user, resumed cleanly from `git log`.
 
+### Phase 17 — 17-02 VALCLASS-01 table-stakes (2026-09-03)
+
+- **VALCLASS-01's table-stakes slice SHIPS on fast-leg evidence.** Fork branch = **SHIP** (verdict
+  `valclass-01 route: ship`, re-read, not re-measured). Commits `7823901` (model+extractor), `f758b16`
+  (mapper erase), `d55c176` (emitter `.class` scan + acceptance flip), `d9aa080` (deviation fix). NO
+  requirement ID ticked; `REQUIREMENTS.md`/`FEATURE-PARITY.md` UNMODIFIED (17-04 owns the tick). `git stash
+  list` empty.
+- **`KTypeRef.valueClassUnderlying: KTypeRef? = null`** (additive) populated in `IrType.toKTypeRef` from
+  `classSymbol.owner.primaryConstructor?.parameters?.singleOrNull { it.kind == IrParameterKind.Regular }?.type`.
+  **Measured reachable for `kotlin.UInt` at the IR level** (not only in bytecode as 17-01 had it) — `addU`'s
+  `UInt` param carries `valueClassUnderlying?.dottedName == "kotlin.Int"`. No `@OptIn` needed.
+- **`Scala3TypeMapping.tableStakesValueClassUnderlying(ref)`** + allowlist (`kotlin.Int/Long/Short/Byte/
+  Boolean/Char/Float/Double/String`). Position-scoped: consulted ONLY at `KotlinToScala3Mapper.mapFunction`'s
+  return-type + value-parameter sites, NEVER a `toScala3` branch. `unrepresentableReason`/
+  `unrepresentableConstruct` are **byte-unchanged** — so `List<Meters>` / `Box<Meters>` / `Meters?` / a
+  `Meters` extension-receiver/context-param/ctor-param/property all stay refused by construction. Carries a
+  `// 17-03: iface-impl guard goes here` marker.
+- **`Scala3DefDef.valueClassMangledHost`** flags erased functions. `RuntimeBackingSpec.Forwarder` gains
+  `HostNameResolution { EXACT, KOTLIN_VALUE_CLASS_MANGLED }`; `ModuleFacadeRuntimeBacking` resolves kotlinc's
+  `-<hash>` mangle by `shape.members.keys.filter { it.startsWith("$name-") && it.endsWith(erasedDescriptor) }`
+  — exactly one → `INVOKESTATIC/INVOKEVIRTUAL <resolved>`; 0 or >1 → `runtimeBacking.skipped += "<located
+  reason>"`, never emitted bytecode (proven by dedicated ASM-level `ModuleFacadeRuntimeBackingTest` cases).
+  The sidecar `forwarder` line gains an optional trailing ` mangled` token (absent ⇒ EXACT; every pre-17-02
+  sidecar parses unchanged).
+- **`Scala3TreePickler.kt` byte-identical** — `git diff --stat` empty; erase-everywhere means the pickler
+  only ever sees `Double`/`Int`/`String`. **NO genuine pickler need was found** (the ROADMAP's "touches both
+  shared files" was optimistic re: the pickler, exactly as the plan flagged). Live pickler last touched by
+  16-02 (`bd67202`/`2ef0397`), unmoved.
+- **Executed (fast leg, `-Werror`):** `kettle.sample.raw(kettle.sample.stretch(3.0))` → **`6.0`** (matches
+  17-01's native `MetersProbe.run`), `kettle.sample.label(kettle.sample.greet("bob"))` → **`"hi bob"`**, both
+  with `out.kettleWarnings.isEmpty()` + `out.attribution.runtimeBacking.skipped.isEmpty()`.
+  `val f: Double => Double = kettle.sample.stretch` compiles; a consumer naming `kettle.sample.Meters` FAILS
+  to compile (name absent from TASTY).
+- **Unsigned primitives already ship** through the same generic mechanism (`addU`/`wideU`/`byteU`/`shortU`
+  erase `kotlin.UInt/ULong/UByte/UShort` → `kotlin.Int/Long/Byte/Short`). 17-03 (`valclass-02 route:
+  rides-01`) is now purely: (a) `UnsignedPrimitiveAcceptanceTest` (rung-3, + the note a Scala consumer gets
+  the raw round-trip value, never unsigned-correct arithmetic); (b) the `iface-impl guard: targeted` at the
+  marker (read `classSymbol.owner.superTypes`, refuse a non-`kotlin.Any` supertype); (c) an explicit named
+  `kotlin.Result` refusal.
+- **Deviations (2 auto-fixed bugs + 1 plan-filename drift):**
+  1. **[Rule 1]** `fun asAny(m: Meters): Any` was shipping — kotlinc BOXES the returned value class
+     (`asAny-WBzxQrk(D)Ljava/lang/Object;`), a value-class-name leak at runtime. Now refused: `mapFunction`
+     refuses when `valueClassMangledHost && (returnType is kotlin.Any || returnType.isTypeParameterRef)`.
+     Found by the FIRST full-gate run (`BUILD FAILED in 10m 6s`, 2 `ValueClassIrProbeTest` failures);
+     fixed in `d9aa080`, re-ran green (`BUILD SUCCESSFUL in 8m 51s`).
+  2. **[Rule 1 / expected]** 17-01's `stretch`/`raw`/`addU`-refused pins in `ValueClassIrProbeTest` went
+     stale exactly as 17-01's own SUMMARY predicted ("EXPECTED TO BE INVERTED"). Rewrote them: those six
+     unsigned+`Meters` funs ship; `boxNullable`/`inList`/`asAny` stay refused from the same fixture.
+  3. **[Rule 3]** the plan's `files_modified`/grep criteria name `Scala3Decls.kt`; the real file is
+     `Scala3Tree.kt` (`data class Scala3DefDef` at :252) — `valueClassMangledHost` added there.
+- **Tracked limitations for 17-03/17-04/Phase 18:** (a) a value-class-erased fun with a Kotlin DEFAULT
+  parameter is refused (`<name>$default` is itself mangled); (b) an `Any`/type-param RETURN position is
+  refused (deviation 1); (c) the `mapFunction` erase is NOT gated to top-level-only, so a class-member
+  value-class fun also erases but the forwarder scan is `ModuleFacadeRuntimeBacking`-only → a non-facade
+  host degrades to a `runtimeBacking.skipped` located skip (safe, never mis-emitted); shipped scope is
+  top-level functions (`valclass scope: functions`); (d) both-legs (3.3.8) confirmation batched to Phase 18.
+- Both gate runs were a single background Gradle invocation each, no concurrent second build (`ps aux`
+  checked; `kettle-lts` worktree idle).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -787,6 +849,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T20:57:24.616Z
+Last session: 2026-09-03T21:42:35.956Z
 Resume file: None
-Stopped at: Completed 17-01-PLAN.md (ground truth + verdict); 17-02 (VALCLASS-01) next
+Stopped at: Completed 17-02-PLAN.md (VALCLASS-01 table-stakes ships); 17-03 (VALCLASS-02 + guards) next
