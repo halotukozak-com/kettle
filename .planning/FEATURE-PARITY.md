@@ -84,6 +84,7 @@ observable success criteria without an expression/statement IR-to-TASTY translat
 | Functional interfaces (`fun interface`, SAM)          | Automatic Scala 3 lambda conversion                                                        | ✅ Complete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | FUTURE-11   |
 | Type aliases (`typealias Name = Target`)               | Scala 3 top-level `type` alias, on the `<Base>$package` module (no pickler change)         | ✅ Complete — a monomorphic top-level alias resolves transparently in a called signature, through `summon[Mirror.ProductOf[Alias]]`, and through `case Box(v)` pattern matching; a function-type alias (`typealias Handler = (Int) -> String`) is usable as an ordinary Scala function value with no different consumer syntax than the underlying `kotlin.jvm.functions.FunctionN` type. Generic `typealias` (needs type-lambda TASTY) and alias cycles (rejected by kotlinc's own frontend) stay refused/out of scope — `TypeAliasAcceptanceTest`, `TypeAliasGroundTruthTest`, both matrix legs                                                                                                                                                                                                     | TYPEALIAS-01/02 |
 | Interface delegation (`class Store : Repo by backing`) | Zero-code — kotlinc's own `DELEGATED_MEMBER` forwarders pass extraction unchanged           | ✅ Complete — required ZERO Kettle production code: kotlinc's forwarders (method, `val`, read/write `var`) are ordinary members with real bodies, and the synthetic `$$delegate_0` field is dropped by the extractor and absent from the emitted TASTY; `Store` is usable where `Repo` is expected. The monomorphic generic-supertype case (`by` to `GRepo<Int>`) is deferred — a latent, pre-existing `Scala3TreePickler` gap in any applied class-path mixin parent, not introduced by this phase — `InterfaceDelegationAcceptanceTest`, `InterfaceDelegationProbeTest`, both matrix legs                                                                                                                                                                                                          | DELEG-01    |
+| Multiple upper bounds (`where T : A, T : B`) | Scala 3 intersection upper bound (`T <: A & B`), `ANDtype` | 🚧 Partial — **emission shipped in Phase 15 (2026-09-03)**: a multi-upper-bound type parameter now emits a real Scala 3 `ANDtype` intersection instead of the old `MULTIPLE_UPPER_BOUNDS` refusal (one shared left-nested `andType` writer at all three type-param sites, bare `TYPEREF` operands, single-bound path byte-identical — golden bytes / `TastyQueryReadBackTest` / `MirrorAcceptanceTest` unmoved; real scalac unpickles and typechecks it under `-Werror`, `IntersectionBoundShapeAcceptanceTest`). **BOUNDS-01 itself deferred to v2**: the rung-3 runtime round-trip fails for the requirement's own all-interface headline case (`Comparable<T> & Serializable`) via a Scala-side `new` — Kotlin erases a multi-interface bound to the FIRST bound, Scala's `erasedGlb` is commutative with a lexicographic tie-break, so the two compilers emit different constructor descriptors and a typechecked `new Pick[Person](...)` throws `NoSuchMethodError` at runtime (language-level erasure divergence, not a Kettle bug). It DOES round-trip when ≥1 bound is a class, or via parameter/factory position. Also deferred: Kettle's `JvmErasure` erasing a bounded method type-param to `Object` not the bound. | BOUNDS-01 (deferred v2) |
 
 ---
 
@@ -585,3 +586,37 @@ v2+, unchanged: abstract/interface-member defaults; arbitrary-subset omission vi
 an expression translator Phase 7 deliberately avoided). Full detail in
 `.planning/phases/14-default-argument-values-full/14-01-SUMMARY.md` through `14-05-SUMMARY.md`, and
 `14-DEFARG-VERDICT.md`.*
+
+*Updated: 2026-09-03 — Phase 15 (Complex Type-Parameter Bounds) closed; **BOUNDS-01 deferred to v2** (user
+decision). What shipped: the `ANDtype` intersection-bound *emission*. `15-01` ground truth
+(`IntersectionBoundGroundTruthTest`, both legs) measured real scalac's native `T <: A & B` shape and wrote
+`15-ANDTYPE-VERDICT.md` (`andtype hi-position: other`, `andtype nesting: left-associative`). `15-02`
+implemented it: `Scala3TypeParam.additionalUpperBounds` (additive, empty ⇒ byte-identical single-bound
+path), `KotlinToScala3Mapper.mapTypeParam` builds the intersection instead of `refuse(MULTIPLE_UPPER_BOUNDS)`
+(the parallel `typeParamIsMappable` size-cap relaxed too, or multi-bounded sealed children silently refuse),
+one shared left-nested `andType`/`upperBoundTree` writer at all three type-param sites with **bare `TYPEREF`
+operands** (a readback experiment found bare `ANDtype` is accepted in the `TYPEBOUNDStpt` slot too, so the
+slot-dependent `APPLIEDtpt(scala.&)` fallback the verdict's Table A hedged on is not needed — one writer
+suffices). `Scala3TreePickler.kt` +64 lines; three production files total (`Scala3Tree.kt`,
+`KotlinToScala3Mapper.kt`, `Scala3TreePickler.kt`); all golden-byte / `TastyQueryReadBackTest` /
+`MirrorAcceptanceTest` / `*GroundTruthTest` guards green and byte-unmoved; `IntersectionBoundShapeAcceptanceTest`
+(211 lines) proves real scalac 3.8.4 unpickles the emitted `ANDtype` for a method- and class-level type
+parameter under `-Werror`, with one-bound-only negative controls; the four stale `MULTIPLE_UPPER_BOUNDS`
+refusal test sites flipped (reified-type-param substitute for the ones whose KDoc forbids deleting the
+negative case). Fast-leg full gate green.
+**Why BOUNDS-01 itself is deferred (not ticked):** the rung-3 *runtime* round-trip fails for the
+requirement's own all-interface headline case (`where T : Comparable<T>, T : Serializable`) through a
+Scala-side `new`. Kotlin erases a multi-interface bound to the FIRST declared bound; Scala's
+`TypeErasure.erasedGlb` is commutative with a lexicographic full-name tie-break (`compiler/src/dotty/tools/
+dotc/core/TypeErasure.scala`), so `Named & Aged` erases to `Aged` for scalac but `Named` for kotlinc — a
+typechecked `new Pick[Person](p, p)` throws `NoSuchMethodError: Pick.<init>(Aged, Aged)` at runtime. This is
+a language-level erasure divergence, not a Kettle bug, and emitted `ANDtype` operand order can't fix it
+(`erasedGlb` is commutative). It DOES round-trip when ≥1 bound is a class (both compilers agree "classes ≤
+traits") or when the value is produced by a Kotlin factory / passed positionally rather than `new`-ed in
+Scala. Separately, Kettle's own `kettle-mapper/.../JvmErasure.descriptorOf` unconditionally erases a
+`Scala3TypeRef.typeParam` to `Object` — so a *bounded* method type-param's module-facade forwarder descriptor
+mismatches kotlinc's real (bound-erased) method and gets `runtimeBacking.skipped`. Both gaps → v2
+(`REQUIREMENTS.md` § v2+). Also flagged (likely pre-existing, unrelated to `ANDtype`): an `abstract class`
+used as a bound produced a corrupt `.tasty` (`open class` as a bound is fine). Full detail in
+`.planning/phases/15-complex-type-parameter-bounds/15-01-SUMMARY.md`, `15-02-SUMMARY.md`, `15-03-SUMMARY.md`,
+and `15-ANDTYPE-VERDICT.md`.*
