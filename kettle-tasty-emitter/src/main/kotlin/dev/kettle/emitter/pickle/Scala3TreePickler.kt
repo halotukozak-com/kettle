@@ -308,14 +308,16 @@ class Scala3TreePickler(
      * like [defDef] pickles a generic method — its own `patchScopeCounter` scope
      * (`ctorTypeParamLabels`), each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via
      * [selfAwareConstructorLevelTypeParam] (not the plain, unaware [constructorLevelTypeParam]), and every
-     * constructor value-parameter type written via [selfAwareTpt] (not [identTpt]) so a reference to one of
-     * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address instead of the
-     * owner-qualified by-name `Box#T` member-projection chain [identTpt] produces. [selfAwareTpt] degrades
-     * to [tpt]'s unchanged, non-type-param-ref path for every other type, so a non-generic class (or a
-     * generic class whose value-parameter types don't reference a class type parameter) emits byte-for-byte
-     * the same output as before this change. Returns [Picked]; [pickleClass] folds it directly into the
-     * `TEMPLATE`'s `concatPicked` so this DEFDEF's own patches/labels bubble up to [pickle]'s single
-     * [resolvePatches] call, exactly like [defDef]'s own `Picked` does.
+     * constructor value-parameter type written via [selfAwareCtorParamTpt] (a self-aware sibling of
+     * [identTpt], NOT [selfAwareTpt] — see [selfAwareCtorParamTpt]'s own KDoc for why [defDef]'s
+     * [selfAwareTpt] is the wrong reuse here) so a reference to one of those fresh type parameters resolves
+     * to a `TYPEREFdirect` local-symbol address instead of the owner-qualified by-name `Box#T`
+     * member-projection chain [identTpt] produced before. [selfAwareCtorParamTpt] degrades to [identTpt]'s
+     * unchanged, unconditional-wrap path for every other type, so a non-generic class (or a generic class
+     * whose value-parameter types don't reference a class type parameter) emits byte-for-byte the same
+     * output as before this change. Returns [Picked]; [pickleClass] folds it directly into the `TEMPLATE`'s
+     * `concatPicked` so this DEFDEF's own patches/labels bubble up to [pickle]'s single [resolvePatches]
+     * call, exactly like [defDef]'s own `Picked` does.
      */
     private fun primaryConstructor(cls: Scala3ClassDef): Picked {
         val scopeId = patchScopeCounter++
@@ -340,7 +342,7 @@ class Scala3TreePickler(
                             concatPicked(
                                 listOf(
                                     plain(buffer { it.writeNat(names.utf8(param.name)) }),
-                                    selfAwareTpt(param.type, cls, ctorTypeParamLabels),
+                                    selfAwareCtorParamTpt(param.type, cls, ctorTypeParamLabels),
                                 ),
                             ),
                         )
@@ -1211,6 +1213,45 @@ class Scala3TreePickler(
         if (ref.isTypeParamRef) methodTypeParamLabels[ref.simpleName]?.let { label -> return selfReference(ref, label, wrapInIdentTpt = true) }
         if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels)
         return plain(tpt(ref, owner))
+    }
+
+    /**
+     * [selfAwareTpt]'s primary-constructor-only counterpart. [primaryConstructor]'s own value-parameter
+     * PARAM type has always used [identTpt] UNCONDITIONALLY (matching real scalac's own measured, "surprising"
+     * primary-constructor idiosyncrasy — `CaseClassGroundTruthTest`'s "case class constructor parameters are
+     * PARAM children of the primary constructor DEFDEF" test: "the primary constructor's own PARAM nodes
+     * type themselves via IDENTtpt (an... unconditional wrap, even for a plain `Int`)"), unlike [selfAwareTpt]
+     * (used by [defDef]'s ordinary method params), which only wraps [identTpt] when [ref] is itself a
+     * type-param reference — [tpt]'s own conditional rule. Reusing [selfAwareTpt] verbatim for
+     * [primaryConstructor] would silently DROP that unconditional wrap for every NON-type-param-typed
+     * constructor value parameter (`class Circle(val radius: Double)`, `class Plain(val n: Int)`) — a real
+     * byte-shape regression from before GENINFER-02, caught by re-deriving [GOLDEN_GENERIC_CTOR_ASTS]'s own
+     * non-generic control. This function restores the always-wrap invariant for the non-self-referencing,
+     * non-applied case while keeping [selfAwareTpt]'s new capability (a fresh ctor `TYPEPARAM` self-reference
+     * resolves via [selfReference], and an applied ctor-param type's own type ARGUMENTS route through
+     * [selfAwareApplied] so a `Box[T]`-typed constructor parameter's `T` would resolve too, if ever exercised
+     * — not measured, not currently exercised by any test, added only for internal consistency with
+     * [selfAwareTpt]'s own applied-type branch).
+     */
+    private fun selfAwareCtorParamTpt(
+        ref: Scala3TypeRef,
+        owner: Scala3ClassDef?,
+        ctorTypeParamLabels: Map<String, String>,
+    ): Picked {
+        if (ref.isTypeParamRef) {
+            ctorTypeParamLabels[ref.simpleName]?.let { label -> return selfReference(ref, label, wrapInIdentTpt = true) }
+        }
+        if (ref.isApplied) {
+            val identPrefix =
+                plain(
+                    buffer {
+                        it.writeByte(TastyFormat.IDENTtpt())
+                        it.writeNat(names.utf8(ref.simpleName))
+                    },
+                )
+            return concatPicked(listOf(identPrefix, selfAwareApplied(ref, owner, ctorTypeParamLabels)))
+        }
+        return plain(identTpt(ref, owner))
     }
 
     /**
