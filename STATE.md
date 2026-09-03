@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 17 (Value Classes & Unsigned Primitives) IN PROGRESS — 17-02 (VALCLASS-01 table-stakes) SHIPPED on fast-leg evidence. A Kotlin top-level fun taking/returning a single-field @JvmInline value class over a primitive/String at a direct non-nullable position now erases the value class to its underlying in emitted TASTY (name reaches TASTY nowhere; Scala3TreePickler.kt byte-identical) and the runtime-backing forwarder resolves kotlinc's -<hash> mangle by a .class scan. raw(stretch(3.0))==6.0 and label(greet(\"bob\"))==\"hi bob\" from a -Werror Scala consumer. NO requirement ID ticked (17-04 owns VALCLASS-01/02). 17-03 (VALCLASS-02 rides it unchanged + still-refused guards) next."
-stopped_at: Completed 17-02-PLAN.md (VALCLASS-01 table-stakes ships); 17-03 (VALCLASS-02 + guards) next
-last_updated: "2026-09-03T21:42:35.959Z"
-last_activity: 2026-09-03 — 17-02 committed (`7823901`/`f758b16`/`d55c176`/`d9aa080`); VALCLASS-01 table-stakes ships, 17-03 next
+status: **VALCLASS-02 SHIPS (fast leg) + deep-cut refusal guards landed.** UInt/ULong/UByte/UShort round-trip rung-3 via 17-02's erase+mangle mechanism (valclass-02 route: rides-01, with a SANCTIONED_UNSIGNED_PRIMITIVES carve-out since the stdlib unsigned types implement Comparable). iface-impl guard (targeted) + explicit kotlin.Result diagnostic added. Nullable / non-primitive-underlying / interface-impl / kotlin.Result all refused with a located FUTURE-05 diagnostic, proven by real fixtures. Arrow @JvmInline count unmoved at 106 (not 111 -- Phase 16 re-categorized 5). Scala3TreePickler.kt byte-identical 17-01..17-03. NO requirement ID ticked (17-04 owns VALCLASS-01/02). 17-04 (closing) next.
+stopped_at: Completed 17-03-PLAN.md (VALCLASS-02 + deep-cut refusal guards); 17-04 (closing) next
+last_updated: "2026-09-03T22:18:52.897Z"
+last_activity: 2026-09-04 — 17-03 committed (`8c3473d`/`525d1ba`/`cd75d84`); VALCLASS-02 ships (fast leg), 17-04 (closing) next
 progress:
   total_phases: 8
   completed_phases: 6
@@ -33,19 +33,20 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (2/4 plans complete). Phase 16 CLOSED.
-Plan: 17-02 (VALCLASS-01 table-stakes implementation, NO req ID) done — see "### Phase 17 — 17-02 VALCLASS-01
-(2026-09-03)" below. 17-01 (ground truth + verdict) done before it.
-Status: **VALCLASS-01 table-stakes SHIPS (fast leg).** `KTypeRef.valueClassUnderlying` populated from the value class's
-primary constructor (works for `kotlin.UInt` too); `Scala3TypeMapping.tableStakesValueClassUnderlying` erases a
-primitive/String-underlying value class to its underlying at `mapFunction`'s return + value-param sites ONLY (refusal
-chains byte-unchanged, so generic/nullable/Any/type-arg positions stay refused by construction);
-`ModuleFacadeRuntimeBacking` resolves kotlinc's `-<hash>` mangle by a compiled-`.class` prefix+erased-descriptor scan
-(0/>1 → `runtimeBacking.skipped` located reason). `Scala3TreePickler.kt` byte-identical (erase-everywhere; NO pickler
-need found). `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"` from a `-Werror` consumer; `kettle.sample.Meters`
-unresolvable. Unsigned primitives (`addU`/`wideU`/`byteU`/`shortU`) ALREADY ship through the same generic mechanism →
-17-03 is purely guards + a `UnsignedPrimitiveAcceptanceTest`. Full fast-leg gate green (`BUILD SUCCESSFUL in 8m 51s`);
-NO requirement ID ticked (17-04 ticks VALCLASS-01/02). 17-03 (VALCLASS-02 + still-refused guards) next.
+Phase: 17 IN PROGRESS — Value Classes & Unsigned Primitives (3/4 plans complete). Phase 16 CLOSED.
+Plan: 17-03 (VALCLASS-02 + deep-cut refusal guards, NO req ID) done — see "### Phase 17 — 17-03 VALCLASS-02
++ deep-cut refusal guards (2026-09-04)" below. 17-01/17-02 done before it.
+Status: **VALCLASS-02 SHIPS (fast leg).** `kotlin.UInt`/`ULong`/`UByte`/`UShort` round-trip rung-3 from a `-Werror`
+Scala consumer through 17-02's erase-to-signed-underlying + mangled-name-forwarder mechanism UNCHANGED (`valclass-02
+route: rides-01`) — the RAW round-trip value only (`addU(2,3)==5` etc.), NOT unsigned-correct arithmetic. ONE carve-out
+(`SANCTIONED_UNSIGNED_PRIMITIVES`): the four stdlib unsigned types implement `Comparable<T>`, so the new iface-impl
+guard would otherwise refuse them. **iface-impl guard: targeted** — `KTypeRef.valueClassHasExtraSupertype` from
+`classSymbol.owner.superTypes`; an interface-implementing value class (`Ordinal : Comparable`) is refused with a located
+`FUTURE-05` diagnostic. **`kotlin.Result`** gets an explicit named diagnostic (same `VALUE_CLASS` category, dotted-name
+matched). Nullable / non-primitive-underlying / interface-impl / `kotlin.Result` all proven refused by real fixtures.
+Arrow `@JvmInline value class` count unmoved at **106** (NOT 111 — Phase 16 re-categorized 5; `ValueClassAcceptanceTest`
+pins 106). `Scala3TreePickler.kt` byte-identical 17-01→17-03. Full fast-leg gate green (`BUILD SUCCESSFUL in 8m 4s`,
+after a one-deviation fix); NO requirement ID ticked (17-04 ticks VALCLASS-01/02). 17-04 (closing) next.
 
 --- (prior status, retained for context) ---
 Phase 16 CLOSED on FAST-LEG evidence only. GENINFER-02 `[x]` Validated (fast leg): the primary-constructor
@@ -99,6 +100,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 16 P04 | ~35min | 3 tasks | 4 files (1 created: `16-04-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md/ROADMAP.md) |
 | Phase 17 P01 | ~3h | 3 tasks | 3 files |
 | Phase 17 P02 | ~2.5h | 3 tasks | 14 files |
+| Phase 17 P03 | ~3.5h | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -825,6 +827,42 @@ anywhere in 16-04.
 - Both gate runs were a single background Gradle invocation each, no concurrent second build (`ps aux`
   checked; `kettle-lts` worktree idle).
 
+### Phase 17 — 17-03 VALCLASS-02 + deep-cut refusal guards (2026-09-04)
+
+- **VALCLASS-02 SHIPS on fast-leg evidence.** Fork = **SHIP** (inherited from 17-02). Commits `8c3473d`
+  (feat: unsigned ride VALCLASS-01 + guards), `525d1ba` (fix: unsigned/iface-guard collision), `cd75d84`
+  (test: rung-3 + deep-cut proofs). NO requirement ID ticked; `REQUIREMENTS.md`/`FEATURE-PARITY.md`
+  UNMODIFIED (17-04 owns the tick). `git stash list` empty.
+- **`valclass-02 route: rides-01` CONFIRMED** — no unsigned-specific erase path; `UInt`/`ULong`/`UByte`/
+  `UShort` erase through the unchanged `VALUE_CLASS_UNDERLYING_ALLOWLIST` + `valueClassUnderlying` read
+  (`→ kotlin.Int/Long/Byte/Short`). Round-trips (fast leg, `-Werror`): `addU(2,3)==5`, `wideU(2L,3L)==5`,
+  `byteU(7)==7`, `shortU(9)==9` — the RAW round-trip value, NOT unsigned-correct arithmetic (documented in
+  the test). Empty `kettleWarnings` + empty `runtimeBacking.skipped`.
+- **`iface-impl guard: targeted` implemented** — `KTypeRef.valueClassHasExtraSupertype: Boolean = false`
+  (additive) populated in `IrType.toKTypeRef` as `classSymbol.owner.isValue && superTypes.any { !isKotlinAny() }`
+  (new `IrType.isKotlinAny()` helper, `@OptIn` mirroring `isInterfaceType`). `tableStakesValueClassUnderlying`
+  gates on `!valueClassHasExtraSupertype`. An interface-implementing value class (`Ordinal : Comparable<Ordinal>`)
+  → refused with a located `FUTURE-05` diagnostic. `unrepresentableReason`/`unrepresentableConstruct`
+  signatures byte-unchanged (only new `when` branches).
+- **`kotlin.Result` explicit diagnostic** — first branch of `unrepresentableReason` (message contains
+  `kotlin.Result<T> is a @JvmInline value class over kotlin.Any?; ...`) and `unrepresentableConstruct`
+  (`→ VALUE_CLASS`). Matched by `ref.dottedName == "kotlin.Result"` so it fires regardless of `isValueClass`.
+- **Deviation (Rule 1 - Bug):** the naive iface-impl guard refused `kotlin.UInt`/`ULong`/`UByte`/`UShort`
+  too — they are stdlib `@JvmInline value class`es that implement `Comparable<T>`. Broke VALCLASS-02 (5
+  tests red in the first full gate). Fixed with `SANCTIONED_UNSIGNED_PRIMITIVES` (`Scala3TypeMapping`): the
+  guard is `valueClassHasExtraSupertype && dottedName !in SANCTIONED_UNSIGNED_PRIMITIVES`. Their `Comparable`
+  supertype is measured-irrelevant to erase+mangle (17-01). Re-ran green (`BUILD SUCCESSFUL in 8m 4s`).
+- **Arrow `@JvmInline value class` baseline row is `106`, NOT `111`** — Phase 16 (16-03) re-categorized 5
+  `NonEmptyList` `compareTo` refusals to `f-bounded method type parameter`. Plan text's `111` was
+  pre-Phase-16 stale. `ValueClassAcceptanceTest` pins `106`; `ARROW-COVERAGE-BASELINE.md` byte-unmoved;
+  both Arrow acceptance tests green + unedited. **17-04's FEATURE-PARITY footer should say 106.**
+- **`Scala3TreePickler.kt` byte-identical 17-01 → 17-03** (whole phase). Golden-byte / ground-truth /
+  readback / Mirror guards green + byte-unmoved (`--rerun`, sequential).
+- Still-refused sub-cases + their proof locations are tabulated in `17-03-SUMMARY.md` for 17-04 to cite.
+- **Process slip (recovered):** briefly ran two `--rerun` regression guards as concurrent `./gradlew`
+  invocations (the documented 08-05/08-10 hazard); caught immediately, killed all daemons, re-ran the two
+  guards strictly sequentially → both green, no corruption (the prior full gate had already succeeded).
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -849,6 +887,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T21:42:35.956Z
+Last session: 2026-09-03T22:18:52.893Z
 Resume file: None
-Stopped at: Completed 17-02-PLAN.md (VALCLASS-01 table-stakes ships); 17-03 (VALCLASS-02 + guards) next
+Stopped at: Completed 17-03-PLAN.md (VALCLASS-02 + deep-cut refusal guards); 17-04 (closing) next
