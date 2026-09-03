@@ -3,8 +3,8 @@
 ## Overview
 
 Kettle builds a Kotlin compiler plugin that emits Scala 3 TASTY, letting a Scala 3 project depend on a Kotlin library
-with native fidelity. Because no public TASTY writer exists, the journey started by proving a verification harness and
-a standalone emitter could each be trusted in isolation, then built a Kotlin IR pipeline through progressively harder
+with native fidelity. Because no public TASTY writer exists, the journey started by proving a verification harness and a
+standalone emitter could each be trusted in isolation, then built a Kotlin IR pipeline through progressively harder
 mappings (core types, data classes, sealed hierarchies, extension functions, method bodies), closed with a real-world
 stress test against Arrow, made the Scala/Kotlin version matrix configurable, and finished with context parameters and
 `Mirror` support. **v1.1** deepens per-construct fidelity: it formalizes the post-v1.0 gap-closure work as tracked
@@ -35,7 +35,8 @@ architectural gap blocking generic-constructor type inference.
 - [x] Phase 9: Configurable Scala & Kotlin Versions (4/4 plans) — completed 2026-08-28
 - [x] Phase 10: Context Receivers & Mirror Support (6/6 plans) — completed 2026-08-28
 
-Full goals, requirements, success criteria and plan lists: [`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md).
+Full goals, requirements, success criteria and plan lists: [
+`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md).
 
 </details>
 
@@ -47,177 +48,249 @@ tracked requirements, finish default argument values, add new constructs (`typea
 descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
 
 **Cross-cutting rules for every v1.1 phase:**
-- Rung-3 evidence for every requirement tick — real kotlinc → real Kettle plugin → real scalac → **real JVM
-  execution** (`ScalaOracle.invokeObjectMethod` asserting a concrete value, never `.compile().success`), on
-  **both** matrix legs (Scala 3.3.8 and 3.8.4) **independently**, plus `out.attribution.runtimeBacking.skipped.isEmpty()`.
+
+- Rung-3 evidence for every requirement tick — real kotlinc → real Kettle plugin → real scalac → **real JVM execution**
+  (`ScalaOracle.invokeObjectMethod` asserting a concrete value, never `.compile().success`), on **both** matrix legs
+  (Scala 3.3.8 and 3.8.4) **independently**, plus `out.attribution.runtimeBacking.skipped.isEmpty()`.
 - `examples/feature-showcase` and `examples/arrow-showcase` **rebuilt** (not just typechecked) on both legs at every
   phase close.
 - Pickler/nested-class tripwires green after any pickler-symbol change: `MirrorAcceptanceTest` (generic + nested
   sealed), nested-sealed tests, `TastyQueryReadBackTest`, `NestedClassShapeAcceptanceTest`, all `*GroundTruthTest`.
 - **Sequential** plan execution within every phase (concurrent-Gradle-build hazard).
-- Only a phase's **designated closing plan** ticks its requirement IDs; measurement / spike / ground-truth plans
-  carry **no** requirement ID.
+- Only a phase's **designated closing plan** ticks its requirement IDs; measurement / spike / ground-truth plans carry
+  **no** requirement ID.
 
-- [x] **Phase 11: Retroactive Formalization & Row 27 Spike** — Formalize the post-v1.0 gap-closure work as tracked v1.1 requirements with hardened acceptance tests; produce a written go/no-go on generic-constructor inference (completed 2026-08-30)
-- [x] **Phase 12: Type Aliases & Interface Delegation** — `typealias` → Scala 3 `type` alias; `class X : Y by z` exposes the full delegated surface (completed 2026-09-02)
-- [x] **Phase 13: Inner Classes** — Single-level `inner class` constructible with a wired outer reference, or safe refusal closing today's silent trap (completed 2026-09-03)
-- [ ] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor / secondary-constructor defaults
+- [x] **Phase 11: Retroactive Formalization & Row 27 Spike** — Formalize the post-v1.0 gap-closure work as tracked v1.1
+  requirements with hardened acceptance tests; produce a written go/no-go on generic-constructor inference (completed
+  2026-08-30)
+- [x] **Phase 12: Type Aliases & Interface Delegation** — `typealias` → Scala 3 `type` alias; `class X : Y by z` exposes
+  the full delegated surface (completed 2026-09-02)
+- [x] **Phase 13: Inner Classes** — Single-level `inner class` constructible with a wired outer reference, or safe
+  refusal closing today's silent trap (completed 2026-09-03)
+- [ ] **Phase 14: Default Argument Values (Full)** — `copy()` partial args, non-trailing defaults, constructor /
+  secondary-constructor defaults
 - [ ] **Phase 15: Complex Type-Parameter Bounds** — `where T : A, T : B` → Scala 3 intersection bound `T <: A & B`
-- [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
-- [ ] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort` pass-through, table-stakes only
-- [ ] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs, in CI
+- [ ] **Phase 16: Generic-Constructor Type Inference & F-Bounds** — `Box(x)` / `new Box(x)` infer `T` (gated on the
+  Phase 11 verdict; won't-fix is an acceptable outcome); class-level f-bounds
+- [ ] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
+  pass-through, table-stakes only
+- [ ] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs,
+  in CI
 
 ### Phase 11: Retroactive Formalization & Row 27 Spike
-**Goal**: The 2026-08-29 post-v1.0 gap-closure work becomes tracked v1.1 scope with hardened rung-3 acceptance
-tests on both legs, and a written go/no-go verdict on generic-constructor inference (row 27) exists with the
-measurement evidence needed to scope Phase 16. Zero pickler-production-code risk — bookkeeping, test hardening,
-and a measurement-only spike.
+
+**Goal**: The 2026-08-29 post-v1.0 gap-closure work becomes tracked v1.1 scope with hardened rung-3 acceptance tests on
+both legs, and a written go/no-go verdict on generic-constructor inference (row 27) exists with the measurement evidence
+needed to scope Phase 16. Zero pickler-production-code risk — bookkeeping, test hardening, and a measurement-only spike.
 **Depends on**: Phase 10 (v1.0 complete)
-**Requirements**: FIDELITY-01a, FIDELITY-02, FIDELITY-03, FIDELITY-04, FIDELITY-05, FIDELITY-06, FIDELITY-14, FUTURE-07, FUTURE-10, FUTURE-11, GENINFER-01
-**Success Criteria** (what must be TRUE):
-  1. A Scala consumer exercises each formalized construct — a named-argument call against emitted parameter names, an `operator fun` symbolic alias (`a + b`), a nullable `Int?` return that comes back as `java.lang.Integer`, a delegated `val` and `var` read then reassigned, a `companion object { operator fun invoke }` factory call, a `fun interface` SAM lambda, a callable reference passed as a function value, a `T.() -> R` literal invoked with the receiver as leading arg, and a mutable class-body `var` reassigned — and every one compiles `-Werror` and `invokeObjectMethod` returns the asserted concrete value on both 3.3.8 and 3.8.4.
-  2. Every formalized acceptance test asserts `out.attribution.runtimeBacking.skipped.isEmpty()` and `out.kettleWarnings.isEmpty()` (not `.compile().success`), and `internal` members are confirmed genuinely absent from emitted TASTY (a Scala consumer cannot resolve them).
-  3. A written GENINFER-01 go/no-go decision exists, backed by ground-truth cross-scope `SHAREDtype` byte dumps for `class Box[T]` and `class Pair[A, B]` on both 3.3.8 and 3.8.4, a throwaway-branch prototype validated by `TastyQueryReadBackTest` + a real `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and a measured regression list.
-  4. `examples/feature-showcase` and `examples/arrow-showcase` rebuild green on both legs; the full downstream test gate is green on both legs; only the closing plan has ticked the phase's requirement IDs (the spike plan carries none).
-**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
-Plans:
-- [x] 11-01-PLAN.md — Test hardening: `runtimeBacking.skipped` assertion across all 10 acceptance tests, plus the FIDELITY-02/03/04 coverage gaps (no requirement IDs)
-- [x] 11-02-PLAN.md — Row 27 spike: ground-truth dumps both legs, throwaway-branch prototype, both-legs regression run, go/no-go verdict doc — GO (measurement only, no requirement IDs)
-- [ ] 11-03-PLAN.md — Closing: full gate both legs + both showcases, then tick all 11 requirement IDs and update `FEATURE-PARITY.md`
+**Requirements**: FIDELITY-01a, FIDELITY-02, FIDELITY-03, FIDELITY-04, FIDELITY-05, FIDELITY-06, FIDELITY-14, FUTURE-07,
+FUTURE-10, FUTURE-11, GENINFER-01 **Success Criteria** (what must be TRUE):
+
+1. A Scala consumer exercises each formalized construct — a named-argument call against emitted parameter names, an
+   `operator fun` symbolic alias (`a + b`), a nullable `Int?` return that comes back as `java.lang.Integer`, a delegated
+   `val` and `var` read then reassigned, a `companion object { operator fun invoke }` factory call, a `fun interface`
+   SAM lambda, a callable reference passed as a function value, a `T.() -> R` literal invoked with the receiver as
+   leading arg, and a mutable class-body `var` reassigned — and every one compiles `-Werror` and `invokeObjectMethod`
+   returns the asserted concrete value on both 3.3.8 and 3.8.4.
+2. Every formalized acceptance test asserts `out.attribution.runtimeBacking.skipped.isEmpty()` and
+   `out.kettleWarnings.isEmpty()` (not `.compile().success`), and `internal` members are confirmed genuinely absent from
+   emitted TASTY (a Scala consumer cannot resolve them).
+3. A written GENINFER-01 go/no-go decision exists, backed by ground-truth cross-scope `SHAREDtype` byte dumps for
+   `class Box[T]` and `class Pair[A, B]` on both 3.3.8 and 3.8.4, a throwaway-branch prototype validated by
+   `TastyQueryReadBackTest` + a real `new Box(Circle(1.0))` inference test + the full acceptance suite on both legs, and
+   a measured regression list.
+4. `examples/feature-showcase` and `examples/arrow-showcase` rebuild green on both legs; the full downstream test gate
+   is green on both legs; only the closing plan has ticked the phase's requirement IDs (the spike plan carries none).
+   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+   Plans:
+
+- [x] 11-01-PLAN.md — Test hardening: `runtimeBacking.skipped` assertion across all 10 acceptance tests, plus the
+  FIDELITY-02/03/04 coverage gaps (no requirement IDs)
+- [x] 11-02-PLAN.md — Row 27 spike: ground-truth dumps both legs, throwaway-branch prototype, both-legs regression run,
+  go/no-go verdict doc — GO (measurement only, no requirement IDs)
+- [ ] 11-03-PLAN.md — Closing: full gate both legs + both showcases, then tick all 11 requirement IDs and update
+  `FEATURE-PARITY.md`
 
 ### Phase 12: Type Aliases & Interface Delegation
-**Goal**: A Kotlin `typealias` is a usable Scala 3 `type` alias (monomorphic and alias-to-function-type), and a
-Kotlin class using interface delegation (`by`) exposes the full delegated interface surface to a Scala consumer
-with every member executing correctly. Both are additive / low-code and barely touch the risky pickler surface.
-**Depends on**: Phase 11
-**Requirements**: TYPEALIAS-01, TYPEALIAS-02, DELEG-01
-**Success Criteria** (what must be TRUE):
-  1. A Scala consumer names a monomorphic Kotlin `typealias` in a signature it calls, pattern-matches a Kettle-emitted case class through the alias, and `derives` a typeclass through the alias — all compile `-Werror` and execute to the asserted value on both legs.
-  2. A Scala consumer uses a Kotlin `typealias` to a function type as an ordinary function value, and `invokeObjectMethod` returns the asserted result on both legs.
-  3. A Scala consumer calls every member of the delegated interface on a `class Store : Repo by backing` instance — methods and properties (`val`/`var`) — each forwards to the backing instance and returns the asserted value on both legs, and `Store` is usable where a `Repo` is expected.
-  4. Alias cycles and aliases to unrepresentable targets are refused with a located diagnostic naming the alias and the underlying reason; `NestedClassShapeAcceptanceTest`, the Arrow tests, and both showcases stay green on both legs.
-**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
-Plans:
-- [x] 12-01-PLAN.md — Ground truth & delegation probe: real-scalac package-level `TYPEDEF` + function-type-alias shapes both legs, `Mirror`/`match` transparency proven by execution, javap/ASM + extractor probe of `DELEGATED_MEMBER` forwarders, `12-DELEGATION-PROBE.md` zero-code verdict (measurement only, no requirement IDs) — `delegation zero-code: yes`, 12-02 is typealias-only
-- [x] 12-02-PLAN.md — `typealias` implementation: extractor `IrTypeAlias` arm, `KTypeAliasDecl` + `KFileDecl.topLevelTypeAliases`, mapper `mapTypeAlias` + `$package` wiring + refusals; no pickler change (no requirement IDs) — generic/bad-target aliases refused with a located diagnostic, alias cycles rejected by kotlinc, real scalac resolves it both legs
-- [ ] 12-03-PLAN.md — Closing: rung-3 `TypeAliasAcceptanceTest` + `InterfaceDelegationAcceptanceTest` both legs, full gate both legs + both showcases, then tick TYPEALIAS-01/TYPEALIAS-02/DELEG-01 and update `FEATURE-PARITY.md`
+
+**Goal**: A Kotlin `typealias` is a usable Scala 3 `type` alias (monomorphic and alias-to-function-type), and a Kotlin
+class using interface delegation (`by`) exposes the full delegated interface surface to a Scala consumer with every
+member executing correctly. Both are additive / low-code and barely touch the risky pickler surface. **Depends on**:
+Phase 11 **Requirements**: TYPEALIAS-01, TYPEALIAS-02, DELEG-01 **Success Criteria** (what must be TRUE):
+
+1. A Scala consumer names a monomorphic Kotlin `typealias` in a signature it calls, pattern-matches a Kettle-emitted
+   case class through the alias, and `derives` a typeclass through the alias — all compile `-Werror` and execute to the
+   asserted value on both legs.
+2. A Scala consumer uses a Kotlin `typealias` to a function type as an ordinary function value, and `invokeObjectMethod`
+   returns the asserted result on both legs.
+3. A Scala consumer calls every member of the delegated interface on a `class Store : Repo by backing` instance —
+   methods and properties (`val`/`var`) — each forwards to the backing instance and returns the asserted value on both
+   legs, and `Store` is usable where a `Repo` is expected.
+4. Alias cycles and aliases to unrepresentable targets are refused with a located diagnostic naming the alias and the
+   underlying reason; `NestedClassShapeAcceptanceTest`, the Arrow tests, and both showcases stay green on both legs.
+   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+   Plans:
+
+- [x] 12-01-PLAN.md — Ground truth & delegation probe: real-scalac package-level `TYPEDEF` + function-type-alias shapes
+  both legs, `Mirror`/`match` transparency proven by execution, javap/ASM + extractor probe of `DELEGATED_MEMBER`
+  forwarders, `12-DELEGATION-PROBE.md` zero-code verdict (measurement only, no requirement IDs) —
+  `delegation zero-code: yes`, 12-02 is typealias-only
+- [x] 12-02-PLAN.md — `typealias` implementation: extractor `IrTypeAlias` arm, `KTypeAliasDecl` +
+  `KFileDecl.topLevelTypeAliases`, mapper `mapTypeAlias` + `$package` wiring + refusals; no pickler change (no
+  requirement IDs) — generic/bad-target aliases refused with a located diagnostic, alias cycles rejected by kotlinc,
+  real scalac resolves it both legs
+- [ ] 12-03-PLAN.md — Closing: rung-3 `TypeAliasAcceptanceTest` + `InterfaceDelegationAcceptanceTest` both legs, full
+  gate both legs + both showcases, then tick TYPEALIAS-01/TYPEALIAS-02/DELEG-01 and update `FEATURE-PARITY.md`
 
 ### Phase 13: Inner Classes
+
 **Goal**: A single-level Kotlin `inner class` is constructible from Scala with a correctly-wired outer-instance
-reference (outer as leading constructor parameter, "Option B") and executes correctly — OR, if measurement shows
-Option B is not cheap, the construct is safely refused with a located diagnostic (closing today's silent
-`NoSuchMethodError` runtime trap), full support deferred to v2. Both outcomes are milestone-acceptable.
-**Depends on**: Phase 12
-**Requirements**: INNER-01
-**Success Criteria** (what must be TRUE):
-  1. A ground-truth measurement records the `$outer` field name and constructor descriptor of a Kotlin `inner class` and the real-scalac `class Outer { class Inner }` pickled shape, and a written Option-B-vs-safe-refusal decision exists.
-  2. If Option B ships: a Scala consumer constructs the inner class with the outer instance as leading constructor argument and calls a method that reads both outer and inner state, and `invokeObjectMethod` returns the asserted value (not a `NullPointerException`) on both legs.
-  3. If safe refusal ships: a Scala consumer cannot resolve the inner class, a located `INNER_CLASS`-category diagnostic fires, sibling declarations are unaffected, and no silent runtime trap remains.
-  4. `NestedClassShapeAcceptanceTest` (`NESTED_CLASS_TYPEDEF_TAGS` triple), `ArrowEitherAcceptanceTest`, `ArrowIorAcceptanceTest`, and `NestedSubtypeAcceptanceTest` are unchanged on both legs; both showcases rebuild green.
-**Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
-Plans:
-- [ ] 13-01-PLAN.md — Ground truth: javap the Kotlin `inner class` `$outer` field + ctor descriptor, dump real scalac's own native inner class (comparison only), write the machine-readable Option-B-vs-safe-refusal verdict (measurement only, no requirement IDs)
-- [ ] 13-02-PLAN.md — Implementation or refusal per 13-01's verdict: `KClassDecl.isInner`, extractor outer-param folding into `primaryConstructorParams`, mapper-side `INNER_CLASS` refusals for the deferred sub-cases (no requirement IDs)
-- [ ] 13-03-PLAN.md — Closing: rung-3 `InnerClassAcceptanceTest` both legs, the mandatory 4-test regression guard, full gate both legs + both showcases both consumer legs, then tick INNER-01 and update `FEATURE-PARITY.md`
+reference (outer as leading constructor parameter, "Option B") and executes correctly — OR, if measurement shows Option
+B is not cheap, the construct is safely refused with a located diagnostic (closing today's silent
+`NoSuchMethodError` runtime trap), full support deferred to v2. Both outcomes are milestone-acceptable. **Depends on**:
+Phase 12 **Requirements**: INNER-01 **Success Criteria** (what must be TRUE):
+
+1. A ground-truth measurement records the `$outer` field name and constructor descriptor of a Kotlin `inner class` and
+   the real-scalac `class Outer { class Inner }` pickled shape, and a written Option-B-vs-safe-refusal decision exists.
+2. If Option B ships: a Scala consumer constructs the inner class with the outer instance as leading constructor
+   argument and calls a method that reads both outer and inner state, and `invokeObjectMethod` returns the asserted
+   value (not a `NullPointerException`) on both legs.
+3. If safe refusal ships: a Scala consumer cannot resolve the inner class, a located `INNER_CLASS`-category diagnostic
+   fires, sibling declarations are unaffected, and no silent runtime trap remains.
+4. `NestedClassShapeAcceptanceTest` (`NESTED_CLASS_TYPEDEF_TAGS` triple), `ArrowEitherAcceptanceTest`,
+   `ArrowIorAcceptanceTest`, and `NestedSubtypeAcceptanceTest` are unchanged on both legs; both showcases rebuild green.
+   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard)
+   Plans:
+
+- [ ] 13-01-PLAN.md — Ground truth: javap the Kotlin `inner class` `$outer` field + ctor descriptor, dump real scalac's
+  own native inner class (comparison only), write the machine-readable Option-B-vs-safe-refusal verdict (measurement
+  only, no requirement IDs)
+- [ ] 13-02-PLAN.md — Implementation or refusal per 13-01's verdict: `KClassDecl.isInner`, extractor outer-param folding
+  into `primaryConstructorParams`, mapper-side `INNER_CLASS` refusals for the deferred sub-cases (no requirement IDs)
+- [ ] 13-03-PLAN.md — Closing: rung-3 `InnerClassAcceptanceTest` both legs, the mandatory 4-test regression guard, full
+  gate both legs + both showcases both consumer legs, then tick INNER-01 and update `FEATURE-PARITY.md`
 
 ### Phase 14: Default Argument Values (Full)
+
 **Goal**: Kotlin default argument values work from a Scala consumer for `copy()` partial application, non-trailing
-function defaults (single-param drop + trailing run), and constructor / secondary-constructor defaults —
-completing FIDELITY-01. Self-contained in mapper + `CaseClassSynthesis` + runtime backing; does not touch
-`Scala3TreePickler` or `Scala3TypeMapping`, so it lands before any TYPEPARAM-pickler churn.
-**Depends on**: Phase 13
-**Requirements**: DEFARG-01, DEFARG-02, DEFARG-03
-**Success Criteria** (what must be TRUE):
-  1. A Scala consumer calls a Kettle-emitted data class's `copy()` with a partial argument list (`p.copy(x = 10)`); omitted fields keep their current value; `invokeObjectMethod` asserts the result on both legs.
-  2. A Scala consumer calls a Kotlin function with a non-trailing default (`f(a, b = 1, c)`) omitting the defaulted parameter (positionally and named); the field holds the real Kotlin default (not `0`/`null`); full-arity calls still work; an erased-signature collision is skipped-with-warning, never aborted.
-  3. A Scala consumer calls a Kotlin constructor / secondary constructor omitting the defaulted parameters (`new Foo(1)`); the omitted fields hold the Kotlin defaults; asserted on both legs.
-  4. The emitted `DEFDEF` / constructor parameter lists contain no `DefaultConstructorMarker` and no `int mask` (verified by grepping the pickled tree); `out.attribution.runtimeBacking.skipped.isEmpty()`; both showcases rebuild green on both legs. The ground-truth plan carries no requirement ID.
-**Plans**: TBD
+function defaults (single-param drop + trailing run), and constructor / secondary-constructor defaults — completing
+FIDELITY-01. Self-contained in mapper + `CaseClassSynthesis` + runtime backing; does not touch
+`Scala3TreePickler` or `Scala3TypeMapping`, so it lands before any TYPEPARAM-pickler churn. **Depends on**: Phase 13
+**Requirements**: DEFARG-01, DEFARG-02, DEFARG-03 **Success Criteria** (what must be TRUE):
+
+1. A Scala consumer calls a Kettle-emitted data class's `copy()` with a partial argument list (`p.copy(x = 10)`);
+   omitted fields keep their current value; `invokeObjectMethod` asserts the result on both legs.
+2. A Scala consumer calls a Kotlin function with a non-trailing default (`f(a, b = 1, c)`) omitting the defaulted
+   parameter (positionally and named); the field holds the real Kotlin default (not `0`/`null`); full-arity calls still
+   work; an erased-signature collision is skipped-with-warning, never aborted.
+3. A Scala consumer calls a Kotlin constructor / secondary constructor omitting the defaulted parameters (`new Foo(1)`);
+   the omitted fields hold the Kotlin defaults; asserted on both legs.
+4. The emitted `DEFDEF` / constructor parameter lists contain no `DefaultConstructorMarker` and no `int mask` (verified
+   by grepping the pickled tree); `out.attribution.runtimeBacking.skipped.isEmpty()`; both showcases rebuild green on
+   both legs. The ground-truth plan carries no requirement ID. **Plans**: TBD
 
 ### Phase 15: Complex Type-Parameter Bounds
-**Goal**: A Kotlin type parameter with multiple upper bounds (`where T : A, T : B`) is emitted as a Scala 3
-intersection bound (`T <: A & B`), replacing the current `MULTIPLE_UPPER_BOUNDS` refusal. Additive `ANDtype`
-pickler branch at the three type-param call sites; the single-bound path stays byte-identical. This is the
-low-risk warm-up before the symbol-sharing pickler work in Phase 16.
-**Depends on**: Phase 14
-**Requirements**: BOUNDS-01
+
+**Goal**: A Kotlin type parameter with multiple upper bounds (`where T : A, T : B`) is emitted as a Scala 3 intersection
+bound (`T <: A & B`), replacing the current `MULTIPLE_UPPER_BOUNDS` refusal. Additive `ANDtype`
+pickler branch at the three type-param call sites; the single-bound path stays byte-identical. This is the low-risk
+warm-up before the symbol-sharing pickler work in Phase 16. **Depends on**: Phase 14 **Requirements**: BOUNDS-01
 **Success Criteria** (what must be TRUE):
-  1. A ground-truth dump confirms scalac 3.3.8 and 3.8.4 both accept `ANDtype` directly in `TYPEBOUNDStpt` hi-position (native `def f[T <: A & B]` dumped first).
-  2. A Scala consumer instantiates a Kotlin class whose type parameter has `where T : A, T : B` with a type argument satisfying both bounds, calls a method on it, and `invokeObjectMethod` returns the asserted value on both legs; a type argument satisfying only one bound is rejected at compile time.
-  3. The single-bound path stays byte-identical (existing golden-byte guards, `TastyQueryReadBackTest`, `MirrorAcceptanceTest` green on both legs); a bound referencing an unrepresentable type inherits the refusal with a located diagnostic.
-  4. Both showcases rebuild green on both legs; the full downstream test gate is green on both legs independently.
-**Plans**: TBD
+
+1. A ground-truth dump confirms scalac 3.3.8 and 3.8.4 both accept `ANDtype` directly in `TYPEBOUNDStpt` hi-position
+   (native `def f[T <: A & B]` dumped first).
+2. A Scala consumer instantiates a Kotlin class whose type parameter has `where T : A, T : B` with a type argument
+   satisfying both bounds, calls a method on it, and `invokeObjectMethod` returns the asserted value on both legs; a
+   type argument satisfying only one bound is rejected at compile time.
+3. The single-bound path stays byte-identical (existing golden-byte guards, `TastyQueryReadBackTest`,
+   `MirrorAcceptanceTest` green on both legs); a bound referencing an unrepresentable type inherits the refusal with a
+   located diagnostic.
+4. Both showcases rebuild green on both legs; the full downstream test gate is green on both legs independently.
+   **Plans**: TBD
 
 ### Phase 16: Generic-Constructor Type Inference & F-Bounds
-**Goal**: Contingent on the Phase 11 "go" verdict, a Scala consumer can construct a Kettle-emitted
-single-type-parameter generic class with the type argument inferred (`Box(Circle(1.0))` and
-`new Box(Circle(1.0))` both resolve `T = Circle`); class-level f-bounded type parameters are emitted correctly.
-On a "no-go" verdict, `new Box[Circle](...)` is documented as the permanent form and GENINFER-02 is closed
-won't-fix (descoped, not a failure) — the milestone is not blocked. This is the one Invariant-1-breaking change;
-it is a dedicated, single-feature phase so any regression is unambiguously attributable.
-**Depends on**: Phase 15, Phase 11 (GENINFER-01 verdict)
-**Requirements**: GENINFER-02, BOUNDS-02
-**Success Criteria** (what must be TRUE):
-  1. On "go": a Scala consumer writes `Box(Circle(1.0))` and `new Box(Circle(1.0))` and both resolve `T = Circle`, compile `-Werror`, and `invokeObjectMethod` returns the asserted value on both legs; `new Box[Circle](...)` still works.
-  2. On "go": `TastyQueryReadBackTest` reports identical trees for unchanged generic classes; `MirrorAcceptanceTest` (generic + nested sealed), the nested-sealed tests, and the full Arrow acceptance suite are green on both legs independently.
-  3. A Scala consumer uses a class-level f-bounded type parameter (`class Sorter<T : Comparable<T>>`) — compiles and executes to the asserted value on both legs; method-level f-bounded self-reference ships only if the shared-symbol mechanism resolved it, otherwise stays refused with a located diagnostic.
-  4. On "no-go": `GenericConstructorInferenceAcceptanceTest`'s PINNED assertions stay as-is, `FEATURE-PARITY.md` row 27 is marked won't-fix, and REQUIREMENTS.md records GENINFER-02 as descoped; class-level f-bounds (BOUNDS-02) still ship.
-  5. Both showcases rebuild green on both legs. Ground-truth / prototype plans carry no requirement ID.
-**Plans**: TBD
+
+**Goal**: Contingent on the Phase 11 "go" verdict, a Scala consumer can construct a Kettle-emitted single-type-parameter
+generic class with the type argument inferred (`Box(Circle(1.0))` and
+`new Box(Circle(1.0))` both resolve `T = Circle`); class-level f-bounded type parameters are emitted correctly. On a
+"no-go" verdict, `new Box[Circle](...)` is documented as the permanent form and GENINFER-02 is closed won't-fix
+(descoped, not a failure) — the milestone is not blocked. This is the one Invariant-1-breaking change; it is a
+dedicated, single-feature phase so any regression is unambiguously attributable. **Depends on**: Phase 15, Phase 11
+(GENINFER-01 verdict)
+**Requirements**: GENINFER-02, BOUNDS-02 **Success Criteria** (what must be TRUE):
+
+1. On "go": a Scala consumer writes `Box(Circle(1.0))` and `new Box(Circle(1.0))` and both resolve `T = Circle`, compile
+   `-Werror`, and `invokeObjectMethod` returns the asserted value on both legs; `new Box[Circle](...)` still works.
+2. On "go": `TastyQueryReadBackTest` reports identical trees for unchanged generic classes; `MirrorAcceptanceTest`
+   (generic + nested sealed), the nested-sealed tests, and the full Arrow acceptance suite are green on both legs
+   independently.
+3. A Scala consumer uses a class-level f-bounded type parameter (`class Sorter<T : Comparable<T>>`) — compiles and
+   executes to the asserted value on both legs; method-level f-bounded self-reference ships only if the shared-symbol
+   mechanism resolved it, otherwise stays refused with a located diagnostic.
+4. On "no-go": `GenericConstructorInferenceAcceptanceTest`'s PINNED assertions stay as-is, `FEATURE-PARITY.md` row 27 is
+   marked won't-fix, and REQUIREMENTS.md records GENINFER-02 as descoped; class-level f-bounds (BOUNDS-02) still ship.
+5. Both showcases rebuild green on both legs. Ground-truth / prototype plans carry no requirement ID. **Plans**: TBD
 
 ### Phase 17: Value Classes & Unsigned Primitives
+
 **Goal**: A Kotlin function taking or returning a single-field `@JvmInline value class` (over a primitive or
-`String`), or an unsigned primitive (`UInt`/`ULong`/`UByte`/`UShort`), is callable from Scala and executes
-correctly — via erase-to-underlying plus forwarding to the real mangled method name read from the compiled
-`.class`. Table-stakes pass-through only; the deep-cut stays refused. Largest surface, touches both shared
-files, so it is last of the feature phases and positioned so a "refuse more sub-cases" outcome is still a
-milestone success.
-**Depends on**: Phase 16
-**Requirements**: VALCLASS-01, VALCLASS-02
-**Success Criteria** (what must be TRUE):
-  1. `ValueClassGroundTruthTest` records the full `constructor-impl` / `box-impl` / `unbox-impl` method set and the box-vs-erase position matrix for a 1-field value class and for `kotlin.UInt`, and the opaque-vs-`AnyVal` target shape is measured on both legs (a native `opaque type` dumped first).
-  2. A Scala consumer passes a value into a Kotlin function taking a value-class parameter and receives the value-class return of another Kotlin function, and `invokeObjectMethod` asserts the concrete round-trip value on both legs.
-  3. A Scala consumer calls a Kotlin function taking and returning `UInt`/`ULong`/`UByte`/`UShort` and `invokeObjectMethod` asserts the concrete value on both legs.
-  4. Value class at a generic / nullable / `Any` position, non-primitive underlying type, nested value class, and `kotlin.Result` stay refused with a located diagnostic; `out.attribution.runtimeBacking.skipped.isEmpty()` for the shipped sub-cases; both showcases rebuild green and the full downstream gate is green on both legs. The ground-truth plan carries no requirement ID.
-**Plans**: TBD
+`String`), or an unsigned primitive (`UInt`/`ULong`/`UByte`/`UShort`), is callable from Scala and executes correctly —
+via erase-to-underlying plus forwarding to the real mangled method name read from the compiled
+`.class`. Table-stakes pass-through only; the deep-cut stays refused. Largest surface, touches both shared files, so it
+is last of the feature phases and positioned so a "refuse more sub-cases" outcome is still a milestone success.
+**Depends on**: Phase 16 **Requirements**: VALCLASS-01, VALCLASS-02 **Success Criteria** (what must be TRUE):
+
+1. `ValueClassGroundTruthTest` records the full `constructor-impl` / `box-impl` / `unbox-impl` method set and the
+   box-vs-erase position matrix for a 1-field value class and for `kotlin.UInt`, and the opaque-vs-`AnyVal` target shape
+   is measured on both legs (a native `opaque type` dumped first).
+2. A Scala consumer passes a value into a Kotlin function taking a value-class parameter and receives the value-class
+   return of another Kotlin function, and `invokeObjectMethod` asserts the concrete round-trip value on both legs.
+3. A Scala consumer calls a Kotlin function taking and returning `UInt`/`ULong`/`UByte`/`UShort` and
+   `invokeObjectMethod` asserts the concrete value on both legs.
+4. Value class at a generic / nullable / `Any` position, non-primitive underlying type, nested value class, and
+   `kotlin.Result` stay refused with a located diagnostic; `out.attribution.runtimeBacking.skipped.isEmpty()` for the
+   shipped sub-cases; both showcases rebuild green and the full downstream gate is green on both legs. The ground-truth
+   plan carries no requirement ID. **Plans**: TBD
 
 ### Phase 18: Milestone Validation
-**Goal**: `examples/feature-showcase` demonstrates every new v1.1 construct end-to-end, real kotlinc → real
-Kettle plugin → real scalac → real JVM execution, on both matrix legs in CI — the milestone's falsifiable
-acceptance bar.
-**Depends on**: Phase 17
-**Requirements**: VALID-01
-**Success Criteria** (what must be TRUE):
-  1. `examples/feature-showcase` is extended with real Scala consumer code exercising DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01 (or its documented refusal), BOUNDS-01, and GENINFER-02 if shipped.
-  2. The showcase builds and runs real kotlinc → real Kettle plugin → real scalac → real JVM, asserting concrete returned values, on both 3.3.8 and 3.8.4 in CI.
-  3. `examples/arrow-showcase` rebuilds green on both legs and the full downstream test gate (867+ tests, 5 modules) is green on both legs independently.
-  4. `FEATURE-PARITY.md` and REQUIREMENTS.md traceability reflect the final v1.1 status (shipped / descoped) of every requirement.
-**Plans**: TBD
+
+**Goal**: `examples/feature-showcase` demonstrates every new v1.1 construct end-to-end, real kotlinc → real Kettle
+plugin → real scalac → real JVM execution, on both matrix legs in CI — the milestone's falsifiable acceptance bar.
+**Depends on**: Phase 17 **Requirements**: VALID-01 **Success Criteria** (what must be TRUE):
+
+1. `examples/feature-showcase` is extended with real Scala consumer code exercising DEFARG-01..03, VALCLASS-01/02,
+   TYPEALIAS-01/02, DELEG-01, INNER-01 (or its documented refusal), BOUNDS-01, and GENINFER-02 if shipped.
+2. The showcase builds and runs real kotlinc → real Kettle plugin → real scalac → real JVM, asserting concrete returned
+   values, on both 3.3.8 and 3.8.4 in CI.
+3. `examples/arrow-showcase` rebuilds green on both legs and the full downstream test gate (867+ tests, 5 modules) is
+   green on both legs independently.
+4. `FEATURE-PARITY.md` and REQUIREMENTS.md traceability reflect the final v1.1 status (shipped / descoped) of every
+   requirement. **Plans**: TBD
 
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18.
 
-| Phase                                        | Milestone | Plans Complete | Status      | Completed  |
-|----------------------------------------------|-----------|----------------|-------------|------------|
-| 1. Foundation & Test Harness                 | v1.0      | 5/5            | Complete    | 2026-08-01 |
-| 2. TASTY Emitter Core                        | v1.0      | 5/5            | Complete    | 2026-08-02 |
-| 3. Kotlin IR Extraction & Core Type Mapping  | v1.0      | 10/10          | Complete    | 2026-08-15 |
-| 4. Data Classes & Enums                      | v1.0      | 13/13          | Complete    | 2026-08-24 |
-| 5. Sealed Hierarchies                        | v1.0      | 6/6            | Complete    | 2026-08-25 |
-| 6. Extension Functions & Objects             | v1.0      | 6/6            | Complete    | 2026-08-26 |
-| 7. Method-Body IR Translation                | v1.0      | 2/2            | Complete    | 2026-08-27 |
-| 8. Arrow Real-World Validation               | v1.0      | 11/11          | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions      | v1.0      | 4/4            | Complete    | 2026-08-28 |
-| 10. Context Receivers & Mirror Support       | v1.0      | 6/6            | Complete    | 2026-08-28 |
-| 11. Retroactive Formalization & Row 27 Spike | v1.1      | 3/3            | Complete    | 2026-08-30 |
-| 12. Type Aliases & Interface Delegation      | v1.1      | 3/3            | Complete    | 2026-09-02 |
-| 13. Inner Classes                            | v1.1      | 3/3            | Complete    | 2026-09-03 |
-| 14. Default Argument Values (Full)           | v1.1      | 0/TBD          | Not started | -          |
-| 15. Complex Type-Parameter Bounds            | v1.1      | 0/TBD          | Not started | -          |
-| 16. Generic-Constructor Type Inference & F-Bounds | v1.1  | 0/TBD          | Not started | -          |
-| 17. Value Classes & Unsigned Primitives      | v1.1      | 0/TBD          | Not started | -          |
-| 18. Milestone Validation                     | v1.1      | 0/TBD          | Not started | -          |
+| Phase                                             | Milestone | Plans Complete | Status      | Completed  |
+|---------------------------------------------------|-----------|----------------|-------------|------------|
+| 1. Foundation & Test Harness                      | v1.0      | 5/5            | Complete    | 2026-08-01 |
+| 2. TASTY Emitter Core                             | v1.0      | 5/5            | Complete    | 2026-08-02 |
+| 3. Kotlin IR Extraction & Core Type Mapping       | v1.0      | 10/10          | Complete    | 2026-08-15 |
+| 4. Data Classes & Enums                           | v1.0      | 13/13          | Complete    | 2026-08-24 |
+| 5. Sealed Hierarchies                             | v1.0      | 6/6            | Complete    | 2026-08-25 |
+| 6. Extension Functions & Objects                  | v1.0      | 6/6            | Complete    | 2026-08-26 |
+| 7. Method-Body IR Translation                     | v1.0      | 2/2            | Complete    | 2026-08-27 |
+| 8. Arrow Real-World Validation                    | v1.0      | 11/11          | Complete    | 2026-08-28 |
+| 9. Configurable Scala & Kotlin Versions           | v1.0      | 4/4            | Complete    | 2026-08-28 |
+| 10. Context Receivers & Mirror Support            | v1.0      | 6/6            | Complete    | 2026-08-28 |
+| 11. Retroactive Formalization & Row 27 Spike      | v1.1      | 3/3            | Complete    | 2026-08-30 |
+| 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
+| 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
+| 14. Default Argument Values (Full)                | v1.1      | 0/TBD          | Not started | -          |
+| 15. Complex Type-Parameter Bounds                 | v1.1      | 0/TBD          | Not started | -          |
+| 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
+| 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
+| 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 3/8 phases, 9 plans complete.**
