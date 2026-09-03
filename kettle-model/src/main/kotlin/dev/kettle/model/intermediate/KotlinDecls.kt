@@ -74,6 +74,15 @@ data class KTypeRef(
      * attempted here (a separately-scoped, materially larger feature).
      */
     val isValueClass: Boolean = false,
+    /**
+     * VALCLASS-01 (Phase 17): when [isValueClass], the single primary-constructor parameter's type
+     * (`Meters(val v: Double)` -> `kotlin.Double`; `kotlin.UInt` -> `kotlin.Int`). Null when not a value
+     * class OR the value class is not single-field / its field type could not be read. The table-stakes
+     * erase path in `Scala3TypeMapping.tableStakesValueClassUnderlying` fires only when this is a primitive
+     * or `String` — every other value-class shape stays refused by the unchanged `unrepresentableReason`
+     * chain, so this field is purely additive and position-scoped (never consulted from `toScala3`).
+     */
+    val valueClassUnderlying: KTypeRef? = null,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }

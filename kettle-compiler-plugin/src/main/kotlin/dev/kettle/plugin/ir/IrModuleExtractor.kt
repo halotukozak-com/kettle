@@ -628,6 +628,23 @@ class IrModuleExtractor {
             isTypeParameterRef = false,
             isNullable = isNullable(),
             isValueClass = classSymbol.owner.isValue,
+            // VALCLASS-01 (Phase 17): a source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/
+            // `UShort`, which 17-01 measured to expose an IR-identical shape) carries its single underlying
+            // field as its primary constructor's one regular parameter. Reading it here lets
+            // `Scala3TypeMapping.tableStakesValueClassUnderlying` erase a table-stakes value class to that
+            // underlying at a direct non-nullable param/return position. A primitive underlying is not
+            // itself a value class, so `toKTypeRef()` here terminates; a nested value class recurses once
+            // and is then rejected by the mapper's allowlist.
+            valueClassUnderlying =
+                if (classSymbol.owner.isValue) {
+                    classSymbol.owner.primaryConstructor
+                        ?.parameters
+                        ?.singleOrNull { it.kind == IrParameterKind.Regular }
+                        ?.type
+                        ?.toKTypeRef()
+                } else {
+                    null
+                },
         )
     }
 
