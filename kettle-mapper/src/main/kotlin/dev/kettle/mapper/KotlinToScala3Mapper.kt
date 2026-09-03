@@ -885,11 +885,14 @@ class KotlinToScala3Mapper {
     /**
      * Mirrors [mapTypeParam]'s own success condition without reporting diagnostics — used only to predict
      * whether a sealed child's own type parameter would map cleanly.
+     *
+     * BOUNDS-01 (Phase 15): the old `remaining.size <= 1` cap is gone — a type parameter with 2+ upper
+     * bounds is now emitted as a Scala 3 intersection bound, not refused. The only real failure mode left
+     * is an individually-unrepresentable bound, handled by the check below.
      */
     private fun typeParamIsMappable(param: KTypeParam): Boolean {
         if (param.upperBounds.any { Scala3TypeMapping.unrepresentableReason(it) != null }) return false
-        val remaining = param.upperBounds.filter { Scala3TypeMapping.toScala3(it).dottedName != "java.lang.Object" }
-        return remaining.size <= 1
+        return true
     }
 
     /**
@@ -1388,29 +1391,19 @@ class KotlinToScala3Mapper {
                 Scala3TypeMapping.toScala3(bound).dottedName != "java.lang.Object"
             }
 
-        val upperBound =
-            when (remainingBounds.size) {
-                0 -> {
-                    Scala3TypeRef.ANY
-                }
+        // BOUNDS-01 (Phase 15): a type parameter with 2+ representable upper bounds becomes a Scala 3
+        // intersection bound (`T <: A & B`) -- the first bound in `upperBound`, bounds 2..n in
+        // `additionalUpperBounds`. The `0 -> Any` and `1 -> single` behaviours fall straight out: `drop(1)`
+        // on a 0- or 1-element list is empty. The per-bound `unrepresentableReason` refusal in the
+        // `remainingBounds` filter above still refuses a multi-bound with one unrepresentable bound.
+        val mapped = remainingBounds.map { Scala3TypeMapping.toScala3(it) }
 
-                1 -> {
-                    Scala3TypeMapping.toScala3(remainingBounds.single())
-                }
-
-                else -> {
-                    refuse(
-                        UnsupportedConstruct.MULTIPLE_UPPER_BOUNDS,
-                        "type parameter",
-                        "$ownerFullName.${param.name}",
-                        "type parameter ${param.name} has multiple upper bounds",
-                        ownerLocation,
-                    )
-                    return null
-                }
-            }
-
-        return Scala3TypeParam(name = param.name, variance = variance, upperBound = upperBound)
+        return Scala3TypeParam(
+            name = param.name,
+            variance = variance,
+            upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
+            additionalUpperBounds = mapped.drop(1),
+        )
     }
 
     private fun mapVariance(variance: KVariance): Scala3Variance =
