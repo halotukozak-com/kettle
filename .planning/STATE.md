@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: **PHASE 17 CLOSED — FULL SHIP on fast-leg evidence.** Ship-or-refuse fork resolved FULL SHIP (decided in `17-VALUE-CLASS-VERDICT.md` / executed by 17-02/17-03; 17-04 only gathered evidence + worded the tracking files).
-stopped_at: Phase 18 context gathered
-last_updated: "2026-09-03T22:44:13.455Z"
-last_activity: 2026-09-03 — 16-04 committed (`ea954db`/`e6c574f`); Phase 16 CLOSED, Phase 17 next
+status: **PHASE 18 IN PROGRESS (1/4 plans)** — 18-01 (showcase extension) done; 18-02/18-03/18-04 remain.
+stopped_at: Completed 18-01-PLAN.md
+last_updated: "2026-09-03T23:18:00.864Z"
+last_activity: 2026-09-04 — 18-01 committed (`762aeaf`/`e422a52`/`355e5f7`); Phase 18 in progress, 18-02 next
 progress:
   total_phases: 8
   completed_phases: 7
-  total_plans: 25
-  completed_plans: 25
+  total_plans: 29
+  completed_plans: 26
 ---
 
 # Project State
@@ -33,7 +33,30 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 17 CLOSED — Value Classes & Unsigned Primitives (4/4 plans complete). Phase 16 CLOSED. **Phase 18 (Milestone Validation) next.**
+Phase: 18 IN PROGRESS — Milestone Validation (1/4 plans complete). Phase 17 CLOSED. **18-02 (CI wiring) next.**
+Plan: 18-01 (showcase extension, `requirements: []`) done — see "### Phase 18-01 (2026-09-04)" below.
+Status: **PHASE 18 IN PROGRESS.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
+22 assertion-bearing Scala consumer demos for all 9 in-scope v1.1 constructs; `./run.sh` (3.3.8 leg) verified
+green. 18-02 (CI wiring), 18-03 (both-legs gate), 18-04 (closing/VALID-01) remain.
+
+### Phase 18-01 (2026-09-04)
+- Extended `Defaults.kt` (Person/middleDefault/Sized — DEFARG-01/02/03) and `Variance.kt` (Pair<A,B>/Tag —
+  GENINFER-02 two-type-param) in `examples/feature-showcase/kotlin-lib`.
+- Created `ValueClasses.kt` (Meters/Name, addU/wideU/byteU/shortU — VALCLASS-01/02), `TypeAliases.kt`
+  (AliasedBox/BoxAlias, Handler — TYPEALIAS-01/02), `InterfaceDelegation.kt` (Repo/Backing/Store — DELEG-01),
+  `InnerClasses.kt` (Outer/Inner — INNER-01).
+- Extended `Main.scala` with 22 `assert(...)` statements across all 9 constructs, every expected value copied
+  verbatim from the corresponding passing rung-3 acceptance test; removed the stale GENINFER-02 "currently
+  mis-infers" workaround comment (Phase 16 fixed the gap) and replaced it with an assertion-bearing demo of
+  inferred `new Box(...)`, bare `Box(...)` (Creator Applications), and `Pair(a,b)` two-type-param inference.
+- Verified via `./run.sh` (3.3.8 consumer leg): real kotlinc → real Kettle plugin → real scalac → real JVM,
+  exit code 0, `Done.` printed, zero `AssertionError`. `git status --porcelain -- 'kettle-*/src/main/*'`
+  confirmed empty — zero Kettle production code touched.
+- No requirement IDs ticked (by design — 18-04 owns VALID-01). See
+  `.planning/phases/18-milestone-validation/18-01-SUMMARY.md`.
+
+--- (prior status, retained for context) ---
+Phase 17 CLOSED — Value Classes & Unsigned Primitives (4/4 plans complete). Phase 16 CLOSED.
 Plan: 17-04 (closing, `requirements: [VALCLASS-01, VALCLASS-02]`) done — see "### Phase 17 close (17-04, 2026-09-04)" below. 17-01/02/03 done before it.
 Status: **PHASE 17 CLOSED — FULL SHIP on fast-leg evidence.** Ship-or-refuse fork resolved FULL SHIP (decided in `17-VALUE-CLASS-VERDICT.md` / executed by 17-02/17-03; 17-04 only gathered evidence + worded the tracking files).
 - **VALCLASS-01** (`[x]` "Validated (fast leg)"): a Kotlin function taking/returning a single-field `@JvmInline value class` over a primitive or `String` is Scala-callable and executes — erase-EVERYWHERE to the underlying (zero `Scala3TreePickler` change) + `ModuleFacadeRuntimeBacking` `.class`-scan of kotlinc's `-<hash>` mangle. `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"`. TOP-LEVEL functions only.
@@ -98,6 +121,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 17 P02 | ~2.5h | 3 tasks | 14 files |
 | Phase 17 P03 | ~3.5h | 2 tasks | 6 files |
 | Phase 17-value-classes-unsigned-primitives P04 | ~40min | 2 tasks | 2 files |
+| Phase 18 P01 | 20min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -943,6 +967,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T22:44:13.449Z
-Resume file: .planning/phases/18-milestone-validation/18-CONTEXT.md
-Stopped at: Phase 18 context gathered
+Last session: 2026-09-03T23:18:00.860Z
+Resume file: .planning/phases/18-milestone-validation/18-02-PLAN.md
+Stopped at: Completed 18-01-PLAN.md
