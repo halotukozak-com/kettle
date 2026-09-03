@@ -304,4 +304,81 @@ class Scala3TypeMappingTest {
         val listOfMeters = KTypeRef("kotlin.collections", "List", typeArguments = listOf(meters()))
         assertFalse(Scala3TypeMapping.unrepresentableReason(listOfMeters) == null)
     }
+
+    // VALCLASS-02 (Phase 17, 17-03): `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride VALCLASS-01's mechanism
+    // UNCHANGED (`17-VALUE-CLASS-VERDICT.md` `valclass-02 route: rides-01`) -- their IR carries the same
+    // single-primitive-underlying shape a source value class does (17-01 `UINT_IR_MATCHES_SOURCE_VC`), so
+    // `tableStakesValueClassUnderlying` erases them with NO unsigned-specific code path.
+
+    @Test
+    fun `the four unsigned primitives erase to their signed Scala underlying via the same table-stakes path`() {
+        val cases =
+            mapOf(
+                "UInt" to ("kotlin.Int" to Scala3TypeRef("scala", "Int")),
+                "ULong" to ("kotlin.Long" to Scala3TypeRef("scala", "Long")),
+                "UByte" to ("kotlin.Byte" to Scala3TypeRef("scala", "Byte")),
+                "UShort" to ("kotlin.Short" to Scala3TypeRef("scala", "Short")),
+            )
+        for ((name, expectation) in cases) {
+            val (underlyingName, expected) = expectation
+            val ref =
+                KTypeRef(
+                    "kotlin",
+                    name,
+                    isValueClass = true,
+                    valueClassUnderlying = KTypeRef("kotlin", underlyingName.substringAfter('.')),
+                )
+            assertEquals(expected, Scala3TypeMapping.tableStakesValueClassUnderlying(ref), "kotlin.$name should erase to $expected")
+        }
+    }
+
+    @Test
+    fun `a nullable unsigned-primitive value class does not erase`() {
+        val nullableUInt =
+            KTypeRef("kotlin", "UInt", isValueClass = true, isNullable = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nullableUInt))
+    }
+
+    // VALCLASS-02 (17-03): the still-refused deep-cut guards, each proven with a fixture-shaped ref reaching
+    // the real predicate (not merely trusting 17-01's measurement).
+
+    @Test
+    fun `an interface-implementing value class does not erase - iface-impl guard targeted`() {
+        val ordinal =
+            KTypeRef(
+                "kettle.sample",
+                "Ordinal",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin", "Int"),
+                valueClassHasExtraSupertype = true,
+            )
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(ordinal))
+        // No regression to 17-02's shipped case: a value class with NO extra supertype still erases.
+        val plainOrdinal = ordinal.copy(valueClassHasExtraSupertype = false)
+        assertEquals(Scala3TypeRef("scala", "Int"), Scala3TypeMapping.tableStakesValueClassUnderlying(plainOrdinal))
+    }
+
+    @Test
+    fun `kotlin Result is refused with an explicit named diagnostic`() {
+        val result = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")), isValueClass = true)
+        val reason = Scala3TypeMapping.unrepresentableReason(result)
+        assertFalse(reason == null, "kotlin.Result must be refused")
+        assertTrue(reason!!.contains("kotlin.Result"), "the diagnostic must name kotlin.Result explicitly; got: $reason")
+        assertEquals(
+            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
+            Scala3TypeMapping.unrepresentableConstruct(result),
+        )
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(result), "kotlin.Result never erases at a table-stakes position")
+    }
+
+    @Test
+    fun `kotlin Result is refused even when a given IR read did not flag it as a value class`() {
+        val result = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")))
+        val reason = Scala3TypeMapping.unrepresentableReason(result)
+        assertTrue(reason != null && reason.contains("kotlin.Result"), "got: $reason")
+        assertEquals(
+            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
+            Scala3TypeMapping.unrepresentableConstruct(result),
+        )
+    }
 }

@@ -195,6 +195,12 @@ object Scala3TypeMapping {
             // FIDELITY-07 (fixed 2026-08-28): a Kotlin function type is representable now -- see
             // isKotlinFunctionType's KDoc. No longer refused here.
 
+            // VALCLASS-02 (17-03): kotlin.Result<T> is a @JvmInline value class over `Any?` -- refused
+            // under the SAME category as any other value class, but with an explicit named diagnostic (see
+            // unrepresentableReason). Checked by dotted name so it is caught even if a given IR read did not
+            // flag `isValueClass` on the stdlib type.
+            ref.dottedName == "kotlin.Result" -> UnsupportedConstruct.VALUE_CLASS
+
             // FUTURE-05 (found 2026-08-29): a @JvmInline value class -- see KTypeRef.isValueClass's own
             // KDoc for the measured ABI reasons (private/synthetic real constructor, kotlinc's own
             // undocumented parameter-position name mangling) this is refused rather than silently mapped
@@ -230,6 +236,15 @@ object Scala3TypeMapping {
     fun unrepresentableReason(ref: KTypeRef): String? =
         when {
             // FIDELITY-07 (fixed 2026-08-28): representable now -- see isKotlinFunctionType's KDoc.
+
+            // VALCLASS-02 (17-03): kotlin.Result<T> is a @JvmInline value class whose underlying is `Any?`.
+            // It already fails the value-class allowlist below, but an EXPLICIT, named diagnostic is
+            // required by ROADMAP success criterion 4 -- so the located message says "kotlin.Result" rather
+            // than the generic value-class wording. Same UnsupportedConstruct.VALUE_CLASS category.
+            ref.dottedName == "kotlin.Result" ->
+                "kotlin.Result<T> is a @JvmInline value class over kotlin.Any?; its erased compiled ABI " +
+                    "(a static constructor-impl over java.lang.Object, box/unbox indirection, kotlinc " +
+                    "parameter-position name mangling) is not representable"
 
             // FUTURE-05 (found 2026-08-29): a @JvmInline value class's real compiled ABI (private/synthetic
             // <init>, a static constructor-impl factory, kotlinc's own undocumented parameter-position name
@@ -283,7 +298,11 @@ object Scala3TypeMapping {
         val underlying = ref.valueClassUnderlying ?: return null
         if (underlying.isValueClass) return null // nested value class -> refuse
         if (underlying.dottedName !in VALUE_CLASS_UNDERLYING_ALLOWLIST) return null
-        // 17-03: iface-impl guard goes here (refuse a value class declaring a non-kotlin.Any supertype).
+        // VALCLASS-02 (17-03, `iface-impl guard: targeted`): a value class that implements an interface
+        // (`Ordinal : Comparable<Ordinal>`) is kept refused -- kotlinc boxes it whenever it is used AS the
+        // interface, which erase-everywhere cannot represent (a scope decision per 17-CONTEXT.md, even
+        // though 17-01 measured that a direct-position `bump(o: Ordinal)` would still functionally erase).
+        if (ref.valueClassHasExtraSupertype) return null
         return toScala3(underlying) // reuses BUILTINS; underlying is a proven-representable primitive/String
     }
 
