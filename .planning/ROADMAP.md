@@ -305,10 +305,12 @@ is last of the feature phases and positioned so a "refuse more sub-cases" outcom
    hazard; fast-leg-only per STATE.md § "v1.1 Phases 14-17 — fast-leg-only execution", both legs batched into Phase 18)
    Plans:
 
-- [ ] 17-01-PLAN.md — Ground truth: kotlinc value-class ABI + box-vs-erase matrix + UInt/interface-impl IR probes
-  (`ValueClassIrProbeTest`), native `opaque type` reference dump (`ValueClassGroundTruthTest`), today's refusal pinned,
-  writes `17-VALUE-CLASS-VERDICT.md` with the target-shape decision + the ship-or-refuse fork (measurement only, no
-  requirement IDs)
+- [x] 17-01-PLAN.md — Ground truth: kotlinc value-class ABI + box-vs-erase matrix + UInt/interface-impl IR probes
+  (`ValueClassIrProbeTest`, 10 tests both legs), native `opaque type` reference dump (`ValueClassGroundTruthTest`, 4
+  tests both legs), today's refusal pinned, `17-VALUE-CLASS-VERDICT.md` written. **Verdict: `target shape:
+  erase-everywhere` / `valclass-01 route: ship` / `valclass-02 route: rides-01` / `valclass scope: functions` /
+  `iface-impl guard: targeted`.** Measurement only, ZERO production code, no requirement IDs. Commits
+  `11b8c79`/`90f4fc3`/`0ed98e4`; fast-leg full gate green (8m 2s).
 - [ ] 17-02-PLAN.md — VALCLASS-01 implementation: `KTypeRef.valueClassUnderlying`, `Scala3TypeMapping` erase at the
   mapper call sites (position-scoped), the `.class`-scanning mangled-name forwarder kind; `Scala3TreePickler.kt`
   expected byte-identical (no requirement IDs)
@@ -356,10 +358,10 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
-| 17. Value Classes & Unsigned Primitives           | v1.1      | 0/4            | Not started | -          |
+| 17. Value Classes & Unsigned Primitives           | v1.1      | 1/4            | In Progress | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 6/8 phases, 22 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
+**v1.1: 6/8 phases, 23 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
 Phase 16 closed with GENINFER-02 shipped [fast-leg, both-legs confirmation the #1 Phase-18 item] and BOUNDS-02
 deferred to v2 in full — both class-level and method-level f-bounds refused.)
