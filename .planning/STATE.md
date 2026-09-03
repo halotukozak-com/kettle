@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: "Phase 14 (Default Argument Values, Full) closed on fast-leg evidence. DEFARG-01/02/03 ticked 'Validated (fast leg)' (provisional, Phase 18 confirms on 3.3.8). Next: Phase 15 — Complex Type-Parameter Bounds (fully planned, commit 250c884)."
-stopped_at: Completed 14-05-PLAN.md — Phase 14 closed; DEFARG-01/02/03 ticked (fast leg)
-last_updated: "2026-09-03T13:27:00.000Z"
-last_activity: 2026-09-03 — 14-05 committed (2486e65 docs); Phase 14 closed on fast-leg evidence, DEFARG-01/02/03 ticked "Validated (fast leg)"; see "Phase 14 close (14-05)" note below
+status: "Phase 15 in progress; 15-01 (ground truth, no requirement ID) complete, 15-02 next. Measured: the intersection-bound TASTY encoding is SLOT-DEPENDENT (TYPEBOUNDStpt uses APPLIEDtpt(scala.&), only class-level TYPEBOUNDS uses ANDtype) — see 15-ANDTYPE-VERDICT.md."
+stopped_at: Completed 15-01-PLAN.md — intersection-bound ground truth; verdict written; zero production code
+last_updated: "2026-09-03T15:30:00.000Z"
+last_activity: 2026-09-03 — 15-01 committed (feb99de test, 32ec1c6 verdict); Phase 15 ground truth done, 15-02 next; see "Phase 15 — 15-01 ground truth" note below
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 17
-  completed_plans: 14
+  total_plans: 20
+  completed_plans: 15
 ---
 
 # Project State
@@ -33,10 +33,10 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 14 closed. Next: Phase 15 — Complex Type-Parameter Bounds (already fully planned, commit 250c884)
-Plan: 14-05 (closing) complete
-Status: DEFARG-01/02/03 ticked "Validated (fast leg)" in REQUIREMENTS.md (provisional, per the Phases-14-17 fast-leg-only policy — Phase 18 confirms on 3.3.8). FEATURE-PARITY.md row 8 moved Partial -> Complete. Scala3TreePickler.kt stayed byte-identical the whole phase. Zero production code changed by 14-05.
-Last activity: 2026-09-03 — 14-05 committed (2486e65 docs); Phase 14 (Default Argument Values, Full) closed on fast-leg evidence; see "Phase 14 close (14-05)" note below
+Phase: 15 in progress — Complex Type-Parameter Bounds. 15-01 complete, 15-02 next.
+Plan: 15-01 (ground truth, NO requirement ID) complete — `IntersectionBoundGroundTruthTest` (8 tests, both legs) + `15-ANDTYPE-VERDICT.md`
+Status: `andtype hi-position: other` / `andtype nesting: left-associative`. The encoding is SLOT-DEPENDENT: class-level `TYPEBOUNDS` (163) uses a direct `ANDtype` (165) with bare operands; method/ctor `TYPEBOUNDStpt` (164) uses `APPLIEDtpt` (162) of `scala.&` with IDENTtpt-wrapped operands — 15-RESEARCH's ANDtype-everywhere assumption is overturned. Native execution value `14` pinned for 15-02's acceptance test. Zero production code changed; NO requirement ID ticked; REQUIREMENTS.md / FEATURE-PARITY.md untouched (15-03 owns those).
+Last activity: 2026-09-03 — 15-01 committed (feb99de test, 32ec1c6 verdict); fast-leg full gate green (1m 57s)
 Parallel: Phase 15 fully planned (3 plans, commit 250c884)
 
 v1.1 roadmap: 8 phases (11-18), execute in numeric order.
@@ -465,6 +465,40 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   `git stash list` empty. Two files modified: `.planning/REQUIREMENTS.md`, `.planning/FEATURE-PARITY.md`,
   one commit (`2486e65`).
 
+### Phase 15 — 15-01 ground truth (2026-09-03)
+
+- **`andtype hi-position: other`, `andtype nesting: left-associative`** (`15-ANDTYPE-VERDICT.md`,
+  `IntersectionBoundGroundTruthTest` — 8 tests, green on BOTH legs, run sequentially).
+- **The intersection-bound TASTY encoding is SLOT-DEPENDENT** — this overturns the central assumption of
+  `15-RESEARCH.md` / `15-CONTEXT.md` (both said `ANDtype` everywhere in the hi-position):
+  - **class-level `TYPEBOUNDS` (163)** (`classLevelTypeParam`, `Scala3TreePickler.kt:805`): hi is a direct
+    **`ANDtype` (165)** with **bare `TYPEREF`** operands (`NATIVE_ANDTYPE_OPERANDS_IDENTTPT_WRAPPED = false`);
+    left-nested `ANDtype(ANDtype(A,B),C)` for 3+.
+  - **method/ctor `TYPEBOUNDStpt` (164)** (`constructorLevelTypeParam` `:836`,
+    `selfAwareConstructorLevelTypeParam` `:863`): hi is **`APPLIEDtpt` (162) of tycon `scala.&`** with
+    **`IDENTtpt`-wrapped** operands — `&[A,B]`, the syntactic infix form, NOT `ANDtype`
+    (`NATIVE_TPT_INTERSECTION_OPERANDS_IDENTTPT_WRAPPED = true`); left-nested `&[&[A,B],C]` for 3+.
+- No inter-operand `SHAREDtype` back-reference in either encoding. f-bound component measured:
+  `Comparable` → `java.lang.Comparable`, `java.io.Serializable` → `java.io.Serializable`, `T` inside
+  `Comparable[T]` is `IDENTtpt "T" -> TYPEREFdirect` (no new self-reference machinery needed).
+- **scalac ACCEPTS the dumped bound** — a `-Werror` consumer module resolved `Bounds.pick` + `Holder` from
+  the dumped TASTY on both legs; negative control (satisfies only one bound) failed. `BoundsProbe.run`
+  executed to **`14`** on both legs — the value 15-02's `MultipleUpperBoundsAcceptanceTest` must reproduce.
+- **15-02 guidance** (from the verdict § Consequences): first run a throwaway readback experiment — a
+  hand-built `ANDtype` in a `TYPEBOUNDStpt` MAY unpickle fine (Kettle already writes a bare `TYPEREF`
+  unwrapped there and scalac accepts it). If accepted → one shared `andType` (`ANDtype`, bare) writer for
+  all 3 sites. If rejected → slot-dependent pair (`ANDtype`/bare for class; `APPLIEDtpt(scala.&)`/
+  `IDENTtpt`-wrapped for the two `TYPEBOUNDStpt` sites). Model field `Scala3TypeParam.additionalUpperBounds`;
+  mapper `mapTypeParam` terminal `else` + `typeParamIsMappable` size cap; flip 4 stale
+  `MULTIPLE_UPPER_BOUNDS` test sites (substitute `REIFIED_TYPE_PARAMETER`).
+- **Residual, handed to 15-02**: (OQ3) whether a single-bound class-level f-bound
+  (`class Sorter<T : Comparable<T>>`) throws uncaught vs is refused — NOT probed here; 15-RESEARCH reads it
+  as an uncaught throw via `typeRef`'s `requireNotNull(owner)`; Phase 16 / BOUNDS-02 owns the fix, 15-02
+  documents the failure mode in its SUMMARY. (OQ4) `kotlin.Comparable<T>` / `java.io.Serializable` map
+  cleanly — expected yes, 15-02's acceptance fixture confirms.
+- 15-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green (1m 57s);
+  `git stash list` empty. Two files created: the test + the verdict.
+
 ### Open Items Carried Into v1.1
 
 - ~~**Retroactive formalization**~~ — DONE (11-03): FIDELITY-01a/02/03/04/05/06/14, FUTURE-07/10/11, GENINFER-01
@@ -484,6 +518,6 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
 
 ## Session Continuity
 
-Last session: 2026-09-03T13:10:35.718Z
+Last session: 2026-09-03T15:30:00.000Z
 Resume file: None
-Stopped at: Completed 14-04-PLAN.md
+Stopped at: Completed 15-01-PLAN.md — intersection-bound ground truth; 15-02 next
