@@ -227,7 +227,19 @@ warm-up before the symbol-sharing pickler work in Phase 16. **Depends on**: Phas
    `MirrorAcceptanceTest` green on both legs); a bound referencing an unrepresentable type inherits the refusal with a
    located diagnostic.
 4. Both showcases rebuild green on both legs; the full downstream test gate is green on both legs independently.
-   **Plans**: TBD
+   **Plans**: 3 plans (sequential — waves 1/2/3, per the concurrent-Gradle-build hazard; fast-leg-only per STATE.md
+   § "v1.1 Phases 14-17 — fast-leg-only execution", both legs batched into Phase 18)
+   Plans:
+
+- [ ] 15-01-PLAN.md — Ground truth: dump real scalac's `ANDtype` `TYPEBOUNDStpt`/`TYPEBOUNDS` hi-position tag tree
+  (method + class, 2 and 3 bounds) on BOTH legs, prove acceptance + execution, write the `andtype hi-position:` /
+  `andtype nesting:` verdict (measurement only, no requirement IDs)
+- [ ] 15-02-PLAN.md — Implementation: additive `Scala3TypeParam.additionalUpperBounds`; replace the mapper's
+  `MULTIPLE_UPPER_BOUNDS` refusal + relax `typeParamIsMappable`; new `ANDtype` writer + shared `upperBoundTree` helper
+  at all three pickler sites (single-bound path byte-identical); flip the four stale refusal test sites; rung-3
+  `MultipleUpperBoundsAcceptanceTest` (no requirement IDs)
+- [ ] 15-03-PLAN.md — Closing: golden-byte guard + fast-leg full gate + fast-leg showcase rebuilds, then tick BOUNDS-01
+  "Validated (fast leg)" and add the FEATURE-PARITY row + dated footer (provisional pending Phase 18)
 
 ### Phase 16: Generic-Constructor Type Inference & F-Bounds
 
@@ -308,7 +320,7 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
 | 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
 | 14. Default Argument Values (Full)                | v1.1      | 1/5            | In Progress | -          |
-| 15. Complex Type-Parameter Bounds                 | v1.1      | 0/TBD          | Not started | -          |
+| 15. Complex Type-Parameter Bounds                 | v1.1      | 0/3            | Planned     | -          |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 0/TBD          | Not started | -          |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 0/TBD          | Not started | -          |
 | 18. Milestone Validation                          | v1.1      | 0/TBD          | Not started | -          |
