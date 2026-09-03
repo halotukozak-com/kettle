@@ -62,10 +62,16 @@ class DataClassMappingTest {
     }
 
     @Test
-    fun `data class method list is exactly the ten synthesized case-class members`() {
+    fun `data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads`() {
         val unit = mapOne(pointDecl())
+        // Point(x: Int, y: Int): the DEFARG-01 candidates are the trailing drops [0] and [], then the
+        // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
+        // (both fields are Int; the first-seen-wins rule keeps only the trailing-suffix drop). So `copy`
+        // appears three times: full-arity, drop-y ([0]), and zero-arg ([]).
         assertEquals(
             listOf(
+                "copy",
+                "copy",
                 "copy",
                 "equals",
                 "hashCode",
@@ -85,21 +91,64 @@ class DataClassMappingTest {
     @Test
     fun `synthesized member signatures match spec`() {
         val unit = mapOne(pointDecl())
-        val methods = unit.classDef!!.methods.associateBy { it.name }
+        val methods = unit.classDef!!.methods
+        // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
+        // explicitly instead.
+        val copies = methods.filter { it.name == "copy" }
         assertEquals(
-            listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
-            methods.getValue("copy").params,
+            listOf(
+                listOf("x", "y"),
+                listOf("x"),
+                emptyList(),
+            ),
+            copies.map { c -> c.params.map { it.name } },
         )
-        assertEquals(Scala3TypeRef.INT, methods.getValue("_1").returnType)
-        assertFalse(methods.getValue("_1").hasParamClause)
-        assertEquals(Scala3TypeRef.ANY, methods.getValue("productElement").returnType)
+        assertEquals(
+            listOf(null, listOf(0), emptyList<Int>()),
+            copies.map { it.copyOverload?.suppliedIndices },
+        )
+        val byName = methods.associateBy { it.name }
+        assertEquals(Scala3TypeRef.INT, byName.getValue("_1").returnType)
+        assertFalse(byName.getValue("_1").hasParamClause)
+        assertEquals(Scala3TypeRef.ANY, byName.getValue("productElement").returnType)
         assertEquals(
             Scala3TypeRef.ANY,
-            methods
+            byName
                 .getValue("equals")
                 .params
                 .single()
                 .type,
+        )
+    }
+
+    @Test
+    fun `copy overloads with distinct field types keep BOTH single-parameter drops`() {
+        // data class Person(name: String, age: Int): the single non-final drop [1] erases to copy(I),
+        // which does NOT collide with [0]'s copy(String) -- so the leading-field drop survives here, the
+        // positive control proving the collision rule drops only GENUINE erasure collisions.
+        val personDecl =
+            KClassDecl(
+                PKG,
+                "Person",
+                KDeclKind.CLASS,
+                isData = true,
+                primaryConstructorParams =
+                    listOf(KValueParam("name", KTypeRef("kotlin", "String")), KValueParam("age", INT_REF)),
+            )
+        val unit = mapOne(personDecl)
+        val copies = unit.classDef!!.methods.filter { it.name == "copy" }
+        assertEquals(
+            listOf(null, listOf(0), emptyList<Int>(), listOf(1)),
+            copies.map { it.copyOverload?.suppliedIndices },
+        )
+        assertEquals(
+            listOf(
+                listOf("name", "age"),
+                listOf("name"),
+                emptyList(),
+                listOf("age"),
+            ),
+            copies.map { c -> c.params.map { it.name } },
         )
     }
 

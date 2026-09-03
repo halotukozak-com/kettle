@@ -349,6 +349,48 @@ class CaseClassRuntimeBackingTest {
     }
 
     @Test
+    fun `DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD`(
+        @TempDir tmp: Path,
+    ) {
+        // Point(x, y) with the DEFARG-01 overload set that survives the erasure filter for two Int fields:
+        // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
+        val spec =
+            pointSpec.copy(
+                copyOverloads =
+                    listOf(
+                        RuntimeBackingSpec.CopyOverload(listOf(0)),
+                        RuntimeBackingSpec.CopyOverload(emptyList()),
+                    ),
+            )
+        val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
+        check(result is CaseClassRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
+        write(tmp, "kettle/sample/Point", result.rootBytes)
+        write(tmp, "kettle/sample/Point\$", result.moduleBytes)
+        val pointClass = classpathLoader(tmp).loadClass("kettle.sample.Point")
+
+        val instance =
+            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(3, 4)
+
+        // copy(Int): supplies x, omits y -- y must come from the receiver's CURRENT field, not a dummy.
+        val dropY = pointClass.getMethod("copy", Int::class.javaPrimitiveType).invoke(instance, 10)
+        assertEquals(10, pointClass.getMethod("x").invoke(dropY))
+        assertEquals(4, pointClass.getMethod("y").invoke(dropY))
+
+        // copy(): supplies nothing -- both fields come from the receiver.
+        val zeroArg = pointClass.getMethod("copy").invoke(instance)
+        assertEquals(3, pointClass.getMethod("x").invoke(zeroArg))
+        assertEquals(4, pointClass.getMethod("y").invoke(zeroArg))
+
+        // the full-arity copy is unchanged and still present.
+        val full =
+            pointClass
+                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(instance, 7, 8)
+        assertEquals(7, pointClass.getMethod("x").invoke(full))
+        assertEquals(8, pointClass.getMethod("y").invoke(full))
+    }
+
+    @Test
     fun `productElement out of range throws IndexOutOfBoundsException`(
         @TempDir tmp: Path,
     ) {

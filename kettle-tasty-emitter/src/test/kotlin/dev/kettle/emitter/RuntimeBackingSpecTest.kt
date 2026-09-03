@@ -806,6 +806,27 @@ class RuntimeBackingSpecTest {
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
+    @Test
+    fun `render-parse round-trips a copyoverload line, including the empty-list sentinel`() {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.CASE_CLASS,
+                rootInternalName = "kettle/sample/Point",
+                moduleInternalName = $$"kettle/sample/Point$",
+                simpleName = "Point",
+                accessors = listOf(RuntimeBackingSpec.Accessor("x", "I"), RuntimeBackingSpec.Accessor("y", "I")),
+                copyOverloads =
+                    listOf(
+                        RuntimeBackingSpec.CopyOverload(listOf(0)),
+                        RuntimeBackingSpec.CopyOverload(emptyList()),
+                    ),
+            )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertTrue(rendered.contains("\ncopyoverload 0\n"), "rendered was: $rendered")
+        assertTrue(rendered.contains("\ncopyoverload -\n"), "rendered was: $rendered")
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
+    }
+
     // ---- FIDELITY-02: operator-alias forwarder runtime backing ----
 
     @Test

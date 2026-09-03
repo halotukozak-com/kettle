@@ -24,10 +24,19 @@ internal object CaseClassSynthesis {
      * The ten-plus-N Scala 3 case-class members, derived from primary-constructor parameters ONLY, in the
      * exact order 04-01 measured and 04-04 pickles: `copy`, `equals`, `hashCode`, `toString`, `canEqual`,
      * `productArity`, `productPrefix`, `productElement`, `productElementName`, then `_1` .. `_N`.
+     *
+     * [synthesizePartialCopy] (DEFARG-01, Phase 14): when true, the full-arity `copy` is followed by the
+     * reduced-arity partial-`copy` overload set ([copyOverloads]). The caller passes `false` for a NESTED
+     * data class (`Either.Left`): real scalac's own patternMatcher phase crashes with `MissingType` on a
+     * nested case class carrying more than one `copy` DEFDEF (the reduced overload's owner-qualified
+     * self-type reference is mis-resolved as a package member once dotc's case-class completer re-derives
+     * `copy`). Fixing that would need `Scala3TreePickler` work outside Phase 14's boundary, so nested
+     * data-class partial `copy` stays deferred; `p.copy(x = 10)` on a TOP-LEVEL data class is unaffected.
      */
     fun classMembers(
         selfType: Scala3TypeRef,
         ctorParams: List<Scala3Param>,
+        synthesizePartialCopy: Boolean = true,
     ): List<Scala3DefDef> {
         val positional =
             ctorParams.mapIndexed { index, param ->
@@ -57,7 +66,8 @@ internal object CaseClassSynthesis {
                     params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
                 ),
             )
-        return listOf(fullArityCopy) + copyOverloads(selfType, ctorParams) + protocol + positional
+        val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams) else emptyList()
+        return listOf(fullArityCopy) + partialCopies + protocol + positional
     }
 
     /**
