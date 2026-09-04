@@ -1,8 +1,8 @@
 ---
 phase: 20
 slug: core-v1-0-surface-parity-from-a-plain-jar
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-09-04
 ---
@@ -85,11 +85,13 @@ created: 2026-09-04
 
 ## Validation Sign-Off
 
-- [ ] All tasks have an `<automated>` verify command or a Wave 0 dependency
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 90s (quick run)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have an `<automated>` verify command or a Wave 0 dependency — confirmed against the 7 written
+  plans (`20-01` through `20-07`) by `gsd-plan-checker`: every task carries exactly one `<automated>` command.
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify — confirmed.
+- [x] Wave 0 covers all MISSING references — confirmed, no unattributed `MISSING` refs remained.
+- [x] No watch-mode flags — confirmed.
+- [x] Feedback latency < 90s (quick run) — module-scoped `--tests` runs stay in this range.
+- [x] `nyquist_compliant: true` set in frontmatter.
 
-**Approval:** pending
+**Approval:** approved 2026-09-04 (post-plan-checker pass; 0 blockers, 2 warnings fixed in-place — see
+`20-02-PLAN.md`'s `permittedSubclassesOf` addition)
