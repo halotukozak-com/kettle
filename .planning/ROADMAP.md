@@ -103,9 +103,9 @@ orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consu
   plan** ticks its requirement IDs (measurement / spike / ground-truth plans carry **none**); every ROADMAP / STATE /
   REQUIREMENTS edit is hand-verified before commit.
 
-- [ ] **Phase 19: Consumer-Side Feasibility Spike** — Measurement + prototype only, near-zero production code; resolves
+- [x] **Phase 19: Consumer-Side Feasibility Spike** — Measurement + prototype only, near-zero production code; resolves
   both foundation blockers (standalone-TASTY/`.class`-pairing; metadata-version skew) + five prerequisites, ends with a
-  written go / adjust-scope verdict (mirrors v1.1's Phase 11 Row-27 spike)
+  written go / adjust-scope verdict (mirrors v1.1's Phase 11 Row-27 spike) — **GO**, verdict in `19-SPIKE-VERDICT.md`
 - [ ] **Phase 20: Core v1.0 Surface Parity from a Plain Jar** — `kettle-metadata-frontend` + classpath classifier
   resolver + the differential test harness; classes/interfaces/inheritance, generics-with-variance, objects/companions,
   top-level defs/properties consumed and executed from a plain published jar, both legs
@@ -158,7 +158,8 @@ construct-specific work is built.
   bare-`.tasty` and original-jar-first negative controls — completed 2026-09-04
 - [x] 19-03-PLAN.md — Blocker B: the permanent `MetadataVersionGroundTruthTest` skew matrix + the Audit-1
   `@Metadata` surface probes — completed 2026-09-04
-- [ ] 19-04-PLAN.md — the three audits, `19-SPIKE-VERDICT.md`, the both-legs phase gate, and the CSPIKE-01 tick
+- [x] 19-04-PLAN.md — the three audits, `19-SPIKE-VERDICT.md`, the both-legs phase gate, and the CSPIKE-01 tick —
+  completed 2026-09-04, **verdict: GO**
 
 ### Phase 20: Core v1.0 Surface Parity from a Plain Jar
 
@@ -323,7 +324,7 @@ consumer path additively as reach allows.
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 19. Consumer-Side Feasibility Spike               | v1.2      | 3/4            | In Progress | -          |
+| 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/TBD          | Not started | -          |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
@@ -339,5 +340,7 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 0/6 phases, 0 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 1/6 phases, 4 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
+Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
+measurement on both matrix legs; Phase 20 can now scope `kettle-metadata-frontend` from the verdict alone.
