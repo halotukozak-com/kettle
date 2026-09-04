@@ -57,11 +57,19 @@ the library author and NO Kettle step in the Kotlin build. A third TASTY-generat
 shipped compiler-plugin path (v1.0/v1.1) and the still-deferred Scala 2 path.
 
 **Target features:**
-- A new extraction front-end that reads Kotlin `@Metadata` + `.class` bytecode (via `kotlin-metadata-jvm`
-  + ASM) and produces the same `kettle-model` intermediate representation the IR-based front-end produces —
-  so `kettle-mapper` and `kettle-tasty-emitter` are reused unchanged
-- Delivery as a **Scala 3 compiler plugin** (or a pre-compile step the consumer runs) that resolves a
-  Kotlin dependency jar and emits `.tasty` into the consumer's classpath before typechecking
+- A new extraction front-end (`kotlin-metadata-jvm` + ASM, NO kotlinc dependency) that reads Kotlin
+  `@Metadata` + `.class` bytecode and produces the same `kettle-model` intermediate representation the
+  IR-based front-end produces — so `kettle-mapper` and the `kettle-tasty-emitter` pickler + runtime-backing
+  *cores* are reused (`kettle-model` unchanged; `kettle-mapper` at most one small additive
+  `KSourceLocation`-tolerance change)
+- A **derived-jar emitter**: Scala 3 has no standalone-`.tasty` classpath mode (confirmed against dotty
+  `ClassfileParser`), so v1.2 produces a replacement jar = the dependency's `.class` files patched with a
+  `TASTY` attribute + the generated `.tasty` + any runtime-backing classes
+- Delivery as a **build-tool pre-step** (a Gradle artifact transform, sbt later) that swaps the resolved
+  Kotlin dependency jar for the Kettle-generated derived jar, cached by (jar hash, Kettle version, Scala
+  version). **NOT a Scala 3 compiler plugin** — a `PluginPhase` runs after the frontend has already fixed
+  the classpath and loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY; and a
+  plugin drags `kotlin-metadata-jvm`/ASM into dotc and forces a fragile per-binary-version dotc dependency
 - Parity on the core v1.0 surface first (classes, data classes, sealed hierarchies, enums, generics,
   extension functions, top-level defs/properties), then the v1.1 fidelity surface as reach allows
 - Validated against the same real-world library (Arrow) consumed as a plain published jar, no Kettle plugin
@@ -69,10 +77,13 @@ shipped compiler-plugin path (v1.0/v1.1) and the still-deferred Scala 2 path.
 - `.klib` (Kotlin/Native/Multiplatform container format) is a stretch goal, not foundation — `.class` +
   `kotlin-metadata-jvm` (JVM domain) is the committed scope
 
-**Locked scope decisions** (from `project_kettle_v1_2_intent` memory, 2026-09-02/03): reuse
-`kettle-mapper`/`kettle-tasty-emitter` unchanged; the ONLY genuinely new work is the extraction front-end;
-`.klib` deferred; comparable in nature to the still-deferred Scala 2 → TASTY path (both are "read an
-already-compiled artifact, no build cooperation" paths).
+**Locked scope decisions** (from `project_kettle_v1_2_intent` memory + the v1.2 research, 2026-09-04): the
+genuinely new work is (a) the metadata+bytecode extraction front-end, (b) a classpath-wide classifier
+resolver, (c) the derived-jar emitter, (d) the build-tool delivery transform. `kettle-model` untouched;
+`kettle-mapper` reused (± one additive tolerance change); `kettle-tasty-emitter`'s pickler + backing cores
+reused, its two *orchestrator passes* (`RuntimeBackingPass`, `TastyAttributionPass`) get new consumer-side
+callers. `.klib` deferred. Two foundation blockers to resolve by a measurement spike first: the
+standalone-TASTY / `.class`-pairing question, and metadata-version-skew policy.
 
 ## Requirements
 
