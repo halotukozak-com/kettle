@@ -40,10 +40,13 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val allTopLevelSimpleNames = result.module.files.flatMap { it.classes }.map { it.simpleName }
-        assertTrue("Widget.Companion" !in allTopLevelSimpleNames)
+        // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
+        // EXTRACT-05's differential test (20-05-PLAN.md) caught the pre-fix dot-qualified value as a genuine
+        // divergence from the IR oracle.
+        assertTrue("Companion" !in allTopLevelSimpleNames)
         val registryFile = result.module.files.single { it.fileName == "Registry.kt" }
         val widget = registryFile.classes.single { it.simpleName == "Widget" }
-        assertTrue(widget.nested.any { it.simpleName == "Widget.Companion" && it.isCompanion })
+        assertTrue(widget.nested.any { it.simpleName == "Companion" && it.isCompanion })
     }
 
     @Test

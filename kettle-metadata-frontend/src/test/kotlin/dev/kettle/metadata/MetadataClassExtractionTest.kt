@@ -81,7 +81,11 @@ class MetadataClassExtractionTest {
 
         val companion = decl.nested.single()
         assertTrue(companion.isCompanion)
-        assertEquals("Widget.Companion", companion.simpleName)
+        // A DECLARATION's own simpleName is the BARE relative name ("Companion"), matching
+        // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by EXTRACT-05's
+        // differential test (20-05-PLAN.md), which caught the pre-fix dot-qualified "Widget.Companion" value
+        // as a genuine divergence from the IR oracle.
+        assertEquals("Companion", companion.simpleName)
         assertEquals(KDeclKind.OBJECT, companion.kind)
         val create = companion.functions.single { it.name == "create" }
         assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
@@ -106,8 +110,12 @@ class MetadataClassExtractionTest {
         val crateDecl = extractor.extractClass(crateFile, crateKm)!!
         val sinkDecl = extractor.extractClass(sinkFile, sinkKm)!!
 
-        assertEquals(listOf(KTypeParam("T", variance = KVariance.OUT)), crateDecl.typeParameters)
-        assertEquals(listOf(KTypeParam("T", variance = KVariance.IN)), sinkDecl.typeParameters)
+        // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- EXTRACT-05's
+        // differential test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR
+        // oracle (`IrTypeParameter.superTypes` always carries this bound explicitly).
+        val implicitAny = listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true))
+        assertEquals(listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)), crateDecl.typeParameters)
+        assertEquals(listOf(KTypeParam("T", variance = KVariance.IN, upperBounds = implicitAny)), sinkDecl.typeParameters)
     }
 
     @Test
