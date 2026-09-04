@@ -1,0 +1,137 @@
+package dev.kettle.metadata
+
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVariance
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Proves `MetadataClassExtractor` against the real Phase-20 core fixture jar -- a `KmClass` maps to a
+ * `KClassDecl` with correct kind/supertype-partition/companion-nested-recursion/type-parameter-variance, and
+ * an unresolved supertype degrades to a located diagnostic rather than a crash.
+ */
+class MetadataClassExtractionTest {
+    private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
+    private val diagnostics = MetadataDiagnostics()
+    private val types = MetadataTypeMapper(index, diagnostics)
+    private val members = MetadataMemberExtractor(types, diagnostics)
+    private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
+
+    private fun classFileOf(internalName: String): Pair<KotlinClassFile, kotlin.metadata.KmClass> {
+        val resolved = index.resolve(internalName) as ResolvedClassifier.KotlinAuthored
+        return resolved.classFile to resolved.kmClass
+    }
+
+    @Test
+    fun `Point maps primary-ctor params, properties, functions, and superClass kotlin Any`() {
+        val (classFile, kmClass) = classFileOf("kettle/core/Point")
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        assertEquals("kettle.core", decl.packageName)
+        assertEquals("Point", decl.simpleName)
+        assertEquals(KDeclKind.CLASS, decl.kind)
+        assertEquals(
+            listOf(KValueParam("x", KTypeRef(packageName = "kotlin", simpleName = "Int")), KValueParam("y", KTypeRef(packageName = "kotlin", simpleName = "Int"))),
+            decl.primaryConstructorParams,
+        )
+        assertEquals(setOf("x", "y"), decl.properties.map { it.name }.toSet())
+        assertEquals(setOf("sum"), decl.functions.map { it.name }.toSet())
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Any"), decl.superClass)
+        assertTrue(decl.superInterfaces.isEmpty())
+    }
+
+    @Test
+    fun `Greeter is an INTERFACE with no superClass, is abstract, and declares greet`() {
+        val (classFile, kmClass) = classFileOf("kettle/core/Greeter")
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        assertEquals(KDeclKind.INTERFACE, decl.kind)
+        assertNull(decl.superClass)
+        assertTrue(decl.isAbstract)
+        assertEquals(setOf("greet"), decl.functions.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `EnglishGreeter partitions Greeter as a superInterface and drops the implicit Any`() {
+        val (classFile, kmClass) = classFileOf("kettle/core/EnglishGreeter")
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        assertEquals(listOf(KTypeRef(packageName = "kettle.core", simpleName = "Greeter")), decl.superInterfaces)
+        assertNull(decl.superClass)
+    }
+
+    @Test
+    fun `Widget nested contains exactly the Companion, reachable only through nested`() {
+        val (classFile, kmClass) = classFileOf("kettle/core/Widget")
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        val companion = decl.nested.single()
+        assertTrue(companion.isCompanion)
+        assertEquals("Widget.Companion", companion.simpleName)
+        assertEquals(KDeclKind.OBJECT, companion.kind)
+        val create = companion.functions.single { it.name == "create" }
+        assertEquals("kettle/core/Widget\$Companion", create.jvmOwnerInternalName)
+    }
+
+    @Test
+    fun `Registry is an OBJECT with size and greet`() {
+        val (classFile, kmClass) = classFileOf("kettle/core/Registry")
+
+        val decl = extractor.extractClass(classFile, kmClass)!!
+
+        assertEquals(KDeclKind.OBJECT, decl.kind)
+        assertEquals(setOf("size"), decl.properties.map { it.name }.toSet())
+        assertEquals(setOf("greet"), decl.functions.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `Crate carries out-variance T, Sink carries in-variance T`() {
+        val (crateFile, crateKm) = classFileOf("kettle/core/Crate")
+        val (sinkFile, sinkKm) = classFileOf("kettle/core/Sink")
+
+        val crateDecl = extractor.extractClass(crateFile, crateKm)!!
+        val sinkDecl = extractor.extractClass(sinkFile, sinkKm)!!
+
+        assertEquals(listOf(KTypeParam("T", variance = KVariance.OUT)), crateDecl.typeParameters)
+        assertEquals(listOf(KTypeParam("T", variance = KVariance.IN)), sinkDecl.typeParameters)
+    }
+
+    @Test
+    fun `an unresolved supertype does not crash -- a conservative superInterfaces plus one located diagnostic`(
+        @TempDir tempDir: Path,
+    ) {
+        val target = tempDir.resolve("kettle/core/EnglishGreeter.class")
+        Files.createDirectories(target.parent)
+        Files.write(target, coreEntry("kettle/core/EnglishGreeter.class"))
+        // Deliberately no Greeter.class copied alongside it.
+
+        val isolatedIndex = ClasspathIndex.of(listOf(tempDir))
+        val isolatedDiagnostics = MetadataDiagnostics()
+        val isolatedTypes = MetadataTypeMapper(isolatedIndex, isolatedDiagnostics)
+        val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
+        val isolatedExtractor = MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
+        val resolved = isolatedIndex.resolve("kettle/core/EnglishGreeter") as ResolvedClassifier.KotlinAuthored
+
+        val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
+
+        assertNotNull(decl)
+        assertTrue(decl!!.superInterfaces.isEmpty())
+        val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
+        assertEquals(1, greeterDiagnostics.size)
+        assertEquals("Shapes.kt", greeterDiagnostics.single().location.fileName)
+    }
+}
