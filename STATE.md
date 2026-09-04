@@ -3,18 +3,17 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 context gathered** (`20-CONTEXT.md`,
-  `7d86c22`) — the front-end extraction spec is largely pre-written by `19-SPIKE-VERDICT.md` §8.
-  Next: `/gsd:plan-phase 20`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1`
-  2026-09-04.
-stopped_at: Phase 20 context gathered
-last_updated: "2026-09-04T13:05:02.241Z"
-last_activity: 2026-09-04 — Phase 19 CLOSED (GO verdict); Phase 20 CONTEXT.md captured + committed (`7d86c22`)
+  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 plan created** (7 sequential plans,
+  `9f03f9a`) — **20-01 (fixture set + build wiring) landed** (`e762660`). Next: `20-02-PLAN.md`
+  (classifier resolver). v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 20-01-PLAN.md
+last_updated: "2026-09-04T15:37:18.885Z"
+last_activity: 2026-09-04 — Phase 20 plan 20-01 (core-surface fixture set + build wiring) landed; CoreFixtureHygieneTest green
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 11
+  completed_plans: 5
 ---
 
 # Project State
@@ -44,11 +43,13 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 19 (Consumer-Side Feasibility Spike) — **CLOSED, 4/4 plans complete.** Next: Phase 20 (Core v1.0
-Surface Parity from a Plain Jar), gated on this phase's GO verdict.
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 1/7 plans complete.** Phase 19
+(Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
-Status: **19-04 (closing plan — the three audits + `19-SPIKE-VERDICT.md` + CSPIKE-01) landed 2026-09-04.**
+20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
+Status: **20-01 (fixture set + build wiring — this phase's Wave 0) landed 2026-09-04.** See "### Phase 20 —
+20-01" below for details. Next: 20-02 (classifier resolver).
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -79,6 +80,32 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-01 core-surface fixture set + build wiring (2026-09-04)
+
+- **`coreFixture` plain-kotlinc fixture jar built and cross-wired**, mirroring Phase 19's `toyFixture`
+  source-set/jar/consumable-configuration pattern verbatim (in a NEW, parallel `kettle-testkit` source set;
+  `toyFixture`/`toyFixtureOld` left byte-unchanged). `kettle-testkit-core-fixture.jar` (package
+  `kettle.core`, deliberately distinct from Phase 19's `kettle.sample`) carries all four Phase-20 locked
+  rung-3 constructs — plain class (`Point`), out/in-variance generics (`Crate<out T>`/`Sink<in T>`),
+  object + companion (`Registry`/`Widget.Companion`), 2-file `@JvmMultifileClass` facade
+  (`Utils__UtilsAKt.class`/`Utils__UtilsBKt.class`) — plus a non-generic interface/impl pair
+  (`Greeter`/`EnglishGreeter`) for the classifier resolver to partition.
+- **Cross-project wiring landed with zero task-cycle issues**: the jar reaches `:kettle-metadata-frontend:test`
+  and `:kettle-testkit:test` as a file (`-Dkettle.coreFixture.jar`, via a non-purity-scanned resolvable
+  configuration in the frontend module); the fixture's ORIGINAL `.kt` SOURCES reach
+  `:kettle-compiler-plugin:test` as a directory input (`-Dkettle.coreFixture.srcDir`) for the future
+  differential test's IR oracle. `asm-tree` promoted from `testImplementation` to `implementation` in
+  `kettle-metadata-frontend` (src/main needs `ClassNode`/`AnnotationNode`/`InnerClassNode`); both purity
+  guards (`checkFrontendPurity`, `checkModelPurity`) stayed green.
+- **`CoreFixtureHygieneTest` (5 tests, permanent, all green)** mechanically proves the fixture jar is
+  `dev.kettle`-free and `TASTY`-free, the four locked constructs are structurally present, the multifile
+  facade is real (exactly two `Utils__*.class` parts, measured names recorded above), and `Greeter` carries
+  `ACC_INTERFACE` while `EnglishGreeter` does not.
+- 20-01 ticked NO requirement IDs (matches the plan's own `<verification>` block); zero production code
+  changed outside `kettle-testkit`/`kettle-metadata-frontend`/`kettle-compiler-plugin` build files and the
+  new fixture/test files. See
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-01-SUMMARY.md`.
 
 ### Phase 19 — 19-01 module topology + toy fixture + ConsumerJarOracle (2026-09-04)
 
@@ -394,6 +421,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 19 P02 | ~140min | 3 tasks | 5 files (4 created, 1 modified) |
 | Phase 19 P03 | ~100min | 3 tasks | 6 files (3 created, 3 modified) |
 | Phase 19 P04 | ~90min | 3 tasks | 4 files (1 created: `19-SPIKE-VERDICT.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
+| Phase 20 P01 | ~45min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -1257,6 +1285,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T13:05:02.236Z
-Resume file: .planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-CONTEXT.md
-Stopped at: Phase 20 context gathered
+Last session: 2026-09-04T15:37:18.881Z
+Resume file: None
+Stopped at: Completed 20-01-PLAN.md
