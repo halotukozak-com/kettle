@@ -44,6 +44,34 @@ val toyFixtureElements =
     }
 artifacts.add(toyFixtureElements.name, toyFixtureJar)
 
+// Phase 19 / CSPIKE-01 (Blocker B): the same toy sources stamped with an OLDER @Metadata version, so the
+// version-skew matrix has a real backward-compat point rather than only a synthetic patch. The Kotlin
+// COMPILER is unchanged (kettleKotlinVersion stays the single knob, VERSCFG-02) — only the metadata
+// version it stamps is lowered.
+val toyFixtureOld: SourceSet =
+    sourceSets.create("toyFixtureOld") {
+        kotlin.setSrcDirs(listOf("src/toyFixture/kotlin"))
+    }
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileToyFixtureOldKotlin") {
+    compilerOptions.freeCompilerArgs.add("-Xmetadata-version=2.0.0")
+}
+
+val toyFixtureOldJar =
+    tasks.register<Jar>("toyFixtureOldJar") {
+        group = "build"
+        description = "The toy library stamped with an older @Metadata version (Blocker B skew matrix)."
+        archiveClassifier.set("toy-fixture-old")
+        from(toyFixtureOld.output)
+    }
+
+val toyFixtureOldElements =
+    configurations.create("toyFixtureOldElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(toyFixtureOldElements.name, toyFixtureOldJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -63,6 +91,7 @@ dependencies {
 
     // The toy fixture is a plain Kotlin library: stdlib and nothing else. NO dev.kettle here, ever.
     "toyFixtureImplementation"(kotlin("stdlib"))
+    "toyFixtureOldImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
