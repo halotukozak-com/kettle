@@ -3,14 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 CLOSED** (4/4 plans complete). 19-04 wrote `19-SPIKE-VERDICT.md` — verdict: **GO** — transcribing
-  19-02/19-03's measured evidence for both foundation blockers, all three audits, and the kettle-mapper-
-  survives-unchanged answer, then ticked CSPIKE-01 (the ONLY requirement ID this phase ticks). Next: Phase 20
-  — Core v1.0 Surface Parity from a Plain Jar (`/gsd:plan-phase 20`). v1.1 shipped / audited (22/22) /
-  archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 19-04-PLAN.md — Phase 19 CLOSED
-last_updated: "2026-09-04T14:00:00.000Z"
-last_activity: 2026-09-04 — Phase 19 Plan 04 executed (closing plan): wrote 19-SPIKE-VERDICT.md (three audits + GO verdict), ran the both-legs phase gate, ticked CSPIKE-01, updated ROADMAP.md Phase 19 to 4/4 Complete
+  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 context gathered** (`20-CONTEXT.md`,
+  `7d86c22`) — the front-end extraction spec is largely pre-written by `19-SPIKE-VERDICT.md` §8.
+  Next: `/gsd:plan-phase 20`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1`
+  2026-09-04.
+stopped_at: Phase 20 context gathered
+last_updated: "2026-09-04T13:05:02.241Z"
+last_activity: 2026-09-04 — Phase 19 CLOSED (GO verdict); Phase 20 CONTEXT.md captured + committed (`7d86c22`)
 progress:
   total_phases: 6
   completed_phases: 1
@@ -1258,6 +1257,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T12:27:50.716Z
-Resume file: None
-Stopped at: Completed 19-02-PLAN.md
+Last session: 2026-09-04T13:05:02.236Z
+Resume file: .planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-CONTEXT.md
+Stopped at: Phase 20 context gathered
