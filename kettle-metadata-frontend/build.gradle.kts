@@ -13,8 +13,10 @@ dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.kotlin.metadata.jvm)
     implementation(libs.asm)
+    // Phase 20 / EXTRACT-01..03: src/main needs ClassNode/AnnotationNode/InnerClassNode (the same recipe
+    // MetadataFixtures.kt already used in test scope) — promoted from testImplementation.
+    implementation(libs.asm.tree)
 
-    testImplementation(libs.asm.tree)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
@@ -93,20 +95,32 @@ val toyFixtureOld =
         isTransitive = false
     }
 
+// Phase 20 / EXTRACT-01..03 + CPARITY-01: the core-surface fixture jar (kettle-testkit's consumable
+// core-fixture configuration), same non-purity-scanned shape as toyFixture above.
+val coreFixture =
+    configurations.create("coreFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
     add("toyFixtureOld", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureOldElements")))
+    add("coreFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "coreFixtureElements")))
 }
 
 tasks.test {
     useJUnitPlatform()
     inputs.files(toyFixture).withPropertyName("toyFixtureJar")
     inputs.files(toyFixtureOld).withPropertyName("toyFixtureOldJar")
+    inputs.files(coreFixture).withPropertyName("coreFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.toyFixture.jar=${toyFixture.asPath}",
                 "-Dkettle.toyFixtureOld.jar=${toyFixtureOld.asPath}",
+                "-Dkettle.coreFixture.jar=${coreFixture.asPath}",
             )
         },
     )
