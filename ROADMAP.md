@@ -11,19 +11,21 @@ stress test against Arrow, made the Scala/Kotlin version matrix configurable, an
 requirements, finished default argument values, added new constructs (`typealias`, interface delegation, `inner class`,
 complex type bounds), shipped value-class / unsigned pass-through, and resolved the generic-constructor
 type-inference gap — with two genuinely hard sub-cases (BOUNDS-01/BOUNDS-02) formally deferred to v2 rather
-than forced. **v1.2** is not yet scoped — see `.planning/PROJECT.md`'s "Current Milestone: Planning v1.2" for
-the starting brief; run `/gsd:new-milestone` to begin its questioning/research/requirements/roadmap cycle.
+than forced. **v1.2** adds a third TASTY-generation path: a consumer points Kettle at an already-published,
+*plain* Kotlin jar (`.class` + `kotlin-metadata-jvm`, no cooperation from the library author) and gets
+Kettle-quality TASTY out — a new `@Metadata`+bytecode extraction front-end feeding the unchanged
+`kettle-mapper` / `kettle-tasty-emitter` cores, a derived-jar emitter (the dependency's `.class` files patched
+with a `TASTY` attribute + the generated `.tasty` + runtime-backing classes), and a Gradle artifact-transform
+delivery step — gated by a measurement-first feasibility spike and validated against Arrow consumed as its own
+published jars.
 
 ## Milestones
 
 - ✅ **v1.0 Kotlin-to-Scala 3 TASTY Bridge** — Phases 1-10 (shipped 2026-08-28) — see
   [`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (shipped 2026-09-04) — see
-  [`.planning/milestones/v1.1-ROADMAP.md`](milestones/v1.1-ROADMAP.md) for full phase details, and
-  [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 📋 **v1.2** — not yet scoped (starting brief: consumer-side Scala 3 compiler plugin reading Kotlin
-  metadata directly; see `.planning/PROJECT.md`). Run `/gsd:new-milestone` to plan it.
+- ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
+- 🚧 **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (in progress)
 
 ## Phases
 
@@ -63,9 +65,236 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
+### 🚧 v1.2 Consumer-Side TASTY Generation — Phases 19-24 (in progress)
+
+**Milestone Goal:** A Scala 3 project can generate Kettle-quality TASTY from an *already-published, plain* Kotlin JVM
+artifact (`.class` bytecode + Kotlin `@Metadata`) with NO cooperation from the library author and NO Kettle step in the
+Kotlin build. The genuinely new work is (a) a `kotlin-metadata-jvm` + ASM extraction front-end (`kettle-metadata-frontend`,
+NO kotlinc) that produces the existing `kettle-model` IR, (b) a classpath-wide classifier resolver, (c) a **derived-jar
+emitter** (Scala 3 has no standalone-`.tasty` classpath mode — v1.2 produces a replacement jar), and (d) a Gradle
+artifact-transform delivery pre-step. `kettle-model` untouched; `kettle-mapper` reused (± one additive
+`KSourceLocation.UNKNOWN`-tolerance change); `kettle-tasty-emitter`'s pickler + runtime-backing *cores* reused, its two
+orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consumer-side callers.
+
+**Cross-cutting rules for every v1.2 phase:**
+
+- **Rung-3 evidence for every requirement tick** — a real plain-kotlinc jar published **WITHOUT any Kettle plugin** →
+  Kettle generates the derived jar → real `scalac` `-Werror` → **real JVM execution** (`ConsumerJarOracle`
+  asserting a concrete value, never `.compile().success`), on **both** Scala 3 matrix legs (3.3.8 LTS and 3.8.4)
+  independently, plus `attribution.runtimeBacking.skipped.isEmpty()` for every shipped construct. Every acceptance
+  fixture jar's build is grep-asserted free of `dev.kettle`.
+- **Both legs at every phase close.** The v1.1 fast-leg speed lever does **not** carry forward by default — the
+  derived-jar / consumer-side-TASTY mechanism is new surface where malformed TASTY can hide, so the full
+  `./gradlew build --continue` gate + `-Ycheck` on one leg run at every v1.2 phase close.
+- **Differential equivalence test from construct one** — run the shipped IR-plugin front-end AND the metadata
+  front-end on the same Kotlin source, diff the emitted `kettle-model` / `.tasty`; the IR-plugin path is the oracle.
+- **"Measured, not assumed" — spike-first.** Anything metadata-version-skew- or `.class`↔`.tasty`-pairing-related is
+  settled by a ground-truth measurement plan (a `*GroundTruthTest`) before implementation, per the founding discipline.
+- **`checkFrontendPurity` enforced** — `kettle-metadata-frontend`'s runtime classpath never carries `kotlin-compiler` /
+  dotc / Scala; `kotlin-metadata` + `asm` are added to `kettle-model`'s `checkModelPurity` denylist as a tripwire.
+- **Do NOT re-open the pickler.** `kettle-model` / `kettle-mapper` / `kettle-tasty-emitter` pickler + backing cores are a
+  "do not touch" boundary (the one exception: the pre-blessed `KSourceLocation.UNKNOWN` tolerance in `kettle-mapper`
+  diagnostic messages). A construct that seems to need a mapper/pickler change is a signal the front-end isn't
+  populating `kettle-model` faithfully — fix the front-end. Known metadata-sourced generics hitting the pre-existing
+  `class X : Interface<Concrete>` (`APPLIEDtpt`/162) pickler gap are refused with the existing diagnostic, not fixed.
+- **"Refuse more, ship less" is a pre-blessed close for CPARITY-06** (v1.1 precedent) — any construct not clearing the
+  rung-3 bar stays a located skip-with-warning + Java-interop fallback, never a silent gap.
+- **Sequential** plan execution within every phase (concurrent-Gradle-build hazard); only a phase's **designated closing
+  plan** ticks its requirement IDs (measurement / spike / ground-truth plans carry **none**); every ROADMAP / STATE /
+  REQUIREMENTS edit is hand-verified before commit.
+
+- [ ] **Phase 19: Consumer-Side Feasibility Spike** — Measurement + prototype only, near-zero production code; resolves
+  both foundation blockers (standalone-TASTY/`.class`-pairing; metadata-version skew) + five prerequisites, ends with a
+  written go / adjust-scope verdict (mirrors v1.1's Phase 11 Row-27 spike)
+- [ ] **Phase 20: Core v1.0 Surface Parity from a Plain Jar** — `kettle-metadata-frontend` + classpath classifier
+  resolver + the differential test harness; classes/interfaces/inheritance, generics-with-variance, objects/companions,
+  top-level defs/properties consumed and executed from a plain published jar, both legs
+- [ ] **Phase 21: Data / Enum / Sealed + Derived-Jar Assembly** — pulled early deliberately: the first constructs that
+  force the derived-jar / `.class`-overlay assembly (the riskiest new integration point), hit with known shapes;
+  `kettle-consumer` drives the unchanged `RuntimeBackingPass` over a copied work dir
+- [ ] **Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy** — extension functions + context
+  parameters + `Mirror` derivation from a plain jar; the `readLenient` version-skew policy and signed/MRJAR jar hygiene
+- [ ] **Phase 23: Gradle Artifact-Transform Delivery + Caching** — the `dev.kettle.consumer` Gradle plugin; artifact
+  transform keyed on `(jar hash, Kettle version, Scala 3 version)`; one config block, per-version cache, headless
+  `kettle-consumer` kept independently testable
+- [ ] **Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach** — Arrow consumed as its own published jars (no
+  Kettle in its build) through the full pipeline, both legs `-Werror` + `-Ycheck`, real JVM execution — the falsifiable
+  gate; the v1.1 fidelity surface layered on additively, "refuse more, ship less" pre-blessed; CVALID-01/02 closed here
+
+### Phase 19: Consumer-Side Feasibility Spike
+
+**Goal**: A written go / adjust-scope verdict for consumer-side TASTY generation exists, backed by ground-truth
+measurement of both foundation blockers and the five supporting prerequisites, with near-zero production code — the
+v1.2 analogue of v1.1's Phase 11 Row-27 spike. A "no-go / adjust scope" outcome reshapes the milestone before any
+construct-specific work is built.
+**Depends on**: Phase 18 (v1.1 complete)
+**Requirements**: CSPIKE-01
+**Success Criteria** (what must be TRUE):
+
+1. On BOTH Scala 3 matrix legs, a hand-built **derived jar** — a real published Kotlin toy's `.class` files patched with
+   a matching `TASTY` attribute + the generated `.tasty` + backing classes — resolves, and a real Scala 3 consumer
+   compiles against it and executes a concrete value through the new `ConsumerJarOracle` harness (proven on a 2-class
+   toy end-to-end); a deliberately mismatched TASTY UUID produces the loud dotty error, and the newest leg is checked
+   for any standalone-`.tasty` classpath mode.
+2. `MetadataVersionGroundTruthTest` pins `readStrict` vs `readLenient` behavior for the toy library's `@Metadata`
+   compiled by an older kotlinc, the pinned 2.4.0, and a synthetic too-new version — a too-new jar reads leniently with
+   exactly one module-level diagnostic and never aborts; a `@Metadata`-stripped/obfuscated class is detected and
+   refused with a clear message.
+3. A written **go / adjust-scope verdict** document exists, covering: the derived-jar packaging + invented-coordinate
+   identity + classpath-**substitution** mechanism (delivery = build-tool pre-step, **not** a scalac plugin —
+   research-confirmed); the metadata-version-skew policy + reader-ceiling constant; a field-by-field walk of
+   `KotlinDecls.kt` (each field marked full / partial / needs-v1.2-fallback); the metadata-vs-bytecode source-of-truth
+   matrix; the `kettle-tasty-emitter/classfile/` pure-`bytes→bytes`-vs-filesystem-orchestrator audit; and whether
+   `kettle-mapper` survives unchanged or needs the pre-blessed `KSourceLocation.UNKNOWN` tolerance.
+4. Module topology is settled — `kettle-metadata-frontend` scaffolded with a proven `checkFrontendPurity` task,
+   `kotlin-metadata` + `asm` added to the `checkModelPurity` denylist tripwire, `kettle-model` `build.gradle.kts` gains
+   no non-test dependency; `ConsumerJarOracle` lives in `kettle-testkit` and its fixture build is grep-asserted free of
+   `dev.kettle`.
+
+**Plans**: TBD
+
+### Phase 20: Core v1.0 Surface Parity from a Plain Jar
+
+**Goal**: `kettle-metadata-frontend` produces the existing `kettle-model` IR from `@Metadata` + ASM for the core v1.0
+surface, and a real Scala 3 consumer compiles `-Werror` and executes that surface from a plain published jar —
+classes/interfaces/inheritance, generics with variance, objects/companions, top-level defs/properties, body-less method
+dispatch to the real bytecode already on the classpath. Foundation before coverage: the resolver, jar enumeration, and
+the harness must exist before any construct is worth adding.
+**Depends on**: Phase 19 (go verdict)
+**Requirements**: EXTRACT-01, EXTRACT-02, EXTRACT-03, EXTRACT-05, EXTRACT-06, CPARITY-01
+**Success Criteria** (what must be TRUE):
+
+1. Given a plain kotlinc-built jar (no `dev.kettle` in its build), the front-end reconstructs the declaration surface
+   from `@Metadata` (kind, type parameters with variance/reified, supertypes with type arguments, functions,
+   properties, primary/secondary constructors, visibility including `internal`, modality, `isData`/`isValue`/`isInner`,
+   companion, nested classes) AND reads the JVM-level facts `@Metadata` omits from `.class` bytecode via ASM (real
+   erased descriptor / `@JvmName` / mangled name per method, `SourceFile`, `InnerClasses` nesting + static-ness,
+   `ACC_SYNTHETIC`/`ACC_BRIDGE` screening, `PermittedSubclasses`).
+2. The classpath-wide classifier resolver indexes every entry in the dependency jar up front (and resolves into
+   transitive supertypes from other jars) so every type-parameter and supertype reference is fully qualified and
+   class-vs-interface is known; an unresolved classifier is a located skip-with-warning, never a crash; a Java class
+   with no `@Metadata` is left to scalac's own Java reader.
+3. On BOTH matrix legs a real Scala 3 consumer compiles `-Werror` and executes (real JVM value asserted via
+   `ConsumerJarOracle`) against consumer-generated TASTY for: a plain class (`new Point(1,2).x`), a generic class with
+   `in`/`out` variance, an `object` / companion object, and a top-level function + property (including a
+   `@JvmMultifileClass` facade member whose forwarder targets the real part class).
+4. The differential equivalence test compiles a fixture BOTH ways — the shipped IR-plugin path as oracle and the
+   metadata path — and diffs the emitted `kettle-model` / `.tasty`; any divergence is attributed to a named construct.
+5. `checkFrontendPurity` passes; `kettle-model` and `kettle-mapper` `src/main` are byte-unchanged (or `kettle-mapper`
+   carries only the pre-blessed `KSourceLocation.UNKNOWN` tolerance); both showcases and the full downstream gate are
+   green on both legs.
+
+**Plans**: TBD
+
+### Phase 21: Data / Enum / Sealed + Derived-Jar Assembly
+
+**Goal**: Kotlin data classes, enums, and sealed hierarchies consumed from a plain published jar work as Scala 3 case
+classes / enums / exhaustive hierarchies, and the **derived-jar assembler** — the single riskiest new integration
+point — is proven by driving the unchanged `RuntimeBackingPass` over `.class` files copied out of the immutable
+dependency jar into a Kettle-owned work dir. Pulled early deliberately: hit the overlay-jar mechanism with
+well-understood shapes, not late with Arrow.
+**Depends on**: Phase 20
+**Requirements**: DJAR-01, DJAR-02, DJAR-03, CPARITY-02, CPARITY-03
+**Success Criteria** (what must be TRUE):
+
+1. `kettle-consumer` emits a derived jar for a plain Kotlin dependency = the original `.class` files with a matching
+   `TASTY` attribute added, plus the generated `.tasty` files, plus runtime-backing classes — by copying every
+   sidecar-referenced real class into a Kettle-owned work dir and running the **unchanged** `RuntimeBackingPass`, then
+   re-jarring; the resolved artifact in the Gradle/Coursier cache is byte-unchanged afterward.
+2. On BOTH matrix legs a real Scala 3 consumer executes (real JVM value asserted): `apply` / `unapply` / `copy` on a
+   plain-published `data class`, `values` / `fromOrdinal` on a plain-published `enum class`, an exhaustive `match` at
+   every level of a multi-file nested `sealed` hierarchy, and `scala.deriving.Mirror`-based `derives` (zero Kettle code).
+3. `attribution.runtimeBacking.skipped` is empty for every shipped construct, proven by real JVM execution (no
+   `NoSuchMethodError`); cross-class sealed classification loads each subclass's metadata and refuses-to-seal with a
+   located diagnostic when a subclass jar entry is missing, rather than emitting a dangling `@Child`.
+4. The derived jar is **deterministic** — byte-identical for byte-identical inputs — and enters the resolution graph by
+   dependency **substitution** so it shadows the original on both compile and runtime classpath (verified: the loaded
+   class carries the `TASTY` attribute even with the original jar transitively present).
+
+**Plans**: TBD
+
+### Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy
+
+**Goal**: Kotlin extension functions and context parameters consumed from a plain published jar resolve via Scala 3
+dot-syntax / `using` clauses and execute; the metadata-version-skew tolerance and signed/multi-release jar hygiene are
+implemented as first-class features; `Mirror` derivation holds on the consumer path. Rides the resolver + derived-jar
+assembly once both are proven.
+**Depends on**: Phase 21
+**Requirements**: EXTRACT-04, DJAR-04, CPARITY-04, CPARITY-05
+**Success Criteria** (what must be TRUE):
+
+1. On BOTH matrix legs a real Scala 3 consumer calls a Kotlin extension function via dot-syntax and a Kotlin
+   context-parameter function via `given` / explicit `using`, both from a plain published jar, and `ConsumerJarOracle`
+   asserts the executed value; operator aliases route through Kettle-authored Scala-3 `extension` members so the
+   dependency jar's own classes are never mutated for them.
+2. `scala.deriving.Mirror` derivation works for data classes and sealed hierarchies consumed from a plain published jar
+   on both legs, with no dedicated Kettle-side Mirror code.
+3. A dependency jar compiled by a kotlinc newer or older than Kettle's pinned `kotlin-metadata-jvm` is read
+   **leniently** — recognized constructs emit, unrecognized constructs are skipped with a located diagnostic plus one
+   module-level metadata-version warning, never an abort; a jar with stripped/obfuscated (`@Metadata`-less) classes is
+   detected and refused with a clear message.
+4. A signed dependency jar (signature stripped / re-derived, `Sealed:` neutralised) and a multi-release jar (every
+   `META-INF/versions/N/` copy patched, versioned entries preserved) are each handled correctly or refused with a
+   diagnostic naming why; the front-end reads both `contextParameters` (named) and legacy `contextReceiverTypes`.
+
+**Plans**: TBD
+
+### Phase 23: Gradle Artifact-Transform Delivery + Caching
+
+**Goal**: A Scala 3 Gradle project adds Kettle with one configuration block and its Kotlin dependencies are
+automatically substituted with derived jars before `scalac` runs — generated once per `(jar content hash, Kettle
+version, Scala 3 version)` and cached — while the headless `kettle-consumer` pipeline stays independently testable so
+pipeline bugs and delivery bugs remain separable. After the pipeline works headless (Phases 19-22), so the transform's
+failure domain is isolated.
+**Depends on**: Phase 22
+**Requirements**: DELIVER-01, DELIVER-02, DELIVER-03
+**Success Criteria** (what must be TRUE):
+
+1. A Scala 3 Gradle consumer adds the `dev.kettle.consumer` plugin + a normal `implementation("<kotlin lib>")` and,
+   with NO manual step, `scalac` typechecks and the program executes against consumer-generated TASTY on both matrix
+   legs — via a Gradle **artifact transform** (out-of-process `kettle-consumer` invocation via `JavaExec`, tasty-core
+   kept off the buildscript classpath), not a scalac compiler plugin.
+2. The derived jar for a given `(dependency jar content hash, Kettle version, Scala 3 version)` is generated once and
+   cached; a second consecutive build is a no-op (transform not re-run), an unchanged dependency does not regenerate,
+   and a dependency-version bump invalidates exactly the right targets under Zinc/Bloop incremental compilation.
+3. The consumer pipeline runs **headless** — a plain entry point (`main()`) plus the `ConsumerJarOracle` test harness,
+   independent of the Gradle plugin — so a pipeline bug and a delivery bug stay in separate failure domains.
+4. Gradle substitutes the transform output for the original artifact on both `compileClasspath` and `runtimeClasspath`;
+   with the original Kotlin jar also transitively present, the derived jar wins (substitution, not prepend), verified
+   by the loaded class carrying the `TASTY` attribute.
+
+**Plans**: TBD
+
+### Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach
+
+**Goal**: Arrow, consumed as its own real published jars with NO Kettle anywhere in its build, produces derived jars
+against which a real Scala 3 consumer compiles `-Werror` and executes on both matrix legs — the milestone's
+falsifiable acceptance bar (mirrors v1.0 Phase 8 / v1.1 Phase 18) — with the v1.1 fidelity surface layered onto the
+consumer path additively as reach allows.
+**Depends on**: Phase 23
+**Requirements**: CPARITY-06, CVALID-01, CVALID-02
+**Success Criteria** (what must be TRUE):
+
+1. `examples/arrow-showcase` re-pointed at Maven Central `io.arrow-kt:arrow-core` + the Kettle-derived jar (Arrow's own
+   build grep-asserted free of `dev.kettle`) compiles `-Werror` and executes on a real JVM using `Either` / `Option` /
+   `Ior` / extension functions / generics-with-variance, on BOTH Scala 3 matrix legs, with a `-Ycheck` pass on the
+   generated TASTY on at least one leg.
+2. A version-skew slice — the same fixture library published by at least two different kotlinc majors — is consumed
+   correctly (or cleanly skipped-with-diagnostic) on both matrix legs, plus a `-Ycheck` pass on the generated TASTY.
+3. The v1.1 fidelity surface (nullable types, operators, delegated properties, companion factories, default arguments,
+   `typealias`, interface delegation, inner classes, `@JvmInline value class` / unsigned primitives, generic-constructor
+   inference) is layered onto the consumer path additively; anything not reached stays a located skip-with-warning with
+   a Java-interop fallback, never a silent gap — a "refuse more, ship less" close is an acceptable milestone outcome.
+4. The full downstream test gate and the differential equivalence suite are green on both matrix legs independently;
+   `REQUIREMENTS.md` traceability and `FEATURE-PARITY.md` reflect the final shipped / deferred status of every v1.2
+   requirement. Only this closing phase ticks CVALID-01, CVALID-02, and CPARITY-06.
+
+**Plans**: TBD
+
 ## Progress
 
-**Execution order:** Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18.
+**Execution order:** Phases execute in numeric order: 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 (v1.1, complete);
+19 → 20 → 21 → 22 → 23 → 24 (v1.2).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -87,6 +316,12 @@ Full goals, requirements, success criteria and plan lists: [
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
+| 19. Consumer-Side Feasibility Spike               | v1.2      | 0/TBD          | Not started | -          |
+| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/TBD          | Not started | -          |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
+| 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
+| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -97,3 +332,5 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
+**v1.2: 0/6 phases, 0 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+(v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
