@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: executing
-stopped_at: Completed 18-03-PLAN.md
-last_updated: "2026-09-04T07:27:12.961Z"
-last_activity: 2026-09-04 — 18-03 committed (`d03e6db`); both-legs gate green with zero 3.3.8-only regressions, 18-04 (closing/VALID-01) next
+status: PHASE 18 CLOSED — v1.1 EXTENDED KOTLIN FIDELITY SHIPPED. Both-legs milestone gate green (18-03-GATE-EVIDENCE.md).
+stopped_at: v1.1 milestone complete
+last_updated: "2026-09-04T09:00:00.000Z"
+last_activity: 2026-09-04 — 18-04 committed; Phase 18 CLOSED; v1.1 SHIPPED
 progress:
   total_phases: 8
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 29
-  completed_plans: 28
+  completed_plans: 29
 ---
 
 # Project State
@@ -33,15 +33,51 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 18 IN PROGRESS — Milestone Validation (3/4 plans complete). Phase 17 CLOSED. **18-04 (closing/VALID-01) next.**
-Plan: 18-03 (both-legs gate, `requirements: []`) done — see "### Phase 18-03 (2026-09-04)" below. 18-01/18-02 done before it.
-Status: **PHASE 18 IN PROGRESS.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
+Phase: 18 CLOSED — Milestone Validation (4/4 plans complete). **v1.1 "Extended Kotlin Fidelity" COMPLETE / SHIPPED.**
+Plan: 18-04 (closing, `requirements: [VALID-01]`) done — see "### Phase 18 close (18-04, 2026-09-04)" below.
+18-01/18-02/18-03 done before it.
+Status: **v1.1 MILESTONE SHIPPED.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
 22 assertion-bearing Scala consumer demos for all 9 in-scope v1.1 constructs; `./run.sh` (3.3.8 leg) verified
 green. 18-02 wired both showcases into `.github/workflows/ci.yml`'s matrixed build job (scala-cli setup +
 matrixed run steps, zero new version literals). 18-03 ran the milestone's single both-legs gate (3.3.8 then
 3.8.4, strictly sequential) — full build, regression guard, and both showcases all green on BOTH legs, zero
-3.3.8-only regressions found. 18-04 (closing/VALID-01) remains — it may now drop every "Validated (fast leg)"
-qualifier.
+3.3.8-only regressions found. 18-04 reconciled REQUIREMENTS.md/FEATURE-PARITY.md to the final both-legs-confirmed
+status, ticked VALID-01, and closed out STATE.md/ROADMAP.md — 22/22 tickable v1.1 requirements Validated,
+BOUNDS-01/02 deferred to v2. The formal milestone lifecycle (`/gsd:audit-milestone`, `/gsd:complete-milestone`)
+still needs to run.
+
+### Phase 18 close (18-04, 2026-09-04)
+
+- **What shipped**: reconciled `.planning/REQUIREMENTS.md` and `.planning/FEATURE-PARITY.md` to the final,
+  both-legs-confirmed status of every requirement Phases 14-17 shipped fast-leg-only — DEFARG-01/02/03
+  (Phase 14), GENINFER-02 (Phase 16), VALCLASS-01/02 (Phase 17) — dropping every "(fast leg)" /
+  "fast-leg-provisional" qualifier now that `18-03-GATE-EVIDENCE.md` proves both matrix legs (3.3.8 and 3.8.4)
+  are fully green. No 3.3.8-only regression was found anywhere by 18-03's gate, so this plan made a
+  bookkeeping-only reconciliation — zero fixes needed.
+- **1 requirement ID ticked: VALID-01** — the ONLY ID this plan (and this phase) ticks, per the
+  multi-plan-requirements bookkeeping discipline (18-01/02/03 all carried `requirements: []`).
+  `examples/feature-showcase` (extended by 18-01, wired into CI by 18-02) demonstrates DEFARG-01/02/03,
+  VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 end to end, real kotlinc → real Kettle
+  plugin → real scalac → real JVM, on both matrix legs, in CI.
+- **REQUIREMENTS.md**: VALID-01 `[x]` Validated (checkbox + traceability table); DEFARG-01/02/03, GENINFER-02,
+  VALCLASS-01/02 traceability-table Status cells and their own checkbox-entry prose flipped from
+  "Validated (fast leg)" to plain "Validated"; BOUNDS-01/BOUNDS-02 left byte-for-byte untouched (still `[~]`
+  deferred to v2, confirmed via `git diff | grep -c '^[-+].*BOUNDS-0'` == 0 on the traceability rows); Coverage
+  block recomputed to "22 Validated ... milestone complete"; dated 2026-09-04 footer replaces the Phase-17
+  footer. Diff reviewed line by line — no other requirement row (Phase 11-13's own rows) touched.
+- **FEATURE-PARITY.md**: Extended Fidelity rows for `@JvmInline value class` / unsigned primitives, and
+  raw-interop pain-points rows 3, 4, 8, and 27 all reworded from "fast-leg evidence" / "fast-leg-provisional"
+  to "both-legs evidence, confirmed 2026-09-04"; "Reading this table" paragraph gained a sentence noting Phase
+  18 confirms existing rows on the 3.3.8 leg but adds no new row (the "roughly 80% (24/30 Complete rows)"
+  figure is UNCHANGED); new dated 2026-09-04 footer records the milestone's both-legs close, pointing at
+  `18-03-GATE-EVIDENCE.md`.
+- **v1.1 "Extended Kotlin Fidelity" SHIPPED**: 22/22 tickable v1.1 requirements Validated; BOUNDS-01 and
+  BOUNDS-02 remain `[~]` deferred to v2 (unchanged from Phases 15/16's own user decisions). Zero Kettle
+  production code changed by this plan — pure bookkeeping (`git status --porcelain -- '*/src/*'` empty
+  throughout).
+- **Open question flagged, not blocking**: this plan does NOT create a `.planning/milestones/v1.1-ROADMAP.md`
+  archive or a `.planning/MILESTONES.md` entry — per `18-04-PLAN.md`'s own instruction, that is a
+  `/gsd:new-milestone`/`/gsd:complete-milestone`-time concern, not Phase-18 bookkeeping.
 
 ### Phase 18-03 (2026-09-04)
 
@@ -173,6 +209,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 18 P01 | 20min | 3 tasks | 7 files |
 | Phase 18 P02 | ~10min | 2 tasks | 1 files |
 | Phase 18 P03 | ~45min | 3 tasks | 1 files |
+| Phase 18 P04 | ~40min | 3 tasks | 4 files (0 production; REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md, ROADMAP.md) |
 
 ## Accumulated Context
 
@@ -1018,6 +1055,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T07:27:12.957Z
+Last session: 2026-09-04T09:00:00.000Z
 Resume file: None
-Stopped at: Completed 18-03-PLAN.md
+Stopped at: Completed 18-04-PLAN.md — Phase 18 CLOSED; v1.1 Extended Kotlin Fidelity SHIPPED

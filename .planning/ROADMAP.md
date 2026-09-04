@@ -17,7 +17,7 @@ architectural gap blocking generic-constructor type inference.
 - ✅ **v1.0 Kotlin-to-Scala 3 TASTY Bridge** — Phases 1-10 (shipped 2026-08-28) — see
   [`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- 🚧 **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (in progress)
+- ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 
 ## Phases
 
@@ -40,7 +40,7 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
-### 🚧 v1.1 Extended Kotlin Fidelity — Phases 11-18 (In Progress)
+### ✅ v1.1 Extended Kotlin Fidelity — Phases 11-18 (SHIPPED 2026-09-04)
 
 **Milestone Goal:** Deepen Kotlin→Scala 3 TASTY fidelity — formalize the 2026-08-29 post-v1.0 gap-closure work as
 tracked requirements, finish default argument values, add new constructs (`typealias`, interface delegation,
@@ -78,8 +78,8 @@ descope) the generic-constructor type-inference gap (FEATURE-PARITY row 27).
 - [x] **Phase 17: Value Classes & Unsigned Primitives** — `@JvmInline value class` and `UInt`/`ULong`/`UByte`/`UShort`
   pass-through, table-stakes only; **FULL SHIP (fast leg)** — VALCLASS-01/02 "Validated (fast leg)", the deep-cut
   deferred to v2 with located diagnostics; both-legs (3.3.8) confirmation batched into Phase 18 (completed 2026-09-04)
-- [ ] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs,
-  in CI
+- [x] **Phase 18: Milestone Validation** — `examples/feature-showcase` demonstrates every new v1.1 construct, both legs,
+  in CI; both-legs gate green with zero 3.3.8-only regressions; VALID-01 ticked, v1.1 SHIPPED (completed 2026-09-04)
 
 ### Phase 11: Retroactive Formalization & Row 27 Spike
 
@@ -350,12 +350,12 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 - [x] 18-01-PLAN.md — Showcase extension: real Kotlin fixtures + assertion-bearing `Main.scala` demos for
   DEFARG-01/02/03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, GENINFER-02; removes the stale
   GENINFER-02 workaround comment (no requirement IDs)
-- [ ] 18-02-PLAN.md — CI wiring: `scala-cli` setup step + matrixed `feature-showcase`/`arrow-showcase` run
+- [x] 18-02-PLAN.md — CI wiring: `scala-cli` setup step + matrixed `feature-showcase`/`arrow-showcase` run
   steps in `.github/workflows/ci.yml`, both matrix legs (no requirement IDs)
-- [ ] 18-03-PLAN.md — The milestone's single both-legs gate: full `./gradlew build --continue` + the complete
+- [x] 18-03-PLAN.md — The milestone's single both-legs gate: full `./gradlew build --continue` + the complete
   mandatory regression guard + both showcases rebuilt, on 3.3.8 then 3.8.4 sequentially; `18-03-GATE-EVIDENCE.md`
   (no requirement IDs)
-- [ ] 18-04-PLAN.md — Closing: reconcile REQUIREMENTS.md/FEATURE-PARITY.md to final both-legs-confirmed
+- [x] 18-04-PLAN.md — Closing: reconcile REQUIREMENTS.md/FEATURE-PARITY.md to final both-legs-confirmed
   status, then tick VALID-01 and update STATE.md/ROADMAP.md to record v1.1 as shipped
 
 ## Progress
@@ -381,10 +381,14 @@ plugin → real scalac → real JVM execution, on both matrix legs in CI — the
 | 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 18. Milestone Validation                          | v1.1      | 3/4            | In Progress | -          |
+| 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
-**v1.1: 7/8 phases, 25 plans complete.** (*Phase 15 closed with BOUNDS-01 deferred to v2 — emission shipped;
-Phase 16 closed with GENINFER-02 shipped [fast-leg, both-legs confirmation the #1 Phase-18 item] and BOUNDS-02
-deferred to v2 in full — both class-level and method-level f-bounds refused; Phase 17 closed FULL SHIP [fast leg] —
-VALCLASS-01/02 "Validated (fast leg)", value-class deep-cut deferred to v2 with located diagnostics.)
+**v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
+emission shipped; Phase 16 closed with GENINFER-02 shipped and BOUNDS-02 deferred to v2 in full — both
+class-level and method-level f-bounds refused; Phase 17 closed FULL SHIP — VALCLASS-01/02 shipped, value-class
+deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's single both-legs gate
+(3.3.8 + 3.8.4, zero 3.3.8-only regressions found) and discharged every "fast-leg-provisional" tick from
+Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
+ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
+deferred to v2.)
