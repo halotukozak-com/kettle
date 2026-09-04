@@ -81,7 +81,7 @@ Architectural: violates the pickler's "Invariant 1". Spike-gated.
   list
 - [x] **GENINFER-02**: A Scala consumer can construct a Kettle-emitted single-type-parameter generic class
   with the type argument inferred — `Box(Circle(1.0))` and `new Box(Circle(1.0))` both resolve `T = Circle`.
-  **Validated (fast leg), 2026-09-03** — verdict was GO (GENINFER-01); `new Box[Circle](...)` (explicit type
+  **Validated, 2026-09-04** — confirmed on both matrix legs (Phase 18, see `18-03-GATE-EVIDENCE.md`); verdict was GO (GENINFER-01); `new Box[Circle](...)` (explicit type
   argument) still works unchanged.
 
 ### Type Aliases
@@ -140,7 +140,7 @@ nested `inner`; `inner` in a companion / `object`.
 
 ### Milestone Validation
 
-- [ ] **VALID-01**: `examples/feature-showcase` is extended to demonstrate every new v1.1 construct
+- [x] **VALID-01**: `examples/feature-showcase` is extended to demonstrate every new v1.1 construct
   (DEFARG-01..03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 (shipped)),
   real kotlinc → real Kettle plugin → real scalac → real JVM, both matrix legs, in CI
   (BOUNDS-01 and BOUNDS-02 both dropped from this list — both deferred to v2)
@@ -200,20 +200,23 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 | TYPEALIAS-02 | Phase 12 | Validated |
 | DELEG-01     | Phase 12 | Validated |
 | INNER-01     | Phase 13 | Validated |
-| DEFARG-01    | Phase 14 | Validated (fast leg) |
-| DEFARG-02    | Phase 14 | Validated (fast leg) |
-| DEFARG-03    | Phase 14 | Validated (fast leg) |
+| DEFARG-01    | Phase 14 | Validated |
+| DEFARG-02    | Phase 14 | Validated |
+| DEFARG-03    | Phase 14 | Validated |
 | BOUNDS-01    | Phase 15 | Deferred to v2 (emission shipped) |
-| GENINFER-02  | Phase 16 | Validated (fast leg) |
+| GENINFER-02  | Phase 16 | Validated |
 | BOUNDS-02    | Phase 16 | Deferred to v2 (refused, both levels) |
-| VALCLASS-01  | Phase 17 | Validated (fast leg) |
-| VALCLASS-02  | Phase 17 | Validated (fast leg) |
-| VALID-01     | Phase 18 | Pending |
+| VALCLASS-01  | Phase 17 | Validated |
+| VALCLASS-02  | Phase 17 | Validated |
+| VALID-01     | Phase 18 | Validated |
 
 **Coverage:**
-- v1.1 requirements: 24 total (22 tickable; 21 Validated as of 2026-09-04 — VALCLASS-01/02 ticked "Validated (fast leg)" by Phase 17, only VALID-01 (Phase 18) remains — **BOUNDS-01 deferred to v2 2026-09-03** (emission-half shipped in
-  Phase 15) **and BOUNDS-02 deferred to v2 2026-09-03** (refused with a located diagnostic, both class-level
-  and method-level; GENINFER-02, Phase 16's other requirement, IS ticked))
+- v1.1 requirements: 24 total (22 tickable; **22 Validated as of 2026-09-04 — milestone complete**. VALID-01
+  (Phase 18) ticked on the both-legs gate (see `18-03-GATE-EVIDENCE.md`); DEFARG-01/02/03, GENINFER-02,
+  VALCLASS-01/02 all confirmed on BOTH matrix legs and their "(fast leg)" qualifier dropped —
+  **BOUNDS-01 deferred to v2 2026-09-03** (emission-half shipped in Phase 15) **and BOUNDS-02 deferred to
+  v2 2026-09-03** (refused with a located diagnostic, both class-level and method-level) — both remain
+  untouched, unticked.
 - Mapped to phases: 24 ✓
 - Unmapped: 0 ✓
 
@@ -239,4 +242,11 @@ closing plan (measurement / spike / ground-truth plans carry no requirement ID).
 
 ---
 *Requirements defined: 2026-08-29*
-*Last updated: 2026-09-04 — Phase 17 closed: VALCLASS-01 and VALCLASS-02 ticked "Validated (fast leg)" (full ship — value classes over primitives/String and the four unsigned primitives round-trip rung-3 on the 3.8.4 leg via erase-to-underlying + mangled-name forwarder; 3.3.8 confirmation deferred to Phase 18); the value-class deep-cut stays refused with located diagnostics. Only VALID-01 (Phase 18) remains.*
+*Last updated: 2026-09-04 — Phase 18 (Milestone Validation) closed: v1.1 "Extended Kotlin Fidelity"
+COMPLETE. VALID-01 Validated — `examples/feature-showcase` demonstrates DEFARG-01/02/03, VALCLASS-01/02,
+TYPEALIAS-01/02, DELEG-01, INNER-01, and GENINFER-02 end to end, real kotlinc → real Kettle plugin → real
+scalac → real JVM, asserted via `assert(...)` in `scala-consumer/Main.scala`, on both matrix legs, wired
+into CI. DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 confirmed on 3.3.8 for the first time this milestone
+and their "(fast leg)" qualifier dropped (see `.planning/phases/18-milestone-validation/18-03-GATE-EVIDENCE.md`
+for the full both-legs gate + regression-guard + showcase-rebuild evidence). BOUNDS-01/BOUNDS-02 remain
+deferred to v2, untouched. 22/22 tickable v1.1 requirements Validated.*
