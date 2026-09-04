@@ -1,19 +1,19 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.2
-milestone_name: Planning v1.2 (not yet scoped)
-status: **v1.1 MILESTONE SHIPPED AND ARCHIVED (2026-09-04).** Audit passed (22/22 tickable requirements
-  Validated, 0 integration gaps); milestone completion ran — v1.1 archived to `.planning/milestones/`,
-  MILESTONES.md/PROJECT.md/RETROSPECTIVE.md updated, git-tagged `v1.1`. v1.2 not yet scoped — run
-  `/gsd:new-milestone` next.
-stopped_at: v1.1 milestone completion — archived, tagged, PROJECT.md evolved; awaiting `/gsd:new-milestone` for v1.2
-last_updated: "2026-09-04T10:30:00.000Z"
-last_activity: 2026-09-04 — v1.1 milestone audited (passed), archived, and tagged; PROJECT.md/RETROSPECTIVE.md/MILESTONES.md updated for v1.2 planning
+milestone_name: Consumer-Side TASTY Generation
+status: **v1.2 MILESTONE STARTED (Consumer-Side TASTY Generation).** v1.1 shipped/archived/tagged 2026-09-04.
+  v1.2 goal: generate Kettle-quality TASTY from an already-published plain Kotlin jar (`.class` +
+  `kotlin-metadata-jvm`), no library-author cooperation, reusing `kettle-mapper`/`kettle-tasty-emitter`
+  unchanged. Currently: defining requirements → roadmap.
+stopped_at: v1.2 milestone started — defining requirements / roadmap
+last_updated: "2026-09-04T10:45:00.000Z"
+last_activity: 2026-09-04 — v1.1 completed + archived + tagged; v1.2 (Consumer-Side TASTY Generation) started, PROJECT.md updated
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 29
-  completed_plans: 29
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
@@ -38,18 +38,18 @@ questioning phase surfaces them as priorities.
 
 ## Current Position
 
-Phase: 18 CLOSED — Milestone Validation (4/4 plans complete). **v1.1 "Extended Kotlin Fidelity" COMPLETE / SHIPPED.**
-Plan: 18-04 (closing, `requirements: [VALID-01]`) done — see "### Phase 18 close (18-04, 2026-09-04)" below.
-18-01/18-02/18-03 done before it.
-Status: **v1.1 MILESTONE SHIPPED.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
-22 assertion-bearing Scala consumer demos for all 9 in-scope v1.1 constructs; `./run.sh` (3.3.8 leg) verified
-green. 18-02 wired both showcases into `.github/workflows/ci.yml`'s matrixed build job (scala-cli setup +
-matrixed run steps, zero new version literals). 18-03 ran the milestone's single both-legs gate (3.3.8 then
-3.8.4, strictly sequential) — full build, regression guard, and both showcases all green on BOTH legs, zero
-3.3.8-only regressions found. 18-04 reconciled REQUIREMENTS.md/FEATURE-PARITY.md to the final both-legs-confirmed
-status, ticked VALID-01, and closed out STATE.md/ROADMAP.md — 22/22 tickable v1.1 requirements Validated,
-BOUNDS-01/02 deferred to v2. The formal milestone lifecycle (`/gsd:audit-milestone`, `/gsd:complete-milestone`)
-still needs to run.
+Phase: Not started (defining requirements).
+Plan: —
+Status: **v1.2 "Consumer-Side TASTY Generation" milestone started (2026-09-04).** v1.1 shipped, audited
+(passed, 22/22), archived to `.planning/milestones/`, git-tagged `v1.1` (not pushed — user's call). Phase
+directories for v1.0 + v1.1 archived; `.planning/phases/` empty. v1.2 goal: generate Kettle-quality TASTY
+from an already-published *plain* Kotlin jar (`.class` + `kotlin-metadata-jvm`, no library-author
+cooperation), reusing `kettle-mapper`/`kettle-tasty-emitter` unchanged — the only new work is the
+extraction front-end. Next: research (Stack/Features/Architecture/Pitfalls) → requirements → roadmap
+(phase numbering continues from 19).
+
+_Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
+convention — historical reference, not current work._
 
 ### Phase 18 close (18-04, 2026-09-04)
 

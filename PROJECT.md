@@ -49,22 +49,30 @@ See `.planning/milestones/v1.1-ROADMAP.md`, `.planning/milestones/v1.1-REQUIREME
 
 </details>
 
-## Current Milestone: Planning v1.2
+## Current Milestone: v1.2 Consumer-Side TASTY Generation
 
-**Status:** v1.1 shipped 2026-09-04. Next milestone (v1.2) not yet formally scoped — run
-`/gsd:new-milestone` to start its questioning/research/requirements/roadmap cycle.
+**Goal:** A Scala 3 project can generate Kettle-quality TASTY from an *already-published, plain* Kotlin
+JVM artifact — `.class` bytecode + Kotlin `@Metadata` (`kotlin-metadata-jvm`) — with NO cooperation from
+the library author and NO Kettle step in the Kotlin build. A third TASTY-generation path alongside the
+shipped compiler-plugin path (v1.0/v1.1) and the still-deferred Scala 2 path.
 
-**Starting brief** (locked scope call already made 2026-09-02/03, not a substitute for the milestone's own
-questioning phase): a THIRD, architecturally distinct TASTY-generation path — a **consumer-side Scala 3
-compiler plugin** that reads an already-published, plain Kotlin artifact (`.class` bytecode + Kotlin
-`@Metadata`/`kotlin-metadata-jvm`) and feeds Scala 3 the same full-fidelity symbols v1.0/v1.1 produce, with
-NO cooperation from the library author and NO Kettle step in the Kotlin build. Reuses `kettle-mapper`
-unchanged (the target-shape/erase decisions there are front-end-agnostic); the new work is the extraction
-front-end (`kotlin-metadata-jvm` reader + ASM `.class` scan, replacing `IrGenerationExtension`) — v1.1's
-Phase 17 ground truth (`kotlin` value-class mangled-name resolution) already maps out part of what that
-front-end needs. `.klib` (Kotlin/Native/Multiplatform's own container format) is a later stretch goal, not
-foundation. See `.planning/PROJECT.md`'s Out of Scope section (unchanged from v1.0/v1.1) for the comparison
-to the still-deferred Scala 2 → TASTY path.
+**Target features:**
+- A new extraction front-end that reads Kotlin `@Metadata` + `.class` bytecode (via `kotlin-metadata-jvm`
+  + ASM) and produces the same `kettle-model` intermediate representation the IR-based front-end produces —
+  so `kettle-mapper` and `kettle-tasty-emitter` are reused unchanged
+- Delivery as a **Scala 3 compiler plugin** (or a pre-compile step the consumer runs) that resolves a
+  Kotlin dependency jar and emits `.tasty` into the consumer's classpath before typechecking
+- Parity on the core v1.0 surface first (classes, data classes, sealed hierarchies, enums, generics,
+  extension functions, top-level defs/properties), then the v1.1 fidelity surface as reach allows
+- Validated against the same real-world library (Arrow) consumed as a plain published jar, no Kettle plugin
+  in its build
+- `.klib` (Kotlin/Native/Multiplatform container format) is a stretch goal, not foundation — `.class` +
+  `kotlin-metadata-jvm` (JVM domain) is the committed scope
+
+**Locked scope decisions** (from `project_kettle_v1_2_intent` memory, 2026-09-02/03): reuse
+`kettle-mapper`/`kettle-tasty-emitter` unchanged; the ONLY genuinely new work is the extraction front-end;
+`.klib` deferred; comparable in nature to the still-deferred Scala 2 → TASTY path (both are "read an
+already-compiled artifact, no build cooperation" paths).
 
 ## Requirements
 
@@ -133,8 +141,20 @@ to the still-deferred Scala 2 → TASTY path.
 
 ### Active
 
-None — v1.2 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.2` above for
-the starting brief).
+v1.2 committed scope (see `## Current Milestone: v1.2 Consumer-Side TASTY Generation` above;
+`.planning/REQUIREMENTS.md` once the roadmap is built):
+
+- [ ] Read Kotlin `@Metadata` from a compiled `.class` (via `kotlin-metadata-jvm`) and reconstruct the
+  declaration surface a Kotlin library exposes
+- [ ] Read `.class` bytecode (via ASM) for the JVM-level facts metadata doesn't carry (real erased
+  descriptors, mangled method names, synthetic members)
+- [ ] Produce the existing `kettle-model` intermediate representation from those two sources, so
+  `kettle-mapper` + `kettle-tasty-emitter` are reused with zero changes
+- [ ] Deliver as a consumer-side mechanism (Scala 3 compiler plugin or a pre-compile step) that emits
+  `.tasty` for a resolved Kotlin dependency jar, no Kettle step in that jar's own build
+- [ ] Core-surface parity with v1.0 (classes, data classes, sealed hierarchies, enums, generics with
+  variance, extension functions, top-level defs/properties)
+- [ ] Validate against Arrow consumed as a plain published jar (no Kettle plugin in Arrow's build)
 
 ### Deferred to v2 (from v1.1, explicit user decisions — not oversights)
 
@@ -156,13 +176,9 @@ the starting brief).
 
 - Scala 2 → TASTY generation (`.class` + Scala 2 pickled metadata reader, no compiler plugin) — still deferred
   until further Kotlin-path coverage lands; sequencing choice, not a rejection (unchanged from v1.0/v1.1)
-- **Kotlin binary → TASTY generation, consumer-side, no compiler plugin required from the library author**
-  (read a prebuilt `.class` + Kotlin `@Metadata`/`kotlin-metadata-jvm`, generate TASTY locally) — this IS
-  the v1.2 starting brief now that v1.1 has shipped (see `## Current Milestone: Planning v1.2` above); listed
-  here only as the historical record of when/why it was scoped OUT of v1.0/v1.1. A third, architecturally
-  distinct TASTY-generation path alongside the shipped compiler-plugin path and the still-deferred Scala 2
-  path. `.klib` (Kotlin/Native/Multiplatform's own container format) remains a stretch goal, not v1.2's
-  foundation.
+- `.klib` (Kotlin/Native / Multiplatform container format) as a v1.2 input — a genuinely separate binary
+  format/problem; v1.2's committed scope is `.class` + `kotlin-metadata-jvm` (the JVM domain) only. `.klib`
+  is a stretch goal for a later v1.2 phase or v1.3, not v1.2's foundation.
 - Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope (FUTURE-03)
 - Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
@@ -258,4 +274,4 @@ the starting brief).
 | Phases 14-17 verified fast-leg-only (Scala 3.8.4), both-legs (3.3.8+3.8.4) gate batched into Phase 18 | User's explicit "this is going too slowly" speed request; the milestone's one Invariant-1-adjacent change (GENINFER-02) was the main risk, and Phase 18's dedicated both-legs gate gives unambiguous regression attribution if anything broke | ✓ Good — zero 3.3.8-only regressions found, confirmed by real full-gate execution, not skipped |
 
 ---
-*Last updated: 2026-09-04 — v1.1 milestone (Extended Kotlin Fidelity) shipped; planning v1.2 next*
+*Last updated: 2026-09-04 — v1.2 milestone (Consumer-Side TASTY Generation) started*
