@@ -1,0 +1,76 @@
+plugins {
+    id("org.jetbrains.kotlin.jvm")
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+// Phase 19 / CSPIKE-01: SKELETON ONLY. This module carries no @Metadata -> KModule extraction logic yet
+// (EXTRACT-01/02/03, Phase 20). It exists now so the v1.2 module topology and its purity guard are
+// settled and enforced before any front-end code is written.
+dependencies {
+    implementation(project(":kettle-model"))
+    implementation(libs.kotlin.metadata.jvm)
+    implementation(libs.asm)
+
+    testImplementation(libs.asm.tree)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+// v1.2 cross-cutting rule: kettle-metadata-frontend reads compiled Kotlin STATICALLY. It must never
+// resolve a Kotlin compiler, dotc, or any Scala artifact on any of its four classpaths. It MUST keep
+// resolving kotlin-metadata-jvm, asm and kotlin-stdlib — those are its legitimate deps, so unlike
+// kettle-model's denylist this one deliberately does NOT contain "asm" or "kotlin-metadata".
+val forbiddenFrontendArtifacts =
+    listOf(
+        "kotlin-compiler",
+        "kotlin-scripting",
+        "scala3-",
+        "scala-library",
+        "scala-reflect",
+        "tasty-",
+        "dotty",
+        "kctfork",
+    )
+
+val checkFrontendPurity =
+    tasks.register("checkFrontendPurity") {
+        group = "verification"
+        description =
+            "Fails if :kettle-metadata-frontend resolves any Kotlin-compiler, dotc or Scala artifact (v1.2 cross-cutting rule)."
+        val classpaths =
+            listOf(
+                configurations.getByName("compileClasspath"),
+                configurations.getByName("runtimeClasspath"),
+                configurations.getByName("testCompileClasspath"),
+                configurations.getByName("testRuntimeClasspath"),
+            )
+        inputs.files(classpaths).withPropertyName("frontendClasspaths")
+        doLast {
+            val offenders =
+                classpaths
+                    .asSequence()
+                    .flatMap { it.files }
+                    .map { it.name }
+                    .filter { fileName -> forbiddenFrontendArtifacts.any { fileName.contains(it) } }
+                    .distinct()
+                    .sorted()
+                    .toList()
+            if (offenders.isNotEmpty()) {
+                throw GradleException(
+                    "checkFrontendPurity violation: :kettle-metadata-frontend must have zero compiler/Scala " +
+                        "dependencies, but resolved: $offenders",
+                )
+            }
+        }
+    }
+
+tasks.named("check") {
+    dependsOn(checkFrontendPurity)
+}
