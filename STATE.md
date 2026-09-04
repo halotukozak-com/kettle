@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 Plan 02 complete** (Blocker A hand-built derived jar rung-3-executes, both legs green,
-  `15933e5`; a measured per-leg divergence on the bare-`.tasty` compile-time question found and recorded
-  for 19-04). Next: 19-03 — Blocker B metadata-version-skew ground truth. v1.1 shipped / audited (22/22) /
-  archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 19-02-PLAN.md
-last_updated: "2026-09-04T12:27:50.720Z"
-last_activity: 2026-09-04 — Phase 19 Plan 02 executed: Blocker A resolved by measurement — hand-built derived jar rung-3-executes on both legs, three negative controls pinned including a measured 3.8.4-only bare-.tasty compile-time divergence from 19-RESEARCH.md's assumption
+  **Phase 19 Plan 03 complete** (Blocker B metadata-version-skew ground truth resolved by measurement —
+  reader ceiling [2,4,0] pinned, permanent `MetadataVersionGroundTruthTest`, all seven Audit-1 probes
+  answered). Next: 19-04 — the three audits + `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick. v1.1 shipped /
+  audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 19-03-PLAN.md
+last_updated: "2026-09-04T12:45:00.000Z"
+last_activity: 2026-09-04 — Phase 19 Plan 03 executed: Blocker B resolved by measurement — MetadataVersionGroundTruthTest (permanent, 6 tests) pins the reader ceiling and the full skew matrix; MetadataSurfaceProbeTest (7 tests) answers every Audit-1 "measure first" probe
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -44,10 +44,10 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 19 (Consumer-Side Feasibility Spike) — Plan 02/4 complete.
-Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 next
-(Blocker B metadata-version-skew ground truth).
-Status: **19-02 (Blocker A — hand-built derived jar rung-3-executes, both legs) landed 2026-09-04.**
+Phase: 19 (Consumer-Side Feasibility Spike) — Plan 03/4 complete.
+Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
+(`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 next (the three audits + `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
+Status: **19-03 (Blocker B — metadata-version-skew ground truth) landed 2026-09-04.**
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -149,6 +149,36 @@ pre-blessed close for CPARITY-06.
   zero `src/main` changes in kettle-model/kettle-mapper/kettle-tasty-emitter; `.planning/REQUIREMENTS.md`
   untouched (19-02 ticks nothing — only 19-04 ticks CSPIKE-01). See
   `.planning/phases/19-consumer-side-feasibility-spike/19-02-SUMMARY.md`.
+
+### Phase 19 — 19-03 Blocker B: metadata-version-skew ground truth (2026-09-04)
+
+- **Blocker B resolved by measurement.** `MetadataFixtures.kt` (test scope) provides the official kotlinlang
+  ASM recipe for extracting/patching/stripping/leniently-reading `@kotlin.Metadata`. A real older-metadata
+  toy jar (`kettle-testkit`'s new `toyFixtureOld` source set, `-Xmetadata-version=2.0.0` on the SAME pinned
+  kotlinc) landed on the first attempt — the plan's decisive check confirmed `mv=[2,0,0]` in the built jar,
+  so the ASM-patch-down fallback was never needed.
+- **`MetadataVersionGroundTruthTest` (PERMANENT, ships in CI, 6 tests, no requirement ID) pins:** the reader
+  ceiling `MetadataReaderCeiling.LATEST_STABLE_SUPPORTED = [2, 4, 0]` (now documented with a `PINNED` doc
+  comment); the older (`mv=[2,0,0]`) and pinned (`mv=[2,4,0]`) points read identically; a synthetic too-new
+  `mv=[99,0,0]` reads **leniently with a usable model and never aborts**, while `readStrict` on the SAME
+  bytes **throws** `IllegalArgumentException: "...maximum supported version is 2.5.0"` — the measured
+  justification for "readLenient always"; a `@Metadata`-stripped class is mechanically detectable
+  (`readMetadataLenient() == null`), and is observably indistinguishable from a plain Java class at this
+  single-class layer (jar-level heuristics deferred to Phase 22, DJAR-04).
+- **`MetadataSurfaceProbeTest` (measurement only, 7 tests) answers every Audit-1 "measure first" probe**
+  against the real toy jar: ALL SIX synthesized data-class members (`copy`/`component1`/`component2`/
+  `equals`/`hashCode`/`toString`) appear in `KmClass.functions` for `Pair2`; ctor param names + no defaults;
+  nullability is per-position and lossless; `Out<out T>`'s variance is `OUT`, carried verbatim; `typealias
+  Name = String`'s `underlyingType`/`expandedType` both fully expand to `kotlin/String`, while a USE of the
+  alias keeps the alias reference ONLY in `abbreviatedType` (`TypeAlias(kettle/sample/Name)`); `Color`'s
+  bodied `GREEN` entry is **NOT** distinguishable from `RED` at the `@Metadata` level (`nestedClasses` is
+  empty) — the ASM `InnerClasses` attribute (`Color$GREEN`) is the confirmed fallback; `KmFunction.signature`/
+  `fieldSignature`/`getterSignature` give real erased descriptors for free.
+- Full `./gradlew build --continue` green both legs; `checkFrontendPurity`/`checkModelPurity` both green;
+  zero `src/main` changes in kettle-model/kettle-mapper/kettle-tasty-emitter; `.planning/REQUIREMENTS.md`
+  untouched (19-03 ticks nothing — only 19-04 ticks CSPIKE-01). See
+  `.planning/phases/19-consumer-side-feasibility-spike/19-03-SUMMARY.md` (has the full "Audit-1 Probe
+  Answers" block ready to paste into `19-SPIKE-VERDICT.md`).
 
 _Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
 convention — historical reference, not current work._
@@ -319,6 +349,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 18 P04 | ~40min | 3 tasks | 4 files (0 production; REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md, ROADMAP.md) |
 | Phase 19 P01 | ~95min (rate-limit interruption between task commits and plan-level verification; resumed cleanly) | 3 tasks | 11 files |
 | Phase 19 P02 | ~140min | 3 tasks | 5 files (4 created, 1 modified) |
+| Phase 19 P03 | ~100min | 3 tasks | 6 files (3 created, 3 modified) |
 
 ## Accumulated Context
 
