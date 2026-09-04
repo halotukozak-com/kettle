@@ -2,15 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
-status: **v1.2 MILESTONE STARTED (Consumer-Side TASTY Generation).** v1.1 shipped/archived/tagged 2026-09-04.
-  v1.2 goal: generate Kettle-quality TASTY from an already-published plain Kotlin jar (`.class` +
-  `kotlin-metadata-jvm`), no library-author cooperation, reusing `kettle-mapper`/`kettle-tasty-emitter`
-  unchanged. Currently: defining requirements → roadmap.
-stopped_at: v1.2 milestone started — defining requirements / roadmap
-last_updated: "2026-09-04T10:45:00.000Z"
-last_activity: 2026-09-04 — v1.1 completed + archived + tagged; v1.2 (Consumer-Side TASTY Generation) started, PROJECT.md updated
+status: >-
+  **v1.2 ROADMAP CREATED (Consumer-Side TASTY Generation).** 6 phases (19-24), all 22 requirements mapped
+  (0 orphans). Next: `/gsd:plan-phase 19` — the measurement-first feasibility spike. v1.1 shipped / audited
+  (22/22) / archived / git-tagged `v1.1` 2026-09-04. v1.2 goal: generate Kettle-quality TASTY from an
+  already-published *plain* Kotlin jar (`.class` + `kotlin-metadata-jvm`), no library-author cooperation,
+  reusing `kettle-mapper` / `kettle-tasty-emitter` pickler + backing cores unchanged — the new work is the
+  `@Metadata`+bytecode extraction front-end, the classpath classifier resolver, the derived-jar emitter, and
+  the Gradle artifact-transform delivery step.
+stopped_at: v1.2 roadmap created — ready to plan Phase 19
+last_updated: "2026-09-04T12:00:00.000Z"
+last_activity: 2026-09-04 — v1.2 roadmap created (Phases 19-24); REQUIREMENTS.md traceability filled, all 22 mapped
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,33 +24,51 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-09-04 — v1.1 shipped; planning v1.2 next).
+See: `.planning/PROJECT.md` (updated 2026-09-04 — v1.1 shipped; v1.2 "Consumer-Side TASTY Generation" started).
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
 resolves and typechecks it directly from the generated TASTY — extension methods, data classes, sealed class
 hierarchies, `Mirror` derivation, and context parameters behave as native Scala 3 constructs, no Java-interop
 fallback needed. **Validated in v1.0; deepened in v1.1** — default arguments, value classes, unsigned
 primitives, generic-constructor inference, typealiases, interface delegation, and inner classes now hold the
-same bar, confirmed on both Scala 3 matrix legs.
+same bar, confirmed on both Scala 3 matrix legs. **v1.2 extends this to already-published, plain Kotlin jars
+whose authors never ran Kettle** — a third TASTY-generation path alongside the shipped compiler-plugin path.
 
-**Current focus:** Planning v1.2. Starting brief (locked scope call, not yet through the milestone's own
-questioning phase): a consumer-side Scala 3 compiler plugin that reads an already-published plain Kotlin
-artifact (`.class` + `kotlin-metadata-jvm`) with no library-author cooperation, reusing `kettle-mapper`
-unchanged. Run `/gsd:new-milestone` to formally scope it. v1.1's two v2-deferred residuals (BOUNDS-01,
-BOUNDS-02) and the value-class deep-cut remain available as candidate v1.2 (or later) scope if the
-questioning phase surfaces them as priorities.
+**Current focus:** v1.2 "Consumer-Side TASTY Generation" — **roadmap created 2026-09-04**, 6 phases:
+(19) measurement-first feasibility spike (both foundation blockers + five prerequisites + a written
+go/adjust-scope verdict, near-zero production code — the v1.1 Phase-11 Row-27 spike analogue) →
+(20) core v1.0 surface parity from a plain jar + the `kettle-metadata-frontend` module + classpath classifier
+resolver + the differential test harness →
+(21) data/enum/sealed + the derived-jar assembler (the riskiest new integration point, pulled early) →
+(22) extensions / context params / `Mirror` / metadata-version-skew + signed/MRJAR jar hygiene →
+(23) Gradle artifact-transform delivery + per-version caching →
+(24) Arrow-as-a-plain-published-jar validation + the v1.1 fidelity reach ("refuse more, ship less"
+pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: Not started (defining requirements).
-Plan: —
-Status: **v1.2 "Consumer-Side TASTY Generation" milestone started (2026-09-04).** v1.1 shipped, audited
-(passed, 22/22), archived to `.planning/milestones/`, git-tagged `v1.1` (not pushed — user's call). Phase
-directories for v1.0 + v1.1 archived; `.planning/phases/` empty. v1.2 goal: generate Kettle-quality TASTY
-from an already-published *plain* Kotlin jar (`.class` + `kotlin-metadata-jvm`, no library-author
-cooperation), reusing `kettle-mapper`/`kettle-tasty-emitter` unchanged — the only new work is the
-extraction front-end. Next: research (Stack/Features/Architecture/Pitfalls) → requirements → roadmap
-(phase numbering continues from 19).
+Phase: 19 (Consumer-Side Feasibility Spike) — not started; roadmap just created.
+Plan: — (run `/gsd:plan-phase 19`)
+Status: **v1.2 roadmap created 2026-09-04.** `.planning/ROADMAP.md` has the v1.2 section (Phases 19-24, phase
+numbering continued from v1.1's 18, each earlier milestone collapsed in a `<details>` block);
+`.planning/REQUIREMENTS.md` traceability filled — all 22 v1.2 requirements mapped to exactly one phase, 0
+orphans (Phase 19: CSPIKE-01 · Phase 20: EXTRACT-01/02/03/05/06 + CPARITY-01 · Phase 21: DJAR-01/02/03 +
+CPARITY-02/03 · Phase 22: EXTRACT-04 + DJAR-04 + CPARITY-04/05 · Phase 23: DELIVER-01/02/03 · Phase 24:
+CPARITY-06 + CVALID-01/02). Phase 19 is a measurement + prototype spike (near-zero production code) that
+resolves both foundation blockers (standalone-`.tasty` is silently ignored → derived jar required;
+metadata-version skew → `readLenient` policy) plus five prerequisites (`ConsumerJarOracle` harness,
+`KotlinDecls.kt` field-by-field walk, metadata-vs-bytecode source-of-truth matrix, module topology +
+`checkFrontendPurity`, `kettle-tasty-emitter/classfile/` pure-vs-orchestrator audit) and ends with a written
+go/adjust-scope verdict. **Nothing construct-specific is built until Phase 19 lands.**
+
+v1.2 cross-cutting rules (recorded once in `ROADMAP.md`'s v1.2 section): rung-3 evidence on **both** Scala 3
+matrix legs (real plain-kotlinc jar published WITHOUT Kettle → derived jar → real scalac `-Werror` → real JVM
+execution) at every phase close — the v1.1 fast-leg speed lever does NOT carry forward (new malformed-TASTY
+surface); the differential test (shipped IR-plugin path as oracle) from construct one; `checkFrontendPurity`
+enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured, not assumed" spike-first for
+anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
+(one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
+pre-blessed close for CPARITY-06.
 
 _Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
 convention — historical reference, not current work._
@@ -222,20 +244,32 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 
 - **"Measured, not assumed"**: every new TASTY/JVM shape is verified against real dotc/scalac/kotlinc output
   (javap, TASTY byte dumps, tasty-query) before being implemented. Founding discipline since Phase 1,
-  reconfirmed every phase through Phase 10 and every 2026-08-29 gap-closure commit.
+  reconfirmed every phase through Phase 10 and every 2026-08-29 gap-closure commit. **v1.2:** spike-first for
+  the standalone-`.tasty`/`.class`-pairing and metadata-version-skew questions.
 - **Rung-3 evidence bar**: a requirement is only tickable with real kotlinc → real Kettle plugin → real scalac
   → real JVM EXECUTION, not typecheck-only success. Typecheck-only success has historically hidden real gaps
-  (the `MODULE$` bug, FIDELITY-09/10/11, the reified/value-class runtime traps found 2026-08-29).
+  (the `MODULE$` bug, FIDELITY-09/10/11, the reified/value-class runtime traps found 2026-08-29). **v1.2:**
+  the fixture jar is built by plain kotlinc with NO Kettle plugin (grep-asserted), then Kettle generates the
+  derived jar consumed by real scalac on both legs.
 - **Multi-plan-requirements bookkeeping**: only a phase's designated CLOSING plan may mark that phase's
   requirement IDs `[x]` Complete in REQUIREMENTS.md. A real past bug (an executor ticking early) is why this
-  is enforced — held across every multi-plan phase in v1.0 (3, 4, 5, 6, 8, 10), verified at milestone audit.
+  is enforced — held across every multi-plan phase in v1.0 (3, 4, 5, 6, 8, 10) AND v1.1, verified at both
+  milestone audits.
 - **Concurrent-Gradle-build hazard**: never run two full Gradle builds against the same non-worktree checkout
-  concurrently (documented occurrences at 08-05, 08-10). Plan execution within a phase runs fully sequential
-  for this reason.
+  concurrently (documented occurrences at 08-05, 08-10, and a near-miss at 13-03/17-03). Plan execution
+  within a phase runs fully sequential for this reason.
 - **"Skip with warning, never abort"**: an unrepresentable Kotlin construct is refused via the
   `UnsupportedFeature`/`UnsupportedConstruct` registry with a located, categorized diagnostic — the module
   still compiles, nothing is silently mis-emitted. Reconfirmed 2026-08-29 for reified type params and value
-  classes (both were silently-broken runtime traps before, now correctly refused).
+  classes. **v1.2:** extends to an unresolved classifier, an unsupported metadata version, an obfuscated jar,
+  and a mixed Java/Kotlin jar — and metadata carries no source positions, so v1.2 refusals may degrade to a
+  class-FQN-only location (the pre-blessed `KSourceLocation.UNKNOWN` tolerance).
+- **"Refuse more, ship less" is an acceptable milestone close** (v1.1 precedent: INNER-01 secondary ctors,
+  DEFARG-03 secondary-ctor defaults, BOUNDS-01/02 in full) — carried into v1.2 as a pre-blessed close for
+  CPARITY-06.
+- **`gsd-tools` bookkeeping corruption**: the tool has garbled this project's hand-maintained ROADMAP/STATE
+  format on nearly every Phase 11-18 invocation — hand-verify every ROADMAP/STATE/REQUIREMENTS edit before
+  commit (see `project_kettle_requirements_bug.md` memory).
 
 ### v1.1 Phases 14-17 — fast-leg-only execution, both-legs batched at Phase 18 (user decision 2026-09-03)
 
@@ -259,6 +293,10 @@ for phases 14-17 ONLY:
   execution. **Gradle `configuration-cache` was evaluated and REJECTED** — 5 build-script incompatibilities
   ("cannot serialize Gradle script object references" in the `test` tasks of 4 modules + `checkModelPurity`).
   `org.gradle.caching=true` (build cache) is already on and doing the heavy lifting.
+- **v1.2 re-evaluation (2026-09-04):** this fast-leg lever does NOT carry forward to v1.2 by default — the
+  derived-jar / consumer-side-TASTY mechanism is new surface where malformed TASTY can hide, so v1.2 runs
+  the full `./gradlew build --continue` gate + `-Ycheck` on one leg at EVERY phase close. The `../kettle-lts`
+  parallel-worktree infra stays available.
 
 ### Row 27 / GENINFER-01 spike verdict (11-02, 2026-08-30)
 
@@ -1054,12 +1092,14 @@ anywhere in 16-04.
   upper bound, where real scalac's class-level `TYPEBOUNDS` slot expects the semantic `APPLIEDtype` (161) tag
   — the SAME root cause. Phase 16 (16-03) added a mapper guard (`CLASS_LEVEL_APPLIED_FBOUND`) that REFUSES
   the f-bound-shaped case before it reaches this broken tag path, but the tag itself, and the mixin-parent
-  case specifically, remain unfixed — deferred to v2 alongside BOUNDS-02. A future phase touching
+  case specifically, remain unfixed — deferred to v2 alongside BOUNDS-02. **v1.2 relevance:** metadata-sourced
+  generics that hit this `class X : Interface<Concrete>` gap are refused with the existing diagnostic, not
+  fixed (the pickler stays a "do not touch" boundary). A future phase touching
   `Scala3TreePickler`'s applied-type/mixin-parent/`classLevelTypeParam` handling should fix the tag itself,
   closing both the mixin-parent case and unblocking a real BOUNDS-02 v2 implementation in one change.
 
 ## Session Continuity
 
-Last session: 2026-09-04T09:00:00.000Z
+Last session: 2026-09-04T12:00:00.000Z
 Resume file: None
-Stopped at: Completed 18-04-PLAN.md — Phase 18 CLOSED; v1.1 Extended Kotlin Fidelity SHIPPED
+Stopped at: v1.2 roadmap created (Phases 19-24, all 22 requirements mapped) — ready for `/gsd:plan-phase 19`

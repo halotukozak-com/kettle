@@ -147,38 +147,41 @@ Deferred, tracked, not in this roadmap.
 
 ## Traceability
 
-Filled during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | CSPIKE-01   | Phase 19 | Pending |
-| EXTRACT-01  | Phase — | Pending |
-| EXTRACT-02  | Phase — | Pending |
-| EXTRACT-03  | Phase — | Pending |
-| EXTRACT-04  | Phase — | Pending |
-| EXTRACT-05  | Phase — | Pending |
-| EXTRACT-06  | Phase — | Pending |
-| DJAR-01     | Phase — | Pending |
-| DJAR-02     | Phase — | Pending |
-| DJAR-03     | Phase — | Pending |
-| DJAR-04     | Phase — | Pending |
-| DELIVER-01  | Phase — | Pending |
-| DELIVER-02  | Phase — | Pending |
-| DELIVER-03  | Phase — | Pending |
-| CPARITY-01  | Phase — | Pending |
-| CPARITY-02  | Phase — | Pending |
-| CPARITY-03  | Phase — | Pending |
-| CPARITY-04  | Phase — | Pending |
-| CPARITY-05  | Phase — | Pending |
-| CPARITY-06  | Phase — | Pending |
-| CVALID-01   | Phase — | Pending |
-| CVALID-02   | Phase — | Pending |
+| EXTRACT-01  | Phase 20 | Pending |
+| EXTRACT-02  | Phase 20 | Pending |
+| EXTRACT-03  | Phase 20 | Pending |
+| EXTRACT-04  | Phase 22 | Pending |
+| EXTRACT-05  | Phase 20 | Pending |
+| EXTRACT-06  | Phase 20 | Pending |
+| DJAR-01     | Phase 21 | Pending |
+| DJAR-02     | Phase 21 | Pending |
+| DJAR-03     | Phase 21 | Pending |
+| DJAR-04     | Phase 22 | Pending |
+| DELIVER-01  | Phase 23 | Pending |
+| DELIVER-02  | Phase 23 | Pending |
+| DELIVER-03  | Phase 23 | Pending |
+| CPARITY-01  | Phase 20 | Pending |
+| CPARITY-02  | Phase 21 | Pending |
+| CPARITY-03  | Phase 21 | Pending |
+| CPARITY-04  | Phase 22 | Pending |
+| CPARITY-05  | Phase 22 | Pending |
+| CPARITY-06  | Phase 24 | Pending |
+| CVALID-01   | Phase 24 | Pending |
+| CVALID-02   | Phase 24 | Pending |
 
 **Coverage:**
 - v1.2 requirements: 22 total
-- Mapped to phases: 1 (filled by roadmap)
-- Unmapped: 21 ⚠️ (roadmap pending)
+- Mapped to phases: 22 ✓ (Phase 19: CSPIKE-01 · Phase 20: EXTRACT-01/02/03/05/06, CPARITY-01 · Phase 21:
+  DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
+  Phase 24: CPARITY-06, CVALID-01/02)
+- Unmapped: 0
+- Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
+  requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
+  phase (24).
 
 ---
 *Requirements defined: 2026-09-04*
-*Last updated: 2026-09-04 — v1.2 milestone requirements defined from research SUMMARY.md*
+*Last updated: 2026-09-04 — roadmap created; all 22 v1.2 requirements mapped to Phases 19-24*
