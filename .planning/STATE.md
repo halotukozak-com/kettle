@@ -112,8 +112,8 @@ still needs to run.
   no rework was needed.
 - No requirement IDs ticked (by design — 18-04 owns VALID-01). **18-04 may now drop every "Validated (fast
   leg)" qualifier** for DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02. See
-  `.planning/phases/18-milestone-validation/18-03-GATE-EVIDENCE.md` and
-  `.planning/phases/18-milestone-validation/18-03-SUMMARY.md`.
+  `.planning/milestones/v1.1-phases/18-milestone-validation/18-03-GATE-EVIDENCE.md` and
+  `.planning/milestones/v1.1-phases/18-milestone-validation/18-03-SUMMARY.md`.
 
 ### Phase 18-02 (2026-09-04)
 - Wired both `examples/feature-showcase` and `examples/arrow-showcase` into `.github/workflows/ci.yml`'s
@@ -127,7 +127,7 @@ still needs to run.
   unchanged from the pre-edit baseline); confirmed `.github/workflows/ci.yml` is valid YAML.
 - Touches ONLY `.github/workflows/ci.yml` — no Kotlin/Scala source or Gradle-tested module code changed.
 - No requirement IDs ticked (by design — 18-04 owns VALID-01). See
-  `.planning/phases/18-milestone-validation/18-02-SUMMARY.md`.
+  `.planning/milestones/v1.1-phases/18-milestone-validation/18-02-SUMMARY.md`.
 
 ### Phase 18-01 (2026-09-04)
 - Extended `Defaults.kt` (Person/middleDefault/Sized — DEFARG-01/02/03) and `Variance.kt` (Pair<A,B>/Tag —
@@ -143,7 +143,7 @@ still needs to run.
   exit code 0, `Done.` printed, zero `AssertionError`. `git status --porcelain -- 'kettle-*/src/main/*'`
   confirmed empty — zero Kettle production code touched.
 - No requirement IDs ticked (by design — 18-04 owns VALID-01). See
-  `.planning/phases/18-milestone-validation/18-01-SUMMARY.md`.
+  `.planning/milestones/v1.1-phases/18-milestone-validation/18-01-SUMMARY.md`.
 
 --- (prior status, retained for context) ---
 Phase 17 CLOSED — Value Classes & Unsigned Primitives (4/4 plans complete). Phase 16 CLOSED.
@@ -152,7 +152,7 @@ Status: **PHASE 17 CLOSED — FULL SHIP on fast-leg evidence.** Ship-or-refuse f
 - **VALCLASS-01** (`[x]` "Validated (fast leg)"): a Kotlin function taking/returning a single-field `@JvmInline value class` over a primitive or `String` is Scala-callable and executes — erase-EVERYWHERE to the underlying (zero `Scala3TreePickler` change) + `ModuleFacadeRuntimeBacking` `.class`-scan of kotlinc's `-<hash>` mangle. `raw(stretch(3.0))==6.0`, `label(greet("bob"))=="hi bob"`. TOP-LEVEL functions only.
 - **VALCLASS-02** (`[x]` "Validated (fast leg)"): `UInt`/`ULong`/`UByte`/`UShort` ride VALCLASS-01's mechanism unchanged (`valclass-02 route: rides-01`) → `kotlin.Int/Long/Byte/Short`; `SANCTIONED_UNSIGNED_PRIMITIVES` carve-out from the iface guard. `addU(2,3)==5` etc. — RAW round-trip value only; unsigned-correct arithmetic permanently out of scope.
 - **Refused with located `FUTURE-05` diagnostics** (deferred to v2): generic/nullable/`Any`/type-param position, non-primitive underlying, nested value class, interface-impl value class, `kotlin.Result`, value-class-mangled fun + Kotlin default, class-member/property/ctor-param positions.
-- **Evidence**: full fast-leg gate green (1194 tests); every Phase-17 test class + the complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests) — `Scala3TreePickler.kt` byte-identical across the WHOLE phase (17-01→17-04, last touched by 16-02); Phase 15 `IntersectionBoundGroundTruthTest` / Phase 16 `Row27GroundTruthTest` + `GenericConstructorInferenceAcceptanceTest` re-confirmed unmoved; Arrow `@JvmInline` baseline byte-unmoved at **106** (NOT 111); both showcases REBUILT clean on the 3.8.4 consumer leg. See `.planning/phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`.
+- **Evidence**: full fast-leg gate green (1194 tests); every Phase-17 test class + the complete mandatory regression guard re-run `--rerun` green + byte-unmoved (26 classes / 209 tests) — `Scala3TreePickler.kt` byte-identical across the WHOLE phase (17-01→17-04, last touched by 16-02); Phase 15 `IntersectionBoundGroundTruthTest` / Phase 16 `Row27GroundTruthTest` + `GenericConstructorInferenceAcceptanceTest` re-confirmed unmoved; Arrow `@JvmInline` baseline byte-unmoved at **106** (NOT 111); both showcases REBUILT clean on the 3.8.4 consumer leg. See `.planning/milestones/v1.1-phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`.
 - **FEATURE-PARITY.md**: FUTURE-05/06 Extended Fidelity rows + pain-points rows 3/4 moved `🔭 Deferred` → `✅ Complete` in place; "roughly N%" recomputed 73% (22/30) → **80% (24/30)**; dated 2026-09-04 footer.
 - **Bookkeeping discipline held**: 17-01/02/03 all carried `requirements: []` and left REQUIREMENTS.md/FEATURE-PARITY.md untouched; only 17-04 ticked VALCLASS-01/02 — verified `git log 8b9843c..HEAD`. Zero production code changed by 17-04.
 - **Carried to Phase 18**: VALCLASS-01/02 tick is FAST-LEG-PROVISIONAL — the both-legs (3.3.8) gate is batched into Phase 18 alongside DEFARG-01/02/03, BOUNDS-01/02, GENINFER-02. VALID-01 must extend `examples/feature-showcase` with value-class + unsigned consumer code.
@@ -262,7 +262,7 @@ for phases 14-17 ONLY:
 
 ### Row 27 / GENINFER-01 spike verdict (11-02, 2026-08-30)
 
-- **GO.** Full evidence in `.planning/phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`.
+- **GO.** Full evidence in `.planning/milestones/v1.1-phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`.
 - **Corrected root cause:** real scalac writes a FRESH `TYPEPARAM` in the primary-constructor `DEFDEF`
   (not the hypothesised cross-scope `SHAREDtype`) and references it from the ctor's value-parameter types
   via `TYPEREFdirect` — the existing DEFDEF-local 08-06 `Picked`/`Patch`/`resolvePatches` mechanism.
@@ -447,7 +447,7 @@ for phases 14-17 ONLY:
 - 14-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green (7m 6s). Multiple
   agent deaths (rate limit + sleep) during the run; orchestrator finished SUMMARY/STATE/ROADMAP.
 - The three locked implementation design decisions for 14-02/03/04 are recorded in
-  `.planning/phases/14-default-argument-values-full/14-DEFARG-VERDICT.md` § "Consequences".
+  `.planning/milestones/v1.1-phases/14-default-argument-values-full/14-DEFARG-VERDICT.md` § "Consequences".
 
 ### Phase 14 — 14-02 DEFARG-02 (2026-09-03)
 
@@ -705,7 +705,7 @@ fast-leg-only execution" policy above. No `-PscalaTestVersion=3.3.8` invocation 
   (the applied class-path mixin-parent `MatchError: 162`) — it is one instance of the same defect, not
   mixin-parent-specific. Full analysis + the 16-02/16-03 escalation ask (fix the tag now vs.
   refuse-with-diagnostic and defer, mirroring BOUNDS-01) in
-  `.planning/phases/16-generic-constructor-type-inference-f-bounds/16-PROTOTYPE-FINDINGS.md`. The
+  `.planning/milestones/v1.1-phases/16-generic-constructor-type-inference-f-bounds/16-PROTOTYPE-FINDINGS.md`. The
   METHOD-level f-bound (Open Question 2) is unaffected — it never touches `classLevelTypeParam`.
 - 16-01 changed ZERO production code, ticked NO requirement ID. Fast-leg full gate green after the prototype
   revert; `git stash list` empty throughout. Two files created: `FBoundGroundTruthTest.kt` +
