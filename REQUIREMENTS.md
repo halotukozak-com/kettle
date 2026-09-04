@@ -15,7 +15,7 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
 
 ### Foundation Spike
 
-- [ ] **CSPIKE-01**: A written **go / adjust-scope verdict** for consumer-side generation exists, backed by
+- [x] **CSPIKE-01**: A written **go / adjust-scope verdict** for consumer-side generation exists, backed by
   ground-truth measurement of: (a) exactly how Scala 3 (both matrix legs) loads a jar whose `.class` files
   carry an added `TASTY` attribute alongside generated `.tasty` — is a derived jar sufficient, and does a
   standalone-`.tasty` classpath mode exist on the newest leg; (b) `kotlin-metadata-jvm` `readStrict` vs
@@ -24,6 +24,8 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   `@Metadata` + ASM or documenting the loss; (d) the metadata-vs-bytecode source-of-truth matrix; (e)
   whether `kettle-mapper` survives with zero changes or needs the pre-blessed `KSourceLocation.UNKNOWN`
   tolerance. Near-zero production code (mirrors v1.1 Phase 11's Row-27 spike).
+  **Validated (both legs)** — see `.planning/phases/19-consumer-side-feasibility-spike/19-SPIKE-VERDICT.md`
+  (verdict: GO).
 
 ### Extraction Front-End
 
@@ -149,7 +151,7 @@ Deferred, tracked, not in this roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CSPIKE-01   | Phase 19 | Pending |
+| CSPIKE-01   | Phase 19 | Validated |
 | EXTRACT-01  | Phase 20 | Pending |
 | EXTRACT-02  | Phase 20 | Pending |
 | EXTRACT-03  | Phase 20 | Pending |

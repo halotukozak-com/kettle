@@ -3,18 +3,19 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 Plan 03 complete** (Blocker B metadata-version-skew ground truth resolved by measurement —
-  reader ceiling [2,4,0] pinned, permanent `MetadataVersionGroundTruthTest`, all seven Audit-1 probes
-  answered). Next: 19-04 — the three audits + `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick. v1.1 shipped /
-  audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 19-03-PLAN.md
-last_updated: "2026-09-04T12:45:00.000Z"
-last_activity: 2026-09-04 — Phase 19 Plan 03 executed: Blocker B resolved by measurement — MetadataVersionGroundTruthTest (permanent, 6 tests) pins the reader ceiling and the full skew matrix; MetadataSurfaceProbeTest (7 tests) answers every Audit-1 "measure first" probe
+  **Phase 19 CLOSED** (4/4 plans complete). 19-04 wrote `19-SPIKE-VERDICT.md` — verdict: **GO** — transcribing
+  19-02/19-03's measured evidence for both foundation blockers, all three audits, and the kettle-mapper-
+  survives-unchanged answer, then ticked CSPIKE-01 (the ONLY requirement ID this phase ticks). Next: Phase 20
+  — Core v1.0 Surface Parity from a Plain Jar (`/gsd:plan-phase 20`). v1.1 shipped / audited (22/22) /
+  archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 19-04-PLAN.md — Phase 19 CLOSED
+last_updated: "2026-09-04T14:00:00.000Z"
+last_activity: 2026-09-04 — Phase 19 Plan 04 executed (closing plan): wrote 19-SPIKE-VERDICT.md (three audits + GO verdict), ran the both-legs phase gate, ticked CSPIKE-01, updated ROADMAP.md Phase 19 to 4/4 Complete
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -44,10 +45,11 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 19 (Consumer-Side Feasibility Spike) — Plan 03/4 complete.
+Phase: 19 (Consumer-Side Feasibility Spike) — **CLOSED, 4/4 plans complete.** Next: Phase 20 (Core v1.0
+Surface Parity from a Plain Jar), gated on this phase's GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
-(`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 next (the three audits + `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
-Status: **19-03 (Blocker B — metadata-version-skew ground truth) landed 2026-09-04.**
+(`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
+Status: **19-04 (closing plan — the three audits + `19-SPIKE-VERDICT.md` + CSPIKE-01) landed 2026-09-04.**
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -179,6 +181,48 @@ pre-blessed close for CPARITY-06.
   untouched (19-03 ticks nothing — only 19-04 ticks CSPIKE-01). See
   `.planning/phases/19-consumer-side-feasibility-spike/19-03-SUMMARY.md` (has the full "Audit-1 Probe
   Answers" block ready to paste into `19-SPIKE-VERDICT.md`).
+
+### Phase 19 close (19-04, 2026-09-04)
+
+- **Verdict: GO.** `19-SPIKE-VERDICT.md` transcribes 19-02's and 19-03's measured evidence into the three
+  audits plus the rendered verdict: the derived jar rung-3-executes on BOTH matrix legs with the plain
+  "patched `.class` + `.tasty` + backing classes" packaging (zero internal adaptation to `RuntimeBackingPass`/
+  `TastyAttributionPass` needed for an exploded-published-jar work dir); `readLenient` + one module-level
+  diagnostic is a workable Blocker B policy across the whole measured skew matrix; every `KotlinDecls.kt`
+  field is fillable from `@Metadata` + ASM except `KSourceLocation.line`, a diagnostic-cosmetic-only loss (no
+  coverage-shrinking loss found); `kettle-mapper` survives **completely unchanged** — checked directly
+  against the real `KSourceLocation.toString()`/`UnsupportedFeature.render()` code, not even the pre-blessed
+  `KSourceLocation.UNKNOWN` tolerance is needed.
+- **Per-leg Blocker A answer**: `derived-jar rung-3 — on 3.3.8: yes, on 3.8.4: yes`. One genuine, measured
+  per-leg divergence is named for Phase 22/23 (not an ADJUST-SCOPE trigger): `standalone-.tasty classpath
+  mode on 3.8.4: yes` at COMPILE time only (3.3.8: no) — RUNG-3 EXECUTION still fails unconditionally on
+  BOTH legs, so the derived-jar requirement itself is unaffected; carried forward as a named hazard (a stray
+  un-backed `.tasty` reaching a 3.8.4-only classpath could produce a misleading compile-success-then-
+  runtime-crash that 3.3.8 would never exhibit).
+- **Audit 3 confirmed both FS orchestrator passes reusable as-is** — `RuntimeBackingPass`/`TastyAttributionPass`
+  needed zero adaptation over 19-02's exploded-published-jar run (measured `Report`:
+  `patched=[Box.class, Point.class]`, `runtimeBacking.backed=[Box.class, Point.class]`,
+  `runtimeBacking.skipped=[]`); all 15 `classfile/` files classified, the only open item is
+  `TastyAttributionMain.kt`'s future caller shape (a Phase 21/23 design decision, not a code defect).
+- **1 requirement ID ticked: CSPIKE-01** — the ONLY ID this phase ticks. Verified via `git log --oneline --
+  .planning/REQUIREMENTS.md` that no prior Phase 19 commit touched the file, and `grep -c 'requirements: \[\]'`
+  confirmed all three of 19-01/02/03-PLAN.md carried an empty requirements list. `git diff --numstat` on
+  REQUIREMENTS.md: `4 added / 2 removed` lines — exactly the checkbox flip + one added "Validated" prose line
+  + the traceability-table Status cell flip; no other requirement row touched.
+- **ROADMAP.md**: Phase 19 bullet + `19-04-PLAN.md` checkbox flipped to `[x]`; Progress table row →
+  `4/4 | Complete | 2026-09-04` with the `v1.2` milestone cell intact (column-count-matched against Phase 18's
+  row); the trailing v1.2 paragraph → `1/6 phases, 4 plans complete`, naming the GO verdict.
+- **Phase gate, both legs, strictly sequential**: full `./gradlew build --continue` green on 3.3.8 then
+  3.8.4 (including `kettle-metadata-frontend`'s own build/test/`checkFrontendPurity` tasks, confirmed
+  present in the task graph); `ConsumerJarProofTest` re-run `--rerun` green on both legs (6/6 tests each);
+  `MetadataVersionGroundTruthTest` re-run `--rerun` green (6/6 tests); `checkFrontendPurity` +
+  `checkModelPurity` both green. `git status --porcelain -- 'kettle-model/src/main/*' 'kettle-mapper/src/main/*'
+  'kettle-tasty-emitter/src/main/*'` and the whole-repo `'*/src/*'` check both EMPTY — zero production code
+  changed by this plan (or by the whole phase).
+- No gsd-tools bookkeeping call was used for this task — `REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` were all
+  hand-edited directly per the tracked corruption history, so no repair was needed.
+- See `.planning/phases/19-consumer-side-feasibility-spike/19-04-SUMMARY.md` and
+  `.planning/phases/19-consumer-side-feasibility-spike/19-SPIKE-VERDICT.md`.
 
 _Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
 convention — historical reference, not current work._
@@ -350,6 +394,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 19 P01 | ~95min (rate-limit interruption between task commits and plan-level verification; resumed cleanly) | 3 tasks | 11 files |
 | Phase 19 P02 | ~140min | 3 tasks | 5 files (4 created, 1 modified) |
 | Phase 19 P03 | ~100min | 3 tasks | 6 files (3 created, 3 modified) |
+| Phase 19 P04 | ~90min | 3 tasks | 4 files (1 created: `19-SPIKE-VERDICT.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 
 ## Accumulated Context
 
