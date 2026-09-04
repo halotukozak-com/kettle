@@ -192,7 +192,21 @@ the harness must exist before any construct is worth adding.
    carries only the pre-blessed `KSourceLocation.UNKNOWN` tolerance); both showcases and the full downstream gate are
    green on both legs.
 
-**Plans**: TBD
+**Plans**: 7 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
+- [ ] 20-01-PLAN.md — the new plain-kotlinc `coreFixture` source set (4 locked constructs + interface/impl),
+  its hygiene test, and the fixture/dependency wiring across the three consuming modules
+- [ ] 20-02-PLAN.md — the single `readLenient` call site, the diagnostic channel, the classpath-wide
+  `ClasspathIndex`/classifier resolver (EXTRACT-03), and the one-helper-per-fact ASM + JVM-signature gateways
+- [ ] 20-03-PLAN.md — `MetadataTypeMapper` (types, variance, numeric type-parameter-id scope) and
+  `MetadataMemberExtractor` (functions, properties, IR-parity eligibility)
+- [ ] 20-04-PLAN.md — `MetadataClassExtractor` (supertype partition, companion/nested recursion) and
+  `MetadataModuleExtractor` (jar/dir enumeration, `SourceFile` file-grouping, `@JvmMultifileClass` routing)
+- [ ] 20-05-PLAN.md — the differential-equivalence harness (EXTRACT-05): one compile, two front-ends, a
+  construct-attributed diff, with the IR-plugin path as oracle
+- [ ] 20-06-PLAN.md — the CPARITY-01 rung-3 proof: the real front-end's `KModule` -> derived jar -> real
+  scalac `-Werror` -> real JVM execution, all four constructs, on BOTH matrix legs
+- [ ] 20-07-PLAN.md — the both-legs phase gate, `20-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
+  phase (EXTRACT-01/02/03/05/06 + CPARITY-01)
 
 ### Phase 21: Data / Enum / Sealed + Derived-Jar Assembly
 
@@ -325,7 +339,7 @@ consumer path additively as reach allows.
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
-| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/TBD          | Not started | -          |
+| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/7            | Not started | -          |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
