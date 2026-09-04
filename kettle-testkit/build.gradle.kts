@@ -72,6 +72,26 @@ val toyFixtureOldElements =
     }
 artifacts.add(toyFixtureOldElements.name, toyFixtureOldJar)
 
+// Phase 20 / EXTRACT-01..03 + CPARITY-01: the CORE-SURFACE fixture. A second, PARALLEL plain-kotlinc
+// library (package kettle.core, deliberately distinct from Phase 19's kettle.sample so both jars can sit
+// on one classpath). Phase 19's toyFixture/toyFixtureOld are frozen evidence and are NOT edited.
+val coreFixture: SourceSet = sourceSets.create("coreFixture")
+
+val coreFixtureJar =
+    tasks.register<Jar>("coreFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc core-surface fixture (kettle.core.*) Phase 20 consumes."
+        archiveClassifier.set("core-fixture")
+        from(coreFixture.output)
+    }
+
+val coreFixtureElements =
+    configurations.create("coreFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(coreFixtureElements.name, coreFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -92,18 +112,21 @@ dependencies {
     // The toy fixture is a plain Kotlin library: stdlib and nothing else. NO dev.kettle here, ever.
     "toyFixtureImplementation"(kotlin("stdlib"))
     "toyFixtureOldImplementation"(kotlin("stdlib"))
+    "coreFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
     useJUnitPlatform()
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
+    inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
                 "-Dkettle.toyFixture.jar=${toyFixtureJar.get().archiveFile.get().asFile.absolutePath}",
+                "-Dkettle.coreFixture.jar=${coreFixtureJar.get().archiveFile.get().asFile.absolutePath}",
             )
         },
     )
