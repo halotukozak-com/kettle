@@ -273,12 +273,23 @@ class MetadataClassExtractor(
         return KTypeRef(packageName = packageName, simpleName = simpleName)
     }
 
-    /** Splits a metadata `ClassName` (slash-separated package, dot-nested simple name) on its LAST `/` --
-     * identical in shape to [MetadataTypeMapper]'s own private `splitClassName` (kept duplicated rather than
-     * shared across a module-internal boundary neither file currently exposes). */
+    /**
+     * Splits a metadata `ClassName` into (packageName, BARE relative simpleName) for a **declaration's own**
+     * [KClassDecl.simpleName] field. Deliberately NOT identical to [MetadataTypeMapper]'s own private
+     * `splitClassName` (a **type reference**'s `KTypeRef.simpleName`, which correctly stays dot-qualified,
+     * e.g. `"Widget.Companion"`, so `KTypeRef.dottedName` prints the full path) -- confirmed against
+     * `IrModuleExtractor`'s own asymmetric convention: `extractClass`'s `KClassDecl.simpleName` reads
+     * `irClass.name.asString()` (bare, e.g. `"Companion"`), while `IrType.toKTypeRef`'s `KTypeRef.simpleName`
+     * reads `classId.relativeClassName.asString()` (dot-qualified). Found EXTRACT-05 (this plan's own
+     * differential test): before this fix, every nested class's OWN declaration (starting with
+     * `Widget.Companion`) carried the wrong, dot-qualified `simpleName` on itself -- a real, measured
+     * divergence from the IR oracle, not an Audit-1 `partial` row.
+     */
     private fun splitClassName(name: ClassName): Pair<String, String> {
         val slash = name.lastIndexOf('/')
-        return if (slash < 0) "" to name else name.substring(0, slash).replace('/', '.') to name.substring(slash + 1)
+        val packageName = if (slash < 0) "" else name.substring(0, slash).replace('/', '.')
+        val tail = if (slash < 0) name else name.substring(slash + 1)
+        return packageName to tail.substringAfterLast('.')
     }
 
     /** [KSourceLocation.UNKNOWN] when a class carries no `SourceFile` attribute at all, otherwise the real

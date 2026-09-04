@@ -21,6 +21,33 @@ import kotlin.metadata.isSecondary
 import kotlin.metadata.isValue
 
 /**
+ * Kotlin's own built-in/"magic" types -- the compiler recognizes these structurally and NONE of them carry a
+ * physical `.class` file in ANY real jar. MEASURED (2026-09-04, `unzip -l` against the real, pinned
+ * `kotlin-stdlib-2.4.0.jar`): zero matches for every name below (the SAME finding `20-02-SUMMARY.md` already
+ * made specifically for `kotlin/CharSequence`/`kotlin/String`, generalized here to the full set this plan's
+ * differential test actually exercises plus their obvious siblings). [ClasspathIndex.resolve] can NEVER
+ * succeed for one of these, on ANY classpath -- treating that as an "unresolved classifier" diagnostic would
+ * flood the diagnostics list for essentially every ordinary type reference in any real fixture (caught by
+ * this plan's own EXTRACT-05 differential test: "the metadata path reports zero diagnostics on the clean core
+ * fixture"). None of these can ever be a `@JvmInline value class`, so `isValueClass = false` (with no
+ * `valueClassUnderlying`/`valueClassHasExtraSupertype`) is already the fully correct answer without any
+ * cross-class read at all -- this mirrors `MetadataClassExtractor`'s own established precedent of recognizing
+ * `kotlin/Any` BY NAME ALONE (20-04-SUMMARY.md) rather than resolving it. `kotlin/Unit` is deliberately
+ * ABSENT from this set -- measured to have a real physical `.class` file (a genuine Kotlin `object`), so it
+ * resolves normally.
+ */
+private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
+    setOf(
+        "kotlin/Any", "kotlin/Nothing", "kotlin/Boolean", "kotlin/Char", "kotlin/Byte", "kotlin/Short",
+        "kotlin/Int", "kotlin/Long", "kotlin/Float", "kotlin/Double", "kotlin/String", "kotlin/CharSequence",
+        "kotlin/Comparable", "kotlin/Number", "kotlin/Throwable", "kotlin/Array", "kotlin/Enum",
+        "kotlin/Annotation", "kotlin/Iterable", "kotlin/Collection", "kotlin/List", "kotlin/Set", "kotlin/Map",
+        "kotlin/MutableIterable", "kotlin/MutableCollection", "kotlin/MutableList", "kotlin/MutableSet",
+        "kotlin/MutableMap", "kotlin/ByteArray", "kotlin/IntArray", "kotlin/LongArray", "kotlin/ShortArray",
+        "kotlin/FloatArray", "kotlin/DoubleArray", "kotlin/CharArray", "kotlin/BooleanArray",
+    )
+
+/**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
  * id that is scoped to the DECLARATION that owns it (19-SPIKE-VERDICT.md §4, `KTypeRef.isTypeParameterRef`;
  * 20-RESEARCH.md `KmTypeParameter.id`) — `class A<T> { fun <T> foo() }`'s two `T`s have different ids. This
@@ -118,8 +145,11 @@ class MetadataTypeMapper(
                 // `typeOrNull == null` drop for a star projection.
                 projection.type?.let { toKTypeRef(it, scope, location) }
             }
-        val resolved = index.resolve(name)
-        if (resolved == null) {
+        // Kotlin's own built-in/"magic" types (below) can NEVER resolve -- skip both the resolve call and
+        // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
+        // classifier (missing from an incomplete classpath) is still diagnosed exactly as before.
+        val resolved = if (name in KOTLIN_BUILTIN_CLASSIFIERS) null else index.resolve(name)
+        if (resolved == null && name !in KOTLIN_BUILTIN_CLASSIFIERS) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
             // alone (packageName/simpleName are always available from the ClassName itself).
             diagnostics.skip(name, "unresolved classifier on the classpath", location)
@@ -174,6 +204,16 @@ class MetadataTypeMapper(
         return if (slash < 0) "" to name else name.substring(0, slash).replace('/', '.') to name.substring(slash + 1)
     }
 
+    /**
+     * MEASURED (this plan's own differential test, EXTRACT-05): unlike IR -- where `IrTypeParameter.superTypes`
+     * ALWAYS carries an explicit `kotlin.Any` entry for an unbounded type parameter (Fir2Ir materializes it, a
+     * real IR fact `IrModuleExtractor.toKTypeParam` merely reads off `superTypes` verbatim) -- `@Metadata`'s
+     * `KmTypeParameter.upperBounds` is genuinely EMPTY for the same unbounded case (`Crate<out T>`/`Sink<in T>`,
+     * confirmed against the real core fixture). This is the type-parameter-level sibling of
+     * `MetadataClassExtractor`'s own already-documented `kotlin.Any` implicit-superclass rule -- the SAME
+     * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly (a `full` Audit-1 row,
+     * not a tolerated divergence).
+     */
     fun toKTypeParam(
         param: KmTypeParameter,
         scope: TypeParameterScope,
@@ -182,7 +222,13 @@ class MetadataTypeMapper(
         KTypeParam(
             name = param.name,
             variance = toKVariance(param.variance),
-            upperBounds = param.upperBounds.map { toKTypeRef(it, scope, location) },
+            upperBounds =
+                param.upperBounds.takeIf { it.isNotEmpty() }?.map { toKTypeRef(it, scope, location) }
+                    // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (NULLABLE),
+                    // per the language spec -- confirmed here by direct equality against the IR oracle's own
+                    // synthesized bound (a plain `isNullable = false` placeholder failed EXTRACT-05's
+                    // differential test on the first attempt).
+                    ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
             isReified = param.isReified,
         )
 
