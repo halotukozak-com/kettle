@@ -1,5 +1,56 @@
 # Milestones
 
+## v1.1 Extended Kotlin Fidelity (Shipped: 2026-09-04)
+
+**Phases completed:** 8 phases (11-18), 29 plans
+**Timeline:** 2026-08-28 → 2026-09-04
+**Scale:** 222 files changed, +54,156/-1,842 lines over the milestone's git range (`v1.0..v1.1`); 192 commits.
+
+**Delivered:** Deepened Kotlin→Scala 3 TASTY fidelity across every partial feature from v1.0's gap-closure
+work plus genuinely new language constructs, closing the milestone's one architectural gap blocking
+generic-constructor type inference. All 22 tickable requirements Validated on both Scala 3 matrix legs
+(3.3.8 LTS and 3.8.4 latest), real kotlinc → real Kettle plugin → real scalac → real JVM, confirmed via
+`examples/feature-showcase`'s falsifiable acceptance bar (Phase 18) with zero regressions found.
+
+**Key accomplishments:**
+1. Retroactively formalized 11 post-v1.0 gap-closure requirements (named args, operators, nullable types,
+   delegated properties, companion factories, `internal` visibility, mutable `var` properties, function
+   literals with receiver, callable references, SAM conversion) as tracked, Validated requirements, plus a
+   measurement-only spike that produced a written GO verdict gating Phase 16 (Phase 11).
+2. Kotlin `typealias` (monomorphic and alias-to-function-type) and interface delegation (`class X : Y by z`)
+   shipped with ZERO new production code — Scala 3's own typer handles both once the underlying shape is
+   emitted correctly (Phase 12).
+3. Single-level Kotlin `inner class` constructible from Scala via the outer instance folded into the inner
+   class's primary constructor as a leading parameter — no pickler change needed (Phase 13).
+4. Default argument values completed for `copy()` partial application, non-trailing defaults, and
+   constructor defaults via mask-driven forwarder synthesis — caught and fixed two real production bugs in
+   the process (a nested-class `copy()` crash in scalac's pattern matcher; a constructor-default forwarder
+   built against a nonexistent static method) (Phase 14).
+5. Multiple upper-bound type parameters (`where T : A, T : B`) emit as genuine Scala 3 intersection types
+   (`T <: A & B`); the runtime round-trip for all-interface bounds hit a real Kotlin↔Scala JVM erasure
+   divergence, explicitly deferred to v2 rather than shipped half-working (Phase 15).
+6. Generic-constructor type-argument inference (`Box(x)` / `new Box(x)` now infer `T`) shipped via the
+   milestone's one deliberate, narrowly-scoped exception to the pickler's "Invariant 1" address-bookkeeping
+   rule — plus f-bounded type parameters (`T : Comparable<T>`), both class-level and method-level ultimately
+   deferred to v2 after a genuine TASTY tag-selection bug was found and the user chose refuse-and-defer over
+   an in-milestone fix (Phase 16).
+7. Full `@JvmInline value class` and unsigned-primitive (`UInt`/`ULong`/`UByte`/`UShort`) support via an
+   erase-to-underlying mapping plus a real `.class`-scan mangled-name forwarder reaching kotlinc's actual
+   compiled method — deep-cut sub-cases (nullable, non-primitive underlying, interface-implementing,
+   `kotlin.Result`) safely refused with located diagnostics rather than silently mis-emitted (Phase 17).
+8. The milestone's falsifiable acceptance bar: `examples/feature-showcase` extended to demonstrate every
+   shipped v1.1 construct in one real Scala 3 consumer program, wired into CI on both Scala 3 matrix legs —
+   the first-ever 3.3.8 run of everything Phases 14-17 verified fast-leg-only, with zero regressions found
+   (Phase 18).
+
+**Known gaps (deliberately deferred to v2, tracked):** BOUNDS-01 (all-interface intersection-bound runtime
+round-trip — Kotlin↔Scala `erasedGlb` erasure divergence) and BOUNDS-02 (both class-level and method-level
+f-bounds — a `classLevelTypeParam` TASTY tag bug plus the same erasure-divergence residual) — both explicit,
+user-approved v2 deferrals with a located diagnostic in place, not silent gaps. See
+`.planning/milestones/v1.1-REQUIREMENTS.md` and `.planning/FEATURE-PARITY.md`'s v2+ residual list.
+
+---
+
 ## v1.0 Kotlin-to-Scala 3 TASTY Bridge (Shipped: 2026-08-28)
 
 **Phases completed:** 10 phases, 68 plans
