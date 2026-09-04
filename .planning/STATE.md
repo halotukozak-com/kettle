@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Extended Kotlin Fidelity
-status: **PHASE 18 IN PROGRESS (2/4 plans)** — 18-01 (showcase extension) and 18-02 (CI wiring) done; 18-03/18-04 remain.
-stopped_at: Completed 18-02-PLAN.md
-last_updated: "2026-09-03T23:20:53.589Z"
-last_activity: 2026-09-04 — 18-02 committed (`fa471ba`); Phase 18 in progress, 18-03 next
+status: executing
+stopped_at: Completed 18-03-PLAN.md
+last_updated: "2026-09-04T07:27:12.961Z"
+last_activity: 2026-09-04 — 18-03 committed (`d03e6db`); both-legs gate green with zero 3.3.8-only regressions, 18-04 (closing/VALID-01) next
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 29
-  completed_plans: 27
+  completed_plans: 28
 ---
 
 # Project State
@@ -33,12 +33,46 @@ stays out of scope. Currently defining requirements → roadmap.
 
 ## Current Position
 
-Phase: 18 IN PROGRESS — Milestone Validation (2/4 plans complete). Phase 17 CLOSED. **18-03 (both-legs gate) next.**
-Plan: 18-02 (CI wiring, `requirements: []`) done — see "### Phase 18-02 (2026-09-04)" below. 18-01 done before it.
+Phase: 18 IN PROGRESS — Milestone Validation (3/4 plans complete). Phase 17 CLOSED. **18-04 (closing/VALID-01) next.**
+Plan: 18-03 (both-legs gate, `requirements: []`) done — see "### Phase 18-03 (2026-09-04)" below. 18-01/18-02 done before it.
 Status: **PHASE 18 IN PROGRESS.** 18-01 extended `examples/feature-showcase` with real Kotlin fixtures and
 22 assertion-bearing Scala consumer demos for all 9 in-scope v1.1 constructs; `./run.sh` (3.3.8 leg) verified
 green. 18-02 wired both showcases into `.github/workflows/ci.yml`'s matrixed build job (scala-cli setup +
-matrixed run steps, zero new version literals). 18-03 (both-legs gate), 18-04 (closing/VALID-01) remain.
+matrixed run steps, zero new version literals). 18-03 ran the milestone's single both-legs gate (3.3.8 then
+3.8.4, strictly sequential) — full build, regression guard, and both showcases all green on BOTH legs, zero
+3.3.8-only regressions found. 18-04 (closing/VALID-01) remains — it may now drop every "Validated (fast leg)"
+qualifier.
+
+### Phase 18-03 (2026-09-04)
+
+- **Ran the milestone's single both-legs gate** — full `./gradlew build --continue`, the complete mandatory
+  regression guard (`--rerun`, byte-checked on disk), and both showcases, on BOTH Scala matrix legs (3.3.8
+  then 3.8.4, strictly sequential, never concurrent). This discharges the fast-leg-provisional ("Validated
+  (fast leg)") ticks from Phases 14-17: **DEFARG-01, DEFARG-02, DEFARG-03, GENINFER-02, VALCLASS-01,
+  VALCLASS-02.**
+- **3.3.8 leg (the genuinely new information):** full gate `BUILD SUCCESSFUL in 8m 24s` (6 modules, 1194
+  tests, 0 failures); regression guard `--rerun` on all 3 named modules green (128 test classes, 880 tests, 0
+  failures) and byte-unmoved on disk; both showcases rebuilt clean via `run.sh` — the **first-ever 3.3.8 run**
+  of 18-01's 22 v1.1-construct assertions, all passing with zero `AssertionError`.
+- **3.8.4 leg (re-confirmation):** full gate `BUILD SUCCESSFUL` (cache-served, on-disk XML is the real
+  result); the same regression guard re-run, identical class/test counts to the 3.3.8 leg; both showcases
+  rebuilt via publish + `scala-cli --scala 3.8.4` override; Arrow `@JvmInline value class` baseline confirmed
+  unmoved at **106**.
+- **No 3.3.8-only regression found anywhere** — every construct that shipped fast-leg-only in Phases 14-17
+  round-tripped identically on 3.3.8. The plan's own documented contingency (narrow in-phase fix / downgrade
+  the requirement to "Validated (3.8.4 only)" / escalate for a large architectural fix) was never triggered.
+  **Zero production code changed.**
+- One operational hiccup, not a build failure: the harness's own 5-minute tool-call timeout killed the client
+  mid-run during the first `:kettle-compiler-plugin:test --rerun -PscalaTestVersion=3.3.8` invocation (429
+  tests, no cache, ~9 min); the Gradle daemon had already returned to `IDLE` cleanly with no corruption —
+  simply re-ran as a longer-lived background job and it completed green. A separate mid-task network/API
+  error (`ENOTFOUND`) killed the executing session right after Task 1's full-gate build was launched in the
+  background; on resume, the background build was confirmed already `BUILD SUCCESSFUL` on disk (exit 0), so
+  no rework was needed.
+- No requirement IDs ticked (by design — 18-04 owns VALID-01). **18-04 may now drop every "Validated (fast
+  leg)" qualifier** for DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02. See
+  `.planning/phases/18-milestone-validation/18-03-GATE-EVIDENCE.md` and
+  `.planning/phases/18-milestone-validation/18-03-SUMMARY.md`.
 
 ### Phase 18-02 (2026-09-04)
 - Wired both `examples/feature-showcase` and `examples/arrow-showcase` into `.github/workflows/ci.yml`'s
@@ -138,6 +172,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 17-value-classes-unsigned-primitives P04 | ~40min | 2 tasks | 2 files |
 | Phase 18 P01 | 20min | 3 tasks | 7 files |
 | Phase 18 P02 | ~10min | 2 tasks | 1 files |
+| Phase 18 P03 | ~45min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -983,6 +1018,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-03T23:20:53.585Z
+Last session: 2026-09-04T07:27:12.957Z
 Resume file: None
-Stopped at: Completed 18-02-PLAN.md
+Stopped at: Completed 18-03-PLAN.md
