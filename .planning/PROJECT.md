@@ -213,7 +213,7 @@ the starting brief).
 - **v1.1 speed decision** (user, 2026-09-03, "strasznie to wolno idzie"): Phases 14-17 verified on the FAST
   Scala 3 leg (3.8.4) only per phase, with the full both-legs (3.3.8 + 3.8.4) gate, regression guard, and
   showcase rebuilds batched into Phase 18 as a single milestone-wide gate — confirmed zero regressions
-  (Phase 18's `18-03-GATE-EVIDENCE.md`, archived with the rest of v1.1's phase history). This is a
+  (`.planning/phases/18-milestone-validation/18-03-GATE-EVIDENCE.md`). This is a
   per-milestone speed lever, not a permanent relaxation of the "both legs at every phase close" discipline —
   re-evaluate its applicability for v1.2 rather than assuming it carries forward by default.
 - **v1.1 "refuse more, ship less" precedent**: three requirements (INNER-01's secondary constructors,
