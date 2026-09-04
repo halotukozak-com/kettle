@@ -5,35 +5,66 @@
 Kettle is a Kotlin compiler plugin (with a Scala 2 counterpart still planned, not yet started) that generates
 TASTY — Scala 3's typed AST serialization format — from compiled Kotlin libraries. This lets Scala 3 projects
 depend on Kotlin JVM libraries with full native language fidelity instead of falling back to lossy plain-Java
-interop. As of v1.0, this is shipped and proven against a real-world library (Arrow): case classes, sealed
-hierarchies, extension functions, enums, generics-with-variance, top-level defs/properties, `Mirror`-based
-`derives` typeclass derivation, and Kotlin context parameters via Scala 3 `using` clauses all work end-to-end,
-real-scalac-compiled and real-JVM-executed.
+interop. As of v1.1, this covers case classes, sealed hierarchies, extension functions, enums,
+generics-with-variance (including generic-constructor type-argument inference), top-level defs/properties,
+`Mirror`-based `derives` typeclass derivation, Kotlin context parameters via Scala 3 `using` clauses, default
+argument values (constructor/`copy()`/non-trailing), `typealias`, interface delegation, single-level inner
+classes, `@JvmInline value class`/unsigned primitives, and named-argument/operator/nullable/delegated-property/
+visibility fidelity — all proven against a real-world library (Arrow) and end-to-end, real-scalac-compiled and
+real-JVM-executed on both the Scala 3 LTS and latest matrix legs.
 
 ## Core Value
 
 A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac` resolves and
 typechecks it directly from the generated TASTY — extension methods, data classes, sealed class hierarchies,
 `Mirror` derivation, and context parameters behave as if they were native Scala 3 constructs, with no
-Java-interop fallback needed. **Validated in v1.0**, including against a real, non-trivial library (Arrow),
-not just synthetic examples.
+Java-interop fallback needed. **Validated in v1.0** against Arrow; **deepened in v1.1** — default arguments,
+value classes, generic-constructor inference, typealiases, interface delegation, and inner classes now hold
+the same bar, on both Scala 3 matrix legs.
 
-## Current Milestone: v1.1 Extended Kotlin Fidelity
+<details>
+<summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
 
 **Goal:** Deepen Kotlin→Scala 3 TASTY fidelity — finish the partial features, add genuinely new language
 constructs, and fix the one architectural gap blocking generic-constructor type inference.
 
-**Target features:**
-- Finish default argument *values* (FIDELITY-01) — non-trailing defaults, constructor/`copy()` parameters,
-  abstract members (trailing-suffix run already ships)
-- Full `@JvmInline value class` / unsigned primitive support (FUTURE-05/06) — real name mangling, box/unbox,
-  `constructor-impl` awareness (currently only safely refused)
-- Generic-constructor type-argument inference (FEATURE-PARITY row 27) — cross-scope address-based symbol
-  sharing in the pickler so `Box(x)` / `new Box(x)` infer `T` (currently only `new Box[T](x)` works)
-- New constructs: `typealias` → Scala 3 `type` alias; interface delegation (`class X : Y by z`); `inner class`
-  with outer reference; complex/named type-parameter bounds (`where T : A, T : B`)
-- Retroactively formalize the 2026-08-29 post-v1.0 gap-closure work (FIDELITY-02..06, FUTURE-07/10/11,
+**Delivered:**
+- Finished default argument *values* (DEFARG-01/02/03) — non-trailing defaults, constructor/`copy()`
+  parameters (abstract-member defaults deferred to v2)
+- Full `@JvmInline value class` / unsigned primitive support (VALCLASS-01/02) — erase-to-underlying + real
+  mangled-name-forwarder mechanism; deep-cut sub-cases safely refused
+- Generic-constructor type-argument inference (GENINFER-02) — `Box(x)` / `new Box(x)` now infer `T`, via the
+  milestone's one deliberate, narrowly-scoped exception to the pickler's "Invariant 1" rule
+- New constructs: `typealias` → Scala 3 `type` alias (TYPEALIAS-01/02); interface delegation
+  (TYPEALIAS/DELEG-01, `class X : Y by z`); `inner class` with outer reference (INNER-01)
+- Retroactively formalized the 2026-08-29 post-v1.0 gap-closure work (FIDELITY-02..06, FUTURE-07/10/11,
   mutable `var` properties) as tracked, Validated v1.1 requirements
+- **Deferred to v2** (both explicit, documented user decisions, not oversights): BOUNDS-01 (all-interface
+  intersection-bound runtime round-trip — a real Kotlin↔Scala JVM erasure divergence) and BOUNDS-02 (both
+  class-level and method-level f-bounds — a `classLevelTypeParam` TASTY tag bug plus the same erasure
+  residual)
+
+See `.planning/milestones/v1.1-ROADMAP.md`, `.planning/milestones/v1.1-REQUIREMENTS.md`, and
+`.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
+## Current Milestone: Planning v1.2
+
+**Status:** v1.1 shipped 2026-09-04. Next milestone (v1.2) not yet formally scoped — run
+`/gsd:new-milestone` to start its questioning/research/requirements/roadmap cycle.
+
+**Starting brief** (locked scope call already made 2026-09-02/03, not a substitute for the milestone's own
+questioning phase): a THIRD, architecturally distinct TASTY-generation path — a **consumer-side Scala 3
+compiler plugin** that reads an already-published, plain Kotlin artifact (`.class` bytecode + Kotlin
+`@Metadata`/`kotlin-metadata-jvm`) and feeds Scala 3 the same full-fidelity symbols v1.0/v1.1 produce, with
+NO cooperation from the library author and NO Kettle step in the Kotlin build. Reuses `kettle-mapper`
+unchanged (the target-shape/erase decisions there are front-end-agnostic); the new work is the extraction
+front-end (`kotlin-metadata-jvm` reader + ASM `.class` scan, replacing `IrGenerationExtension`) — v1.1's
+Phase 17 ground truth (`kotlin` value-class mangled-name resolution) already maps out part of what that
+front-end needs. `.klib` (Kotlin/Native/Multiplatform's own container format) is a later stretch goal, not
+foundation. See `.planning/PROJECT.md`'s Out of Scope section (unchanged from v1.0/v1.1) for the comparison
+to the still-deferred Scala 2 → TASTY path.
 
 ## Requirements
 
@@ -64,55 +95,74 @@ constructs, and fix the one architectural gap blocking generic-constructor type 
   `derives` — v1.0 (Phase 10, MIRROR-01) — proven to require ZERO dedicated Kettle-side Mirror code
 - ✓ Scala 3 and Kotlin compiler versions are configurable Gradle properties, not hardcoded — v1.0 (Phase 9,
   VERSCFG-01..04)
-- ✓ Named arguments resolve against Kettle-emitted TASTY parameter names — post-v1.0 2026-08-29 (FIDELITY-01,
-  zero production code; to be formalized in v1.1)
-- ✓ Operator overloading (`operator fun`) gets a real executable Scala-callable symbolic alias — post-v1.0
-  2026-08-29 (FIDELITY-02; to be formalized in v1.1)
-- ✓ Nullable types: reference types map to plain `T`, nullable primitives box to their real wrapper — post-v1.0
-  2026-08-29 (FIDELITY-03; to be formalized in v1.1)
-- ✓ Delegated properties (`by lazy`, custom delegate), `val` and `var` — post-v1.0 2026-08-29 (FIDELITY-04;
-  to be formalized in v1.1)
-- ✓ Companion factory patterns (`companion object { operator fun invoke }`) → factory call site — post-v1.0
-  2026-08-29 (FIDELITY-05; to be formalized in v1.1)
-- ✓ `internal` visibility excluded from the emitted TASTY surface — post-v1.0 2026-08-29 (FIDELITY-06, zero
-  production code; to be formalized in v1.1)
-- ✓ Function literals with receiver — functional half (receiver as leading positional param) — post-v1.0
-  2026-08-29 (FUTURE-07; to be formalized in v1.1)
-- ✓ Callable/property references used as a function type — post-v1.0 2026-08-29 (FUTURE-10 function-type half,
-  zero production code; to be formalized in v1.1)
-- ✓ Functional interfaces (`fun interface`, SAM) → automatic Scala 3 lambda conversion — post-v1.0 2026-08-29
-  (FUTURE-11, zero production code; to be formalized in v1.1)
-- ✓ Mutable class-body `var` properties readable and writable from Scala — post-v1.0 2026-08-29 (to be
-  formalized in v1.1)
+- ✓ Named arguments resolve against Kettle-emitted TASTY parameter names — v1.1 (Phase 11, FIDELITY-01a)
+- ✓ Operator overloading (`operator fun`) gets a real executable Scala-callable symbolic alias — v1.1
+  (Phase 11, FIDELITY-02)
+- ✓ Nullable types: reference types map to plain `T`, nullable primitives box to their real wrapper — v1.1
+  (Phase 11, FIDELITY-03)
+- ✓ Delegated properties (`by lazy`, custom delegate), `val` and `var` — v1.1 (Phase 11, FIDELITY-04)
+- ✓ Companion factory patterns (`companion object { operator fun invoke }`) → factory call site — v1.1
+  (Phase 11, FIDELITY-05)
+- ✓ `internal` visibility excluded from the emitted TASTY surface — v1.1 (Phase 11, FIDELITY-06)
+- ✓ Function literals with receiver — functional half (receiver as leading positional param) — v1.1
+  (Phase 11, FUTURE-07)
+- ✓ Callable/property references used as a function type — v1.1 (Phase 11, FUTURE-10 function-type half)
+- ✓ Functional interfaces (`fun interface`, SAM) → automatic Scala 3 lambda conversion — v1.1 (Phase 11,
+  FUTURE-11)
+- ✓ Mutable class-body `var` properties readable and writable from Scala — v1.1 (Phase 11, FIDELITY-14)
+- ✓ A written go/no-go verdict on generic-constructor type inference, backed by ground-truth measurement —
+  v1.1 (Phase 11, GENINFER-01 — verdict: GO)
+- ✓ Kotlin `typealias` (monomorphic and alias-to-function-type) emitted as a Scala 3 `type` alias — v1.1
+  (Phase 12, TYPEALIAS-01/02) — zero new production code (Scala 3's own typer handles it)
+- ✓ Interface delegation (`class X : Y by z`) exposes forwarding members callable from Scala — v1.1
+  (Phase 12, DELEG-01) — zero new production code
+- ✓ Single-level Kotlin `inner class` constructible from Scala with a correctly-wired outer instance —
+  v1.1 (Phase 13, INNER-01) — outer folded into the inner class's primary constructor, no pickler change
+- ✓ Data-class `copy()` with a partial argument set — v1.1 (Phase 14, DEFARG-01)
+- ✓ Non-trailing Kotlin default parameters (`fun f(a, b = 1, c)`) — v1.1 (Phase 14, DEFARG-02)
+- ✓ Constructor default parameters — v1.1 (Phase 14, DEFARG-03; secondary-ctor-with-default safely refused)
+- ✓ Generic-constructor type-argument inference: `Box(x)` / `new Box(x)` infer `T` — v1.1 (Phase 16,
+  GENINFER-02) — the milestone's one deliberate, narrowly-scoped exception to the pickler's Invariant-1
+  address-bookkeeping rule
+- ✓ `@JvmInline value class` over a primitive or `String`, table-stakes parameter/return position — v1.1
+  (Phase 17, VALCLASS-01) — erase-to-underlying + real `.class`-scan mangled-name forwarder
+- ✓ Kotlin unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) as parameters/return types — v1.1
+  (Phase 17, VALCLASS-02) — rides VALCLASS-01's mechanism unchanged
+- ✓ `examples/feature-showcase` demonstrates every v1.1 construct end-to-end on both Scala 3 matrix legs,
+  in CI — v1.1 (Phase 18, VALID-01) — the milestone's falsifiable acceptance bar, zero regressions found
 
 ### Active
 
-v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.md` once the roadmap is built):
+None — v1.2 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.2` above for
+the starting brief).
 
-- [ ] Default argument *values* — full: non-trailing defaults, constructor/`copy()` parameters, abstract
-  members (FIDELITY-01; trailing-suffix run already ships)
-- [ ] Full `@JvmInline value class` / unsigned primitive support — name mangling, box/unbox (FUTURE-05/06;
-  currently only safely refused)
-- [ ] Generic-constructor type-argument inference — cross-scope address-based symbol sharing in the pickler
-  (FEATURE-PARITY row 27; currently only `new Box[T](x)` works)
-- [ ] `typealias` → Scala 3 `type` alias in emitted TASTY
-- [ ] Interface delegation (`class X : Y by z`) → forwarding members
-- [ ] `inner class` with outer-instance reference
-- [ ] Complex / named type-parameter bounds (`where T : A, T : B`)
+### Deferred to v2 (from v1.1, explicit user decisions — not oversights)
+
+- Multiple upper-bound type parameters (`where T : A, T : B`) — the *emission* half (intersection-type
+  typecheck) shipped in v1.1 Phase 15; the rung-3 *runtime* round-trip for all-interface bounds is blocked
+  by a real Kotlin↔Scala JVM erasure divergence (`erasedGlb` commutativity) plus Kettle's own `JvmErasure`
+  erasing a bounded type-param to `Object` in forwarders (BOUNDS-01, deferred 2026-09-03)
+- F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>> f()`) — both
+  class-level (a `classLevelTypeParam` TASTY tag-selection bug, `APPLIEDtpt`/162 vs the semantic
+  `APPLIEDtype`/161) and method-level (the same erasure residual as BOUNDS-01) refused with a located
+  diagnostic, deferred to v2 in full (BOUNDS-02, deferred 2026-09-03)
+- Value-class deep-cut: generic/nullable/`Any` position, non-primitive underlying type, nested value class,
+  interface-implementing value class, `kotlin.Result` — all refused with a located diagnostic (v1.1 Phase 17)
+- Unsigned-arithmetic semantics (raw round-trip only ships in v1.1; unsigned-correct `+`/`-`/comparison
+  semantics are a separate, unaddressed concern)
+- Default argument values on abstract members (v1.1 Phase 14 shipped concrete-member defaults only)
 
 ### Out of Scope
 
 - Scala 2 → TASTY generation (`.class` + Scala 2 pickled metadata reader, no compiler plugin) — still deferred
-  until further Kotlin-path coverage lands; sequencing choice, not a rejection (unchanged from v1.0)
+  until further Kotlin-path coverage lands; sequencing choice, not a rejection (unchanged from v1.0/v1.1)
 - **Kotlin binary → TASTY generation, consumer-side, no compiler plugin required from the library author**
-  (read a prebuilt `.class` + Kotlin `@Metadata`/`kotlin-metadata-jvm`, generate TASTY locally) — requested
-  2026-09-02, deferred to a NEW milestone (**v1.2**) after v1.1 ships, via `/gsd:new-milestone` with its own
-  research/requirements/roadmap. A third, architecturally distinct TASTY-generation path alongside the
-  shipped compiler-plugin path and the still-deferred Scala 2 path — comparable in scope to the latter, not
-  a v1.1 fidelity phase. Scope call already made: start `.class` + `kotlin-metadata-jvm` only (same JVM
-  domain, reuses `kettle-mapper`/`kettle-tasty-emitter`, only the extraction front-end changes); `.klib`
-  (Kotlin/Native/Multiplatform's own container format) is a separate, larger problem — stretch goal for a
-  later v1.2 phase, not its foundation.
+  (read a prebuilt `.class` + Kotlin `@Metadata`/`kotlin-metadata-jvm`, generate TASTY locally) — this IS
+  the v1.2 starting brief now that v1.1 has shipped (see `## Current Milestone: Planning v1.2` above); listed
+  here only as the historical record of when/why it was scoped OUT of v1.0/v1.1. A third, architecturally
+  distinct TASTY-generation path alongside the shipped compiler-plugin path and the still-deferred Scala 2
+  path. `.klib` (Kotlin/Native/Multiplatform's own container format) remains a stretch goal, not v1.2's
+  foundation.
 - Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope (FUTURE-03)
 - Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
@@ -127,8 +177,10 @@ v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.
 - Repository: `kettle` (github.com/halotukozak/kettle)
 - **v1.0 shipped 2026-08-28** — 10 phases, 68 plans, ~45,300 lines of Kotlin/Scala across `kettle-model`,
   `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-gradle-plugin`, `kettle-testkit`.
+- **v1.1 shipped 2026-09-04** — 8 phases (11-18), 29 plans, ~61,700 lines of Kotlin/Scala across the same
+  6 modules (up from ~45,300 at v1.0 close); 222 files changed, +54,156/-1,842 lines, 192 commits since v1.0.
   See `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v1.0-ROADMAP.md`/
-  `v1.0-REQUIREMENTS.md` for the archived phase-by-phase record.
+  `v1.0-REQUIREMENTS.md`/`v1.1-ROADMAP.md`/`v1.1-REQUIREMENTS.md` for the archived phase-by-phase records.
 - Tech stack: Kotlin compiler plugin (IR-based extraction), a pure-Kotlin intermediate model (`kettle-model`,
   guarded by a `checkModelPurity` Gradle task with zero Scala/dotty compile-time dependency), a Scala3-tree
   mapper (`kettle-mapper`), a hand-built TASTY pickler (`kettle-tasty-emitter`, using `dotty.tools.tasty`'s
@@ -154,10 +206,23 @@ v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.
 - **Multi-plan-requirements bookkeeping discipline** (a real past bug this project's own memory tracks): only
   a phase's designated CLOSING plan may mark that phase's requirement IDs `[x]` Complete — verified held
   across every multi-plan phase in v1.0 (3, 4, 5, 6, 8, 10).
-- **Known non-blocking tech debt carried into v1.1 planning** (see `.planning/v1.0-MILESTONE-AUDIT.md` /
-  `.planning/milestones/v1.0-MILESTONE-AUDIT.md`): parameterized enum cases (`enum class Planet(val mass:
-  Double)`) remain typecheck-only, not execution-proven (Phase 4); a documented pre-existing flaky
-  multi-module parallel-test-execution race unrelated to Kettle's own code (Phase 3).
+- **Known non-blocking tech debt carried from v1.0** (see `.planning/milestones/v1.0-MILESTONE-AUDIT.md`):
+  parameterized enum cases (`enum class Planet(val mass: Double)`) remain typecheck-only, not
+  execution-proven (Phase 4); a documented pre-existing flaky multi-module parallel-test-execution race
+  unrelated to Kettle's own code (Phase 3).
+- **v1.1 speed decision** (user, 2026-09-03, "strasznie to wolno idzie"): Phases 14-17 verified on the FAST
+  Scala 3 leg (3.8.4) only per phase, with the full both-legs (3.3.8 + 3.8.4) gate, regression guard, and
+  showcase rebuilds batched into Phase 18 as a single milestone-wide gate — confirmed zero regressions
+  (Phase 18's `18-03-GATE-EVIDENCE.md`, archived with the rest of v1.1's phase history). This is a
+  per-milestone speed lever, not a permanent relaxation of the "both legs at every phase close" discipline —
+  re-evaluate its applicability for v1.2 rather than assuming it carries forward by default.
+- **v1.1 "refuse more, ship less" precedent**: three requirements (INNER-01's secondary constructors,
+  DEFARG-03's secondary-ctor defaults, and — most substantially — BOUNDS-01/BOUNDS-02 in full) shipped as a
+  safe, located refusal rather than a forced implementation, after ground-truth measurement showed the full
+  case was genuinely harder than expected. Confirmed to be an acceptable milestone outcome, not a failure —
+  carry this precedent into v1.2 planning.
+- **v1.1 milestone audit** (`.planning/milestones/v1.1-MILESTONE-AUDIT.md`): PASSED, 22/22 tickable
+  requirements Validated, zero critical integration gaps, zero broken E2E flows.
 
 ## Constraints
 
@@ -186,7 +251,11 @@ v1.1 committed scope (see `## Current Milestone` above; `.planning/REQUIREMENTS.
 | Kotlin function types map to the real `kotlin.jvm.functions.FunctionN` class, not a bridging shim (FIDELITY-07, Phase 8) | The Kotlin IR type name (`kotlin.FunctionN`) is a fictional marker; the real compiled JVM class is a genuine SAM interface Scala 3's own SAM conversion already handles | ✓ Good — dropped 239 of 241 measured coverage-ratchet refusals in one fix |
 | CTXREC-01 targets a Scala 3 `using`-clause encoding, not the literal `Foo ?=> R` context-function-VALUE encoding (Phase 10) | Both were measured to erase to the identical JVM descriptor and support identical caller syntax (`given` auto-supply and explicit `using`); the `using` clause reuses EXT-01's existing PARAM/SPLITCLAUSE pickler machinery at a fraction of the cost | ✓ Good — confirmed by `ContextParameterGroundTruthTest`/`ContextParameterAcceptanceTest`, zero regressions |
 | MIRROR-01 required zero new production Kettle code (Phase 10) | Scala 3's own typer synthesizes `Mirror` instances purely from a type's symbol shape (`isCase` + companion `apply`/`unapply` arity), which Kettle's existing DATA-01/SEALED-01..03 encoding already produces | ✓ Good — proven for monomorphic and generic case classes, flat and nested sealed hierarchies |
-| Only a phase's designated closing plan may tick that phase's requirement IDs | A real past bug: an executor previously marked multi-plan requirements complete too early | ✓ Good — held across every multi-plan phase in v1.0, verified at milestone audit |
+| Only a phase's designated closing plan may tick that phase's requirement IDs | A real past bug: an executor previously marked multi-plan requirements complete too early | ✓ Good — held across every multi-plan phase in v1.0 AND v1.1, verified at both milestone audits |
+| Generic-constructor inference (GENINFER-02) pickles the primary constructor exactly like a generic method — a second, narrow exception to the pickler's Invariant-1 address-bookkeeping rule (Phase 16) | A Phase-11 measurement spike (GENINFER-01) produced a written GO verdict before any implementation; the exception is DEFDEF-local, structurally identical to an existing 08-06 exception | ✓ Good — zero golden-byte movement, zero regressions confirmed on both matrix legs at Phase 18 |
+| Value classes erase to their underlying type everywhere in emitted TASTY ("erase-everywhere"), never surfaced as an `opaque type`/`AnyVal` (Phase 17) | Measured against a native Scala 3 `opaque type` comparison reference; erase-everywhere required zero pickler change and matched kotlinc's own real name-mangling behavior | ✓ Good — `Scala3TreePickler.kt` byte-identical across the whole phase, both matrix legs green |
+| BOUNDS-01 (Phase 15) and BOUNDS-02 (Phase 16) deferred to v2 in full rather than fixed in-milestone | User explicitly chose refuse-and-defer over an in-scope fix for two separate, genuine architectural findings (a Kotlin↔Scala JVM erasure divergence; a TASTY tag-selection bug) — both against the default recommendation offered | ✓ Good — kept v1.1 shipping on schedule; both residuals are documented and located, not silent |
+| Phases 14-17 verified fast-leg-only (Scala 3.8.4), both-legs (3.3.8+3.8.4) gate batched into Phase 18 | User's explicit "this is going too slowly" speed request; the milestone's one Invariant-1-adjacent change (GENINFER-02) was the main risk, and Phase 18's dedicated both-legs gate gives unambiguous regression attribution if anything broke | ✓ Good — zero 3.3.8-only regressions found, confirmed by real full-gate execution, not skipped |
 
 ---
-*Last updated: 2026-08-29 — v1.1 milestone (Extended Kotlin Fidelity) started*
+*Last updated: 2026-09-04 — v1.1 milestone (Extended Kotlin Fidelity) shipped; planning v1.2 next*

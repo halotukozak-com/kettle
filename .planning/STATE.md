@@ -1,11 +1,14 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.1
-milestone_name: Extended Kotlin Fidelity
-status: PHASE 18 CLOSED — v1.1 EXTENDED KOTLIN FIDELITY SHIPPED. Both-legs milestone gate green (18-03-GATE-EVIDENCE.md).
-stopped_at: v1.1 milestone complete
-last_updated: "2026-09-04T09:00:00.000Z"
-last_activity: 2026-09-04 — 18-04 committed; Phase 18 CLOSED; v1.1 SHIPPED
+milestone: v1.2
+milestone_name: Planning v1.2 (not yet scoped)
+status: **v1.1 MILESTONE SHIPPED AND ARCHIVED (2026-09-04).** Audit passed (22/22 tickable requirements
+  Validated, 0 integration gaps); milestone completion ran — v1.1 archived to `.planning/milestones/`,
+  MILESTONES.md/PROJECT.md/RETROSPECTIVE.md updated, git-tagged `v1.1`. v1.2 not yet scoped — run
+  `/gsd:new-milestone` next.
+stopped_at: v1.1 milestone completion — archived, tagged, PROJECT.md evolved; awaiting `/gsd:new-milestone` for v1.2
+last_updated: "2026-09-04T10:30:00.000Z"
+last_activity: 2026-09-04 — v1.1 milestone audited (passed), archived, and tagged; PROJECT.md/RETROSPECTIVE.md/MILESTONES.md updated for v1.2 planning
 progress:
   total_phases: 8
   completed_phases: 8
@@ -17,19 +20,21 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-08-29 — v1.1 milestone started).
+See: `.planning/PROJECT.md` (updated 2026-09-04 — v1.1 shipped; planning v1.2 next).
 
 **Core value:** A Scala 3 project can add a Kotlin library built with Kettle as a dependency, and `scalac`
 resolves and typechecks it directly from the generated TASTY — extension methods, data classes, sealed class
 hierarchies, `Mirror` derivation, and context parameters behave as native Scala 3 constructs, no Java-interop
-fallback needed. **Validated in v1.0.**
+fallback needed. **Validated in v1.0; deepened in v1.1** — default arguments, value classes, unsigned
+primitives, generic-constructor inference, typealiases, interface delegation, and inner classes now hold the
+same bar, confirmed on both Scala 3 matrix legs.
 
-**Current focus:** v1.1 (Extended Kotlin Fidelity) — deepen Kotlin→Scala 3 fidelity: finish default argument
-values (FIDELITY-01), full `@JvmInline value class` support (FUTURE-05/06), fix generic-constructor type
-inference (FEATURE-PARITY row 27, architectural), and add new constructs (`typealias`, interface delegation,
-`inner class`, complex type bounds). Also retroactively formalize the 2026-08-29 post-v1.0 gap-closure work
-(FIDELITY-02..06, FUTURE-07/10/11, mutable `var` properties) as tracked v1.1 requirements. Scala 2 → TASTY
-stays out of scope. Currently defining requirements → roadmap.
+**Current focus:** Planning v1.2. Starting brief (locked scope call, not yet through the milestone's own
+questioning phase): a consumer-side Scala 3 compiler plugin that reads an already-published plain Kotlin
+artifact (`.class` + `kotlin-metadata-jvm`) with no library-author cooperation, reusing `kettle-mapper`
+unchanged. Run `/gsd:new-milestone` to formally scope it. v1.1's two v2-deferred residuals (BOUNDS-01,
+BOUNDS-02) and the value-class deep-cut remain available as candidate v1.2 (or later) scope if the
+questioning phase surfaces them as priorities.
 
 ## Current Position
 
