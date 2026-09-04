@@ -106,6 +106,9 @@ dependencies {
     testImplementation(project(":kettle-mapper"))
     testImplementation(project(":kettle-tasty-emitter"))
 
+    // Phase 20 rung-3 proof (plan 20-06): drives the REAL front-end from kettle-testkit/src/test.
+    testImplementation(project(":kettle-metadata-frontend"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 

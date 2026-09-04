@@ -49,6 +49,9 @@ dependencies {
     testImplementation(libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     testImplementation(libs.asm) // RuntimeContract's missingFrom() reflection fallback needs Type.getMethodDescriptor
     testImplementation(project(":kettle-testkit"))
+    // Phase 20: the differential test needs the real metadata front-end alongside the shipped IR-plugin
+    // oracle. This module has no purity guard of its own to violate.
+    testImplementation(project(":kettle-metadata-frontend"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 
@@ -56,15 +59,21 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 }
 
+// Phase 20: the core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
+// (KettleCompilation.compileFiles(...)) can compile the exact same .kt files the fixture jar was built from.
+val coreFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/coreFixture/kotlin")
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
+                "-Dkettle.coreFixture.srcDir=${coreFixtureSrcDir.asFile.absolutePath}",
             )
         },
     )
