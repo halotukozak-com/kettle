@@ -3,17 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 Plan 01 complete** (module topology + toy fixture + `ConsumerJarOracle`, both legs green,
-  `9844e9f`). Next: 19-02 — Blocker A's hand-built derived jar rung-3-executing on both legs. v1.1 shipped /
-  audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 19-01-PLAN.md
-last_updated: "2026-09-04T12:05:30Z"
-last_activity: 2026-09-04 — Phase 19 Plan 01 executed: kettle-metadata-frontend + checkFrontendPurity scaffolded, kettle-model denylist extended, plain-kotlinc toy fixture jar built, ConsumerJarOracle rung-3 harness proven both legs (falsifiable Blocker-A "before" control pinned)
+  **Phase 19 Plan 02 complete** (Blocker A hand-built derived jar rung-3-executes, both legs green,
+  `15933e5`; a measured per-leg divergence on the bare-`.tasty` compile-time question found and recorded
+  for 19-04). Next: 19-03 — Blocker B metadata-version-skew ground truth. v1.1 shipped / audited (22/22) /
+  archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 19-02-PLAN.md
+last_updated: "2026-09-04T12:27:50.720Z"
+last_activity: 2026-09-04 — Phase 19 Plan 02 executed: Blocker A resolved by measurement — hand-built derived jar rung-3-executes on both legs, three negative controls pinned including a measured 3.8.4-only bare-.tasty compile-time divergence from 19-RESEARCH.md's assumption
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -43,9 +44,10 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 19 (Consumer-Side Feasibility Spike) — Plan 01/4 complete.
-Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 next (Blocker A derived-jar proof).
-Status: **19-01 (module topology + toy fixture + `ConsumerJarOracle`) landed 2026-09-04.**
+Phase: 19 (Consumer-Side Feasibility Spike) — Plan 02/4 complete.
+Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 next
+(Blocker B metadata-version-skew ground truth).
+Status: **19-02 (Blocker A — hand-built derived jar rung-3-executes, both legs) landed 2026-09-04.**
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -114,6 +116,39 @@ pre-blessed close for CPARITY-06.
 - 19-01 ticked NO requirement IDs (per plan — only 19-04 ticks CSPIKE-01); zero production code changed
   outside the deliberately-scoped skeleton/harness files listed in the plan's frontmatter. See
   `.planning/phases/19-consumer-side-feasibility-spike/19-01-SUMMARY.md`.
+
+### Phase 19 — 19-02 Blocker A: hand-built derived jar rung-3 proof (2026-09-04)
+
+- **Blocker A resolved by measurement, both legs green.** `DerivedJarAssembler` (THROWAWAY,
+  `kettle-testkit/src/test`, explicitly NOT the real Phase 21 assembler) composes the UNCHANGED
+  `KotlinToScala3Mapper` + `Scala3TastyEmitter` + `TastyAttributionPass.run` over a copy-first exploded work
+  dir; `ToyKModule` hand-builds the `KModule` for `kettle.sample.Point`/`Box<T>` standing in for Phase 20's
+  metadata front-end. `ConsumerJarProofTest` (6 tests, green independently on 3.3.8 AND 3.8.4): a real
+  `-Werror` Scala 3 consumer resolves `p.x` (a native Scala field — the flip of 19-01's pinned "before"
+  control) and `b.value`, and a real JVM returns `44`; a second consumer proves `Box[Int].value: Int`
+  resolves via TASTY, not the erased Java shape.
+- **`TastyAttributionPass.Report` for the toy (both units, either leg): `patched=[Box.class, Point.class]`,
+  `created=[]`, `alreadyAttributed=[]`; `runtimeBacking.backed=[Box.class, Point.class]`,
+  `runtimeBacking.skipped=[]`.** `RuntimeBackingPass.run`/`TastyAttributionPass.run` needed ZERO adaptation
+  over an exploded published jar (Audit 3 evidence).
+- **Three negative controls pinned, both legs**: (1) a mismatched TASTY UUID fails under `-Werror` — real
+  dotty says *"is out of sync with its TASTy file... Try cleaning the project"* (not the "UUID does not
+  match" wording 19-RESEARCH.md assumed), a WARNING on 3.8.4 but a hard ERROR by default on 3.3.8; (2) with
+  the original toy jar first on the classpath, the derived jar loses (measured justification for Phase 23's
+  SUBSTITUTION delivery, never prepending).
+- **MEASURED, genuinely new per-leg divergence (Pitfall 3), NOT forced to agree**: a bare `.tasty` with no
+  TASTY-attributed sibling `.class` is fully inert at COMPILE time on 3.3.8 (matches the original 02-01
+  ground truth exactly) but on 3.8.4 it actually COMPILES (`p.x` typechecks even with NO `.class` at all;
+  once resolved it eclipses the real class's own Java-interop shape entirely, so `p.getX()` then fails to
+  compile too). **RUNG-3 EXECUTION still fails unconditionally on BOTH legs** (`NoSuchMethodError` on 3.8.4,
+  never even compiles on 3.3.8) — the derived-jar requirement itself is unaffected; only 19-RESEARCH.md's
+  narrower "no standalone-`.tasty` classpath mode on either leg" claim was wrong for 3.8.4's compile-time
+  behavior. A 3.8.4-only `-help` scan confirms no separate NAMED classpath-tasty-resolution flag exists
+  beyond the known `-from-tasty` single-file compile mode. **19-04 must record this divergence explicitly.**
+- Full `./gradlew build --continue` green both legs; `checkFrontendPurity`/`checkModelPurity` both green;
+  zero `src/main` changes in kettle-model/kettle-mapper/kettle-tasty-emitter; `.planning/REQUIREMENTS.md`
+  untouched (19-02 ticks nothing — only 19-04 ticks CSPIKE-01). See
+  `.planning/phases/19-consumer-side-feasibility-spike/19-02-SUMMARY.md`.
 
 _Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
 convention — historical reference, not current work._
@@ -283,7 +318,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 18 P03 | ~45min | 3 tasks | 1 files |
 | Phase 18 P04 | ~40min | 3 tasks | 4 files (0 production; REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md, ROADMAP.md) |
 | Phase 19 P01 | ~95min (rate-limit interruption between task commits and plan-level verification; resumed cleanly) | 3 tasks | 11 files |
-| Phase 19 P01 | ~95min | 3 tasks | 11 files |
+| Phase 19 P02 | ~140min | 3 tasks | 5 files (4 created, 1 modified) |
 
 ## Accumulated Context
 
@@ -1147,6 +1182,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T12:04:54.236Z
+Last session: 2026-09-04T12:27:50.716Z
 Resume file: None
-Stopped at: Completed 19-01-PLAN.md
+Stopped at: Completed 19-02-PLAN.md
