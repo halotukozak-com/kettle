@@ -339,7 +339,7 @@ consumer path additively as reach allows.
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
-| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 1/7            | In Progress | -          |
+| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 2/7            | In Progress | -          |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
@@ -354,7 +354,7 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 1/6 phases, 4 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 1/6 phases, 6 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs; Phase 20 can now scope `kettle-metadata-frontend` from the verdict alone.

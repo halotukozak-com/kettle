@@ -4,16 +4,17 @@ milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
   **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 plan created** (7 sequential plans,
-  `9f03f9a`) — **20-01 (fixture set + build wiring) landed** (`e762660`). Next: `20-02-PLAN.md`
-  (classifier resolver). v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 20-01-PLAN.md
-last_updated: "2026-09-04T15:37:18.885Z"
-last_activity: 2026-09-04 — Phase 20 plan 20-01 (core-surface fixture set + build wiring) landed; CoreFixtureHygieneTest green
+  `9f03f9a`) — **20-01 (fixture set + build wiring) landed** (`e762660`); **20-02 (front-end
+  foundation: MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts) landed** (`a491cc2`).
+  Next: `20-03-PLAN.md`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 20-02-PLAN.md
+last_updated: "2026-09-04T15:53:00.000Z"
+last_activity: 2026-09-04 — Phase 20 plan 20-02 (MetadataReader + ClasspathIndex + AsmClassFacts/JvmSignatureFacts) landed; 15/15 new tests green
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -43,13 +44,15 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 1/7 plans complete.** Phase 19
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 2/7 plans complete.** Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
 20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
-Status: **20-01 (fixture set + build wiring — this phase's Wave 0) landed 2026-09-04.** See "### Phase 20 —
-20-01" below for details. Next: 20-02 (classifier resolver).
+20-02 done (`f174783`/`7b82dd8`/`a491cc2` — MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts).
+Status: **20-02 (front-end foundation: MetadataReader, ClasspathIndex classifier resolver,
+AsmClassFacts/JvmSignatureFacts gateways) landed 2026-09-04.** See "### Phase 20 — 20-02" below for
+details. Next: 20-03.
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -80,6 +83,43 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-02 front-end foundation: MetadataReader, ClasspathIndex, ASM/signature gateways (2026-09-04)
+
+- **`MetadataReader` — the ONE `KotlinClassMetadata.readLenient` call site anywhere in
+  `kettle-metadata-frontend/src/main`** (grep-verified: exactly one matching line, in `MetadataReader.kt`;
+  `readStrict` appears nowhere). A malformed per-class read or a stripped/absent `@Metadata` annotation both
+  surface as a detectable `null` `KotlinClassFile.metadata`, never a crash. `MetadataDiagnostics` (the
+  "skip with warning, never abort" channel) accumulates `subject`/`reason`/`location` in declaration order,
+  ready for later plans' callers.
+- **`ClasspathIndex` — the classpath-wide classifier resolver (EXTRACT-03)**: one up-front TOC pass per root
+  (real `ZipFile` enumeration for a jar, `Files.walk` for an exploded directory), zero `.class` bytes read at
+  index time; `resolve(internalName)` is lazy and memoized, returns `null` (never throws) for an unresolved
+  name. Class-vs-interface is answered authoritatively from `KmClass.kind` for every Kotlin-authored
+  classifier (`ResolvedClassifier.KotlinAuthored`) and only falls back to ASM `ACC_INTERFACE` — the ONLY file
+  in `src/main` that reads it — for a `@Metadata`-less classifier (`JavaOrMetadataless`). Proven against a
+  real N-root classpath (core fixture jar + the real `kotlin-stdlib-2.4.0.jar`), a real exploded directory,
+  and a real stripped-metadata class.
+- **`AsmClassFacts` + `JvmSignatureFacts` — the two Audit-2 "one helper per fact" gateways (EXTRACT-02)**,
+  proven against the real core fixture: `sourceFileOf` recovers `"Shapes.kt"` for `Point` and
+  `"UtilsA.kt"`/`"UtilsB.kt"` for the two multifile-facade parts; `nestingOf` reports `Widget.Companion`'s
+  real outer class/simple name/static-ness; `JvmSignatureFacts` reads `Point.sum`'s/`Point.x`'s real erased
+  JVM shapes straight off the metadata signature objects with zero ASM involvement (grep-verified).
+- All 15 new tests green (`MetadataReaderTest` 4, `ClasspathIndexTest` 6, `AsmFactTest` 5);
+  `checkFrontendPurity` stayed green after every task; Phase 19's permanent ground-truth tests
+  (`MetadataVersionGroundTruthTest`, `MetadataSurfaceProbeTest`) re-run `--rerun` clean, unaffected.
+- 3 auto-fixed deviations, all Rule 1: (1) reworded `MetadataReaderCeiling.kt`'s pre-existing Phase-19 KDoc
+  (comment-only) to drop literal `readLenient`/`readStrict` substrings so this plan's own single-call-site
+  acceptance greps pass — mirrors 20-01's own precedent for this exact class of plan/acceptance conflict;
+  (2) a test method name containing `;` is an illegal Kotlin backtick identifier, fixed to a comma;
+  (3) the plan named `kotlin/CharSequence`/`kotlin/String` for the cross-jar resolution test, but neither
+  ships a physical `.class` file in `kotlin-stdlib` (both are compiler built-ins erased straight to
+  `java.lang.CharSequence`/`String`, confirmed via a direct `unzip -l`) — substituted
+  `kotlin/sequences/Sequence` (interface) + `kotlin/Pair` (final class), a real `@Metadata`-carrying pair
+  from the same stdlib jar.
+- 20-02 ticked NO requirement IDs (EXTRACT-02/EXTRACT-03 stay Pending until this phase's closing plan); zero
+  production code changed outside `kettle-metadata-frontend`. See
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-02-SUMMARY.md`.
 
 ### Phase 20 — 20-01 core-surface fixture set + build wiring (2026-09-04)
 
@@ -422,6 +462,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 19 P03 | ~100min | 3 tasks | 6 files (3 created, 3 modified) |
 | Phase 19 P04 | ~90min | 3 tasks | 4 files (1 created: `19-SPIKE-VERDICT.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 | Phase 20 P01 | ~45min | 3 tasks | 9 files |
+| Phase 20 P02 | ~50min | 3 tasks | 10 files (9 created, 1 modified) |
 
 ## Accumulated Context
 
