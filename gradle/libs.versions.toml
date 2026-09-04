@@ -14,6 +14,10 @@ junit = "5.14.4"
 junitPlatform = "1.14.4"
 kctfork = "0.13.0"
 asm = "9.10.1"
+# Phase 19 / v1.2: the compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here
+# (unlike kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a
+# test-matrix knob — it is deliberately NOT overridable with -PkotlinVersion.
+kotlinMetadataJvm = "2.4.0"
 
 [libraries]
 tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "tastyCore" }
@@ -22,3 +26,5 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jun
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
 kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
+asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }

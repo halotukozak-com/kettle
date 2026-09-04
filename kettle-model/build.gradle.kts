@@ -25,6 +25,10 @@ val forbiddenModelArtifacts =
         "scala-library",
         "scala-reflect",
         "tasty-",
+        // v1.2 tripwire: kettle-model must never learn to read @Metadata or bytecode itself — that is
+        // kettle-metadata-frontend's job. A future accidental collapse of the seam fails loudly here.
+        "kotlin-metadata",
+        "asm",
         "kctfork",
     )
 
