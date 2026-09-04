@@ -3,18 +3,17 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 context gathered** (`19-CONTEXT.md`, `e610c11`). v1.2 roadmap created 2026-09-04 — 6 phases
-  (19-24), all 22 requirements mapped. Next: `/gsd:plan-phase 19` — the consumer-side feasibility spike
-  (measurement + prototype, near-zero production code, ends in a written go/adjust-scope verdict; mirrors
-  v1.1 Phase 11's Row-27 spike). v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Phase 19 context gathered
-last_updated: "2026-09-04T09:05:05.268Z"
-last_activity: 2026-09-04 — v1.2 roadmap created (Phases 19-24); Phase 19 CONTEXT.md captured + committed (`e610c11`)
+  **Phase 19 Plan 01 complete** (module topology + toy fixture + `ConsumerJarOracle`, both legs green,
+  `9844e9f`). Next: 19-02 — Blocker A's hand-built derived jar rung-3-executing on both legs. v1.1 shipped /
+  audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
+stopped_at: Completed 19-01-PLAN.md
+last_updated: "2026-09-04T12:05:30Z"
+last_activity: 2026-09-04 — Phase 19 Plan 01 executed: kettle-metadata-frontend + checkFrontendPurity scaffolded, kettle-model denylist extended, plain-kotlinc toy fixture jar built, ConsumerJarOracle rung-3 harness proven both legs (falsifiable Blocker-A "before" control pinned)
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 4
+  completed_plans: 1
 ---
 
 # Project State
@@ -44,10 +43,21 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 19 (Consumer-Side Feasibility Spike) — not started; roadmap just created.
-Plan: — (run `/gsd:plan-phase 19`)
-Status: **v1.2 roadmap created 2026-09-04.** `.planning/ROADMAP.md` has the v1.2 section (Phases 19-24, phase
-numbering continued from v1.1's 18, each earlier milestone collapsed in a `<details>` block);
+Phase: 19 (Consumer-Side Feasibility Spike) — Plan 01/4 complete.
+Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 next (Blocker A derived-jar proof).
+Status: **19-01 (module topology + toy fixture + `ConsumerJarOracle`) landed 2026-09-04.**
+`kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
+compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
+on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
+`Pair2`/`Color`/`Out`/`describe`, zero `dev.kettle` anywhere) is produced by an ordinary KGP source set and
+injected into both `:kettle-testkit:test` and `:kettle-metadata-frontend:test` as `-Dkettle.toyFixture.jar`.
+`ConsumerJarOracle` (`kettle-testkit/src/main`, no JUnit import) compiles `-Werror` and executes a real Scala
+3 consumer against a `DerivedJarResult` on both matrix legs; `ConsumerJarOracleSmokeTest` pins the
+**falsifiable "before" control for Blocker A**: against the un-derived toy jar, `p.getX()` compiles and `.x`
+does not (`value x is not a member of kettle.sample.Point`, identical on 3.3.8 and 3.8.4) — 19-02 flips this
+once a real derived jar exists. Full `./gradlew build --continue` green both legs; zero `src/main` changes in
+kettle-model/kettle-mapper/kettle-tasty-emitter; `.planning/REQUIREMENTS.md` untouched (19-01 ticks nothing —
+only 19-04 ticks CSPIKE-01). See `.planning/phases/19-consumer-side-feasibility-spike/19-01-SUMMARY.md`.
 `.planning/REQUIREMENTS.md` traceability filled — all 22 v1.2 requirements mapped to exactly one phase, 0
 orphans (Phase 19: CSPIKE-01 · Phase 20: EXTRACT-01/02/03/05/06 + CPARITY-01 · Phase 21: DJAR-01/02/03 +
 CPARITY-02/03 · Phase 22: EXTRACT-04 + DJAR-04 + CPARITY-04/05 · Phase 23: DELIVER-01/02/03 · Phase 24:
@@ -66,6 +76,44 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 19 — 19-01 module topology + toy fixture + ConsumerJarOracle (2026-09-04)
+
+- **`kettle-metadata-frontend` scaffolded and purity-guarded.** New module (registered in
+  `settings.gradle.kts`, deliberately NOT in `publishableModules` yet — a skeleton until Phase 20) depends on
+  `kettle-model` + `kotlin-metadata-jvm:2.4.0` + `asm`; `checkFrontendPurity` mirrors `checkModelPurity`'s
+  exact shape (4 classpaths, substring-match denylist, `doLast` collect+throw) and confirms zero
+  `kotlin-compiler*`/dotc/Scala artifact resolves. `MetadataReaderCeiling` proves `kotlin-metadata-jvm`
+  compiles (used major/minor/patch accessors, not `toArray()`/`toIntArray()` — that method is internal to
+  Kotlin's own callers on the pinned 2.4.0 API; same intent, mechanical deviation only).
+- **`kettle-model`'s `checkModelPurity` denylist gains `"kotlin-metadata"` and `"asm"` tripwires** — the seam
+  between "reads bytecode/metadata" (future `kettle-metadata-frontend` job) and "the pure IR model" is now
+  enforced by CI, not just documented. `checkModelPurity` still passes.
+- **Plain-kotlinc toy fixture jar built and cross-wired.** `kettle-testkit`'s new `toyFixture` source set
+  (stdlib-only, zero `dev.kettle`) compiles `kettle.sample.Point`/`Box<T>` (the derived-jar target) +
+  `Pair2`/`Color`/`Out`/`describe` (19-03's `@Metadata` probe shapes). `toyFixtureJar` + the
+  `toyFixtureElements` consumable configuration expose it cross-project via `-Dkettle.toyFixture.jar` to both
+  `:kettle-testkit:test` and `:kettle-metadata-frontend:test` (the latter through a dedicated non-purity-
+  scanned `toyFixture` resolvable configuration). `ToyFixtureHygieneTest` (3 tests) mechanically proves no
+  `dev/kettle` entry and no `TASTY` bytes are present.
+- **`ConsumerJarOracle` — the rung-3 published-jar harness — proven on both legs.** Lives in
+  `kettle-testkit/src/main` (no JUnit import, uses `check`/`error`); `DerivedJarResult` decouples it from
+  whatever produces the derived jar (a throwaway helper in Phase 19, the real assembler from Phase 21).
+  `compile`/`compileAgainst` delegate to `ScalaOracle.compile` with the derived jar as the ONLY classpath
+  entry (substitution, never fronting); `assertRoundTrips` is the rung-3 bar in one call.
+- **The falsifiable "before" control for Blocker A is pinned on both matrix legs**
+  (`ConsumerJarOracleSmokeTest`): against the un-derived toy jar, `new Point(1,2); p.getX() + p.sum() == 4`
+  compiles and executes, but `p.x` fails with `value x is not a member of kettle.sample.Point` — byte-identical
+  error text on 3.3.8 and 3.8.4. 19-02 flips this assertion once a real derived jar with a `TASTY` attribute
+  exists.
+- Executed across two sessions: a prior session committed all 3 tasks (`f2d6511`/`3be80f6`/`9844e9f`) before
+  hitting a rate limit, dying before the plan-level `<verification>` block, SUMMARY.md, or STATE.md/ROADMAP.md
+  bookkeeping; this session re-verified every task's acceptance criteria on disk (no rework needed), then ran
+  the full both-legs gate fresh (`./gradlew build --continue` on 3.8.4 then 3.3.8, both green) plus
+  `checkFrontendPurity`/`checkModelPurity` and the `src/main` + `REQUIREMENTS.md` untouched guards.
+- 19-01 ticked NO requirement IDs (per plan — only 19-04 ticks CSPIKE-01); zero production code changed
+  outside the deliberately-scoped skeleton/harness files listed in the plan's frontmatter. See
+  `.planning/phases/19-consumer-side-feasibility-spike/19-01-SUMMARY.md`.
 
 _Everything below this line is accumulated v1.0/v1.1 context, retained per the milestone-handoff
 convention — historical reference, not current work._
@@ -234,6 +282,8 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 18 P02 | ~10min | 2 tasks | 1 files |
 | Phase 18 P03 | ~45min | 3 tasks | 1 files |
 | Phase 18 P04 | ~40min | 3 tasks | 4 files (0 production; REQUIREMENTS.md, FEATURE-PARITY.md, STATE.md, ROADMAP.md) |
+| Phase 19 P01 | ~95min (rate-limit interruption between task commits and plan-level verification; resumed cleanly) | 3 tasks | 11 files |
+| Phase 19 P01 | ~95min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -1097,6 +1147,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T09:05:05.239Z
-Resume file: .planning/phases/19-consumer-side-feasibility-spike/19-CONTEXT.md
-Stopped at: Phase 19 context gathered
+Last session: 2026-09-04T12:04:54.236Z
+Resume file: None
+Stopped at: Completed 19-01-PLAN.md

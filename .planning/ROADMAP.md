@@ -152,8 +152,8 @@ construct-specific work is built.
    `dev.kettle`.
 
 **Plans**: 4 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
-- [ ] 19-01-PLAN.md — module topology (`kettle-metadata-frontend` + `checkFrontendPurity` + denylist tripwire),
-  the plain-kotlinc toy fixture jar, and the `ConsumerJarOracle` rung-3 harness
+- [x] 19-01-PLAN.md — module topology (`kettle-metadata-frontend` + `checkFrontendPurity` + denylist tripwire),
+  the plain-kotlinc toy fixture jar, and the `ConsumerJarOracle` rung-3 harness — completed 2026-09-04
 - [ ] 19-02-PLAN.md — Blocker A: the hand-built derived jar rung-3-executes on both legs, plus the mismatched-UUID,
   bare-`.tasty` and original-jar-first negative controls
 - [ ] 19-03-PLAN.md — Blocker B: the permanent `MetadataVersionGroundTruthTest` skew matrix + the Audit-1
@@ -323,7 +323,7 @@ consumer path additively as reach allows.
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 19. Consumer-Side Feasibility Spike               | v1.2      | 0/4            | Not started | -          |
+| 19. Consumer-Side Feasibility Spike               | v1.2      | 1/4            | In Progress | -          |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/TBD          | Not started | -          |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
