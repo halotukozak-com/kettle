@@ -323,7 +323,7 @@ consumer path additively as reach allows.
 | 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 19. Consumer-Side Feasibility Spike               | v1.2      | 1/4            | In Progress | -          |
+| 19. Consumer-Side Feasibility Spike               | v1.2      | 2/4            | In Progress | -          |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 0/TBD          | Not started | -          |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
