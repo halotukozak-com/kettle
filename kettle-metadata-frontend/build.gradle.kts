@@ -84,16 +84,30 @@ val toyFixture =
         isTransitive = false
     }
 
+// Phase 19 / CSPIKE-01 (Blocker B): the older-metadata twin of toyFixture (kettle-testkit's
+// toyFixtureOldElements), same non-purity-scanned shape.
+val toyFixtureOld =
+    configurations.create("toyFixtureOld") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
+    add("toyFixtureOld", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureOldElements")))
 }
 
 tasks.test {
     useJUnitPlatform()
     inputs.files(toyFixture).withPropertyName("toyFixtureJar")
+    inputs.files(toyFixtureOld).withPropertyName("toyFixtureOldJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
-            listOf("-Dkettle.toyFixture.jar=${toyFixture.asPath}")
+            listOf(
+                "-Dkettle.toyFixture.jar=${toyFixture.asPath}",
+                "-Dkettle.toyFixtureOld.jar=${toyFixtureOld.asPath}",
+            )
         },
     )
 }
