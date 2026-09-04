@@ -74,3 +74,26 @@ val checkFrontendPurity =
 tasks.named("check") {
     dependsOn(checkFrontendPurity)
 }
+
+// The Phase 19 toy fixture jar, consumed as a FILE (a test input), never as a classpath entry — so it is
+// outside checkFrontendPurity's four scanned classpaths by construction.
+val toyFixture =
+    configurations.create("toyFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
+dependencies {
+    add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    inputs.files(toyFixture).withPropertyName("toyFixtureJar")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("-Dkettle.toyFixture.jar=${toyFixture.asPath}")
+        },
+    )
+}
