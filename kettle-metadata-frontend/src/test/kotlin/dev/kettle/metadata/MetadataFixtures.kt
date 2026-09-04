@@ -40,26 +40,31 @@ private fun <T> AnnotationNode.value(key: String): T? {
 fun ClassNode.metadataVersion(): List<Int>? = metadataAnnotation()?.value<List<Int>>("mv")
 
 /**
- * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node
- * and reads it with [KotlinClassMetadata.readLenient] — never [KotlinClassMetadata.readStrict] (Kettle's
- * consumer path always uses the lenient reader; see `MetadataVersionGroundTruthTest`).
+ * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node —
+ * the raw material both [readMetadataLenient] and a deliberate `readStrict` contrast test feed to the
+ * `kotlin-metadata-jvm` reader. Returns `null` when the class carries no `@Metadata` annotation at all.
+ */
+fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
+    val ann = metadataAnnotation() ?: return null
+    return Metadata(
+        kind = ann.value<Int>("k"),
+        metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
+        data1 = ann.value<List<String>>("d1")?.toTypedArray(),
+        data2 = ann.value<List<String>>("d2")?.toTypedArray(),
+        extraString = ann.value<String>("xs"),
+        packageName = ann.value<String>("pn"),
+        extraInt = ann.value<Int>("xi"),
+    )
+}
+
+/**
+ * Reads this class's `@kotlin.Metadata` annotation with [KotlinClassMetadata.readLenient] — never
+ * [KotlinClassMetadata.readStrict] (Kettle's consumer path always uses the lenient reader; see
+ * `MetadataVersionGroundTruthTest`).
  *
  * Returns `null` when the class carries no `@Metadata` annotation at all — a stripped or non-Kotlin class.
  */
-fun ClassNode.readMetadataLenient(): KotlinClassMetadata? {
-    val ann = metadataAnnotation() ?: return null
-    val metadata =
-        Metadata(
-            kind = ann.value<Int>("k"),
-            metadataVersion = ann.value<List<Int>>("mv")?.toIntArray(),
-            data1 = ann.value<List<String>>("d1")?.toTypedArray(),
-            data2 = ann.value<List<String>>("d2")?.toTypedArray(),
-            extraString = ann.value<String>("xs"),
-            packageName = ann.value<String>("pn"),
-            extraInt = ann.value<Int>("xi"),
-        )
-    return KotlinClassMetadata.readLenient(metadata)
-}
+fun ClassNode.readMetadataLenient(): KotlinClassMetadata? = reconstructMetadataAnnotation()?.let(KotlinClassMetadata::readLenient)
 
 /**
  * Returns [classBytes] with the `@Metadata` annotation's `mv` array replaced by [newMv]. Uses a
