@@ -3,20 +3,19 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 plan created** (7 sequential plans,
-  `9f03f9a`) — **20-01 (fixture set + build wiring) landed** (`e762660`); **20-02 (front-end
-  foundation: MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts) landed** (`a491cc2`);
-  **20-03 (metadata leaf-level extraction: MetadataTypeMapper/MetadataMemberExtractor) landed**
-  (`114edb7`). Next: `20-04-PLAN.md`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1`
-  2026-09-04.
-stopped_at: Completed 20-03-PLAN.md
-last_updated: "2026-09-04T16:04:49.614Z"
-last_activity: 2026-09-04 — Phase 20 plan 20-03 (MetadataTypeMapper + MetadataMemberExtractor) landed; 12/12 new tests green
+  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 in progress, 4/7 plans complete** — 20-01
+  (fixture set + build wiring) landed (`e762660`); 20-02 (front-end foundation) landed (`a491cc2`);
+  20-03 (metadata leaf-level extraction) landed (`114edb7`); **20-04 (MetadataClassExtractor +
+  MetadataModuleExtractor — the class/module composition layer, EXTRACT-01's extraction logic
+  complete) landed** (`ea0c607`/`6c84245`). Next: `20-05-PLAN.md` (differential test harness).
+stopped_at: Completed 20-04-PLAN.md
+last_updated: "2026-09-04T17:15:02.067Z"
+last_activity: 2026-09-04 — Phase 20 plan 20-04 (MetadataClassExtractor + MetadataModuleExtractor) landed; 15/15 new tests green
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -46,17 +45,18 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 3/7 plans complete.** Phase 19
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 4/7 plans complete.** Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
 20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
 20-02 done (`f174783`/`7b82dd8`/`a491cc2` — MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts).
 20-03 done (`a648500`/`114edb7` — MetadataTypeMapper + MetadataMemberExtractor).
-Status: **20-03 (metadata leaf-level extraction: MetadataTypeMapper's KmType/KmTypeParameter/
-KmValueParameter/Visibility mapping + numeric-id TypeParameterScope, MetadataMemberExtractor's
-KmFunction/KmProperty extraction) landed 2026-09-04.** See "### Phase 20 — 20-03" below for
-details. Next: 20-04.
+20-04 done (`ea0c607`/`6c84245` — MetadataClassExtractor + MetadataModuleExtractor).
+Status: **20-04 (MetadataClassExtractor's `KmClass -> KClassDecl` composition — supertype partition,
+kotlin.Any rule, companion/nested recursion — and MetadataModuleExtractor's public entry point —
+enumerate/bucket/map/merge into a KModule, multifile-facade routing) landed 2026-09-04.** See
+"### Phase 20 — 20-04" below for details. Next: 20-05 (differential test harness).
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -87,6 +87,57 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-04 class/module composition: MetadataClassExtractor, MetadataModuleExtractor (2026-09-04)
+
+- **`MetadataClassExtractor.extractClass` — `KmClass -> KClassDecl`**, a literal structural mirror of
+  `IrModuleExtractor.extractClass`: out-of-scope guard (`ANNOTATION_CLASS`/`ENUM_ENTRY`/value class) first;
+  the supertype partition resolves each classifier through `ClasspathIndex` for class-vs-interface,
+  recognizes `kotlin/Any` by NAME alone (no resolution needed), and applies the MEASURED rule verbatim —
+  `kotlin.Any` drops the instant any OTHER supertype (even interface-only) is textually present, survives as
+  `superClass` only when it is the sole entry; primary/secondary constructors, `isData`/`isSealed`/
+  `isAbstract`/visibility map directly; companion and nested classes recurse with the real `$`-joined ASM
+  owner name (FIDELITY-09). Proven against the real fixture: `Point` (`superClass=kotlin.Any`), `Greeter`
+  (`INTERFACE`, `superClass=null`, abstract), `EnglishGreeter` (`superInterfaces=[Greeter]`, implicit Any
+  dropped), `Widget.Companion` reachable only through `nested` with `create.jvmOwnerInternalName ==
+  "kettle/core/Widget$Companion"`, `Crate<out T>`/`Sink<in T>` (both variance directions), and an isolated
+  unresolved-`Greeter` negative control (no crash, conservative `superInterfaces`, one located diagnostic).
+- **The dot-vs-`$` nested-class-name seam 20-03-SUMMARY.md carried forward is resolved at this composition
+  layer**: a private `ClassName.toAsmInternalName()` (`replace('.', '$')`, lossless since the package segment
+  never itself contains a literal `.`) is applied before every `ClasspathIndex.resolve` call this file makes
+  against a metadata-sourced classifier name (supertype partition, sealed-subclass resolution). Nested-class
+  recursion itself needed NO translation — `KmClass.nestedClasses` already returns plain relative simple
+  names (`"Companion"`), so joining one onto the CURRENT class's own already-`$`-joined `internalName` was
+  correct from the start. One residual, documented, UNEXERCISED gap carried forward to Phase 21:
+  `MetadataTypeMapper.classifierRef` (20-03, frozen, untouched by this plan) still resolves a classifier's
+  raw dot-joined name directly, so a nested-class-shaped SUPERTYPE or sealed-subclass reference would still
+  trigger a spurious diagnostic there even after this file's own resolution succeeds — no Phase 20 fixture
+  exercises this path (Phase 21's sealed-hierarchy construct is the first that could).
+- **`MetadataModuleExtractor.extract`/`extractFrom` — the front-end's PUBLIC ENTRY POINT** — implements the
+  LOCKED four-step extraction order (`19-SPIKE-VERDICT.md` §8) literally: enumerate every `.class` entry
+  under the target root, read each ONCE through `MetadataReader.read` (same read gives both the ASM
+  `ClassNode` and the `KotlinClassMetadata`); the resolver (`index`) is reused, never rebuilt; each bucket
+  (`Class`/`FileFacade`/`MultiFileClassPart`/`MultiFileClassFacade`/`SyntheticClass`/`Unknown`/`null`) is
+  mapped in one `when`; same-file groups merge into `KFileDecl` per its own contract (`jvmFacadeInternalName
+  = ""` when there are no top-level functions/properties), sorted by `(packageName, fileName)` for
+  determinism. A nested class is explicitly skipped at the top level (`AsmClassFacts.nestingOf`) so it is
+  never double-surfaced; a `MultiFileClassPart`'s members carry the FACADE's internal name, never the
+  part's own (Audit 1's facade-vs-part distinction).
+- Proven against the real fixture: `extractFrom(coreFixtureJar, [kotlinStdlibJar])` returns exactly the five
+  expected `KFileDecl`s, `Shapes.kt` groups `Greeter`/`Point`/`EnglishGreeter` from three separately-read
+  `.class` entries sharing one `SourceFile`, `Widget.Companion` never appears as a top-level entry,
+  `UtilsA.kt`/`UtilsB.kt` both carry `jvmFacadeInternalName == "kettle/core/Utils"` with every member's
+  `jvmOwnerInternalName` pointing at the FACADE (never the `Utils__UtilsAKt`/`Utils__UtilsBKt` part classes),
+  two `extract` calls on the same jar produce `==`-equal `KModule`s, an exploded directory produces a
+  `KModule` structurally `==` to the jar-sourced one, and a `@Metadata`-stripped copy of `Point.class` yields
+  a located diagnostic naming `kettle/core/Point` while every other file still extracts normally.
+- All 15 new tests green (`MetadataClassExtractionTest` 7, `MetadataModuleExtractionTest` 8);
+  `checkFrontendPurity`/`checkModelPurity` both stayed green; `MetadataVersionGroundTruthTest`/
+  `MetadataSurfaceProbeTest` re-run `--rerun` clean.
+- 20-04 ticked NO requirement IDs (EXTRACT-01 stays Pending; this phase's own established per-plan
+  discipline defers requirement bookkeeping to a later closing plan); zero production code changed outside
+  `kettle-metadata-frontend`. See
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-04-SUMMARY.md`.
 
 ### Phase 20 — 20-03 metadata leaf-level extraction: MetadataTypeMapper, MetadataMemberExtractor (2026-09-04)
 
@@ -511,6 +562,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P01 | ~45min | 3 tasks | 9 files |
 | Phase 20 P02 | ~50min | 3 tasks | 10 files (9 created, 1 modified) |
 | Phase 20 P03 | ~65min | 2 tasks | 4 files |
+| Phase 20 P04 | ~75min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -1374,6 +1426,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T15:37:18.881Z
+Last session: 2026-09-04T17:15:02.063Z
 Resume file: None
-Stopped at: Completed 20-01-PLAN.md
+Stopped at: Completed 20-04-PLAN.md
