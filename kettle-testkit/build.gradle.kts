@@ -52,6 +52,12 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 
+    // Phase 19 / CSPIKE-01 (TEST SCOPE ONLY): the throwaway derived-jar assembler composes the shipped
+    // mapper + emitter + TastyAttributionPass. kettle-testkit's MAIN source set deliberately still
+    // depends on neither — ConsumerJarOracle stays decoupled from whatever produced the derived jar.
+    testImplementation(project(":kettle-mapper"))
+    testImplementation(project(":kettle-tasty-emitter"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
