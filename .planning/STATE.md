@@ -5,16 +5,18 @@ milestone_name: Consumer-Side TASTY Generation
 status: >-
   **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 plan created** (7 sequential plans,
   `9f03f9a`) — **20-01 (fixture set + build wiring) landed** (`e762660`); **20-02 (front-end
-  foundation: MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts) landed** (`a491cc2`).
-  Next: `20-03-PLAN.md`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1` 2026-09-04.
-stopped_at: Completed 20-02-PLAN.md
-last_updated: "2026-09-04T15:53:00.000Z"
-last_activity: 2026-09-04 — Phase 20 plan 20-02 (MetadataReader + ClasspathIndex + AsmClassFacts/JvmSignatureFacts) landed; 15/15 new tests green
+  foundation: MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts) landed** (`a491cc2`);
+  **20-03 (metadata leaf-level extraction: MetadataTypeMapper/MetadataMemberExtractor) landed**
+  (`114edb7`). Next: `20-04-PLAN.md`. v1.1 shipped / audited (22/22) / archived / git-tagged `v1.1`
+  2026-09-04.
+stopped_at: Completed 20-03-PLAN.md
+last_updated: "2026-09-04T16:04:49.614Z"
+last_activity: 2026-09-04 — Phase 20 plan 20-03 (MetadataTypeMapper + MetadataMemberExtractor) landed; 12/12 new tests green
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -44,15 +46,17 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 2/7 plans complete.** Phase 19
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 3/7 plans complete.** Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
 20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
 20-02 done (`f174783`/`7b82dd8`/`a491cc2` — MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts).
-Status: **20-02 (front-end foundation: MetadataReader, ClasspathIndex classifier resolver,
-AsmClassFacts/JvmSignatureFacts gateways) landed 2026-09-04.** See "### Phase 20 — 20-02" below for
-details. Next: 20-03.
+20-03 done (`a648500`/`114edb7` — MetadataTypeMapper + MetadataMemberExtractor).
+Status: **20-03 (metadata leaf-level extraction: MetadataTypeMapper's KmType/KmTypeParameter/
+KmValueParameter/Visibility mapping + numeric-id TypeParameterScope, MetadataMemberExtractor's
+KmFunction/KmProperty extraction) landed 2026-09-04.** See "### Phase 20 — 20-03" below for
+details. Next: 20-04.
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -83,6 +87,49 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-03 metadata leaf-level extraction: MetadataTypeMapper, MetadataMemberExtractor (2026-09-04)
+
+- **`MetadataTypeMapper` — `KmType`/`KmTypeParameter`/`KmValueParameter`/`Visibility` -> `kettle-model`'s
+  `KTypeRef`/`KTypeParam`/`KValueParam`/`KVisibility`**, one literal structural mirror per
+  `IrModuleExtractor` function. Both variance directions carried verbatim (`Crate<out T>`/`Sink<in T>`); a
+  new `TypeParameterScope` (immutable class-then-method frame stack) resolves a numeric
+  `KmClassifier.TypeParameter(id)` to its declaring scope's parameter NAME; a nested class name
+  (`kettle/core/Widget.Companion`) splits dot-nested on the last `/`; `Visibility` maps 1:1 with
+  `PRIVATE_TO_THIS -> PRIVATE` and an unmapped case defaulting to `PUBLIC`. `KmType.abbreviatedType` is
+  deliberately never read for ordinary mapping (reproduces IR's expand-at-use-site behavior exactly). An
+  unresolved classifier or type-parameter id always degrades to a diagnostic-bearing fallback, never a
+  crash. `isValueClass`/`valueClassUnderlying`/`valueClassHasExtraSupertype` are implemented fully general
+  even though Phase 20's fixtures contain no value class, per the plan's own "build it now" instruction.
+- **`MetadataMemberExtractor` — `KmFunction`/`KmProperty` -> `KFunctionDecl`/`KPropertyDecl`** with FEWER
+  eligibility filters than the IR path (documented why each is unneeded): no fake-override filter (metadata
+  lists only declared members), no property-accessor filter (accessors are never separate `KmFunction`
+  entries), `MemberKind.FAKE_OVERRIDE`/`DELEGATION` skipped defensively, and the data-class/enum
+  synthesized-member NAME heuristic deliberately NOT written (no fixture to measure against — 20-RESEARCH.md
+  Open Question 1, explicitly deferred to Phase 21). The extension-receiver name is synthesized via the same
+  `RECEIVER_BASE_NAME = "self"` collision-avoidance rule as `IrModuleExtractor.receiverName` (metadata
+  carries no receiver name, only its type). Extension/contextual properties are skipped with a recorded
+  diagnostic, mirroring `IrProperty.hasExtensionReceiver()`/`hasContextParameters()`.
+- All 12 new tests green (`MetadataTypeMappingTest` 6, `MetadataMemberExtractionTest` 6); the full
+  `kettle-metadata-frontend:test` suite (40 tests across 7 classes) green; `checkFrontendPurity`/
+  `checkModelPurity` both stayed green; `MetadataVersionGroundTruthTest` re-run `--rerun` clean.
+- 2 auto-fixed deviations, both minor: (1) removed two "unnecessary non-null assertion" K2 compiler warnings
+  after smart-cast made `kmClass!!` redundant inside `classifierRef`'s value-class branch; (2) resolved
+  `ExperimentalContextParameters` to `kotlin.ExperimentalContextParameters` (a `kotlin-stdlib` annotation,
+  auto-imported) after confirming no such annotation exists in `kotlin-metadata-jvm` itself. Also DID NOT
+  implement the legacy unnamed `contextReceiverTypes` fallback 20-RESEARCH.md's "read both" note suggested:
+  the real `kotlin-metadata-jvm` 2.4.0 KDoc says that field "is no longer being read or written" and is
+  `@Deprecated(level=ERROR)` — a legacy unnamed context receiver is already represented as a `"_"`-named
+  entry inside the first-class `contextParameters` list per that same KDoc, so the fallback would be
+  untestable dead code (documented explicitly in the file's own KDoc, not silently dropped).
+- 20-03 ticked NO requirement IDs (EXTRACT-01 stays Pending until this phase's closing plan); zero
+  production code changed outside `kettle-metadata-frontend`. One measured, non-blocking gap carried forward
+  for 20-04's awareness: a metadata `ClassName` for a nested class is dot-nested (`"Widget.Companion"`)
+  while the actual `.class` file/ASM internal name uses `$` (`"Widget$Companion"`) — `ClasspathIndex.resolve`
+  on a dot-nested classifier name will not find a match; `MetadataTypeMapper` already degrades this safely
+  (an unresolved classifier still yields a correct name-only `KTypeRef` plus a diagnostic), but 20-04's class/
+  module composition layer should be aware of it if it ever needs to RESOLVE (not just name) a nested-class
+  type reference. See `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-03-SUMMARY.md`.
 
 ### Phase 20 — 20-02 front-end foundation: MetadataReader, ClasspathIndex, ASM/signature gateways (2026-09-04)
 
@@ -463,6 +510,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 19 P04 | ~90min | 3 tasks | 4 files (1 created: `19-SPIKE-VERDICT.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 | Phase 20 P01 | ~45min | 3 tasks | 9 files |
 | Phase 20 P02 | ~50min | 3 tasks | 10 files (9 created, 1 modified) |
+| Phase 20 P03 | ~65min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
