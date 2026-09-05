@@ -227,6 +227,54 @@ artifacts.add(signedFixtureSignedElements.name, signedFixtureSignedJarFile) {
     builtBy(signedFixtureSignedJar)
 }
 
+// Phase 22 / DJAR-04 (multi-release-jar half): a sixth, PARALLEL plain-kotlinc library (package
+// kettle.mrjar, distinct from every prior fixture package). Two artifacts are produced from it:
+//  * mrjarFixtureJar               -- the ordinary single-release base jar (mirrors every other fixture).
+//  * mrjarFixtureMultiReleaseJar   -- the ACTUAL toy MRJAR (JEP 238): every base entry PLUS a
+//                                    byte-for-byte, API-identical copy of kettle/mrjar/Coupon.class under
+//                                    META-INF/versions/9/, and a manifest carrying `Multi-Release: true`.
+//                                    This is the DJAR-04 fixture the assembler's new
+//                                    MultiReleaseJarSupport.patchVersionedCopies logic runs against.
+val mrjarFixture: SourceSet = sourceSets.create("mrjarFixture")
+
+val mrjarFixtureJar =
+    tasks.register<Jar>("mrjarFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc MRJAR fixture (kettle.mrjar.*) -- single-release base."
+        archiveClassifier.set("mrjar-fixture")
+        from(mrjarFixture.output)
+    }
+
+val mrjarFixtureMultiReleaseJar =
+    tasks.register<Jar>("mrjarFixtureMultiReleaseJar") {
+        group = "build"
+        description =
+            "Builds the toy MULTI-RELEASE jar (DJAR-04): every mrjarFixtureJar entry plus a byte-for-byte " +
+                "API-identical copy of kettle/mrjar/Coupon.class under META-INF/versions/9/, Multi-Release: true."
+        dependsOn(mrjarFixtureJar)
+        archiveClassifier.set("mrjar-fixture-mr")
+        manifest {
+            attributes("Manifest-Version" to "1.0", "Multi-Release" to "true")
+        }
+        val baseJar = mrjarFixtureJar.flatMap { it.archiveFile }
+        // Every base entry except the stub manifest the base Jar task wrote (this task writes its own).
+        from(zipTree(baseJar)) {
+            exclude("META-INF/MANIFEST.MF")
+        }
+        // The API-identical versioned copy: the SAME compiled Coupon.class bytes, at the versions/9 path.
+        from(zipTree(baseJar)) {
+            include("kettle/mrjar/Coupon.class")
+            into("META-INF/versions/9")
+        }
+    }
+
+val mrjarFixtureElements =
+    configurations.create("mrjarFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(mrjarFixtureElements.name, mrjarFixtureMultiReleaseJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -264,6 +312,7 @@ dependencies {
     "dataEnumSealedFixtureImplementation"(kotlin("stdlib"))
     "extContextFixtureImplementation"(kotlin("stdlib"))
     "signedFixtureImplementation"(kotlin("stdlib"))
+    "mrjarFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -275,6 +324,7 @@ tasks.test {
     inputs.files(extContextFixtureJar).withPropertyName("extContextFixtureJar")
     inputs.files(signedFixtureJar).withPropertyName("signedFixtureJar")
     inputs.files(signedFixtureSignedJar).withPropertyName("signedFixtureSignedJar")
+    inputs.files(mrjarFixtureMultiReleaseJar).withPropertyName("mrjarFixtureMultiReleaseJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -290,6 +340,8 @@ tasks.test {
                     signedFixtureJar.get().archiveFile.get().asFile.absolutePath,
                 "-Dkettle.signedFixture.signedJar.jar=" +
                     signedFixtureSignedJarFile.get().asFile.absolutePath,
+                "-Dkettle.mrjarFixture.jar=" +
+                    mrjarFixtureMultiReleaseJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
