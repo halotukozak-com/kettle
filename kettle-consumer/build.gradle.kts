@@ -73,17 +73,36 @@ dependencies {
     )
 }
 
+// Phase 22 / DJAR-04 (MRJAR half): a FOURTH resolvable/non-consumable/non-transitive configuration,
+// mirroring the three above, pointing at kettle-testkit's new mrjarFixtureElements (the toy multi-release
+// jar). Added ALONGSIDE the existing configurations, never replacing them.
+val mrjarFixture =
+    configurations.create("mrjarFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
+dependencies {
+    add(
+        "mrjarFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "mrjarFixtureElements")),
+    )
+}
+
 tasks.test {
     useJUnitPlatform()
     inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(signedFixture).withPropertyName("signedFixtureSignedJar")
+    inputs.files(mrjarFixture).withPropertyName("mrjarFixtureMultiReleaseJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
                 "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
                 "-Dkettle.signedFixture.signedJar.jar=${signedFixture.asPath}",
+                "-Dkettle.mrjarFixture.jar=${mrjarFixture.asPath}",
             )
         },
     )
