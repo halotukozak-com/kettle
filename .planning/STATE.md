@@ -9,15 +9,16 @@ status: >-
   filter + `KEnumEntry.hasBodyOverride` ASM fallback + `DataEnumSealedDifferentialTest` IR-oracle proof);
   21-03 done (real `kettle-consumer` module promoting the throwaway `DerivedJarAssembler` to production
   code, `ConsumerMain` headless entry point, `DeterministicAssemblyTest` byte-identity + untouched-input +
-  no-orphan-`.tasty` proof). Next: 21-04.
-stopped_at: Completed 21-03-PLAN.md
-last_updated: "2026-09-05T12:00:00.000Z"
-last_activity: 2026-09-05 — 21-03 committed (`a59d740`/`860ef51`/`331b650`); Phase 21 plan 3/N done
+  no-orphan-`.tasty` proof); 21-04 done (`DataEnumSealedProofTest`, CPARITY-02/03 + DJAR-01/02's rung-3
+  evidence via the REAL kettle-consumer assembler, both legs green). Next: 21-05.
+stopped_at: Completed 21-04-PLAN.md
+last_updated: "2026-09-05T13:50:00.000Z"
+last_activity: 2026-09-05 — 21-04 committed (`4a4f186`/`c33e004`); Phase 21 plan 4/N done
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 17
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -47,10 +48,16 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03 done.**
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03/21-04 done.**
 Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase
 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 21-03 done (`a59d740`/`860ef51`/`331b650` — real `kettle-consumer` module, `DerivedJarAssembler`
+Plan: 21-04 done (`4a4f186`/`c33e004` — `DataEnumSealedProofTest`, CPARITY-02/CPARITY-03/DJAR-01/DJAR-02's
+rung-3 evidence via the REAL `kettle-consumer` assembler: `Money`/`Ratio` apply/unapply/copy/equality,
+`Suit`/`Palette` values/fromOrdinal/valueOf, the `Shape`/`Polygon`/`Circle`/`Square`/`Triangle` two-level
+sealed hierarchy exhaustively matched at both levels with a falsifiable exhaustivity control, and
+`Mirror.ProductOf`/`Mirror.SumOf` derivation — both Scala 3 matrix legs green, strictly sequential; zero
+deviations — see the dedicated Phase 21 section below).
+21-03 done (`a59d740`/`860ef51`/`331b650` — real `kettle-consumer` module, `DerivedJarAssembler`
 promoted from Phase 19's throwaway helper, `ConsumerMain` headless entry point,
 `DeterministicAssemblyTest`'s byte-identity/untouched-input/no-orphan-`.tasty` proof; one Rule-2 fix
 surfacing a non-fatal mapper refusal instead of hard-aborting — see the dedicated Phase 21 section below).
@@ -148,6 +155,54 @@ pre-blessed close for CPARITY-06.
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend/src/main`
   (`git status --porcelain` confirmed empty on all four). See
   `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-01-SUMMARY.md`.
+
+### Phase 21 — 21-04 data/enum/sealed rung-3 proof via the real kettle-consumer assembler (2026-09-05)
+
+- **`DataEnumSealedProofTest`** (`kettle-testkit/src/test`, 10 tests) drives the REAL `dev.kettle.consumer.DerivedJarAssembler`
+  (21-03's production module, never Phase 19's throwaway helper) over the plain `dataEnumSealedFixture` jar
+  and proves CPARITY-02/CPARITY-03/DJAR-01/DJAR-02's rung-3 bar with real `scalac -Werror` compilation + real
+  JVM execution, every assertion through `ConsumerJarOracle.assertRoundTrips` (7 uses) except the two
+  non-execution-shaped controls (the compile-failure falsifiability control and the Mirror.SumOf raw-value
+  read). `kettle-testkit/build.gradle.kts` gained `testImplementation(project(":kettle-consumer"))`
+  (test scope only, no cycle — `kettle-consumer/src/main` never depends on `kettle-testkit`).
+- **Data class (`Money`)**: `copy`/pattern-match-`unapply` round-trip to `8`; equality + `productArity` to
+  `2`. **Enums**: `Suit.values.length + Suit.fromOrdinal(2).ordinal == 5`; the BODIED-entry enum
+  `Palette.values.length + Palette.valueOf("GREEN").ordinal == 4` — the documented `Palette`/`GREEN`
+  contingency (21-03-SUMMARY.md: the per-entry body override surfaces via `DerivedJar.mapperUnsupported`
+  rather than crashing) was never invoked; `Palette` executed correctly on the FIRST run on both legs, and
+  `Suit` independently proves the same bar regardless.
+- **Sealed hierarchy (`Shape`/`Circle`/`Polygon`/`Square`/`Triangle`, genuinely multi-file, two levels
+  deep)**: level 1 (`Circle` vs. `Polygon`) proven in isolation with a stubbed `poly()`; level 2 (`Square`
+  vs. `Triangle`) proven combined with the real level-1 `area`, executing `area(Circle(1)) + area(Square(2))
+  + area(Triangle(3, 4)) == 33`, both with NO fallback `case _` branch anywhere. **The load-bearing
+  falsifiability control**: a consumer that omits the `Triangle` branch FAILS `-Werror` compilation with a
+  measured dotty `E029` exhaustivity diagnostic on both legs (a hard `Error` on 3.3.8, a `-Werror`-promoted
+  `Warning`+error on 3.8.4 — same substance, different severity wording, consistent with
+  `19-SPIKE-VERDICT.md`'s previously measured per-leg severity pattern) — proving the hierarchy genuinely
+  sealed, not merely a coincidentally complete-looking match.
+- **`Mirror` derivation** (proven opportunistically, explicitly NOT ticking CPARITY-05):
+  `Mirror.ProductOf[Money].fromProduct((7, "GBP")).amount == 7`; `Mirror.SumOf[Shape].ordinal(Circle(1))`
+  measured as `1` on BOTH legs (recorded as a measured fact, not hardcoded as an expected constant in the
+  test itself, per the plan's own instruction that a Mirror.Sum's child order is measured, not guaranteed).
+- **Measured `TastyAttributionPass.Report` for the whole data/enum/sealed fixture, identical both legs**:
+  `patched=[Circle.class, Money.class, Palette.class, Polygon.class, Ratio.class, Shape.class, Square.class,
+  Suit.class, Triangle.class]`, `created=[]`, `alreadyAttributed=[]`,
+  `runtimeBacking.backed=[Circle.class, Circle$.class, Money.class, Money$.class, Palette.class,
+  Palette$.class, Ratio.class, Ratio$.class, Square.class, Square$.class, Suit.class, Suit$.class,
+  Triangle.class, Triangle$.class]`, `runtimeBacking.skipped=[]` (DJAR-02's bar, both legs);
+  `mapperUnsupported` carries exactly the one already-tracked `Palette.GREEN` "04-02 Decision A" entry.
+- **Both Scala 3 matrix legs, strictly sequential** (no `BUSY` daemon confirmed before starting; 3.3.8's
+  test-report XML timestamp `13:48:11` strictly precedes 3.8.4's `13:49:07`): `DataEnumSealedProofTest`
+  10/10 on both legs; the Phase 19/20 regression guards (`ConsumerJarProofTest` 6/6, `CoreSurfaceProofTest`
+  9/9) unaffected on both legs; `:kettle-consumer:test` and `:kettle-metadata-frontend:test --rerun` both
+  green.
+- Zero deviations — plan executed exactly as written; the one documented contingency (Palette/GREEN) was
+  anticipated by the plan itself and never needed to be invoked. Task 3 (both-legs verification) produced no
+  file changes, so it carries no task commit of its own; Tasks 1/2 committed atomically
+  (`4a4f186`/`c33e004`). 21-04 ticked NO requirement IDs (`requirements: []`); zero production code changed
+  in `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` (`git status --porcelain` confirmed empty on all
+  three); `.planning/REQUIREMENTS.md` untouched. See
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-04-SUMMARY.md`.
 
 ### Phase 21 — 21-03 the real kettle-consumer derived-jar assembler (2026-09-05)
 
@@ -863,6 +918,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P07 | ~100min | 3 tasks | 4 files (1 created: `20-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 | Phase 21 P01 | 28min | 3 tasks | 10 files |
 | Phase 21 P02 | 55min | 3 tasks | 6 files |
+| Phase 21 P04 | 25min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1726,6 +1782,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T11:22:33.510Z
+Last session: 2026-09-05T11:51:19.584Z
 Resume file: None
-Stopped at: Completed 21-02-PLAN.md
+Stopped at: Completed 21-04-PLAN.md
