@@ -28,10 +28,10 @@ import kotlin.io.path.outputStream
  *
  * COPY-FIRST is mandatory and non-negotiable: [assemble] explodes the input jar into a fresh, Kettle-owned
  * work directory under `workRoot` BEFORE any pass runs, and every subsequent pass operates on that copy
- * alone -- never on the resolved artifact's own directory. A resolved Gradle/Coursier dependency is a
- * SHARED, immutable cache entry; patching it in place would corrupt every other consumer of that same
- * artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`) so byte-identical
- * input always produces a byte-identical derived jar (DJAR-03).
+ * alone -- never on the resolved artifact's own directory. A resolved dependency-manager artifact (e.g. a
+ * Coursier-cached jar) is a SHARED, immutable cache entry; patching it in place would corrupt every other
+ * consumer of that same artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`)
+ * so byte-identical input always produces a byte-identical derived jar (DJAR-03).
  *
  * `RuntimeBackingPass`, `TastyAttributionPass`, `KotlinToScala3Mapper` and `Scala3TastyEmitter` are consumed
  * completely UNCHANGED here (`19-SPIKE-VERDICT.md` §6) -- this class contributes zero new byte-level logic,
@@ -84,7 +84,7 @@ object DerivedJarAssembler {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
         // 2. Explode plainJar into work FIRST. COPY-FIRST is mandatory: never point any pass at a
-        // resolved artifact's own directory (it would corrupt the shared Gradle/Coursier cache).
+        // resolved artifact's own directory (it would corrupt the shared dependency-manager cache).
         ZipFile(plainJar.toFile()).use { zip ->
             zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
                 val target = work.resolve(entry.name)
