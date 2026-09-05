@@ -283,7 +283,7 @@ assembly once both are proven.
 - [x] 22-04-PLAN.md — EXTRACT-04's too-new-`mv` exactly-one-module-level-diagnostic wiring + end-to-end proof
 - [x] 22-05-PLAN.md — signed-jar hygiene (real `jarsigner` fixture, signature stripping + manifest
   regeneration, rung-3 proof)
-- [ ] 22-06-PLAN.md — multi-release-jar hygiene (toy MRJAR fixture, versioned-copy TASTY patching, rung-3
+- [x] 22-06-PLAN.md — multi-release-jar hygiene (toy MRJAR fixture, versioned-copy TASTY patching, rung-3
   proof)
 - [ ] 22-07-PLAN.md — the both-legs phase gate, `22-GATE-EVIDENCE.md`, and the EXTRACT-04/DJAR-04/CPARITY-04/
   CPARITY-05 ticks
@@ -368,7 +368,7 @@ consumer path additively as reach allows.
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
-| 22. Extensions / Context Params / Skew Policy     | v1.2      | 5/7            | In Progress | -          |
+| 22. Extensions / Context Params / Skew Policy     | v1.2      | 6/7            | In Progress | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
