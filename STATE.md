@@ -3,24 +3,19 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01
-  Validated). **Phase 21 IN PROGRESS** — 21-01 done (`dataEnumSealedFixture` fixture set + hygiene test +
-  `SynthesizedMemberKindProbeTest`, FILTER DECISION: kind-based); 21-02 done (kind-based synthesized-member
-  filter + `KEnumEntry.hasBodyOverride` ASM fallback + `DataEnumSealedDifferentialTest` IR-oracle proof);
-  21-03 done (real `kettle-consumer` module promoting the throwaway `DerivedJarAssembler` to production
-  code, `ConsumerMain` headless entry point, `DeterministicAssemblyTest` byte-identity + untouched-input +
-  no-orphan-`.tasty` proof); 21-04 done (`DataEnumSealedProofTest`, CPARITY-02/03 + DJAR-01/02's rung-3
-  evidence via the REAL kettle-consumer assembler, both legs green); 21-05 done (`SealedRefusalTest` +
-  `DerivedJarSubstitutionTest`, criterion 3's refuse-to-seal negative control + criterion 4's substitution
-  negative control, both legs green, zero production code). Next: 21-06.
-stopped_at: Completed 21-05-PLAN.md
-last_updated: "2026-09-05T12:03:43.373Z"
-last_activity: 2026-09-05 — 21-05 committed (`7aed765`/`c381465`); Phase 21 plan 5/N done
+  **Phase 21 CLOSED, 6/6 plans complete** (both-legs gate green, DJAR-01/02/03 + CPARITY-02/03 Validated —
+  the real `kettle-consumer` derived-jar assembler proven on data classes, enums, and a multi-file
+  two-level sealed hierarchy, both matrix legs). **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate
+  green, EXTRACT-01/02/03/05/06 + CPARITY-01 Validated). Next: Phase 22 (Extensions / Context Params /
+  Mirror / Version-Skew Policy).
+stopped_at: Completed 21-06-PLAN.md
+last_updated: "2026-09-05T12:26:00.000Z"
+last_activity: 2026-09-05 — 21-06 committed; Phase 21 CLOSED 6/6 plans
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 17
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # Project State
@@ -50,10 +45,23 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03/21-04/21-05 done.**
-Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase
-19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 21-05 done (`7aed765`/`c381465` — `SealedRefusalTest` + `DerivedJarSubstitutionTest`, criterion 3's
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **CLOSED, 6/6 plans complete, both-legs gate
+green.** Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: Phase 22
+(Extensions / Context Params / Mirror / Version-Skew Policy).
+Plan: 21-06 done (`dbf8ef8` + this plan's own bookkeeping commit — the both-legs phase gate,
+`21-GATE-EVIDENCE.md`, and the ONLY requirement tick of this phase: DJAR-01, DJAR-02, DJAR-03, CPARITY-02,
+CPARITY-03 all Validated. Full `./gradlew build --continue` green on 3.3.8 (8m 55s) then 3.8.4 (1m 4s),
+strictly sequential, 1345 tests / 0 failures / 0 errors / 8 modules both legs; `checkFrontendPurity`/
+`checkModelPurity` green; the `--rerun` regression guard green across all 18 named test classes on both
+legs, non-overlapping on-disk XML timestamps confirmed; both showcases rebuilt and executed on both legs,
+byte-identical program output (one expected JVM-identity-hashcode literal aside); `kettle-model`/
+`kettle-mapper`/`kettle-tasty-emitter` `src/main` byte-unchanged across the whole phase (`806e16d..HEAD`).
+Two partials carried forward to Phase 22, named explicitly, neither a blocker: EXTRACT-02's
+`PermittedSubclasses` still captured-but-unconsumed; `MetadataTypeMapper.classifierRef`'s nested-class-name
+gap still unexercised. `Mirror` derivation proven opportunistically; CPARITY-05 explicitly NOT ticked
+(belongs to Phase 22) — see the dedicated Phase 21 close section below).
+21-05 done (`7aed765`/`c381465` — `SealedRefusalTest` + `DerivedJarSubstitutionTest`, criterion 3's
 cross-class refuse-to-seal negative control (a genuinely missing sealed-subclass `.class` entry degrades to
 an unsealed parent with a located diagnostic, never a dangling `@Child`, and does NOT cascade up the
 two-level hierarchy) and criterion 4's substitution negative control (the derived jar wins only by
@@ -130,6 +138,66 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 21 close (21-06, 2026-09-05)
+
+- **Both-legs phase gate, strictly sequential**: full `./gradlew build --continue` GREEN on 3.3.8
+  (`BUILD SUCCESSFUL in 8m 55s`, 1345 tests/0 failures/0 errors across 8 modules) then 3.8.4
+  (`BUILD SUCCESSFUL in 1m 4s`, byte-identical 1345/0/0 counts) — confirmed no `BUSY` Gradle daemon before
+  starting, never two builds running concurrently. `checkFrontendPurity`/`checkModelPurity` both green.
+  The `--rerun` regression guard (this phase's own 10 test classes plus Phase 19/20's 8 permanent
+  ground-truth classes, 18 total) re-confirmed green on both legs with fresh, non-overlapping on-disk XML
+  (3.3.8 window `12:22:35Z`-`12:23:04Z`, timestamps `[1788610962, 1788610984]`; 3.8.4 window
+  `12:23:20Z`-`12:23:52Z`, timestamps `[1788611005, 1788611032]` — strictly and entirely later). Both
+  showcases REBUILT (not typechecked) on both consumer legs: `examples/feature-showcase/run.sh` and
+  `examples/arrow-showcase/run.sh` unmodified for 3.3.8; Kettle's modules + each `kotlin-lib` republished
+  (cached, no Scala-version-dependent change) then `scala-cli run scala-consumer/Main.scala --scala 3.8.4`
+  for the fast leg — program output byte-identical between legs for both showcases (arrow-showcase fully
+  identical; feature-showcase identical except one JVM `Object.toString()` identity-hashcode literal, an
+  expected non-determinism, not a logic divergence), exit 0, zero `AssertionError`.
+- **No per-leg divergence found in Phase 21's own logic surface** — every executed value (`Money`
+  copy/unapply, `Suit`/`Palette` values/fromOrdinal/valueOf, the two-level sealed match, `Mirror`
+  derivation, the derived-jar SHA-256 pair, the substitution controls) held identically on 3.3.8 and 3.8.4;
+  the two recorded differences (the dotty `E029` exhaustivity diagnostic's severity WORDING, and the one
+  JVM identity-hashcode literal in feature-showcase) are both independently well-understood, expected,
+  non-substantive artifacts, not Kettle-side divergences. Full evidence, one section per ROADMAP Phase-21
+  success criterion (1-4) plus a boundary/carried-forward section, in
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-GATE-EVIDENCE.md`.
+- **5 requirement IDs ticked — DJAR-01, DJAR-02, DJAR-03, CPARITY-02, CPARITY-03 — the ONLY tick of this
+  phase.** Verified via `git log --oneline 806e16d..HEAD -- .planning/REQUIREMENTS.md` (empty before this
+  plan's own commit) and `grep -c 'requirements: \[\]'` across all five prior `21-0{1..5}-PLAN.md` files
+  (all five matched) that no earlier Phase-21 plan touched the file. `git diff --numstat`: `33 added / 11
+  removed` lines — the five checkbox flips, five traceability-cell flips, five "Validated" prose blocks, and
+  the recomputed Coverage line (`Validated: 12 ... Pending: 10`, counted, not assumed); `git diff -U0`
+  confirmed no other requirement ID's checkbox or traceability row was touched.
+- **ROADMAP.md**: Phase 21 bullet + all six `21-0N-PLAN.md` checkboxes flipped to `[x]`; Progress table row
+  → `6/6 | Complete | 2026-09-05`, column-count-matched against the Phase 20 row above it; trailing v1.2
+  paragraph → `3/6 phases, 17 plans complete`, naming what Phase 21 shipped.
+- **Two hazards/partials carried forward explicitly for Phase 22's awareness** (not new information — named
+  in 21-01's own summary and Phase 20's close, restated here so Phase 22's planner does not have to
+  re-derive them from five separate SUMMARY.md files):
+  1. **EXTRACT-02's `PermittedSubclasses` partial is STILL open** — `AsmClassFacts.permittedSubclassesOf`
+     remains referenced only in its own KDoc; no call site in `kettle-metadata-frontend/src/main` consumes
+     it (confirmed by this gate's own re-check). Phase 21's sealed-hierarchy classification reads
+     `KmClass.sealedSubclasses` from Kotlin's own `@Metadata` directly and never cross-checks the JVM
+     `PermittedSubclasses` attribute. EXTRACT-02 itself is NOT re-ticked (already Validated in Phase 20).
+  2. **`MetadataTypeMapper.classifierRef`'s nested-class-name gap is STILL unexercised** — confirmed via
+     `git log 806e16d..HEAD` on the file (empty). Phase 21's own fixture deliberately used TOP-LEVEL classes
+     for its sealed hierarchy (21-01's own decision, `21-RESEARCH.md` Open Question 2) specifically to
+     sidestep this gap, so it remains untested. If Phase 22 or later needs a nested-class sealed subclass or
+     supertype reference, this gap will need addressing then.
+  3. **The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy for a missing sealed
+     subclass** (21-05's own measured finding, re-confirmed by this gate) is a minor, non-blocking,
+     pre-existing verbosity issue in unchanged shipped code — available for a future cleanup pass, not a
+     Phase 21 blocker, not a dangling-`@Child` risk.
+  4. **`Mirror` derivation held on the first try for both `Mirror.ProductOf`/`Mirror.SumOf`** — no open
+     partial here, but CPARITY-05 (Phase 22's own requirement) is explicitly NOT ticked by this plan despite
+     the opportunistic proof.
+- No `gsd-tools` state/roadmap bookkeeping subcommand was used for this task at all — `REQUIREMENTS.md`/
+  `ROADMAP.md`/`STATE.md` (this file, including its own frontmatter) were all hand-edited directly per the
+  tracked corruption history, then diffed line-by-line before committing; no repair was needed.
+- See `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-06-SUMMARY.md` and
+  `21-GATE-EVIDENCE.md`.
 
 ### Phase 21 — 21-01 data/enum/sealed fixture set + MemberKind measurement (2026-09-05)
 
