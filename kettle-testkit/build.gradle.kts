@@ -147,6 +147,9 @@ dependencies {
     // Phase 21 / DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
     // (same asm-tree recipe kettle-metadata-frontend/src/main already uses).
     testImplementation(libs.asm.tree)
+    // Phase 22 / ContextReceiverTypesMeasurementTest: reads the real compiled @Metadata off the
+    // extContextFixture jar directly (kotlin-metadata-jvm, already the project's pinned reader elsewhere).
+    testImplementation(libs.kotlin.metadata.jvm)
 
     // Phase 19 / CSPIKE-01 (TEST SCOPE ONLY): the throwaway derived-jar assembler composes the shipped
     // mapper + emitter + TastyAttributionPass. kettle-testkit's MAIN source set deliberately still
