@@ -29,30 +29,52 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
 
 ### Extraction Front-End
 
-- [ ] **EXTRACT-01**: Kettle reads a compiled Kotlin class's `@Metadata` (via `kotlin-metadata-jvm`) and
+- [x] **EXTRACT-01**: Kettle reads a compiled Kotlin class's `@Metadata` (via `kotlin-metadata-jvm`) and
   reconstructs its declaration surface — kind, type parameters (variance, reified), supertypes with type
   arguments, functions, properties, primary/secondary constructors, visibility (including `internal`),
   modality, `isData`/`isValue`/`isInner`, enum entries, `sealedSubclasses`, companion, nested classes.
-- [ ] **EXTRACT-02**: Kettle reads `.class` bytecode (via the ASM version already pinned for the emitter)
+  **Validated** — see `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-GATE-EVIDENCE.md`
+  (criterion 1): `MetadataClassExtractor`/`MetadataModuleExtractor` (20-04) + `MetadataMemberExtractor`/
+  `MetadataTypeMapper` (20-03) reconstruct the full declaration surface, proven against the real core
+  fixture jar and cross-checked structurally equal to the IR-plugin oracle by the differential test.
+- [x] **EXTRACT-02**: Kettle reads `.class` bytecode (via the ASM version already pinned for the emitter)
   for the JVM-level facts `@Metadata` omits — the real erased descriptor / `@JvmName` / value-class-mangled
   name of each method, `SourceFile`, `InnerClasses` nesting + static-ness, `ACC_SYNTHETIC`/`ACC_BRIDGE`
   screening, `PermittedSubclasses`.
-- [ ] **EXTRACT-03**: Kettle resolves classifier references that point outside the class being read by
+  **Validated (PermittedSubclasses: captured, unconsumed)** — see `20-GATE-EVIDENCE.md` (criterion 1):
+  `AsmClassFacts`/`JvmSignatureFacts` (20-02) supply every named JVM-level fact from the real core fixture.
+  `AsmClassFacts.permittedSubclassesOf` is proven never-throws but is not yet consumed by any mapping
+  logic — no Phase 20 fixture has a sealed hierarchy to consume it against; consumption is deferred to
+  Phase 21 alongside the sealed-hierarchy construct, documented explicitly rather than silently claimed
+  closed.
+- [x] **EXTRACT-03**: Kettle resolves classifier references that point outside the class being read by
   indexing every entry in the dependency jar up front (and resolve-only into transitive supertypes from
   other jars), so every type-parameter and supertype reference is fully qualified and class-vs-interface is
   known.
+  **Validated** — see `20-GATE-EVIDENCE.md` (criterion 2): `ClasspathIndex`/`ResolvedClassifier` (20-02)
+  indexes every root up front, resolves class-vs-interface via `KmClass.kind` or the ASM fallback, and
+  degrades an unresolved classifier to a located skip-with-warning, never a crash — proven against a real
+  N-root classpath, a real exploded directory, and two negative controls (unresolved supertype,
+  `@Metadata`-stripped class).
 - [ ] **EXTRACT-04**: A dependency jar compiled by a kotlinc version newer or older than Kettle's pinned
   `kotlin-metadata-jvm` is read **leniently** — recognized constructs emit, unrecognized constructs are
   skipped with a located diagnostic plus one module-level metadata-version warning, never an abort; a jar
   with stripped/obfuscated (`@Metadata`-less) classes is detected and refused with a clear message.
-- [ ] **EXTRACT-05**: The extraction front-end produces the **same `kettle-model` intermediate
+- [x] **EXTRACT-05**: The extraction front-end produces the **same `kettle-model` intermediate
   representation** the IR-based front-end produces for the same source, verified by a differential test
   that compiles a fixture both ways (Kettle plugin path as oracle) and diffs the emitted `kettle-model` /
   `.tasty`.
-- [ ] **EXTRACT-06**: `kettle-metadata-frontend` carries no `kotlin-compiler` / dotc / Scala dependency on
+  **Validated** — see `20-GATE-EVIDENCE.md` (criterion 4): `KModuleNormalizer` + `DifferentialEquivalenceTest`
+  (20-05) compile the core fixture once, extract via both front-ends, and prove `data class`-equal
+  `KModule` trees after normalization (zero diagnostics, per-construct attribution, a falsifiability
+  control) — caught and fixed three genuine metadata-front-end bugs before this tick.
+- [x] **EXTRACT-06**: `kettle-metadata-frontend` carries no `kotlin-compiler` / dotc / Scala dependency on
   its runtime classpath, enforced by a `checkFrontendPurity` Gradle task (mirror of `checkModelPurity`),
   with `kotlin-metadata` added to a denylist tripwire so the front-end can't be smuggled into
   `kettle-model`.
+  **Validated** — see `20-GATE-EVIDENCE.md` (criterion 5b): `checkFrontendPurity` (scaffolded Phase 19,
+  proven green after every Phase 20 plan) and `checkModelPurity`'s `kotlin-metadata`/`asm` denylist
+  tripwires both green at this phase's close.
 
 ### Derived Jar
 
@@ -85,10 +107,17 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
 
 ### Consumer-Side Parity
 
-- [ ] **CPARITY-01**: The core v1.0 surface consumed from a plain published jar — classes/interfaces/
+- [x] **CPARITY-01**: The core v1.0 surface consumed from a plain published jar — classes/interfaces/
   inheritance, generics with variance, objects/companions, top-level functions and properties, method
   bodies (body-less `DEFDEF` dispatching to the real bytecode already on the classpath) — compiles and
   **executes** from a real Scala 3 consumer, both matrix legs.
+  **Validated (both legs)** — see `20-GATE-EVIDENCE.md` (criterion 3): `CoreSurfaceProofTest` (20-06)
+  drives the real `MetadataModuleExtractor`'s `KModule` into the derived-jar assembler; a real Scala 3
+  consumer compiles `-Werror` and executes a concrete value for a plain class (`p.x + p.sum() == 4`), both
+  variance directions (`Crate<out T>` widening to `7`, `Sink<in T>` narrowing to `1`), interface
+  inheritance (`"hi bob"`), an object + companion (`Registry`/`Widget.create(5).id == 5`), and the
+  `@JvmMultifileClass` facade (`alpha(1)+beta(3)+alphaTag.length == 13`) — identically on Scala 3.3.8 and
+  3.8.4, `runtimeBacking.skipped` empty, zero front-end diagnostics.
 - [ ] **CPARITY-02**: Kotlin data classes and enums consumed from a plain published jar work as Scala 3
   case classes / enums — `apply`/`unapply`/`copy`, `values` — real JVM execution, both legs.
 - [ ] **CPARITY-03**: Kotlin sealed hierarchies (multi-file, nested) consumed from a plain published jar
@@ -152,12 +181,12 @@ Deferred, tracked, not in this roadmap.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | CSPIKE-01   | Phase 19 | Validated |
-| EXTRACT-01  | Phase 20 | Pending |
-| EXTRACT-02  | Phase 20 | Pending |
-| EXTRACT-03  | Phase 20 | Pending |
+| EXTRACT-01  | Phase 20 | Validated |
+| EXTRACT-02  | Phase 20 | Validated |
+| EXTRACT-03  | Phase 20 | Validated |
 | EXTRACT-04  | Phase 22 | Pending |
-| EXTRACT-05  | Phase 20 | Pending |
-| EXTRACT-06  | Phase 20 | Pending |
+| EXTRACT-05  | Phase 20 | Validated |
+| EXTRACT-06  | Phase 20 | Validated |
 | DJAR-01     | Phase 21 | Pending |
 | DJAR-02     | Phase 21 | Pending |
 | DJAR-03     | Phase 21 | Pending |
@@ -165,7 +194,7 @@ Deferred, tracked, not in this roadmap.
 | DELIVER-01  | Phase 23 | Pending |
 | DELIVER-02  | Phase 23 | Pending |
 | DELIVER-03  | Phase 23 | Pending |
-| CPARITY-01  | Phase 20 | Pending |
+| CPARITY-01  | Phase 20 | Validated |
 | CPARITY-02  | Phase 21 | Pending |
 | CPARITY-03  | Phase 21 | Pending |
 | CPARITY-04  | Phase 22 | Pending |
@@ -180,10 +209,12 @@ Deferred, tracked, not in this roadmap.
   DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
   Phase 24: CPARITY-06, CVALID-01/02)
 - Unmapped: 0
+- Validated: 7 (CSPIKE-01 · EXTRACT-01/02/03/05/06 · CPARITY-01) — Pending: 15
 - Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
   requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
   phase (24).
 
 ---
 *Requirements defined: 2026-09-04*
-*Last updated: 2026-09-04 — roadmap created; all 22 v1.2 requirements mapped to Phases 19-24*
+*Last updated: 2026-09-05 — Phase 20 closed: EXTRACT-01/02/03/05/06 + CPARITY-01 Validated, backed by
+20-GATE-EVIDENCE.md*
