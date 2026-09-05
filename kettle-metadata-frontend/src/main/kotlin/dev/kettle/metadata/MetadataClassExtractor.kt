@@ -117,6 +117,18 @@ class MetadataClassExtractor(
                     // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
                     // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
                     name == "kotlin/Any" -> SupertypeCandidate(supertype, isInterface = false, isAny = true)
+                    // A genuine, previously-latent bug this plan's own Palette/Suit fixture surfaced (Rule 1):
+                    // every `enum class` really does extend `kotlin.Enum<T>` at the metadata level (the exact
+                    // JVM-visible `Palette extends Enum<Palette>` shape), but `kotlin/Enum` -- like every OTHER
+                    // Kotlin compiler built-in -- has NO physical `.class` file in `kotlin-stdlib` (MEASURED,
+                    // same `unzip -l` evidence 20-05-SUMMARY.md's `KOTLIN_BUILTIN_CLASSIFIERS` used for ordinary
+                    // type references). Recognized by NAME alone here too, exactly like `kotlin/Any` above, so
+                    // it is a real (non-Any) CLASS-kind candidate rather than a spurious "unresolved supertype"
+                    // diagnostic on every single enum this front-end ever extracts. Narrowly scoped to
+                    // `kotlin/Enum` -- the one built-in-as-supertype case this phase's fixture actually
+                    // measures; the other 33 `KOTLIN_BUILTIN_CLASSIFIERS` entries are carried forward
+                    // unaddressed here (none is used as an actual supertype by any fixture through Phase 21).
+                    name == "kotlin/Enum" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
                     else -> {
                         val resolved = index.resolve(name.toAsmInternalName())
                         if (resolved == null) {
@@ -182,6 +194,10 @@ class MetadataClassExtractor(
         // which must build it because IR has no ASM node at all yet).
         val classInternalName = classFile.internalName
 
+        // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs (21-02-PLAN.md
+        // Task 1) -- carried directly off THIS class's own already-computed isData/kind, never re-derived.
+        val ownerFacts = OwnerFacts(isData = kmClass.isData, kind = kind)
+
         val isSealed = kmClass.modality == Modality.SEALED
         val sealedSubclasses =
             if (isSealed) {
@@ -194,7 +210,8 @@ class MetadataClassExtractor(
             if (kind == KDeclKind.ENUM_CLASS) {
                 // hasBodyOverride stays at its Phase-20 default (false, no fixture to measure) -- Phase 21's
                 // fallback is AsmClassFacts.innerClassNamesOf, which reports a bodied entry as its own
-                // `<Owner>$<EntryName>` InnerClasses record (MEASURED probe 6, 19-03-SUMMARY.md).
+                // `<Owner>$<EntryName>` InnerClasses record (MEASURED probe 6, 19-03-SUMMARY.md). Wired by
+                // Task 2 of this same plan.
                 kmClass.kmEnumEntries.map { KEnumEntry(name = it.name) }
             } else {
                 emptyList()
@@ -223,8 +240,14 @@ class MetadataClassExtractor(
             typeParameters = kmClass.typeParameters.map { types.toKTypeParam(it, classScope, location) },
             superClass = superClass,
             superInterfaces = superInterfaces,
-            functions = kmClass.functions.mapNotNull { fn -> members.extractFunction(fn, classInternalName, classScope, location) },
-            properties = kmClass.properties.mapNotNull { property -> members.extractProperty(property, classInternalName, classScope, location) },
+            functions =
+                kmClass.functions.mapNotNull { fn ->
+                    members.extractFunction(fn, classInternalName, classScope, location, owner = ownerFacts)
+                },
+            properties =
+                kmClass.properties.mapNotNull { property ->
+                    members.extractProperty(property, classInternalName, classScope, location, owner = ownerFacts)
+                },
             isData = kmClass.isData,
             primaryConstructorParams = ctorParams,
             secondaryConstructors = secondaryConstructors,
