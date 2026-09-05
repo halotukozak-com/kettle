@@ -4,16 +4,17 @@ milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
   **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01
-  Validated). **Phase 21 context gathered** (`21-CONTEXT.md`, `32142d6`) — the real `kettle-consumer`
-  derived-jar assembler + data/enum/sealed extraction. Next: `/gsd:plan-phase 21`.
-stopped_at: Phase 21 context gathered
-last_updated: "2026-09-05T09:50:13.895Z"
-last_activity: 2026-09-05 — Phase 20 CLOSED; Phase 21 CONTEXT.md captured + committed (`32142d6`)
+  Validated). **Phase 21 IN PROGRESS** — 21-01 done (`dataEnumSealedFixture` fixture set + hygiene test +
+  `SynthesizedMemberKindProbeTest`, FILTER DECISION: kind-based). Next: 21-02 (metadata front-end
+  extraction extensions).
+stopped_at: Completed 21-01-PLAN.md
+last_updated: "2026-09-05T10:31:41.056Z"
+last_activity: 2026-09-05 — 21-01 committed (`8e3a155`/`ba9dc28`/`544c1d6`); Phase 21 plan 1/N done
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 11
-  completed_plans: 11
+  total_plans: 17
+  completed_plans: 12
 ---
 
 # Project State
@@ -43,10 +44,12 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **NOT STARTED.** Phase 20 (Core v1.0 Surface
-Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19 (Consumer-Side
-Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plan 21-01 done.** Phase 20 (Core
+v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19
+(Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
+Plan: 21-01 done (`8e3a155`/`ba9dc28`/`544c1d6` — `dataEnumSealedFixture` source set/jar + cross-module
+wiring, `DataEnumSealedFixtureHygieneTest`, `SynthesizedMemberKindProbeTest`; FILTER DECISION: kind-based).
+19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
 20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
 20-02 done (`f174783`/`7b82dd8`/`a491cc2` — MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts).
@@ -100,6 +103,40 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 21 — 21-01 data/enum/sealed fixture set + MemberKind measurement (2026-09-05)
+
+- **New `kettle.dataenum.*` fixture set** (`kettle-testkit`'s `dataEnumSealedFixture` source set, a third
+  parallel plain-kotlinc library mirroring `coreFixture`'s pattern verbatim): `Money`/`Ratio` (2-property
+  data class + a user-`toString`-override variant), `Palette`/`Suit` (3-entry bodied-entry enum + a minimal
+  3-entry enum with no bodied entry and no declared member), `Shape`/`ShapeExtras` (a genuinely 2-level,
+  multi-file sealed hierarchy built entirely from TOP-LEVEL classes, per 21-RESEARCH.md Open Question 2 —
+  sidesteps the known `MetadataTypeMapper.classifierRef` dot-vs-`$` nested-name gap). Wired into
+  `:kettle-testkit:test` (jar), `:kettle-metadata-frontend:test` (jar, non-purity-scanned), and
+  `:kettle-compiler-plugin:test` (original sources, for 21-02's differential IR oracle).
+- **`DataEnumSealedFixtureHygieneTest`** (6 tests, permanent CI regression guard): unsigned/single-release/
+  `dev.kettle`-free jar, all 10 locked class entries present, and the load-bearing MEASURED fact — Palette's
+  ASM `InnerClasses` attribute lists ONLY `kettle/dataenum/Palette$GREEN` (the bodied entry), never `$RED`/
+  `$BLUE`.
+- **`SynthesizedMemberKindProbeTest`** (6 tests, measurement only, zero production code) answers
+  21-RESEARCH.md's Open Question 1. **FILTER DECISION: kind-based** — every Kotlin-generated data-class
+  member (`Money`/`Circle`: `copy`/`component1`/`component2`/`equals`/`hashCode`/`toString`) reads
+  `MemberKind.SYNTHESIZED`, and `Ratio`'s user-overridden `toString` reads `DECLARATION`. **A second,
+  unanticipated measured finding**: an enum's `values`/`valueOf`/`entries` never appear in
+  `KmClass.functions`/`.properties` AT ALL (`Palette`/`Suit` both measured empty besides `Palette`'s own
+  user-declared `label`, which correctly reads `DECLARATION`) — so `MetadataMemberExtractor` needs NO
+  enum-specific synthesized-member filter, only the data-class one. 21-02 Task 1 consumes this directly.
+- 1 Rule-3 auto-fix (missing `testImplementation(libs.asm.tree)` on `kettle-testkit`, needed for
+  `ClassNode`-level `innerClasses`/`sourceFile` reads); 1 self-corrected measurement (first test-run
+  surfaced that the plan's anticipated enum-filter shape didn't match reality — corrected before commit,
+  per this project's own "measured, not assumed" discipline).
+- `./gradlew :kettle-testkit:test --tests "*DataEnumSealedFixtureHygieneTest*" :kettle-metadata-frontend:test
+  --tests "*SynthesizedMemberKindProbeTest*"` green; `checkFrontendPurity`/`checkModelPurity` both green; the
+  `--rerun` regression guard (`ToyFixtureHygieneTest`, `CoreFixtureHygieneTest`) green. 21-01 ticked NO
+  requirement IDs (`requirements: []`); zero production code changed in
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend/src/main`
+  (`git status --porcelain` confirmed empty on all four). See
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-01-SUMMARY.md`.
 
 ### Phase 20 close (20-07, 2026-09-05)
 
@@ -729,6 +766,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P05 | 55min | 2 tasks | 6 files |
 | Phase 20 P06 | 50min | 3 tasks | 2 files |
 | Phase 20 P07 | ~100min | 3 tasks | 4 files (1 created: `20-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
+| Phase 21 P01 | 28min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -1592,6 +1630,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T09:50:13.888Z
-Resume file: .planning/phases/21-data-enum-sealed-derived-jar-assembly/21-CONTEXT.md
-Stopped at: Phase 21 context gathered
+Last session: 2026-09-05T10:31:41.050Z
+Resume file: None
+Stopped at: Completed 21-01-PLAN.md
