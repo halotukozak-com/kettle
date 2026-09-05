@@ -208,11 +208,16 @@ class MetadataClassExtractor(
 
         val enumEntries =
             if (kind == KDeclKind.ENUM_CLASS) {
-                // hasBodyOverride stays at its Phase-20 default (false, no fixture to measure) -- Phase 21's
-                // fallback is AsmClassFacts.innerClassNamesOf, which reports a bodied entry as its own
-                // `<Owner>$<EntryName>` InnerClasses record (MEASURED probe 6, 19-03-SUMMARY.md). Wired by
-                // Task 2 of this same plan.
-                kmClass.kmEnumEntries.map { KEnumEntry(name = it.name) }
+                // `@Metadata` alone CANNOT distinguish a bodied entry (19-SPIKE-VERDICT.md §4, MEASURED probe
+                // 6): kotlinc compiles a bodied entry to its own synthetic `<Owner>$<Entry>` class, listed in
+                // the OWNER's InnerClasses attribute. classFile.node is the SAME ClassNode MetadataReader
+                // already parsed -- no second ASM read. MEASURED against the real fixture (21-01-SUMMARY.md):
+                // Palette's own InnerClasses lists ONLY `kettle/dataenum/Palette$GREEN` (the bodied entry),
+                // never `$RED`/`$BLUE`.
+                val innerNames = AsmClassFacts.innerClassNamesOf(classFile.node)
+                kmClass.kmEnumEntries.map { entry ->
+                    KEnumEntry(name = entry.name, hasBodyOverride = "$classInternalName\$${entry.name}" in innerNames)
+                }
             } else {
                 emptyList()
             }
