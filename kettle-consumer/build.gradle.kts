@@ -39,13 +39,32 @@ dependencies {
     )
 }
 
+// Phase 22 / CPARITY-04: a SECOND resolvable/non-consumable/non-transitive configuration, mirroring
+// dataEnumSealedFixture above, pointing at kettle-testkit's new extContextFixtureElements. Added
+// ALONGSIDE the existing dataEnumSealedFixture configuration, never replacing it.
+val extContextFixture =
+    configurations.create("extContextFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
+dependencies {
+    add(
+        "extContextFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "extContextFixtureElements")),
+    )
+}
+
 tasks.test {
     useJUnitPlatform()
     inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
+    inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
+                "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
             )
         },
     )
