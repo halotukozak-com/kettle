@@ -56,15 +56,34 @@ dependencies {
     )
 }
 
+// Phase 22 / DJAR-04: a THIRD resolvable/non-consumable/non-transitive configuration, mirroring the two
+// above, pointing at kettle-testkit's new signedFixtureSignedElements (the real jarsigner-produced signed
+// jar). Added ALONGSIDE the existing configurations, never replacing them.
+val signedFixture =
+    configurations.create("signedFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
+dependencies {
+    add(
+        "signedFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "signedFixtureSignedElements")),
+    )
+}
+
 tasks.test {
     useJUnitPlatform()
     inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
+    inputs.files(signedFixture).withPropertyName("signedFixtureSignedJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
                 "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
+                "-Dkettle.signedFixture.signedJar.jar=${signedFixture.asPath}",
             )
         },
     )
