@@ -56,10 +56,20 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   degrades an unresolved classifier to a located skip-with-warning, never a crash — proven against a real
   N-root classpath, a real exploded directory, and two negative controls (unresolved supertype,
   `@Metadata`-stripped class).
-- [ ] **EXTRACT-04**: A dependency jar compiled by a kotlinc version newer or older than Kettle's pinned
+- [x] **EXTRACT-04**: A dependency jar compiled by a kotlinc version newer or older than Kettle's pinned
   `kotlin-metadata-jvm` is read **leniently** — recognized constructs emit, unrecognized constructs are
   skipped with a located diagnostic plus one module-level metadata-version warning, never an abort; a jar
   with stripped/obfuscated (`@Metadata`-less) classes is detected and refused with a clear message.
+  **Validated (both legs)** — see
+  `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`
+  (criterion 3): `MetadataModuleExtractor.extract()` emits exactly one `<module>`-subject diagnostic for a
+  too-new `mv` (synthetic `99.0.0` > pinned `2.4.0`), the module still fully extracts (`result.module`
+  byte-identical to the un-patched extraction), and the derived jar still rung-3 EXECUTES
+  `Money.copy(amount=5)` → `8` on Scala 3.3.8 and 3.8.4 (`TooNewMetadataVersionDiagnosticTest` +
+  `TooNewMetadataVersionAssemblyTest`, 22-04); the shipped `@Metadata`-less-class per-class refusal
+  (Phase 20) is separate and unaffected. Scope bound named explicitly: no genuinely newer Kotlin metadata
+  format exists to test a real unrecognized-construct against — the version-ceiling comparison and
+  module-level emission are what is proven, per the BOUNDS-01/EXTRACT-02 partial-close precedent.
 - [x] **EXTRACT-05**: The extraction front-end produces the **same `kettle-model` intermediate
   representation** the IR-based front-end produces for the same source, verified by a differential test
   that compiles a fixture both ways (Kettle plugin path as oracle) and diffs the emitted `kettle-model` /
@@ -100,8 +110,19 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   **Validated** — see `21-GATE-EVIDENCE.md` (criterion 1 and criterion 4): two independent assemblies of the
   real `dataEnumSealedFixture` jar via the REAL production assembler produce byte-identical SHA-256
   (`13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf`), proven by `DeterministicAssemblyTest`.
-- [ ] **DJAR-04**: A signed or multi-release dependency jar is handled correctly (signature stripped/
+- [x] **DJAR-04**: A signed or multi-release dependency jar is handled correctly (signature stripped/
   re-derived, MRJAR versioned entries preserved) or refused with a diagnostic naming why.
+  **Validated (both legs)** — see `22-GATE-EVIDENCE.md` (criterion 4). Both shapes closed via **full
+  support**, not the permitted refusal fallback: a real `jarsigner`-produced self-signed jar assembles
+  with `*.SF`/`*.RSA` stripped + `META-INF/MANIFEST.MF` regenerated (`*-Digest` and `Sealed:` dropped,
+  `Multi-Release` preserved) and executes `Ticket(1,"gold").label.length` → `4` on Scala 3.3.8 and 3.8.4
+  (`SignedJarHygiene.kt` / `SignedJarHygieneTest` / `SignedJarAssemblerProofTest`, 22-05); a toy JEP 238
+  MRJAR assembles with every `META-INF/versions/9/` class copy patched to carry the base `.tasty`'s 16-byte
+  UUID (`[0, 69, 81, 125, 22, 117, -12, -4, 0, …]`), `Multi-Release: true` preserved, and executes
+  `Coupon("SAVE10").codeLength()` → `6` against the JDK-21-resolved versioned copy on both legs
+  (`MultiReleaseJarSupport.kt` / `MultiReleaseJarSupportTest` / `MultiReleaseJarAssemblerProofTest`,
+  22-06). Unsigned / no-`versions` inputs proven byte-for-byte inert (derived-jar SHA-256 unchanged from
+  `21-03-SUMMARY.md`).
 
 ### Delivery
 
@@ -142,10 +163,29 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   (`area(Circle(1)) + area(Square(2)) + area(Triangle(3, 4)) == 33`), with a falsifiable exhaustivity
   control (dotty `E029`, both legs) and `SealedRefusalTest`'s cross-class refuse-to-seal negative control
   (a missing subclass degrades to an unsealed parent with a located diagnostic, never a dangling `@Child`).
-- [ ] **CPARITY-04**: Kotlin extension functions and context parameters consumed from a plain published jar
+- [x] **CPARITY-04**: Kotlin extension functions and context parameters consumed from a plain published jar
   resolve via Scala 3 dot-syntax / `using` clauses and execute, both legs.
-- [ ] **CPARITY-05**: `scala.deriving.Mirror` derivation works for types consumed from a plain published
+  **Validated (both legs)** — see `22-GATE-EVIDENCE.md` (criterion 1): via the real `kettle-consumer`
+  assembler over 22-01's plain-kotlinc `extContextFixture` jar, a real Scala 3 consumer executes
+  `Point(3,4).doubled().x` → `6` (plain extension function, dot-syntax), `weight(5)` with an implicit
+  `given Logger` → `15` and `weight(using myLogger)(5)` (explicit leading `using` clause) → `15` (context
+  parameter), and `(Point(1,1) + Point(2,2)).x` → `3` (extension **operator** via symbolic Scala 3 syntax)
+  — identically on Scala 3.3.8 and 3.8.4 (`ExtensionContextParamProofTest`, 22-01;
+  `ExtensionOperatorAliasProofTest`, 22-02). The operator alias routes through a Kettle-authored
+  `Point$package$` facade `Forwarder` (`INVOKESTATIC` to the real `PointKt.plus`); the dependency jar's own
+  `PointKt.class`/`WeighingKt.class` are SHA-256-identical before and after assembly.
+  `attribution.runtimeBacking.skipped` empty for every construct, both legs.
+- [x] **CPARITY-05**: `scala.deriving.Mirror` derivation works for types consumed from a plain published
   jar, both legs.
+  **Validated (both legs)** — see `22-GATE-EVIDENCE.md` (criterion 2): `MirrorFormalValidationTest` (22-03)
+  — CPARITY-05's OWN dedicated evidence, independent of Phase 21's opportunistic `DataEnumSealedProofTest`
+  proof — derives and EXECUTES `summon[Mirror.ProductOf[Money]].fromProduct((11,"USD"))` (both fields:
+  `amount` → `11`, `currency` → `"USD"`) and `summon[Mirror.SumOf[Shape]].ordinal` (measured, discriminating:
+  `Circle(1)` → `1`, `Square(2)` → `0`) from the plain `dataEnumSealedFixture` jar via the real assembler,
+  on Scala 3.3.8 and 3.8.4. Zero hand-rolled `scala.deriving.Mirror` instance in any module's `src/main`
+  (falsifiable pin: a measured 10-file baseline for the standard companion Mirror-surface synthesis sites);
+  scalac synthesizes the `given Mirror` at the consumer site from the pickled companion surface, exactly as
+  for a native case class.
 - [ ] **CPARITY-06**: The v1.1 fidelity surface (nullable types, operators, delegated properties, companion
   factories, default arguments, `typealias`, interface delegation, inner classes, `@JvmInline value class` /
   unsigned primitives, generic-constructor inference) is layered onto the consumer path additively as reach
@@ -204,21 +244,21 @@ Deferred, tracked, not in this roadmap.
 | EXTRACT-01  | Phase 20 | Validated |
 | EXTRACT-02  | Phase 20 | Validated |
 | EXTRACT-03  | Phase 20 | Validated |
-| EXTRACT-04  | Phase 22 | Pending |
+| EXTRACT-04  | Phase 22 | Validated |
 | EXTRACT-05  | Phase 20 | Validated |
 | EXTRACT-06  | Phase 20 | Validated |
 | DJAR-01     | Phase 21 | Validated |
 | DJAR-02     | Phase 21 | Validated |
 | DJAR-03     | Phase 21 | Validated |
-| DJAR-04     | Phase 22 | Pending |
+| DJAR-04     | Phase 22 | Validated |
 | DELIVER-01  | Phase 23 | Pending |
 | DELIVER-02  | Phase 23 | Pending |
 | DELIVER-03  | Phase 23 | Pending |
 | CPARITY-01  | Phase 20 | Validated |
 | CPARITY-02  | Phase 21 | Validated |
 | CPARITY-03  | Phase 21 | Validated |
-| CPARITY-04  | Phase 22 | Pending |
-| CPARITY-05  | Phase 22 | Pending |
+| CPARITY-04  | Phase 22 | Validated |
+| CPARITY-05  | Phase 22 | Validated |
 | CPARITY-06  | Phase 24 | Pending |
 | CVALID-01   | Phase 24 | Pending |
 | CVALID-02   | Phase 24 | Pending |
@@ -229,7 +269,7 @@ Deferred, tracked, not in this roadmap.
   DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
   Phase 24: CPARITY-06, CVALID-01/02)
 - Unmapped: 0
-- Validated: 12 (CSPIKE-01 · EXTRACT-01/02/03/05/06 · CPARITY-01 · DJAR-01/02/03 · CPARITY-02/03) — Pending: 10
+- Validated: 16 (CSPIKE-01 · EXTRACT-01/02/03/04/05/06 · CPARITY-01/02/03/04/05 · DJAR-01/02/03/04) — Pending: 6
 - Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
   requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
   phase (24).
@@ -240,3 +280,5 @@ Deferred, tracked, not in this roadmap.
 20-GATE-EVIDENCE.md*
 *Last updated: 2026-09-05 — Phase 21 closed: DJAR-01/02/03 + CPARITY-02/03 Validated, backed by
 `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-GATE-EVIDENCE.md`*
+*Last updated: 2026-09-05 — Phase 22 closed: EXTRACT-04 + DJAR-04 + CPARITY-04/05 Validated, backed by
+`.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`*
