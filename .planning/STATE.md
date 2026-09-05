@@ -3,21 +3,23 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 4/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  **Phase 22 IN PROGRESS, 5/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
   extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
   mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched;
   22-03: CPARITY-05's own dedicated Mirror.ProductOf/Mirror.SumOf formal validation, both legs, no
   production code; 22-04: EXTRACT-04's too-new-mv exactly-one-module-level-diagnostic wired into
   MetadataModuleExtractor's existing loop + end-to-end proof through the real kettle-consumer pipeline,
-  both legs). Next: 22-05 (signed-jar hygiene).
-stopped_at: Completed 22-04-PLAN.md
-last_updated: "2026-09-05T17:20:00Z"
-last_activity: 2026-09-05 — 22-04 committed (`db1e45f`/`2295f14`); Phase 22 in progress, 22-05 next
+  both legs; 22-05: DJAR-04's signed-jar half -- real jarsigner-produced self-signed fixture,
+  SignedJarHygiene signature-stripping + manifest regeneration in DerivedJarAssembler (no-op for
+  unsigned input), rung-3 both legs). Next: 22-06 (multi-release-jar hygiene).
+stopped_at: Completed 22-05-PLAN.md
+last_updated: "2026-09-05T17:22:00Z"
+last_activity: 2026-09-05 — 22-05 committed (`06245af`/`c29f692`/`33e512e`/`7505f09`); Phase 22 in progress, 22-06 next
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 24
-  completed_plans: 21
+  completed_plans: 22
 ---
 
 # Project State
@@ -47,11 +49,42 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 4/7 plans
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 5/7 plans
 complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
 gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-05
-(signed-jar hygiene).
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-06
+(multi-release-jar hygiene).
+
+22-05 done (`06245af`/`c29f692`/`33e512e`/`7505f09` — DJAR-04's signed-jar half. A real, `jarsigner`-produced
+self-signed toy jar fixture: new `signedFixture` source set (`kettle.signed.Ticket`), `signedFixtureJar`
+(UNSIGNED base) + `generateSigningKeystore`/`signedFixtureSignedJar` Gradle `Exec` tasks invoking the JDK's own
+`${java.home}/bin/keytool` + `jarsigner` (Gradle-task route — external-process spawn worked first try, the
+`@BeforeAll` fallback was NOT needed), exposed via `signedFixtureSignedElements` and consumed by both
+`:kettle-testkit:test` and `:kettle-consumer:test`. MEASURED, not assumed: `jarsigner` (alias `kettle-test`)
+produced `META-INF/KETTLE-T.SF` + `META-INF/KETTLE-T.RSA`, and JDK 21 `jarsigner` writes `SHA-384-Digest`
+manifest attrs (NOT SHA-256 as the plan text said — test matches any `<hash>-Digest`, `SignedJarHygiene`'s
+`endsWith("-Digest")` drop rule already generic, zero production change). New `SignedJarHygiene.kt`
+(`kettle-consumer/src/main`, pure/in-memory): `isSignatureFile` (case-sensitive ext, only entries directly
+under `META-INF/`) + `stripSignature` (`java.util.jar.Manifest` round-trip — drops `*-Digest` + `Sealed:`
+main-or-per-entry, drops now-empty per-entry sections, PRESERVES `Multi-Release` per Pitfall 5, synthesizes
+`Manifest-Version` if absent). `DerivedJarAssembler` step 2 detects signedness once and only then skips
+signature files + regenerates the manifest; an unsigned jar keeps the verbatim `Files.copy` path — byte-for-byte
+no-op, PROVEN: `dataEnumSealedFixture` derived-jar SHA-256 still `13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf`
+(== `21-03-SUMMARY`), `DeterministicAssemblyTest`/`DerivedJarAssemblerTest` (11 tests) pass unmodified.
+`SignedFixtureHygieneTest` (permanent, 3 tests) + `SignedJarHygieneTest` (6 unit) + `SignedJarAssemblerProofTest`
+(3 rung-3, `dev.kettle.testkit.consumer`): the signed jar assembles with `frontEndDiagnostics`/`skipped`/
+`mapperUnsupported` all empty, `patched=[Ticket.class]`, and a real Scala 3 consumer EXECUTES
+`Ticket(1,"gold").label.length == 4` on both legs (3.3.8 then 3.8.4, strictly sequential, non-overlapping XML;
+3.8.4 leg at `17:17:56.805Z`), with NO `.SF`/`.RSA`/`.DSA`/`.EC` entry in the final re-jarred derived jar
+(entries: `MANIFEST.MF`, `signedFixture.kotlin_module`, `Ticket$.class`, `Ticket.class`, `Ticket.tasty`).
+`:kettle-testkit:test :kettle-consumer:test --rerun` green in full (58s). DEVIATIONS: 2 auto-fixed (Rule 3 —
+a literal `META-INF/*.SF` in a KDoc opened a nested Kotlin block comment → reworded; Rule 1 — test assumed
+SHA-256, real JDK 21 writes SHA-384 → tests match any `<hash>-Digest`), both TEST-scope only, zero
+production-code impact. `kettle-consumer/src/main` IS in-scope for this plan (the assembler module, not the
+frozen model/mapper/emitter trio); `git status --porcelain` on `kettle-model`/`kettle-mapper`/
+`kettle-tasty-emitter` `src/main` EMPTY. `requirements: []` — `.planning/REQUIREMENTS.md` untouched (DJAR-04 is
+ticked by 22-07 only). See
+`.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-05-SUMMARY.md`.
 
 22-04 done (`db1e45f`/`2295f14` — EXTRACT-04's genuinely-unshipped half: a `@Metadata` version newer than
 Kettle's pinned reader now reads leniently and emits EXACTLY ONE `<module>`-subject diagnostic per

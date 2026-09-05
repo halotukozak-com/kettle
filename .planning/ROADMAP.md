@@ -281,7 +281,7 @@ assembly once both are proven.
 - [x] 22-02-PLAN.md — the extension-operator-alias mapper/emitter fix (`p1 + p2`) + rung-3 proof, both legs
 - [x] 22-03-PLAN.md — CPARITY-05's own dedicated `Mirror.ProductOf`/`Mirror.SumOf` proof, both legs
 - [x] 22-04-PLAN.md — EXTRACT-04's too-new-`mv` exactly-one-module-level-diagnostic wiring + end-to-end proof
-- [ ] 22-05-PLAN.md — signed-jar hygiene (real `jarsigner` fixture, signature stripping + manifest
+- [x] 22-05-PLAN.md — signed-jar hygiene (real `jarsigner` fixture, signature stripping + manifest
   regeneration, rung-3 proof)
 - [ ] 22-06-PLAN.md — multi-release-jar hygiene (toy MRJAR fixture, versioned-copy TASTY patching, rung-3
   proof)
@@ -368,7 +368,7 @@ consumer path additively as reach allows.
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
-| 22. Extensions / Context Params / Skew Policy     | v1.2      | 4/7            | In Progress | -          |
+| 22. Extensions / Context Params / Skew Policy     | v1.2      | 5/7            | In Progress | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
@@ -381,7 +381,7 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 3/6 phases, 17 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 3/6 phases, 22 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
