@@ -3,19 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 3/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  **Phase 22 IN PROGRESS, 4/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
   extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
   mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched;
   22-03: CPARITY-05's own dedicated Mirror.ProductOf/Mirror.SumOf formal validation, both legs, no
-  production code). Next: 22-04.
-stopped_at: Completed 22-03-PLAN.md
-last_updated: "2026-09-05T17:00:00Z"
-last_activity: 2026-09-05 — 22-03 committed (`1db15e4`); Phase 22 in progress, 22-04 next
+  production code; 22-04: EXTRACT-04's too-new-mv exactly-one-module-level-diagnostic wired into
+  MetadataModuleExtractor's existing loop + end-to-end proof through the real kettle-consumer pipeline,
+  both legs). Next: 22-05 (signed-jar hygiene).
+stopped_at: Completed 22-04-PLAN.md
+last_updated: "2026-09-05T17:20:00Z"
+last_activity: 2026-09-05 — 22-04 committed (`db1e45f`/`2295f14`); Phase 22 in progress, 22-05 next
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 24
-  completed_plans: 20
+  completed_plans: 21
 ---
 
 # Project State
@@ -45,11 +47,39 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 3/7 plans
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 4/7 plans
 complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
 gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-04
-(metadata-version-skew diagnostic policy).
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-05
+(signed-jar hygiene).
+
+22-04 done (`db1e45f`/`2295f14` — EXTRACT-04's genuinely-unshipped half: a `@Metadata` version newer than
+Kettle's pinned reader now reads leniently and emits EXACTLY ONE `<module>`-subject diagnostic per
+`extract()` call — never one per class, never an abort. Wired into `MetadataModuleExtractor.extract()`'s
+existing per-class loop (a `var tooNewMvWarned = false` local + a `classFile.metadata?.version >
+JvmMetadataVersion.LATEST_STABLE_SUPPORTED` Comparable check right after `MetadataReader.read(bytes)`,
+falling through to the unchanged `when` dispatch — the class is never skipped for this reason alone). NO
+second `readMetadataLenient` call site; `MetadataReader.kt` byte-unchanged (`grep -c` still 4, `git diff`
+empty). Exact text: `compiled with a Kotlin metadata version (99.0.0) newer than Kettle's pinned reader
+(2.4.0); some declarations may be incomplete`. `TooNewMetadataVersionDiagnosticTest` (5 tests, front-end
+unit): exactly-one/not-per-class, `module` byte-identical to the un-patched extraction, global flag
+regardless of trip count, the shipped `@Metadata`-less-class per-class refusal (`MetadataModuleExtractor.kt:132`)
+separate + unaffected (distinct subject, reason text unchanged), zero on the pinned fixture.
+`TooNewMetadataVersionAssemblyTest` (3 tests, end-to-end through the REAL `kettle-consumer`
+`DerivedJarAssembler.assemble()`): exactly one `<module>` entry in `frontEndDiagnostics`, `skipped` empty,
+derived jar still rung-3 EXECUTES `Money.copy(amount=5)` round-trip = 8 via real scalac `-Werror` + real
+JVM, zero `<module>` on the clean fixture. Both Scala legs strictly sequential, non-overlapping on-disk XML
+(3.3.8 `17:04:01.953Z` → 3.8.4 `17:04:11.417Z`), 3/3 each, no per-leg divergence.
+DEVIATIONS (both Rule 3 - blocking, both test-scope only, zero production impact): (1) Task 2's test placed
+in `kettle-testkit/src/test/.../consumer/` (package `dev.kettle.testkit.consumer`), NOT `kettle-consumer`
+as the plan's literal text said — `ConsumerJarOracle` + the `-PscalaTestVersion` Scala-matrix wiring live
+only in `kettle-testkit`, and `kettle-consumer` must not depend on `kettle-testkit`; this is where every
+other Phase 20/21/22 rung-3 proof test already lives. (2) the test's own `mv`-patch helper is
+code-preserving (`ClassReader.accept(node, 0)`, not `SKIP_CODE`) so the patched jar stays executable for
+rung-3. `checkFrontendPurity`/`checkModelPurity` green; `:kettle-metadata-frontend:test`/`:kettle-consumer:test`/
+`:kettle-testkit:test` (3.3.8) all green. `requirements: []` — `.planning/REQUIREMENTS.md` untouched
+(EXTRACT-04 is ticked by 22-07 only). See
+`.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-04-SUMMARY.md`.
 
 22-03 done (`1db15e4` + this plan's own bookkeeping commit — `MirrorFormalValidationTest`, CPARITY-05's
 OWN dedicated both-legs rung-3 evidence, independent of Phase 21's opportunistic `DataEnumSealedProofTest`
