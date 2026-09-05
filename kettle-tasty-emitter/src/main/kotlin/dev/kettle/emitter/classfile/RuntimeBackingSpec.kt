@@ -722,12 +722,18 @@ data class RuntimeBackingSpec(
             // FIDELITY-02: one OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
             // Kotlin `object`'s own operator member function (e.g. `object Origin { operator fun plus(...) }`)
             // or a companion's own operator member function (e.g. `companion object { operator fun invoke(...) }`)
-            // both reach this FACADE path, unlike a top-level function (a non-extension top-level operator
-            // function is not legal Kotlin, so this list is empty for the `$package` facade in practice). Same
-            // receiver-shape decision as defaultForwarders above.
+            // both reach this FACADE path. `def.receiverParam != null` (an EXTENSION operator, 22-02) is
+            // DELIBERATELY excluded here -- it is routed through `extensionOperatorAliasForwarders` below
+            // instead, as an ordinary [Forwarder], not an [OperatorAlias]: measured (22-02 Task 1, a
+            // throwaway probe against the real 22-01 `extContextFixtureJar`) that `buildOperatorAlias`'s own
+            // descriptor computation (`def.params` only, no receiver) computes the WRONG descriptor for an
+            // extension operator's real host method -- that method is STATIC with the receiver as an
+            // ordinary LEADING parameter (exactly the same shape the primary, dot-syntax `Forwarder` for the
+            // SAME function already targets correctly, proven end-to-end by 22-01's own rung-3 evidence).
+            // Same receiver-shape decision as defaultForwarders above.
             val operatorAliases =
                 objectDef.methods.mapNotNull { def ->
-                    if (def.operatorAlias == null) return@mapNotNull null
+                    if (def.operatorAlias == null || def.receiverParam != null) return@mapNotNull null
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null
                     val receiverSource =
@@ -744,7 +750,49 @@ data class RuntimeBackingSpec(
                         companionFieldName = companionFieldNameFor(host),
                     )
                 }
-            return FacadeForwarders(methodForwarders + valueForwarders, defaultForwarders, operatorAliases)
+            // 22-02 (CPARITY-04, the extension-operator gap): an EXTENSION operator's alias
+            // (`def.operatorAlias != null && def.receiverParam != null`) reuses the ORDINARY [Forwarder]
+            // shape, not [OperatorAlias] -- its real host method is a STATIC method whose receiver is an
+            // ordinary leading parameter, structurally IDENTICAL to the primary, dot-syntax `Forwarder` this
+            // SAME function already gets from `methodForwarders` above (which `methodForwarders`'s own
+            // `def.operatorAlias != null` filter deliberately excludes THIS alias `def` from, so there is no
+            // double-forwarder). `hostName` carries the REAL, unaliased Kotlin method name (`plus`), `name`
+            // carries the NameTransformer-encoded JVM-legal alias name (`$plus`) -- the exact split
+            // [Forwarder.hostName] was already built for (originally FIDELITY-10 getters). Zero new
+            // `DefaultReceiverSource` variant, zero [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking]
+            // change needed: [ModuleFacadeRuntimeBacking.apply]'s existing `Forwarder`-processing loop
+            // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
+            // shape.
+            val extensionOperatorAliasForwarders =
+                objectDef.methods.mapNotNull { def ->
+                    val realName = def.operatorAlias ?: return@mapNotNull null
+                    if (def.receiverParam == null) return@mapNotNull null
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val descriptor =
+                        runCatching {
+                            JvmDescriptors.methodDescriptor(
+                                def.contextParams.map { it.type } +
+                                    listOfNotNull(def.receiverParam?.type) +
+                                    def.params.map { it.type },
+                                def.returnType,
+                            )
+                        }.getOrNull() ?: return@mapNotNull null
+                    Forwarder(
+                        name = scalaJvmOperatorName(def.name),
+                        descriptor = descriptor,
+                        hostInternalName = host,
+                        hostIsStatic = def.jvmOwnerIsStatic,
+                        hostName = realName,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            return FacadeForwarders(
+                methodForwarders + valueForwarders + extensionOperatorAliasForwarders,
+                defaultForwarders,
+                operatorAliases,
+            )
         }
 
         /**
