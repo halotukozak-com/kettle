@@ -243,7 +243,7 @@ well-understood shapes, not late with Arrow.
   IR-plugin oracle by a new differential-equivalence test
 - [x] 21-03-PLAN.md — the real `kettle-consumer` module (DJAR-01): the promoted derived-jar assembler, a
   headless `main()`, and the determinism / input-jar-integrity / no-orphan-`.tasty` structural proofs
-- [ ] 21-04-PLAN.md — the CPARITY-02/03 rung-3 proof through the REAL assembler: `apply`/`unapply`/`copy`,
+- [x] 21-04-PLAN.md — the CPARITY-02/03 rung-3 proof through the REAL assembler: `apply`/`unapply`/`copy`,
   `values`/`fromOrdinal`, exhaustive `match` at both sealed levels, and `Mirror` derivation, on BOTH legs
 - [ ] 21-05-PLAN.md — the two negative controls: a missing sealed subclass refuses-to-seal with a located
   diagnostic (never a dangling `@Child`), and the derived jar wins by substitution, not prepending
@@ -355,7 +355,7 @@ consumer path additively as reach allows.
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 3/6            | In Progress | -          |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 4/6            | In Progress | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
