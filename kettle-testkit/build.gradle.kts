@@ -137,6 +137,96 @@ val extContextFixtureElements =
     }
 artifacts.add(extContextFixtureElements.name, extContextFixtureJar)
 
+// Phase 22 / DJAR-04 (signed-jar half): a fifth, PARALLEL plain-kotlinc library (package kettle.signed,
+// distinct from every prior fixture package). Two artifacts are produced from it:
+//  * signedFixtureJar         -- the ordinary UNSIGNED base jar (mirrors every other fixture's Jar task).
+//  * signedFixtureSignedJar   -- a byte-authentic SIGNED copy, produced by the JDK's own keytool +
+//                               jarsigner (never a hand-constructed .SF/.RSA -- 22-RESEARCH.md "Don't
+//                               Hand-Roll"). This is the DJAR-04 fixture the assembler's new
+//                               signature-stripping / manifest-regeneration logic runs against.
+val signedFixture: SourceSet = sourceSets.create("signedFixture")
+
+val signedFixtureJar =
+    tasks.register<Jar>("signedFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc signed-jar fixture (kettle.signed.*) -- UNSIGNED base."
+        archiveClassifier.set("signed-fixture")
+        from(signedFixture.output)
+    }
+
+val signedFixtureElements =
+    configurations.create("signedFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(signedFixtureElements.name, signedFixtureJar)
+
+val jdkBin = "${System.getProperty("java.home")}/bin"
+val signingKeystore = layout.buildDirectory.file("signing/kettle-test.jks")
+val signedFixtureSignedJarFile = layout.buildDirectory.file("fixtures/signed-fixture-signed.jar")
+
+// A throwaway self-signed keystore -- all values supplied as flags, zero interactive prompts. Regenerated
+// from scratch each run (keytool -genkeypair fails if the alias already exists), never committed.
+val generateSigningKeystore =
+    tasks.register<Exec>("generateSigningKeystore") {
+        group = "build"
+        description = "Generates a throwaway self-signed RSA keystore for the DJAR-04 signed-jar fixture."
+        val ks = signingKeystore.get().asFile
+        outputs.file(ks)
+        doFirst {
+            ks.parentFile.mkdirs()
+            ks.delete()
+        }
+        executable = "$jdkBin/keytool"
+        args(
+            "-genkeypair",
+            "-alias", "kettle-test",
+            "-keyalg", "RSA",
+            "-keysize", "2048",
+            "-validity", "3650",
+            "-storepass", "kettletest",
+            "-keypass", "kettletest",
+            "-dname", "CN=Kettle Test, OU=Test, O=Test, L=Test, ST=Test, C=US",
+            "-keystore", ks.absolutePath,
+        )
+    }
+
+// Copies signedFixtureJar's output to a separate file and runs the REAL jarsigner against the COPY --
+// the unsigned Jar task's own output file is never signed in place.
+val signedFixtureSignedJar =
+    tasks.register<Exec>("signedFixtureSignedJar") {
+        group = "build"
+        description = "Produces a byte-authentic self-signed copy of signedFixtureJar via the JDK's jarsigner."
+        dependsOn(signedFixtureJar, generateSigningKeystore)
+        val srcJar = signedFixtureJar.flatMap { it.archiveFile }
+        inputs.file(srcJar)
+        inputs.file(signingKeystore)
+        val outFile = signedFixtureSignedJarFile.get().asFile
+        outputs.file(outFile)
+        executable = "$jdkBin/jarsigner"
+        doFirst {
+            outFile.parentFile.mkdirs()
+            srcJar.get().asFile.copyTo(outFile, overwrite = true)
+            setArgs(
+                listOf(
+                    "-keystore", signingKeystore.get().asFile.absolutePath,
+                    "-storepass", "kettletest",
+                    outFile.absolutePath,
+                    "kettle-test",
+                ),
+            )
+        }
+    }
+
+val signedFixtureSignedElements =
+    configurations.create("signedFixtureSignedElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(signedFixtureSignedElements.name, signedFixtureSignedJarFile) {
+    builtBy(signedFixtureSignedJar)
+}
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -173,6 +263,7 @@ dependencies {
     "coreFixtureImplementation"(kotlin("stdlib"))
     "dataEnumSealedFixtureImplementation"(kotlin("stdlib"))
     "extContextFixtureImplementation"(kotlin("stdlib"))
+    "signedFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -182,6 +273,8 @@ tasks.test {
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
     inputs.files(dataEnumSealedFixtureJar).withPropertyName("dataEnumSealedFixtureJar")
     inputs.files(extContextFixtureJar).withPropertyName("extContextFixtureJar")
+    inputs.files(signedFixtureJar).withPropertyName("signedFixtureJar")
+    inputs.files(signedFixtureSignedJar).withPropertyName("signedFixtureSignedJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -193,6 +286,10 @@ tasks.test {
                     dataEnumSealedFixtureJar.get().archiveFile.get().asFile.absolutePath,
                 "-Dkettle.extContextFixture.jar=" +
                     extContextFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.signedFixture.jar=" +
+                    signedFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.signedFixture.signedJar.jar=" +
+                    signedFixtureSignedJarFile.get().asFile.absolutePath,
             )
         },
     )
