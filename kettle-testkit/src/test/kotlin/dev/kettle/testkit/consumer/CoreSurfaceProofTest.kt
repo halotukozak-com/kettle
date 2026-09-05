@@ -13,7 +13,7 @@ import java.nio.file.Path
 /**
  * **CPARITY-01's rung-3 evidence, both legs.** Closes the loop end to end: the REAL metadata front-end
  * (`MetadataModuleExtractor`, plan 20-04) extracts a `KModule` from the plain, un-Kettle'd `coreFixture` jar
- * — never a hand-built stand-in like `ToyKModule` — and that `KModule` drives the SAME throwaway
+ * — never a hand-built stand-in the way Phase 19's toy proof used — and that `KModule` drives the SAME throwaway
  * `DerivedJarAssembler` (Phase 19) over the SAME unchanged mapper/emitter/attribution passes. A real Scala 3
  * consumer must compile `-Werror` and a real JVM must EXECUTE a concrete asserted value for every one of the
  * four locked rung-3 constructs (plain class, both variance directions, object+companion, the
@@ -32,7 +32,7 @@ class CoreSurfaceProofTest {
 
     /** Drives the REAL metadata front-end over the plain [coreFixtureJar], then assembles a derived jar
      * from its extracted [dev.kettle.model.intermediate.KModule] with the UNCHANGED shipped
-     * mapper/emitter/attribution passes -- never `ToyKModule`, never a hand-built stand-in. */
+     * mapper/emitter/attribution passes -- never a hand-built stand-in. */
     private fun derived(tmp: Path): DerivedJarResult {
         val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
         check(extracted.diagnostics.isEmpty()) { "front-end diagnostics: ${extracted.diagnostics}" }
@@ -214,5 +214,197 @@ class CoreSurfaceProofTest {
                 )
             }
         assertEquals("hi bob", value, "expected g.greet() == \"hi bob\" on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    @Test
+    fun `a Kotlin object is a Scala 3 object -- Registry`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+
+        val greetSrc =
+            """
+            package kettle.consumer
+            import kettle.core.Registry
+            object RegistryGreetConsumer {
+              def run(): String = Registry.greet()
+            }
+            """.trimIndent()
+        val greetValue =
+            try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("RegistryGreetConsumer.scala" to greetSrc),
+                    tmp.resolve("out-registry-greet"),
+                    derived,
+                    "kettle.consumer.RegistryGreetConsumer",
+                    "run",
+                    "registry",
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "CoreSurfaceProofTest Registry.greet() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals("registry", greetValue, "expected Registry.greet() == \"registry\" on Scala ${ScalaOracle.scalaVersion}")
+
+        val sizeSrc =
+            """
+            package kettle.consumer
+            import kettle.core.Registry
+            object RegistrySizeConsumer {
+              def run(): Int = Registry.size
+            }
+            """.trimIndent()
+        val sizeValue =
+            try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("RegistrySizeConsumer.scala" to sizeSrc),
+                    tmp.resolve("out-registry-size"),
+                    derived,
+                    "kettle.consumer.RegistrySizeConsumer",
+                    "run",
+                    3,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "CoreSurfaceProofTest Registry.size FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(3, sizeValue, "expected Registry.size == 3 on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    @Test
+    fun `a Kotlin companion object is reached as the real Scala companion -- Widget`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer
+            import kettle.core.Widget
+            object WidgetConsumer {
+              def run(): Int = Widget.create(5).id
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("WidgetConsumer.scala" to src),
+                    tmp.resolve("out-widget"),
+                    derived,
+                    "kettle.consumer.WidgetConsumer",
+                    "run",
+                    5,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "CoreSurfaceProofTest Widget.create FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(5, value, "expected Widget.create(5).id == 5 on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    /**
+     * The `@JvmMultifileClass` two-file top-level facade (`UtilsA.kt`/`UtilsB.kt`), both parts sharing one
+     * real JVM host (`kettle/core/Utils`, `20-04-SUMMARY.md`). TYPE-04's own discriminator, mirrored from
+     * `TopLevelAndObjectAcceptanceTest`: the consumer SOURCE must never name Kotlin's own facade
+     * (`"Utils"`) nor Scala's synthesized module (`"$package"`) — a test that only checked "the call
+     * compiles" could pass while quietly naming one.
+     */
+    @Test
+    fun `the JvmMultifileClass facade resolves through a bare wildcard import -- UtilsA UtilsB`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer
+            import kettle.core.*
+            object FacadeConsumer {
+              def run(): Int = alpha(1) + beta(3) + alphaTag.length
+            }
+            """.trimIndent()
+        assertTrue(!src.contains("Utils"), "the consumer must not name Kotlin's own multifile facade class")
+        assertTrue(!src.contains($$"$package"), "the consumer must not name Scala's synthesized module")
+
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("FacadeConsumer.scala" to src),
+                    tmp.resolve("out-utils"),
+                    derived,
+                    "kettle.consumer.FacadeConsumer",
+                    "run",
+                    13,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "CoreSurfaceProofTest Utils facade FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(13, value, "expected alpha(1) + beta(3) + alphaTag.length == 2 + 6 + 5 == 13 on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    /**
+     * The load-bearing new risk this plan carries (`20-06-PLAN.md` Task 2): two independently emitted units
+     * (`UtilsA$package`, `UtilsB$package`) whose top-level members BOTH target the SAME single
+     * `kettle/core/Utils` facade host class. Asserts the measured [dev.kettle.emitter.classfile.TastyAttributionPass.Report]
+     * explicitly and records it verbatim for the SUMMARY — Phase 21's real assembler inherits this exact
+     * shape. The IR path already ships this exact shape (Arrow's `EitherKt` facade with many parts, Phase
+     * 8), so a collision here would indicate a metadata-path modelling error, not a v1.0 gap.
+     */
+    @Test
+    fun `assembleReporting -- the measured Report for the whole core fixture, both multifile parts backed without conflict`(
+        @TempDir tmp: Path,
+    ) {
+        val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
+        check(extracted.diagnostics.isEmpty()) { "front-end diagnostics: ${extracted.diagnostics}" }
+        val (_, report) =
+            DerivedJarAssembler.assembleReporting(
+                plainJar = coreFixtureJar,
+                module = extracted.module,
+                workRoot = tmp,
+                outJar = tmp.resolve("core-derived-test9.jar"),
+            )
+
+        // Recorded verbatim for the SUMMARY (Phase 21's real assembler inherits this exact shape).
+        println("[CPARITY-01] TastyAttributionPass.Report for the whole core fixture:")
+        println("  patched=${report.patched.map { it.fileName }}")
+        println("  created=${report.created.map { it.fileName }}")
+        println("  alreadyAttributed=${report.alreadyAttributed.map { it.fileName }}")
+        println("  runtimeBacking.backed=${report.runtimeBacking.backed.map { it.fileName }}")
+        println("  runtimeBacking.skipped=${report.runtimeBacking.skipped}")
+
+        assertTrue(
+            report.runtimeBacking.skipped.isEmpty(),
+            "expected zero runtime-backing skips, got: ${report.runtimeBacking.skipped}",
+        )
+
+        val patchedNames = report.patched.map { it.fileName.toString() }.toSet()
+        listOf(
+            "Point.class",
+            "Greeter.class",
+            "EnglishGreeter.class",
+            "Crate.class",
+            "Sink.class",
+            "Registry.class",
+            "Widget.class",
+        ).forEach { name ->
+            assertTrue(patchedNames.contains(name), "expected $name to be patched, patched was: $patchedNames")
+        }
+
+        // Both multifile parts' own synthesized $package module classes are backed -- each with a thin
+        // INVOKESTATIC forwarder onto the SAME real kettle/core/Utils host class -- without conflict
+        // (the real Utils.class itself is never patched; only the two synthetic module classes are).
+        val backedNames = report.runtimeBacking.backed.map { it.fileName.toString() }
+        assertTrue(
+            backedNames.contains($$"UtilsA$package$.class") && backedNames.contains($$"UtilsB$package$.class"),
+            "expected BOTH UtilsA\$package and UtilsB\$package module classes to be backed against the " +
+                "shared kettle/core/Utils host without conflict, runtimeBacking.backed was: $backedNames",
+        )
     }
 }
