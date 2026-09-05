@@ -10,15 +10,17 @@ status: >-
   21-03 done (real `kettle-consumer` module promoting the throwaway `DerivedJarAssembler` to production
   code, `ConsumerMain` headless entry point, `DeterministicAssemblyTest` byte-identity + untouched-input +
   no-orphan-`.tasty` proof); 21-04 done (`DataEnumSealedProofTest`, CPARITY-02/03 + DJAR-01/02's rung-3
-  evidence via the REAL kettle-consumer assembler, both legs green). Next: 21-05.
-stopped_at: Completed 21-04-PLAN.md
-last_updated: "2026-09-05T13:50:00.000Z"
-last_activity: 2026-09-05 — 21-04 committed (`4a4f186`/`c33e004`); Phase 21 plan 4/N done
+  evidence via the REAL kettle-consumer assembler, both legs green); 21-05 done (`SealedRefusalTest` +
+  `DerivedJarSubstitutionTest`, criterion 3's refuse-to-seal negative control + criterion 4's substitution
+  negative control, both legs green, zero production code). Next: 21-06.
+stopped_at: Completed 21-05-PLAN.md
+last_updated: "2026-09-05T12:03:43.373Z"
+last_activity: 2026-09-05 — 21-05 committed (`7aed765`/`c381465`); Phase 21 plan 5/N done
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 17
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -48,10 +50,17 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03/21-04 done.**
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03/21-04/21-05 done.**
 Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase
 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 21-04 done (`4a4f186`/`c33e004` — `DataEnumSealedProofTest`, CPARITY-02/CPARITY-03/DJAR-01/DJAR-02's
+Plan: 21-05 done (`7aed765`/`c381465` — `SealedRefusalTest` + `DerivedJarSubstitutionTest`, criterion 3's
+cross-class refuse-to-seal negative control (a genuinely missing sealed-subclass `.class` entry degrades to
+an unsealed parent with a located diagnostic, never a dangling `@Child`, and does NOT cascade up the
+two-level hierarchy) and criterion 4's substitution negative control (the derived jar wins only by
+classpath substitution, never prepending, re-confirmed against the REAL `kettle-consumer` assembler on both
+Scala 3 matrix legs) — zero production code, two measured findings correcting the plan's own task-level
+assumptions — see the dedicated Phase 21 section below).
+21-04 done (`4a4f186`/`c33e004` — `DataEnumSealedProofTest`, CPARITY-02/CPARITY-03/DJAR-01/DJAR-02's
 rung-3 evidence via the REAL `kettle-consumer` assembler: `Money`/`Ratio` apply/unapply/copy/equality,
 `Suit`/`Palette` values/fromOrdinal/valueOf, the `Shape`/`Polygon`/`Circle`/`Square`/`Triangle` two-level
 sealed hierarchy exhaustively matched at both levels with a falsifiable exhaustivity control, and
@@ -155,6 +164,47 @@ pre-blessed close for CPARITY-06.
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend/src/main`
   (`git status --porcelain` confirmed empty on all four). See
   `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-01-SUMMARY.md`.
+
+### Phase 21 — 21-05 sealed refusal + derived-jar substitution negative controls (2026-09-05)
+
+- **`SealedRefusalTest`** (`kettle-consumer/src/test`, 5 tests) proves criterion 3's cross-class refuse-to-
+  seal negative control composes for free from shipped, unchanged code (`21-RESEARCH.md` Pattern 3): a
+  byte-for-byte COPY of the `dataEnumSealedFixture` jar with exactly `kettle/dataenum/Square.class` omitted
+  (the original fixture jar untouched) is skipped with a located front-end diagnostic (MEASURED: two
+  diagnostics for the same root cause, not the plan's assumed one — see Measured Evidence below), the
+  mapper refuses `SEALED_HIERARCHY_NOT_EMITTABLE` naming `Polygon` (the hierarchy level that lost a child),
+  every other class still extracts and maps (skip-with-warning, never abort), `Polygon` is emitted with
+  `isSealed == false` and zero annotations (no dangling `@Child`), and the refusal does NOT cascade up to
+  `Shape` (level 1 stays sealed). The real production `DerivedJarAssembler.assemble()` on this input does
+  NOT throw (MEASURED correction of the plan's own assumption — 21-03 deliberately removed the hard
+  `check(mapped.unsupported.isEmpty())`) and instead surfaces the refusal via `mapperUnsupported`.
+- **`DerivedJarSubstitutionTest`** (`kettle-testkit/src/test`, 4 tests) re-confirms
+  `19-SPIKE-VERDICT.md` section 1's "original jar first on the classpath" control against the REAL
+  `kettle-consumer` assembler (never Phase 19's throwaway helper), both Scala 3 matrix legs strictly
+  sequential: Control A (original jar alone) fails `-Werror` compilation (`Money`'s plain Kotlin `copy()`
+  erases to positional Java params `x$0`/`x$1`, rejecting the named argument `amount`); Control B (derived
+  jar alone) compiles and executes to `5`; Control C (`[original, derived]`, original first) fails
+  identically to A; Control D (`[derived, original]`) compiles AND real JVM execution (explicit classpath
+  order) returns `5` — the derived jar's TASTY-attributed classes resolve even with the original
+  transitively present. Both legs' compiler text is byte-identical this run (unlike some prior per-leg
+  severity divergences).
+- **Two measured findings correcting this plan's own task-level assumptions, both Rule 1, neither
+  requiring production code**: (1) the front end reports the missing subclass TWICE, not once —
+  `MetadataClassExtractor.toKSealedSubclass`'s own skip plus an independent re-resolution of the same
+  missing classifier via `MetadataTypeMapper.classifierRef` when building its `KTypeRef`; recorded as a
+  diagnostic-verbosity redundancy, not a bug (confirmed no dangling `@Child` results either way); (2) the
+  real production assembler does not throw on a non-fatal mapper refusal (21-03's own deliberate design,
+  already documented in that plan's key-decisions) — the test asserts the actual `mapperUnsupported`-
+  surfacing behavior instead of the plan's assumed `assertThrows`.
+- Both Scala 3 matrix legs, strictly sequential (no `BUSY` daemon confirmed before starting; test-report
+  XML timestamps `12:00:31.995Z` (3.3.8) strictly precedes `12:01:04.701Z` (3.8.4)):
+  `DerivedJarSubstitutionTest` 4/4 on both legs. Full regression: `:kettle-consumer:test --rerun` green;
+  `:kettle-testkit:test --tests "*DataEnumSealedProofTest*" --rerun -PscalaTestVersion=3.3.8` green (10/10,
+  no regression from either new control).
+- Zero production code changed anywhere (`git status --porcelain` on `kettle-model`/`kettle-mapper`/
+  `kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` all confirmed empty). 21-05
+  ticked NO requirement IDs (`requirements: []`); `.planning/REQUIREMENTS.md` untouched. See
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-05-SUMMARY.md`.
 
 ### Phase 21 — 21-04 data/enum/sealed rung-3 proof via the real kettle-consumer assembler (2026-09-05)
 
@@ -919,6 +969,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 21 P01 | 28min | 3 tasks | 10 files |
 | Phase 21 P02 | 55min | 3 tasks | 6 files |
 | Phase 21 P04 | 25min | 3 tasks | 2 files |
+| Phase 21 P05 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1782,6 +1833,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T11:51:19.584Z
+Last session: 2026-09-05T12:03:43.366Z
 Resume file: None
-Stopped at: Completed 21-04-PLAN.md
+Stopped at: Completed 21-05-PLAN.md
