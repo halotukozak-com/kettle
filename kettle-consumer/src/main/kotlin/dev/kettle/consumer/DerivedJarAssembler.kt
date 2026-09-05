@@ -85,12 +85,26 @@ object DerivedJarAssembler {
 
         // 2. Explode plainJar into work FIRST. COPY-FIRST is mandatory: never point any pass at a
         // resolved artifact's own directory (it would corrupt the shared dependency-manager cache).
+        //
+        // DJAR-04 (signed-jar half): if -- and ONLY if -- the input jar is genuinely signed (carries at
+        // least one META-INF/<ALIAS>.SF|.RSA|.DSA|.EC entry), route the explode through SignedJarHygiene:
+        // drop every signature file and regenerate META-INF/MANIFEST.MF (per-entry *-Digest + any Sealed:
+        // removed, Multi-Release preserved -- Pitfall 5). For an ordinary UNSIGNED jar `signed` is false
+        // and every entry is copied straight through exactly as before -- a byte-for-byte no-op.
         ZipFile(plainJar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+            val entries = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
+            val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
+            for (entry in entries) {
+                if (signed && SignedJarHygiene.isSignatureFile(entry.name)) continue // never copied into work
                 val target = work.resolve(entry.name)
                 Files.createDirectories(target.parent)
-                zip.getInputStream(entry).use { input ->
-                    Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+                if (signed && entry.name == "META-INF/MANIFEST.MF") {
+                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    Files.write(target, SignedJarHygiene.stripSignature(bytes))
+                } else {
+                    zip.getInputStream(entry).use { input ->
+                        Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
+                    }
                 }
             }
         }
