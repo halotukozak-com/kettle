@@ -3,17 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 1/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
-  extension-function/context-parameter resolution, both legs; contextReceiverTypes finding pinned as a
-  permanent regression test). Next: 22-02 (extension-operator mapper/emitter work).
-stopped_at: Completed 22-01-PLAN.md
-last_updated: "2026-09-05T13:48:02.227Z"
-last_activity: 2026-09-05 — 22-01 committed (`20729c4`/`a56babf`/`532d160`); Phase 22 in progress, 22-02 next
+  **Phase 22 IN PROGRESS, 2/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
+  mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched).
+  Next: 22-03.
+stopped_at: Completed 22-02-PLAN.md
+last_updated: "2026-09-05T14:19:36Z"
+last_activity: 2026-09-05 — 22-02 committed (`4cf9ed4`/`37e3c3c`/`8e9914e`); Phase 22 in progress, 22-03 next
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 24
-  completed_plans: 18
+  completed_plans: 19
 ---
 
 # Project State
