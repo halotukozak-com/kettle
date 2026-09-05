@@ -235,7 +235,7 @@ well-understood shapes, not late with Arrow.
    class carries the `TASTY` attribute even with the original jar transitively present).
 
 **Plans**: 6 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
-- [ ] 21-01-PLAN.md — the plain-kotlinc `dataEnumSealedFixture` source set (data class, bodied-entry enum,
+- [x] 21-01-PLAN.md — the plain-kotlinc `dataEnumSealedFixture` source set (data class, bodied-entry enum,
   multi-file two-level sealed hierarchy), its hygiene test, and the `MemberKind.SYNTHESIZED` probe that
   answers Open Question 1 by measurement before any filter is written
 - [ ] 21-02-PLAN.md — the two real front-end gaps: `MetadataMemberExtractor`'s synthesized data-class/enum
@@ -355,7 +355,7 @@ consumer path additively as reach allows.
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/6            | Planned     | -          |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 1/6            | In Progress | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
