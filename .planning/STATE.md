@@ -3,27 +3,25 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 6/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
-  extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
-  mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched;
-  22-03: CPARITY-05's own dedicated Mirror.ProductOf/Mirror.SumOf formal validation, both legs, no
-  production code; 22-04: EXTRACT-04's too-new-mv exactly-one-module-level-diagnostic wired into
-  MetadataModuleExtractor's existing loop + end-to-end proof through the real kettle-consumer pipeline,
-  both legs; 22-05: DJAR-04's signed-jar half -- real jarsigner-produced self-signed fixture,
-  SignedJarHygiene signature-stripping + manifest regeneration in DerivedJarAssembler (no-op for
-  unsigned input), rung-3 both legs; 22-06: DJAR-04's multi-release-jar half -- toy JEP 238 MRJAR
-  fixture + new MultiReleaseJarSupport.patchVersionedCopies (step 6.5) replicating the base .tasty UUID
-  onto every META-INF/versions/N/ class copy TastyAttributionPass's directory-relative walk can't see,
-  FULL patching not a refusal, rung-3 both legs). Next: 22-07 (both-legs phase gate + tick EXTRACT-04/
-  DJAR-04/CPARITY-04/CPARITY-05).
-stopped_at: Completed 22-06-PLAN.md
-last_updated: "2026-09-05T17:35:00Z"
-last_activity: 2026-09-05 — 22-06 committed (`8c92d6c`/`ba468e3`/`fdbc0a5`/`15a2ca7`); Phase 22 in progress, 22-07 next
+  **Phase 22 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-04 + DJAR-04 + CPARITY-04/05
+  Validated). Extension functions / context parameters / extension-operator aliases resolve and execute
+  from a plain published jar on both matrix legs (the operator alias routed through a Kettle-authored
+  `Point$package$` facade Forwarder, dependency jar's own classes SHA-256-unchanged); `Mirror` derivation
+  holds with its own dedicated `MirrorFormalValidationTest`; the metadata-version-skew module-level
+  diagnostic policy (exactly one `<module>` diagnostic, never an abort) and signed / multi-release jar
+  hygiene are implemented and proven — full support on both jar shapes, no refusal invoked. The one
+  pre-blessed pickler-boundary exception this phase (22-02's operator-alias routing in
+  `kettle-mapper`/`kettle-tasty-emitter` `src/main`) is named and traced; `kettle-model/src/main`
+  byte-unchanged the whole phase. **Phase 21 CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED,
+  GO verdict.** Next: Phase 23 (Gradle Artifact-Transform Delivery + Caching).
+stopped_at: Completed 22-07-PLAN.md
+last_updated: "2026-09-05T18:05:00Z"
+last_activity: 2026-09-05 — 22-07 committed; Phase 22 CLOSED 7/7 plans, EXTRACT-04/DJAR-04/CPARITY-04/CPARITY-05 Validated
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 24
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State
@@ -53,11 +51,24 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 6/7 plans
-complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
-gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-07
-(both-legs phase gate + EXTRACT-04/DJAR-04/CPARITY-04/CPARITY-05 tick).
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **CLOSED, 7/7 plans complete,
+both-legs gate green.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete,
+both-legs gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete,
+both-legs gate green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
+Next: Phase 23 (Gradle Artifact-Transform Delivery + Caching).
+
+22-07 done (`3fe3a73` + this plan's own bookkeeping commit — the both-legs phase gate,
+`22-GATE-EVIDENCE.md`, and the ONLY requirement tick of this phase: EXTRACT-04, DJAR-04, CPARITY-04,
+CPARITY-05 all Validated. Full `./gradlew build --continue` green on 3.3.8 (7m 59s) then 3.8.4 (8m 29s),
+strictly sequential, 1407 tests / 0 failures / 0 errors / 8 modules both legs; `checkFrontendPurity`/
+`checkModelPurity` green; the `--rerun` regression guard green across all 24 named test classes on both
+legs (118 tests each, non-overlapping on-disk XML: 3.3.8 window `17:55:47Z`–`17:56:21Z`, 3.8.4 window
+`17:56:48Z`–`17:57:21Z`); both showcases rebuilt and executed on both legs, program output identical
+(arrow byte-identical; feature identical except one JVM `Object.toString()` identity-hashcode literal, an
+expected non-determinism). `kettle-model/src/main` byte-unchanged across the WHOLE phase (`f2b477e..HEAD`);
+`kettle-mapper`/`kettle-tasty-emitter` `src/main` carry ONLY 22-02's operator-alias change
+(`KotlinToScala3Mapper.kt` + `RuntimeBackingSpec.kt`, commits `4cf9ed4`/`37e3c3c`) — this phase's one
+pre-blessed pickler-boundary exception, named and traced. See the dedicated Phase 22 close section below.
 
 22-06 done (`8c92d6c`/`ba468e3`/`fdbc0a5`/`15a2ca7` — DJAR-04's multi-release-jar half. New `mrjarFixture`
 source set (`kettle.mrjar.Coupon`, a deliberately PLAIN class `class Coupon(val code: String) { fun
@@ -272,8 +283,104 @@ execution) at every phase close — the v1.1 fast-leg speed lever does NOT carry
 surface); the differential test (shipped IR-plugin path as oracle) from construct one; `checkFrontendPurity`
 enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured, not assumed" spike-first for
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
-(one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
-pre-blessed close for CPARITY-06.
+(one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance; a SECOND pre-blessed exception
+was added in Phase 22 — 22-02's extension-function operator-alias routing in `kettle-mapper`/
+`kettle-tasty-emitter` `src/main`); "refuse more, ship less" is a pre-blessed close for CPARITY-06.
+
+### Phase 22 close (22-07, 2026-09-05)
+
+- **Both-legs phase gate, strictly sequential**: full `./gradlew build --continue` GREEN on 3.3.8
+  (`BUILD SUCCESSFUL in 7m 59s`, 1407 tests / 0 failures / 0 errors across 8 modules) then 3.8.4
+  (`BUILD SUCCESSFUL in 8m 29s`, byte-identical 1407/0/0 counts) — `./gradlew --status` showed one IDLE
+  daemon and no `BUSY` before starting; never two builds concurrently. `checkFrontendPurity`/
+  `checkModelPurity` both green (executed, not up-to-date). The `--rerun` regression guard (this phase's 15
+  test classes plus Phase 19/20/21's 9 permanent ground-truth classes, 24 total, 118 tests each leg)
+  re-confirmed green on both legs with fresh, non-overlapping on-disk XML (3.3.8 window `17:55:47Z`–
+  `17:56:21Z`; 3.8.4 window `17:56:48Z`–`17:57:21Z` — strictly and entirely later). Both showcases REBUILT
+  (not typechecked) on both consumer legs: `examples/feature-showcase/run.sh` and
+  `examples/arrow-showcase/run.sh` unmodified for 3.3.8; republish + `scala-cli --scala 3.8.4` override for
+  the fast leg — program output byte-identical between legs for `arrow-showcase` (50 lines), identical for
+  `feature-showcase` (72 lines) except ONE `new Box(Circle(1.0)) [inferred] = …Box@<hash>` line (a raw JVM
+  `Object.toString()` identity hash code, non-deterministic across any two JVM runs, not a per-leg logic
+  divergence), exit 0, zero `AssertionError`.
+- **No per-leg divergence found in Phase 22's own logic surface** — every executed value
+  (`doubled().x`→6, `weight`→15, symbolic `+`→3, `Mirror.ProductOf[Money]` fields→11/"USD",
+  `Mirror.SumOf[Shape].ordinal` Circle→1/Square→0, `Money.copy(amount=5)`→8 under a too-new `mv`,
+  `Ticket.label.length`→4 for the signed jar, `Coupon.codeLength()`→6 for the MRJAR versioned copy), every
+  `TastyAttributionPass.Report`, every SHA-256, and every diagnostic string held identically on 3.3.8 and
+  3.8.4. Full evidence, one section per ROADMAP Phase-22 success criterion (1–4) plus a
+  boundary/carried-forward section, in
+  `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`.
+- **4 requirement IDs ticked — EXTRACT-04, DJAR-04, CPARITY-04, CPARITY-05 — the ONLY tick of this
+  phase.** Verified via `git log --oneline f2b477e..HEAD -- .planning/REQUIREMENTS.md` (empty before this
+  plan's own bookkeeping commit) and `grep -c 'requirements: \[\]'` across all six prior
+  `22-0{1..6}-PLAN.md` files (all six matched, count 2 each) that no earlier Phase-22 plan touched the
+  file. `git diff -U0` reviewed line by line: the four checkbox flips, four traceability-cell flips, four
+  "Validated (both legs)" prose blocks citing `22-GATE-EVIDENCE.md` per criterion, and the recomputed
+  Coverage line (`Validated: 16 … Pending: 6`, counted — exactly four moved from Pending to Validated); no
+  other requirement ID's checkbox or traceability row was touched (DELIVER-01/02/03, CPARITY-06,
+  CVALID-01/02 all stay `Pending`).
+- **ROADMAP.md**: Phase 22 bullet + all seven `22-0N-PLAN.md` checkboxes flipped to `[x]`; Progress table
+  row → `7/7 | Complete | 2026-09-05`, column-count-matched against the Phase 21 row above it; trailing
+  v1.2 paragraph → `4/6 phases, 24 plans complete` (4+7+6+7), naming what Phase 22 shipped.
+- **CPARITY-04**: `ExtensionContextParamProofTest` (22-01) + `ExtensionOperatorAliasProofTest` (22-02) drive
+  the real `kettle-consumer` assembler over the plain `extContextFixture` jar — a plain extension function
+  resolves via Scala 3 dot-syntax, a `context(logger: Logger)` function via implicit `given` and explicit
+  leading `using`, and an extension **operator** via symbolic `+`. The operator alias routes through a
+  Kettle-authored `Point$package$` facade `Forwarder` (`INVOKESTATIC` to the real `PointKt.plus`); the
+  dependency jar's own `PointKt.class`/`WeighingKt.class` are SHA-256-identical before and after assembly.
+- **CPARITY-05**: `MirrorFormalValidationTest` (22-03) — its OWN dedicated evidence, not a re-citation of
+  Phase 21's opportunistic `DataEnumSealedProofTest`. `Mirror.ProductOf[Money]` both fields, discriminating
+  `Mirror.SumOf[Shape].ordinal`, zero hand-rolled `scala.deriving.Mirror` instance in any `src/main` (a
+  measured 10-file baseline pins the standard companion Mirror-surface synthesis sites).
+- **EXTRACT-04**: `MetadataModuleExtractor.extract()` (+23 lines, commit `db1e45f`, in this phase's own
+  front-end module) emits exactly one `<module>`-subject diagnostic for a too-new `mv` and never aborts;
+  `MetadataReader.kt` is byte-unchanged (no second `readLenient` call site). Scope bound named: no
+  genuinely newer Kotlin metadata format exists to test a real unrecognized-construct against — the
+  version-ceiling comparison and module-level emission are what is proven (BOUNDS-01/EXTRACT-02 precedent).
+- **DJAR-04**: closed via **full support** on BOTH jar shapes, not the permitted refusal fallback.
+  `SignedJarHygiene.kt` (new) strips `*.SF`/`*.RSA`/`*.DSA`/`*.EC` + regenerates the manifest (drops
+  `*-Digest` — measured `SHA-384-Digest` from JDK 21 `jarsigner`, not SHA-256 — and `Sealed:`, preserves
+  `Multi-Release`); `MultiReleaseJarSupport.kt` (new, step 6.5) patches every `META-INF/versions/N/` class
+  copy with the base `.tasty`'s 16-byte UUID via `TastyAttributionPass.uuidOf` +
+  `CompanionClassWriter.addTastyAttributes` (no emitter-module visibility widening). Unsigned /
+  no-`versions` inputs proven byte-for-byte inert (derived-jar SHA-256 unchanged from `21-03-SUMMARY.md`).
+- **`contextReceiverTypes` — VACUOUSLY satisfied** and pinned by `ContextReceiverTypesMeasurementTest`
+  (22-01, permanent): the `-Xcontext-receivers` flag is hard-rejected by the pinned kotlinc 2.4.0
+  (`error: experimental context receivers are superseded by context parameters. Remove the
+  '-Xcontext-receivers' compiler argument…`), and the new-syntax `@Metadata` reports
+  `contextParameters=[logger]`, `contextReceiverTypes=[]`. There is no artifact `kettleKotlinVersion=2.4.0`
+  can produce that populates the legacy field — the front-end's decision not to implement the fallback is
+  vacuously correct; a future kotlinc bump that repopulates it fails this test loudly.
+- **Production-code boundary, whole phase (`f2b477e..HEAD`)**: `kettle-model/src/main` byte-unchanged (diff
+  empty — no exception exists for it). `kettle-mapper/src/main/…/KotlinToScala3Mapper.kt` +
+  `kettle-tasty-emitter/src/main/…/RuntimeBackingSpec.kt` carry ONLY the 22-02 operator-alias change
+  (`git log f2b477e..HEAD` on those two trees shows commits `4cf9ed4`/`37e3c3c` and nothing else) — the
+  SECOND pre-blessed pickler-boundary exception, alongside the existing `KSourceLocation.UNKNOWN`
+  tolerance. `OperatorAliasRuntimeBacking.kt`/`ModuleFacadeRuntimeBacking.kt` ended up byte-unchanged.
+  `kettle-metadata-frontend/src/main` (22-04) and `kettle-consumer/src/main` (22-05/22-06) carry in-scope
+  new production code for this phase's own front-end and assembler modules.
+- **Two Phase-21 partials carried forward, unchanged, to Phase 23/24** (neither a Phase 22 blocker,
+  restated so Phase 23's planner does not re-derive them):
+  1. **EXTRACT-02's `PermittedSubclasses` partial is STILL open** — Phase 22 built no sealed-hierarchy
+     fixture of its own (`MirrorFormalValidationTest` reuses Phase 21's top-level-class `Shape` hierarchy),
+     so `AsmClassFacts.permittedSubclassesOf` was neither exercised nor consumed. EXTRACT-02 is NOT
+     re-ticked (already Validated in Phase 20).
+  2. **`MetadataTypeMapper.classifierRef`'s nested-class-name (dot-vs-`$`) gap is STILL unexercised** —
+     `git log f2b477e..HEAD` on the file is empty. 22-CONTEXT.md warned a nested-classifier context
+     parameter / extension-receiver type would trigger it; 22-01's `extContextFixture` deliberately used
+     top-level types (`kettle.extctx.Point`, `kettle.extctx.Logger`), so it stayed latent.
+- **The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy** (21-05 finding)
+  remains untouched — 22-CONTEXT.md's "Deferred Ideas" scoped its cleanup out; 22-04's diagnostic work
+  touched `MetadataModuleExtractor` only, a different code path. `SealedRefusalTest` re-run green by this
+  gate confirms it is unchanged and still not a dangling-`@Child` risk.
+- No `gsd-tools` state/roadmap bookkeeping subcommand was used for the tick itself — `REQUIREMENTS.md`/
+  `ROADMAP.md`/`STATE.md` were all hand-edited directly per the tracked corruption history, then
+  `git diff` reviewed line by line before committing. (`gsd-tools phase complete "22"` was run AFTER, per
+  the orchestrator's instruction, and its STATE.md/ROADMAP.md output was `git diff`'d and hand-reverted
+  where it introduced corruption — see the SUMMARY.)
+- See `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-07-SUMMARY.md` and
+  `22-GATE-EVIDENCE.md`.
 
 ### Phase 21 close (21-06, 2026-09-05)
 
