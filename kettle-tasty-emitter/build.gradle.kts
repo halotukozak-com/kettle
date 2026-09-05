@@ -31,6 +31,14 @@ dependencies {
     implementation(libs.asm) // org.ow2.asm:asm:9.10.1 — ClassFileEditor only (see its file KDoc)
 
     testImplementation(project(":kettle-testkit"))
+    // 22-02 (CPARITY-04, OperatorAliasRuntimeBackingSpecTest): TEST SCOPE ONLY, so
+    // `RuntimeBackingSpec.allFor` can be driven from a REAL `MappedModule` (extracted +
+    // mapped the SAME way `kettle-consumer`'s `DerivedJarAssembler` does) rather than a hand-built
+    // `Scala3DefDef` -- mirrors kettle-consumer's own (production-scope) dependency on both, added
+    // here test-only since kettle-tasty-emitter's own MAIN source set must stay decoupled from the
+    // mapper/front-end (it is downstream of them in the real pipeline, never upstream).
+    testImplementation(project(":kettle-mapper"))
+    testImplementation(project(":kettle-metadata-frontend"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 
@@ -38,15 +46,34 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 }
 
+// 22-02 (CPARITY-04): a resolvable/non-consumable/non-transitive configuration pointing at
+// kettle-testkit's extContextFixtureElements -- the SAME fixture-jar-as-FILE pattern
+// kettle-consumer's own identically-named configuration already uses (build.gradle.kts, Phase 22).
+val extContextFixture =
+    configurations.create("extContextFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
+dependencies {
+    add(
+        "extContextFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "extContextFixtureElements")),
+    )
+}
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "3g"
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
+                "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
             )
         },
     )
