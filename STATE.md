@@ -3,17 +3,17 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 21 CLOSED, 6/6 plans complete** (both-legs gate green, DJAR-01/02/03 + CPARITY-02/03 Validated).
-  **Phase 22 context gathered** (`22-CONTEXT.md`, `f2b477e`) — extensions/context-params/Mirror
-  formal-validation/version-skew diagnostic policy/signed+MRJAR hygiene. Next: `/gsd:plan-phase 22`.
-stopped_at: Phase 22 context gathered
-last_updated: "2026-09-05T12:43:08.022Z"
-last_activity: 2026-09-05 — Phase 21 CLOSED; Phase 22 CONTEXT.md captured + committed (`f2b477e`)
+  **Phase 22 IN PROGRESS, 1/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  extension-function/context-parameter resolution, both legs; contextReceiverTypes finding pinned as a
+  permanent regression test). Next: 22-02 (extension-operator mapper/emitter work).
+stopped_at: Completed 22-01-PLAN.md
+last_updated: "2026-09-05T13:48:02.227Z"
+last_activity: 2026-09-05 — 22-01 committed (`20729c4`/`a56babf`/`532d160`); Phase 22 in progress, 22-02 next
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 17
-  completed_plans: 17
+  total_plans: 24
+  completed_plans: 18
 ---
 
 # Project State
@@ -43,11 +43,28 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **CLOSED, 6/6 plans complete, both-legs gate
-green.** Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: Phase 22
-(Extensions / Context Params / Mirror / Version-Skew Policy).
-Plan: 21-06 done (`dbf8ef8` + this plan's own bookkeeping commit — the both-legs phase gate,
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 1/7 plans
+complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
+gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-02
+(extension-operator mapper/emitter work).
+Plan: 22-01 done (`20729c4`/`a56babf`/`532d160` — the `extContextFixture` source set/jar/cross-module
+wiring (a fourth parallel plain-kotlinc fixture, `kettle.extctx.*`), `ExtContextFixtureHygieneTest`,
+`ExtensionContextParamProofTest` (rung-3 proof via the REAL `kettle-consumer` `DerivedJarAssembler`: a
+plain extension function resolves via Scala 3 dot-syntax, a `context(logger: Logger)` function resolves
+via both implicit `given` and explicit `using`, both legs), and `ContextReceiverTypesMeasurementTest`
+(permanent regression pin of the `contextReceiverTypes` vacuous-satisfaction finding). MEASURED and
+recorded (not fixed): the symbolic extension-operator form `p1 + p2` does NOT yet resolve on either leg
+(byte-identical error text) — the starting point 22-02's mapper/emitter work fixes. Two test-authoring
+findings (both Rule 1, both corrected in this plan's own test call-sites, never in production code): dot-
+syntax extension calls need the extension imported into scope; context parameters emit as a LEADING
+`using` clause, so an explicit call must write `weight(using x)(5)`, not `weight(5)(using x)`. Zero
+production code changed (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` confirmed
+untouched); `requirements: []`, `.planning/REQUIREMENTS.md` untouched. Both Scala 3 matrix legs, strictly
+sequential, 26/26 tests green each leg (this plan's own 3 new test classes + the Phase 19/20/21 hygiene
+regression guards); `checkFrontendPurity`/`checkModelPurity` both green. See
+`.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-01-SUMMARY.md`.
+21-06 done (`dbf8ef8` + this plan's own bookkeeping commit — the both-legs phase gate,
 `21-GATE-EVIDENCE.md`, and the ONLY requirement tick of this phase: DJAR-01, DJAR-02, DJAR-03, CPARITY-02,
 CPARITY-03 all Validated. Full `./gradlew build --continue` green on 3.3.8 (8m 55s) then 3.8.4 (1m 4s),
 strictly sequential, 1345 tests / 0 failures / 0 errors / 8 modules both legs; `checkFrontendPurity`/

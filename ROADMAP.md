@@ -276,7 +276,7 @@ assembly once both are proven.
    diagnostic naming why; the front-end reads both `contextParameters` (named) and legacy `contextReceiverTypes`.
 
 **Plans**: 7 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
-- [ ] 22-01-PLAN.md — extension function + context-parameter fixture, rung-3 proof (dot-syntax + given/using),
+- [x] 22-01-PLAN.md — extension function + context-parameter fixture, rung-3 proof (dot-syntax + given/using),
   and the pinned `contextReceiverTypes` vacuous-satisfaction regression test
 - [ ] 22-02-PLAN.md — the extension-operator-alias mapper/emitter fix (`p1 + p2`) + rung-3 proof, both legs
 - [ ] 22-03-PLAN.md — CPARITY-05's own dedicated `Mirror.ProductOf`/`Mirror.SumOf` proof, both legs
@@ -368,7 +368,7 @@ consumer path additively as reach allows.
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
-| 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
+| 22. Extensions / Context Params / Skew Policy     | v1.2      | 1/7            | In Progress | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
