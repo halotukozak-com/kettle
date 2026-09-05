@@ -3,21 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 in progress, 5/7 plans complete** — 20-01
-  (fixture set + build wiring) landed (`e762660`); 20-02 (front-end foundation) landed (`a491cc2`);
-  20-03 (metadata leaf-level extraction) landed (`114edb7`); 20-04 (MetadataClassExtractor +
-  MetadataModuleExtractor — the class/module composition layer, EXTRACT-01's extraction logic
-  complete) landed (`ea0c607`/`6c84245`). **20-05 (differential-equivalence harness, EXTRACT-05) landed**
-  (`b80df01`/`11176f1`/`1ab0ef9`) — also caught and fixed 3 genuine metadata-front-end fidelity bugs.
-  Next: `20-06-PLAN.md` (rung-3 both-legs proof).
-stopped_at: Completed 20-05-PLAN.md
-last_updated: "2026-09-04T17:31:25.135Z"
-last_activity: 2026-09-04 — Phase 20 plan 20-05 (differential-equivalence harness, EXTRACT-05) landed; 4/4 new tests green, 3 front-end bugs fixed
+  **Phase 20 in progress, 6/7 plans complete** — 20-06 (CoreSurfaceProofTest, CPARITY-01's rung-3
+  both-legs proof) landed (`11a431a`/`4e87aaf`/`41db3dc`), all four locked constructs plus interface
+  inheritance executing a concrete value against a derived jar built from the REAL metadata front-end's
+  KModule, on both Scala 3.3.8 and 3.8.4. Next: `20-07-PLAN.md` (phase close).
+stopped_at: Completed 20-06-PLAN.md
+last_updated: "2026-09-05T09:07:39.069Z"
+last_activity: 2026-09-05 — Phase 20 plan 20-06 (CoreSurfaceProofTest, CPARITY-01 rung-3 both-legs proof) landed
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -47,7 +44,7 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 5/7 plans complete.** Phase 19
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 6/7 plans complete.** Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
@@ -56,11 +53,14 @@ Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7
 20-03 done (`a648500`/`114edb7` — MetadataTypeMapper + MetadataMemberExtractor).
 20-04 done (`ea0c607`/`6c84245` — MetadataClassExtractor + MetadataModuleExtractor).
 20-05 done (`b80df01`/`11176f1`/`1ab0ef9` — KModuleNormalizer + DifferentialEquivalenceTest, EXTRACT-05).
-Status: **20-05 (the differential-equivalence harness — KModuleNormalizer's deterministic-ordering +
-Audit-1 normalization, and DifferentialEquivalenceTest's one-compile-two-front-ends proof) landed
-2026-09-04, ALSO catching and fixing 3 genuine metadata-front-end fidelity bugs (nested-class simpleName,
-built-in-classifier diagnostic noise, missing implicit type-parameter bound).** See "### Phase 20 — 20-05"
-below for details. Next: 20-06 (rung-3 both-legs proof).
+20-06 done (`11a431a`/`4e87aaf`/`41db3dc` — CoreSurfaceProofTest, CPARITY-01's rung-3 both-legs proof).
+Status: **20-06 (CoreSurfaceProofTest — CPARITY-01's rung-3 both-legs proof) landed 2026-09-05.** All four
+locked constructs (plain class, both variance directions, object+companion, JvmMultifileClass facade) plus
+interface inheritance execute a concrete value against a derived jar built from the REAL metadata
+front-end's KModule, `runtimeBacking.skipped` empty, zero front-end diagnostics, confirmed independently on
+Scala 3.3.8 and 3.8.4 — no per-leg divergence found. Also fixed a genuine, previously-latent
+`ConsumerJarOracle` gap (kotlin-stdlib missing from the JVM execution classpath). See "### Phase 20 — 20-06"
+below for details. Next: 20-07 (phase close).
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -91,6 +91,47 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-06 rung-3 both-legs proof: CoreSurfaceProofTest (CPARITY-01) (2026-09-05)
+
+- **`CoreSurfaceProofTest`** (`kettle-testkit/src/test`, 9 tests) closes CPARITY-01's evidence loop end to
+  end: drives the REAL `MetadataModuleExtractor.extractFrom(coreFixtureJar, [kotlinStdlibJar])` front-end
+  over the plain, un-Kettle'd `coreFixture` jar (never a hand-built `KModule` stand-in) and feeds the
+  extracted `KModule` into Phase 19's unchanged throwaway `DerivedJarAssembler`. Every rung-3 test uses
+  `ConsumerJarOracle.assertRoundTrips` (never stopping at `.success`): `Point` (`p.x + p.sum()` → `4`, a
+  native Scala field); `Crate<out T>`/`Sink<in T>` (declaration-site widening/narrowing typechecks and
+  executes to `7`/`1`); `Greeter`/`EnglishGreeter` (interface dispatch → `"hi bob"`, the contingent
+  construct held on first try); `Registry` (`greet()` → `"registry"`, `size` → `3`); `Widget` companion
+  (`Widget.create(5).id` → `5`, reached as the real Scala companion); the `UtilsA.kt`/`UtilsB.kt`
+  `@JvmMultifileClass` facade (`alpha(1)+beta(3)+alphaTag.length` → `13`, consumer source asserted to never
+  name `"Utils"`/`"$package"`).
+- **Measured `TastyAttributionPass.Report` for the whole core fixture** (verbatim, either leg):
+  `patched=[Crate.class, EnglishGreeter.class, Greeter.class, Point.class, Registry.class, Sink.class,
+  Widget.class]`, `created=[]`, `alreadyAttributed=[UtilsA$package.class, UtilsB$package.class]`;
+  `runtimeBacking.backed=[Crate.class, EnglishGreeter.class, Point.class, Registry$.class,
+  UtilsA$package$.class, UtilsB$package$.class, Widget$.class, Widget.class]`,
+  `runtimeBacking.skipped=[]`. Confirms the two multifile-facade parts' own synthetic `$package` module
+  classes are backed against the SAME shared `kettle/core/Utils` host without conflict — the real host
+  class itself is never patched or backed, only the two per-file synthetic module classes are (a thin
+  `INVOKESTATIC` forwarder each). This is the exact shape Phase 21's real assembler inherits.
+- **A genuine, previously-latent `ConsumerJarOracle` gap found and fixed**: `EnglishGreeter(who: String)`'s
+  real kotlinc-compiled constructor calls `kotlin.jvm.internal.Intrinsics.checkNotNullParameter` at JVM
+  EXECUTION time — bytecode a Scala 3 consumer resolves entirely through TASTY at COMPILE time still needs
+  kotlin-stdlib on the classpath at EXECUTION time. Phase 19's toy fixture (`Point`/`Box`, Int-only members)
+  never exercised this path. Fixed by adding kotlin-stdlib (borrowed via `kotlin.Unit`'s own class file) to
+  `ConsumerJarOracle.run`'s execution classpath — confirmed backward-compatible (Phase 19's own
+  `ConsumerJarProofTest`/`DerivedJarAssemblyTest` re-verified green after the change).
+- **Both matrix legs, strictly sequential** (3.3.8 fully completed before 3.8.4 started, confirmed via
+  on-disk XML test-report timestamps): `CoreSurfaceProofTest` 9/9 green on BOTH legs, `ConsumerJarProofTest`
+  6/6 green on BOTH legs (regression guard). No per-leg divergence found — every construct held identically
+  on 3.3.8 and 3.8.4.
+- `./gradlew :kettle-testkit:test :kettle-metadata-frontend:test :kettle-compiler-plugin:test --tests
+  "dev.kettle.plugin.DifferentialEquivalenceTest"` green; `checkFrontendPurity`/`checkModelPurity` both
+  green. 20-06 ticked NO requirement IDs (`requirements: []`, matching this phase's established per-plan
+  discipline — CPARITY-01 bookkeeping is deferred to 20-07); zero production code changed outside
+  `kettle-testkit` (`git status --porcelain` on `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`
+  confirmed empty). See
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-06-SUMMARY.md`.
 
 ### Phase 20 — 20-05 differential-equivalence harness (EXTRACT-05) (2026-09-04)
 
@@ -619,6 +660,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P03 | ~65min | 2 tasks | 4 files |
 | Phase 20 P04 | ~75min | 2 tasks | 4 files |
 | Phase 20 P05 | 55min | 2 tasks | 6 files |
+| Phase 20 P06 | 50min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -1482,6 +1524,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T17:31:25.131Z
+Last session: 2026-09-05T09:07:39.064Z
 Resume file: None
-Stopped at: Completed 20-05-PLAN.md
+Stopped at: Completed 20-06-PLAN.md
