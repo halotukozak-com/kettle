@@ -55,6 +55,11 @@ object DerivedJarAssembler {
         val report: TastyAttributionPass.Report,
         val frontEndDiagnostics: List<MetadataDiagnostic>,
         val mapperUnsupported: List<UnsupportedFeature>,
+        /** DJAR-04 (MRJAR half): what [MultiReleaseJarSupport.patchVersionedCopies] did to every
+         *  `META-INF/versions/N/` versioned class copy. Empty [MultiReleaseJarSupport.Report] for an
+         *  ordinary single-release jar. Surfaced so a versioned-copy patch or skip is never silently
+         *  dropped from what the caller can observe. */
+        val multiReleaseVersionedCopies: MultiReleaseJarSupport.Report = MultiReleaseJarSupport.Report(),
     )
 
     /**
@@ -137,10 +142,18 @@ object DerivedJarAssembler {
         // every .tasty's sibling .class with the TASTY/Scala attributes.
         val report = TastyAttributionPass.run(work)
 
+        // 6.5 DJAR-04 (MRJAR half): TastyAttributionPass.run above matches a .tasty to its sibling .class
+        // by directory-relative path only, so a META-INF/versions/N/ versioned copy is structurally
+        // invisible to it. Patch every versioned copy whose base sibling has a .tasty with that SAME
+        // .tasty's UUID, so a multi-release dependency jar is handled correctly rather than silently
+        // shipping an unattributed versioned copy a real JDK >= N would actually load. A byte-for-byte
+        // no-op for an ordinary single-release jar.
+        val mrjarReport = MultiReleaseJarSupport.patchVersionedCopies(work)
+
         // 7. Re-jar work into outJar deterministically.
         writeJarDeterministically(work, outJar)
 
-        return DerivedJar(outJar, report.runtimeBacking.skipped, report, frontEndDiagnostics, mapped.unsupported)
+        return DerivedJar(outJar, report.runtimeBacking.skipped, report, frontEndDiagnostics, mapped.unsupported, mrjarReport)
     }
 
     private fun writeJarDeterministically(
