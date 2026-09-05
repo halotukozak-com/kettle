@@ -81,8 +81,14 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // The facade class's OWN internal name -- for a plain (non-multifile) file facade, that
                     // is simply this very entry's own internal name.
                     group.facadeInternalName = internalName
-                    group.functions += metadata.kmPackage.functions.mapNotNull { members.extractFunction(it, internalName, TypeParameterScope.EMPTY, location) }
-                    group.properties += metadata.kmPackage.properties.mapNotNull { members.extractProperty(it, internalName, TypeParameterScope.EMPTY, location) }
+                    group.functions +=
+                        metadata.kmPackage.functions.mapNotNull {
+                            members.extractFunction(it, internalName, TypeParameterScope.EMPTY, location, owner = OwnerFacts.NONE)
+                        }
+                    group.properties +=
+                        metadata.kmPackage.properties.mapNotNull {
+                            members.extractProperty(it, internalName, TypeParameterScope.EMPTY, location, owner = OwnerFacts.NONE)
+                        }
                     group.typeAliases += publicTypeAliases(metadata.kmPackage.typeAliases, types, location)
                 }
                 is KotlinClassMetadata.MultiFileClassPart -> {
@@ -99,8 +105,14 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // facade-vs-part distinction).
                     val group = groupFor(packageNameOf(internalName), fileName)
                     group.facadeInternalName = facadeInternalName
-                    group.functions += metadata.kmPackage.functions.mapNotNull { members.extractFunction(it, facadeInternalName, TypeParameterScope.EMPTY, location) }
-                    group.properties += metadata.kmPackage.properties.mapNotNull { members.extractProperty(it, facadeInternalName, TypeParameterScope.EMPTY, location) }
+                    group.functions +=
+                        metadata.kmPackage.functions.mapNotNull {
+                            members.extractFunction(it, facadeInternalName, TypeParameterScope.EMPTY, location, owner = OwnerFacts.NONE)
+                        }
+                    group.properties +=
+                        metadata.kmPackage.properties.mapNotNull {
+                            members.extractProperty(it, facadeInternalName, TypeParameterScope.EMPTY, location, owner = OwnerFacts.NONE)
+                        }
                     group.typeAliases += publicTypeAliases(metadata.kmPackage.typeAliases, types, location)
                 }
                 is KotlinClassMetadata.MultiFileClassFacade -> {
