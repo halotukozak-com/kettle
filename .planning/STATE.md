@@ -5,16 +5,17 @@ milestone_name: Consumer-Side TASTY Generation
 status: >-
   **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01
   Validated). **Phase 21 IN PROGRESS** — 21-01 done (`dataEnumSealedFixture` fixture set + hygiene test +
-  `SynthesizedMemberKindProbeTest`, FILTER DECISION: kind-based). Next: 21-02 (metadata front-end
-  extraction extensions).
-stopped_at: Completed 21-01-PLAN.md
-last_updated: "2026-09-05T10:31:41.056Z"
-last_activity: 2026-09-05 — 21-01 committed (`8e3a155`/`ba9dc28`/`544c1d6`); Phase 21 plan 1/N done
+  `SynthesizedMemberKindProbeTest`, FILTER DECISION: kind-based); 21-02 done (kind-based synthesized-member
+  filter + `KEnumEntry.hasBodyOverride` ASM fallback + `DataEnumSealedDifferentialTest` IR-oracle proof).
+  Next: 21-03.
+stopped_at: Completed 21-02-PLAN.md
+last_updated: "2026-09-05T11:22:33.516Z"
+last_activity: 2026-09-05 — 21-02 committed (`320af04`/`9b90855`/`998d9b7`); Phase 21 plan 2/N done
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 17
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -44,10 +45,14 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plan 21-01 done.** Phase 20 (Core
-v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02 done.** Phase 20
+(Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 21-01 done (`8e3a155`/`ba9dc28`/`544c1d6` — `dataEnumSealedFixture` source set/jar + cross-module
+Plan: 21-02 done (`320af04`/`9b90855`/`998d9b7` — kind-based synthesized data-class member filter in
+`MetadataMemberExtractor`, `KEnumEntry.hasBodyOverride` via the ASM `InnerClasses` fallback in
+`MetadataClassExtractor`, `DataEnumSealedDifferentialTest` IR-oracle proof; two Rule-1 bug fixes, one in each
+front-end — see the dedicated Phase 21 section below).
+21-01 done (`8e3a155`/`ba9dc28`/`544c1d6` — `dataEnumSealedFixture` source set/jar + cross-module
 wiring, `DataEnumSealedFixtureHygieneTest`, `SynthesizedMemberKindProbeTest`; FILTER DECISION: kind-based).
 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
@@ -137,6 +142,46 @@ pre-blessed close for CPARITY-06.
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend/src/main`
   (`git status --porcelain` confirmed empty on all four). See
   `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-01-SUMMARY.md`.
+
+### Phase 21 — 21-02 metadata front-end extraction gaps: synthesized-member filter + hasBodyOverride (2026-09-05)
+
+- **`MetadataMemberExtractor.isSynthesizedMember`** implements 21-01's measured `FILTER DECISION: kind-based`
+  verbatim — `owner.isData && kind == MemberKind.SYNTHESIZED`, no name heuristic, no enum-specific branch (an
+  enum's `values`/`valueOf`/`entries` never appear on the metadata surface at all). `OwnerFacts(isData, kind)`
+  threaded through `extractFunction`/`extractProperty` with a safe `OwnerFacts.NONE` default so every
+  pre-existing Phase-20 test call site stayed source-compatible; all four production call sites now pass
+  explicit owner context. Filtered members drop silently, never touching `diagnostics`.
+- **`KEnumEntry.hasBodyOverride`** now reads `AsmClassFacts.innerClassNamesOf(classFile.node)` instead of a
+  hardcoded `false` — `Palette`'s entries extract as `RED(false)`, `GREEN(true)`, `BLUE(false)`, in ordinal
+  order; `Suit`'s three entries are all `false`.
+- **`DataEnumSealedDifferentialTest`** (`kettle-compiler-plugin/src/test`, 4 tests, `DifferentialEquivalenceTest`
+  left byte-unchanged): compiles the `kettle.dataenum.*` fixture once through the shipped IR-plugin oracle,
+  diffs it against the metadata front-end's own extraction of the SAME compile output. All 4 green:
+  structural equality, zero metadata-path diagnostics, per-construct attribution (`Money`/`Ratio`,
+  `Palette`/`Suit` with `hasBodyOverride`, the full `Shape`/`Circle`/`Polygon`/`Square`/`Triangle` sealed
+  hierarchy), falsifiability control.
+- **Two genuine, previously-latent bugs found and fixed, both first exposed by this plan's own first-ever
+  `ENUM_CLASS` extraction through either front-end** (both Rule 1 — see `21-02-SUMMARY.md` for full detail):
+  1. `MetadataClassExtractor`'s supertype partition treated `kotlin/Enum` as an ordinary resolvable
+     classifier; it has no physical `.class` file in `kotlin-stdlib` (like `kotlin/Any`), so every enum
+     extraction emitted a spurious "unresolved supertype" diagnostic — fixed by recognizing `kotlin/Enum` by
+     name, mirroring the existing `kotlin/Any` special case.
+  2. `IrModuleExtractor` (the IR ORACLE itself, `kettle-compiler-plugin/src/main` — outside this phase's
+     `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` "do not touch" boundary) never filtered
+     `IrProperty.isFakeOverride`, unlike its sibling function filter — every real `enum class` genuinely
+     inherits `name`/`ordinal` as real `FAKE_OVERRIDE` `IrProperty` declarations from `kotlin.Enum<T>`, so
+     both leaked into `Palette`/`Suit`'s `KClassDecl.properties` on the IR side. Fixed with the same
+     `!isFakeOverride` guard the function path already has; confirmed harmless downstream (`mapEnumClass`
+     never reads `properties` for an `ENUM_CLASS`) by re-running the FULL `kettle-compiler-plugin`/
+     `kettle-mapper`/`kettle-tasty-emitter` regression suites (all green).
+- `./gradlew :kettle-metadata-frontend:test :kettle-compiler-plugin:test --tests
+  "dev.kettle.plugin.DataEnumSealedDifferentialTest" --tests "dev.kettle.plugin.DifferentialEquivalenceTest"
+  --tests "dev.kettle.plugin.IrModuleExtractorTest" --rerun` green; `checkFrontendPurity`/`checkModelPurity`
+  both green; full `kettle-compiler-plugin`/`kettle-mapper`/`kettle-tasty-emitter` test suites green. 21-02
+  ticked NO requirement IDs (`requirements: []`); zero production code changed in
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` (`git status --porcelain` confirmed empty on all
+  three); `.planning/REQUIREMENTS.md` untouched. See
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-02-SUMMARY.md`.
 
 ### Phase 20 close (20-07, 2026-09-05)
 
@@ -767,6 +812,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P06 | 50min | 3 tasks | 2 files |
 | Phase 20 P07 | ~100min | 3 tasks | 4 files (1 created: `20-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 | Phase 21 P01 | 28min | 3 tasks | 10 files |
+| Phase 21 P02 | 55min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1630,6 +1676,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T10:31:41.050Z
+Last session: 2026-09-05T11:22:33.510Z
 Resume file: None
-Stopped at: Completed 21-01-PLAN.md
+Stopped at: Completed 21-02-PLAN.md
