@@ -92,6 +92,28 @@ val coreFixtureElements =
     }
 artifacts.add(coreFixtureElements.name, coreFixtureJar)
 
+// Phase 21 / CPARITY-02/03: the DATA/ENUM/SEALED fixture. A third, PARALLEL plain-kotlinc library
+// (package kettle.dataenum, deliberately distinct from Phase 19's kettle.sample and Phase 20's
+// kettle.core so all three fixture jars can coexist on one classpath). Phase 19/20's toyFixture/
+// toyFixtureOld/coreFixture are frozen evidence and are NOT edited.
+val dataEnumSealedFixture: SourceSet = sourceSets.create("dataEnumSealedFixture")
+
+val dataEnumSealedFixtureJar =
+    tasks.register<Jar>("dataEnumSealedFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc data/enum/sealed fixture (kettle.dataenum.*) Phase 21 consumes."
+        archiveClassifier.set("data-enum-sealed-fixture")
+        from(dataEnumSealedFixture.output)
+    }
+
+val dataEnumSealedFixtureElements =
+    configurations.create("dataEnumSealedFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(dataEnumSealedFixtureElements.name, dataEnumSealedFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -116,6 +138,7 @@ dependencies {
     "toyFixtureImplementation"(kotlin("stdlib"))
     "toyFixtureOldImplementation"(kotlin("stdlib"))
     "coreFixtureImplementation"(kotlin("stdlib"))
+    "dataEnumSealedFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -123,6 +146,7 @@ tasks.test {
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
+    inputs.files(dataEnumSealedFixtureJar).withPropertyName("dataEnumSealedFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -130,6 +154,8 @@ tasks.test {
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
                 "-Dkettle.toyFixture.jar=${toyFixtureJar.get().archiveFile.get().asFile.absolutePath}",
                 "-Dkettle.coreFixture.jar=${coreFixtureJar.get().archiveFile.get().asFile.absolutePath}",
+                "-Dkettle.dataEnumSealedFixture.jar=" +
+                    dataEnumSealedFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
