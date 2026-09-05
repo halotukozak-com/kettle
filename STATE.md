@@ -3,14 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 21 CLOSED, 6/6 plans complete** (both-legs gate green, DJAR-01/02/03 + CPARITY-02/03 Validated —
-  the real `kettle-consumer` derived-jar assembler proven on data classes, enums, and a multi-file
-  two-level sealed hierarchy, both matrix legs). **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate
-  green, EXTRACT-01/02/03/05/06 + CPARITY-01 Validated). Next: Phase 22 (Extensions / Context Params /
-  Mirror / Version-Skew Policy).
-stopped_at: Completed 21-06-PLAN.md
-last_updated: "2026-09-05T12:26:00.000Z"
-last_activity: 2026-09-05 — 21-06 committed; Phase 21 CLOSED 6/6 plans
+  **Phase 21 CLOSED, 6/6 plans complete** (both-legs gate green, DJAR-01/02/03 + CPARITY-02/03 Validated).
+  **Phase 22 context gathered** (`22-CONTEXT.md`, `f2b477e`) — extensions/context-params/Mirror
+  formal-validation/version-skew diagnostic policy/signed+MRJAR hygiene. Next: `/gsd:plan-phase 22`.
+stopped_at: Phase 22 context gathered
+last_updated: "2026-09-05T12:43:08.022Z"
+last_activity: 2026-09-05 — Phase 21 CLOSED; Phase 22 CONTEXT.md captured + committed (`f2b477e`)
 progress:
   total_phases: 6
   completed_phases: 3
@@ -1901,6 +1899,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T12:03:43.366Z
-Resume file: None
-Stopped at: Completed 21-05-PLAN.md
+Last session: 2026-09-05T12:43:08.015Z
+Resume file: .planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-CONTEXT.md
+Stopped at: Phase 22 context gathered
