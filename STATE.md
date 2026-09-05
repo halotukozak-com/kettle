@@ -3,13 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 20 CLOSED, 7/7 plans complete** — 20-07 ran the both-legs phase gate
-  (`20-GATE-EVIDENCE.md`), both matrix legs green with identical test counts and no divergence, and
-  ticked EXTRACT-01/02/03/05/06 + CPARITY-01 (the only requirement tick of this phase). Next: Phase 21
-  (Data / Enum / Sealed + Derived-Jar Assembly).
-stopped_at: Completed 20-07-PLAN.md (Phase 20 CLOSED)
-last_updated: "2026-09-05T11:45:00.000Z"
-last_activity: 2026-09-05 — 20-07 landed, Phase 20 CLOSED (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01 Validated)
+  **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01
+  Validated). **Phase 21 context gathered** (`21-CONTEXT.md`, `32142d6`) — the real `kettle-consumer`
+  derived-jar assembler + data/enum/sealed extraction. Next: `/gsd:plan-phase 21`.
+stopped_at: Phase 21 context gathered
+last_updated: "2026-09-05T09:50:13.895Z"
+last_activity: 2026-09-05 — Phase 20 CLOSED; Phase 21 CONTEXT.md captured + committed (`32142d6`)
 progress:
   total_phases: 6
   completed_phases: 2
@@ -1593,6 +1592,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T09:07:39.064Z
-Resume file: None
-Stopped at: Completed 20-06-PLAN.md
+Last session: 2026-09-05T09:50:13.888Z
+Resume file: .planning/phases/21-data-enum-sealed-derived-jar-assembly/21-CONTEXT.md
+Stopped at: Phase 21 context gathered
