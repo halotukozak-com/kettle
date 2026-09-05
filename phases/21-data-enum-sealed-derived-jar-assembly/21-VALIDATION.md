@@ -1,8 +1,8 @@
 ---
 phase: 21
 slug: data-enum-sealed-derived-jar-assembly
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-09-05
 ---
@@ -76,11 +76,13 @@ created: 2026-09-05
 
 ## Validation Sign-Off
 
-- [ ] All tasks have an `<automated>` verify command or a Wave 0 dependency
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 90s (quick run)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have an `<automated>` verify command or a Wave 0 dependency — confirmed by
+  `gsd-plan-checker` across all 6 plans (21-01 through 21-06).
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify — confirmed.
+- [x] Wave 0 covers all MISSING references — confirmed, no `MISSING` sentinel used.
+- [x] No watch-mode flags — confirmed.
+- [x] Feedback latency < 90s (quick run) — module-scoped `--tests` runs stay in this range.
+- [x] `nyquist_compliant: true` set in frontmatter.
 
-**Approval:** pending
+**Approval:** approved 2026-09-05 (post-plan-checker pass; 0 blockers, 1 non-blocking doc-hygiene
+note fixed in-place here)
