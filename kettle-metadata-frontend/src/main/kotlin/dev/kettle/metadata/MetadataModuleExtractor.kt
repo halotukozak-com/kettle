@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KVisibility
 import java.nio.file.Path
+import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
 
@@ -40,6 +41,12 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
 
+        // EXTRACT-04 (`19-SPIKE-VERDICT.md` §2): a `@Metadata` version newer than Kettle's pinned reader
+        // reads leniently (the ONE `readMetadataLenient` call site in `MetadataReader.kt` already produced a
+        // usable model) and emits EXACTLY ONE module-level diagnostic per extract() call -- never one per
+        // class, never an abort. Global to this call, like `groups`/`groupFor` below.
+        var tooNewMvWarned = false
+
         val groups = LinkedHashMap<Pair<String, String>, FileGroup>()
         fun groupFor(
             packageName: String,
@@ -53,6 +60,22 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         for (internalName in index.internalNames(target)) {
             val bytes = index.bytesOf(internalName) ?: continue
             val classFile = MetadataReader.read(bytes)
+
+            // EXTRACT-04: too-new `mv` -> exactly one module-level diagnostic, then fall through to the
+            // normal dispatch UNCHANGED (never skip the class for this reason alone -- the lenient read
+            // already produced a usable model). `JvmMetadataVersion` is `Comparable`, so no int-array
+            // comparison is re-derived here.
+            val version = classFile.metadata?.version
+            if (version != null && version > JvmMetadataVersion.LATEST_STABLE_SUPPORTED && !tooNewMvWarned) {
+                diagnostics.skip(
+                    "<module>",
+                    "compiled with a Kotlin metadata version ($version) newer than Kettle's pinned reader " +
+                        "(${JvmMetadataVersion.LATEST_STABLE_SUPPORTED}); some declarations may be incomplete",
+                    KSourceLocation.UNKNOWN,
+                )
+                tooNewMvWarned = true
+            }
+
             // Step 2: the resolver already exists (it is `index`, built before this call) -- nothing here
             // builds a second one; every cross-class lookup below goes through the SAME `index`.
             // Step 3: map, per bucket.
