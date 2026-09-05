@@ -63,17 +63,24 @@ dependencies {
 // (KettleCompilation.compileFiles(...)) can compile the exact same .kt files the fixture jar was built from.
 val coreFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/coreFixture/kotlin")
 
+// Phase 21 / CPARITY-02/03: the data/enum/sealed fixture's ORIGINAL SOURCES, for 21-02's differential
+// IR oracle over the same kettle.dataenum.* .kt files the fixture jar was built from.
+val dataEnumSealedFixtureSrcDir =
+    rootProject.layout.projectDirectory.dir("kettle-testkit/src/dataEnumSealedFixture/kotlin")
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
+    inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
                 "-Dkettle.coreFixture.srcDir=${coreFixtureSrcDir.asFile.absolutePath}",
+                "-Dkettle.dataEnumSealedFixture.srcDir=${dataEnumSealedFixtureSrcDir.asFile.absolutePath}",
             )
         },
     )

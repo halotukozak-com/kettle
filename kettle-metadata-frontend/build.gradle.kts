@@ -104,10 +104,23 @@ val coreFixture =
         isTransitive = false
     }
 
+// Phase 21 / CPARITY-02/03: the data/enum/sealed fixture jar (kettle-testkit's consumable
+// dataEnumSealedFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+val dataEnumSealedFixture =
+    configurations.create("dataEnumSealedFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
     add("toyFixtureOld", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureOldElements")))
     add("coreFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "coreFixtureElements")))
+    add(
+        "dataEnumSealedFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")),
+    )
 }
 
 tasks.test {
@@ -115,12 +128,14 @@ tasks.test {
     inputs.files(toyFixture).withPropertyName("toyFixtureJar")
     inputs.files(toyFixtureOld).withPropertyName("toyFixtureOldJar")
     inputs.files(coreFixture).withPropertyName("coreFixtureJar")
+    inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.toyFixture.jar=${toyFixture.asPath}",
                 "-Dkettle.toyFixtureOld.jar=${toyFixtureOld.asPath}",
                 "-Dkettle.coreFixture.jar=${coreFixture.asPath}",
+                "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
             )
         },
     )
