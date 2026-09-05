@@ -46,12 +46,22 @@ object ConsumerJarOracle {
         options: List<String> = listOf("-Werror"),
     ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, classpath, options)
 
+    // The derived jar's untouched, kotlinc-compiled .class files (e.g. a constructor taking a reference-typed
+    // parameter) still call into kotlin-stdlib runtime helpers (kotlin.jvm.internal.Intrinsics) at EXECUTION
+    // time, even though a Scala 3 consumer resolves everything through TASTY at COMPILE time and never
+    // itself references kotlin-stdlib. Phase 19's toy fixture (Point/Box, Int-only members) never exercised
+    // this path; Phase 20's core fixture does (EnglishGreeter's String parameter) -- a genuine, previously
+    // latent runtime-classpath gap this rung-3 bar exists to catch. "Borrow a real class's own jar" (the
+    // same trick 20-02/20-04/20-05/20-06's own tests use): kotlin.Unit's own class file lives inside the
+    // real kotlin-stdlib jar already on this module's own runtime classpath.
+    private val kotlinStdlibJar: Path by lazy { Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI()) }
+
     fun run(
         derived: DerivedJarResult,
         outDir: Path,
         objectFqn: String,
         methodName: String,
-    ): Any? = ScalaOracle.invokeObjectMethod(listOf(outDir, derived.derivedJar), objectFqn, methodName)
+    ): Any? = ScalaOracle.invokeObjectMethod(listOf(outDir, derived.derivedJar, kotlinStdlibJar), objectFqn, methodName)
 
     /**
      * The rung-3 bar in one call: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns
