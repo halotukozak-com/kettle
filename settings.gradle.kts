@@ -38,6 +38,7 @@ include(
     "kettle-tasty-emitter",
     "kettle-metadata-frontend",
     "kettle-compiler-plugin",
+    "kettle-consumer",
     "kettle-gradle-plugin",
     "kettle-testkit",
 )
