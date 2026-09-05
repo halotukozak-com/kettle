@@ -114,6 +114,29 @@ val dataEnumSealedFixtureElements =
     }
 artifacts.add(dataEnumSealedFixtureElements.name, dataEnumSealedFixtureJar)
 
+// Phase 22 / CPARITY-04: the EXTENSION-FUNCTION / CONTEXT-PARAMETER fixture. A fourth, PARALLEL
+// plain-kotlinc library (package kettle.extctx, deliberately distinct from every prior fixture's package
+// so all four fixture jars can coexist on one classpath). Phase 19/20/21's toyFixture/toyFixtureOld/
+// coreFixture/dataEnumSealedFixture are frozen evidence and are NOT edited.
+val extContextFixture: SourceSet = sourceSets.create("extContextFixture")
+
+val extContextFixtureJar =
+    tasks.register<Jar>("extContextFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc extension-function/context-parameter fixture (kettle.extctx.*) " +
+                "Phase 22 consumes."
+        archiveClassifier.set("ext-context-fixture")
+        from(extContextFixture.output)
+    }
+
+val extContextFixtureElements =
+    configurations.create("extContextFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(extContextFixtureElements.name, extContextFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -146,6 +169,7 @@ dependencies {
     "toyFixtureOldImplementation"(kotlin("stdlib"))
     "coreFixtureImplementation"(kotlin("stdlib"))
     "dataEnumSealedFixtureImplementation"(kotlin("stdlib"))
+    "extContextFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -154,6 +178,7 @@ tasks.test {
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
     inputs.files(dataEnumSealedFixtureJar).withPropertyName("dataEnumSealedFixtureJar")
+    inputs.files(extContextFixtureJar).withPropertyName("extContextFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -163,6 +188,8 @@ tasks.test {
                 "-Dkettle.coreFixture.jar=${coreFixtureJar.get().archiveFile.get().asFile.absolutePath}",
                 "-Dkettle.dataEnumSealedFixture.jar=" +
                     dataEnumSealedFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.extContextFixture.jar=" +
+                    extContextFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
