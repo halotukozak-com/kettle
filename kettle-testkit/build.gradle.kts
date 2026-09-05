@@ -121,6 +121,9 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Phase 21 / DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
+    // (same asm-tree recipe kettle-metadata-frontend/src/main already uses).
+    testImplementation(libs.asm.tree)
 
     // Phase 19 / CSPIKE-01 (TEST SCOPE ONLY): the throwaway derived-jar assembler composes the shipped
     // mapper + emitter + TastyAttributionPass. kettle-testkit's MAIN source set deliberately still
