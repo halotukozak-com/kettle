@@ -24,6 +24,17 @@ val toyFixtureJar: Path =
             ?: error("system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts"),
     )
 
+/** The Phase-21 data/enum/sealed fixture jar (`kettle.dataenum.*`), reachable as
+ * `-Dkettle.dataEnumSealedFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 21-01). */
+val dataEnumSealedFixtureJar: Path =
+    Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error(
+                "system property kettle.dataEnumSealedFixture.jar is not set — " +
+                    "see kettle-metadata-frontend/build.gradle.kts",
+            ),
+    )
+
 /** The pinned `kotlin-stdlib` jar this test JVM is already running against, derived from a stdlib class's own
  * code source — no new Gradle wiring needed (used by [dev.kettle.metadata.ClasspathIndexTest]'s cross-jar
  * resolution test). */
@@ -39,5 +50,18 @@ fun coreEntry(name: String): ByteArray =
 /** Every `.class` entry name in [coreFixtureJar]. */
 fun coreEntryNames(): List<String> =
     ZipFile(coreFixtureJar.toFile()).use { zip ->
+        zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".class") }.map { it.name }.toList()
+    }
+
+/** Reads one entry's raw bytes out of [dataEnumSealedFixtureJar], e.g. `"kettle/dataenum/Money.class"`. */
+fun dataEnumEntry(name: String): ByteArray =
+    ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: error("no entry '$name' in $dataEnumSealedFixtureJar")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
+
+/** Every `.class` entry name in [dataEnumSealedFixtureJar]. */
+fun dataEnumEntryNames(): List<String> =
+    ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
         zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".class") }.map { it.name }.toList()
     }
