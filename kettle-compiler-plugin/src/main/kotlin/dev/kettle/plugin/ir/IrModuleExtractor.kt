@@ -336,9 +336,20 @@ class IrModuleExtractor {
             // `kotlin.enums.EnumEntries` type and reported a diagnostic on every real Kotlin enum (04-08
             // finding). Reuses ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never
             // occur as property names.
+            //
+            // 21-02 (DataEnumSealedDifferentialTest, the first fixture with an ENUM_CLASS run through THIS
+            // extractor): `!it.isFakeOverride` was missing here even though `isEligibleMember()` already
+            // excludes it for FUNCTIONS (this same KDoc's own function-side precedent, one property below) --
+            // every `enum class` genuinely inherits `name`/`ordinal` from `kotlin.Enum<T>` as real, materialized
+            // FAKE_OVERRIDE `IrProperty` declarations in the enum's own `declarations` list, and this filter's
+            // absence let both leak into `KClassDecl.properties` as if they were user-declared members. A
+            // previously-latent bug in the shipped IR-plugin path itself (not the metadata front-end this
+            // plan otherwise scopes to) -- Phase 20's fixture set never exercised an inherited property at
+            // all, so nothing before this construct could have surfaced it.
             properties =
                 irClass.declarations
                     .filterIsInstance<IrProperty>()
+                    .filter { !it.isFakeOverride }
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                     .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
                     .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) },
