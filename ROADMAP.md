@@ -275,7 +275,18 @@ assembly once both are proven.
    `META-INF/versions/N/` copy patched, versioned entries preserved) are each handled correctly or refused with a
    diagnostic naming why; the front-end reads both `contextParameters` (named) and legacy `contextReceiverTypes`.
 
-**Plans**: TBD
+**Plans**: 7 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
+- [ ] 22-01-PLAN.md — extension function + context-parameter fixture, rung-3 proof (dot-syntax + given/using),
+  and the pinned `contextReceiverTypes` vacuous-satisfaction regression test
+- [ ] 22-02-PLAN.md — the extension-operator-alias mapper/emitter fix (`p1 + p2`) + rung-3 proof, both legs
+- [ ] 22-03-PLAN.md — CPARITY-05's own dedicated `Mirror.ProductOf`/`Mirror.SumOf` proof, both legs
+- [ ] 22-04-PLAN.md — EXTRACT-04's too-new-`mv` exactly-one-module-level-diagnostic wiring + end-to-end proof
+- [ ] 22-05-PLAN.md — signed-jar hygiene (real `jarsigner` fixture, signature stripping + manifest
+  regeneration, rung-3 proof)
+- [ ] 22-06-PLAN.md — multi-release-jar hygiene (toy MRJAR fixture, versioned-copy TASTY patching, rung-3
+  proof)
+- [ ] 22-07-PLAN.md — the both-legs phase gate, `22-GATE-EVIDENCE.md`, and the EXTRACT-04/DJAR-04/CPARITY-04/
+  CPARITY-05 ticks
 
 ### Phase 23: Gradle Artifact-Transform Delivery + Caching
 
