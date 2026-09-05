@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 20 in progress, 6/7 plans complete** — 20-06 (CoreSurfaceProofTest, CPARITY-01's rung-3
-  both-legs proof) landed (`11a431a`/`4e87aaf`/`41db3dc`), all four locked constructs plus interface
-  inheritance executing a concrete value against a derived jar built from the REAL metadata front-end's
-  KModule, on both Scala 3.3.8 and 3.8.4. Next: `20-07-PLAN.md` (phase close).
-stopped_at: Completed 20-06-PLAN.md
-last_updated: "2026-09-05T09:07:39.069Z"
-last_activity: 2026-09-05 — Phase 20 plan 20-06 (CoreSurfaceProofTest, CPARITY-01 rung-3 both-legs proof) landed
+  **Phase 20 CLOSED, 7/7 plans complete** — 20-07 ran the both-legs phase gate
+  (`20-GATE-EVIDENCE.md`), both matrix legs green with identical test counts and no divergence, and
+  ticked EXTRACT-01/02/03/05/06 + CPARITY-01 (the only requirement tick of this phase). Next: Phase 21
+  (Data / Enum / Sealed + Derived-Jar Assembly).
+stopped_at: Completed 20-07-PLAN.md (Phase 20 CLOSED)
+last_updated: "2026-09-05T11:45:00.000Z"
+last_activity: 2026-09-05 — 20-07 landed, Phase 20 CLOSED (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01 Validated)
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 11
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -44,8 +44,9 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 6/7 plans complete.** Phase 19
-(Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **NOT STARTED.** Phase 20 (Core v1.0 Surface
+Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19 (Consumer-Side
+Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
 20-01 done (`9063fd1`/`ade2d08`/`e762660` — core-surface fixture jar + build wiring + hygiene test).
@@ -54,13 +55,22 @@ Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7
 20-04 done (`ea0c607`/`6c84245` — MetadataClassExtractor + MetadataModuleExtractor).
 20-05 done (`b80df01`/`11176f1`/`1ab0ef9` — KModuleNormalizer + DifferentialEquivalenceTest, EXTRACT-05).
 20-06 done (`11a431a`/`4e87aaf`/`41db3dc` — CoreSurfaceProofTest, CPARITY-01's rung-3 both-legs proof).
-Status: **20-06 (CoreSurfaceProofTest — CPARITY-01's rung-3 both-legs proof) landed 2026-09-05.** All four
-locked constructs (plain class, both variance directions, object+companion, JvmMultifileClass facade) plus
-interface inheritance execute a concrete value against a derived jar built from the REAL metadata
-front-end's KModule, `runtimeBacking.skipped` empty, zero front-end diagnostics, confirmed independently on
-Scala 3.3.8 and 3.8.4 — no per-leg divergence found. Also fixed a genuine, previously-latent
-`ConsumerJarOracle` gap (kotlin-stdlib missing from the JVM execution classpath). See "### Phase 20 — 20-06"
-below for details. Next: 20-07 (phase close).
+20-07 done (`ccbd710`/`7efe9f6` — `20-GATE-EVIDENCE.md` + EXTRACT-01/02/03/05/06 + CPARITY-01 ticked;
+phase close bookkeeping in this same commit range).
+Status: **Phase 20 CLOSED 2026-09-05.** 20-07 ran the both-legs phase gate: full `./gradlew build
+--continue` green on 3.3.8 (8m 41s) then 3.8.4 (9m 15s), byte-identical module/test counts (1286 tests,
+0 failures/errors, 7 modules) both legs; `checkFrontendPurity`/`checkModelPurity` green; the `--rerun`
+regression guard green across all 13 named test classes on both legs; both showcases REBUILT (publish +
+`scala-cli --scala 3.8.4` override for the fast leg) and executed clean, byte-identical output both legs.
+`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` confirmed byte-unchanged across the WHOLE
+phase (`9f03f9a..HEAD`). EXTRACT-01, EXTRACT-02, EXTRACT-03, EXTRACT-05, EXTRACT-06, CPARITY-01 all
+Validated — the ONLY requirement tick of this phase, hand-verified: no prior Phase-20 commit touched
+`REQUIREMENTS.md`, all six prior plans carried `requirements: []`. EXTRACT-02 documents one partial
+explicitly (`AsmClassFacts.permittedSubclassesOf` — captured, proven never-throws, but not yet consumed by
+any mapping logic; deferred to Phase 21 alongside the sealed-hierarchy construct). See
+the phase-close section below (20-07, 2026-09-05) for full detail, and
+`.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-GATE-EVIDENCE.md` for the underlying
+evidence. Next: Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly).
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -91,6 +101,64 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 close (20-07, 2026-09-05)
+
+- **Both-legs phase gate, strictly sequential**: full `./gradlew build --continue` GREEN on 3.3.8
+  (`BUILD SUCCESSFUL in 8m 41s`, 1286 tests/0 failures/0 errors across 7 modules) then 3.8.4
+  (`BUILD SUCCESSFUL in 9m 15s`, byte-identical 1286/0/0 counts) — confirmed no `BUSY` Gradle daemon before
+  starting, never two builds running concurrently. `checkFrontendPurity`/`checkModelPurity` both green.
+  The `--rerun` regression guard (this phase's own 9 test classes plus Phase 19's 4 permanent ground-truth
+  classes) re-confirmed green on both legs with fresh on-disk XML. Both showcases REBUILT (not
+  typechecked) on both consumer legs: `examples/feature-showcase/run.sh` and `examples/arrow-showcase/run.sh`
+  unmodified for 3.3.8; Kettle's modules + each `kotlin-lib` republished (cached, no Scala-version-dependent
+  change) then `scala-cli run scala-consumer/Main.scala --scala 3.8.4` for the fast leg — output
+  byte-identical between legs for both showcases, exit 0, zero `AssertionError`.
+- **No per-leg divergence found anywhere in Phase 20's own surface** — every construct (rung-3 executed
+  values, `TastyAttributionPass.Report`, differential-equivalence result, showcase output) held identically
+  on 3.3.8 and 3.8.4. Full evidence, one section per ROADMAP Phase-20 success criterion (1-5), in
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-GATE-EVIDENCE.md`.
+- **6 requirement IDs ticked — EXTRACT-01, EXTRACT-02, EXTRACT-03, EXTRACT-05, EXTRACT-06, CPARITY-01 —
+  the ONLY tick of this phase.** Verified via `git log --oneline 9f03f9a..HEAD -- .planning/REQUIREMENTS.md`
+  (empty before this plan's own commit) and `grep -c 'requirements: \[\]'` across all six prior
+  `20-0{1..6}-PLAN.md` files (all six matched) that no earlier Phase-20 plan touched the file.
+  `git diff --numstat`: `44 added / 13 removed` lines — the six checkbox flips, six traceability-cell
+  flips, six "Validated" prose blocks, and the recomputed Coverage line; `git diff -U0` confirmed zero
+  mention of EXTRACT-04 or any Phase-21/22/23/24 requirement row. EXTRACT-02's tick documents one explicit
+  partial: `AsmClassFacts.permittedSubclassesOf` (the `PermittedSubclasses` field EXTRACT-02 names) is
+  captured and proven never-throws, but not yet consumed by any mapping logic — no Phase 20 fixture has a
+  sealed hierarchy to consume it against; deferred to Phase 21 alongside the sealed-hierarchy construct,
+  named explicitly rather than silently folded into a full "done" — the same discipline BOUNDS-01/02 used
+  in v1.1.
+- **ROADMAP.md**: Phase 20 bullet + all seven `20-0N-PLAN.md` checkboxes flipped to `[x]`; Progress table
+  row → `7/7 | Complete | 2026-09-05`, column-count-matched against the Phase 19 row above it; trailing v1.2
+  paragraph → `2/6 phases, 11 plans complete`, naming what Phase 20 shipped.
+- **Two hazards carried forward explicitly for Phase 21's awareness** (named in 20-02/20-03/20-04's own
+  summaries and in `20-GATE-EVIDENCE.md`, not new information, but restated here so Phase 21's planner does
+  not have to re-derive them from six separate SUMMARY.md files):
+  1. **The 3.8.4-only bare-`.tasty` compile-time-resolution trap** (originally measured in 19-02): a
+     standalone `.tasty` file with no matching TASTY-attributed sibling `.class` is fully inert at COMPILE
+     time on 3.3.8, but on 3.8.4 it actually COMPILES against (`p.x` typechecks with NO `.class` at all) —
+     RUNG-3 EXECUTION still fails unconditionally on BOTH legs, so the derived-jar requirement itself is
+     unaffected, but Phase 21's real derived-jar assembler must never leave an un-backed `.tasty` file
+     reachable on a consumer's classpath without its matching attributed `.class`, or 3.8.4 specifically
+     could produce a misleading compile-success-then-runtime-crash that 3.3.8 would never exhibit.
+  2. **The measured `TastyAttributionPass.Report` shape for a `@JvmMultifileClass` facade** (20-06,
+     re-confirmed by this plan's `--rerun`, verbatim): `patched=[Crate.class, EnglishGreeter.class,
+     Greeter.class, Point.class, Registry.class, Sink.class, Widget.class]`, `created=[]`,
+     `alreadyAttributed=[UtilsA$package.class, UtilsB$package.class]`,
+     `runtimeBacking.backed=[Crate.class, EnglishGreeter.class, Point.class, Registry$.class,
+     UtilsA$package$.class, UtilsB$package$.class, Widget$.class, Widget.class]`,
+     `runtimeBacking.skipped=[]`. The real facade host class (`Utils.class`) is never itself patched or
+     backed — only the two per-file synthetic `$package` module classes are, each carrying a thin
+     `INVOKESTATIC` forwarder onto the shared host, coexisting without conflict. This is exactly the shape
+     Phase 21's real assembler (replacing the throwaway `DerivedJarAssembler`) must reproduce when it drives
+     `RuntimeBackingPass` over a copied work dir.
+- No `gsd-tools` state/roadmap bookkeeping subcommand was used for this task — `REQUIREMENTS.md`/
+  `ROADMAP.md`/`STATE.md` were all hand-edited directly per the tracked corruption history, then diffed
+  line-by-line before committing; no repair was needed.
+- See `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-07-SUMMARY.md` and
+  `20-GATE-EVIDENCE.md`.
 
 ### Phase 20 — 20-06 rung-3 both-legs proof: CoreSurfaceProofTest (CPARITY-01) (2026-09-05)
 
@@ -661,6 +729,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P04 | ~75min | 2 tasks | 4 files |
 | Phase 20 P05 | 55min | 2 tasks | 6 files |
 | Phase 20 P06 | 50min | 3 tasks | 2 files |
+| Phase 20 P07 | ~100min | 3 tasks | 4 files (1 created: `20-GATE-EVIDENCE.md`; 3 bookkeeping: REQUIREMENTS.md, ROADMAP.md, STATE.md) |
 
 ## Accumulated Context
 

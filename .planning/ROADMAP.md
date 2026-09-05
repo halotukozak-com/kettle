@@ -106,9 +106,10 @@ orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consu
 - [x] **Phase 19: Consumer-Side Feasibility Spike** — Measurement + prototype only, near-zero production code; resolves
   both foundation blockers (standalone-TASTY/`.class`-pairing; metadata-version skew) + five prerequisites, ends with a
   written go / adjust-scope verdict (mirrors v1.1's Phase 11 Row-27 spike) — **GO**, verdict in `19-SPIKE-VERDICT.md`
-- [ ] **Phase 20: Core v1.0 Surface Parity from a Plain Jar** — `kettle-metadata-frontend` + classpath classifier
+- [x] **Phase 20: Core v1.0 Surface Parity from a Plain Jar** — `kettle-metadata-frontend` + classpath classifier
   resolver + the differential test harness; classes/interfaces/inheritance, generics-with-variance, objects/companions,
-  top-level defs/properties consumed and executed from a plain published jar, both legs
+  top-level defs/properties consumed and executed from a plain published jar, both legs — **CLOSED**, gate evidence in
+  `20-GATE-EVIDENCE.md`
 - [ ] **Phase 21: Data / Enum / Sealed + Derived-Jar Assembly** — pulled early deliberately: the first constructs that
   force the derived-jar / `.class`-overlay assembly (the riskiest new integration point), hit with known shapes;
   `kettle-consumer` drives the unchanged `RuntimeBackingPass` over a copied work dir
@@ -193,19 +194,19 @@ the harness must exist before any construct is worth adding.
    green on both legs.
 
 **Plans**: 7 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
-- [ ] 20-01-PLAN.md — the new plain-kotlinc `coreFixture` source set (4 locked constructs + interface/impl),
+- [x] 20-01-PLAN.md — the new plain-kotlinc `coreFixture` source set (4 locked constructs + interface/impl),
   its hygiene test, and the fixture/dependency wiring across the three consuming modules
-- [ ] 20-02-PLAN.md — the single `readLenient` call site, the diagnostic channel, the classpath-wide
+- [x] 20-02-PLAN.md — the single `readLenient` call site, the diagnostic channel, the classpath-wide
   `ClasspathIndex`/classifier resolver (EXTRACT-03), and the one-helper-per-fact ASM + JVM-signature gateways
-- [ ] 20-03-PLAN.md — `MetadataTypeMapper` (types, variance, numeric type-parameter-id scope) and
+- [x] 20-03-PLAN.md — `MetadataTypeMapper` (types, variance, numeric type-parameter-id scope) and
   `MetadataMemberExtractor` (functions, properties, IR-parity eligibility)
-- [ ] 20-04-PLAN.md — `MetadataClassExtractor` (supertype partition, companion/nested recursion) and
+- [x] 20-04-PLAN.md — `MetadataClassExtractor` (supertype partition, companion/nested recursion) and
   `MetadataModuleExtractor` (jar/dir enumeration, `SourceFile` file-grouping, `@JvmMultifileClass` routing)
-- [ ] 20-05-PLAN.md — the differential-equivalence harness (EXTRACT-05): one compile, two front-ends, a
+- [x] 20-05-PLAN.md — the differential-equivalence harness (EXTRACT-05): one compile, two front-ends, a
   construct-attributed diff, with the IR-plugin path as oracle
-- [ ] 20-06-PLAN.md — the CPARITY-01 rung-3 proof: the real front-end's `KModule` -> derived jar -> real
+- [x] 20-06-PLAN.md — the CPARITY-01 rung-3 proof: the real front-end's `KModule` -> derived jar -> real
   scalac `-Werror` -> real JVM execution, all four constructs, on BOTH matrix legs
-- [ ] 20-07-PLAN.md — the both-legs phase gate, `20-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
+- [x] 20-07-PLAN.md — the both-legs phase gate, `20-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
   phase (EXTRACT-01/02/03/05/06 + CPARITY-01)
 
 ### Phase 21: Data / Enum / Sealed + Derived-Jar Assembly
@@ -339,7 +340,7 @@ consumer path additively as reach allows.
 | 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
-| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 6/7            | In Progress | -          |
+| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
@@ -354,7 +355,17 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 1/6 phases, 7 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 2/6 phases, 11 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
-measurement on both matrix legs; Phase 20 can now scope `kettle-metadata-frontend` from the verdict alone.
+measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
+(`20-GATE-EVIDENCE.md`): the real `kettle-metadata-frontend` module (`MetadataReader`/`ClasspathIndex`/
+`AsmClassFacts`/`JvmSignatureFacts`/`MetadataTypeMapper`/`MetadataMemberExtractor`/`MetadataClassExtractor`/
+`MetadataModuleExtractor`) reconstructs the core v1.0 surface from `@Metadata` + ASM alone, the classpath-wide
+classifier resolver (EXTRACT-03) indexes every dependency-jar entry up front, the differential-equivalence
+harness (EXTRACT-05) proves structural equality against the shipped IR-plugin oracle, and CPARITY-01's rung-3
+proof executes a plain class / both variance directions / object+companion / `@JvmMultifileClass` facade
+against a real derived jar on both Scala 3.3.8 and 3.8.4 — EXTRACT-01/02/03/05/06 and CPARITY-01 all Validated
+(EXTRACT-02's `PermittedSubclasses` field documented as captured-but-unconsumed, deferred to Phase 21 with the
+sealed-hierarchy construct). Zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` changes across
+the whole phase. Phase 21 (data/enum/sealed + the derived-jar assembler) is next.
