@@ -99,4 +99,26 @@ class DataEnumSealedExtractionTest {
 
         assertTrue(result.diagnostics.isEmpty(), "expected zero diagnostics, got ${result.diagnostics}")
     }
+
+    // --- Task 2: KEnumEntry.hasBodyOverride via the ASM InnerClasses fallback ---
+
+    @Test
+    fun `Palette's enumEntries are RED(false), GREEN(true), BLUE(false), in that semantic (ordinal) order`() {
+        val palette = classNamed(extract(), "Palette")
+
+        assertEquals(
+            listOf("RED" to false, "GREEN" to true, "BLUE" to false),
+            palette.enumEntries.map { it.name to it.hasBodyOverride },
+        )
+    }
+
+    @Test
+    fun `Suit's three entries all have hasBodyOverride false -- no bodied entry, no InnerClasses record to match`() {
+        val suit = classNamed(extract(), "Suit")
+
+        assertEquals(
+            listOf("HEARTS" to false, "SPADES" to false, "CLUBS" to false),
+            suit.enumEntries.map { it.name to it.hasBodyOverride },
+        )
+    }
 }
