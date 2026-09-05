@@ -3,18 +3,19 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 2/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  **Phase 22 IN PROGRESS, 3/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
   extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
-  mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched).
-  Next: 22-03.
-stopped_at: Completed 22-02-PLAN.md
-last_updated: "2026-09-05T14:19:36Z"
-last_activity: 2026-09-05 — 22-02 committed (`4cf9ed4`/`37e3c3c`/`8e9914e`); Phase 22 in progress, 22-03 next
+  mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched;
+  22-03: CPARITY-05's own dedicated Mirror.ProductOf/Mirror.SumOf formal validation, both legs, no
+  production code). Next: 22-04.
+stopped_at: Completed 22-03-PLAN.md
+last_updated: "2026-09-05T17:00:00Z"
+last_activity: 2026-09-05 — 22-03 committed (`1db15e4`); Phase 22 in progress, 22-04 next
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 24
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State
@@ -44,11 +45,24 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 1/7 plans
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 3/7 plans
 complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
 gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-02
-(extension-operator mapper/emitter work).
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-04
+(metadata-version-skew diagnostic policy).
+
+22-03 done (`1db15e4` + this plan's own bookkeeping commit — `MirrorFormalValidationTest`, CPARITY-05's
+OWN dedicated both-legs rung-3 evidence, independent of Phase 21's opportunistic `DataEnumSealedProofTest`
+proof. Derives + EXECUTES `Mirror.ProductOf[Money].fromProduct((11,"USD"))` (both fields: `amount==11`,
+`currency=="USD"`) and `Mirror.SumOf[Shape].ordinal` (measured `Circle(1)=1`, `Square(2)=0`, both legs —
+discriminating) from a plain published jar via the real assembler. 6/6 on 3.3.8 then 3.8.4 strictly
+sequential; `DataEnumSealedProofTest` 10/10 both legs (no regression, unedited). DEVIATION (Rule 1, plan
+acceptance text only): the plan's "grep Mirror in src/main returns nothing" premise is inaccurate — Kettle
+DOES deliberately synthesize the standard companion Mirror surface (`MirroredMonoType` alias +
+`scala.deriving.Mirror.Product/Sum` marker parent) since Phase 4; test 6 reframed to pin the accurate
+invariant (no hand-rolled Mirror *instance* anywhere in `src/main` + a measured 10-file baseline for the
+surface-synthesis sites). Zero production code changed; `requirements: []`, `.planning/REQUIREMENTS.md`
+untouched. See `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-03-SUMMARY.md`.
 Plan: 22-01 done (`20729c4`/`a56babf`/`532d160` — the `extContextFixture` source set/jar/cross-module
 wiring (a fourth parallel plain-kotlinc fixture, `kettle.extctx.*`), `ExtContextFixtureHygieneTest`,
 `ExtensionContextParamProofTest` (rung-3 proof via the REAL `kettle-consumer` `DerivedJarAssembler`: a
