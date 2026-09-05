@@ -134,6 +134,10 @@ dependencies {
     // Phase 20 rung-3 proof (plan 20-06): drives the REAL front-end from kettle-testkit/src/test.
     testImplementation(project(":kettle-metadata-frontend"))
 
+    // Phase 21 rung-3 proof (plan 21-04): drives the REAL production derived-jar assembler (21-03),
+    // never a hand-built stand-in. No cycle: kettle-consumer/src/main never depends on kettle-testkit.
+    testImplementation(project(":kettle-consumer"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
