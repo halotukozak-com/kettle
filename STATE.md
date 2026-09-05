@@ -3,19 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 in progress, 4/7 plans complete** — 20-01
+  **Phase 19 CLOSED** (4/4 plans, GO verdict). **Phase 20 in progress, 5/7 plans complete** — 20-01
   (fixture set + build wiring) landed (`e762660`); 20-02 (front-end foundation) landed (`a491cc2`);
-  20-03 (metadata leaf-level extraction) landed (`114edb7`); **20-04 (MetadataClassExtractor +
+  20-03 (metadata leaf-level extraction) landed (`114edb7`); 20-04 (MetadataClassExtractor +
   MetadataModuleExtractor — the class/module composition layer, EXTRACT-01's extraction logic
-  complete) landed** (`ea0c607`/`6c84245`). Next: `20-05-PLAN.md` (differential test harness).
-stopped_at: Completed 20-04-PLAN.md
-last_updated: "2026-09-04T17:15:02.067Z"
-last_activity: 2026-09-04 — Phase 20 plan 20-04 (MetadataClassExtractor + MetadataModuleExtractor) landed; 15/15 new tests green
+  complete) landed (`ea0c607`/`6c84245`). **20-05 (differential-equivalence harness, EXTRACT-05) landed**
+  (`b80df01`/`11176f1`/`1ab0ef9`) — also caught and fixed 3 genuine metadata-front-end fidelity bugs.
+  Next: `20-06-PLAN.md` (rung-3 both-legs proof).
+stopped_at: Completed 20-05-PLAN.md
+last_updated: "2026-09-04T17:31:25.135Z"
+last_activity: 2026-09-04 — Phase 20 plan 20-05 (differential-equivalence harness, EXTRACT-05) landed; 4/4 new tests green, 3 front-end bugs fixed
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 11
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -45,7 +47,7 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 4/7 plans complete.** Phase 19
+Phase: 20 (Core v1.0 Surface Parity from a Plain Jar) — **IN PROGRESS, 5/7 plans complete.** Phase 19
 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
 Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7`/`15933e5`); 19-03 done
 (`7439e2b`/`a5cbf9d`/`b78027a`); 19-04 done (`359766c` — `19-SPIKE-VERDICT.md` + the CSPIKE-01 tick).
@@ -53,10 +55,12 @@ Plan: 19-01 done (`f2d6511`/`3be80f6`/`9844e9f`); 19-02 done (`ca67199`/`30b79c7
 20-02 done (`f174783`/`7b82dd8`/`a491cc2` — MetadataReader/ClasspathIndex/AsmClassFacts/JvmSignatureFacts).
 20-03 done (`a648500`/`114edb7` — MetadataTypeMapper + MetadataMemberExtractor).
 20-04 done (`ea0c607`/`6c84245` — MetadataClassExtractor + MetadataModuleExtractor).
-Status: **20-04 (MetadataClassExtractor's `KmClass -> KClassDecl` composition — supertype partition,
-kotlin.Any rule, companion/nested recursion — and MetadataModuleExtractor's public entry point —
-enumerate/bucket/map/merge into a KModule, multifile-facade routing) landed 2026-09-04.** See
-"### Phase 20 — 20-04" below for details. Next: 20-05 (differential test harness).
+20-05 done (`b80df01`/`11176f1`/`1ab0ef9` — KModuleNormalizer + DifferentialEquivalenceTest, EXTRACT-05).
+Status: **20-05 (the differential-equivalence harness — KModuleNormalizer's deterministic-ordering +
+Audit-1 normalization, and DifferentialEquivalenceTest's one-compile-two-front-ends proof) landed
+2026-09-04, ALSO catching and fixing 3 genuine metadata-front-end fidelity bugs (nested-class simpleName,
+built-in-classifier diagnostic noise, missing implicit type-parameter bound).** See "### Phase 20 — 20-05"
+below for details. Next: 20-06 (rung-3 both-legs proof).
 `kettle-metadata-frontend` is registered, compiles, and `checkFrontendPurity` passes with zero
 compiler/dotc/Scala artifacts on its four classpaths; `kettle-model`'s `checkModelPurity` denylist now trips
 on `kotlin-metadata`/`asm` and still passes. A plain-kotlinc toy fixture jar (`kettle.sample.Point`/`Box`/
@@ -87,6 +91,57 @@ enforced + `kotlin-metadata`/`asm` on the `checkModelPurity` denylist; "measured
 anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler is a "do not touch" boundary
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance); "refuse more, ship less" is a
 pre-blessed close for CPARITY-06.
+
+### Phase 20 — 20-05 differential-equivalence harness (EXTRACT-05) (2026-09-04)
+
+- **`KModuleNormalizer`** (`kettle-compiler-plugin/src/test`) makes two independently-extracted `KModule`
+  trees comparable by plain `data class` equality: zeroes `KSourceLocation.line` (the ONE Audit-1
+  expected-divergent field, `19-SPIKE-VERDICT.md` §4) on every location-bearing declaration, and sorts every
+  list whose order is NOT semantic (files, classes, functions, properties, typealiases, superInterfaces,
+  nested, secondaryConstructors) — deliberately leaving `primaryConstructorParams`/`valueParameters`/
+  `typeParameters`/`enumEntries` untouched (their order IS semantic, `20-RESEARCH.md` "Don't Hand-Roll" row
+  3). Its `describe(...)` walks both normalized trees POSITIONALLY (both sides are two extractions of the
+  SAME compile, so after deterministic ordering every matching construct sits at the same index) and names
+  the exact file/class/member/field that diverged. Proven by 3 self-tests (idempotence, order-invariance,
+  line-invariance with zero reported divergence).
+- **`DifferentialEquivalenceTest`** (`kettle-compiler-plugin/src/test`, never `kettle-metadata-frontend` —
+  `checkFrontendPurity` forbids kctfork/kotlin-compiler there) compiles all five core-fixture `.kt` files
+  ONCE via `KettleCompilation.compileFiles`, takes the IR-plugin's own extracted `KModule` as the oracle, and
+  points `MetadataModuleExtractor.extractFrom` at that SAME compile's `.class` output directory. 4/4 tests
+  green: normalized structural equality; zero metadata-path diagnostics on the clean fixture; independent
+  per-construct attribution across all five locked rung-3 constructs (`Point`, `Greeter`/`EnglishGreeter`,
+  `Crate<out T>`, `Sink<in T>`, `Registry`/`Widget.Companion`, the `UtilsA.kt`/`UtilsB.kt` multifile facade);
+  and a falsifiability control proving a single perturbed field (a renamed function) surfaces as exactly one
+  named divergence line, not a vacuous always-pass harness.
+- **Three genuine metadata-front-end bugs found and fixed** (all confined to
+  `kettle-metadata-frontend/src/main`, zero changes to `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`):
+  (1) `MetadataClassExtractor`'s nested-class `KClassDecl.simpleName` carried the dot-qualified metadata tail
+  (`"Widget.Companion"`) instead of the bare relative name (`"Companion"`) `IrModuleExtractor` uses for a
+  DECLARATION's own name — fixed with `tail.substringAfterLast('.')`, confirmed against IR's own asymmetric
+  convention (a declaration's `simpleName` is bare; a *reference*'s `KTypeRef.simpleName` correctly stays
+  dot-qualified, deliberately untouched); (2) `MetadataTypeMapper.classifierRef` unconditionally resolved
+  EVERY classifier through `ClasspathIndex`, and Kotlin's own built-in/magic types (`Any`, `Int`, `Long`,
+  `String`, `CharSequence`, `Comparable`, `Number`, `Throwable`, `Array`, `Enum`, `Annotation`, the
+  collection interfaces, the primitive array types) have NO physical `.class` file in ANY real jar (MEASURED:
+  `unzip -l` against the real `kotlin-stdlib-2.4.0.jar` — zero matches for all 34 names checked) — every
+  ordinary type reference was flooding the diagnostics list; fixed with a small, cited
+  `KOTLIN_BUILTIN_CLASSIFIERS` set that skips both the resolve call and the diagnostic for these names only;
+  (3) `MetadataTypeMapper.toKTypeParam`'s `upperBounds` was empty for an unbounded type parameter
+  (`Crate<out T>`/`Sink<in T>`), while IR's `IrTypeParameter.superTypes` always carries an explicit
+  `kotlin.Any?` bound (a real Fir2Ir fact `IrModuleExtractor` merely reads verbatim) — fixed by synthesizing
+  the same implicit, NULLABLE `kotlin.Any?` bound when metadata's own list is empty, matching Kotlin's own
+  "default upper bound is `Any?`" language rule.
+- Updated 3 pre-existing 20-04 tests (`MetadataClassExtractionTest` x2, `MetadataModuleExtractionTest` x1)
+  whose expected values had encoded the first two bugs' wrong behavior — a stale-assertion correction, not a
+  scope change.
+- `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.DifferentialEquivalenceTest" --tests
+  "dev.kettle.plugin.IrModuleExtractorTest" --rerun` green; `:kettle-metadata-frontend:test`,
+  `:kettle-metadata-frontend:checkFrontendPurity`, `:kettle-model:checkModelPurity` all green.
+  20-05 ticked NO requirement IDs (`requirements: []`, matching 20-01/02/03/04's established per-plan
+  discipline — EXTRACT-05 bookkeeping is deferred to 20-07); zero production code changed outside
+  `kettle-metadata-frontend` (`git status --porcelain` on `kettle-model`/`kettle-mapper`/
+  `kettle-tasty-emitter` confirmed empty). See
+  `.planning/phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-05-SUMMARY.md`.
 
 ### Phase 20 — 20-04 class/module composition: MetadataClassExtractor, MetadataModuleExtractor (2026-09-04)
 
@@ -563,6 +618,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 20 P02 | ~50min | 3 tasks | 10 files (9 created, 1 modified) |
 | Phase 20 P03 | ~65min | 2 tasks | 4 files |
 | Phase 20 P04 | ~75min | 2 tasks | 4 files |
+| Phase 20 P05 | 55min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -1426,6 +1482,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-04T17:15:02.063Z
+Last session: 2026-09-04T17:31:25.131Z
 Resume file: None
-Stopped at: Completed 20-04-PLAN.md
+Stopped at: Completed 20-05-PLAN.md
