@@ -5,7 +5,6 @@ import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -22,12 +21,14 @@ import java.nio.file.Path
  *  - a Kotlin `context(logger: Logger)` function, resolved via BOTH implicit `given` and explicit `using`
  *    — Pattern 1 (22-RESEARCH.md), already-shipped Phase 10 mapping.
  *
- * It ALSO measures and records (never fixes) the extension-operator gap 22-RESEARCH.md's Finding 3
- * predicted: `p1.plus(p2)` (dot-syntax on the operator's plain name) resolves fine, but the symbolic form
- * `p1 + p2` does NOT — `KotlinToScala3Mapper.mapFunction`'s line-1314 early-return makes the operator-alias
- * block unreachable whenever the function carries an extension receiver. This is the recorded, falsifiable
- * "before" state 22-02 fixes; without this negative control, a future 22-02 regression (e.g. `+` resolving
- * on ONE leg but not the other) would have nothing to diff against.
+ * It ALSO proves the extension-operator's symbolic form: `p1.plus(p2)` (dot-syntax on the operator's plain
+ * name) AND `p1 + p2` (symbolic operator syntax) both resolve and execute, both legs. 22-01 originally
+ * recorded `p1 + p2` as a MEASURED GAP (`KotlinToScala3Mapper.mapFunction`'s line-1314 early-return made the
+ * operator-alias block unreachable for any extension function) — 22-02 closed that gap (mapper relaxation +
+ * an emitter-side `Forwarder` composition change), and this test's own last case was FLIPPED from a negative
+ * control (a bare `ConsumerJarOracle.compile` call asserting failure) to a positive `assertRoundTrips`
+ * assertion to match, so this class stays the single source of truth for both the "before" and "after"
+ * state — never a stale negative assertion left uncorrected alongside a real fix.
  *
  * **Two genuine measured findings, both real Scala 3 semantics rather than Kettle bugs, corrected in this
  * test's OWN call-site source rather than in any production code:**
@@ -263,16 +264,19 @@ class ExtensionContextParamProofTest {
     }
 
     /**
-     * **The load-bearing measured control of this plan.** The symbolic operator form `p1 + p2` is EXPECTED
-     * to fail today -- `KotlinToScala3Mapper.mapFunction`'s line-1314 early-return
-     * (`receiverParam != null -> return listOf(primary)`) makes the operator-alias-building block
-     * unreachable for any function carrying an extension receiver. This is the recorded, falsifiable
-     * starting point 22-02 fixes; without it, a future 22-02 regression (`+` resolving on ONE leg but not
-     * the other) would have nothing to diff against. Uses `ConsumerJarOracle.compile` (never
-     * `assertRoundTrips`, since success is NOT expected here) and asserts `!result.success`.
+     * **FLIPPED by 22-02 (was the load-bearing measured "gap" control in 22-01).** The symbolic operator
+     * form `p1 + p2` was EXPECTED to fail as of 22-01 -- `KotlinToScala3Mapper.mapFunction`'s (then) line-1314
+     * early-return (`receiverParam != null -> return listOf(primary)`) made the operator-alias-building block
+     * unreachable for any function carrying an extension receiver, byte-identically quoted on both legs:
+     * `value + is not a member of kettle.extctx.Point`. 22-02 relaxed that early-return (Task 1) and routed
+     * the extension operator's alias through an ordinary, real-descriptor-verified `Forwarder` (Task 2) --
+     * this test now asserts the POSITIVE outcome via `ConsumerJarOracle.assertRoundTrips` (never
+     * `ConsumerJarOracle.compile` alone), both legs. A regression in EITHER direction -- a control that used
+     * to correctly fail now failing to detect a real break -- must stay visible, which is why this edit
+     * updates the SAME test rather than adding a new one alongside a stale negative assertion.
      */
     @Test
-    fun `MEASURED GAP -- the symbolic extension operator p1 + p2 does NOT yet resolve`(
+    fun `the symbolic extension operator p1 + p2 now resolves and executes -- 22-02`(
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
@@ -280,19 +284,28 @@ class ExtensionContextParamProofTest {
             """
             package kettle.consumer
             import kettle.extctx.Point
+            import kettle.extctx.+
             object PlusSymbolicConsumer {
               def run(): Int = (Point(1, 1) + Point(2, 2)).x
             }
             """.trimIndent()
-        val result = ConsumerJarOracle.compile(mapOf("PlusSymbolicConsumer.scala" to src), tmp.resolve("out-plus-symbolic"), derived)
-        assertFalse(
-            result.success,
-            "expected the symbolic operator form `p1 + p2` to FAIL to compile on Scala ${ScalaOracle.scalaVersion} " +
-                "(22-RESEARCH.md Finding 3's measured gap) -- if this now SUCCEEDS, 22-02's mapper/emitter work " +
-                "may already be superseded; investigate before assuming this plan's recorded gap is stale",
-        )
-        // Recorded verbatim for the SUMMARY, per leg (dotty's exact wording may differ between legs).
-        println("[ExtensionContextParamProofTest] MEASURED symbolic-operator compile failure on Scala ${ScalaOracle.scalaVersion}:")
-        println(result.output)
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("PlusSymbolicConsumer.scala" to src),
+                    tmp.resolve("out-plus-symbolic"),
+                    derived,
+                    "kettle.consumer.PlusSymbolicConsumer",
+                    "run",
+                    3,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ExtensionContextParamProofTest Point(1,1) + Point(2,2) symbolic operator FAILED on Scala " +
+                        "${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(3, value, "expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}")
     }
 }
