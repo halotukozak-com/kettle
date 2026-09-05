@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 IN PROGRESS, 5/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
+  **Phase 22 IN PROGRESS, 6/7 plans complete** (22-01: extContextFixture jar + rung-3 proof of
   extension-function/context-parameter resolution, both legs; 22-02: extension-operator alias closed --
   mapper relaxation + RuntimeBackingSpec Forwarder composition, both legs, dependency jar untouched;
   22-03: CPARITY-05's own dedicated Mirror.ProductOf/Mirror.SumOf formal validation, both legs, no
@@ -11,15 +11,19 @@ status: >-
   MetadataModuleExtractor's existing loop + end-to-end proof through the real kettle-consumer pipeline,
   both legs; 22-05: DJAR-04's signed-jar half -- real jarsigner-produced self-signed fixture,
   SignedJarHygiene signature-stripping + manifest regeneration in DerivedJarAssembler (no-op for
-  unsigned input), rung-3 both legs). Next: 22-06 (multi-release-jar hygiene).
-stopped_at: Completed 22-05-PLAN.md
-last_updated: "2026-09-05T17:22:00Z"
-last_activity: 2026-09-05 — 22-05 committed (`06245af`/`c29f692`/`33e512e`/`7505f09`); Phase 22 in progress, 22-06 next
+  unsigned input), rung-3 both legs; 22-06: DJAR-04's multi-release-jar half -- toy JEP 238 MRJAR
+  fixture + new MultiReleaseJarSupport.patchVersionedCopies (step 6.5) replicating the base .tasty UUID
+  onto every META-INF/versions/N/ class copy TastyAttributionPass's directory-relative walk can't see,
+  FULL patching not a refusal, rung-3 both legs). Next: 22-07 (both-legs phase gate + tick EXTRACT-04/
+  DJAR-04/CPARITY-04/CPARITY-05).
+stopped_at: Completed 22-06-PLAN.md
+last_updated: "2026-09-05T17:35:00Z"
+last_activity: 2026-09-05 — 22-06 committed (`8c92d6c`/`ba468e3`/`fdbc0a5`/`15a2ca7`); Phase 22 in progress, 22-07 next
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 24
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -49,11 +53,50 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 5/7 plans
+Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **IN PROGRESS, 6/7 plans
 complete.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs
 gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
-green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-06
-(multi-release-jar hygiene).
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict. Next: 22-07
+(both-legs phase gate + EXTRACT-04/DJAR-04/CPARITY-04/CPARITY-05 tick).
+
+22-06 done (`8c92d6c`/`ba468e3`/`fdbc0a5`/`15a2ca7` — DJAR-04's multi-release-jar half. New `mrjarFixture`
+source set (`kettle.mrjar.Coupon`, a deliberately PLAIN class `class Coupon(val code: String) { fun
+codeLength(): Int }` — NOT the `data class` the plan's literal text showed; the plan's own Task 2 read_first
+and 22-RESEARCH.md Open Question 2 scope this to "a plain class with no synthesized methods" so step 6.5
+stays TASTY-attribute-only). `mrjarFixtureJar` (single-release base) + `mrjarFixtureMultiReleaseJar` (real
+JEP 238 MRJAR: every base entry plus a byte-for-byte `include("kettle/mrjar/Coupon.class").into("META-INF/
+versions/9")` duplicate, `Multi-Release: true` manifest), exposed via `mrjarFixtureElements`; `kettle-consumer`
+gained a matching `mrjarFixture` resolvable config. New `MultiReleaseJarSupport.kt` (`kettle-consumer/src/
+main`): `patchVersionedCopies(rootDir)` walks `META-INF/versions`, maps each `<N>/<relpath>.class` back to the
+base `<relpath>.tasty`, and replicates that `.tasty`'s UUID onto the versioned copy via the exact primitives
+`TastyAttributionPass.run` itself uses (`TastyAttributionPass.uuidOf` + `CompanionClassWriter.addTastyAttributes`
+— no hand-rolled parsing/emitting, no emitter-module visibility widening). Idempotent (`alreadyAttributed`
+branch mirrors the pass's own); skips a versioned copy with no base `.tasty` (`skippedNoBaseTasty`); pure
+byte-for-byte no-op when no `META-INF/versions/` entries exist (proven: `DerivedJarAssemblerTest`/
+`DeterministicAssemblyTest` unmodified, still green). Wired into `DerivedJarAssembler` as step 6.5 (right
+after `TastyAttributionPass.run(work)`, before the deterministic re-jar); `DerivedJar` gained
+`multiReleaseVersionedCopies: MultiReleaseJarSupport.Report` (default empty) so a versioned-copy patch/skip
+is never silently dropped. MRJAR OUTCOME: **FULL patching, not a refusal.** MEASURED (identical on the e2e
+unit run, the 3.3.8 rung-3 leg, and the 3.8.4 rung-3 leg — the TASTY UUID is a deterministic function of
+pickled content): base `Coupon.tasty` UUID = `[0, 69, 81, 125, 22, 117, -12, -4, 0, 0, 0, 0, 0, 0, 0, 0]`,
+and those same 16 bytes appear verbatim in BOTH `kettle/mrjar/Coupon.class` and `META-INF/versions/9/kettle/
+mrjar/Coupon.class` in the final derived jar; `Multi-Release: true` survives; `multiReleaseVersionedCopies`
+= `Report(patched=[.../versions/9/kettle/mrjar/Coupon.class], alreadyAttributed=[], skippedNoBaseTasty=[])`.
+Rung-3 both legs strictly sequential (3.3.8 XML `17:31:56.207Z` → 3.8.4 XML `17:32:15.714Z`, no overlap):
+real scalac `-Werror` + real JVM EXECUTE `Coupon("SAVE10").codeLength()` == **6** on both — and on JDK 21
+(this project's toolchain) the `META-INF/versions/9/` copy is the one the JVM actually resolves (JEP 238),
+so that execution proves the versioned copy is correctly attributed. `MrjarFixtureHygieneTest` (permanent, 4
+tests) + `MultiReleaseJarSupportTest` (6: 4 unit + 2 e2e) + `MultiReleaseJarAssemblerProofTest` (3 rung-3,
+`dev.kettle.testkit.consumer`). `:kettle-testkit:test :kettle-consumer:test --rerun` green in full (1m 2s);
+`checkFrontendPurity`/`checkModelPurity` green. DEVIATION: 1 adjusted (Rule 1 — the plan's Task 1 fixture
+spec `data class Coupon` + Task 3 `Coupon("SAVE10").code.length == 7` is internally inconsistent: "SAVE10"
+is 6 chars, and `.code` exercises a runtime-backed accessor the versioned copy would lack under a
+TASTY-only step 6.5 → real JDK 21 `NoSuchMethodError`; changed to a plain class + `codeLength()` method +
+`== 6`), scoped to the fixture and its own proof test, zero production-logic impact. `kettle-consumer/src/
+main` IS in-scope for this plan (the assembler module); `git status --porcelain` on `kettle-model`/
+`kettle-mapper`/`kettle-tasty-emitter` `src/main` EMPTY. `requirements: []` — `.planning/REQUIREMENTS.md`
+untouched (DJAR-04 is ticked by 22-07 only). See
+`.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-06-SUMMARY.md`.
 
 22-05 done (`06245af`/`c29f692`/`33e512e`/`7505f09` — DJAR-04's signed-jar half. A real, `jarsigner`-produced
 self-signed toy jar fixture: new `signedFixture` source set (`kettle.signed.Ticket`), `signedFixtureJar`
