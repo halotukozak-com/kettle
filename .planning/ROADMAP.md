@@ -234,7 +234,21 @@ well-understood shapes, not late with Arrow.
    dependency **substitution** so it shadows the original on both compile and runtime classpath (verified: the loaded
    class carries the `TASTY` attribute even with the original jar transitively present).
 
-**Plans**: TBD
+**Plans**: 6 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard)
+- [ ] 21-01-PLAN.md — the plain-kotlinc `dataEnumSealedFixture` source set (data class, bodied-entry enum,
+  multi-file two-level sealed hierarchy), its hygiene test, and the `MemberKind.SYNTHESIZED` probe that
+  answers Open Question 1 by measurement before any filter is written
+- [ ] 21-02-PLAN.md — the two real front-end gaps: `MetadataMemberExtractor`'s synthesized data-class/enum
+  member filter and `KEnumEntry.hasBodyOverride`'s ASM `InnerClasses` fallback, proven against the
+  IR-plugin oracle by a new differential-equivalence test
+- [ ] 21-03-PLAN.md — the real `kettle-consumer` module (DJAR-01): the promoted derived-jar assembler, a
+  headless `main()`, and the determinism / input-jar-integrity / no-orphan-`.tasty` structural proofs
+- [ ] 21-04-PLAN.md — the CPARITY-02/03 rung-3 proof through the REAL assembler: `apply`/`unapply`/`copy`,
+  `values`/`fromOrdinal`, exhaustive `match` at both sealed levels, and `Mirror` derivation, on BOTH legs
+- [ ] 21-05-PLAN.md — the two negative controls: a missing sealed subclass refuses-to-seal with a located
+  diagnostic (never a dangling `@Child`), and the derived jar wins by substitution, not prepending
+- [ ] 21-06-PLAN.md — the both-legs phase gate, `21-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
+  phase (DJAR-01/02/03 + CPARITY-02/03)
 
 ### Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy
 
@@ -341,7 +355,7 @@ consumer path additively as reach allows.
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/TBD          | Not started | -          |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 0/6            | Planned     | -          |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
