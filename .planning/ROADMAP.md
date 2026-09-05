@@ -110,9 +110,10 @@ orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consu
   resolver + the differential test harness; classes/interfaces/inheritance, generics-with-variance, objects/companions,
   top-level defs/properties consumed and executed from a plain published jar, both legs — **CLOSED**, gate evidence in
   `20-GATE-EVIDENCE.md`
-- [ ] **Phase 21: Data / Enum / Sealed + Derived-Jar Assembly** — pulled early deliberately: the first constructs that
+- [x] **Phase 21: Data / Enum / Sealed + Derived-Jar Assembly** — pulled early deliberately: the first constructs that
   force the derived-jar / `.class`-overlay assembly (the riskiest new integration point), hit with known shapes;
-  `kettle-consumer` drives the unchanged `RuntimeBackingPass` over a copied work dir
+  `kettle-consumer` drives the unchanged `RuntimeBackingPass` over a copied work dir — **CLOSED**, gate evidence in
+  `21-GATE-EVIDENCE.md`
 - [ ] **Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy** — extension functions + context
   parameters + `Mirror` derivation from a plain jar; the `readLenient` version-skew policy and signed/MRJAR jar hygiene
 - [ ] **Phase 23: Gradle Artifact-Transform Delivery + Caching** — the `dev.kettle.consumer` Gradle plugin; artifact
@@ -247,8 +248,8 @@ well-understood shapes, not late with Arrow.
   `values`/`fromOrdinal`, exhaustive `match` at both sealed levels, and `Mirror` derivation, on BOTH legs
 - [x] 21-05-PLAN.md — the two negative controls: a missing sealed subclass refuses-to-seal with a located
   diagnostic (never a dangling `@Child`), and the derived jar wins by substitution, not prepending
-- [ ] 21-06-PLAN.md — the both-legs phase gate, `21-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
-  phase (DJAR-01/02/03 + CPARITY-02/03)
+- [x] 21-06-PLAN.md — the both-legs phase gate, `21-GATE-EVIDENCE.md`, and the ONLY requirement tick of this
+  phase (DJAR-01/02/03 + CPARITY-02/03) — completed 2026-09-05
 
 ### Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy
 
@@ -355,7 +356,7 @@ consumer path additively as reach allows.
 | 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
 | 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 5/6            | In Progress | -          |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 0/TBD          | Not started | -          |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
@@ -369,7 +370,7 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 2/6 phases, 11 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 3/6 phases, 17 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
@@ -382,4 +383,17 @@ proof executes a plain class / both variance directions / object+companion / `@J
 against a real derived jar on both Scala 3.3.8 and 3.8.4 — EXTRACT-01/02/03/05/06 and CPARITY-01 all Validated
 (EXTRACT-02's `PermittedSubclasses` field documented as captured-but-unconsumed, deferred to Phase 21 with the
 sealed-hierarchy construct). Zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` changes across
-the whole phase. Phase 21 (data/enum/sealed + the derived-jar assembler) is next.
+the whole phase. Phase 21 closed 2026-09-05, 6/6 plans, both-legs gate green (`21-GATE-EVIDENCE.md`): the real
+`kettle-consumer` module (`DerivedJarAssembler.assemble()`, promoted from Phase 19's throwaway helper) emits a
+deterministic derived jar for a plain Kotlin `data`/`enum`/multi-file-nested-`sealed`-hierarchy fixture by
+copying every sidecar-referenced `.class` into a Kettle-owned work dir and running the unchanged
+`RuntimeBackingPass`/`TastyAttributionPass`; `apply`/`unapply`/`copy`, `values`/`fromOrdinal`, and an exhaustive
+`match` at both levels of the two-level sealed hierarchy all execute on both Scala 3.3.8 and 3.8.4, with a
+falsifiable exhaustivity control and `Mirror.ProductOf`/`Mirror.SumOf` derivation (zero Kettle code, CPARITY-05
+explicitly not ticked); the cross-class refuse-to-seal negative control (a missing subclass degrades to an
+unsealed parent with a located diagnostic, never a dangling `@Child`) and the substitution negative control
+(the derived jar wins only by classpath substitution, never prepending) both hold against the real assembler —
+DJAR-01/02/03 and CPARITY-02/03 all Validated (EXTRACT-02's `PermittedSubclasses` partial and
+`MetadataTypeMapper.classifierRef`'s nested-class-name gap both remain documented, still-open, carried forward
+to Phase 22). Zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` changes across the whole
+phase. Phase 22 (extensions / context params / `Mirror` / version-skew policy) is next.

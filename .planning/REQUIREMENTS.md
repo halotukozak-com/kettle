@@ -78,17 +78,28 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
 
 ### Derived Jar
 
-- [ ] **DJAR-01**: Kettle emits a **derived jar** for a plain Kotlin dependency — the original `.class`
+- [x] **DJAR-01**: Kettle emits a **derived jar** for a plain Kotlin dependency — the original `.class`
   files with a `TASTY` attribute added, plus the generated `.tasty` files, plus any runtime-backing classes
   — such that a real `scalac` (both matrix legs) loads the TASTY and typechecks the library with full
   fidelity.
-- [ ] **DJAR-02**: Runtime-backing forwarders the compiler-plugin path patches in place are present in the
+  **Validated (both legs)** — see `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-GATE-EVIDENCE.md`
+  (criterion 1): the real `kettle-consumer` `DerivedJarAssembler.assemble()` emits a derived jar for the
+  `dataEnumSealedFixture` jar (original `.class` + TASTY attribute + `.tasty` + runtime-backing classes),
+  proven by `DerivedJarAssemblerTest`/`DeterministicAssemblyTest`; both legs' `scalac -Werror` typecheck and
+  execute the full construct set (criterion 2 evidence).
+- [x] **DJAR-02**: Runtime-backing forwarders the compiler-plugin path patches in place are present in the
   derived jar — as replacement copies of the real classes where the JVM resolves against the real type
   (case-class / enum / plain-accessor synthesized members), or as Kettle-authored companion / Scala-3
   `extension` members otherwise (operator aliases, default forwarders) — with
   `attribution.runtimeBacking.skipped` empty for every shipped construct, proven by real JVM execution.
-- [ ] **DJAR-03**: The derived jar is **deterministic** — byte-identical for byte-identical inputs — so a
+  **Validated (both legs)** — see `21-GATE-EVIDENCE.md` (criterion 3): the measured
+  `TastyAttributionPass.Report` for the whole data/enum/sealed fixture shows `runtimeBacking.skipped=[]` on
+  both legs, proven by `DataEnumSealedProofTest`'s real JVM execution of every shipped construct.
+- [x] **DJAR-03**: The derived jar is **deterministic** — byte-identical for byte-identical inputs — so a
   build cache keys on it cleanly.
+  **Validated** — see `21-GATE-EVIDENCE.md` (criterion 1 and criterion 4): two independent assemblies of the
+  real `dataEnumSealedFixture` jar via the REAL production assembler produce byte-identical SHA-256
+  (`13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf`), proven by `DeterministicAssemblyTest`.
 - [ ] **DJAR-04**: A signed or multi-release dependency jar is handled correctly (signature stripped/
   re-derived, MRJAR versioned entries preserved) or refused with a diagnostic naming why.
 
@@ -118,10 +129,19 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   inheritance (`"hi bob"`), an object + companion (`Registry`/`Widget.create(5).id == 5`), and the
   `@JvmMultifileClass` facade (`alpha(1)+beta(3)+alphaTag.length == 13`) — identically on Scala 3.3.8 and
   3.8.4, `runtimeBacking.skipped` empty, zero front-end diagnostics.
-- [ ] **CPARITY-02**: Kotlin data classes and enums consumed from a plain published jar work as Scala 3
+- [x] **CPARITY-02**: Kotlin data classes and enums consumed from a plain published jar work as Scala 3
   case classes / enums — `apply`/`unapply`/`copy`, `values` — real JVM execution, both legs.
-- [ ] **CPARITY-03**: Kotlin sealed hierarchies (multi-file, nested) consumed from a plain published jar
+  **Validated (both legs)** — see `21-GATE-EVIDENCE.md` (criterion 2): `DataEnumSealedProofTest` drives the
+  real `kettle-consumer` assembler and executes `Money`'s `copy`/pattern-match-`unapply` round-trip (`8`),
+  `Suit.values.length + fromOrdinal(2).ordinal` (`5`), and the bodied-entry enum
+  `Palette.values.length + valueOf("GREEN").ordinal` (`4`) — identically on Scala 3.3.8 and 3.8.4.
+- [x] **CPARITY-03**: Kotlin sealed hierarchies (multi-file, nested) consumed from a plain published jar
   are exhaustiveness-checked in Scala 3 `match` at every level, both legs.
+  **Validated (both legs)** — see `21-GATE-EVIDENCE.md` (criterion 2): the genuinely multi-file, two-level
+  `Shape`/`Circle`/`Polygon`/`Square`/`Triangle` hierarchy is exhaustively matched at both levels
+  (`area(Circle(1)) + area(Square(2)) + area(Triangle(3, 4)) == 33`), with a falsifiable exhaustivity
+  control (dotty `E029`, both legs) and `SealedRefusalTest`'s cross-class refuse-to-seal negative control
+  (a missing subclass degrades to an unsealed parent with a located diagnostic, never a dangling `@Child`).
 - [ ] **CPARITY-04**: Kotlin extension functions and context parameters consumed from a plain published jar
   resolve via Scala 3 dot-syntax / `using` clauses and execute, both legs.
 - [ ] **CPARITY-05**: `scala.deriving.Mirror` derivation works for types consumed from a plain published
@@ -187,16 +207,16 @@ Deferred, tracked, not in this roadmap.
 | EXTRACT-04  | Phase 22 | Pending |
 | EXTRACT-05  | Phase 20 | Validated |
 | EXTRACT-06  | Phase 20 | Validated |
-| DJAR-01     | Phase 21 | Pending |
-| DJAR-02     | Phase 21 | Pending |
-| DJAR-03     | Phase 21 | Pending |
+| DJAR-01     | Phase 21 | Validated |
+| DJAR-02     | Phase 21 | Validated |
+| DJAR-03     | Phase 21 | Validated |
 | DJAR-04     | Phase 22 | Pending |
 | DELIVER-01  | Phase 23 | Pending |
 | DELIVER-02  | Phase 23 | Pending |
 | DELIVER-03  | Phase 23 | Pending |
 | CPARITY-01  | Phase 20 | Validated |
-| CPARITY-02  | Phase 21 | Pending |
-| CPARITY-03  | Phase 21 | Pending |
+| CPARITY-02  | Phase 21 | Validated |
+| CPARITY-03  | Phase 21 | Validated |
 | CPARITY-04  | Phase 22 | Pending |
 | CPARITY-05  | Phase 22 | Pending |
 | CPARITY-06  | Phase 24 | Pending |
@@ -209,7 +229,7 @@ Deferred, tracked, not in this roadmap.
   DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
   Phase 24: CPARITY-06, CVALID-01/02)
 - Unmapped: 0
-- Validated: 7 (CSPIKE-01 · EXTRACT-01/02/03/05/06 · CPARITY-01) — Pending: 15
+- Validated: 12 (CSPIKE-01 · EXTRACT-01/02/03/05/06 · CPARITY-01 · DJAR-01/02/03 · CPARITY-02/03) — Pending: 10
 - Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
   requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
   phase (24).
@@ -218,3 +238,5 @@ Deferred, tracked, not in this roadmap.
 *Requirements defined: 2026-09-04*
 *Last updated: 2026-09-05 — Phase 20 closed: EXTRACT-01/02/03/05/06 + CPARITY-01 Validated, backed by
 20-GATE-EVIDENCE.md*
+*Last updated: 2026-09-05 — Phase 21 closed: DJAR-01/02/03 + CPARITY-02/03 Validated, backed by
+`.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-GATE-EVIDENCE.md`*
