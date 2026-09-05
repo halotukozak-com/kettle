@@ -30,9 +30,10 @@ created: 2026-09-05
 - **After every task commit:** the single-module `--tests` command for whatever test class that
   task's own acceptance criteria name.
 - **After every plan wave:** the owning module's full test suite; `git status --porcelain` on
-  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` confirmed empty (except where a
-  plan is deliberately fixing a bug in the shipped IR oracle, `kettle-compiler-plugin/src/main`,
-  which is allowed).
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` confirmed empty, EXCEPT 22-02's
+  pre-blessed extension-function operator-alias fix (`kettle-mapper`/`kettle-tasty-emitter`
+  `src/main`, per `22-CONTEXT.md`) and any plan deliberately fixing a bug in the shipped IR oracle
+  (`kettle-compiler-plugin/src/main`, always allowed).
 - **Phase gate (closing plan):** full `./gradlew build --continue` gate green on BOTH Scala matrix
   legs, strictly sequential.
 - **Max feedback latency:** ~90 seconds (quick run).
@@ -54,7 +55,7 @@ created: 2026-09-05
 | CPARITY-05 (Mirror, dedicated) | `Mirror.ProductOf`/`Mirror.SumOf` derives and executes, own evidence | e2e (rung-3), both legs | `./gradlew :kettle-testkit:test --tests "*MirrorFormalValidationTest*"` | ❌ W0 — new class, not a re-cite of `DataEnumSealedProofTest` | ⬜ pending |
 | DJAR-04 (signed jar) | Assembled successfully into a derived jar, rung-3 executed | e2e (rung-3), both legs | `./gradlew :kettle-consumer:test --tests "*SignedJarAssemblerTest*"` | ❌ W0 — real `jarsigner` fixture | ⬜ pending |
 | DJAR-04 (MRJAR) | Every version-dir copy patched, base+versions consistent, or refused with a diagnostic | integration (+ e2e if scope allows) | `./gradlew :kettle-consumer:test --tests "*MultiReleaseJarAssemblerTest*"` | ❌ W0 | ⬜ pending |
-| regression | 0 `src/main` changes to `kettle-model` / `kettle-mapper` / `kettle-tasty-emitter` | full gate + `git status --porcelain` | `./gradlew build --continue` both legs | ✅ existing suites | ⬜ pending |
+| regression | 0 `src/main` changes to `kettle-model` (always) and `kettle-mapper`/`kettle-tasty-emitter` (except 22-02's pre-blessed operator-alias fix) | full gate + `git status --porcelain` | `./gradlew build --continue` both legs | ✅ existing suites | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
