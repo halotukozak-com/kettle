@@ -6,16 +6,18 @@ status: >-
   **Phase 20 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-01/02/03/05/06 + CPARITY-01
   Validated). **Phase 21 IN PROGRESS** — 21-01 done (`dataEnumSealedFixture` fixture set + hygiene test +
   `SynthesizedMemberKindProbeTest`, FILTER DECISION: kind-based); 21-02 done (kind-based synthesized-member
-  filter + `KEnumEntry.hasBodyOverride` ASM fallback + `DataEnumSealedDifferentialTest` IR-oracle proof).
-  Next: 21-03.
-stopped_at: Completed 21-02-PLAN.md
-last_updated: "2026-09-05T11:22:33.516Z"
-last_activity: 2026-09-05 — 21-02 committed (`320af04`/`9b90855`/`998d9b7`); Phase 21 plan 2/N done
+  filter + `KEnumEntry.hasBodyOverride` ASM fallback + `DataEnumSealedDifferentialTest` IR-oracle proof);
+  21-03 done (real `kettle-consumer` module promoting the throwaway `DerivedJarAssembler` to production
+  code, `ConsumerMain` headless entry point, `DeterministicAssemblyTest` byte-identity + untouched-input +
+  no-orphan-`.tasty` proof). Next: 21-04.
+stopped_at: Completed 21-03-PLAN.md
+last_updated: "2026-09-05T12:00:00.000Z"
+last_activity: 2026-09-05 — 21-03 committed (`a59d740`/`860ef51`/`331b650`); Phase 21 plan 3/N done
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -45,10 +47,14 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02 done.** Phase 20
-(Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase 19
-(Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Plan: 21-02 done (`320af04`/`9b90855`/`998d9b7` — kind-based synthesized data-class member filter in
+Phase: 21 (Data / Enum / Sealed + Derived-Jar Assembly) — **IN PROGRESS, plans 21-01/21-02/21-03 done.**
+Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate green. Phase
+19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
+Plan: 21-03 done (`a59d740`/`860ef51`/`331b650` — real `kettle-consumer` module, `DerivedJarAssembler`
+promoted from Phase 19's throwaway helper, `ConsumerMain` headless entry point,
+`DeterministicAssemblyTest`'s byte-identity/untouched-input/no-orphan-`.tasty` proof; one Rule-2 fix
+surfacing a non-fatal mapper refusal instead of hard-aborting — see the dedicated Phase 21 section below).
+21-02 done (`320af04`/`9b90855`/`998d9b7` — kind-based synthesized data-class member filter in
 `MetadataMemberExtractor`, `KEnumEntry.hasBodyOverride` via the ASM `InnerClasses` fallback in
 `MetadataClassExtractor`, `DataEnumSealedDifferentialTest` IR-oracle proof; two Rule-1 bug fixes, one in each
 front-end — see the dedicated Phase 21 section below).
@@ -142,6 +148,50 @@ pre-blessed close for CPARITY-06.
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend/src/main`
   (`git status --porcelain` confirmed empty on all four). See
   `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-01-SUMMARY.md`.
+
+### Phase 21 — 21-03 the real kettle-consumer derived-jar assembler (2026-09-05)
+
+- **New `kettle-consumer` module** (registered in `settings.gradle.kts`, deliberately NOT in
+  `publishableModules` — publishing is Phase 23's job): depends on `kettle-metadata-frontend` +
+  `kettle-mapper` + `kettle-tasty-emitter`, all three unchanged, never on `kettle-testkit`. A resolvable
+  `dataEnumSealedFixture` configuration mirrors `kettle-metadata-frontend`'s own fixture-jar-as-file
+  pattern, introducing no dependency cycle.
+- **`DerivedJarAssembler.assemble(plainJar, classpath, workRoot, outJar)`** promotes Phase 19's throwaway
+  `kettle-testkit/src/test/.../DerivedJarAssembler.kt` to production code: the same 7-step composition
+  (fresh work dir → copy-first explode → `KotlinToScala3Mapper().map` → `Scala3TastyEmitter().writeTo` per
+  unit → runtime-backing-sidecar guard → `TastyAttributionPass.run` → deterministic re-jar), but extracting
+  its own `KModule` internally via `MetadataModuleExtractor.extractFrom` — no caller-supplied `KModule`
+  anywhere on the primary API.
+- **`ConsumerMain.main(plainJar, outJar, [classpathRoot...])`** — the headless entry point mirroring
+  `TastyAttributionMain`'s shape, discharging that file's own "needs a v1.2 caller" open item
+  (`19-SPIKE-VERDICT.md` §6). No build-tool wiring — that stays Phase 23's job.
+- **16/16 new tests green**, all against the REAL `dataEnumSealedFixture` jar, no scalac anywhere in this
+  plan. Measured evidence: derived jar SHA-256 identical across two independent assemblies
+  (`13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf`); input fixture jar SHA-256 and
+  mtime unchanged before/after assembly
+  (`f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48` both times); zero orphan `.tasty`
+  entries (every `.tasty`'s sibling `.class` carries the matching TASTY-attribute UUID) — the 3.8.4-only
+  bare-`.tasty` compile-time trap can never be armed by this assembler's own output.
+- **One genuine Rule-2 fix, confined to `kettle-consumer/src/main` only**: the throwaway helper's verbatim
+  `check(mapped.unsupported.isEmpty())` would hard-abort on `Palette.GREEN`'s real, measured
+  `hasBodyOverride=true` entry — a pre-existing, documented `kettle-mapper` "04-02 Decision A" limitation
+  (a per-entry enum method body is dropped and reported, never silently mangled) that the mapper itself
+  already tolerates and continues past. Fixed by removing the hard `check()` and adding
+  `DerivedJar.mapperUnsupported: List<UnsupportedFeature>` so this channel is surfaced, never swallowed and
+  never fatal — mirroring the front-end's own "skip with warning, never abort" discipline. `kettle-mapper`/
+  `kettle-tasty-emitter`/`kettle-model` `src/main` confirmed byte-unchanged (`git status --porcelain`
+  empty). This is the exact, already-anticipated outcome 21-CONTEXT.md named ("if a later plan's
+  mapper/assembler integration finds it gets refused ... that is an expected, already-designed-for
+  outcome ... not a regression").
+- `./gradlew :kettle-consumer:test --rerun` green (16/16, all three test classes);
+  `:kettle-testkit:test --tests "*DerivedJarAssemblyTest*" --tests "*ConsumerJarProofTest*" --tests
+  "*CoreSurfaceProofTest*" --rerun` green (18/18, Phase 19/20 evidence unaffected);
+  `checkFrontendPurity`/`checkModelPurity` both green. 21-03 ticked NO requirement IDs
+  (`requirements: []`); zero production code changed in `kettle-model`/`kettle-mapper`/
+  `kettle-tasty-emitter` (`git status --porcelain` confirmed empty on all three); Phase 19's throwaway
+  `DerivedJarAssembler.kt` left byte-unchanged (`git diff --exit-code` confirmed);
+  `.planning/REQUIREMENTS.md` untouched. See
+  `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-03-SUMMARY.md`.
 
 ### Phase 21 — 21-02 metadata front-end extraction gaps: synthesized-member filter + hasBodyOverride (2026-09-05)
 
