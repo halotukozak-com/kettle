@@ -1307,52 +1307,60 @@ class KotlinToScala3Mapper {
                 valueClassMangledHost = valueClassMangledHost,
             )
 
-        // Both FIDELITY-01's default-value overloads and FIDELITY-02's operator alias are scoped the same
-        // way: non-abstract, no extension receiver, no context parameter (kept simple deliberately -- see
-        // each block's own comment). `params`/`fn.valueParameters` are the same length and order (the loop
-        // above builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-        if (fn.isAbstract || receiverParam != null || contextParams.isNotEmpty()) {
+        // FIDELITY-01's default-value overloads stay scoped as before: non-abstract, no extension
+        // receiver, no context parameter (kept simple deliberately -- see that block's own comment,
+        // gated below on `receiverParam == null`). FIDELITY-02's operator alias (below) is RELAXED as of
+        // 22-02: an extension receiver no longer blocks it -- only `isAbstract`/a context parameter still
+        // do (measured/designed in 22-02-PLAN.md Task 1 -- default-argument forwarders and copy overloads
+        // are a separate, unrelated, deliberately narrower scope; the operator-alias block needs no such
+        // restriction, since its alias is a `primary.copy(...)` that automatically carries whatever
+        // `receiverParam`/`params` shape `primary` already has). `params`/`fn.valueParameters` are the
+        // same length and order (the loop above builds `params` by iterating `fn.valueParameters` 1:1),
+        // so index-aligning them is safe.
+        if (fn.isAbstract || contextParams.isNotEmpty()) {
             return listOf(primary)
         }
         val forwarders = mutableListOf<Scala3DefDef>()
 
-        // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
-        // parameters gets one extra Scala-callable overload per dropped suffix length.
-        var trailingDefaultRun = 0
-        for (param in fn.valueParameters.asReversed()) {
-            if (!param.hasDefault) break
-            trailingDefaultRun++
-        }
-        if (trailingDefaultRun > 0) {
-            forwarders +=
-                (1..trailingDefaultRun).map { dropCount ->
-                    val keepCount = params.size - dropCount
-                    val droppedParams = params.subList(keepCount, params.size).toList()
-                    val mask = (keepCount until params.size).sumOf { 1 shl it }
-                    primary.copy(
-                        params = params.subList(0, keepCount).toList(),
-                        defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
-                    )
-                }
-        }
+        if (receiverParam == null) {
+            // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
+            // parameters gets one extra Scala-callable overload per dropped suffix length.
+            var trailingDefaultRun = 0
+            for (param in fn.valueParameters.asReversed()) {
+                if (!param.hasDefault) break
+                trailingDefaultRun++
+            }
+            if (trailingDefaultRun > 0) {
+                forwarders +=
+                    (1..trailingDefaultRun).map { dropCount ->
+                        val keepCount = params.size - dropCount
+                        val droppedParams = params.subList(keepCount, params.size).toList()
+                        val mask = (keepCount until params.size).sumOf { 1 shl it }
+                        primary.copy(
+                            params = params.subList(0, keepCount).toList(),
+                            defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                        )
+                    }
+            }
 
-        // DEFARG-02: a single defaulted parameter that is NOT part of the trailing default run gets one
-        // extra overload dropping only itself. Scope is deliberately exactly this (14-CONTEXT.md): ONE
-        // non-trailing parameter at a time, never an arbitrary subset -- arbitrary-subset omission needs
-        // real Scala default-getters (HASDEFAULT + DEFAULTGETTER), which would require new
-        // Scala3TreePickler work and is deferred v2+. A parameter INSIDE the trailing run is deliberately
-        // excluded here: it is already covered by the trailing-run overloads above, and synthesizing a
-        // single-drop sibling for it would collide on erasure with one of them (e.g. `sum3(a, b = 10,
-        // c = 100)`: drop-b and drop-c both erase to `(II)I`).
-        val trailingRunStart = params.size - trailingDefaultRun
-        for (index in 0 until trailingRunStart) {
-            if (!fn.valueParameters[index].hasDefault) continue
-            val droppedParam = params[index]
-            forwarders +=
-                primary.copy(
-                    params = params.filterIndexed { i, _ -> i != index },
-                    defaultForward = Scala3DefaultForward(droppedParams = listOf(droppedParam), mask = 1 shl index),
-                )
+            // DEFARG-02: a single defaulted parameter that is NOT part of the trailing default run gets one
+            // extra overload dropping only itself. Scope is deliberately exactly this (14-CONTEXT.md): ONE
+            // non-trailing parameter at a time, never an arbitrary subset -- arbitrary-subset omission needs
+            // real Scala default-getters (HASDEFAULT + DEFAULTGETTER), which would require new
+            // Scala3TreePickler work and is deferred v2+. A parameter INSIDE the trailing run is deliberately
+            // excluded here: it is already covered by the trailing-run overloads above, and synthesizing a
+            // single-drop sibling for it would collide on erasure with one of them (e.g. `sum3(a, b = 10,
+            // c = 100)`: drop-b and drop-c both erase to `(II)I`).
+            val trailingRunStart = params.size - trailingDefaultRun
+            for (index in 0 until trailingRunStart) {
+                if (!fn.valueParameters[index].hasDefault) continue
+                val droppedParam = params[index]
+                forwarders +=
+                    primary.copy(
+                        params = params.filterIndexed { i, _ -> i != index },
+                        defaultForward = Scala3DefaultForward(droppedParams = listOf(droppedParam), mask = 1 shl index),
+                    )
+            }
         }
 
         // FIDELITY-02: a Kotlin `operator`-flagged function whose name matches a recognized Scala operator
