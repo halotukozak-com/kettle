@@ -101,13 +101,17 @@ See `.planning/milestones/v1.2-ROADMAP.md`, `.planning/milestones/v1.2-REQUIREME
 **Status:** v1.2 shipped 2026-09-06. Next milestone (v1.3) not yet formally scoped — run
 `/gsd:new-milestone` to start its questioning/research/requirements/roadmap cycle.
 
-**Starting brief** (locked scope call already made, per `project_kettle_v1_2_intent` memory — not a
-substitute for the milestone's own questioning phase): a **consumer-side Scala 3 compiler plugin** reading
-Kotlin `@Metadata` directly, reusing `kettle-mapper` — the natural next step now that v1.2 proved the
-extraction front-end and derived-jar mechanism work end-to-end against a real published library. Also
-in scope for consideration: build-tool plugins beyond Gradle (Mill, sbt, scala-cli) driving the same
-`kettle-consumer` headless core, since it was already built decoupled from any single build tool. Candidate
-carry-forwards to revisit: EXTRACT-02's `PermittedSubclasses` (captured, unconsumed — revisit if a validation
+**Starting brief** (corrected against v1.2's own locked finding — not a substitute for the milestone's own
+questioning phase): `project_kettle_v1_2_intent` memory's original framing — "a consumer-side Scala 3
+compiler plugin reading Kotlin `@Metadata` directly" — was v1.2's OWN pre-research ask, and v1.2's research
+explicitly ruled it out: a dotc `PluginPhase` runs after the frontend has already fixed the classpath and
+loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY — exactly why v1.2 built a
+Gradle artifact-transform pre-step instead (see the matching Key Decisions row below). That architectural
+door is closed, not a v1.3 candidate. The natural, un-contradicted next step: **build-tool plugins beyond
+Gradle** (sbt, Mill, scala-cli) driving the same, already build-tool-agnostic `kettle-consumer` headless
+core, each via that tool's own dependency-resolution/pre-step hook — the same "derived jar substitution"
+idea Gradle proved, in each tool's own idiom. Candidate carry-forwards to revisit: EXTRACT-02's
+`PermittedSubclasses` (captured, unconsumed — revisit if a validation
 target ever needs it); the frozen nested-plain-class `val` accessor-name gap (`Owner$Nested.name()` vs
 kotlinc's `getName()`) found at v1.2 Phase 24, which is a shared-mapper/emitter choice, not a v1.2-front-end
 gap.
@@ -258,10 +262,12 @@ the starting brief).
 - Build-tool plugins beyond Gradle (Mill, sbt, scala-cli) driving `kettle-consumer` — the headless core is
   already decoupled from Gradle by design, but wiring a second build tool was explicitly deferred past v1.2;
   candidate v1.3+ scope (see `## Current Milestone: Planning v1.3` above)
-  — a consumer-side Scala 3 compiler plugin reading Kotlin `@Metadata` directly — candidate v1.3+ scope
-  (see `## Current Milestone: Planning v1.3` above); v1.2 deliberately chose the Gradle-artifact-transform
-  pre-step instead (a `PluginPhase` runs after the frontend has already fixed the classpath, so it
-  physically cannot inject the Kotlin dep's TASTY at that point)
+- A consumer-side Scala 3 **compiler plugin** reading Kotlin `@Metadata` directly (v1.2's own original,
+  pre-research ask) — NOT a v1.3 candidate, a closed architectural door: v1.2's research measured that a
+  dotc `PluginPhase` runs after the frontend has already fixed the classpath and loaded dependency symbols,
+  so it physically cannot inject the Kotlin dep's TASTY at that point. This is why v1.2 built a Gradle
+  artifact-transform pre-step instead; the same physical constraint applies to any Scala 3 compiler
+  regardless of build tool, so this path stays closed unless dotc itself gains a different extension point.
 - Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope (FUTURE-03)
 - Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)

@@ -32,14 +32,19 @@ same bar now holds for a Kotlin library the user does not control the build of: 
 (`dev.kettle.consumer`) + one normal `implementation(...)` is enough, validated against real published
 `io.arrow-kt:arrow-core` (zero Kettle in Arrow's own build) plus a real two-kotlinc-major version-skew slice.
 
-**Current focus:** Planning v1.3. Starting brief (locked scope call from `project_kettle_v1_2_intent` memory,
-not yet through the milestone's own questioning phase): a consumer-side Scala 3 **compiler plugin** reading
-Kotlin `@Metadata` directly, reusing `kettle-mapper` — the natural next step now that v1.2 proved the
-extraction front-end and derived-jar mechanism work end-to-end. Also candidate scope: build-tool plugins
-beyond Gradle (Mill, sbt, scala-cli) driving the already-decoupled `kettle-consumer` headless core. Run
-`/gsd:new-milestone` to formally scope it. v1.2's carry-forwards (EXTRACT-02's `PermittedSubclasses`
-still-deferred; the frozen nested-plain-class `val`-accessor-name gap; v1.1's BOUNDS-01/BOUNDS-02) remain
-available as candidate v1.3 (or later) scope if the questioning phase surfaces them as priorities.
+**Current focus:** Planning v1.3. Starting brief, corrected against v1.2's own locked finding (not yet
+through the milestone's own questioning phase): `project_kettle_v1_2_intent` memory's original framing —
+"a consumer-side Scala 3 compiler plugin reading Kotlin `@Metadata` directly" — was v1.2's OWN pre-research
+ask, and v1.2's research explicitly ruled it out (a dotc `PluginPhase` runs after the frontend has already
+fixed the classpath and loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY —
+this is exactly why v1.2 built a Gradle artifact-transform pre-step instead). That architectural door is
+closed, not a v1.3 candidate. The natural, un-contradicted next step: **build-tool plugins beyond Gradle**
+(sbt, Mill, scala-cli) driving the already build-tool-agnostic `kettle-consumer` headless core, each via
+that tool's own dependency-resolution/pre-step hook — the same "derived jar substitution" idea Gradle
+proved, in each tool's own idiom. Run `/gsd:new-milestone` to formally scope it. v1.2's carry-forwards
+(EXTRACT-02's `PermittedSubclasses` still-deferred; the frozen nested-plain-class `val`-accessor-name gap;
+v1.1's BOUNDS-01/BOUNDS-02) remain available as candidate v1.3 (or later) scope if the questioning phase
+surfaces them as priorities.
 
 ## Current Position
 
