@@ -3,27 +3,31 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 1/7 plans. 24-01 done.** Closed the `MetadataTypeMapper.classifierRef`
-  dot-vs-`$` gap (carried unexercised since Phase 20): promoted `MetadataClassExtractor`'s
-  `toAsmInternalName` from `private` to `internal` and applied it at `classifierRef`'s own resolve
-  call site (`kettle-metadata-frontend/src/main` only). Proved zero spurious diagnostics on a nested
-  sealed-subclass hierarchy + a nested-type-as-declared-supertype fixture
-  (`ClassifierRefNormalizationTest`, `NestedClassifierDifferentialTest` against the shipped IR-plugin
-  oracle) plus a real-miss control still diagnosing exactly once. Settled Open Question 1: a Wave-0
-  `-Ycheck:all` probe against the already-shipped Phase-21/22 consumer-path TASTY (`YcheckProbeTest`)
-  MEASURED passing on BOTH matrix legs (3.3.8 and 3.8.4) — ships as a permanent regression guard, no
-  `-Ycheck:typer` fallback needed. `requirements: []` — no tick this plan (only 24-07 ticks
-  CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main`
-  byte-unchanged. Next: 24-02 (headless Arrow rung-3: `arrowGlueFixture` + multi-jar
-  `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs).
-stopped_at: Completed 24-01-PLAN.md
-last_updated: "2026-09-06T14:48:25Z"
-last_activity: 2026-09-06 — 24-01 committed (3 task commits); classifierRef dot-vs-$ gap closed, -Ycheck:all Wave-0 probe green both legs
+  **Phase 24 IN PROGRESS — 2/7 plans. 24-01/24-02 done.** 24-02: the real published
+  `io.arrow-kt:arrow-core-jvm:2.2.3` jar, resolved from Maven Central and consumed through the real
+  `DerivedJarAssembler` (headless rung-3, never the Gradle-plugin path), produces a derived jar a
+  real Scala 3 consumer compiles `-Werror` + `-Ycheck:all` and EXECUTES `Either`/`Option`/`Ior`/
+  extension-function/generics-with-variance values on BOTH matrix legs (`ArrowConsumerProofTest`,
+  8 tests, all green both legs) — CVALID-01's core surface cleared. Fixed four genuine, previously
+  -unexercised `kettle-metadata-frontend` bugs Arrow's real shape forced (a local/anonymous-class
+  crash, `kotlin/FunctionN`+`kotlin.collections` builtin-classifier gaps, a JDK-classpath resolution
+  gap, a generic-typealias type-parameter-scope bug) — all `kettle-metadata-frontend/src/main` only.
+  MEASURED milestone finding, honestly surfaced: the WHOLE real jar still carries 40 diagnostics/30
+  skips outside CVALID-01's required surface (Raise-DSL delegation — owned by 24-05; value classes —
+  CPARITY-06's own pre-blessed boundary; a frozen `kettle-tasty-emitter` overload-disambiguation
+  limit, no exception this phase) — zero touch Either/Option/Ior, precisely asserted. `requirements:
+  []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/
+  `kettle-tasty-emitter`/`kettle-consumer` `src/main` byte-unchanged. Next: 24-03 (kotlin-stdlib
+  denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run,
+  both legs).
+stopped_at: Completed 24-02-PLAN.md
+last_updated: "2026-09-06T15:36:00Z"
+last_activity: 2026-09-06 — 24-02 committed (3 task commits); headless Arrow rung-3 green both legs, -Ycheck:all both legs, 4 front-end bugs fixed
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 36
-  completed_plans: 30
+  completed_plans: 31
 ---
 
 # Project State
@@ -53,11 +57,25 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 1/7 plans.** 24-01 done
-(`1048a11`/`5f39540`/`a810835` — the `MetadataTypeMapper.classifierRef` dot-vs-`$` fix + its nested-
-classifier differential proof + the `-Ycheck:all` Wave-0 probe, all three tasks green, zero deviations,
-`requirements: []`). Next: 24-02 (headless Arrow rung-3: `arrowGlueFixture` + multi-jar
-`ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs). See `24-01-SUMMARY.md`.
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 2/7 plans.** 24-02 done
+(`fa0f0ee`/`9ec7d0a`/`a205c3a` — `arrowCoreProbe` + `arrowGlueFixture` fixture, the multi-jar
+`ConsumerJarOracle.assertRoundTripsAgainst` path, and `ArrowConsumerProofTest`: the real published
+`arrow-core-jvm-2.2.3.jar` through the real `DerivedJarAssembler` compiles `-Werror` + `-Ycheck:all`
+and EXECUTES `Either`/`Option`/`Ior`/extension-function/generics-with-variance on BOTH matrix legs,
+8/8 tests green each leg — CVALID-01's core surface cleared via the headless path. Four genuine
+`kettle-metadata-frontend/src/main`-only bug fixes along the way (local-class crash,
+`kotlin/FunctionN`+`kotlin.collections` builtin-classifier gaps, a JDK-classpath resolution fallback,
+a generic-typealias type-parameter-scope fix); a measured, honestly-documented milestone finding that
+the WHOLE real Arrow jar still carries 40 diagnostics/30 skips OUTSIDE the required surface (Raise-DSL
+delegation owned by 24-05, value classes pre-blessed by CPARITY-06, a frozen `kettle-tasty-emitter`
+overload-disambiguation limit) — zero touch Either/Option/Ior, precisely asserted, not exhaustively
+allowlisted. `requirements: []`. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+`src/main` byte-unchanged. Next: 24-03 (kotlin-stdlib denylist in `KettleDerivedJarTransform` + one
+full `dev.kettle.consumer` end-to-end Arrow run, both legs). See `24-02-SUMMARY.md`.
+
+24-01 done (`1048a11`/`5f39540`/`a810835` — the `MetadataTypeMapper.classifierRef` dot-vs-`$` fix + its
+nested-classifier differential proof + the `-Ycheck:all` Wave-0 probe, all three tasks green, zero
+deviations, `requirements: []`). See `24-01-SUMMARY.md`.
 
 Phase 23 (Gradle Artifact-Transform Delivery + Caching) — **CLOSED, 5/5 plans. DELIVER-01/02/03
 Validated.** 23-01
