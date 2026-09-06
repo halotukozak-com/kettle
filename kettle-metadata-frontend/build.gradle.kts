@@ -113,6 +113,15 @@ val dataEnumSealedFixture =
         isTransitive = false
     }
 
+// Phase 24 / 24-01: the nested-classifier fixture jar (kettle-testkit's consumable
+// nestedClassifierFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+val nestedClassifierFixture =
+    configurations.create("nestedClassifierFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
     add("toyFixtureOld", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureOldElements")))
@@ -120,6 +129,10 @@ dependencies {
     add(
         "dataEnumSealedFixture",
         project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")),
+    )
+    add(
+        "nestedClassifierFixture",
+        project(mapOf("path" to ":kettle-testkit", "configuration" to "nestedClassifierFixtureElements")),
     )
 }
 
@@ -129,6 +142,7 @@ tasks.test {
     inputs.files(toyFixtureOld).withPropertyName("toyFixtureOldJar")
     inputs.files(coreFixture).withPropertyName("coreFixtureJar")
     inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
+    inputs.files(nestedClassifierFixture).withPropertyName("nestedClassifierFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -136,6 +150,7 @@ tasks.test {
                 "-Dkettle.toyFixtureOld.jar=${toyFixtureOld.asPath}",
                 "-Dkettle.coreFixture.jar=${coreFixture.asPath}",
                 "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
+                "-Dkettle.nestedClassifierFixture.jar=${nestedClassifierFixture.asPath}",
             )
         },
     )
