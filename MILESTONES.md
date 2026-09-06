@@ -1,5 +1,48 @@
 # Milestones
 
+## v1.2 Consumer-Side TASTY Generation (Shipped: 2026-09-06)
+
+**Phases completed:** 6 phases (19-24), 36 plans
+**Timeline:** 2026-09-04 → 2026-09-06
+**Scale:** 517 files changed, +50,799/-2,024 lines over the milestone's git range (`v1.1..v1.2`); 177 commits.
+
+**Delivered:** A third, architecturally distinct TASTY-generation path — Kettle-quality TASTY from an
+already-published, *plain* Kotlin JVM artifact (`.class` bytecode + Kotlin `@Metadata`), with NO cooperation
+from the library author and NO Kettle step in that jar's own build. Delivered as a Gradle artifact-transform
+pre-step, not a scalac compiler plugin. All 22 requirements Validated, real published `io.arrow-kt:arrow-core`
+consumed as its own jars compiling `-Werror` and executing on both Scala 3 matrix legs (3.3.8 LTS and 3.8.4
+latest), plus a real two-kotlinc-major version-skew slice (1.9.25 vs 2.4.0) — the milestone's falsifiable
+acceptance bar, confirmed with zero pickler-boundary exception at the final two phase closes.
+
+**Key accomplishments:**
+1. A measurement-first feasibility spike resolved both foundation blockers (standalone-TASTY/`.class`
+   pairing; metadata-version skew) with near-zero production code before any construct-specific work began,
+   producing a written GO verdict (Phase 19).
+2. A new `kettle-metadata-frontend` extraction front-end (`kotlin-metadata-jvm` + ASM, no kotlinc dependency)
+   reconstructs the same `kettle-model` intermediate representation the IR-based front-end produces, proven
+   byte-for-byte equivalent via a differential-equivalence harness against that IR-plugin oracle — so
+   `kettle-mapper` and `kettle-tasty-emitter`'s pickler + runtime-backing cores are reused unchanged
+   (Phase 20).
+3. The real, production `kettle-consumer` derived-jar assembler — the single riskiest new integration
+   point — ships data classes, enums, and sealed hierarchies (Mirror-derivable, exhaustive matching) from a
+   plain published jar, deterministically and substitution-safe, by driving the unchanged
+   `RuntimeBackingPass`/`TastyAttributionPass` over `.class` files copied into a Kettle-owned work dir
+   (Phase 21).
+4. Extension functions, context parameters, `Mirror` derivation, metadata-version-skew tolerance, and
+   signed/multi-release-jar hygiene shipped as first-class consumer-path features, with the milestone's one
+   pre-blessed pickler-boundary exception (extension-operator-alias routing) (Phase 22).
+5. A single Gradle plugin (`dev.kettle.consumer`) delivers derived jars automatically via a
+   `@CacheableTransform` artifact transform — one configuration block + a normal `implementation(...)`
+   dependency, no manual step, cached by (jar content hash, Kettle version, Scala 3 version) using Gradle's
+   own transform cache (Phase 23).
+6. Validated end-to-end against real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle anywhere in
+   Arrow's own build) and a real second kotlinc major (1.9.25) — both Scala 3 legs, `-Ycheck:all` clean —
+   with the v1.1 fidelity surface layered onto the consumer path additively ("refuse more, ship less" for
+   the reach requirement only; the core Arrow validation surface cleared the bar in full, no exceptions)
+   (Phase 24).
+
+---
+
 ## v1.1 Extended Kotlin Fidelity (Shipped: 2026-09-04)
 
 **Phases completed:** 8 phases (11-18), 29 plans
