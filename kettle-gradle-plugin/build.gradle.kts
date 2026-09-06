@@ -71,6 +71,18 @@ val scalaOracle =
         isCanBeResolved = true
     }
 
+// Phase 23 / Task 2: a resolvable, non-consumed, non-transitive configuration pointing at kettle-testkit's
+// dataEnumSealedFixtureElements -- the SAME real, plain-kotlinc-built jar (package kettle.dataenum, class
+// `data class Money(val amount: Int, val currency: String)`) kettle-metadata-frontend/kettle-consumer
+// already consume as a FILE, mirrored here precisely so KettleConsumerSampleProject can copy it into a
+// nested GradleRunner build's own flatDir repository.
+val consumerFixture =
+    configurations.create("consumerFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -90,6 +102,8 @@ dependencies {
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
+
+    add("consumerFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")))
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -130,6 +144,7 @@ tasks.test {
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -137,6 +152,9 @@ tasks.test {
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
             )
         },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.dataEnumSealedFixture.jar=${consumerFixture.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")

@@ -17,6 +17,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.ExecOperations
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 /**
@@ -65,6 +66,22 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
 
     override fun transform(outputs: TransformOutputs) {
         val input = inputArtifact.get().asFile
+
+        // The plugin requests dev.kettle.derived=true on the WHOLE compile/runtime classpath, so this
+        // transform is asked to run on EVERY jar -- including jars the `scala` plugin itself contributes
+        // (scala3-library_3, scala-library) and any plain-Java transitive dependency. CONTEXT.md's locked
+        // decision is "no-op silently on any jar with no @Metadata": a jar carrying no Kotlin @Metadata has
+        // nothing to derive, and delivery is by SUBSTITUTION, so its derived variant must be the original
+        // jar's full contents unchanged. Returning the input file itself is Gradle's documented no-op
+        // transform result. (Measured: without this, ConsumerMain aborts on scala3-library_3 with
+        // "emitter wrote no runtime-backing sidecar" -- DerivedJarAssembler's Pitfall-1 guard, correct for
+        // a Kotlin jar, wrong as a hard error for a non-Kotlin one. Detecting @Metadata here keeps
+        // kettle-consumer/src/main byte-unchanged this phase.)
+        if (!carriesKotlinMetadata(input)) {
+            outputs.file(input)
+            return
+        }
+
         val outJar = outputs.file(input.name.removeSuffix(".jar") + "-kettle-derived.jar")
         val classpathRoots = dependencyArtifacts.files.map { it.absolutePath }
         execOperations.javaexec {
@@ -74,7 +91,34 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         } // throws ExecException on non-zero exit -- do not set isIgnoreExitValue (23-RESEARCH.md Q2)
     }
 
+    private fun carriesKotlinMetadata(jar: java.io.File): Boolean {
+        if (!jar.isFile) return false
+        return ZipFile(jar).use { zip ->
+            zip.entries().asSequence()
+                .filter { !it.isDirectory && it.name.endsWith(".class") }
+                .any { entry ->
+                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    KOTLIN_METADATA_MARKER.let { marker ->
+                        // constant-pool scan: every Kotlin-compiled class file references Lkotlin/Metadata;
+                        indexOfBytes(bytes, marker) >= 0
+                    }
+                }
+        }
+    }
+
+    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int {
+        if (needle.isEmpty() || haystack.size < needle.size) return -1
+        outer@ for (i in 0..haystack.size - needle.size) {
+            for (j in needle.indices) {
+                if (haystack[i + j] != needle[j]) continue@outer
+            }
+            return i
+        }
+        return -1
+    }
+
     companion object {
         const val CONSUMER_MAIN_CLASS: String = "dev.kettle.consumer.ConsumerMain"
+        private val KOTLIN_METADATA_MARKER: ByteArray = "kotlin/Metadata".toByteArray(Charsets.UTF_8)
     }
 }
