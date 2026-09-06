@@ -315,8 +315,8 @@ failure domain is isolated.
 
 **Plans**: 5 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard, doubly important
 since this phase's own tests run NESTED GradleRunner builds)
-- [ ] 23-01-PLAN.md — KettleConsumerGradlePlugin + KettleDerivedJarTransform + the publishing-chain fix + a
-  combined scala-plugin-plus-transform sanity probe
+- [x] 23-01-PLAN.md — KettleConsumerGradlePlugin + KettleDerivedJarTransform + the publishing-chain fix + a
+  combined scala-plugin-plus-transform sanity probe — completed 2026-09-06
 - [ ] 23-02-PLAN.md — DELIVER-01 + ROADMAP criterion 4 acceptance (both legs): real compile + real JVM
   execution + TASTY-attribute check, plus the substitution-not-prepend negative control
 - [ ] 23-03-PLAN.md — DELIVER-02 caching/incremental proofs: second-build no-op, unrelated-touch no-op,
@@ -379,7 +379,7 @@ consumer path additively as reach allows.
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 0/TBD          | Not started | -          |
+| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 1/5            | In progress | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**

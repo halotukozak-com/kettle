@@ -3,25 +3,29 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 22 CLOSED, 7/7 plans complete** (both-legs gate green, EXTRACT-04 + DJAR-04 + CPARITY-04/05
-  Validated). Extension functions / context parameters / extension-operator aliases resolve and execute
-  from a plain published jar on both matrix legs (the operator alias routed through a Kettle-authored
-  `Point$package$` facade Forwarder, dependency jar's own classes SHA-256-unchanged); `Mirror` derivation
-  holds with its own dedicated `MirrorFormalValidationTest`; the metadata-version-skew module-level
-  diagnostic policy (exactly one `<module>` diagnostic, never an abort) and signed / multi-release jar
-  hygiene are implemented and proven — full support on both jar shapes, no refusal invoked. The one
-  pre-blessed pickler-boundary exception this phase (22-02's operator-alias routing in
-  `kettle-mapper`/`kettle-tasty-emitter` `src/main`) is named and traced; `kettle-model/src/main`
-  byte-unchanged the whole phase. **Phase 21 CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED,
-  GO verdict.** Next: Phase 23 (Gradle Artifact-Transform Delivery + Caching).
-stopped_at: Completed 22-07-PLAN.md
-last_updated: "2026-09-05T18:07:21Z"
-last_activity: 2026-09-05 — 22-07 committed; Phase 22 CLOSED 7/7 plans, EXTRACT-04/DJAR-04/CPARITY-04/CPARITY-05 Validated
+  **Phase 23 IN PROGRESS — 23-01 done, 1/5 plans.** The `dev.kettle.consumer` Gradle plugin
+  (`KettleConsumerGradlePlugin`, a plain `Plugin<Project>`), its `KettleDerivedJarTransform`
+  (`@CacheableTransform` `TransformAction` shelling out to `ConsumerMain` via `@Inject ExecOperations`),
+  the publishing-chain fix (`kettle-consumer` + `kettle-metadata-frontend` added to root
+  `publishableModules`; `:kettle-consumer` added to `kettleTestRepoPublishTasks`), the
+  `KettleConsumerSampleProject` nested-GradleRunner fixture, and a green `ConsumerTransformSanityProbeTest`
+  (built-in `scala` plugin + the real `dev.kettle.derived` transform compile together in one project,
+  exactly one `*-kettle-derived.jar` with a real `.tasty` entry on the resolved `compileClasspath`).
+  Transform registration uses the RESEARCH-MEASURED-CORRECT design: dedicated `Attribute<Boolean>`
+  `dev.kettle.derived`, `artifactType` held constant at `"jar"` on both `from`/`to`, default `false` on
+  the `jar` artifact type, `true` requested on BOTH `compileClasspath` and `runtimeClasspath` behind
+  `plugins.withId("scala")` — never a same-value `jar→jar` self-transform. Three deviations, all
+  test/plugin-scope, `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main`
+  BYTE-UNCHANGED. **Phase 22 CLOSED, 7/7.** **Phase 21 CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.**
+  **Phase 19 CLOSED, GO verdict.** Next: 23-02 (DELIVER-01 + criterion-4 acceptance, both legs).
+stopped_at: Completed 23-01-PLAN.md
+last_updated: "2026-09-06T00:00:00Z"
+last_activity: 2026-09-06 — 23-01 committed (8dc3761/6238b2f); Phase 23 IN PROGRESS 1/5 plans, dev.kettle.consumer plugin + transform + sanity probe green
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 24
-  completed_plans: 24
+  total_plans: 29
+  completed_plans: 25
 ---
 
 # Project State
@@ -51,11 +55,90 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 22 (Extensions / Context Params / Mirror / Version-Skew Policy) — **CLOSED, 7/7 plans complete,
-both-legs gate green.** Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete,
-both-legs gate green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete,
-both-legs gate green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Next: Phase 23 (Gradle Artifact-Transform Delivery + Caching).
+Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 1/5 plans complete.** 23-01
+built the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + the publishing-chain fix + the
+`KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. Phase 22
+(Extensions / Context Params / Mirror / Version-Skew Policy) CLOSED, 7/7 plans complete, both-legs gate
+green. Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs gate
+green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
+green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
+Next: 23-02 (DELIVER-01 + ROADMAP criterion 4 acceptance, both legs).
+
+23-01 done (`8dc3761`/`6238b2f` — the whole `dev.kettle.consumer` delivery mechanism, cheaply, before any
+richer acceptance test. NEW `KettleConsumerGradlePlugin` (package `dev.kettle.gradle`, a plain
+`Plugin<Project>` — NOT `KotlinCompilerPluginSupportPlugin`): registers `Attribute.of("dev.kettle.derived",
+Boolean::class.javaObjectType)` on the schema, `artifactTypes.getByName("jar")` default `false`,
+`registerTransform(KettleDerivedJarTransform)` `from` `derived=false`+`artifactType=jar` → `to`
+`derived=true`+`artifactType=jar` (artifactType HELD CONSTANT — never a same-value `jar→jar`
+self-transform, which `23-RESEARCH.md` Q1 measured as silently never firing), and requests `derived=true`
+on BOTH `compileClasspath` and `runtimeClasspath` inside `plugins.withId("scala") { }` (`23-RESEARCH.md`
+Q4: each Configuration's requested-attribute set is independent, no propagation). Inert with no `scala`
+plugin. NEW `KettleDerivedJarTransform` (`dev.kettle.gradle.consumer`, `@CacheableTransform`): `@Input`
+kettleVersion + `@Input` scalaVersion + `@Classpath` toolClasspath params, `@InputArtifact`
+`@PathSensitive(NONE)`, `@InputArtifactDependencies` `@CompileClasspath`, `@Inject ExecOperations`;
+`transform()` shells out `execOperations.javaexec { classpath(toolClasspath); mainClass =
+dev.kettle.consumer.ConsumerMain; args = [in, out] + depRoots }` — throws `ExecException` on non-zero exit,
+`isIgnoreExitValue` never set (`23-RESEARCH.md` Q2 — `ExecOperations` works directly in a `TransformAction`,
+no `WorkerExecutor`; `tasty-core`/`kotlin-metadata-jvm`/ASM stay off the consumer buildscript classpath).
+PUBLISHING-CHAIN FIX: root `build.gradle.kts` `publishableModules` gained `kettle-consumer` AND
+`kettle-metadata-frontend` (the latter is load-bearing — `kettle-consumer`'s
+`implementation(project(":kettle-metadata-frontend"))` becomes a real Maven `<dependency>` in its published
+POM, unresolvable if the frontend was never published); `kettle-gradle-plugin/build.gradle.kts`
+`kettleTestRepoPublishTasks` gained `:kettle-consumer` and `gradlePlugin { plugins { } }` gained the
+`dev.kettle.consumer` id. NEW `KettleConsumerSampleProject` (test fixture, full 23-02/03/04 parameter
+surface): writes a nested Scala 3 consumer project — `flatDir` copy of the `dataEnumSealedFixture` jar as
+`com.example:kettle-dataenum-fixture:1.0`, `plugins { scala; id("dev.kettle.consumer") }`,
+`java { toolchain { languageVersion = 21 } }` (MANDATORY for the 3.8.4 leg per `23-RESEARCH.md` Q3),
+`scala { scalaVersion = ... }`, `kettleResolveCompile/RuntimeClasspath` `Copy` tasks, an
+`overrideRuntimeClasspathAttribute` knob for 23-02's negative control. NEW `ConsumerTransformSanityProbeTest`
+(single-leg Wave-0 combined check): `compileScala` + `kettleResolveCompileClasspath` GREEN; the resolved
+`compileClasspath` carries EXACTLY ONE file for the fixture dep, named `*-kettle-derived.jar` (direct
+evidence the attribute transform fired, not a no-op self-transform); that jar has ≥1 `.tasty` entry and the
+original `kettle/dataenum/Money.class`. Observed derived-jar name:
+`kettle-dataenum-fixture-1.0-kettle-derived.jar`; `ConsumerMain` printed
+`patched=9 created=0 backed=14 skipped=0`.
+
+THREE DEVIATIONS, all test/plugin-scope, zero frozen-`src/main` impact:
+1. **[Rule 1 - Bug]** `KettleConsumerGradlePlugin` initially referenced `KettleGradlePlugin.KETTLE_VERSION`
+   as the plan's `<interfaces>` block directed ("reuse verbatim") — but merely referencing that class
+   forces the JVM to load+verify `KettleGradlePlugin`, which `implements KotlinCompilerPluginSupportPlugin`
+   (`kotlin-gradle-plugin-api`, `compileOnly` on the module). In a Scala-only consumer (no Kotlin JVM
+   plugin applied — this plugin's whole reason to exist) that class is absent → `NoClassDefFoundError` on
+   `apply()`. Measured directly by this plan's own probe. Fixed: `KettleConsumerGradlePlugin` has its own
+   independent lazy `KETTLE_VERSION` reading the SAME `/dev/kettle/gradle/kettle-version.properties`
+   resource (one file, one jar, both plugin classes ship in it) — never loads `KettleGradlePlugin`.
+2. **[Rule 1 - Bug]** `KettleConsumerSampleProject`'s generated `build.gradle.kts` declares a project-level
+   `repositories { }` block (needed for `flatDir`), which makes Gradle IGNORE the settings-level
+   `dependencyResolutionManagement` repositories entirely ("The project declares repositories, effectively
+   ignoring the repositories you have declared in the settings"). The transform's `detachedConfiguration`
+   on `dev.kettle:kettle-consumer` then could not resolve (searched `flatDir`'s `libs/` only). Fixed: the
+   generated script declares the `kettleTestRepo` `maven { url }` at project level too, alongside `flatDir`.
+3. **[Rule 2 - Missing critical functionality]** The plugin requests `derived=true` on the WHOLE
+   compile/runtime classpath, so the transform runs on EVERY jar — including `scala3-library_3` /
+   `scala-library`, which the `scala` plugin itself contributes. `ConsumerMain` HARD-THREW on those
+   (`IllegalStateException: emitter wrote no runtime-backing sidecar` — `DerivedJarAssembler`'s Pitfall-1
+   guard, correct for a Kotlin jar, wrong as a fatal error for a non-Kotlin one). CONTEXT.md's LOCKED
+   decision is "no-op silently on any jar with no `@Metadata`". Fixed IN THE TRANSFORM (keeps
+   `kettle-consumer/src/main` byte-unchanged this phase): `transform()` scans the input jar's `.class`
+   entries for the `kotlin/Metadata` constant-pool marker; a jar carrying none is passed through unchanged
+   via `outputs.file(input)` (Gradle's documented no-op-transform result; delivery is by substitution so
+   the non-Kotlin variant must be the original bytes). The plan's Task-2 "watch for" note anticipated a
+   related kotlin-stdlib concern but not the `scala` plugin's own stdlib jars.
+
+SCOPE-BOUNDARY NOTE (carried from the plan's Task 2 "watch for"): this fixture's only declared
+`implementation` dependency is the fixture jar itself, and `dependencyArtifacts` (`@InputArtifactDependencies`)
+for it is empty (`isTransitive`-free plain jar). Whether transforming a real `kotlin-stdlib` on a consumer's
+classpath stays fast / correct is still not exercised by THIS phase's fixture — sidestepped by construction,
+not by design. The `@Metadata`-marker pass-through (deviation 3) means a plain-Java transitive dep is now
+also a proven no-op, but a Kotlin stdlib WOULD be sent to `ConsumerMain`; 23-02+ acceptance fixtures that
+add real Kotlin deps are where that first gets measured.
+Verify: `./gradlew :kettle-gradle-plugin:test --tests "*ConsumerTransformSanityProbeTest*"` GREEN;
+`:kettle-consumer:` + `:kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository` succeed;
+`:kettle-gradle-plugin:test :kettle-consumer:test` full GREEN (58 tasks, all prior tests incl.
+`ScalaConsumerDependencyTest`/`KettleGradlePluginFunctionalTest` unregressed);
+`git status --porcelain` on `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+`src/main` EMPTY. `requirements: []` — `.planning/REQUIREMENTS.md` untouched (DELIVER-01/02/03 tick only in
+23-05). See `.planning/phases/23-gradle-artifact-transform-delivery-caching/23-01-SUMMARY.md`.
 
 22-07 done (`3fe3a73` + this plan's own bookkeeping commit — the both-legs phase gate,
 `22-GATE-EVIDENCE.md`, and the ONLY requirement tick of this phase: EXTRACT-04, DJAR-04, CPARITY-04,
