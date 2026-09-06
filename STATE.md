@@ -3,27 +3,27 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 23 CLOSED — 5/5 plans. DELIVER-01/02/03 all Validated.** The `dev.kettle.consumer` Gradle
-  plugin ships: a Scala 3 Gradle consumer applies one plugin + a normal `implementation(...)` and gets
-  consumer-generated TASTY with no manual step, via `KettleDerivedJarTransform` (`@CacheableTransform`,
-  custom `dev.kettle.derived` attribute, `ConsumerMain` out of process via `ExecOperations`) — NOT a
-  scalac plugin. 23-05 ran the both-legs full gate (`build --continue` 3.3.8 `6m41s` / 3.8.4 `6m58s`;
-  1415 tests / 0 / 0; all three purity tasks green), wrote `23-GATE-EVIDENCE.md`, and ticked
-  DELIVER-01/02/03. **No pre-blessed pickler-boundary exception this phase** (contrast Phases 20/21/22):
-  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` all byte-unchanged;
-  all new code in `kettle-gradle-plugin/src/main` + `build.gradle.kts` edits. Coverage: 19 Validated /
-  3 Pending (CPARITY-06, CVALID-01/02 — all Phase 24). Carried forward to Phase 24: EXTRACT-02's
-  `PermittedSubclasses` partial and `MetadataTypeMapper.classifierRef`'s nested-class-name gap (both
-  confirmed untouched again). Next: Phase 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach — the
-  milestone's falsifiable gate).
-stopped_at: Completed 23-05-PLAN.md — Phase 23 CLOSED
-last_updated: "2026-09-06T12:35:00Z"
-last_activity: 2026-09-06 — 23-05 committed; Phase 23 CLOSED 5/5, DELIVER-01/02/03 Validated, backed by 23-GATE-EVIDENCE.md; both-legs gate green (1415/0/0)
+  **Phase 24 IN PROGRESS — 1/7 plans. 24-01 done.** Closed the `MetadataTypeMapper.classifierRef`
+  dot-vs-`$` gap (carried unexercised since Phase 20): promoted `MetadataClassExtractor`'s
+  `toAsmInternalName` from `private` to `internal` and applied it at `classifierRef`'s own resolve
+  call site (`kettle-metadata-frontend/src/main` only). Proved zero spurious diagnostics on a nested
+  sealed-subclass hierarchy + a nested-type-as-declared-supertype fixture
+  (`ClassifierRefNormalizationTest`, `NestedClassifierDifferentialTest` against the shipped IR-plugin
+  oracle) plus a real-miss control still diagnosing exactly once. Settled Open Question 1: a Wave-0
+  `-Ycheck:all` probe against the already-shipped Phase-21/22 consumer-path TASTY (`YcheckProbeTest`)
+  MEASURED passing on BOTH matrix legs (3.3.8 and 3.8.4) — ships as a permanent regression guard, no
+  `-Ycheck:typer` fallback needed. `requirements: []` — no tick this plan (only 24-07 ticks
+  CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main`
+  byte-unchanged. Next: 24-02 (headless Arrow rung-3: `arrowGlueFixture` + multi-jar
+  `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs).
+stopped_at: Completed 24-01-PLAN.md
+last_updated: "2026-09-06T14:48:25Z"
+last_activity: 2026-09-06 — 24-01 committed (3 task commits); classifierRef dot-vs-$ gap closed, -Ycheck:all Wave-0 probe green both legs
 progress:
   total_phases: 6
   completed_phases: 5
-  total_plans: 29
-  completed_plans: 29
+  total_plans: 36
+  completed_plans: 30
 ---
 
 # Project State
@@ -53,8 +53,14 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **CLOSED, 5/5 plans. DELIVER-01/02/03
-Validated.** Next: Phase 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach). 23-01
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 1/7 plans.** 24-01 done
+(`1048a11`/`5f39540`/`a810835` — the `MetadataTypeMapper.classifierRef` dot-vs-`$` fix + its nested-
+classifier differential proof + the `-Ycheck:all` Wave-0 probe, all three tasks green, zero deviations,
+`requirements: []`). Next: 24-02 (headless Arrow rung-3: `arrowGlueFixture` + multi-jar
+`ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs). See `24-01-SUMMARY.md`.
+
+Phase 23 (Gradle Artifact-Transform Delivery + Caching) — **CLOSED, 5/5 plans. DELIVER-01/02/03
+Validated.** 23-01
 built the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + the publishing-chain fix + the
 `KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. 23-02
 proved DELIVER-01 + ROADMAP criterion 4 end-to-end: `ConsumerTransformAcceptanceTest` (real nested
