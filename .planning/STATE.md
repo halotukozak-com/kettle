@@ -3,31 +3,34 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 2/7 plans. 24-01/24-02 done.** 24-02: the real published
-  `io.arrow-kt:arrow-core-jvm:2.2.3` jar, resolved from Maven Central and consumed through the real
-  `DerivedJarAssembler` (headless rung-3, never the Gradle-plugin path), produces a derived jar a
-  real Scala 3 consumer compiles `-Werror` + `-Ycheck:all` and EXECUTES `Either`/`Option`/`Ior`/
-  extension-function/generics-with-variance values on BOTH matrix legs (`ArrowConsumerProofTest`,
-  8 tests, all green both legs) — CVALID-01's core surface cleared. Fixed four genuine, previously
-  -unexercised `kettle-metadata-frontend` bugs Arrow's real shape forced (a local/anonymous-class
-  crash, `kotlin/FunctionN`+`kotlin.collections` builtin-classifier gaps, a JDK-classpath resolution
-  gap, a generic-typealias type-parameter-scope bug) — all `kettle-metadata-frontend/src/main` only.
-  MEASURED milestone finding, honestly surfaced: the WHOLE real jar still carries 40 diagnostics/30
-  skips outside CVALID-01's required surface (Raise-DSL delegation — owned by 24-05; value classes —
-  CPARITY-06's own pre-blessed boundary; a frozen `kettle-tasty-emitter` overload-disambiguation
-  limit, no exception this phase) — zero touch Either/Option/Ior, precisely asserted. `requirements:
-  []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/
-  `kettle-tasty-emitter`/`kettle-consumer` `src/main` byte-unchanged. Next: 24-03 (kotlin-stdlib
-  denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run,
-  both legs).
-stopped_at: Completed 24-02-PLAN.md
-last_updated: "2026-09-06T15:36:00Z"
-last_activity: 2026-09-06 — 24-02 committed (3 task commits); headless Arrow rung-3 green both legs, -Ycheck:all both legs, 4 front-end bugs fixed
+  **Phase 24 IN PROGRESS — 3/7 plans. 24-01/24-02/24-03 done.** 24-03: CVALID-01's "consumed as a
+  dependency" wording, proven end-to-end through the real `dev.kettle.consumer` Gradle plugin.
+  `KettleDerivedJarTransform` gains a three-signal Kotlin-runtime-jar denylist (`isKotlinRuntimeJar`:
+  filename prefix + `Kotlin-Runtime-Component:` manifest line + `META-INF/kotlin-stdlib*.kotlin_module`
+  entry) so a real `kotlin-stdlib` / `kotlin-reflect` / `kotlinx-coroutines` / jetbrains-`annotations`
+  jar passes through byte-identical (`outputs.file(input)`) instead of being sent to `ConsumerMain`;
+  `StdlibPassThroughTest` trips each signal independently + a nested-`GradleRunner` SHA-256 byte-identity
+  proof. `ArrowTransformAcceptanceTest`: ONE full nested-`GradleRunner` build of a Scala 3 project
+  applying `dev.kettle.consumer` + `implementation("io.arrow-kt:arrow-core:2.2.3")` (real Maven Central
+  dep) + the `arrowGlueFixture` glue jar — `:compileScala` SUCCESS, real JVM executes
+  `Either`/`Option`/`Ior` exhaustive matching + `Either.swap()` + declaration-site variance, TASTY
+  attribute on the substituted `arrow-core-jvm` derived jar, GREEN on Scala 3.3.8 AND 3.8.4. Three
+  supporting `kettle-gradle-plugin/src/main` changes (all in scope): the transform threads an always-on
+  `kotlin-stdlib` classifier-resolution root (`@InputArtifactDependencies` carries compile scope only,
+  Arrow declares stdlib as `implementation`); the plugin exposes `KETTLE_KOTLIN_VERSION` from the
+  version resource; `kettle-metadata-frontend` is now published to the test repo so the out-of-process
+  `ConsumerMain` resolves 24-02's local-class fix. `requirements: []` — no tick this plan (only 24-07
+  ticks CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+  `src/main` byte-unchanged. Next: 24-04 (version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture +
+  `VersionSkewConsumerProofTest`, both legs).
+stopped_at: Completed 24-03-PLAN.md
+last_updated: "2026-09-06T19:20:00Z"
+last_activity: 2026-09-06 — 24-03 committed (2 task commits + metadata); Gradle-plugin end-to-end Arrow run green both legs, kotlin-runtime denylist landed
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 36
-  completed_plans: 31
+  completed_plans: 32
 ---
 
 # Project State
@@ -57,7 +60,31 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 2/7 plans.** 24-02 done
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 3/7 plans.**
+
+24-03 done (`8e67697`/`02218db` — the Kotlin-runtime-jar denylist in `KettleDerivedJarTransform`
+(`isKotlinRuntimeJar`, companion-object + unit-testable: filename-prefix OR `Kotlin-Runtime-Component:`
+manifest line OR `META-INF/kotlin-stdlib*.kotlin_module` entry — ANY one signal), `StdlibPassThroughTest`
+(each signal tripped independently on hand-built jars, negative control for real-shaped Arrow/Scala names,
+and the load-bearing nested-`GradleRunner` proof: real `kotlin-stdlib` on `implementation`, `:compileScala`
+still SUCCESS, SHA-256 byte-identity vs a dedicated `kotlinStdlibProbe` resolve), and
+`ArrowTransformAcceptanceTest` — ONE full `dev.kettle.consumer` nested-`GradleRunner` build against real
+`io.arrow-kt:arrow-core:2.2.3` + the `arrowGlueFixture` glue: `:compileScala` SUCCESS, real JVM executes
+`Either`/`Option`/`Ior`/`Either.swap()`/variance, TASTY attribute on the substituted `arrow-core-jvm` jar,
+GREEN on both legs. Arrow sibling jars (`arrow-atomic`/`-annotations`/`-exception-utils`) DERIVE harmlessly
+(build green either way). THREE `kettle-gradle-plugin/src/main` deviations, all in scope and necessary:
+(1) the transform threads an always-on `kotlin-stdlib` classifier-resolution root — `@InputArtifactDependencies`
+carries only compile-scope transitive deps, and Arrow declares `kotlin-stdlib` as an `implementation` dep, so
+arrow-core's derived package facades (which reference `kotlin.jvm.functions.FunctionN`) mapped against an
+incomplete classpath; (2) `KettleConsumerGradlePlugin` exposes `KETTLE_KOTLIN_VERSION` from the version
+resource to pin that stdlib; (3) `kettle-metadata-frontend` added to the test-repo publish list so the
+out-of-process `ConsumerMain` resolves 24-02's local/anonymous-class-skip fix instead of a stale jar. The
+nested consumer also declares `kotlin-stdlib:2.4.0` explicitly (Arrow's `implementation` scope leaves it off
+the consumer's own compileClasspath, but scalac needs the real `kotlin.jvm.functions.FunctionN` as Java
+interop). `requirements: []`. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+`src/main` byte-unchanged (verified before every commit). See `24-03-SUMMARY.md`.
+
+24-02 done
 (`fa0f0ee`/`9ec7d0a`/`a205c3a` — `arrowCoreProbe` + `arrowGlueFixture` fixture, the multi-jar
 `ConsumerJarOracle.assertRoundTripsAgainst` path, and `ArrowConsumerProofTest`: the real published
 `arrow-core-jvm-2.2.3.jar` through the real `DerivedJarAssembler` compiles `-Werror` + `-Ycheck:all`
@@ -1522,6 +1549,8 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 21 P04 | 25min | 3 tasks | 2 files |
 | Phase 21 P05 | 25min | 2 tasks | 2 files |
 | Phase 23 P02 | ~35min | 2 tasks | 2 files (0 production) |
+| Phase 24 P02 | ~3h | 3 tasks | 8 files (3 created; 4 kettle-metadata-frontend bug fixes) |
+| Phase 24 P03 | ~3h | 2 tasks | 6 files (1 created; 3 kettle-gradle-plugin/src/main deviations) |
 
 ## Accumulated Context
 
