@@ -45,7 +45,31 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
         "kotlin/MutableIterable", "kotlin/MutableCollection", "kotlin/MutableList", "kotlin/MutableSet",
         "kotlin/MutableMap", "kotlin/ByteArray", "kotlin/IntArray", "kotlin/LongArray", "kotlin/ShortArray",
         "kotlin/FloatArray", "kotlin/DoubleArray", "kotlin/CharArray", "kotlin/BooleanArray",
+        // Phase 24 / 24-02 (CVALID-01, forced by real Arrow's `Comparison.kt`/`Iterable.kt`): the SAME
+        // compiler built-in classifiers above, under their `kotlin/collections/...` FULLY-QUALIFIED metadata
+        // spelling -- MEASURED to appear literally this way (not the short `kotlin/List`-style form already
+        // in this set) at some real Arrow call sites. Both spellings name the identical no-physical-.class
+        // built-in; this is not a second type, just the long form Kotlin's own compiler also emits.
+        "kotlin/collections/Iterable", "kotlin/collections/Collection", "kotlin/collections/List",
+        "kotlin/collections/Set", "kotlin/collections/Map", "kotlin/collections/Map.Entry",
+        "kotlin/collections/Iterator", "kotlin/collections/MutableIterator", "kotlin/collections/MutableIterable",
+        "kotlin/collections/MutableCollection", "kotlin/collections/MutableList", "kotlin/collections/MutableSet",
+        "kotlin/collections/MutableMap",
     )
+
+/**
+ * Phase 24 / 24-02 (CVALID-01, forced by real Arrow's `Comparison.kt`/`Iterable.kt`/the `raise` package's
+ * function-typed parameters): Kotlin's own built-in function-type classifiers `kotlin/Function0` ..
+ * `kotlin/Function22` -- the metadata-level `ClassId` `kettle-mapper`'s `Scala3TypeMapping.isKotlinFunctionType`
+ * KDoc already documents as having "no `.class` file on any real classpath at all" (it is a SOURCE-level
+ * compiler marker; the real JVM-backed class is the differently-named `kotlin.jvm.functions.FunctionN`,
+ * resolved later by the mapper, never by this front-end). Same "no diagnostic, no resolve attempt" treatment
+ * as [KOTLIN_BUILTIN_CLASSIFIERS] -- a set literal cannot express 23 near-identical names cleanly, hence a
+ * regex sibling instead.
+ */
+private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
+
+private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
 /**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
@@ -153,8 +177,8 @@ class MetadataTypeMapper(
         // by the $-joined ASM internal name -- toAsmInternalName() (promoted `internal` in
         // MetadataClassExtractor.kt for this exact call) normalizes the lookup KEY only; `name` itself (and
         // packageName/simpleName below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
-        val resolved = if (name in KOTLIN_BUILTIN_CLASSIFIERS) null else index.resolve(name.toAsmInternalName())
-        if (resolved == null && name !in KOTLIN_BUILTIN_CLASSIFIERS) {
+        val resolved = if (name.isKnownUnbackedBuiltin()) null else index.resolve(name.toAsmInternalName())
+        if (resolved == null && !name.isKnownUnbackedBuiltin()) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
             // alone (packageName/simpleName are always available from the ClassName itself).
             diagnostics.skip(name, "unresolved classifier on the classpath", location)

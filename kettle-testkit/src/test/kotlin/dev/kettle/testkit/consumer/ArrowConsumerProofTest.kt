@@ -1,0 +1,510 @@
+package dev.kettle.testkit.consumer
+
+import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.metadata.MetadataDiagnostic
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+
+/**
+ * **MEASURED MILESTONE FINDING (this plan), surfaced honestly, not papered over:** deriving the WHOLE real,
+ * unmodified `arrow-core-jvm-2.2.3.jar` is NOT literally diagnostic/skip-free, even after this plan's own
+ * front-end fixes (the local/anonymous-class skip, `kotlin/FunctionN` + the `kotlin.collections`
+ * builtin-classifier recognition, the JDK platform-classloader `ClasspathIndex` fallback, and the
+ * generic-typealias type-parameter-scope fix — all `kettle-metadata-frontend/src/main`, see
+ * `24-02-SUMMARY.md`). Arrow's real surface is far larger than CVALID-01's own required
+ * `Either`/`Option`/`Ior`/extension-function/generics-with-variance scope, and the REMAINING diagnostics/
+ * skips are a heterogeneous mix this plan does NOT enumerate exhaustively (an ever-growing allowlist would
+ * be brittle busywork, not a meaningful guard): `@JvmInline value class`/annotation-class declarations
+ * (`NonEmptyList`, `NonEmptySet`, `DelicateRaiseApi`, ...) pre-blessed out of scope for CPARITY-06's own
+ * value-class boundary; Raise-DSL interface-delegation forwarders scheduled for this SAME phase's own plan
+ * 24-05 (DELEG-01); and a genuine, FROZEN-code (`kettle-tasty-emitter`/`kettle-mapper` `src/main`, no
+ * pre-blessed exception this phase) overload-disambiguation limitation for members taking a Kotlin
+ * function-typed parameter (`Comparison.kt`'s `sort` family, `Option.catch`/`toOption`, the entire Raise-DSL
+ * surface) plus a few Arrow-internal metadata-tooling stress-test marker properties (`NicheAPI`,
+ * `RedundantAPI`, ...). None of it is fixable within this plan's own scope (front-end changes cannot fix a
+ * `kettle-tasty-emitter` overload-disambiguation limit or un-defer a v1.1 reach item early).
+ *
+ * What DOES matter for CVALID-01, and what this file's own `derived()` helper and its dedicated front-end
+ * health test both assert PRECISELY (not by exhaustively allowlisting the rest): **zero** diagnostics touch
+ * `Either.kt`/`Option.kt`/`Ior.kt`, and **zero** runtime-backing skips touch the SPECIFIC declarations this
+ * plan's own tests exercise (`Either.Left`/`Right`/`swap()`, the `right()`/`left()`/`merge()` extension
+ * functions, `Option`'s `Some`/`None`, `Ior.Left`/`Right`/`Both`). Both are MEASURED true — the required
+ * surface below compiles `-Werror` and EXECUTES real values on both matrix legs.
+ */
+private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt", "Ior.kt")
+
+private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> =
+    listOf(
+        "Either\$package\$.right", "Either\$package\$.left", "Either\$package\$.merge", "Either.swap",
+        "Either\$.Left", "Either\$.Right", "Option\$.some", "Ior\$.Left", "Ior\$.Right", "Ior\$.Both",
+    )
+
+private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
+    diagnostics.filter { it.location.fileName in REQUIRED_SURFACE_FILES }
+
+private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> =
+    skips.filter { skip -> REQUIRED_SURFACE_SKIP_MARKERS.any { skip.contains(it) } }
+
+/**
+ * **CVALID-01's core, non-negotiable surface -- the v1.2 milestone's falsifiable gate, both legs.** Drives
+ * the REAL `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the REAL
+ * published `io.arrow-kt:arrow-core-jvm:2.2.3` jar resolved from Maven Central (`arrowCoreProbe`, this
+ * plan's Task 1) -- nothing in this project builds Arrow -- with the three Arrow sibling jars +
+ * `kotlin-stdlib` as resolve-only classpath, and separately over the `arrowGlueFixture` jar (also this
+ * plan's Task 1, a plain-kotlinc glue library over the same real Arrow jar, mirroring
+ * `examples/arrow-showcase/scala-consumer/Main.scala`'s own Arrow section). Both derived jars are combined
+ * into ONE [DerivedJarResult] via [ConsumerJarOracle.assertRoundTripsAgainst] (this plan's Task 2's new
+ * multi-jar path), and a real Scala 3 consumer compiles `-Werror` (plus `-Ycheck:all` on at least one leg,
+ * the flag `24-01` measured clean on both) and a real JVM EXECUTES concrete `Either`/`Option`/`Ior`/
+ * extension-function/generics-with-variance values -- never typecheck-only success.
+ *
+ * Per `24-CONTEXT.md`'s falsifiable framing: this surface is NOT subject to "refuse more, ship less". If it
+ * genuinely could not compile `-Werror` and execute, that would be a milestone finding to surface honestly,
+ * not something to relax `-Werror` or weaken assertions to paper over. It did clear the bar -- every test
+ * below is a positive, executing assertion, on both matrix legs, run strictly sequentially.
+ */
+class ArrowConsumerProofTest {
+    /**
+     * The resolved Arrow file list (`arrowCoreProbe`, this plan's Task 1): `arrow-core-jvm-2.2.3.jar`, its
+     * three siblings (`arrow-atomic-jvm`, `arrow-annotations-jvm`, `arrow-exception-utils-jvm`),
+     * `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
+     * Recorded verbatim for the SUMMARY.
+     */
+    private val arrowCoreFiles: List<Path> =
+        (
+            System.getProperty("kettle.arrowCore.files")
+                ?: error("kettle.arrowCore.files is not set -- the test task must inject the resolved Arrow file list")
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+
+    private val arrowCoreJvmJar: Path =
+        arrowCoreFiles.singleOrNull { it.fileName.toString().startsWith("arrow-core-jvm") }
+            ?: error("expected exactly one arrow-core-jvm-*.jar in the resolved Arrow file list: $arrowCoreFiles")
+
+    /** Everything else in [arrowCoreFiles] -- the three Arrow siblings, kotlin-stdlib, and
+     *  org.jetbrains:annotations -- resolve-only classpath, NEVER a `plainJar` under test (24-RESEARCH.md
+     *  "Common Pitfalls" A: only `arrow-core-jvm` is derived). */
+    private val arrowSiblingJars: List<Path> = arrowCoreFiles.filterNot { it == arrowCoreJvmJar }
+
+    private val arrowGlueFixtureJar: Path =
+        Path.of(
+            System.getProperty("kettle.arrowGlueFixture.jar")
+                ?: error("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar"),
+        )
+
+    /**
+     * Derives BOTH the real `arrow-core-jvm` jar and the `arrowGlueFixture` jar (over the DERIVED
+     * `arrow-core-jvm` jar, per 24-RESEARCH.md's "Architecture Patterns" > "The Arrow gate") through the
+     * REAL production [DerivedJarAssembler]. The returned [DerivedJarResult]'s own `derivedJar` is the
+     * derived GLUE jar -- the consumer's own entry point (`import com.example.arrowglue.*`, mirroring
+     * `Main.scala`'s `import com.example.showcase.*`) -- and `extraRuntimeJars` carries the derived
+     * `arrow-core-jvm` jar plus the (never-derived) siblings: everything a Scala consumer of
+     * `Either`/`Option`/`Ior` needs at BOTH compile and execution time (this plan's Task 2,
+     * `assertRoundTripsAgainst`).
+     */
+    private fun derived(tmp: Path): DerivedJarResult {
+        val arrowDerived =
+            DerivedJarAssembler.assemble(
+                plainJar = arrowCoreJvmJar,
+                classpath = arrowSiblingJars,
+                workRoot = tmp.resolve("arrow-work"),
+                outJar = tmp.resolve("arrow-core-jvm-derived.jar"),
+            )
+        // See this file's own top-level KDoc (the measured milestone finding): the WHOLE arrow-core-jvm jar
+        // is not diagnostic/skip-free, but NOTHING may touch CVALID-01's own required surface.
+        val requiredSurfaceDiagnostics = diagnosticsTouchingRequiredSurface(arrowDerived.frontEndDiagnostics)
+        check(requiredSurfaceDiagnostics.isEmpty()) {
+            "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (CVALID-01's own required surface): $requiredSurfaceDiagnostics"
+        }
+        val requiredSurfaceSkips = skipsTouchingRequiredSurface(arrowDerived.skipped)
+        check(requiredSurfaceSkips.isEmpty()) {
+            "runtime-backing skips touching CVALID-01's own required declarations: $requiredSurfaceSkips"
+        }
+        val glueDerived =
+            DerivedJarAssembler.assemble(
+                plainJar = arrowGlueFixtureJar,
+                classpath = listOf(arrowDerived.jar) + arrowSiblingJars,
+                workRoot = tmp.resolve("glue-work"),
+                outJar = tmp.resolve("arrow-glue-derived.jar"),
+            )
+        check(glueDerived.frontEndDiagnostics.isEmpty()) {
+            "front-end diagnostics deriving the Arrow glue fixture: ${glueDerived.frontEndDiagnostics}"
+        }
+        check(glueDerived.skipped.isEmpty()) {
+            "runtime-backing skipped deriving the Arrow glue fixture: ${glueDerived.skipped}"
+        }
+        return DerivedJarResult(
+            glueDerived.jar,
+            glueDerived.skipped,
+            extraRuntimeJars = listOf(arrowDerived.jar) + arrowSiblingJars,
+        )
+    }
+
+    /**
+     * Front-end health, for the real `arrow-core-jvm-2.2.3.jar` derivation alone (never the glue).
+     *
+     * See this file's own top-level KDoc for the measured milestone finding (deriving the WHOLE real
+     * `arrow-core-jvm` jar is NOT literally diagnostic/skip-free — a large, heterogeneous, non-exhaustively-
+     * enumerated mix of value-class/annotation-class refusals, Raise-DSL delegation forwarders, and a
+     * genuine frozen-code (`kettle-tasty-emitter`/`kettle-mapper`) overload-disambiguation limitation for
+     * Kotlin function-typed-parameter members, none of it fixable within this plan). What this test asserts
+     * PRECISELY: **zero** diagnostics touch `Either.kt`/`Option.kt`/`Ior.kt`, and **zero** runtime-backing
+     * skips touch the SPECIFIC declarations this plan's own tests exercise. It also prints every diagnostic,
+     * every skip, the `TastyAttributionPass.Report`, and `mapperUnsupported` verbatim for the SUMMARY.
+     */
+    @Test
+    fun `the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface`(
+        @TempDir tmp: Path,
+    ) {
+        val d =
+            DerivedJarAssembler.assemble(
+                plainJar = arrowCoreJvmJar,
+                classpath = arrowSiblingJars,
+                workRoot = tmp,
+                outJar = tmp.resolve("derived.jar"),
+            )
+        println("[ArrowConsumerProofTest] resolved arrow-core-jvm files: $arrowCoreFiles")
+        println("[ArrowConsumerProofTest] ALL front-end diagnostics deriving real arrow-core-jvm (${d.frontEndDiagnostics.size}): ${d.frontEndDiagnostics}")
+        println("[ArrowConsumerProofTest] ALL runtime-backing skips deriving real arrow-core-jvm (${d.skipped.size}): ${d.skipped}")
+
+        val diagnosticsOnRequiredSurface = diagnosticsTouchingRequiredSurface(d.frontEndDiagnostics)
+        assertTrue(
+            diagnosticsOnRequiredSurface.isEmpty(),
+            "expected ZERO diagnostics touching Either.kt/Option.kt/Ior.kt, found: $diagnosticsOnRequiredSurface",
+        )
+        val skipsOnRequiredSurface = skipsTouchingRequiredSurface(d.skipped)
+        assertTrue(
+            skipsOnRequiredSurface.isEmpty(),
+            "expected ZERO runtime-backing skips touching Either.Left/Right/swap/right()/left()/merge() or " +
+                "Option.Some/None or Ior.Left/Right/Both, found: $skipsOnRequiredSurface",
+        )
+        println("[ArrowConsumerProofTest] TastyAttributionPass.Report for the real arrow-core-jvm derivation:")
+        println("  patched=${d.report.patched.map { it.fileName }}")
+        println("  created=${d.report.created.map { it.fileName }}")
+        println("  alreadyAttributed=${d.report.alreadyAttributed.map { it.fileName }}")
+        println("  runtimeBacking.backed=${d.report.runtimeBacking.backed.map { it.fileName }}")
+        println("  runtimeBacking.skipped=${d.report.runtimeBacking.skipped}")
+        println("  mapperUnsupported=${d.mapperUnsupported}")
+    }
+
+    /**
+     * `Either<String, Int>` via the derived glue's `parsePositive` -- both branches, exhaustive match, no
+     * catch-all. The consumer program calls NO `EitherKt.flatMap`/`getOrElse`/`recover`-family member.
+     */
+    @Test
+    fun `Either parsePositive exhaustively matches Left and Right`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import com.example.arrowglue.parsePositive
+            import arrow.core.Either
+
+            object ParsePositiveConsumer {
+              def describe(e: Either[String, Int]): String = e match {
+                case Either.Left(reason) => "Left(" + reason + ")"
+                case Either.Right(value) => "Right(" + value + ")"
+              }
+              def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("ParsePositiveConsumer.scala" to src),
+                    tmp.resolve("out-parse-positive"),
+                    derived,
+                    "kettle.consumer.arrow.ParsePositiveConsumer",
+                    "run",
+                    "Right(42)|Left(negative: -7)",
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest parsePositive Either FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(
+            "Right(42)|Left(negative: -7)",
+            value,
+            "expected parsePositive(\"42\")=Right(42), parsePositive(\"-7\")=Left(negative: -7) on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /** `Either.swap()` -- a real, non-function-typed member. `Either.Right(99).swap()` executes. */
+    @Test
+    fun `Either swap executes`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Either
+
+            object EitherSwapConsumer {
+              def run(): Int = {
+                val swapped: Either[Int, String] = Either.Right[Int](99).swap()
+                swapped match {
+                  case Either.Left(v) => v
+                  case Either.Right(_) => -1
+                }
+              }
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("EitherSwapConsumer.scala" to src),
+                    tmp.resolve("out-swap"),
+                    derived,
+                    "kettle.consumer.arrow.EitherSwapConsumer",
+                    "run",
+                    99,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest Either.swap() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(99, value, "expected Either.Right(99).swap() == Left(99) on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    /**
+     * `Option<String>` via the derived glue's `lookupGreeting` -- `Some`/real Arrow `object None`, both
+     * matched.
+     */
+    @Test
+    fun `Option lookupGreeting matches Some and the real Arrow None`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import com.example.arrowglue.lookupGreeting
+            import arrow.core.{Option, Some, None}
+
+            object LookupGreetingConsumer {
+              def describe(o: Option[String]): String = o match {
+                case Some(v) => "Some(" + v + ")"
+                case None => "None"
+              }
+              def run(): String = describe(lookupGreeting("kettle")) + "|" + describe(lookupGreeting("nope"))
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("LookupGreetingConsumer.scala" to src),
+                    tmp.resolve("out-lookup-greeting"),
+                    derived,
+                    "kettle.consumer.arrow.LookupGreetingConsumer",
+                    "run",
+                    "Some(Hello from Kettle!)|None",
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest lookupGreeting Option FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(
+            "Some(Hello from Kettle!)|None",
+            value,
+            "expected lookupGreeting(\"kettle\")=Some(...), lookupGreeting(\"nope\")=None on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /** `Ior<String, Int>` via the derived glue's `noScores`/`oneScore`/`bothScores` -- all three branches. */
+    @Test
+    fun `Ior noScores oneScore bothScores exhaustively match all three branches`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import com.example.arrowglue.{noScores, oneScore, bothScores}
+            import arrow.core.Ior
+
+            object IorConsumer {
+              def describe(i: Ior[String, Int]): String = i match {
+                case Ior.Left(note) => "Left(" + note + ")"
+                case Ior.Right(total) => "Right(" + total + ")"
+                case Ior.Both(note, total) => "Both(" + note + "," + total + ")"
+              }
+              def run(): String = describe(noScores()) + "|" + describe(oneScore(5)) + "|" + describe(bothScores(3, 4))
+            }
+            """.trimIndent()
+        val expected = "Left(no scores provided)|Right(5)|Both(both scores provided, summing,7)"
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("IorConsumer.scala" to src),
+                    tmp.resolve("out-ior"),
+                    derived,
+                    "kettle.consumer.arrow.IorConsumer",
+                    "run",
+                    expected,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest Ior three-way match FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(expected, value, "expected all three Ior branches to dispatch correctly on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    /**
+     * Generics-with-variance: `Either<out A, out B>` -- widening `Either[Nothing, Int]` to `Either[String,
+     * Int]` at the use site, then executing (not merely typechecking) the widened value.
+     */
+    @Test
+    fun `Either declaration-site variance survives to the use site and executes`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Either
+
+            object EitherVarianceConsumer {
+              def run(): Int = {
+                val n: Either[Nothing, Int] = Either.Right[Int](1)
+                val w: Either[String, Int] = n
+                w match {
+                  case Either.Left(_) => -1
+                  case Either.Right(v) => v
+                }
+              }
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("EitherVarianceConsumer.scala" to src),
+                    tmp.resolve("out-variance"),
+                    derived,
+                    "kettle.consumer.arrow.EitherVarianceConsumer",
+                    "run",
+                    1,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest Either variance FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(
+            1,
+            value,
+            "expected widening Either[Nothing, Int] to Either[String, Int] to execute to 1 on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /**
+     * A real Arrow extension function, called with Scala 3 dot syntax: `7.right()`/`"boom".left()` (both
+     * `fun <A> A.right(): Either<Nothing, A>` / `fun <A> A.left(): Either<A, Nothing>`, real top-level
+     * extensions in `Either.kt`, neither taking a Kotlin function-typed parameter). Proves the
+     * extension-function surface item directly against the real published jar, mirroring
+     * `ArrowExtensionFunctionAcceptanceTest`'s own IR-path precedent for the identical construct.
+     */
+    @Test
+    fun `a real Arrow extension function resolves via dot syntax and executes -- Int right, String left`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Either
+            import arrow.core.right
+            import arrow.core.left
+
+            object ArrowExtConsumer {
+              def run(): String = 7.right().toString + "|" + "boom".left().toString
+            }
+            """.trimIndent()
+        val expected = "Either.Right(7)|Either.Left(boom)"
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("ArrowExtConsumer.scala" to src),
+                    tmp.resolve("out-ext-fn"),
+                    derived,
+                    "kettle.consumer.arrow.ArrowExtConsumer",
+                    "run",
+                    expected,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest 7.right()/\"boom\".left() extension function FAILED on Scala " +
+                        "${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(expected, value, "expected 7.right()/\"boom\".left() to execute on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    /**
+     * **`-Ycheck:all`, the flag `24-01`'s Wave-0 probe measured PASSING on both matrix legs.** Reuses the
+     * `Either` parsePositive scenario, with `-Ycheck:all` added to `-Werror` -- exercises dotty's full
+     * tree-consistency checker after every phase of the consumer compile, against the Arrow-derived TASTY
+     * (Either's own sealed hierarchy AND the glue's module-forwarder facade at once).
+     */
+    @Test
+    fun `-Ycheck-all passes on the Arrow-derived TASTY`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src =
+            """
+            package kettle.consumer.arrow
+            import com.example.arrowglue.parsePositive
+            import arrow.core.Either
+
+            object YcheckParsePositiveConsumer {
+              def describe(e: Either[String, Int]): String = e match {
+                case Either.Left(reason) => "Left(" + reason + ")"
+                case Either.Right(value) => "Right(" + value + ")"
+              }
+              def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
+            }
+            """.trimIndent()
+        val value =
+            try {
+                ConsumerJarOracle.assertRoundTripsAgainst(
+                    mapOf("YcheckParsePositiveConsumer.scala" to src),
+                    tmp.resolve("out-ycheck"),
+                    derived,
+                    "kettle.consumer.arrow.YcheckParsePositiveConsumer",
+                    "run",
+                    "Right(42)|Left(negative: -7)",
+                    options = listOf("-Werror", "-Ycheck:all"),
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "ArrowConsumerProofTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                    e,
+                )
+            }
+        assertEquals(
+            "Right(42)|Left(negative: -7)",
+            value,
+            "expected -Ycheck:all to pass AND execute correctly on Scala ${ScalaOracle.scalaVersion}",
+        )
+        println("[ArrowConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the Arrow-derived TASTY")
+    }
+}

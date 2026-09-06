@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KVisibility
 import java.nio.file.Path
+import kotlin.metadata.isLocalClassName
 import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
@@ -85,6 +86,17 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // through its owner's `nestedClasses` recursion (MetadataClassExtractor) -- skip it here
                     // so it is never ALSO surfaced as a spurious top-level file member.
                     if (AsmClassFacts.nestingOf(classFile.node) != null) continue
+                    // Phase 24 / 24-02 (CVALID-01, forced by real Arrow's inline `Sequence.kt` zip/etc.
+                    // helpers): a LOCAL class or anonymous object (`KmClass.name` starting with '.' --
+                    // `ClassName.isLocalClassName()`, kotlin-metadata-jvm's own documented convention "used
+                    // by the Kotlin compiler to prevent lookup of this name in resolution") has an
+                    // EnclosingMethod-style JVM nesting shape `AsmClassFacts.nestingOf` does not recognize as
+                    // a member-class owner link, so it falls through the guard above -- but it is not a
+                    // reachable top-level declaration either (it has no qualifiable name at all) and must be
+                    // skipped here the same way a SyntheticClass already is below, never fed to
+                    // `splitClassName` (which would otherwise treat the leading '.' as a real path segment
+                    // and mis-derive a malformed, `.`-prefixed package name -- see `24-02-SUMMARY.md`).
+                    if (metadata.kmClass.name.isLocalClassName()) continue
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: continue
                     val fileName = AsmClassFacts.sourceFileOf(classFile.node)
                     if (fileName.isEmpty()) {
@@ -208,7 +220,19 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
 /** Public top-level `typealias` declarations only (TYPEALIAS-01/02's own visibility filter, mirroring
  * `IrModuleExtractor`'s `decl.visibility.toKVisibility() == KVisibility.PUBLIC` guard) -- Phase 20's own
- * fixture set declares none (20-CONTEXT.md), so this path is implemented fully general but UNEXERCISED here. */
+ * fixture set declares none (20-CONTEXT.md), so this path was implemented fully general but UNEXERCISED
+ * there. Phase 24 / 24-02 (CVALID-01, forced by real Arrow's OWN generic `typealias EitherNel<A, B> =
+ * Either<NonEmptyList<A>, B>` / `typealias IorNel<A, B> = Ior<NonEmptyList<A>, B>`) is the first fixture to
+ * exercise a GENERIC top-level typealias here, and it surfaced a genuine, previously-unexercised bug: a
+ * generic alias's own `expandedType` references ITS OWN declared type parameters by numeric id (exactly
+ * like a class's or function's own type parameters, `TypeParameterScope`'s whole reason for existing), but
+ * this call mapped it against `TypeParameterScope.EMPTY` regardless -- spuriously diagnosing "no enclosing
+ * scope frame declares this id" for every one of the alias's own type parameters. Fixed by pushing
+ * [kotlin.metadata.KmTypeAlias.typeParameters] onto a fresh scope first, mirroring every other
+ * type-parameter-owning declaration in this front-end (class/function). This does NOT change the SEPARATE,
+ * correct, already-existing `kettle-mapper` refusal of a generic type alias (LAMBDAtpt not yet measured,
+ * `KotlinToScala3Mapper`'s own diagnostic) -- that refusal is keyed off `typeParameterNames.isNotEmpty()`
+ * and fires exactly as before; only the front-end's OWN spurious diagnostic is gone. */
 private fun publicTypeAliases(
     aliases: List<kotlin.metadata.KmTypeAlias>,
     types: MetadataTypeMapper,
@@ -217,9 +241,10 @@ private fun publicTypeAliases(
     aliases
         .filter { types.toKVisibility(it.visibility) == KVisibility.PUBLIC }
         .map { alias ->
+            val aliasScope = TypeParameterScope.EMPTY.push(alias.typeParameters)
             KTypeAliasDecl(
                 name = alias.name,
-                target = types.toKTypeRef(alias.expandedType, TypeParameterScope.EMPTY, location),
+                target = types.toKTypeRef(alias.expandedType, aliasScope, location),
                 typeParameterNames = alias.typeParameters.map { it.name },
                 location = location,
             )

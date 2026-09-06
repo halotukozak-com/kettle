@@ -77,7 +77,7 @@ class ClasspathIndex private constructor(
     fun kmClassOf(internalName: String): KmClass? = (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
     private fun resolveUncached(internalName: String): ResolvedClassifier? {
-        val bytes = bytesOf(internalName) ?: return null
+        val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName) ?: return null
         val classFile = MetadataReader.read(bytes)
         val metadata = classFile.metadata
         return if (metadata is KotlinClassMetadata.Class) {
@@ -85,6 +85,26 @@ class ClasspathIndex private constructor(
         } else {
             ResolvedClassifier.JavaOrMetadataless(internalName, classFile)
         }
+    }
+
+    /**
+     * Phase 24 / 24-02 (CVALID-01, forced by real Arrow's own `ArrowCoreInternalException : RuntimeException`
+     * / `Comparison.kt`'s `java.util.Comparator` usage): a genuinely real JDK class -- `java/` or `javax/`
+     * only, deliberately narrow -- is NEVER packaged into any jar this project's own `classpath` roots would
+     * carry (the JDK ships no `rt.jar`; its own classes live in the run-time image's `java.base` module), yet
+     * a plain, arbitrary published Kotlin jar routinely extends/references one directly. Rather than a
+     * per-classifier name guess at `isInterface` (unsafe -- `java.util.Comparator` is an interface,
+     * `java.lang.RuntimeException` is not), this is a genuine, real classfile read off the CURRENTLY RUNNING
+     * JVM's own platform classloader (which always has `java.base` etc. on it, regardless of what jars this
+     * index was built from) through the exact same [MetadataReader.read] pipeline every other entry uses --
+     * so [ResolvedClassifier.JavaOrMetadataless.isInterface]'s ASM `ACC_INTERFACE` read is exactly as
+     * authoritative as it is for any indexed jar entry. Scoped to `java/`/`javax/` ONLY: a name outside those
+     * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
+     * silently paper over a real classpath gap.
+     */
+    private fun bootstrapBytesOf(internalName: String): ByteArray? {
+        if (!(internalName.startsWith("java/") || internalName.startsWith("javax/"))) return null
+        return ClassLoader.getPlatformClassLoader().getResourceAsStream("$internalName.class")?.use { it.readBytes() }
     }
 
     companion object {
