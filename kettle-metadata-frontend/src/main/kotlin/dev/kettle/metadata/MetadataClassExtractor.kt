@@ -80,15 +80,17 @@ class MetadataClassExtractor(
         ownerInternalName: String? = null,
         outerScope: TypeParameterScope = TypeParameterScope.EMPTY,
     ): KClassDecl? {
+        val location = locationOf(classFile.node)
+
         // Out-of-scope guard FIRST, same semantics as IrModuleExtractor.extractClass's own: a single
         // unsupported declaration is skipped, never aborts the whole module's extraction (ARCHITECTURE.md's
-        // "skip with warning, never abort").
+        // "skip with warning, never abort"). The skip is LOCATED at the declaration's own SourceFile
+        // (24-06: a `@JvmInline value class` declaration in the fidelity-reach fixture surfaced this as the
+        // one still-unlocated front-end diagnostic -- "never a silent/unlocated gap").
         if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY || kmClass.isValue) {
-            diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class", KSourceLocation.UNKNOWN)
+            diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class", location)
             return null
         }
-
-        val location = locationOf(classFile.node)
         val (packageName, simpleName) = splitClassName(kmClass.name)
         val classScope = outerScope.push(kmClass.typeParameters)
 
