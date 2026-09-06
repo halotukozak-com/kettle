@@ -321,7 +321,7 @@ since this phase's own tests run NESTED GradleRunner builds)
   execution + TASTY-attribute check, plus the substitution-not-prepend negative control — completed 2026-09-06
 - [x] 23-03-PLAN.md — DELIVER-02 caching/incremental proofs: second-build no-op, unrelated-touch no-op,
   dependency-hash-bump invalidation, Scala-version-bump invalidation — completed 2026-09-06
-- [ ] 23-04-PLAN.md — DELIVER-03 checkConsumerPurity gate + the dependency-verification regression guard
+- [x] 23-04-PLAN.md — DELIVER-03 checkConsumerPurity gate + the dependency-verification regression guard — completed 2026-09-06
 - [ ] 23-05-PLAN.md — the both-legs phase gate, 23-GATE-EVIDENCE.md, and the DELIVER-01/02/03 ticks
 
 ### Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach
@@ -379,7 +379,7 @@ consumer path additively as reach allows.
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 3/5            | In progress | -          |
+| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 4/5            | In progress | -          |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
