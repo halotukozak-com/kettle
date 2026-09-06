@@ -123,25 +123,25 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SHARE-01 | TBD | Pending |
-| SHARE-02 | TBD | Pending |
-| SHARE-03 | TBD | Pending |
-| TSPIKE-01 | TBD | Pending |
-| TSPIKE-02 | TBD | Pending |
-| SBT-01 | TBD | Pending |
-| SBT-02 | TBD | Pending |
-| SBT-03 | TBD | Pending |
-| SBT-04 | TBD | Pending |
-| MILL-01 | TBD | Pending |
-| MILL-02 | TBD | Pending |
-| MILL-03 | TBD | Pending |
-| SCALACLI-01 | TBD | Pending |
+| SHARE-01 | Phase 25 | Pending |
+| SHARE-02 | Phase 25 | Pending |
+| SHARE-03 | Phase 25 | Pending |
+| TSPIKE-01 | Phase 26 | Pending |
+| TSPIKE-02 | Phase 26 | Pending |
+| SBT-01 | Phase 27 | Pending |
+| SBT-02 | Phase 27 | Pending |
+| SBT-03 | Phase 27 | Pending |
+| SBT-04 | Phase 27 | Pending |
+| MILL-01 | Phase 28 | Pending |
+| MILL-02 | Phase 28 | Pending |
+| MILL-03 | Phase 28 | Pending |
+| SCALACLI-01 | Phase 29 | Pending |
 
 **Coverage:**
 - v1.3 requirements: 13 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 13 ⚠️ (expected — filled by `/gsd:new-milestone`'s roadmap step)
+- Mapped to phases: 13 (100%)
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-06 — initial definition, derived from `.planning/research/SUMMARY.md`*
+*Last updated: 2026-09-06 — ROADMAP.md created (Phases 25-29), all 13 requirements mapped, 100% coverage, zero orphans.*

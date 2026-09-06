@@ -17,7 +17,12 @@ Kettle-quality TASTY out — a new `@Metadata`+bytecode extraction front-end fee
 `kettle-mapper` / `kettle-tasty-emitter` cores, a derived-jar emitter (the dependency's `.class` files patched
 with a `TASTY` attribute + the generated `.tasty` + runtime-backing classes), and a Gradle artifact-transform
 delivery step — gated by a measurement-first feasibility spike and validated against Arrow consumed as its own
-published jars. **v1.3** is not yet scoped.
+published jars. **v1.3** extends delivery beyond Gradle: the already build-tool-agnostic `kettle-consumer`
+headless CLI (unchanged from v1.2) gets a shared, tool-agnostic classifier/cache-key module, then new sbt and
+Mill plugins that hook each tool's own classpath-producing step the way the Gradle artifact transform did, plus
+an honest, documented answer for scala-cli (which exposes no post-resolution extension point at all) — gated by
+the same measurement-first spike discipline v1.2's Phase 19 established, this time for two new build tools
+instead of one.
 
 ## Milestones
 
@@ -26,7 +31,7 @@ published jars. **v1.3** is not yet scoped.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
-- 📋 **v1.3** — not yet scoped, run `/gsd:new-milestone`
+- 🚧 **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (planned)
 
 ## Phases
 
@@ -83,18 +88,169 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
-### 📋 v1.3 (Planned)
+### 🚧 v1.3 Build-Tool Delivery Beyond Gradle — Phases 25-29 (Planned)
 
-Not yet scoped — run `/gsd:new-milestone`. Starting brief (see `.planning/PROJECT.md`'s "Current Milestone:
-Planning v1.3" section): a consumer-side Scala 3 compiler plugin reading Kotlin `@Metadata` directly, reusing
-`kettle-mapper`; candidate build-tool plugins beyond Gradle (Mill, sbt, scala-cli) driving the already-decoupled
-`kettle-consumer` headless core; v1.2's carry-forwards (EXTRACT-02's `PermittedSubclasses`, the nested-class
-`val`-accessor-name gap) as candidate scope.
+**Milestone Goal:** The same "one config line, no manual step" delivery experience v1.2 proved on Gradle now
+also holds for sbt and Mill, and scala-cli users get an honest, documented answer instead of silence. Every
+new delivery layer is a thin adapter in front of the unchanged, already-shipped `kettle-consumer` headless CLI
+contract (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) — Kotlin-fidelity coverage itself is NOT
+re-validated this milestone; only delivery correctness is.
+
+**Cross-cutting rules for every v1.3 phase:**
+
+- **Frozen-engine boundary, no exception.** `kettle-model` / `kettle-mapper` / `kettle-tasty-emitter` /
+  `kettle-metadata-frontend` / `kettle-consumer`'s own `src/main` are a "do not touch" boundary for this whole
+  milestone — matching v1.2 Phases 23-24's precedent (a Gradle-plugin-only delivery milestone), NOT the earlier
+  Phase 20-22 pickler-boundary exceptions. Every new delivery layer only ever invokes `kettle-consumer` as an
+  out-of-process CLI, exactly as the Gradle artifact transform already does.
+- **Real-tool rung-3 evidence for every requirement tick.** A real sbt/Mill build (never a mocked/faked
+  build-tool API) → a real Kettle-derived jar → a real `scalac` compile → real JVM execution — never
+  `.compile().success` alone, and never typecheck-only. Mirrors v1.0-v1.2's founding "measured, not assumed"
+  discipline, applied to two new build tools instead of Kotlin-fidelity constructs.
+- **Sequential plan execution within every phase** — concurrent-build-tool-daemon hazard, generalizing v1.2's
+  "never run two full Gradle builds concurrently against the same non-worktree checkout" finding to sbt's own
+  lock files and Mill's own long-lived daemon.
+- **Only a phase's designated closing plan ticks its requirement IDs** — measurement/spike plans carry none;
+  every ROADMAP / STATE / REQUIREMENTS edit hand-verified before commit (the real, repeatedly-observed
+  `gsd-tools` corruption bug tracked across every prior milestone).
+- **Spike before commit.** Any sbt-major-split, cross-tool-substitution-mechanism, or classloader-isolation
+  claim is settled by a real scratch-project measurement (Phase 26) before the corresponding implementation
+  phase (27/28) begins — mirrors v1.2 Phase 19's foundation-blocker discipline.
+
+- [ ] **Phase 25: Shared Consumer-Support Extraction** — `kettle-consumer-support`, a new tool-agnostic module
+  hoisting the jar classifier and cache-key logic out of `kettle-gradle-plugin`, so sbt/Mill don't each grow
+  their own copy of a denylist that has already drifted once (v1.2 24-03) — **Requirements**: SHARE-01,
+  SHARE-02, SHARE-03
+- [ ] **Phase 26: Foundation Spikes — sbt/Mill Scope-Lock** — real scratch-project probes settle which sbt
+  major(s) are in scope and whether a single GAV-identical shadow-Maven-repository substitution mechanism can
+  serve multiple tools, before either implementation phase begins — **Requirements**: TSPIKE-01, TSPIKE-02
+- [ ] **Phase 27: sbt Delivery** — `kettle-sbt-plugin`, one `addSbtPlugin` line substitutes derived jars on
+  both `Compile` and `Runtime` classpaths, isolated via a forked subprocess, cached, validated against real
+  published Arrow — **Requirements**: SBT-01, SBT-02, SBT-03, SBT-04
+- [ ] **Phase 28: Mill Delivery** — `kettle-mill-plugin`, one trait mixin substitutes derived jars on both
+  `compileClasspath` and `runClasspath` targets, `PathRef`-cached via Mill's own task-caching model, validated
+  against real published Arrow — **Requirements**: MILL-01, MILL-02, MILL-03
+- [ ] **Phase 29: scala-cli — Honest Answer** — documentation states the honest, measured scala-cli answer
+  (`scala-cli export --sbt|--mill` then apply the new plugin), proven to actually work end-to-end, not just
+  asserted — **Requirements**: SCALACLI-01
+
+### Phase 25: Shared Consumer-Support Extraction
+
+**Goal**: Jar-classification and cache-key logic used by every future build-tool integration lives in one new,
+tool-agnostic module — never copy-pasted per tool — and the existing, shipped Gradle delivery mechanism is
+unaffected by the refactor.
+**Depends on**: Phase 24 (v1.2 complete; this milestone's first phase)
+**Requirements**: SHARE-01, SHARE-02, SHARE-03
+**Success Criteria** (what must be TRUE):
+  1. A new `kettle-consumer-support` module exists, containing the jar classifier (`carriesKotlinMetadata`/
+     `isKotlinRuntimeJar`, hoisted out of `kettle-gradle-plugin`) and a derived-jar cache-key/path helper
+     keyed on `(jarContentHash, kettleVersion, scalaVersion)`, each with its own unit test suite exercised
+     against real jar fixtures, not mocks.
+  2. `kettle-gradle-plugin`'s consumer-side artifact transform calls into `kettle-consumer-support` for both
+     classification and cache-key logic instead of its own private, previously-duplicated implementation.
+  3. `kettle-gradle-plugin`'s full existing test suite — including the v1.2 rung-3 Gradle consumer tests and
+     the real-Arrow CVALID-01/02 tests — passes unmodified after the refactor: zero regression.
+  4. The shared cache format `(jarContentHash, kettleVersion, scalaVersion) → derivedJarPath` is exercised by
+     a real on-disk write-then-read round-trip test, independent of any specific build tool, proving it is
+     genuinely reusable by sbt/scala-cli (which lack their own native content-hash cache equivalent).
+**Plans**: TBD
+
+### Phase 26: Foundation Spikes — sbt/Mill Scope-Lock
+
+**Goal**: Before any sbt- or Mill-specific delivery code is written, the sbt major-version scope and the
+feasibility of a single cross-tool substitution mechanism are settled by real, measured scratch-project probes
+— not assumed from documentation, mirroring v1.2 Phase 19's foundation-blocker discipline for a new pair of
+build tools.
+**Depends on**: Phase 25 (spikes reuse `kettle-consumer-support`'s classifier/cache-key shape when probing
+tool-classpath isolation)
+**Requirements**: TSPIKE-01, TSPIKE-02
+**Success Criteria** (what must be TRUE):
+  1. A real, disposable sbt scratch project exists (in-repo or in testkit) exercising a candidate
+     tool-classpath-isolation pattern (e.g. `extraProjects`), with its own resolved classpath inspected to
+     confirm `kettle-consumer`'s own tool dependencies (ASM, `kotlin-metadata-jvm`) do NOT leak onto the host
+     build's or a neighboring plugin's classpath.
+  2. A written scope-lock verdict document records which sbt major(s) v1.3 targets (1.x only, 2.x only, or
+     both) and why — backed by that measured probe, not documentation citations alone; sbt 1.x/2.x plugin
+     mutual incompatibility is confirmed or refuted with evidence, not assumed.
+  3. A real scratch probe against at least one build tool attempts the "GAV-identical shadow Maven repository"
+     substitution idea, and a written go/no-go verdict is recorded; a "no" is an acceptable, valid outcome
+     that simply confirms three separate task/target-override implementations are needed.
+  4. The verdicts from criteria 2-3 leave Phase 27 (sbt) and Phase 28 (Mill) each independently well-scoped —
+     confirmed by re-reading their requirements against the recorded verdicts before either phase starts
+     planning.
+**Plans**: TBD
+
+### Phase 27: sbt Delivery
+
+**Goal**: A Scala 3 sbt project gets Gradle-equivalent "one config line, no manual step" delivery: adding a
+single `addSbtPlugin(...)` line automatically substitutes plain Kotlin dependencies with Kettle-derived jars on
+both `Compile` and `Runtime` classpaths, isolated from the host build's own classloader, cached across builds,
+and validated against a real published Kotlin library.
+**Depends on**: Phase 25 (shared classifier/cache module), Phase 26 (scope-lock verdict determines which sbt
+major to target and confirms the isolation pattern)
+**Requirements**: SBT-01, SBT-02, SBT-03, SBT-04
+**Success Criteria** (what must be TRUE):
+  1. A real, from-scratch sbt project with a single `addSbtPlugin(...)` line and no other Kettle-specific
+     setting resolves a plain Kotlin dependency such that BOTH the `Compile`- and `Runtime`-scoped classpaths
+     contain the Kettle-derived jar in place of the original — confirmed by inspecting the actual resolved
+     classpath contents, not merely a successful compile.
+  2. Running the same real sbt build twice in a row (two genuine subprocess sbt invocations) shows the second
+     run reuses the cached derived jar with no re-derivation — proven via a log/timestamp-based no-op check,
+     not inferred from wall-clock speed alone.
+  3. A hostile-neighboring-plugin negative-control test proves the host build's classpath and a neighboring
+     plugin's classpath never gain `kettle-consumer`'s own tool dependencies (ASM, `kotlin-metadata-jvm`,
+     `tasty-core`), and a separate test proves derivation runs via a genuine forked subprocess — never sbt's
+     in-process `run`-task classloader-sandbox shortcut.
+  4. Real published `io.arrow-kt:arrow-core` (zero Kettle anywhere in Arrow's own build), added to a real sbt
+     project via only the new plugin, compiles and its `Either`/`Option`/extension-function usage executes
+     correctly on a real JVM — the sbt-delivery analogue of v1.2's CVALID-01, scoped to delivery correctness.
+**Plans**: TBD
+
+### Phase 28: Mill Delivery
+
+**Goal**: A Scala 3 Mill module gets the same delivery bar via Mill's own idiom: mixing in one trait
+automatically substitutes plain Kotlin `mvnDeps` with Kettle-derived jars on both `compileClasspath` and
+`runClasspath` targets, participating correctly in Mill's own content-hash task caching, and validated against
+a real published Kotlin library.
+**Depends on**: Phase 25 (shared classifier/cache module), Phase 26 (isolation-pattern lessons carried forward;
+sequenced after sbt per the research's architecture-shape/validation-target ordering rationale)
+**Requirements**: MILL-01, MILL-02, MILL-03
+**Success Criteria** (what must be TRUE):
+  1. A real, from-scratch Mill module with one header-import line plus one trait mixin and no other
+     Kettle-specific setting resolves a plain Kotlin `mvnDep` such that BOTH the `compileClasspath` and
+     `runClasspath` targets contain the Kettle-derived jar in place of the original — confirmed by inspecting
+     the actual target output, not merely a successful compile.
+  2. The derivation target returns a `PathRef`-wrapped result (never a bare `os.Path`), and running the same
+     real Mill build twice in a row shows the second run is a genuine cache hit with no re-derivation —
+     confirmed via Mill's own task-caching output/logs, not wall-clock speed alone.
+  3. Real published `io.arrow-kt:arrow-core` (zero Kettle anywhere in Arrow's own build), added to a real Mill
+     module via only the new mixin trait, compiles and its `Either`/`Option`/extension-function usage executes
+     correctly on a real JVM — the Mill-delivery analogue of CVALID-01, scoped to delivery correctness.
+**Plans**: TBD
+
+### Phase 29: scala-cli — Honest Answer
+
+**Goal**: A scala-cli user who reaches for Kettle gets a correct, documented, and PROVEN-to-work answer
+instead of silence or a false promise of automatic integration — matching TSPIKE research's finding that
+scala-cli exposes no post-resolution extension point of any kind.
+**Depends on**: Phase 26 (TSPIKE research already established scala-cli's architectural limit), Phase 27,
+Phase 28 (the documented redirect targets must actually exist and work)
+**Requirements**: SCALACLI-01
+**Success Criteria** (what must be TRUE):
+  1. Kettle's documentation contains a scala-cli section stating plainly that no automatic in-process
+     integration exists, with the architectural reason given (no post-resolution extension point), matching
+     TSPIKE-01/02's measured finding rather than an unverified assumption.
+  2. The documentation gives the concrete, copy-pasteable redirect: run `scala-cli export --sbt` or
+     `--mill`, then apply the corresponding new Kettle plugin (Phase 27 or 28) to the exported project.
+  3. A real scala-cli project with a plain Kotlin dependency is exported via `scala-cli export --sbt` (or
+     `--mill`), and the resulting exported project — with the new Kettle plugin applied — actually compiles
+     and executes against a real JVM, proving the documented path is real, not merely theoretical.
+**Plans**: TBD
 
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
-(v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete). v1.3 phase numbering will continue from 25.
+(v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -122,6 +278,11 @@ Planning v1.3" section): a consumer-side Scala 3 compiler plugin reading Kotlin 
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
+| 25. Shared Consumer-Support Extraction            | v1.3      | 0/?            | Not started | -          |
+| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 0/?            | Not started | -          |
+| 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
+| 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
+| 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -143,3 +304,6 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
+**v1.3: 0/5 phases, 0 plans complete — PLANNED 2026-09-06.** "Build-Tool Delivery Beyond Gradle" — 13/13
+requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26; SBT-01/02/03/04 → 27;
+MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Next: `/gsd:plan-phase 25`.
