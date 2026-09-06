@@ -68,12 +68,18 @@ val coreFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/
 val dataEnumSealedFixtureSrcDir =
     rootProject.layout.projectDirectory.dir("kettle-testkit/src/dataEnumSealedFixture/kotlin")
 
+// Phase 24 / 24-01: the nested-classifier fixture's ORIGINAL SOURCES, for NestedClassifierDifferentialTest's
+// IR oracle over the same kettle.nested.* .kt files the fixture jar was built from.
+val nestedClassifierFixtureSrcDir =
+    rootProject.layout.projectDirectory.dir("kettle-testkit/src/nestedClassifierFixture/kotlin")
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
+    inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -81,6 +87,7 @@ tasks.test {
                 "-Dkettle.scalaOracle.version=$scalaTestVersion",
                 "-Dkettle.coreFixture.srcDir=${coreFixtureSrcDir.asFile.absolutePath}",
                 "-Dkettle.dataEnumSealedFixture.srcDir=${dataEnumSealedFixtureSrcDir.asFile.absolutePath}",
+                "-Dkettle.nestedClassifierFixture.srcDir=${nestedClassifierFixtureSrcDir.asFile.absolutePath}",
             )
         },
     )
