@@ -107,3 +107,58 @@ tasks.test {
         },
     )
 }
+
+// Phase 23 / DELIVER-03: kettle-consumer is the HEADLESS derived-jar pipeline. It must never gain an
+// org.gradle-owned dependency -- the moment it does, a pipeline bug and a delivery (Gradle plugin) bug
+// stop being separable failure domains. This mirrors :kettle-model's checkModelPurity and
+// :kettle-metadata-frontend's checkFrontendPurity: the same four-classpath artifact-filename scan, with a
+// denylist keyed on org.gradle's own artifact naming instead of the Kotlin-compiler / Scala one.
+//
+// The first three substrings are CONFIRMED (measured 2026-09-06) to match the real Gradle 9.6.1 API
+// artifact filenames on :kettle-gradle-plugin's own resolved testCompileClasspath
+// (gradle-api-9.6.1.jar, gradle-test-kit-9.6.1.jar, gradle-installation-beacon-9.6.1.jar) -- so this is a
+// gate that genuinely can fire, not a guess that never matches anything. The last two are defensive
+// entries for the "consumer depends on a published org.gradle:* module" shape (gradle-core-api-*.jar,
+// gradle-base-services-*.jar) which does not occur on this project today.
+val forbiddenConsumerArtifacts =
+    listOf(
+        "gradle-api-",
+        "gradle-test-kit-",
+        "gradle-installation-beacon-",
+        "gradle-core-api-",
+        "gradle-base-services-",
+    )
+
+val checkConsumerPurity =
+    tasks.register("checkConsumerPurity") {
+        group = "verification"
+        description = "Fails if :kettle-consumer resolves any org.gradle-owned artifact (DELIVER-03)."
+        val classpaths =
+            listOf(
+                configurations.getByName("compileClasspath"),
+                configurations.getByName("runtimeClasspath"),
+                configurations.getByName("testCompileClasspath"),
+                configurations.getByName("testRuntimeClasspath"),
+            )
+        inputs.files(classpaths).withPropertyName("consumerClasspaths")
+        doLast {
+            val offenders =
+                classpaths
+                    .asSequence()
+                    .flatMap { it.files }
+                    .map { it.name }
+                    .filter { fileName -> forbiddenConsumerArtifacts.any { fileName.contains(it) } }
+                    .distinct()
+                    .sorted()
+                    .toList()
+            if (offenders.isNotEmpty()) {
+                throw GradleException(
+                    "DELIVER-03 violation: :kettle-consumer must have zero org.gradle dependencies, but resolved: $offenders",
+                )
+            }
+        }
+    }
+
+tasks.named("check") {
+    dependsOn(checkConsumerPurity)
+}
