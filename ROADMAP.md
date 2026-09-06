@@ -348,7 +348,16 @@ consumer path additively as reach allows.
    `REQUIREMENTS.md` traceability and `FEATURE-PARITY.md` reflect the final shipped / deferred status of every v1.2
    requirement. Only this closing phase ticks CVALID-01, CVALID-02, and CPARITY-06.
 
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+- [ ] 24-01-PLAN.md — classifierRef dot-vs-`$` fix + nested-classifier differential proof + `-Ycheck:all` Wave-0 probe
+- [ ] 24-02-PLAN.md — headless Arrow rung-3: `arrowGlueFixture` + multi-jar `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs
+- [ ] 24-03-PLAN.md — kotlin-stdlib denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run, both legs
+- [ ] 24-04-PLAN.md — version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture + `VersionSkewConsumerProofTest`, both legs
+- [ ] 24-05-PLAN.md — v1.1 fidelity reach, XS-S batch (nullable, typealias, interface delegation, operators, delegated/mutable properties, companion factories, default arguments) + differential proof
+- [ ] 24-06-PLAN.md — v1.1 fidelity reach, M batch (inner classes + value-class top-level-fun slice + generic-ctor refusal) + `24-REACH-LEDGER.md`
+- [ ] 24-07-PLAN.md — closing: full both-legs gate + `24-GATE-EVIDENCE.md` + `FEATURE-PARITY.md` Consumer-Side (v1.2) section + tick CPARITY-06/CVALID-01/CVALID-02
 
 ## Progress
 
