@@ -3,7 +3,38 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 5/7 plans. 24-01/24-02/24-03/24-04/24-05 done.** 24-05: CPARITY-06's XS-S
+  **Phase 24 IN PROGRESS — 6/7 plans. 24-01/24-02/24-03/24-04/24-05/24-06 done.** 24-06: CPARITY-06's
+  M batch ("refuse more, ship less" boundary), proven. Inner classes execute rung-3 on BOTH Scala 3
+  legs from the plain `reachFixture` jar (`InnerAndValue.kt` added): `new Outer.Inner(o, 5).describe()`
+  = `"x:5"` (reads BOTH outer + inner state — the folded `$outer` param, Option B), identity control
+  `"a:1|b:2"`. This is the FIRST fixture exercise of `MetadataClassExtractor.OUTER_BASE_NAME` /
+  `isOuterGeneric` ("fully general but UNTESTED" per its own KDoc since Phase 20) —
+  `InnerClassDifferentialTest` proves the metadata front-end's `$outer` synthesis produces a normalized
+  `KModule` byte-identical to the Phase-13 IR oracle for `Outer.Inner`, ZERO front-end logic change.
+  Inner class of a generic outer (`GenericOuter.View`, `isOuterGeneric`) is a LOCATED SKIP both legs
+  (frozen mapper `INNER_CLASS` diagnostic, Java-interop fallback), matching the IR path. The
+  `@JvmInline value class` top-level-`fun` slice SHIPS both legs: `render(mint(42L))` = `"user-42"`,
+  `slugify("Hello")` = `"hello"`, `twice(21)` = `42` (`kotlin.UInt` rides the same erase+mangle) — the
+  metadata front-end already populates `isValueClass`/`valueClassUnderlying`, zero mapper/emitter
+  spec-population. Every deeper value-class shape REFUSED with the located `FUTURE-05` diagnostic
+  (`idCount(List<UserId>)`); `class AppliedIntRepo : GRepo<Int>` REFUSED loudly (`APPLIEDtpt`/162
+  `scala.MatchError: 162`), asserted NOT fixed (the plan's literal `Wrapper : Comparable<Wrapper>`
+  can't repro it — `kotlin/Comparable` is a builtin dropped by the supertype partition — so a user
+  generic interface was substituted). `24-REACH-LEDGER.md` written: all 10 v1.1 construct groups have a
+  shipped slice; 1 LOCATED SKIP; a bounded set of IR-path-matching refusals; the `classifierRef` gap
+  CLOSED (24-01); EXTRACT-02 `PermittedSubclasses` still-deferred with the measured reason (real Arrow
+  is Java 8 — no attribute exists; nothing in scope forces it). The nested-plain-class `val`-accessor
+  gap (24-04/24-05): assessed — NOT a front-end population gap, it's a frozen shared-mapper/emitter
+  nested-class accessor-name choice (`name()` vs `getName()`); recorded as a located, narrow
+  v1.1-boundary limitation — no construct verdict depends on it. **Production code: one 2-line
+  `kettle-metadata-frontend/src/main` fix** — the value-class/annotation-class declaration skip is now
+  LOCATED at its own `SourceFile` (was the last unlocated front-end diagnostic; "never a silent gap");
+  no `$outer` logic touched. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+  `src/main` byte-unchanged. Full `:kettle-compiler-plugin:test` green (8m 33s, 0 failures — the whole
+  differential suite unregressed). `requirements: []` — CPARITY-06 ticks only in 24-07. Next: 24-07
+  (the both-legs phase gate + `24-GATE-EVIDENCE.md` + CVALID-01/02 + CPARITY-06 ticks).
+
+  **Phase 24 earlier plans.** 24-05: CPARITY-06's XS-S
   v1.1 fidelity-reach batch, proven. One plain-kotlinc `reachFixture` jar (`kettle.reach.*`, no
   `dev.kettle`) carries nullable types / nullable-primitive boxing, class-member operators, delegated &
   mutable properties, companion factories, default arguments, monomorphic typealias (incl.
@@ -21,10 +52,9 @@ status: >-
   `val`-accessor gap (`v()` vs kotlinc `getV()`) confirmed to touch `Tree.Leaf` / `DefaultsOuter.Nested`
   (proofs exercise those structurally, not via field reads) — still open for 24-06 / the ledger.
   `requirements: []` — no tick this plan (only 24-07 ticks CPARITY-06). `kettle-model`/`kettle-mapper`/
-  `kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` `src/main` byte-unchanged. Next:
-  24-06 (v1.1 fidelity reach, M batch).
+  `kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` `src/main` byte-unchanged.
 
-  **Phase 24 earlier plans.** 24-04: CVALID-02's version-skew
+  24-04: CVALID-02's version-skew
   slice, proven. One small `kettle.skew.*` fixture (a `Pair2` data class, a `Season` enum, a
   `Box<out T>` generic, a nested sealed `Node` hierarchy) is compiled to a jar TWICE — by the pinned
   Kotlin Gradle Plugin kotlinc 2.4.0 (`@Metadata mv=[2,4,0]`) and by a GENUINELY DIFFERENT real
@@ -46,14 +76,14 @@ status: >-
   `requirements: []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06).
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend`
   `src/main` byte-unchanged.
-stopped_at: Completed 24-05-PLAN.md
-last_updated: "2026-09-06T17:25:00Z"
-last_activity: 2026-09-06 — 24-05 committed (3 task commits + metadata); CPARITY-06 XS-S v1.1 fidelity-reach batch green both legs, zero production code
+stopped_at: Completed 24-06-PLAN.md
+last_updated: "2026-09-06T20:20:00Z"
+last_activity: 2026-09-06 — 24-06 committed (2 task commits + metadata); CPARITY-06 M batch (inner classes + value-class top-level-fun slice) green both legs; 24-REACH-LEDGER.md written; one 2-line kettle-metadata-frontend locate fix
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 36
-  completed_plans: 34
+  completed_plans: 35
 ---
 
 # Project State
@@ -83,7 +113,53 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 5/7 plans.**
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 6/7 plans.**
+
+24-06 done (`1dd4104`/`824dc68` — CPARITY-06's M batch, the "refuse more, ship less" boundary.
+`InnerAndValue.kt` added to `reachFixture`. **Inner classes SHIP rung-3 both legs:** `val o = new
+Outer("x"); new Outer.Inner(o, 5).describe()` = `"x:5"` (folded `$outer` param, Option B, reads BOTH
+outer `tag` + inner `n`); identity control `new Outer.Inner(a,1)` / `(b,2)` → `"a:1|b:2"`.
+`InnerClassConsumerProofTest` + `InnerClassDifferentialTest` — the FIRST fixture exercise of
+`MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric` ("fully general but UNTESTED" per its own
+KDoc since Phase 20): the metadata front-end's `$outer` synthesis produces a normalized `KModule`
+byte-identical to the Phase-13 IR oracle for `Outer.Inner`, ZERO front-end logic change. **Inner class
+of a generic outer (`GenericOuter.View`, `isOuterGeneric`): LOCATED SKIP** both legs — frozen mapper
+`INNER_CLASS` diagnostic (`kettle.reach.View: "...captures the outer's type parameters..." [at
+InnerAndValue.kt]`), `GenericOuter$View.class` Java-interop fallback; matches the IR path (both carry
+`isOuterGeneric=true`). **`@JvmInline value class` top-level-`fun` slice SHIPS both legs**
+(`ValueClassConsumerProofTest`): `render(mint(42L))` = `"user-42"` (value class over `Long`),
+`slugify("Hello")` = `"hello"` (over `String`), `twice(21)` = `42` (`kotlin.UInt` rides the same
+erase+mangle, RAW round-trip only) — the metadata front-end already populates
+`isValueClass`/`valueClassUnderlying`, ZERO mapper/emitter spec-population. **Every deeper value-class
+shape REFUSED with the located `FUTURE-05` diagnostic** (`idCount(List<UserId>)` — generic position).
+**`class AppliedIntRepo(private val n: Int) : GRepo<Int>` REFUSED loudly** (`APPLIEDtpt`/162
+`scala.MatchError: 162`), asserted NOT fixed (ROADMAP v1.2 cross-cutting rule) — DEVIATION: the plan's
+literal `class Wrapper : Comparable<Wrapper>` can't repro the gap on the metadata path (`kotlin/Comparable`
+is a compiler built-in with no `.class`, dropped by the supertype partition → `Wrapper` maps as a plain
+class), so a user generic interface (`GRepo<T>`) was substituted. **`24-REACH-LEDGER.md` written** — the
+full per-construct CPARITY-06 record: all 10 v1.1 construct groups have a shipped slice; 1 LOCATED SKIP;
+a bounded set of IR-path-matching refusals (generic typealias, generic-supertype/applied-parent, two
+default-arg call shapes, all deeper value-class shapes); the `classifierRef` gap CLOSED (24-01);
+EXTRACT-02 `PermittedSubclasses` still-deferred with the measured reason (real published Arrow is Java 8
+bytecode → no attribute exists; the Phase-21 consumer-path sealed fixture has no `object` subclass;
+nothing in scope forces it — do NOT build a bespoke jvm-21-sealed-`object` fixture). **Nested-plain-class
+`val`-accessor gap (24-04/24-05):** assessed (24-06 owns the inner/nested paths) — NOT a
+`kettle-metadata-frontend` population gap (the front-end extracts the property faithfully); `name()` vs
+kotlinc `getName()` is a FROZEN shared-mapper/emitter nested-class accessor-name choice. Recorded as a
+located, narrow v1.1-boundary limitation; every affected construct ships its verdict via method calls /
+structural use, never a nested `val` read — no verdict depends on it; closing it is a v1.3 shared-mapper
+change. **Production code: ONE 2-line `kettle-metadata-frontend/src/main` fix** — the
+value-class/annotation-class declaration skip is now LOCATED at its own `SourceFile` (`location` computed
+before the out-of-scope guard; it was the last unlocated front-end diagnostic — "never a silent/unlocated
+gap"); no `$outer` logic touched; `MetadataClassExtractor` KDoc updated (Plan 24-06 discharged the "Phase
+21+ owns exercising it" note). `FidelityReachDifferentialTest` (24-05's, extended per the plan) now
+tolerates the now-located value-class-decl skip as benign (the IR path's own value-class early-return
+emits nothing). Full `:kettle-compiler-plugin:test` green (BUILD SUCCESSFUL in 8m 33s, 0 failures — the
+whole differential suite unregressed); `ArrowConsumerProofTest` green on 3.3.8 (the locate fix does not
+touch Arrow's required `Either.kt`/`Option.kt`/`Ior.kt` surface); `checkFrontendPurity`/`checkModelPurity`
+green. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` byte-unchanged.
+`requirements: []` — REQUIREMENTS.md untouched (CPARITY-06 ticks only in 24-07). See `24-06-SUMMARY.md`
++ `24-REACH-LEDGER.md`.
 
 24-05 done (`a9d7baa`/`e22c8f5`/`3f03fa2` — CPARITY-06's XS-S v1.1 fidelity-reach batch. One plain-kotlinc
 `reachFixture` jar (`kettle.reach.*`, no `dev.kettle`) carries nullable types / nullable-primitive boxing,
