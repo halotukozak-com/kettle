@@ -13,6 +13,18 @@ import java.nio.file.Path
 data class DerivedJarResult(
     val derivedJar: Path,
     val skipped: List<String> = emptyList(),
+    /**
+     * Phase 24 / 24-02 (CVALID-01, the Arrow gate): extra jars the derived jar's own un-attributed
+     * `.class` files reference at runtime/compile time but that are themselves left UNDERIVED --
+     * resolve-only classpath, never fed through [dev.kettle.consumer.DerivedJarAssembler.assemble] as a
+     * `plainJar`. Real Arrow needs this: `arrow-core-jvm`'s derived jar still imports `arrow.core.raise.*`
+     * / `arrow.core.NonFatal` from its three sibling jars (`arrow-atomic-jvm`, `arrow-annotations-jvm`,
+     * `arrow-exception-utils-jvm`) and executes against `kotlin.jvm.internal.Intrinsics` from
+     * `kotlin-stdlib` -- none of which this project derives (kotlin-stdlib deliberately never is; the
+     * three tiny Arrow siblings simply aren't the `plainJar` under test). Defaults to empty so every
+     * pre-existing caller (none of which sets this field) is completely unaffected.
+     */
+    val extraRuntimeJars: List<Path> = emptyList(),
 )
 
 object ConsumerJarOracle {
@@ -61,7 +73,12 @@ object ConsumerJarOracle {
         outDir: Path,
         objectFqn: String,
         methodName: String,
-    ): Any? = ScalaOracle.invokeObjectMethod(listOf(outDir, derived.derivedJar, kotlinStdlibJar), objectFqn, methodName)
+    ): Any? =
+        ScalaOracle.invokeObjectMethod(
+            listOf(outDir, derived.derivedJar, kotlinStdlibJar) + derived.extraRuntimeJars,
+            objectFqn,
+            methodName,
+        )
 
     /**
      * The rung-3 bar in one call: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns
@@ -78,6 +95,33 @@ object ConsumerJarOracle {
     ): Any? {
         check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }
         val result = compile(sources, outDir, derived, options)
+        check(result.success) { "compile failed (errorCount=${result.errorCount}):\n${result.output}" }
+        val value = run(derived, outDir, objectFqn, methodName)
+        check(value == expected) { "expected $expected but got $value. Compiler output:\n${result.output}" }
+        return value
+    }
+
+    /**
+     * The multi-jar sibling of [assertRoundTrips], for a derived jar whose own un-attributed `.class`
+     * files reference other, UNDERIVED jars at both compile AND execution time -- real Arrow's
+     * `arrow-core-jvm` derived jar plus its three sibling jars is the motivating case (24-RESEARCH.md
+     * "Common Pitfalls" B). Compiles [sources] against `[derived.derivedJar] + derived.extraRuntimeJars`
+     * (via [compileAgainst], never [compile]'s single-jar substitution) and executes against
+     * `[outDir, derived.derivedJar, kotlinStdlibJar] + derived.extraRuntimeJars` (via [run], which already
+     * appends [DerivedJarResult.extraRuntimeJars]).
+     */
+    fun assertRoundTripsAgainst(
+        sources: Map<String, String>,
+        outDir: Path,
+        derived: DerivedJarResult,
+        objectFqn: String,
+        methodName: String,
+        expected: Any?,
+        options: List<String> = listOf("-Werror"),
+    ): Any? {
+        check(derived.skipped.isEmpty()) { "runtime-backing skipped non-empty: ${derived.skipped}" }
+        val classpath = listOf(derived.derivedJar) + derived.extraRuntimeJars
+        val result = compileAgainst(sources, outDir, classpath, options)
         check(result.success) { "compile failed (errorCount=${result.errorCount}):\n${result.output}" }
         val value = run(derived, outDir, objectFqn, methodName)
         check(value == expected) { "expected $expected but got $value. Compiler output:\n${result.output}" }
