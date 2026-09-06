@@ -28,6 +28,14 @@ gradlePlugin {
     }
 }
 
+// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
+// -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
+// alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
+val kotlinVersion: String =
+    (findProperty("kotlinVersion") as String?)
+        ?: (findProperty("kettleKotlinVersion") as String?)
+        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+
 // The plugin must name a *version* of dev.kettle:kettle-compiler-plugin for kotlinc's
 // compilerPluginClasspath. Generated from project.version rather than hardcoded so the coordinate can never
 // drift from the version this build actually publishes.
@@ -37,6 +45,12 @@ val kettleVersionResource =
     tasks.register<WriteProperties>("kettleVersionResource") {
         destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
         property("version", project.version.toString())
+        // 24-03: KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
+        // resolution root for KettleDerivedJarTransform (real Arrow's derived package facades reference
+        // kotlin.jvm.functions.FunctionN / kotlin.Unit, which @InputArtifactDependencies alone -- compile
+        // scope only -- does not carry). Any recent stdlib serves; pinning to the build's own kotlin
+        // version keeps it deterministic and offline-friendly.
+        property("kotlinVersion", kotlinVersion)
     }
 
 sourceSets.named("main") {
@@ -46,14 +60,6 @@ sourceSets.named("main") {
 tasks.named<ProcessResources>("processResources") {
     dependsOn(kettleVersionResource)
 }
-
-// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
-// -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
-// alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
-val kotlinVersion: String =
-    (findProperty("kotlinVersion") as String?)
-        ?: (findProperty("kettleKotlinVersion") as String?)
-        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 // INFRA-01 / the two-leg CI matrix: which Scala 3 version the acceptance oracle runs with (mirrored
 // verbatim from kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in
@@ -96,6 +102,17 @@ val kotlinStdlibProbe =
         isTransitive = false
     }
 
+// 24-03 / ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
+// kettle-testkit's arrowGlueFixtureElements -- the plain-kotlinc glue library over real Arrow (package
+// com.example.arrowglue, added in 24-02) copied into the nested GradleRunner build's flatDir repo so the
+// end-to-end Arrow consumer imports the SAME helper surface examples/arrow-showcase's Main.scala uses.
+val arrowGlueFixture =
+    configurations.create("arrowGlueFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -119,6 +136,8 @@ dependencies {
     add("consumerFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")))
 
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
+
+    add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -137,10 +156,12 @@ val kettleTestRepoPublishTasks =
         ":kettle-gradle-plugin",
         // Phase 23 / DELIVER-01: KettleDerivedJarTransform's tool classpath resolves
         // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
-        // kettle-metadata-frontend is NOT listed here: nothing in this module resolves it directly by
-        // coordinate, it only needs to be *publishable* (root build.gradle.kts fix) so kettle-consumer's
-        // own transitive POM resolves.
         ":kettle-consumer",
+        // 24-03: kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
+        // resolves transitively from this same test repo. It MUST be (re)published here so the nested
+        // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. 24-02's local/anonymous-
+        // class skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
+        ":kettle-metadata-frontend",
     ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
@@ -161,6 +182,7 @@ tasks.test {
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
     inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
+    inputs.files(arrowGlueFixture).withPropertyName("arrowGlueFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -174,6 +196,9 @@ tasks.test {
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.kotlinStdlibProbe.jar=${kotlinStdlibProbe.asPath}") },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixture.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")

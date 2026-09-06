@@ -148,6 +148,152 @@ object KettleConsumerSampleProject {
         return projectDir
     }
 
+    /** 24-03 / ArrowTransformAcceptanceTest: the flatDir coordinate for the copied `arrowGlueFixture` jar. */
+    const val ARROW_GLUE_NAME: String = "arrow-glue-fixture"
+    const val ARROW_GLUE_VERSION: String = "1.0"
+    const val ARROW_CORE_COORDINATE: String = "io.arrow-kt:arrow-core:2.2.3"
+
+    /** Arrow 2.2.3 is built against Kotlin 2.4.0 -- match its own stdlib so no version-skew shim appears. */
+    const val ARROW_STDLIB_COORDINATE: String = "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
+
+    private val arrowTransformConsumerSource =
+        """
+        package kettle.consumer.arrow
+
+        import com.example.arrowglue.{parsePositive, lookupGreeting, noScores, oneScore, bothScores}
+        import arrow.core.{Either, Option, Some, None, Ior}
+
+        object ArrowTransformConsumer:
+          private def describeEither(e: Either[String, Int]): String = e match
+            case Either.Left(reason) => "Left(" + reason + ")"
+            case Either.Right(value) => "Right(" + value + ")"
+
+          private def describeOption(o: Option[String]): String = o match
+            case Some(v) => "Some(" + v + ")"
+            case None    => "None"
+
+          private def describeIor(i: Ior[String, Int]): String = i match
+            case Ior.Left(note)         => "Left(" + note + ")"
+            case Ior.Right(total)       => "Right(" + total + ")"
+            case Ior.Both(note, total)  => "Both(" + note + "," + total + ")"
+
+          def run(): String =
+            val eitherResult = describeEither(parsePositive("42")) + "," + describeEither(parsePositive("-7"))
+            val optionResult = describeOption(lookupGreeting("kettle")) + "," + describeOption(lookupGreeting("nope"))
+            val iorResult =
+              describeIor(noScores()) + "," + describeIor(oneScore(5)) + "," + describeIor(bothScores(3, 4))
+            val narrow: Either[Nothing, Int] = Either.Right[Int](1)
+            val widened: Either[String, Int] = narrow
+            val varianceResult = widened match
+              case Either.Left(_)  => -1
+              case Either.Right(v) => v
+            val swapped: Either[Int, String] = Either.Right[Int](99).swap()
+            val swapResult = swapped match
+              case Either.Left(v)  => v
+              case Either.Right(_) => -1
+            eitherResult + ";" + optionResult + ";" + iorResult + ";" +
+              varianceResult.toString + ";" + swapResult.toString
+        """.trimIndent() + "\n"
+
+    /** The exact string [arrowTransformConsumerSource]'s `run()` returns when executed against a correctly
+     *  derived real Arrow surface -- asserted verbatim by [dev.kettle.gradle.ArrowTransformAcceptanceTest]. */
+    const val ARROW_EXPECTED_RUN_OUTPUT: String =
+        "Right(42),Left(negative: -7);" +
+            "Some(Hello from Kettle!),None;" +
+            "Left(no scores provided),Right(5),Both(both scores provided, summing,7);" +
+            "1;" +
+            "99"
+
+    /**
+     * 24-03 / ArrowTransformAcceptanceTest: a Scala 3 consumer project applying `dev.kettle.consumer` +
+     * a NORMAL `implementation("io.arrow-kt:arrow-core:2.2.3")` (a real Maven Central dependency, NOT a
+     * local fixture jar) + the `arrowGlueFixture` glue jar copied into a flatDir repo. CVALID-01's literal
+     * "consumed as a dependency" shape.
+     */
+    fun writeArrow(
+        projectDir: Path,
+        arrowGlueFixtureJar: Path =
+            Path.of(
+                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+                }.substringBefore(java.io.File.pathSeparatorChar),
+            ),
+        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")),
+        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")),
+        scalaVersion: String = requireNotNull(System.getProperty("kettle.scalaOracle.version")),
+    ): Path {
+        val repoUri = Path.of(testRepo).toUri().toString()
+        val libsDir = Files.createDirectories(projectDir.resolve("libs"))
+        Files.copy(arrowGlueFixtureJar, libsDir.resolve("$ARROW_GLUE_NAME-$ARROW_GLUE_VERSION.jar"))
+
+        write(
+            projectDir.resolve("settings.gradle.kts"),
+            //language=kotlin
+            """
+            pluginManagement {
+                repositories {
+                    maven { url = uri("$repoUri") }
+                    gradlePluginPortal()
+                    mavenCentral()
+                }
+            }
+            dependencyResolutionManagement {
+                repositories {
+                    maven { url = uri("$repoUri") }
+                    mavenCentral()
+                }
+            }
+            rootProject.name = "kettle-consumer-arrow-sample"
+            """.trimIndent(),
+        )
+
+        write(
+            projectDir.resolve("build.gradle.kts"),
+            //language=kotlin
+            """
+            plugins {
+                scala
+                id("dev.kettle.consumer") version "$kettleVersion"
+            }
+
+            repositories {
+                flatDir { dirs("libs") }
+                maven { url = uri("$repoUri") }
+                mavenCentral()
+            }
+
+            java {
+                toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }
+            }
+
+            scala {
+                scalaVersion = "$scalaVersion"
+            }
+
+            dependencies {
+                implementation("$ARROW_CORE_COORDINATE")
+                implementation("$FIXTURE_GROUP:$ARROW_GLUE_NAME:$ARROW_GLUE_VERSION")
+                // Arrow declares kotlin-stdlib as an implementation (runtime-only) dependency, so it is
+                // absent from this consumer's compileClasspath -- but arrow-core's derived TASTY references
+                // kotlin.jvm.functions.FunctionN, which scalac must be able to see as a Java-interop class.
+                // The transform's Kotlin-runtime denylist passes this jar straight through, unchanged.
+                implementation("$ARROW_STDLIB_COORDINATE")
+            }
+
+            tasks.register<Copy>("kettleResolveRuntimeClasspath") {
+                from(configurations.named("runtimeClasspath"))
+                into(layout.buildDirectory.dir("kettle-resolved/runtime"))
+            }
+            """.trimIndent(),
+        )
+
+        write(
+            projectDir.resolve("src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala"),
+            arrowTransformConsumerSource,
+        )
+        return projectDir
+    }
+
     fun resolvedCompileClasspathDir(projectDir: Path): Path = projectDir.resolve("build/kettle-resolved/compile")
 
     fun resolvedRuntimeClasspathDir(projectDir: Path): Path = projectDir.resolve("build/kettle-resolved/runtime")
