@@ -402,4 +402,194 @@ class FidelityReachProofTest {
             tmp,
         )
     }
+
+    // --- 5. Default arguments (DEFARG / FIDELITY-01) --------------------------------------
+
+    @Test
+    fun `constructor default-argument omission -- Prefs via new, positional trailing drops`(
+        @TempDir tmp: Path,
+    ) {
+        // Kettle's shipped constructor default-omission set (14-DEFARG-VERDICT.md /
+        // ConstructorDefaultAcceptanceTest): a real reduced-arity `<init>` overload per trailing-suffix drop,
+        // reached through `new` (the companion-`apply` mirror of these overloads is a documented v1.1 gap --
+        // `Prefs(fontSize = 20)` stays a located REFUSED case, asserted separately below). `new Prefs()`,
+        // `new Prefs("light")`, `new Prefs("light", 20)` are each in scope; every omitted field takes its
+        // Kotlin default.
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Prefs
+            object PrefsCtorConsumer {
+              def run(): String = {
+                val allDefault = new Prefs()
+                val oneSet = new Prefs("light")
+                val twoSet = new Prefs("light", 20)
+                allDefault.theme + "/" + allDefault.fontSize + "/" + allDefault.compact + "|" +
+                  oneSet.theme + "/" + oneSet.fontSize + "/" + oneSet.compact + "|" +
+                  twoSet.theme + "/" + twoSet.fontSize + "/" + twoSet.compact
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "PrefsCtorConsumer",
+            listOf("Prefs"),
+            src,
+            "kettle.consumer.reach.PrefsCtorConsumer",
+            "dark/14/false|light/14/false|light/20/false",
+            "kettle/reach/Prefs",
+            tmp,
+        )
+    }
+
+    /**
+     * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission). Per
+     * 14-DEFARG-VERDICT.md this is a documented v1.1 scoped gap: the reduced-arity overloads land on `<init>`
+     * only, `apply` stays full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real
+     * Scala default-getters (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a
+     * silent wrong answer; the plain jar still carries `Prefs` for Java-interop.
+     */
+    @Test
+    fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Prefs
+            object PrefsApplyConsumer {
+              def run(): String = { val p = Prefs(fontSize = 20); p.theme }
+            }
+            """.trimIndent()
+        val out = tmp.resolve("prefs-apply-out")
+        val res = ConsumerJarOracle.compile(mapOf("PrefsApplyConsumer.scala" to src), out, DerivedJarResult(d.jar))
+        assertFalse(
+            res.success,
+            "expected the companion-apply arbitrary-subset form Prefs(fontSize = 20) to FAIL to compile " +
+                "(documented v1.1 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+        )
+        assertTrue(plainJarHasClass("kettle/reach/Prefs"), "Java-interop fallback: plain jar must still carry Prefs.class")
+        println("[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}")
+    }
+
+    @Test
+    fun `copy() partial with the rest kept from the receiver -- Prefs, shipped omission shapes`(
+        @TempDir tmp: Path,
+    ) {
+        // Shipped `copy` omission shapes for a 3-field all-defaulted data class (CopyPartialApplicationAcceptanceTest
+        // `a three-field data class supports every shipped omission shape`): full arity, every trailing-suffix
+        // drop, and every SINGLE non-final-parameter drop. `copy(theme = "light")` = trailing-suffix drop of
+        // {fontSize, compact}; `copy(fontSize = 99, compact = true)` = single drop of the leading `theme`.
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Prefs
+            object PrefsCopyConsumer {
+              def run(): String = {
+                val base = new Prefs("dark", 14, false)
+                val a = base.copy(theme = "light")
+                val b = base.copy(fontSize = 99, compact = true)
+                a.theme + "/" + a.fontSize + "/" + a.compact + "|" +
+                  b.theme + "/" + b.fontSize + "/" + b.compact
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "PrefsCopyConsumer",
+            listOf("Prefs"),
+            src,
+            "kettle.consumer.reach.PrefsCopyConsumer",
+            "light/14/false|dark/99/true",
+            "kettle/reach/Prefs",
+            tmp,
+        )
+    }
+
+    @Test
+    fun `non-trailing default value kept while a later default is omitted -- greet with loud only`(
+        @TempDir tmp: Path,
+    ) {
+        // `greet(name, loud = false, greeting = "Hello")`: `greet("K", loud = true)` keeps `[name, loud]` and
+        // drops the trailing `greeting` -- a trailing-suffix drop, in Kettle's shipped set. `greet("K")` drops
+        // both trailing defaults.
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.greet
+            object GreetConsumer {
+              def run(): String = greet("K") + "|" + greet("K", loud = true)
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "GreetConsumer",
+            listOf("greet"),
+            src,
+            "kettle.consumer.reach.GreetConsumer",
+            "Hello, K|HELLO, K",
+            "kettle/reach/ReachSurfaceKt",
+            tmp,
+        )
+    }
+
+    /**
+     * A NESTED class with defaulted constructor parameters (`DefaultsOuter.Nested(v: Int = 5, w: Int = 7)`).
+     * The v1.1 boundary (24-RESEARCH.md #7 row 5 + 14-DEFARG-VERDICT.md nested-class scoping): the shared
+     * mapper deliberately synthesizes NO reduced-arity `<init>` overload inside a nested class's template
+     * (measured scalac patternMatcher crash risk) and -- being frozen production this phase -- emits no
+     * diagnostic either. The refusal is therefore proven the same way this class proves the
+     * generic-supertype-delegation gap (`IntRepo`): a full-arity call executes, an omitting call FAILS to
+     * compile loudly, and the plain jar still carries the class for Java-interop. NOT fixed here.
+     */
+    @Test
+    fun `a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val derived = DerivedJarResult(d.jar)
+
+        // Full-arity construction of the nested class still works and executes.
+        val fullSrc =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.DefaultsOuter
+            object NestedFullConsumer {
+              // NB: `Nested.v`/`Nested.w` accessors are the nested-plain-class accessor gap handed forward
+              // from 24-04 (`v()` in TASTY vs kotlinc `getV()`) -- orthogonal to default args, so this proof
+              // only exercises construction, not field reads.
+              def run(): String = { val n = new DefaultsOuter.Nested(5, 7); n.getClass.getName }
+            }
+            """.trimIndent()
+        val fullOut = tmp.resolve("nested-full-out")
+        val fullRes = ConsumerJarOracle.compile(mapOf("NestedFullConsumer.scala" to fullSrc), fullOut, derived)
+        assertTrue(fullRes.success, "full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}")
+        assertEquals(
+            "kettle.reach.DefaultsOuter\$Nested",
+            ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run"),
+        )
+
+        // Omitting the defaulted `w` is REFUSED -- no reduced-arity overload was synthesized for the nested class.
+        val omitSrc =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.DefaultsOuter
+            object NestedOmitConsumer {
+              def run(): String = { val n = new DefaultsOuter.Nested(5); n.getClass.getName }
+            }
+            """.trimIndent()
+        val omitOut = tmp.resolve("nested-omit-out")
+        val omitRes = ConsumerJarOracle.compile(mapOf("NestedOmitConsumer.scala" to omitSrc), omitOut, derived)
+        assertFalse(
+            omitRes.success,
+            "expected new DefaultsOuter.Nested(5) (omitting the defaulted w) to FAIL to compile on Scala " +
+                "${ScalaOracle.scalaVersion} -- nested-class default args are the v1.1 boundary, but it succeeded:\n${omitRes.output}",
+        )
+        assertTrue(
+            plainJarHasClass("kettle/reach/DefaultsOuter\$Nested"),
+            "Java-interop fallback: the plain jar must still carry DefaultsOuter\$Nested.class",
+        )
+        println(
+            "[FidelityReachProofTest] DefaultsOuter.Nested REFUSED (full-arity ships, omitting call fails loudly) " +
+                "on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
 }

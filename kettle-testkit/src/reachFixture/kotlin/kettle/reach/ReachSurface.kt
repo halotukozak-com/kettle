@@ -93,3 +93,27 @@ class Widget private constructor(val id: Int) {
         fun blank() = Widget(0)
     }
 }
+
+// --- 5. Default arguments (DEFARG / FIDELITY-01) ------------------------------------------------
+// KmValueParameter.declaresDefaultValue -> hasDefault. Metadata carries the flag, not the expression --
+// all Kettle needs. Top-level classes only; nested-class default args stay refused (the v1.1 boundary).
+data class Prefs(val theme: String = "dark", val fontSize: Int = 14, val compact: Boolean = false)
+
+/**
+ * `loud` is deliberately BEFORE the trailing `greeting` so `greet("K", loud = true)` is a genuine
+ * *non-trailing* value kept while a later defaulted parameter is omitted -- the exact shape
+ * `FidelityReachProofTest` exercises. Kettle's shipped default-omission set (14-DEFARG-VERDICT.md /
+ * `CopyPartialApplicationAcceptanceTest`) is: full arity, every trailing-suffix drop, and every SINGLE
+ * non-final-parameter drop. `greet("K", loud = true)` keeps `[name, loud]` and drops the trailing
+ * `greeting` -- a trailing-suffix drop, in scope.
+ */
+fun greet(name: String, loud: Boolean = false, greeting: String = "Hello"): String {
+    val base = "$greeting, $name"
+    return if (loud) base.uppercase() else base
+}
+
+/** A NESTED class with defaulted constructor parameters -- per 24-RESEARCH.md #7 row 5 this stays REFUSED
+ *  (nested-class default args are out of v1.1 scope). `FidelityReachProofTest` asserts the located refusal. */
+class DefaultsOuter {
+    class Nested(val v: Int = 5, val w: Int = 7)
+}
