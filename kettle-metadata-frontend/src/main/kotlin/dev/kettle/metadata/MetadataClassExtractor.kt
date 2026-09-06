@@ -25,8 +25,12 @@ import kotlin.metadata.visibility
 
 /** Kettle's synthesized name for an `inner class`'s folded-in outer-instance constructor parameter --
  * mirrors `IrModuleExtractor.OUTER_BASE_NAME` exactly (13-INNER-VERDICT.md's IR-side precedent). Phase 20's
- * fixture set has no inner class (20-CONTEXT.md) -- this path is implemented fully general, per the plan's
- * own "build it now" instruction, but is UNTESTED here; Phase 21+ owns exercising it against a real fixture. */
+ * fixture set had no inner class (20-CONTEXT.md), so this path shipped fully general but fixture-UNTESTED
+ * through Phase 23. Plan 24-06 (CPARITY-06, the M batch) DISCHARGED that: the `kettle.reach` `Outer.Inner`
+ * fixture exercises the folded-outer synthesis end-to-end (rung-3 both Scala legs via
+ * `InnerClassConsumerProofTest`; normalized-`KModule` equivalence vs the Phase-13 IR oracle via
+ * `InnerClassDifferentialTest`). The single-level non-generic-outer case ships; `isOuterGeneric` is a
+ * located skip (the frozen mapper refuses it, same as the IR path). */
 private const val OUTER_BASE_NAME = "outer"
 
 /**
@@ -296,7 +300,8 @@ class MetadataClassExtractor(
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The ONLY caller is
      * the synthesized inner-class outer-instance parameter's type -- metadata carries no `KmType` at all for
-     * that captured instance. UNTESTED in Phase 20 (no inner-class fixture); see [OUTER_BASE_NAME]'s KDoc. */
+     * that captured instance. Fixture-tested since Plan 24-06 (`kettle.reach.Outer.Inner`); see
+     * [OUTER_BASE_NAME]'s KDoc. */
     private fun outerTypeRefOf(ownerInternalName: String): KTypeRef {
         val slash = ownerInternalName.lastIndexOf('/')
         val packageName = if (slash < 0) "" else ownerInternalName.substring(0, slash).replace('/', '.')
