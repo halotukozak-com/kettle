@@ -3,34 +3,36 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 3/7 plans. 24-01/24-02/24-03 done.** 24-03: CVALID-01's "consumed as a
-  dependency" wording, proven end-to-end through the real `dev.kettle.consumer` Gradle plugin.
-  `KettleDerivedJarTransform` gains a three-signal Kotlin-runtime-jar denylist (`isKotlinRuntimeJar`:
-  filename prefix + `Kotlin-Runtime-Component:` manifest line + `META-INF/kotlin-stdlib*.kotlin_module`
-  entry) so a real `kotlin-stdlib` / `kotlin-reflect` / `kotlinx-coroutines` / jetbrains-`annotations`
-  jar passes through byte-identical (`outputs.file(input)`) instead of being sent to `ConsumerMain`;
-  `StdlibPassThroughTest` trips each signal independently + a nested-`GradleRunner` SHA-256 byte-identity
-  proof. `ArrowTransformAcceptanceTest`: ONE full nested-`GradleRunner` build of a Scala 3 project
-  applying `dev.kettle.consumer` + `implementation("io.arrow-kt:arrow-core:2.2.3")` (real Maven Central
-  dep) + the `arrowGlueFixture` glue jar — `:compileScala` SUCCESS, real JVM executes
-  `Either`/`Option`/`Ior` exhaustive matching + `Either.swap()` + declaration-site variance, TASTY
-  attribute on the substituted `arrow-core-jvm` derived jar, GREEN on Scala 3.3.8 AND 3.8.4. Three
-  supporting `kettle-gradle-plugin/src/main` changes (all in scope): the transform threads an always-on
-  `kotlin-stdlib` classifier-resolution root (`@InputArtifactDependencies` carries compile scope only,
-  Arrow declares stdlib as `implementation`); the plugin exposes `KETTLE_KOTLIN_VERSION` from the
-  version resource; `kettle-metadata-frontend` is now published to the test repo so the out-of-process
-  `ConsumerMain` resolves 24-02's local-class fix. `requirements: []` — no tick this plan (only 24-07
-  ticks CVALID-01/02/CPARITY-06). `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
-  `src/main` byte-unchanged. Next: 24-04 (version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture +
-  `VersionSkewConsumerProofTest`, both legs).
-stopped_at: Completed 24-03-PLAN.md
-last_updated: "2026-09-06T19:20:00Z"
-last_activity: 2026-09-06 — 24-03 committed (2 task commits + metadata); Gradle-plugin end-to-end Arrow run green both legs, kotlin-runtime denylist landed
+  **Phase 24 IN PROGRESS — 4/7 plans. 24-01/24-02/24-03/24-04 done.** 24-04: CVALID-02's version-skew
+  slice, proven. One small `kettle.skew.*` fixture (a `Pair2` data class, a `Season` enum, a
+  `Box<out T>` generic, a nested sealed `Node` hierarchy) is compiled to a jar TWICE — by the pinned
+  Kotlin Gradle Plugin kotlinc 2.4.0 (`@Metadata mv=[2,4,0]`) and by a GENUINELY DIFFERENT real
+  kotlinc, 1.9.25, invoked as `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` via a Gradle `JavaExec`
+  (`mv=[1,9,0]`, `-no-stdlib` + an explicit `kotlin-stdlib:1.9.25` on `-classpath`, `-jvm-target 1.8`,
+  `-language/-api-version 1.9`, 180s timeout). `SkewFixtureHygieneTest` grep-proves both jars
+  plain/unsigned/single-release with no `dev.kettle`, and that the two `@Metadata mv` arrays on `Pair2`
+  genuinely differ (`[2,4,0]` vs `[1,9,0]`, both `<=` the `[2,4,0]` reader ceiling).
+  `VersionSkewConsumerProofTest` drives BOTH jars through the real `kettle-consumer` `DerivedJarAssembler`:
+  each is asserted CONSUMED CORRECTLY *or* CLEANLY SKIPPED-WITH-DIAGNOSTIC (located + Java-interop
+  fallback) — both derived with ZERO front-end diagnostics / ZERO runtime-backing skips and a real
+  Scala 3 consumer of `Pair2`/`Season`/`Box`/`Node` compiles `-Werror` and EXECUTES `2|2|7|A3|By` on
+  Scala 3.3.8 AND 3.8.4; `-Ycheck:all` on the `kt19` (`mv=[1,9,0]`) generated TASTY green on both legs.
+  The real second-kotlinc route was used — the synthetic `-Xmetadata-version` fallback
+  (`MetadataVersionGroundTruthTest`, permanent, still green) was NOT needed and NOT silently
+  substituted. `Node.A/B` are nested data classes so the sealed match uses proven pattern extraction; a
+  plain nested-class `val` accessor (`Node$A.n()` vs `getN()`) surfaced as a CPARITY-06 fidelity-reach
+  gap, orthogonal to the metadata-version skew and identical on both majors — noted for 24-05/24-06.
+  `requirements: []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06).
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend`
+  `src/main` byte-unchanged. Next: 24-05 (v1.1 fidelity reach, XS–S batch).
+stopped_at: Completed 24-04-PLAN.md
+last_updated: "2026-09-06T20:40:00Z"
+last_activity: 2026-09-06 — 24-04 committed (2 task commits + metadata); CVALID-02 version-skew slice green both legs with a REAL kotlinc 1.9.25 fixture
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 36
-  completed_plans: 32
+  completed_plans: 33
 ---
 
 # Project State
@@ -60,7 +62,26 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 3/7 plans.**
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 4/7 plans.**
+
+24-04 done (`2481220`/`8f23ee8` — CVALID-02's version-skew slice. One `kettle.skew.*` fixture (`Pair2`
+data class, `Season` enum, `Box<out T>` generic, nested sealed `Node` hierarchy) compiled to a jar
+TWICE: the pinned KGP kotlinc 2.4.0 (`skewFixtureJar`, `@Metadata mv=[2,4,0]`) and a REAL kotlinc
+1.9.25 via `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` in a Gradle `JavaExec` (`skewFixtureKt19Jar`,
+`mv=[1,9,0]`, `-no-stdlib` + explicit `kotlin-stdlib:1.9.25` `-classpath`, `-jvm-target 1.8`,
+`-language/-api-version 1.9`, 180s timeout). `SkewFixtureHygieneTest`: both jars plain/unsigned/
+single-release, no `dev.kettle`, and the two `Pair2` `@Metadata mv` arrays genuinely differ
+(`[2,4,0]` vs `[1,9,0]`). `VersionSkewConsumerProofTest`: BOTH jars through the real `DerivedJarAssembler`
+— each asserted CONSUMED CORRECTLY *or* CLEANLY SKIPPED-WITH-DIAGNOSTIC (located + Java-interop
+fallback); both derived with ZERO diagnostics / ZERO skips and a real Scala 3 consumer of
+`Pair2`/`Season`/`Box`/`Node` compiles `-Werror` and EXECUTES `2|2|7|A3|By` on Scala 3.3.8 AND 3.8.4;
+`-Ycheck:all` on the `kt19` (`mv=[1,9,0]`) TASTY green both legs. Real second-kotlinc route USED — the
+synthetic `-Xmetadata-version` fallback (`MetadataVersionGroundTruthTest`, permanent, re-run green) was
+NOT needed / NOT silently substituted. `Node.A/B` are nested data classes (sealed match uses proven
+pattern extraction); a plain nested-class `val` accessor (`Node$A.n()` vs kotlinc `getN()`) surfaced as
+a CPARITY-06 fidelity-reach gap — orthogonal to the metadata skew, identical on both majors, noted for
+24-05/24-06. `requirements: []`. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/
+`kettle-metadata-frontend` `src/main` byte-unchanged. See `24-04-SUMMARY.md`.
 
 24-03 done (`8e67697`/`02218db` — the Kotlin-runtime-jar denylist in `KettleDerivedJarTransform`
 (`isKotlinRuntimeJar`, companion-object + unit-testable: filename-prefix OR `Kotlin-Runtime-Component:`
