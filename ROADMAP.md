@@ -356,7 +356,7 @@ Plans:
 - [x] 24-03-PLAN.md — kotlin-stdlib denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run, both legs
 - [x] 24-04-PLAN.md — version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture + `VersionSkewConsumerProofTest`, both legs
 - [x] 24-05-PLAN.md — v1.1 fidelity reach, XS-S batch (nullable, typealias, interface delegation, operators, delegated/mutable properties, companion factories, default arguments) + differential proof
-- [ ] 24-06-PLAN.md — v1.1 fidelity reach, M batch (inner classes + value-class top-level-fun slice + generic-ctor refusal) + `24-REACH-LEDGER.md`
+- [x] 24-06-PLAN.md — v1.1 fidelity reach, M batch (inner classes + value-class top-level-fun slice + generic-ctor refusal) + `24-REACH-LEDGER.md`
 - [ ] 24-07-PLAN.md — closing: full both-legs gate + `24-GATE-EVIDENCE.md` + `FEATURE-PARITY.md` Consumer-Side (v1.2) section + tick CPARITY-06/CVALID-01/CVALID-02
 
 ## Progress
@@ -389,7 +389,7 @@ Plans:
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
-| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 5/7            | In progress | -          |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 6/7            | In progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -400,7 +400,7 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 5/6 phases + 24-01/24-02/24-03/24-04/24-05, 34 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 5/6 phases + 24-01/24-02/24-03/24-04/24-05/24-06, 35 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; 19 Validated, CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 24 / plan 1 of 7 (24-01) closed the `MetadataTypeMapper.classifierRef` dot-vs-`$` gap (carried since Phase 20)
 and settled Open Question 1 (`-Ycheck:all` MEASURED passing on both legs against the already-shipped Phase-21/22
@@ -430,6 +430,23 @@ normalized-`KModule` equality over the whole fixture, green from construct one �
 `kettle-metadata-frontend/src/main` spec-population needed. The 24-04 nested-plain-class `val`-accessor gap (`v()` vs kotlinc
 `getV()`) confirmed to touch `Tree.Leaf` / `DefaultsOuter.Nested` (proofs exercise those structurally, not via field reads).
 `requirements: []` — no tick this plan.
+24-06 proved CPARITY-06's M batch (the "refuse more, ship less" boundary). `InnerAndValue.kt` added to `reachFixture`.
+**Inner classes SHIP rung-3 both legs** (`InnerClassConsumerProofTest`): `new Outer.Inner(o, 5).describe()` = `"x:5"`
+(folded `$outer` param, Option B, reads BOTH outer + inner state); identity control `"a:1|b:2"`. `InnerClassDifferentialTest`
+— the FIRST fixture exercise of `MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric` ("fully general but UNTESTED"
+per its own KDoc since Phase 20): the metadata `$outer` synthesis produces a normalized `KModule` byte-identical to the
+Phase-13 IR oracle for `Outer.Inner`, **zero front-end logic change**. Inner class of a generic outer (`GenericOuter.View`,
+`isOuterGeneric`): LOCATED SKIP both legs (frozen mapper `INNER_CLASS` diagnostic, Java-interop fallback), matches the IR path.
+**`@JvmInline value class` top-level-`fun` slice SHIPS both legs** (`ValueClassConsumerProofTest`): `render(mint(42L))` =
+`"user-42"`, `slugify("Hello")` = `"hello"`, `twice(21)` = `42` (`kotlin.UInt` rides the same erase+mangle) — the metadata
+front-end already populates `isValueClass`/`valueClassUnderlying`, zero mapper/emitter spec-population. Every deeper value-class
+shape REFUSED with the located `FUTURE-05` diagnostic; `class AppliedIntRepo : GRepo<Int>` REFUSED loudly (`APPLIEDtpt`/162),
+asserted not fixed. **`24-REACH-LEDGER.md` written** — the full per-construct CPARITY-06 record (all 10 v1.1 construct groups
+have a shipped slice; 1 LOCATED SKIP; a bounded set of IR-path-matching refusals; `classifierRef` gap CLOSED (24-01);
+EXTRACT-02 `PermittedSubclasses` still-deferred with the measured reason — real published Arrow is Java 8, no attribute
+exists). Production code: ONE 2-line `kettle-metadata-frontend/src/main` fix (the value-class/annotation-class declaration
+skip is now located at its own `SourceFile` — the last unlocated front-end diagnostic). `kettle-model`/`kettle-mapper`/
+`kettle-tasty-emitter`/`kettle-consumer` `src/main` byte-unchanged. `requirements: []` — no tick this plan.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
 (`20-GATE-EVIDENCE.md`): the real `kettle-metadata-frontend` module (`MetadataReader`/`ClasspathIndex`/
