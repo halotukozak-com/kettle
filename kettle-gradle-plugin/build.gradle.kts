@@ -19,6 +19,12 @@ gradlePlugin {
             displayName = "Kettle"
             description = "Emits Scala 3 TASTY alongside the normal Kotlin .class output"
         }
+        create("kettleConsumer") {
+            id = "dev.kettle.consumer"
+            implementationClass = "dev.kettle.gradle.KettleConsumerGradlePlugin"
+            displayName = "Kettle Consumer"
+            description = "Delivers Kettle-derived TASTY to a Scala 3 project via a Gradle artifact transform"
+        }
     }
 }
 
@@ -100,6 +106,12 @@ val kettleTestRepoPublishTasks =
         ":kettle-tasty-emitter",
         ":kettle-compiler-plugin",
         ":kettle-gradle-plugin",
+        // Phase 23 / DELIVER-01: KettleDerivedJarTransform's tool classpath resolves
+        // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
+        // kettle-metadata-frontend is NOT listed here: nothing in this module resolves it directly by
+        // coordinate, it only needs to be *publishable* (root build.gradle.kts fix) so kettle-consumer's
+        // own transitive POM resolves.
+        ":kettle-consumer",
     ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {

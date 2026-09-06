@@ -31,6 +31,16 @@ val publishableModules =
         // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
         // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
         "kettle-gradle-plugin",
+        // Phase 23 / DELIVER-01: kettle-consumer's transform-tool classpath is resolved by Maven coordinate
+        // (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
+        // registerAttributionTask) — it must be published to kettleTestRepo like every other tool artifact.
+        "kettle-consumer",
+        // Load-bearing transitive dependency of kettle-consumer's own POM: kettle-consumer's
+        // implementation(project(":kettle-metadata-frontend")) becomes a real Maven <dependency> once
+        // kettle-consumer is published via maven-publish's from(components["java"]) — if this module were
+        // never itself published to kettleTestRepo, resolving kettle-consumer's POM would fail with an
+        // unresolved dependency the first time the transform's detachedConfiguration is resolved.
+        "kettle-metadata-frontend",
     )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates

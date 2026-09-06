@@ -1,0 +1,76 @@
+package dev.kettle.gradle
+
+import dev.kettle.gradle.consumer.KettleDerivedJarTransform
+import dev.kettle.model.KettlePluginCoordinates
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+import org.gradle.api.attributes.Attribute
+import org.gradle.api.plugins.scala.ScalaPluginExtension
+
+/**
+ * The `dev.kettle.consumer` plugin (DELIVER-01) — a plain `Plugin<Project>`, NOT a
+ * `KotlinCompilerPluginSupportPlugin`, applied by a Scala 3 project that depends on a Kettle-built Kotlin
+ * library. Delivers the derived (TASTY-carrying) jar to `compileClasspath`/`runtimeClasspath` via a Gradle
+ * artifact transform ([KettleDerivedJarTransform]) keyed on a dedicated custom attribute, never a
+ * same-value `jar`→`jar` `artifactType` self-transform — 23-RESEARCH.md Q1 measured that the latter never
+ * fires (Gradle's variant selection always prefers the zero-length, untransformed match when the
+ * requested and natural attribute values are identical).
+ *
+ * If no `scala` plugin is ever applied, this plugin is inert (CONTEXT.md's locked "inert, not an error"
+ * decision) — the attribute is still registered on the schema/artifactTypes, but nothing ever requests it
+ * on a configuration, so the transform never runs for such a project.
+ */
+class KettleConsumerGradlePlugin : Plugin<Project> {
+    override fun apply(project: Project) {
+        val kettleDerived = Attribute.of(KETTLE_DERIVED_ATTRIBUTE_NAME, Boolean::class.javaObjectType)
+        val toolClasspath =
+            project.configurations.detachedConfiguration(
+                project.dependencies.create(
+                    "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:${KettleGradlePlugin.KETTLE_VERSION}",
+                ),
+            )
+
+        project.dependencies.attributesSchema { it.attribute(kettleDerived) }
+        project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
+            it.attributes.attribute(kettleDerived, false)
+        }
+        project.dependencies.registerTransform(KettleDerivedJarTransform::class.java) { spec ->
+            spec.from
+                .attribute(kettleDerived, false)
+                .attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
+            spec.to
+                .attribute(kettleDerived, true)
+                .attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
+            spec.parameters { params ->
+                params.kettleVersion.set(KettleGradlePlugin.KETTLE_VERSION)
+                params.scalaVersion.set(
+                    project.provider {
+                        project.extensions.findByType(ScalaPluginExtension::class.java)
+                            ?.scalaVersion?.orNull ?: "unknown"
+                    },
+                )
+                params.toolClasspath.from(toolClasspath)
+            }
+        }
+
+        // Both compileClasspath AND runtimeClasspath (ROADMAP criterion 4's "both") -- each Configuration
+        // has its own independent requested-attribute set; 23-RESEARCH.md Q4 measured that one does NOT
+        // propagate to the other. If no `scala` plugin is ever applied, this callback simply never fires
+        // (CONTEXT.md's locked "inert, not an error" decision) -- withId is lazy regardless of apply order.
+        project.plugins.withId("scala") {
+            listOf("compileClasspath", "runtimeClasspath").forEach { name ->
+                project.configurations.named(name) { config ->
+                    config.attributes { it.attribute(kettleDerived, true) }
+                }
+            }
+        }
+    }
+
+    companion object {
+        /** Shared, literal string: the nested test fixtures' generated build scripts reference this
+         *  SAME name textually to build an equal `Attribute.of(...)` for the substitution negative
+         *  control (23-02) -- Gradle compares attributes by name+type, not object identity. */
+        const val KETTLE_DERIVED_ATTRIBUTE_NAME: String = "dev.kettle.derived"
+    }
+}
