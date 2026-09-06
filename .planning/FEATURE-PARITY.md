@@ -755,3 +755,82 @@ matrixed build job. BOUNDS-01 and BOUNDS-02 remain deferred to v2, unchanged. Th
 Complete rows)" pain-points figure is UNCHANGED by this phase — Phase 18 validates, it does not add new
 construct coverage. v1.1 is complete: 22/22 tickable requirements Validated, 2 (BOUNDS-01/02) deferred to
 v2.*
+
+---
+
+## Consumer-Side (v1.2)
+
+**v1.2 "Consumer-Side TASTY Generation" — a Scala 3 project generates Kettle-quality TASTY from an
+already-published, PLAIN Kotlin JVM artifact (`.class` + `kotlin-metadata-jvm` `@Metadata`), with NO
+cooperation from the library's author and NO Kettle step in the Kotlin build.** Phases 19-24. All 22 v1.2
+requirements Validated at Phase 24's close (2026-09-06) — see `.planning/REQUIREMENTS.md`'s own
+Traceability table for the phase-by-phase mapping; this section is the construct-level companion, per this
+file's own house style (Core Shapes / Extended Fidelity above).
+
+| Requirement | Status | Evidence pointer |
+|---|---|---|
+| **CSPIKE-01** — go/adjust-scope verdict, both foundation blockers measured | ✅ Validated | `19-SPIKE-VERDICT.md` (verdict: GO) |
+| **EXTRACT-01** — `@Metadata` declaration-surface reconstruction | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 1 — `MetadataClassExtractor`/`MetadataModuleExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapper` |
+| **EXTRACT-02** — JVM-level facts via ASM (`PermittedSubclasses` etc.) | ✅ Validated (PermittedSubclasses: captured, unconsumed — see the deferred note below) | `20-GATE-EVIDENCE.md` criterion 1 — `AsmClassFacts`/`JvmSignatureFacts` |
+| **EXTRACT-03** — classpath-wide classifier resolver | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 2 — `ClasspathIndex`/`ResolvedClassifier` |
+| **EXTRACT-04** — metadata-version-skew lenient reading | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 3; re-exercised against a REAL second kotlinc major in `24-GATE-EVIDENCE.md` criterion 2 |
+| **EXTRACT-05** — differential-equivalence oracle (IR path vs metadata path) | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 4 — `KModuleNormalizer` + `DifferentialEquivalenceTest`; extended every phase since (`24-GATE-EVIDENCE.md` criterion 4: 5 classes, 19 tests, green both legs, zero divergence the whole milestone) |
+| **EXTRACT-06** — `checkFrontendPurity` module-boundary tripwire | ✅ Validated | `20-GATE-EVIDENCE.md` criterion 5b; green every phase close through `24-GATE-EVIDENCE.md` |
+| **DJAR-01** — derived-jar assembly (`.class` + `TASTY` attribute + `.tasty` + runtime-backing) | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 1 — `DerivedJarAssembler.assemble()` |
+| **DJAR-02** — runtime-backing forwarders, zero `runtimeBacking.skipped` for shipped constructs | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 3 |
+| **DJAR-03** — deterministic derived jar (byte-identical for byte-identical inputs) | ✅ Validated | `21-GATE-EVIDENCE.md` criteria 1 and 4 |
+| **DJAR-04** — signed / multi-release jar hygiene | ✅ Validated (both legs, FULL support, not the refusal fallback) | `22-GATE-EVIDENCE.md` criterion 4 — `SignedJarHygiene.kt` + `MultiReleaseJarSupport.kt` |
+| **DELIVER-01** — Gradle artifact-transform delivery, no manual step | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 1 — `KettleDerivedJarTransform` + `KettleConsumerGradlePlugin` |
+| **DELIVER-02** — generated once, cached, invalidated correctly | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 2 — `ConsumerTransformCachingTest` |
+| **DELIVER-03** — headless pipeline, independent of the Gradle plugin | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 3 — `checkConsumerPurity` |
+| **CPARITY-01** — core v1.0 surface (classes/interfaces, variance, objects/companions, top-level defs) | ✅ Validated (both legs) | `20-GATE-EVIDENCE.md` criterion 3 — `CoreSurfaceProofTest` |
+| **CPARITY-02** — data classes / enums | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 2 — `DataEnumSealedProofTest` |
+| **CPARITY-03** — sealed hierarchies, exhaustiveness | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 2 — `DataEnumSealedProofTest` + `SealedRefusalTest` |
+| **CPARITY-04** — extension functions + context parameters | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 1 |
+| **CPARITY-05** — `scala.deriving.Mirror` derivation | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 2 — `MirrorFormalValidationTest` |
+| **CPARITY-06** — v1.1 fidelity surface, additive, "refuse more, ship less" | ✅ Validated (both legs) | `24-GATE-EVIDENCE.md` criterion 3 + `24-REACH-LEDGER.md` (full per-construct table below) |
+| **CVALID-01** — Arrow as its own real published jars, `-Werror` + execution, `-Ycheck` ≥1 leg | ✅ Validated (both legs, `-Ycheck:all` on BOTH legs) | `24-GATE-EVIDENCE.md` criterion 1 — `ArrowConsumerProofTest` (headless) + `ArrowTransformAcceptanceTest` (end-to-end via the real Gradle plugin) |
+| **CVALID-02** — version-skew slice, two kotlinc majors, both legs + `-Ycheck` | ✅ Validated (both legs) | `24-GATE-EVIDENCE.md` criterion 2 — `VersionSkewConsumerProofTest` (a REAL kotlinc 1.9.25 vs the pinned 2.4.0) |
+
+**Coverage: 22/22 v1.2 requirements Validated.** No v1.2 requirement deferred to v2 in full — the two
+partials below are named, sub-item-level exceptions within an otherwise-Validated requirement (EXTRACT-02)
+or a documented v1.1-boundary limitation orthogonal to any requirement's verdict.
+
+### CPARITY-06 per-construct outcome (from `24-REACH-LEDGER.md`)
+
+| # | v1.1 construct | Outcome | One-line evidence |
+|---|---|---|---|
+| 1 | Nullable types / nullable-primitive boxing | **SHIPPED** both legs | `new NullableHolder("abc", null)` → `3`; `firstNonBlank(null,"y")` → `"y"` |
+| 2 | Class-member operators (`operator fun plus`) | **SHIPPED** both legs | `(Vec(1,1) + Vec(2,2)).x` → `3` |
+| 3 | Delegated & mutable properties | **SHIPPED** both legs | `Config`: `"L1"` → `"L1\|9"` after `level_=(9)` |
+| 4 | Companion factory methods | **SHIPPED** both legs | `Widget(5).id + Widget.blank().id` → `5` |
+| 5 | Default arguments (shipped omission set) | **SHIPPED** both legs; 2 call shapes **REFUSED** (located, matches IR path's own v1.1 scoping) | `new Prefs()`/`("light")`/`("light",20)` → `"dark/14/false\|light/14/false\|light/20/false"` |
+| 6 | `typealias` (monomorphic, incl. alias-to-nested-type) | **SHIPPED** both legs; generic alias **REFUSED** (matches IR path) | `greetByName("K").length` → `4`; `LeafAlias` pattern-match → `21` |
+| 7 | Interface delegation | **SHIPPED** both legs, zero front-end code; generic-supertype case **REFUSED** (`APPLIEDtpt`/162, pre-existing) | `new CachingRepo(new InMemory).get("hello")` → `5` |
+| 8 | Inner classes (single-level, non-generic outer) | **SHIPPED** both legs; generic-outer case **LOCATED SKIP** | `new Outer.Inner(o, 5).describe()` → `"x:5"` |
+| 9 | `@JvmInline value class` + unsigned primitives (top-level-`fun` slice) | **SHIPPED** both legs; every deeper shape **REFUSED** (located `FUTURE-05`) | `render(mint(42L))` → `"user-42"`; `twice(21)` (UInt) → `42` |
+| 10 | Generic-constructor type inference | **SHIPPED** in v1.1 (front-end-agnostic); `class X : Interface<Concrete>` residual **REFUSED** (asserted, not fixed) | `AppliedIntRepo : GRepo<Int>` fails loudly with the pre-existing `scala.MatchError: 162` |
+
+**Verdict: "refuse more, ship less" — the pre-blessed CPARITY-06 close.** All 10 construct groups have a
+SHIPPED slice, both legs; 1 LOCATED SKIP (generic-outer inner class); a bounded set of REFUSED cases, every
+one a pre-existing v1 representability limit matching the IR-plugin path exactly (never a new gap
+introduced by the consumer-side path). The `MetadataTypeMapper.classifierRef` dot-vs-`$` nested-classifier
+gap (carried since Phase 20) is **CLOSED** (24-01), unblocking Arrow's own nested `Either.Left`/`Ior.Both`
+shapes and the `LeafAlias = Tree.Leaf` alias-to-nested-type case above.
+
+### EXTRACT-02 `PermittedSubclasses` — still-deferred, measured reason
+
+`AsmClassFacts.permittedSubclassesOf` is proven never-throws but remains **captured, not consumed** by any
+mapping logic — unchanged since Phase 20's own partial close. **Measured reason (24-RESEARCH.md §6,
+re-confirmed at Phase 24's close):** the real published `arrow-core-jvm-2.2.3.jar` is **Java 8 bytecode
+(class major 52)** — JEP 409 sealing (`PermittedSubclasses`) is only emitted by javac/kotlinc at
+`-jvm-target 17+`, so Arrow's own real `sealed` hierarchies (`Option`/`Either`/`Ior`) carry **no
+`PermittedSubclasses` attribute anywhere**; Kotlin `sealed` at JVM target 8 lives entirely in `@Metadata`,
+which the front-end already reads faithfully (EXTRACT-01). No CVALID-01 construct and no CPARITY-06 reach
+construct this milestone forces the assembler to consume or patch a real `PermittedSubclasses` attribute —
+the Phase-21 consumer-path sealed fixture has no `object` subclass, and per 24-RESEARCH.md's own guidance a
+bespoke jvm-21-sealed-`object` fixture was deliberately NOT built solely to close this partial, since a
+sealed hierarchy with an `object` subclass is a v1.0 CPARITY-03 concern (already Validated for the
+plain-class case), not a v1.1 CPARITY-06 reach item. Cleanly deferrable past v1.2; not a blocker for any
+requirement's Validated status (EXTRACT-02 itself is Validated, with this sub-item named explicitly rather
+than silently claimed closed — exactly as it was at Phase 20's own close).
