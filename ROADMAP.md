@@ -353,7 +353,7 @@ consumer path additively as reach allows.
 Plans:
 - [x] 24-01-PLAN.md — classifierRef dot-vs-`$` fix + nested-classifier differential proof + `-Ycheck:all` Wave-0 probe
 - [x] 24-02-PLAN.md — headless Arrow rung-3: `arrowGlueFixture` + multi-jar `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs
-- [ ] 24-03-PLAN.md — kotlin-stdlib denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run, both legs
+- [x] 24-03-PLAN.md — kotlin-stdlib denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run, both legs
 - [ ] 24-04-PLAN.md — version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture + `VersionSkewConsumerProofTest`, both legs
 - [ ] 24-05-PLAN.md — v1.1 fidelity reach, XS-S batch (nullable, typealias, interface delegation, operators, delegated/mutable properties, companion factories, default arguments) + differential proof
 - [ ] 24-06-PLAN.md — v1.1 fidelity reach, M batch (inner classes + value-class top-level-fun slice + generic-ctor refusal) + `24-REACH-LEDGER.md`
@@ -389,7 +389,7 @@ Plans:
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
-| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 2/7            | In progress | -          |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 3/7            | In progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -400,11 +400,18 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 5/6 phases + 24-01, 30 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+**v1.2: 5/6 phases + 24-01/24-02/24-03, 32 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; 19 Validated, CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 24 / plan 1 of 7 (24-01) closed the `MetadataTypeMapper.classifierRef` dot-vs-`$` gap (carried since Phase 20)
 and settled Open Question 1 (`-Ycheck:all` MEASURED passing on both legs against the already-shipped Phase-21/22
 consumer-path TASTY) — `requirements: []`, no tick this plan.
+24-02 proved CVALID-01's core surface headless (`ArrowConsumerProofTest`, real published `arrow-core-jvm-2.2.3` through the real
+`DerivedJarAssembler`, `-Werror` + `-Ycheck:all`, both legs) + 4 `kettle-metadata-frontend/src/main` bug fixes.
+24-03 proved CVALID-01's "consumed as a dependency" wording end-to-end: `KettleDerivedJarTransform` gains a three-signal
+Kotlin-runtime-jar denylist (kotlin-stdlib / -reflect / kotlinx-coroutines / jetbrains-annotations pass through byte-identical),
+and `ArrowTransformAcceptanceTest` runs ONE full nested-`GradleRunner` build of a Scala 3 project applying `dev.kettle.consumer`
++ `implementation("io.arrow-kt:arrow-core:2.2.3")` — `:compileScala` SUCCESS, real JVM executes `Either`/`Option`/`Ior`/
+`Either.swap()`/variance, TASTY attribute on the substituted `arrow-core-jvm` jar, GREEN on both legs. `requirements: []`.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
 (`20-GATE-EVIDENCE.md`): the real `kettle-metadata-frontend` module (`MetadataReader`/`ClasspathIndex`/
