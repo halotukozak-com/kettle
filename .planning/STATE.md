@@ -3,7 +3,28 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 4/7 plans. 24-01/24-02/24-03/24-04 done.** 24-04: CVALID-02's version-skew
+  **Phase 24 IN PROGRESS — 5/7 plans. 24-01/24-02/24-03/24-04/24-05 done.** 24-05: CPARITY-06's XS-S
+  v1.1 fidelity-reach batch, proven. One plain-kotlinc `reachFixture` jar (`kettle.reach.*`, no
+  `dev.kettle`) carries nullable types / nullable-primitive boxing, class-member operators, delegated &
+  mutable properties, companion factories, default arguments, monomorphic typealias (incl.
+  alias-to-nested-type `LeafAlias = Tree.Leaf`, routed through 24-01's `classifierRef` fix), interface
+  delegation. `FidelityReachProofTest` (19 rung-3 tests, real `kettle-consumer` `DerivedJarAssembler`):
+  all 8 v1.1 constructs SHIPPED executing concrete values on Scala 3.3.8 AND 3.8.4; generic-supertype
+  delegation (`IntRepo : GRepo<Int> by g`) REFUSED (`APPLIEDtpt`/162 `scala.MatchError: 162`); two
+  default-argument call shapes REFUSED as located gaps matching the IR path's own v1.1 scoping
+  (companion-`apply` `Prefs(fontSize = 20)`; arbitrary-subset / nested-class `DefaultsOuter.Nested`
+  omission). `FidelityReachDifferentialTest`: IR-oracle vs metadata-front-end normalized-`KModule`
+  equality over the whole fixture, green from construct one. **ZERO production code** — the metadata
+  front-end already emits a normalized `KModule` byte-identical to the IR oracle for every reach
+  construct and the shipped mapper/emitter runtime-backing logic fires from it unchanged; no
+  `kettle-metadata-frontend/src/main` spec-population was needed. The 24-04 nested-plain-class
+  `val`-accessor gap (`v()` vs kotlinc `getV()`) confirmed to touch `Tree.Leaf` / `DefaultsOuter.Nested`
+  (proofs exercise those structurally, not via field reads) — still open for 24-06 / the ledger.
+  `requirements: []` — no tick this plan (only 24-07 ticks CPARITY-06). `kettle-model`/`kettle-mapper`/
+  `kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` `src/main` byte-unchanged. Next:
+  24-06 (v1.1 fidelity reach, M batch).
+
+  **Phase 24 earlier plans.** 24-04: CVALID-02's version-skew
   slice, proven. One small `kettle.skew.*` fixture (a `Pair2` data class, a `Season` enum, a
   `Box<out T>` generic, a nested sealed `Node` hierarchy) is compiled to a jar TWICE — by the pinned
   Kotlin Gradle Plugin kotlinc 2.4.0 (`@Metadata mv=[2,4,0]`) and by a GENUINELY DIFFERENT real
@@ -24,15 +45,15 @@ status: >-
   gap, orthogonal to the metadata-version skew and identical on both majors — noted for 24-05/24-06.
   `requirements: []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06).
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend`
-  `src/main` byte-unchanged. Next: 24-05 (v1.1 fidelity reach, XS–S batch).
-stopped_at: Completed 24-04-PLAN.md
-last_updated: "2026-09-06T20:40:00Z"
-last_activity: 2026-09-06 — 24-04 committed (2 task commits + metadata); CVALID-02 version-skew slice green both legs with a REAL kotlinc 1.9.25 fixture
+  `src/main` byte-unchanged.
+stopped_at: Completed 24-05-PLAN.md
+last_updated: "2026-09-06T17:25:00Z"
+last_activity: 2026-09-06 — 24-05 committed (3 task commits + metadata); CPARITY-06 XS-S v1.1 fidelity-reach batch green both legs, zero production code
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 36
-  completed_plans: 33
+  completed_plans: 34
 ---
 
 # Project State
@@ -62,7 +83,32 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 4/7 plans.**
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 5/7 plans.**
+
+24-05 done (`a9d7baa`/`e22c8f5`/`3f03fa2` — CPARITY-06's XS-S v1.1 fidelity-reach batch. One plain-kotlinc
+`reachFixture` jar (`kettle.reach.*`, no `dev.kettle`) carries nullable types / nullable-primitive boxing,
+class-member operators, delegated & mutable properties, companion factories, default arguments, monomorphic
+typealias (incl. alias-to-nested-type `LeafAlias = Tree.Leaf`, routed through 24-01's `classifierRef` fix),
+interface delegation. `FidelityReachProofTest` (19 rung-3 tests, real `kettle-consumer` `DerivedJarAssembler`):
+all 8 v1.1 constructs SHIPPED executing concrete values on Scala 3.3.8 AND 3.8.4 — `NullableHolder` → 3,
+`firstNonBlank` → "y", `Vec + Vec` → 3, `Config` getter/setter → "L1|9", `Widget(5).id + Widget.blank().id`
+→ 5, `new Prefs()`/`new Prefs("light")`/`new Prefs("light",20)` → "dark/14/false|light/14/false|light/20/false",
+`Prefs.copy(theme=)` + `.copy(fontSize=,compact=)` → "light/14/false|dark/99/true", `greet("K")` +
+`greet("K", loud=true)` → "Hello, K|HELLO, K", `Name`/`greetByName` → 4, `LeafAlias` pattern-match → 21,
+`CachingRepo(...).get("hello")` → 5 (zero front-end code, one benign located `MemberKind.DELEGATION` drop).
+REFUSED (located, not fixed): generic-supertype delegation `IntRepo : GRepo<Int> by g` (`APPLIEDtpt`/162,
+`scala.MatchError: 162`); companion-`apply` arbitrary-subset `Prefs(fontSize = 20)` (14-DEFARG-VERDICT.md
+`<init>`-only + v2+ default-getters); nested-class default-arg `DefaultsOuter.Nested` (v1.1 nested-class
+scoping — full-arity ships, omitting call fails loudly). `FidelityReachDifferentialTest`: IR-oracle vs
+metadata-front-end normalized-`KModule` equality over the whole fixture, per-construct + clean-fixture +
+falsifiability, green from construct one. **ZERO production code** — no `kettle-metadata-frontend/src/main`
+spec-population was needed; `mapperUnsupported`/`runtimeBacking.skipped` empty. 3 deviations, all
+test/fixture-scope (Rule 1/3): default-arg consumer call shapes tracked to Kettle's shipped default-omission
+set; nested-class refusal proven by loud consumer failure (mapper frozen, emits no diagnostic); nested proof
+avoids the 24-04 `val`-accessor gap. That gap (`v()` vs kotlinc `getV()`) confirmed to touch `Tree.Leaf` /
+`DefaultsOuter.Nested` but changed no verdict — still open for 24-06 / `24-REACH-LEDGER.md`. `requirements: []`.
+`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` `src/main`
+byte-unchanged. See `24-05-SUMMARY.md`.
 
 24-04 done (`2481220`/`8f23ee8` — CVALID-02's version-skew slice. One `kettle.skew.*` fixture (`Pair2`
 data class, `Season` enum, `Box<out T>` generic, nested sealed `Node` hierarchy) compiled to a jar
