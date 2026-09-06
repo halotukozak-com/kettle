@@ -66,3 +66,30 @@ interface GRepo<T> {
 }
 
 class IntRepo(private val g: GRepo<Int>) : GRepo<Int> by g
+
+// --- 2. Class-member operator fun (FIDELITY-02) ---------------------------------------------------
+// KmFunction.isOperator is read by MetadataMemberExtractor (~127). Phase 22 shipped only the EXTENSION
+// operator alias; the class-member alias is RuntimeBackingKind.OPERATOR_ALIAS patched onto the root class
+// -- a front-end spec-population question, not a mapper/emitter change.
+data class Vec(val x: Int, val y: Int) {
+    operator fun plus(o: Vec) = Vec(x + o.x, y + o.y)
+}
+
+// --- 3. Delegated & mutable properties (FIDELITY-04) --------------------------------------------
+// KmProperty.isVar -> isMutable. A delegated property is an ordinary KmProperty; kotlinc's synthetic
+// `$$delegate_0` field is not a Kotlin source property so it is naturally absent from KmClass.properties.
+class Config {
+    var level: Int = 1
+
+    val label: String by lazy { "L" + level }
+}
+
+// --- 4. Companion factory methods (FIDELITY-05) ------------------------------------------------
+// A `companion object { operator fun invoke }` is #2's invoke->apply alias on a companion member.
+class Widget private constructor(val id: Int) {
+    companion object {
+        operator fun invoke(id: Int) = Widget(id)
+
+        fun blank() = Widget(0)
+    }
+}

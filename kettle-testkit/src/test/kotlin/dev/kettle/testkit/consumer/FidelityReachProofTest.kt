@@ -322,4 +322,84 @@ class FidelityReachProofTest {
         println("[FidelityReachProofTest] IntRepo REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
         assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
     }
+
+    // --- 2. Class-member operator fun (FIDELITY-02) ---------------------------------------------
+
+    @Test
+    fun `a class-member operator resolves symbolically and executes -- Vec plus`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Vec
+            object VecOpConsumer {
+              def run(): Int = (Vec(1, 1) + Vec(2, 2)).x
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "VecOpConsumer",
+            listOf("Vec"),
+            src,
+            "kettle.consumer.reach.VecOpConsumer",
+            3,
+            "kettle/reach/Vec",
+            tmp,
+        )
+    }
+
+    // --- 3. Delegated & mutable properties (FIDELITY-04) --------------------------------------
+
+    @Test
+    fun `a delegated val and a mutable var round-trip getter and setter -- Config`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Config
+            object ConfigConsumer {
+              def run(): String = {
+                val c = new Config
+                val before = c.label
+                c.level_=(9)
+                before + "|" + c.level
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "ConfigConsumer",
+            listOf("Config", "level", "label"),
+            src,
+            "kettle.consumer.reach.ConfigConsumer",
+            "L1|9",
+            "kettle/reach/Config",
+            tmp,
+        )
+    }
+
+    // --- 4. Companion factory methods (FIDELITY-05) -----------------------------------------
+
+    @Test
+    fun `a companion operator-invoke factory and a plain companion factory execute -- Widget`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.Widget
+            object WidgetConsumer {
+              def run(): Int = Widget(5).id + Widget.blank().id
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "WidgetConsumer",
+            listOf("Widget"),
+            src,
+            "kettle.consumer.reach.WidgetConsumer",
+            5,
+            "kettle/reach/Widget",
+            tmp,
+        )
+    }
 }
