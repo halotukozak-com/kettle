@@ -3,7 +3,37 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 24 IN PROGRESS — 6/7 plans. 24-01/24-02/24-03/24-04/24-05/24-06 done.** 24-06: CPARITY-06's
+  **v1.2 "Consumer-Side TASTY Generation" MILESTONE COMPLETE — Phase 24 CLOSED, 7/7 plans. 22/22
+  requirements Validated, 0 Pending.** 24-07 (this plan) ran the both-legs falsifiable gate and ticked
+  CPARITY-06/CVALID-01/CVALID-02 — the milestone's last three requirements. Full downstream gate green
+  on Scala 3.3.8 (`BUILD SUCCESSFUL in 8m 4s`) then 3.8.4 (`BUILD SUCCESSFUL in 4s`), strictly
+  sequential: 1492 tests / 0 failures / 0 errors, 8 modules, byte-identical both legs (up from Phase
+  23's 1415). All three purity guards green; the 5-class differential-equivalence suite (19 tests)
+  green both legs; the 16-class `--rerun` regression guard over every Phase-24 test class green both
+  legs; both showcases rebuilt + executed both legs, output byte-identical (module one expected JVM
+  identity-hashcode literal). **CVALID-01**: the real published `io.arrow-kt:arrow-core-jvm:2.2.3` jar
+  (Arrow's own build grep-asserted free of `dev.kettle`) produces a derived jar a real Scala 3 consumer
+  compiles `-Werror` and executes on BOTH legs, headless (`ArrowConsumerProofTest`) AND end-to-end via
+  the real `dev.kettle.consumer` Gradle plugin (`ArrowTransformAcceptanceTest`), `-Ycheck:all` PASSED on
+  BOTH legs. **CVALID-02**: a REAL second kotlinc major (1.9.25 vs the pinned 2.4.0) both derive with
+  zero diagnostics/skips and execute `2|2|7|A3|By` on both legs, `-Ycheck:all` green on the
+  kotlinc-1.9.25 TASTY on both legs. **CPARITY-06**: "refuse more, ship less" pre-blessed close — all
+  10 v1.1 construct groups SHIPPED a slice both legs, 1 LOCATED SKIP (generic-outer inner class), a
+  bounded set of REFUSED cases all matching the pre-existing IR-plugin path's own limits
+  (`24-REACH-LEDGER.md`). The `MetadataTypeMapper.classifierRef` dot-vs-`$` gap CLOSED (24-01);
+  EXTRACT-02's `PermittedSubclasses` STILL-DEFERRED with a measured reason (real Arrow is Java 8
+  bytecode — no attribute exists; nothing in scope forces it). **NO pre-blessed pickler-boundary
+  exception this phase** — `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/
+  `kettle-compiler-plugin` `src/main` ALL byte-unchanged the whole phase; all new production code is
+  `kettle-metadata-frontend/src/main` (4 files) + `kettle-gradle-plugin/src/main` (2 files), both
+  in-scope. `.planning/REQUIREMENTS.md` / `.planning/ROADMAP.md` hand-edited and hand-verified line by
+  line; `.planning/FEATURE-PARITY.md` gained a `## Consumer-Side (v1.2)` section. `gsd-tools` was NOT
+  used for these bookkeeping edits — every edit in REQUIREMENTS.md/ROADMAP.md/STATE.md this plan is a
+  direct hand edit, diffed line-by-line before commit (the tracked v1.2-phase-close corruption pattern
+  was avoided by never invoking the corrupting subcommands). See `24-GATE-EVIDENCE.md` +
+  `24-07-SUMMARY.md` for full detail. **v1.2 is ready for `/gsd:audit-milestone`.**
+
+  **Phase 24 plan history (24-01..24-06).** 24-06: CPARITY-06's
   M batch ("refuse more, ship less" boundary), proven. Inner classes execute rung-3 on BOTH Scala 3
   legs from the plain `reachFixture` jar (`InnerAndValue.kt` added): `new Outer.Inner(o, 5).describe()`
   = `"x:5"` (reads BOTH outer + inner state — the folded `$outer` param, Option B), identity control
@@ -31,10 +61,9 @@ status: >-
   LOCATED at its own `SourceFile` (was the last unlocated front-end diagnostic; "never a silent gap");
   no `$outer` logic touched. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
   `src/main` byte-unchanged. Full `:kettle-compiler-plugin:test` green (8m 33s, 0 failures — the whole
-  differential suite unregressed). `requirements: []` — CPARITY-06 ticks only in 24-07. Next: 24-07
-  (the both-legs phase gate + `24-GATE-EVIDENCE.md` + CVALID-01/02 + CPARITY-06 ticks).
+  differential suite unregressed). `requirements: []` — CPARITY-06 ticked only in 24-07 (above).
 
-  **Phase 24 earlier plans.** 24-05: CPARITY-06's XS-S
+  24-05: CPARITY-06's XS-S
   v1.1 fidelity-reach batch, proven. One plain-kotlinc `reachFixture` jar (`kettle.reach.*`, no
   `dev.kettle`) carries nullable types / nullable-primitive boxing, class-member operators, delegated &
   mutable properties, companion factories, default arguments, monomorphic typealias (incl.
@@ -76,14 +105,14 @@ status: >-
   `requirements: []` — no tick this plan (only 24-07 ticks CVALID-01/02/CPARITY-06).
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend`
   `src/main` byte-unchanged.
-stopped_at: Completed 24-06-PLAN.md
-last_updated: "2026-09-06T20:20:00Z"
-last_activity: 2026-09-06 — 24-06 committed (2 task commits + metadata); CPARITY-06 M batch (inner classes + value-class top-level-fun slice) green both legs; 24-REACH-LEDGER.md written; one 2-line kettle-metadata-frontend locate fix
+stopped_at: Completed 24-07-PLAN.md — Phase 24 CLOSED, v1.2 milestone COMPLETE (22/22 Validated)
+last_updated: "2026-09-06T21:10:00Z"
+last_activity: 2026-09-06 — 24-07 committed (24-GATE-EVIDENCE.md + FEATURE-PARITY.md Consumer-Side section + REQUIREMENTS.md ticks + ROADMAP.md close, 4 commits); both-legs gate green (1492/0/0); CPARITY-06/CVALID-01/CVALID-02 Validated; v1.2 ready for /gsd:audit-milestone
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 36
-  completed_plans: 35
+  completed_plans: 36
 ---
 
 # Project State
@@ -113,7 +142,14 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **IN PROGRESS, 6/7 plans.**
+Phase: 24 (Arrow Plain-Jar Validation + v1.1 Fidelity Reach) — **CLOSED, 7/7 plans. v1.2 MILESTONE
+COMPLETE, 22/22 requirements Validated.** Ready for `/gsd:audit-milestone`.
+
+24-07 done (`6d34577`/`dca970e`/`ff197cf`/`a4e95da` — the both-legs closing gate + the ONLY requirement
+tick of this phase: CPARITY-06, CVALID-01, CVALID-02 all Validated. See the dedicated
+"### Phase 24 close (24-07)" section below for full detail — gate results, the three ticks with
+pre-tick proof, CVALID-01/02 evidence (both headless + end-to-end), the CPARITY-06 ship/skip summary,
+the boundary proof, and the bookkeeping-tooling record.
 
 24-06 done (`1dd4104`/`824dc68` — CPARITY-06's M batch, the "refuse more, ship less" boundary.
 `InnerAndValue.kt` added to `reachFixture`. **Inner classes SHIP rung-3 both legs:** `val o = new
@@ -659,6 +695,91 @@ anything metadata-version- or `.class`↔`.tasty`-pairing-related; the pickler i
 (one exception: the pre-blessed `KSourceLocation.UNKNOWN` mapper tolerance; a SECOND pre-blessed exception
 was added in Phase 22 — 22-02's extension-function operator-alias routing in `kettle-mapper`/
 `kettle-tasty-emitter` `src/main`); "refuse more, ship less" is a pre-blessed close for CPARITY-06.
+
+### Phase 24 close (24-07, 2026-09-06) — v1.2 milestone complete
+
+- **Both-legs phase gate, strictly sequential**: confirmed no `BUSY` Gradle daemon before starting. Full
+  `./gradlew build --continue` GREEN on 3.3.8 (`BUILD SUCCESSFUL in 8m 4s`) then 3.8.4 (`BUILD SUCCESSFUL
+  in 4s`, several modules genuinely `FROM-CACHE` from earlier in this same gate session — correct Gradle
+  incrementality, not a false pass); on-disk test XML **1492 tests / 0 failures / 0 errors, 8 modules,
+  byte-identical both legs** (Phase 23 closed at 1415). All three purity tasks
+  (`checkFrontendPurity`/`checkModelPurity`/`checkConsumerPurity`) executed fresh and green
+  (`BUILD SUCCESSFUL in 46s`). The differential-equivalence suite (5 classes, 19 tests:
+  `DifferentialEquivalenceTest`/`DataEnumSealedDifferentialTest`/`NestedClassifierDifferentialTest`/
+  `FidelityReachDifferentialTest`/`InnerClassDifferentialTest`) forced fresh with `--rerun`, green on both
+  legs (`22s` / `18s`). A dedicated `--rerun` regression guard over all 16 test classes Plans 24-01..24-06
+  created, green on both legs, non-overlapping fresh XML. Both showcases (`arrow-showcase`,
+  `feature-showcase`) rebuilt + executed on both legs (`scala-cli --scala 3.8.4` override for the second
+  leg) — output byte-identical modulo the one expected JVM `Object.toString()` identity-hashcode literal.
+- **CPARITY-06/CVALID-01/CVALID-02 ticked** (the only requirement tick of the phase) — see
+  `24-GATE-EVIDENCE.md`, one section per ROADMAP success criterion, plus `24-REACH-LEDGER.md`:
+  - **CVALID-01**: the real published `io.arrow-kt:arrow-core-jvm:2.2.3` jar (Arrow's own build
+    grep-asserted free of `dev.kettle` — `ArrowGlueFixtureHygieneTest`) produces a derived jar a real
+    Scala 3 consumer compiles `-Werror` and EXECUTES on both legs — headless (`ArrowConsumerProofTest`, 8
+    tests: `Either`/`Option`/`Ior` exhaustive matching, `Either.swap()`, variance, a real Arrow extension
+    function) AND end-to-end via the real `dev.kettle.consumer` Gradle plugin
+    (`ArrowTransformAcceptanceTest`: `:compileScala` `SUCCESS`, `TASTY` attribute on the substituted
+    `arrow-core-jvm` jar, executed `Right(42),Left(negative: -7);Some(Hello from Kettle!),None;Left(no
+    scores provided),Right(5),Both(both scores provided, summing, 7);1;99`). `-Ycheck:all` PASSED on BOTH
+    legs (exceeding the "≥1 leg" bar).
+  - **CVALID-02**: a real second kotlinc major — `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.25
+    (`@Metadata mv=[1,9,0]`) alongside the pinned KGP 2.4.0 (`mv=[2,4,0]`) — both derive with ZERO
+    front-end diagnostics / ZERO runtime-backing skips and a real Scala 3 consumer of
+    `Pair2`/`Season`/`Box`/`Node` compiles `-Werror` and EXECUTES `2|2|7|A3|By` on both legs
+    (`VersionSkewConsumerProofTest`). `-Ycheck:all` PASSED on the kotlinc-1.9.25 TASTY on both legs. The
+    real second-kotlinc route was used, the synthetic `-Xmetadata-version` fallback NOT needed.
+  - **CPARITY-06**: "refuse more, ship less" pre-blessed close (`24-REACH-LEDGER.md`, 24-05 + 24-06). All
+    10 v1.1 construct groups SHIPPED a slice on both legs (nullable types, class-member operators,
+    delegated/mutable properties, companion factories, default arguments, monomorphic `typealias` incl.
+    alias-to-nested-type, interface delegation, single-level non-generic-outer inner classes, the
+    `@JvmInline value class` top-level-`fun` slice + unsigned primitives, generic-constructor inference).
+    1 LOCATED SKIP (inner class of a generic outer, `isOuterGeneric`, frozen mapper `INNER_CLASS`
+    diagnostic + Java-interop fallback). A bounded set of REFUSED cases, every one a pre-existing v1
+    representability limit matching the IR-plugin path exactly, never a new gap: generic `typealias`;
+    generic-supertype delegation / any `class X : Interface<Concrete>` (`APPLIEDtpt`/162,
+    `scala.MatchError: 162`); companion-`apply` arbitrary-subset default omission; nested-class default
+    omission; every value-class shape outside the top-level-`fun` slice (located `FUTURE-05`).
+- **NO pre-blessed pickler-boundary exception this phase** (contrast Phases 20-22, each of which had
+  exactly one; matches Phase 23's own precedent): `git diff --stat af8d2ab^..HEAD -- 'kettle-model/src/main/*'
+  'kettle-mapper/src/main/*' 'kettle-tasty-emitter/src/main/*'` completely empty (base commit `b5c1332`,
+  `af8d2ab`'s parent); `kettle-consumer/src/main` and `kettle-compiler-plugin/src/main` (the IR oracle)
+  also byte-unchanged the whole phase. All new production code, both in-scope per `24-CONTEXT.md`:
+  - `kettle-metadata-frontend/src/main` (4 files): `MetadataTypeMapper.kt` (24-01 `classifierRef`
+    dot-vs-`$` normalization; 24-02 `kotlin/FunctionN` + `kotlin.collections` long-form builtin
+    recognition), `MetadataClassExtractor.kt` (24-01 `toAsmInternalName` promoted `internal`; 24-06 the
+    value-class/annotation-class declaration skip now LOCATED at its own `SourceFile`),
+    `MetadataModuleExtractor.kt` (24-02 local/anonymous-class skip + generic-typealias
+    type-parameter-scope fix), `ClasspathIndex.kt` (24-02 narrow `java/`/`javax/` JDK
+    platform-classloader fallback).
+  - `kettle-gradle-plugin/src/main` (2 files): `KettleDerivedJarTransform.kt` (24-03 the
+    `isKotlinRuntimeJar` three-signal Kotlin-runtime denylist + `resolutionClasspath` param),
+    `KettleConsumerGradlePlugin.kt` (24-03 `KETTLE_KOTLIN_VERSION` + populating `resolutionClasspath`).
+- **Carried-forward items — resolved or explicitly deferred, confirmed this phase**:
+  - `MetadataTypeMapper.classifierRef`'s nested-class-name (dot-vs-`$`) gap (carried since Phase 20,
+    flagged at Phase 22/23's close) — **CLOSED** (24-01), unblocking Arrow's own nested
+    `Either.Left`/`Ior.Both` and the `LeafAlias = Tree.Leaf` alias-to-nested-type case.
+  - EXTRACT-02's `PermittedSubclasses` partial (`AsmClassFacts.permittedSubclassesOf` captured, proven
+    never-throws, unconsumed) — **STILL-DEFERRED**, measured reason: the real published
+    `arrow-core-jvm-2.2.3.jar` is Java 8 bytecode (class major 52) — JEP 409 sealing is only emitted at
+    `-jvm-target 17+`, so Arrow's real `sealed` hierarchies carry no `PermittedSubclasses` attribute
+    anywhere; nothing in scope forces its consumption. Cleanly deferrable past v1.2.
+  - The `MetadataClassExtractor`/`MetadataTypeMapper` double-diagnostic redundancy (21-05) — confirmed
+    unchanged again this phase (cleanup, not required).
+  - The nested-plain-class `val`-accessor gap (`name()` vs kotlinc `getName()`, found 24-04) — recorded
+    as a located, narrow v1.1-boundary limitation in `24-REACH-LEDGER.md`; no construct verdict depended
+    on it; closing it is a shared-mapper change, out of this milestone's scope.
+- **Bookkeeping**: `.planning/REQUIREMENTS.md` / `.planning/ROADMAP.md` / `.planning/STATE.md` ALL
+  HAND-EDITED directly — `gsd-tools` was NOT used for any of these three files' edits this plan (the
+  tracked v1.2-phase-close corruption pattern every prior phase hit was avoided by never invoking the
+  corrupting subcommands at all, not by invoking-then-repairing). Every edit reviewed via `git diff -U0`
+  before commit; the REQUIREMENTS.md diff confirmed to touch NO requirement ID other than
+  CPARITY-06/CVALID-01/CVALID-02's own dedicated rows (the Coverage summary line's re-listing of
+  already-Validated IDs, inherited unchanged from the pre-existing sentence, is the only place other IDs
+  appear in the diff). Pre-tick proof: `git log --oneline af8d2ab^..HEAD -- .planning/REQUIREMENTS.md`
+  EMPTY; `requirements: []` confirmed in all six `24-0{1..6}-PLAN.md` frontmatters (6/6). Coverage line:
+  19 Validated / 3 Pending → **22 Validated / 0 Pending**.
+- **v1.2 "Consumer-Side TASTY Generation" is COMPLETE: 6/6 phases, 36 plans, 22/22 requirements
+  Validated.** Ready for `/gsd:audit-milestone`.
 
 ### Phase 23 close (23-05, 2026-09-06)
 
@@ -1694,6 +1815,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 23 P02 | ~35min | 2 tasks | 2 files (0 production) |
 | Phase 24 P02 | ~3h | 3 tasks | 8 files (3 created; 4 kettle-metadata-frontend bug fixes) |
 | Phase 24 P03 | ~3h | 2 tasks | 6 files (1 created; 3 kettle-gradle-plugin/src/main deviations) |
+| Phase 24 P07 | ~2.5h | 3 tasks | 5 files (24-GATE-EVIDENCE.md created; FEATURE-PARITY.md/REQUIREMENTS.md/ROADMAP.md/STATE.md bookkeeping) — closing plan, v1.2 milestone complete |
 
 ## Accumulated Context
 
@@ -2558,5 +2680,6 @@ anywhere in 16-04.
 ## Session Continuity
 
 Last session: 2026-09-06
-Resume file: .planning/phases/23-gradle-artifact-transform-delivery-caching/23-03-PLAN.md
-Stopped at: Completed 23-02-PLAN.md — DELIVER-01 + ROADMAP criterion 4 acceptance green on both legs
+Resume file: none — v1.2 milestone complete, Phase 24 (7/7 plans) CLOSED
+Stopped at: Completed 24-07-PLAN.md — both-legs closing gate green (1492/0/0); CPARITY-06/CVALID-01/CVALID-02
+Validated; v1.2 "Consumer-Side TASTY Generation" 22/22 requirements Validated; ready for /gsd:audit-milestone
