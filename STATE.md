@@ -3,7 +3,28 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 23 IN PROGRESS — 23-03 done, 3/5 plans.** 23-03 proved DELIVER-02's cache-key mechanics:
+  **Phase 23 IN PROGRESS — 23-04 done, 4/5 plans.** 23-04 turned DELIVER-03's "no org.gradle
+  dependency" bar into an automated permanent gate: `checkConsumerPurity` on
+  `kettle-consumer/build.gradle.kts` (same four-classpath artifact-filename-scan idiom as
+  `checkModelPurity`/`checkFrontendPurity`, denylist `[gradle-api-, gradle-test-kit-,
+  gradle-installation-beacon-, gradle-core-api-, gradle-base-services-]` — first three CONFIRMED via an
+  `--init-script` probe to match the real Gradle 9.6.1 API jar filenames on `:kettle-gradle-plugin`'s own
+  resolved classpaths), wired into `:kettle-consumer:check`, green today (`:kettle-consumer` genuinely
+  resolves zero `org.gradle` artifacts). Plus `ConsumerTransformVerificationTest` (`kettle-gradle-plugin/
+  src/test`, one `@Test`): a nested `GradleRunner` `compileScala` build with `gradle/verification-metadata.xml`
+  present (`verify-metadata=true`, `verify-signatures=false`, ONE `<trust group="(?!com[.]example).*"
+  regex="true"/>` + ONE pinned `<sha256>` for the ORIGINAL fixture jar) SUCCEEDS — the Kettle-transformed
+  `*-kettle-derived.jar` (also `com.example`, deliberately un-trusted) needs no verification entry of its
+  own (23-RESEARCH.md Q5, now a permanent regression guard). Mutation-verified: a bogus pinned checksum
+  fails the build naming ONLY `kettle-dataenum-fixture-1.0.jar ... from repository flatDir` (verification
+  fires as the transform reads its `@InputArtifact`, strictly before it writes output — the derived jar is
+  never named). TWO deviations, both test/build-script scope, zero `src/main` impact: dropped the plan's
+  never-firing `"org.gradle"` denylist substring (no Gradle jar FILENAME contains it); used a
+  negative-lookahead trust regex instead of the research's "verify everything" empty-components list (which
+  was designed to FAIL). `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main`
+  BYTE-UNCHANGED (only `kettle-consumer/build.gradle.kts`, a build script, changed).
+  `requirements: []` — `.planning/REQUIREMENTS.md` untouched (DELIVER-01/02/03 tick only in 23-05).
+  23-03 proved DELIVER-02's cache-key mechanics:
   new `ConsumerTransformCachingTest` (`kettle-gradle-plugin/src/test`, 4 `@Test` methods, all green),
   each an isolated-Gradle-user-home (`GradleRunner.withTestKitDir`) build so a warm machine transform
   cache cannot mask a broken key. Second consecutive build → `:compileScala` `UP_TO_DATE`, zero
@@ -30,16 +51,16 @@ status: >-
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` BYTE-UNCHANGED.
   23-01 stood up the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + publishing-chain fix +
   `KettleConsumerSampleProject` fixture + a green sanity probe. **Phase 22 CLOSED, 7/7.** **Phase 21
-  CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED, GO verdict.** Next: 23-04 (DELIVER-03
-  `checkConsumerPurity` gate + dependency-verification regression guard).
-stopped_at: Completed 23-03-PLAN.md
+  CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED, GO verdict.** Next: 23-05 (the both-legs
+  phase gate, 23-GATE-EVIDENCE.md, and the DELIVER-01/02/03 requirement ticks).
+stopped_at: Completed 23-04-PLAN.md
 last_updated: "2026-09-06T00:00:00Z"
-last_activity: 2026-09-06 — 23-03 committed (4b8d32a/0963b53); Phase 23 IN PROGRESS 3/5 plans, DELIVER-02 caching/incremental proven via ConsumerTransformCachingTest (4 isolated-Gradle-user-home GradleRunner scenarios)
+last_activity: 2026-09-06 — 23-04 committed (10584be/c39a710); Phase 23 IN PROGRESS 4/5 plans, DELIVER-03 checkConsumerPurity gate + ConsumerTransformVerificationTest dependency-verification regression guard
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 29
-  completed_plans: 27
+  completed_plans: 28
 ---
 
 # Project State
@@ -69,7 +90,7 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 3/5 plans complete.** 23-01
+Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 4/5 plans complete.** 23-01
 built the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + the publishing-chain fix + the
 `KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. 23-02
 proved DELIVER-01 + ROADMAP criterion 4 end-to-end: `ConsumerTransformAcceptanceTest` (real nested
@@ -80,12 +101,50 @@ substitution-not-prepend negative control). 23-03 proved DELIVER-02's cache-key 
 (`GradleRunner.withTestKitDir`) build — second-consecutive-build no-op (`:compileScala` `UP_TO_DATE`,
 zero `"Kettle: derived"` markers), unrelated-source-touch no-op (`SUCCESS`, zero markers), a
 byte-different fixture-jar copy is a content-hash cache MISS (marker `>= 1`, shared user home), and a
-`scalaVersion` `@Input` bump (3.3.8 vs 3.8.4) on an identical jar is a cache MISS on BOTH builds. Phase 22
+`scalaVersion` `@Input` bump (3.3.8 vs 3.8.4) on an identical jar is a cache MISS on BOTH builds. 23-04
+enforced DELIVER-03 with an automated gate: `checkConsumerPurity` on `kettle-consumer/build.gradle.kts`
+(the `checkModelPurity`/`checkFrontendPurity` four-classpath filename-scan idiom, denylist keyed on real
+Gradle 9.6.1 API jar names), wired into `:kettle-consumer:check`, green today; plus
+`ConsumerTransformVerificationTest` — a nested `GradleRunner` `compileScala` build with
+`gradle/verification-metadata.xml` present (pinning ONLY the original fixture jar, `com.example` un-trusted)
+SUCCEEDS, so the Kettle-transformed derived jar needs no verification entry of its own (23-RESEARCH.md Q5,
+now a permanent guard; mutation-verified). Phase 22
 (Extensions / Context Params / Mirror / Version-Skew Policy) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs gate
 green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Next: 23-04 (DELIVER-03 `checkConsumerPurity` gate + the dependency-verification regression guard).
+Next: 23-05 (the both-legs phase gate, `23-GATE-EVIDENCE.md`, and the DELIVER-01/02/03 requirement ticks).
+
+23-04 done (`10584be`/`c39a710` — DELIVER-03 `checkConsumerPurity` gate + the dependency-verification
+regression guard, TWO deviations both test/build-script scope, zero `src/main` code. NEW `checkConsumerPurity`
+in `kettle-consumer/build.gradle.kts`: scans `compileClasspath`+`runtimeClasspath`+`testCompileClasspath`+
+`testRuntimeClasspath` artifact filenames against `forbiddenConsumerArtifacts = [gradle-api-, gradle-test-kit-,
+gradle-installation-beacon-, gradle-core-api-, gradle-base-services-]`, throws
+`GradleException("DELIVER-03 violation: ...")` on any hit, `tasks.named("check") { dependsOn(...) }`. First
+three substrings CONFIRMED (2026-09-06, via an `--init-script` probe on `:kettle-gradle-plugin`) to match
+the real Gradle 9.6.1 API jars `gradle-api-9.6.1.jar` / `gradle-test-kit-9.6.1.jar` /
+`gradle-installation-beacon-9.6.1.jar`; last two defensive. `:kettle-consumer:checkConsumerPurity` GREEN
+(zero `org.gradle` artifacts resolved). NEW `ConsumerTransformVerificationTest` (`kettle-gradle-plugin/
+src/test`, one `@Test`): `KettleConsumerSampleProject.write` → real SHA-256 of `libs/kettle-dataenum-fixture-1.0.jar`
+→ write `gradle/verification-metadata.xml` (`verify-metadata=true`, `verify-signatures=false`, one
+`<trust group="(?!com[.]example).*" regex="true"/>`, one `<sha256>` on the original fixture jar) →
+`GradleRunner compileScala --stacktrace` → assert `:compileScala` SUCCESS. The derived jar
+(`kettle-dataenum-fixture-1.0-kettle-derived.jar`, also `com.example`, deliberately un-trusted) is never
+named — its absence is the invariant. Mutation check (recorded, not committed): a bogus all-zeros pinned
+checksum fails the build with `One artifact failed verification: kettle-dataenum-fixture-1.0.jar
+(com.example:kettle-dataenum-fixture:1.0) from repository flatDir` — proving verification IS active on the
+flatDir fixture, the pin IS exercised, and only the ORIGINAL artifact is ever named
+(`Cannot fingerprint input file property 'inputArtifactDependencies'` — verification fires as the transform
+reads its `@InputArtifact`, before it writes output). DEVIATIONS: (1) [Rule 1] dropped the plan's proposed
+`"org.gradle"` denylist entry — no Gradle jar FILENAME contains that substring (group is `org.gradle`, jars
+are `gradle-*.jar`), so it is a rule that can never fire; replaced with `gradle-test-kit-` /
+`gradle-installation-beacon-`. (2) [Rule 3] the verification XML uses a negative-lookahead trust regex
+instead of 23-RESEARCH.md Q5's empty "verify everything" components list (which was designed to FAIL so the
+research could observe which artifacts appear) — a regression guard needs the build to SUCCEED.
+`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` `git status --porcelain`
+EMPTY (only `kettle-consumer/build.gradle.kts`, a build script, changed). `requirements: []` —
+`.planning/REQUIREMENTS.md` untouched (DELIVER-01/02/03 tick only in 23-05). See
+`.planning/phases/23-gradle-artifact-transform-delivery-caching/23-04-SUMMARY.md`.
 
 23-03 done (`4b8d32a`/`0963b53` — DELIVER-02 caching/incremental proofs, zero deviations, zero production
 code. NEW `ConsumerTransformCachingTest` (`kettle-gradle-plugin/src/test`, 4 `@Test` methods): a private
