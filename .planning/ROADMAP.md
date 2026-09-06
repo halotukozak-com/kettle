@@ -117,9 +117,9 @@ orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consu
 - [x] **Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy** — extension functions + context
   parameters + `Mirror` derivation from a plain jar; the `readLenient` version-skew policy and signed/MRJAR jar hygiene
   — **CLOSED**, gate evidence in `22-GATE-EVIDENCE.md`
-- [ ] **Phase 23: Gradle Artifact-Transform Delivery + Caching** — the `dev.kettle.consumer` Gradle plugin; artifact
+- [x] **Phase 23: Gradle Artifact-Transform Delivery + Caching** — the `dev.kettle.consumer` Gradle plugin; artifact
   transform keyed on `(jar hash, Kettle version, Scala 3 version)`; one config block, per-version cache, headless
-  `kettle-consumer` kept independently testable
+  `kettle-consumer` kept independently testable — **CLOSED**, gate evidence in `23-GATE-EVIDENCE.md`
 - [ ] **Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach** — Arrow consumed as its own published jars (no
   Kettle in its build) through the full pipeline, both legs `-Werror` + `-Ycheck`, real JVM execution — the falsifiable
   gate; the v1.1 fidelity surface layered on additively, "refuse more, ship less" pre-blessed; CVALID-01/02 closed here
@@ -322,7 +322,7 @@ since this phase's own tests run NESTED GradleRunner builds)
 - [x] 23-03-PLAN.md — DELIVER-02 caching/incremental proofs: second-build no-op, unrelated-touch no-op,
   dependency-hash-bump invalidation, Scala-version-bump invalidation — completed 2026-09-06
 - [x] 23-04-PLAN.md — DELIVER-03 checkConsumerPurity gate + the dependency-verification regression guard — completed 2026-09-06
-- [ ] 23-05-PLAN.md — the both-legs phase gate, 23-GATE-EVIDENCE.md, and the DELIVER-01/02/03 ticks
+- [x] 23-05-PLAN.md — the both-legs phase gate, 23-GATE-EVIDENCE.md, and the DELIVER-01/02/03 ticks — completed 2026-09-06
 
 ### Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach
 
@@ -379,7 +379,7 @@ consumer path additively as reach allows.
 | 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 4/5            | In progress | -          |
+| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -391,8 +391,8 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 4/6 phases, 25 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
-(v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 + CPARITY-06 close in Phase 24.
+**v1.2: 5/6 phases, 29 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
+(v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; 19 Validated, CVALID-01/02 + CPARITY-06 close in Phase 24.
 Phase 19 closed 2026-09-04 with a **GO** verdict (`19-SPIKE-VERDICT.md`) — both foundation blockers resolved by
 measurement on both matrix legs. Phase 20 closed 2026-09-05, 7/7 plans, both-legs gate green
 (`20-GATE-EVIDENCE.md`): the real `kettle-metadata-frontend` module (`MetadataReader`/`ClasspathIndex`/
@@ -432,4 +432,20 @@ CPARITY-04/05 all Validated. The one pre-blessed pickler-boundary exception this
 extension-operator-alias routing in `kettle-mapper`/`kettle-tasty-emitter` `src/main` — is named and traced
 file-by-file; `kettle-model/src/main` byte-unchanged the whole phase. EXTRACT-02's `PermittedSubclasses` partial
 and `MetadataTypeMapper.classifierRef`'s nested-class-name gap both remain still-open, carried forward to Phase
-23/24. Phase 23 (Gradle artifact-transform delivery + caching) is next.
+24.
+
+**Phase 23 close (23-05, 2026-09-06):** the `dev.kettle.consumer` Gradle plugin ships — a Scala 3 Gradle
+consumer applies one plugin + a normal `implementation(...)` and gets consumer-generated TASTY with no
+manual step, via a `KettleDerivedJarTransform` `@CacheableTransform` (custom `dev.kettle.derived` attribute,
+`ConsumerMain` invoked out of process via `ExecOperations`) — NOT a scalac plugin. `ConsumerTransformAcceptanceTest`:
+real nested `GradleRunner` build, `:compileScala` `SUCCESS` + real JVM execution to `8` + `TASTY` attribute on
+the substituted `runtimeClasspath` jar, both legs (`BUILD SUCCESSFUL` 3.3.8 `43s` / 3.8.4 `24s`).
+`ConsumerTransformCachingTest`: second build a no-op (marker `0`), dependency-hash bump + `scalaVersion`-param
+bump both cache-MISS — DELIVER-02 proven at transform-cache-invalidation granularity. `checkConsumerPurity`:
+new automated gate, zero `org.gradle` on any `kettle-consumer` classpath (DELIVER-03). Both-legs full gate
+green (3.3.8 `6m41s`, 3.8.4 `6m58s`; 1415 tests / 0 / 0). DELIVER-01/02/03 all Validated. **No pre-blessed
+pickler-boundary exception this phase** — `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+`src/main` all byte-unchanged (contrast Phases 20-22, each of which had one). All new code is in
+`kettle-gradle-plugin/src/main` + `build.gradle.kts` edits. EXTRACT-02's `PermittedSubclasses` partial and
+`MetadataTypeMapper.classifierRef`'s nested-class-name gap confirmed untouched again — carried to Phase 24.
+Phase 24 (Arrow plain-jar validation + v1.1 fidelity reach — the milestone's falsifiable gate) is next.
