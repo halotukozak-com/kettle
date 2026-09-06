@@ -84,9 +84,17 @@ class FidelityReachDifferentialTest {
             metadata.diagnostics.all { it.location.fileName != "<unknown>" },
             "every metadata-path diagnostic must be located: ${metadata.diagnostics}",
         )
-        // The only expected diagnostics are kotlinc's DELEGATED_MEMBER forwarders (`get`, `of`) which are
-        // MemberKind.DELEGATION and recovered through the interface supertype -- never a silent gap.
-        val unexpected = metadata.diagnostics.filterNot { it.reason.contains("MemberKind.DELEGATION") }
+        // Expected, benign, located diagnostics only:
+        //  - kotlinc's DELEGATED_MEMBER forwarders (`get`, `of`) -- MemberKind.DELEGATION, recovered through
+        //    the interface supertype;
+        //  - the `@JvmInline value class` DECLARATION skip (24-06: `UserId` / `Slug` in `InnerAndValue.kt`)
+        //    -- the front-end's out-of-scope guard, mirroring `IrModuleExtractor`'s own value-class
+        //    early-return (which emits nothing at all); the value-class TYPE positions still map + ship.
+        val unexpected =
+            metadata.diagnostics.filterNot {
+                it.reason.contains("MemberKind.DELEGATION") ||
+                    (it.reason.contains("out of scope") && it.reason.contains("value class"))
+            }
         assertTrue(unexpected.isEmpty(), "unexpected metadata-path diagnostics on the clean fixture: $unexpected")
     }
 

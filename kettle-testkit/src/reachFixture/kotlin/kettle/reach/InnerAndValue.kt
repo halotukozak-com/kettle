@@ -38,3 +38,49 @@ class GenericOuter<T>(val seed: T) {
         fun label(): String = "view:" + seed
     }
 }
+
+// --- 9. @JvmInline value class -- the top-level-fun slice (VALCLASS-01/02, FUTURE-05/06) ----------
+// v1.1's OWN shipped scope is TOP-LEVEL FUNCTIONS ONLY (`valclass scope: functions`,
+// 17-VALUE-CLASS-VERDICT.md): a top-level `fun` taking/returning a single-field `@JvmInline value class`
+// over a primitive/`String` at a direct non-nullable position ERASEs everywhere to the underlying and
+// forwards to kotlinc's real `-<hash>` mangled method (`ModuleFacadeRuntimeBacking`). The value-class
+// DECLARATION itself is skipped (MetadataClassExtractor.extractClass out-of-scope guard, mirrors the IR
+// early-return). Every OTHER value-class shape -- generic/nullable/Any position, non-primitive underlying,
+// nested value class, class-member/property/ctor-param -- is refused with the located FUTURE-05 diagnostic.
+
+@JvmInline
+value class UserId(val raw: Long)
+
+@JvmInline
+value class Slug(val text: String)
+
+/** Top-level fun taking + returning a value class over a primitive -- erases everywhere to `Long`. */
+fun mint(raw: Long): UserId = UserId(raw)
+
+fun render(id: UserId): String = "user-" + id.raw
+
+/** Value class over `String` -- erases everywhere to `String`. */
+fun slugify(s: String): Slug = Slug(s.lowercase())
+
+/** Unsigned primitive -- a stdlib `@JvmInline value class`; rides the same erase+mangle mechanism,
+ *  erasing to the signed underlying `Int`. `classifierRef` resolves `kotlin/UInt` off the denylisted-from-
+ *  deriving-but-not-from-resolving stdlib. RAW round-trip only (unsigned arithmetic semantics out of scope). */
+fun twice(u: UInt): UInt = u + u
+
+/** OUT-OF-SLICE: a value class in generic position (`List<UserId>`). Refused with the located FUTURE-05
+ *  diagnostic -- the position-scoped erase never fires here, and `unrepresentableReason` keeps refusing. */
+fun idCount(ids: List<UserId>): Int = ids.size
+
+// --- 10. Generic-constructor / applied-parent APPLIEDtpt (162) -- keep the EXISTING refusal ------
+// `class X : SomeInterface<Concrete>` -- a non-delegation applied class-path mixin parent. Per
+// FEATURE-PARITY.md row 27 / 16-04 this hits the pre-existing `Scala3TreePickler` gap: real scalac cannot
+// unpickle Kettle's emitted `APPLIEDtpt`(162)-shaped applied parent for ANY `class X : SomeInterface<Concrete>`
+// (`scala.MatchError: 162`). REFUSED -- asserted, NOT fixed (ROADMAP v1.2 cross-cutting rule).
+//
+// NB: the plan's literal shape `class Wrapper : Comparable<Wrapper>` does NOT reproduce the gap on the
+// metadata path -- `kotlin/Comparable` is a compiler built-in with no `.class` file, so the supertype
+// partition drops it and `Wrapper` maps as a plain class. A USER generic interface (`GRepo<T>`, declared
+// in `ReachSurface.kt`) is used instead -- it resolves, so the applied parent is genuinely emitted.
+class AppliedIntRepo(private val n: Int) : GRepo<Int> {
+    override fun of(): Int = n
+}
