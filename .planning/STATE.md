@@ -3,29 +3,29 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 23 IN PROGRESS — 23-01 done, 1/5 plans.** The `dev.kettle.consumer` Gradle plugin
-  (`KettleConsumerGradlePlugin`, a plain `Plugin<Project>`), its `KettleDerivedJarTransform`
-  (`@CacheableTransform` `TransformAction` shelling out to `ConsumerMain` via `@Inject ExecOperations`),
-  the publishing-chain fix (`kettle-consumer` + `kettle-metadata-frontend` added to root
-  `publishableModules`; `:kettle-consumer` added to `kettleTestRepoPublishTasks`), the
-  `KettleConsumerSampleProject` nested-GradleRunner fixture, and a green `ConsumerTransformSanityProbeTest`
-  (built-in `scala` plugin + the real `dev.kettle.derived` transform compile together in one project,
-  exactly one `*-kettle-derived.jar` with a real `.tasty` entry on the resolved `compileClasspath`).
-  Transform registration uses the RESEARCH-MEASURED-CORRECT design: dedicated `Attribute<Boolean>`
-  `dev.kettle.derived`, `artifactType` held constant at `"jar"` on both `from`/`to`, default `false` on
-  the `jar` artifact type, `true` requested on BOTH `compileClasspath` and `runtimeClasspath` behind
-  `plugins.withId("scala")` — never a same-value `jar→jar` self-transform. Three deviations, all
-  test/plugin-scope, `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main`
-  BYTE-UNCHANGED. **Phase 22 CLOSED, 7/7.** **Phase 21 CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.**
-  **Phase 19 CLOSED, GO verdict.** Next: 23-02 (DELIVER-01 + criterion-4 acceptance, both legs).
-stopped_at: Completed 23-01-PLAN.md
+  **Phase 23 IN PROGRESS — 23-02 done, 2/5 plans.** 23-02 proved DELIVER-01 + ROADMAP criterion 4 in
+  full: `ConsumerTransformAcceptanceTest` (a real nested `GradleRunner` build of a Scala 3 project
+  applying `dev.kettle.consumer` + a normal `implementation(...)` of a plain-kotlinc — NOT Kettle-built —
+  Kotlin jar) has `compileScala` succeed, exactly ONE `*-kettle-derived.jar` on the resolved
+  `runtimeClasspath` (substitution, not prepend), that jar's `kettle/dataenum/Money.class` carrying the
+  `TASTY` attribute, and a real JVM executing the compiled program to `8` — GREEN on BOTH matrix legs
+  (3.3.8 then 3.8.4, strictly sequential). `ConsumerTransformSubstitutionControlTest` is the dedicated
+  negative control: reverting the plugin's `runtimeClasspath` attribute request (`overrideRuntimeClasspathAttribute`)
+  reverts resolution to the original `kettle-dataenum-fixture-1.0.jar`, proving the mechanism is genuinely
+  attribute-driven. ZERO deviations; both test files new, no production code touched;
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` BYTE-UNCHANGED.
+  23-01 stood up the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + publishing-chain fix +
+  `KettleConsumerSampleProject` fixture + a green sanity probe. **Phase 22 CLOSED, 7/7.** **Phase 21
+  CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED, GO verdict.** Next: 23-03 (DELIVER-02
+  caching/incremental proofs).
+stopped_at: Completed 23-02-PLAN.md
 last_updated: "2026-09-06T00:00:00Z"
-last_activity: 2026-09-06 — 23-01 committed (8dc3761/6238b2f); Phase 23 IN PROGRESS 1/5 plans, dev.kettle.consumer plugin + transform + sanity probe green
+last_activity: 2026-09-06 — 23-02 committed (a499b61/db3fa8c); Phase 23 IN PROGRESS 2/5 plans, DELIVER-01 + criterion-4 acceptance green on both legs + substitution negative control
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 29
-  completed_plans: 25
+  completed_plans: 26
 ---
 
 # Project State
@@ -55,14 +55,45 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 1/5 plans complete.** 23-01
+Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 2/5 plans complete.** 23-01
 built the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + the publishing-chain fix + the
-`KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. Phase 22
+`KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. 23-02
+proved DELIVER-01 + ROADMAP criterion 4 end-to-end: `ConsumerTransformAcceptanceTest` (real nested
+`GradleRunner` `compileScala` + real JVM execution to `8` + `TASTY`-attribute check on the resolved
+`runtimeClasspath` derived jar, GREEN on both legs) and `ConsumerTransformSubstitutionControlTest` (the
+substitution-not-prepend negative control). Phase 22
 (Extensions / Context Params / Mirror / Version-Skew Policy) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs gate
 green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Next: 23-02 (DELIVER-01 + ROADMAP criterion 4 acceptance, both legs).
+Next: 23-03 (DELIVER-02 caching / incremental-compilation proofs).
+
+23-02 done (`a499b61`/`db3fa8c` — DELIVER-01 + ROADMAP success criterion 4's full acceptance, both matrix
+legs, zero deviations, zero production code. NEW `ConsumerTransformAcceptanceTest` (`kettle-gradle-plugin/
+src/test`, one `@Test`): `KettleConsumerSampleProject.write(projectDir)` → `GradleRunner` runs
+`compileScala kettleResolveRuntimeClasspath --stacktrace` → asserts `:compileScala` SUCCESS, EXACTLY ONE
+`*-kettle-derived.jar` on the copied-out `runtimeClasspath` (substitution, one entry per dependency, not a
+prepend), that jar's `kettle/dataenum/Money.class` bytes contain `"TASTY"` (ISO-8859-1 scan, the
+`KettleGradlePluginFunctionalTest` idiom), and `ScalaOracle.invokeObjectMethod(listOf(scalaClassesDir,
+derivedJar, kotlinStdlibJar), "kettle.consumer.transform.TransformConsumer", "run")` returns `8`
+(`Money(5,"USD").copy(amount = 8)` pattern-matched back). GREEN on `-PscalaTestVersion=3.3.8`
+(`BUILD SUCCESSFUL in 43s`) THEN `-PscalaTestVersion=3.8.4` (`BUILD SUCCESSFUL in 24s`), run as two
+strictly-sequential invocations. `KettleConsumerSampleProject.scalaClassesDir`'s hardcoded
+`build/classes/scala/main` matched the real `compileScala` output dir on Gradle 9.6.1 — no helper fix
+needed. NEW `ConsumerTransformSubstitutionControlTest` (one `@Test`, single leg — a mechanism check):
+`KettleConsumerSampleProject.write(projectDir, overrideRuntimeClasspathAttribute = true)` makes the
+generated build script re-request `dev.kettle.derived = false` on `runtimeClasspath` AFTER the plugin's
+`apply()` requested `true` (last write on the same Configuration wins); `GradleRunner` runs
+`kettleResolveRuntimeClasspath --stacktrace` (compileScala NOT asserted — the override only touches
+runtimeClasspath); asserts the fixture dependency resolves to `kettle-dataenum-fixture-1.0.jar` (the
+ORIGINAL, un-derived jar), NOT `*-kettle-derived.jar` — proving the Task-1 substitution is
+attribute-driven, not a prepend or an always-on hack (ROADMAP criterion 4's "substitution, not prepend"
+clause). GREEN. Full `--tests "*ConsumerTransform*"` (acceptance + substitution control + 23-01's sanity
+probe, 3 tests) re-confirmed GREEN on BOTH legs, strictly sequential. Observed derived-jar name:
+`kettle-dataenum-fixture-1.0-kettle-derived.jar`. `requirements: []` — `.planning/REQUIREMENTS.md`
+untouched (DELIVER-01/02/03 tick only in 23-05). `git status --porcelain` on
+`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` EMPTY. See
+`.planning/phases/23-gradle-artifact-transform-delivery-caching/23-02-SUMMARY.md`.
 
 23-01 done (`8dc3761`/`6238b2f` — the whole `dev.kettle.consumer` delivery mechanism, cheaply, before any
 richer acceptance test. NEW `KettleConsumerGradlePlugin` (package `dev.kettle.gradle`, a plain
@@ -1364,6 +1395,7 @@ Resets per milestone. v1.0 metrics: see `.planning/milestones/v1.0-ROADMAP.md` a
 | Phase 21 P02 | 55min | 3 tasks | 6 files |
 | Phase 21 P04 | 25min | 3 tasks | 2 files |
 | Phase 21 P05 | 25min | 2 tasks | 2 files |
+| Phase 23 P02 | ~35min | 2 tasks | 2 files (0 production) |
 
 ## Accumulated Context
 
@@ -2227,6 +2259,6 @@ anywhere in 16-04.
 
 ## Session Continuity
 
-Last session: 2026-09-05T12:43:08.015Z
-Resume file: .planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-CONTEXT.md
-Stopped at: Phase 22 context gathered
+Last session: 2026-09-06
+Resume file: .planning/phases/23-gradle-artifact-transform-delivery-caching/23-03-PLAN.md
+Stopped at: Completed 23-02-PLAN.md — DELIVER-01 + ROADMAP criterion 4 acceptance green on both legs
