@@ -46,6 +46,11 @@ object KettleConsumerSampleProject {
         /** 23-02's negative control: after the plugin applies, re-request `false` on runtimeClasspath --
          *  proves the mechanism is genuinely attribute-driven substitution, not a fluke of ordering. */
         overrideRuntimeClasspathAttribute: Boolean = false,
+        /** 24-03 / StdlibPassThroughTest: extra Maven coordinates (resolved from mavenCentral(), already
+         *  declared below) added as ordinary `implementation(...)` dependencies alongside the flatDir
+         *  fixture -- e.g. a real `org.jetbrains.kotlin:kotlin-stdlib:<version>` to prove the transform's
+         *  Kotlin-runtime-jar denylist passes it through byte-unchanged inside a real nested build. */
+        extraImplementationCoordinates: List<String> = emptyList(),
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))
@@ -85,6 +90,8 @@ object KettleConsumerSampleProject {
             }
 
         val dependencyCoordinate = "$FIXTURE_GROUP:$FIXTURE_NAME:$FIXTURE_VERSION"
+        val extraDependencyLines =
+            extraImplementationCoordinates.joinToString("\n") { "    implementation(\"$it\")" }
         write(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
@@ -118,6 +125,7 @@ object KettleConsumerSampleProject {
 
             dependencies {
                 implementation("$dependencyCoordinate")
+            $extraDependencyLines
             }
 
             $runtimeOverride
