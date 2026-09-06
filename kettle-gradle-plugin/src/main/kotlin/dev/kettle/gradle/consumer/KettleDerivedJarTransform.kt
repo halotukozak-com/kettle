@@ -67,6 +67,17 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
     override fun transform(outputs: TransformOutputs) {
         val input = inputArtifact.get().asFile
 
+        // Pitfall D (24-RESEARCH.md §2): a real Kotlin runtime jar (kotlin-stdlib and its JDK7/8/common
+        // siblings, kotlin-reflect, kotlinx-coroutines-*, org.jetbrains:annotations) HAS @Metadata and IS an
+        // MRJAR, so it would otherwise pass carriesKotlinMetadata below and be sent to ConsumerMain --
+        // catastrophic (stdlib is huge, full of constructs the front-end refuses, and a Scala 3 consumer
+        // never consumes Kotlin stdlib types as native Scala; it stays on the classpath as plain Java
+        // interop for kotlin.jvm.internal.Intrinsics etc.). This guard MUST run before the @Metadata check.
+        if (isKotlinRuntimeJar(input)) {
+            outputs.file(input)
+            return
+        }
+
         // The plugin requests dev.kettle.derived=true on the WHOLE compile/runtime classpath, so this
         // transform is asked to run on EVERY jar -- including jars the `scala` plugin itself contributes
         // (scala3-library_3, scala-library) and any plain-Java transitive dependency. CONTEXT.md's locked
@@ -120,5 +131,54 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
     companion object {
         const val CONSUMER_MAIN_CLASS: String = "dev.kettle.consumer.ConsumerMain"
         private val KOTLIN_METADATA_MARKER: ByteArray = "kotlin/Metadata".toByteArray(Charsets.UTF_8)
+
+        // 24-RESEARCH.md §2's filename-prefix half of the denylist. Deliberately includes the
+        // subsumed-by-"kotlin-stdlib" jdk7/8/common prefixes verbatim (matches the research citation
+        // exactly, harmless redundancy) plus kotlin-reflect / kotlinx-coroutines / org.jetbrains:annotations.
+        private val KOTLIN_RUNTIME_JAR_NAME_PREFIXES: List<String> =
+            listOf(
+                "kotlin-stdlib-jdk7",
+                "kotlin-stdlib-jdk8",
+                "kotlin-stdlib-common",
+                "kotlin-stdlib",
+                "kotlin-reflect",
+                "kotlinx-coroutines-",
+                "annotations-",
+            )
+
+        // kotlin-stdlib-2.4.0.jar's manifest carries this line verbatim (Implementation-Title:
+        // kotlin-stdlib, Kotlin-Runtime-Component: Main, Kotlin-Version: 2.4) -- stdlib-exclusive, survives
+        // a filename rename/relocation (24-RESEARCH.md §2).
+        private const val KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX = "Kotlin-Runtime-Component:"
+        private const val KOTLIN_MODULE_ENTRY_PREFIX = "META-INF/kotlin-stdlib"
+        private const val KOTLIN_MODULE_ENTRY_SUFFIX = ".kotlin_module"
+
+        /**
+         * The three-signal Kotlin-runtime-jar denylist (24-RESEARCH.md §2) -- ANY ONE signal alone is
+         * sufficient (StdlibPassThroughTest asserts each independently, so a rename alone still trips it):
+         * (1) the jar's own filename starts with a known Kotlin-runtime prefix; (2) its
+         * META-INF/MANIFEST.MF carries a "Kotlin-Runtime-Component:" line; (3) it contains a
+         * META-INF/kotlin-stdlib*.kotlin_module entry. Lives on the companion object (not as a private
+         * instance method) so it is directly unit-testable without bootstrapping a Gradle TransformAction
+         * instance via ObjectFactory.
+         */
+        internal fun isKotlinRuntimeJar(jar: java.io.File): Boolean {
+            if (!jar.isFile) return false
+            if (KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) }) return true
+            return ZipFile(jar).use { zip ->
+                val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF")
+                val manifestHasMarker =
+                    manifestEntry != null &&
+                        zip.getInputStream(manifestEntry).use { it.readBytes() }
+                            .toString(Charsets.UTF_8)
+                            .lineSequence()
+                            .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
+                manifestHasMarker ||
+                    zip.entries().asSequence().any { entry ->
+                        entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
+                            entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
+                    }
+            }
+        }
     }
 }

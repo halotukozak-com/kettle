@@ -83,6 +83,19 @@ val consumerFixture =
         isTransitive = false
     }
 
+// 24-03 / StdlibPassThroughTest: a dedicated resolvable, non-transitive configuration for the EXACT same
+// org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion coordinate the nested GradleRunner build resolves (via
+// KettleConsumerSampleProject's extraImplementationCoordinates) -- resolving the SAME coordinate here lets
+// the test compare SHA-256 against a jar guaranteed to be the identical artifact, rather than relying on
+// whatever kotlin-stdlib happens to already be on this module's own ambient classloader (which may be a
+// different version pulled in by the Kotlin Gradle Plugin itself).
+val kotlinStdlibProbe =
+    configurations.create("kotlinStdlibProbe") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -104,6 +117,8 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
     add("consumerFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "dataEnumSealedFixtureElements")))
+
+    add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -145,6 +160,7 @@ tasks.test {
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
+    inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -155,6 +171,9 @@ tasks.test {
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.dataEnumSealedFixture.jar=${consumerFixture.asPath}") },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.kotlinStdlibProbe.jar=${kotlinStdlibProbe.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")
