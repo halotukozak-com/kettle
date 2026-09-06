@@ -352,7 +352,7 @@ consumer path additively as reach allows.
 
 Plans:
 - [x] 24-01-PLAN.md — classifierRef dot-vs-`$` fix + nested-classifier differential proof + `-Ycheck:all` Wave-0 probe
-- [ ] 24-02-PLAN.md — headless Arrow rung-3: `arrowGlueFixture` + multi-jar `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs
+- [x] 24-02-PLAN.md — headless Arrow rung-3: `arrowGlueFixture` + multi-jar `ConsumerJarOracle` + `ArrowConsumerProofTest`, both legs
 - [ ] 24-03-PLAN.md — kotlin-stdlib denylist in `KettleDerivedJarTransform` + one full `dev.kettle.consumer` end-to-end Arrow run, both legs
 - [ ] 24-04-PLAN.md — version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture + `VersionSkewConsumerProofTest`, both legs
 - [ ] 24-05-PLAN.md — v1.1 fidelity reach, XS-S batch (nullable, typealias, interface delegation, operators, delegated/mutable properties, companion factories, default arguments) + differential proof
@@ -389,7 +389,7 @@ Plans:
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
-| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 1/7            | In progress | -          |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 2/7            | In progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
