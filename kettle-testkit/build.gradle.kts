@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import java.time.Duration
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -333,6 +334,102 @@ val arrowGlueFixtureElements =
     }
 artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
+// Phase 24 / 24-04 (CVALID-02, the version-skew slice): an eighth, PARALLEL plain-kotlinc library (package
+// kettle.skew, distinct from every prior fixture package). ONE source set, compiled to a jar TWICE:
+//  * skewFixtureJar        -- the ordinary pinned Kotlin Gradle Plugin build (kotlinc 2.4.0, @Metadata
+//                            mv=[2,2,0]), mirrors every other fixture's Jar task.
+//  * skewFixtureKt19Jar    -- the SAME sources compiled by a genuinely different REAL kotlinc, 1.9.25,
+//                            invoked as `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` via a Gradle JavaExec
+//                            (no KGP -- the CLI entry point is stable across every Kotlin version), with
+//                            `-no-stdlib` + an explicit 1.9.x stdlib on `-classpath`. @Metadata mv=[1,9,0].
+// Both mv <= the [2,4,0] reader ceiling -> readLenient reads both cleanly; "two genuinely different kotlinc
+// majors" (1.9 vs 2.4) is satisfied. 24-RESEARCH.md §3 + "Code Examples" > "Second-kotlinc fixture build".
+val skewFixture: SourceSet = sourceSets.create("skewFixture")
+
+val skewFixtureJar =
+    tasks.register<Jar>("skewFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc version-skew fixture (kettle.skew.*) built by the pinned kotlinc 2.4.0."
+        archiveClassifier.set("skew-fixture")
+        from(skewFixture.output)
+    }
+
+val skewFixtureElements =
+    configurations.create("skewFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(skewFixtureElements.name, skewFixtureJar)
+
+// The REAL second kotlinc (1.9.25) and its matching stdlib -- resolved from Maven Central, never built.
+// kotlin19Compiler carries K2JVMCompiler + everything it needs to run; kotlin19Stdlib is the single 1.9.x
+// stdlib jar fed to `-classpath` alongside `-no-stdlib`.
+val kotlin19Compiler =
+    configurations.create("kotlin19Compiler") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlin19Stdlib =
+    configurations.create("kotlin19Stdlib") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+
+val skewFixtureKt19ClassesDir = layout.buildDirectory.dir("skew-kt19/classes")
+
+val skewFixtureKt19Classes =
+    tasks.register<JavaExec>("skewFixtureKt19Classes") {
+        group = "build"
+        description =
+            "Compiles the kettle.skew.* sources with a REAL kotlinc 1.9.25 (org.jetbrains.kotlin.cli.jvm." +
+                "K2JVMCompiler via JavaExec) -- the genuinely-different-kotlinc-major half of CVALID-02."
+        val srcDir = file("src/skewFixture/kotlin")
+        inputs.dir(srcDir).withPropertyName("skewSources")
+        inputs.files(kotlin19Compiler).withPropertyName("kotlin19Compiler")
+        inputs.files(kotlin19Stdlib).withPropertyName("kotlin19Stdlib")
+        val outDir = skewFixtureKt19ClassesDir
+        outputs.dir(outDir).withPropertyName("skewKt19Classes")
+
+        classpath(kotlin19Compiler)
+        mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+        // An explicit, reasonable ceiling -- a hung second-kotlinc JavaExec must fail, not stall the build.
+        timeout.set(Duration.ofSeconds(180))
+        doFirst {
+            val dir = outDir.get().asFile
+            dir.deleteRecursively()
+            dir.mkdirs()
+            setArgs(
+                listOf(
+                    "-d", dir.absolutePath,
+                    "-no-stdlib",
+                    "-classpath", kotlin19Stdlib.asPath,
+                    "-jvm-target", "1.8",
+                    "-language-version", "1.9",
+                    "-api-version", "1.9",
+                    srcDir.absolutePath,
+                ),
+            )
+        }
+    }
+
+val skewFixtureKt19Jar =
+    tasks.register<Jar>("skewFixtureKt19Jar") {
+        group = "build"
+        description = "Packages the kettle.skew.* classes compiled by the REAL kotlinc 1.9.25 (CVALID-02)."
+        dependsOn(skewFixtureKt19Classes)
+        archiveClassifier.set("skew-fixture-kt19")
+        from(skewFixtureKt19ClassesDir)
+    }
+
+val skewFixtureKt19Elements =
+    configurations.create("skewFixtureKt19Elements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(skewFixtureKt19Elements.name, skewFixtureKt19Jar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -372,6 +469,13 @@ dependencies {
     "signedFixtureImplementation"(kotlin("stdlib"))
     "mrjarFixtureImplementation"(kotlin("stdlib"))
     "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
+    "skewFixtureImplementation"(kotlin("stdlib"))
+
+    // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
+    // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
+    // the single 1.9.x stdlib jar fed to `-classpath` under `-no-stdlib`.
+    "kotlin19Compiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.25")
+    "kotlin19Stdlib"("org.jetbrains.kotlin:kotlin-stdlib:1.9.25")
 
     // Phase 24 / 24-02: the REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
     "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
@@ -393,6 +497,8 @@ tasks.test {
     inputs.files(nestedClassifierFixtureJar).withPropertyName("nestedClassifierFixtureJar")
     inputs.files(arrowCoreProbe).withPropertyName("arrowCoreProbeFiles")
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
+    inputs.files(skewFixtureJar).withPropertyName("skewFixtureJar")
+    inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -415,6 +521,10 @@ tasks.test {
                 "-Dkettle.arrowCore.files=${arrowCoreProbe.asPath}",
                 "-Dkettle.arrowGlueFixture.jar=" +
                     arrowGlueFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.skewFixture.kt24.jar=" +
+                    skewFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.skewFixture.kt19.jar=" +
+                    skewFixtureKt19Jar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
