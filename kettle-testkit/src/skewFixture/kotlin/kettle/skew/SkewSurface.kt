@@ -21,7 +21,7 @@ enum class Season { WINTER, SPRING, SUMMER, FALL }
 class Box<out T>(val value: T)
 
 sealed interface Node {
-    class A(val n: Int) : Node
+    data class A(val n: Int) : Node
 
-    class B(val s: String) : Node
+    data class B(val s: String) : Node
 }
