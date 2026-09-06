@@ -3,7 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: Consumer-Side TASTY Generation
 status: >-
-  **Phase 23 IN PROGRESS — 23-02 done, 2/5 plans.** 23-02 proved DELIVER-01 + ROADMAP criterion 4 in
+  **Phase 23 IN PROGRESS — 23-03 done, 3/5 plans.** 23-03 proved DELIVER-02's cache-key mechanics:
+  new `ConsumerTransformCachingTest` (`kettle-gradle-plugin/src/test`, 4 `@Test` methods, all green),
+  each an isolated-Gradle-user-home (`GradleRunner.withTestKitDir`) build so a warm machine transform
+  cache cannot mask a broken key. Second consecutive build → `:compileScala` `UP_TO_DATE`, zero
+  `"Kettle: derived"` print-markers (transform served from cache). Unrelated-source-touch build →
+  `:compileScala` `SUCCESS`, zero markers. A byte-different copy of the fixture jar (one extra
+  `META-INF/kettle-bump-marker.txt` entry via `FileSystems.newFileSystem("jar:...")`, same `Money`
+  class) sharing ONE isolated user home with a prior build of the original → marker `>= 1` (content-hash
+  cache MISS). Two project dirs pointing at the IDENTICAL jar but written `scalaVersion = 3.3.8` vs
+  `3.8.4`, sharing ONE isolated user home → BOTH builds marker `>= 1` (the `scalaVersion` `@Input`
+  parameter is a real cache-key axis). Evidence phrased as transform-cache invalidation, NOT a Zinc
+  per-file-granularity claim. ZERO deviations; one new test file, no production code touched;
+  `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` BYTE-UNCHANGED.
+  `requirements: []` — `.planning/REQUIREMENTS.md` untouched (DELIVER-01/02/03 tick only in 23-05).
+  23-02 proved DELIVER-01 + ROADMAP criterion 4 in
   full: `ConsumerTransformAcceptanceTest` (a real nested `GradleRunner` build of a Scala 3 project
   applying `dev.kettle.consumer` + a normal `implementation(...)` of a plain-kotlinc — NOT Kettle-built —
   Kotlin jar) has `compileScala` succeed, exactly ONE `*-kettle-derived.jar` on the resolved
@@ -16,16 +30,16 @@ status: >-
   `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer` `src/main` BYTE-UNCHANGED.
   23-01 stood up the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + publishing-chain fix +
   `KettleConsumerSampleProject` fixture + a green sanity probe. **Phase 22 CLOSED, 7/7.** **Phase 21
-  CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED, GO verdict.** Next: 23-03 (DELIVER-02
-  caching/incremental proofs).
-stopped_at: Completed 23-02-PLAN.md
+  CLOSED, 6/6.** **Phase 20 CLOSED, 7/7.** **Phase 19 CLOSED, GO verdict.** Next: 23-04 (DELIVER-03
+  `checkConsumerPurity` gate + dependency-verification regression guard).
+stopped_at: Completed 23-03-PLAN.md
 last_updated: "2026-09-06T00:00:00Z"
-last_activity: 2026-09-06 — 23-02 committed (a499b61/db3fa8c); Phase 23 IN PROGRESS 2/5 plans, DELIVER-01 + criterion-4 acceptance green on both legs + substitution negative control
+last_activity: 2026-09-06 — 23-03 committed (4b8d32a/0963b53); Phase 23 IN PROGRESS 3/5 plans, DELIVER-02 caching/incremental proven via ConsumerTransformCachingTest (4 isolated-Gradle-user-home GradleRunner scenarios)
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 29
-  completed_plans: 26
+  completed_plans: 27
 ---
 
 # Project State
@@ -55,18 +69,46 @@ pre-blessed for CPARITY-06). Next: `/gsd:plan-phase 19`.
 
 ## Current Position
 
-Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 2/5 plans complete.** 23-01
+Phase: 23 (Gradle Artifact-Transform Delivery + Caching) — **IN PROGRESS, 3/5 plans complete.** 23-01
 built the `dev.kettle.consumer` plugin + `KettleDerivedJarTransform` + the publishing-chain fix + the
 `KettleConsumerSampleProject` fixture + a green combined `scala`-plugin/transform sanity probe. 23-02
 proved DELIVER-01 + ROADMAP criterion 4 end-to-end: `ConsumerTransformAcceptanceTest` (real nested
 `GradleRunner` `compileScala` + real JVM execution to `8` + `TASTY`-attribute check on the resolved
 `runtimeClasspath` derived jar, GREEN on both legs) and `ConsumerTransformSubstitutionControlTest` (the
-substitution-not-prepend negative control). Phase 22
+substitution-not-prepend negative control). 23-03 proved DELIVER-02's cache-key mechanics:
+`ConsumerTransformCachingTest` (4 `@Test` methods, all green), each an isolated-Gradle-user-home
+(`GradleRunner.withTestKitDir`) build — second-consecutive-build no-op (`:compileScala` `UP_TO_DATE`,
+zero `"Kettle: derived"` markers), unrelated-source-touch no-op (`SUCCESS`, zero markers), a
+byte-different fixture-jar copy is a content-hash cache MISS (marker `>= 1`, shared user home), and a
+`scalaVersion` `@Input` bump (3.3.8 vs 3.8.4) on an identical jar is a cache MISS on BOTH builds. Phase 22
 (Extensions / Context Params / Mirror / Version-Skew Policy) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 21 (Data / Enum / Sealed + Derived-Jar Assembly) CLOSED, 6/6 plans complete, both-legs gate
 green. Phase 20 (Core v1.0 Surface Parity from a Plain Jar) CLOSED, 7/7 plans complete, both-legs gate
 green. Phase 19 (Consumer-Side Feasibility Spike) CLOSED, 4/4 plans complete, GO verdict.
-Next: 23-03 (DELIVER-02 caching / incremental-compilation proofs).
+Next: 23-04 (DELIVER-03 `checkConsumerPurity` gate + the dependency-verification regression guard).
+
+23-03 done (`4b8d32a`/`0963b53` — DELIVER-02 caching/incremental proofs, zero deviations, zero production
+code. NEW `ConsumerTransformCachingTest` (`kettle-gradle-plugin/src/test`, 4 `@Test` methods): a private
+`runner(projectDir, gradleUserHome, vararg args)` helper = `GradleRunner.create().withProjectDir(...)
+.withTestKitDir(gradleUserHome).withArguments(*args, "--stacktrace").forwardOutput()` — a FRESH `@TempDir`
+Gradle user home per scenario so the real global `~/.gradle/caches/<v>/transforms/` can't mask a broken
+cache key; `markerCount(output) = output.split("Kettle: derived").size - 1` over `BuildResult.output`
+(ConsumerMain's own println, no transform code change). (1) second consecutive `compileScala` build:
+`:compileScala` `UP_TO_DATE`, marker count `0`. (2) after writing a new `Unrelated.scala` into the
+consumer source tree: `:compileScala` `SUCCESS`, marker count `0` (jar `@InputArtifact` unchanged). (3)
+build project A (original fixture jar, marker `1`) then project B against `bumpedCopyOf(...)` — the same
+jar + one extra `META-INF/kettle-bump-marker.txt` entry appended via `FileSystems.newFileSystem("jar:" +
+dest.toUri())`, same `Money` class, different content hash — SHARING project A's isolated Gradle user
+home: project B `:compileScala` `SUCCESS`, marker `>= 1` (content-hash cache MISS). (4) two fresh project
+dirs at the IDENTICAL fixture jar, written `scalaVersion = "3.3.8"` vs `"3.8.4"`, SHARING one isolated
+Gradle user home: BOTH `:compileScala` `SUCCESS`, BOTH marker `>= 1` (the `scalaVersion` `@Input` param is
+a real cache-key axis; a broken key would show `0` on the second). Full 4-method run
+`BUILD SUCCESSFUL in 5m 33s` (each isolated user home re-downloads the Scala toolchain). Evidence phrased
+as transform-cache invalidation, NOT a Zinc per-file-granularity claim (deliberately not measured this
+phase). `git status --porcelain` on `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`
+`src/main` EMPTY before both commits. `requirements: []` — `.planning/REQUIREMENTS.md` untouched
+(DELIVER-01/02/03 tick only in 23-05). See
+`.planning/phases/23-gradle-artifact-transform-delivery-caching/23-03-SUMMARY.md`.
 
 23-02 done (`a499b61`/`db3fa8c` — DELIVER-01 + ROADMAP success criterion 4's full acceptance, both matrix
 legs, zero deviations, zero production code. NEW `ConsumerTransformAcceptanceTest` (`kettle-gradle-plugin/
