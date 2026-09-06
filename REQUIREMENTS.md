@@ -126,16 +126,44 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
 
 ### Delivery
 
-- [ ] **DELIVER-01**: A Scala 3 Gradle project adds Kettle with one configuration block and its Kotlin
+- [x] **DELIVER-01**: A Scala 3 Gradle project adds Kettle with one configuration block and its Kotlin
   dependencies are automatically substituted with derived jars before `scalac` runs — via a Gradle
   **artifact transform** (not a Scala 3 compiler plugin: a `PluginPhase` runs after the frontend has fixed
   the classpath and loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY).
-- [ ] **DELIVER-02**: The derived jar for a given (dependency jar content hash, Kettle version, Scala 3
+
+  **Validated (both legs)** — see
+  `.planning/phases/23-gradle-artifact-transform-delivery-caching/23-GATE-EVIDENCE.md` (criterion 1):
+  `ConsumerTransformAcceptanceTest` (23-02) — a real nested `GradleRunner` build of a Scala 3 project
+  applying `dev.kettle.consumer` + a normal `implementation("com.example:kettle-dataenum-fixture:1.0")` of
+  a plain-kotlinc jar: `:compileScala` `SUCCESS` and a real JVM executes the compiled program to `8`
+  against the transform's derived jar, with no manual step. `BUILD SUCCESSFUL` on `-PscalaTestVersion=3.3.8`
+  (`43s`) and `3.8.4` (`24s`). Delivery is the `KettleDerivedJarTransform` `@CacheableTransform`
+  (`dev.kettle.derived` custom attribute), invoking `ConsumerMain` out of process via `ExecOperations` —
+  not a scalac plugin.
+- [x] **DELIVER-02**: The derived jar for a given (dependency jar content hash, Kettle version, Scala 3
   version) is generated once and cached; an unchanged dependency does not regenerate, and incremental
   compilation (Zinc/Bloop) treats the derived jar as a stable binary dependency.
-- [ ] **DELIVER-03**: The consumer pipeline runs **headless** — a plain entry point plus a
+
+  **Validated (both legs)** — see `23-GATE-EVIDENCE.md` (criterion 2): `ConsumerTransformCachingTest`
+  (23-03), 4 methods, each an isolated Gradle user home. Transform-run signal = `ConsumerMain`'s own
+  `"Kettle: derived"` stdout marker. Second consecutive build: `:compileScala` `UP_TO_DATE`, marker count
+  **`0`** (served from the transform cache). Unrelated-source touch: marker **`0`**. Dependency
+  content-hash bump: marker **`>= 1`** (cache MISS). `scalaVersion` `@Input`-parameter bump on the
+  identical jar: marker **`>= 1`** on both builds (cache MISS). Gradle's transform-output cache key
+  `(input hash + @Input params)` satisfies the `(jar hash, Kettle version, Scala version)` triple with no
+  hand-rolled cache. Proven at transform-cache-invalidation granularity (not Zinc per-file).
+- [x] **DELIVER-03**: The consumer pipeline runs **headless** — a plain entry point plus a
   `ConsumerJarOracle` test harness (a published-jar analogue of v1.0/v1.1's `ScalaOracle`) — independent of
   the Gradle plugin, so pipeline bugs and delivery bugs stay separable.
+
+  **Validated (both legs)** — see `23-GATE-EVIDENCE.md` (criterion 3): `checkConsumerPurity` (23-04), a new
+  `kettle-consumer` task using the same four-classpath filename-scan idiom as `checkModelPurity` /
+  `checkFrontendPurity`, denylist keyed on the measured-real Gradle 9.6.1 API jar names
+  (`gradle-api-`, `gradle-test-kit-`, `gradle-installation-beacon-`). `BUILD SUCCESSFUL` — zero
+  `org.gradle` artifacts on any `kettle-consumer` classpath; green on both legs in the phase gate.
+  `grep -rn "org.gradle" kettle-consumer/src/main/` → none. `kettle-consumer/src/main` byte-unchanged this
+  phase (only its `build.gradle.kts` gained the gate). The transform action shells out to `ConsumerMain`
+  as a plain `main()`.
 
 ### Consumer-Side Parity
 
@@ -251,9 +279,9 @@ Deferred, tracked, not in this roadmap.
 | DJAR-02     | Phase 21 | Validated |
 | DJAR-03     | Phase 21 | Validated |
 | DJAR-04     | Phase 22 | Validated |
-| DELIVER-01  | Phase 23 | Pending |
-| DELIVER-02  | Phase 23 | Pending |
-| DELIVER-03  | Phase 23 | Pending |
+| DELIVER-01  | Phase 23 | Validated |
+| DELIVER-02  | Phase 23 | Validated |
+| DELIVER-03  | Phase 23 | Validated |
 | CPARITY-01  | Phase 20 | Validated |
 | CPARITY-02  | Phase 21 | Validated |
 | CPARITY-03  | Phase 21 | Validated |
@@ -269,7 +297,7 @@ Deferred, tracked, not in this roadmap.
   DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
   Phase 24: CPARITY-06, CVALID-01/02)
 - Unmapped: 0
-- Validated: 16 (CSPIKE-01 · EXTRACT-01/02/03/04/05/06 · CPARITY-01/02/03/04/05 · DJAR-01/02/03/04) — Pending: 6
+- Validated: 19 (CSPIKE-01 · EXTRACT-01/02/03/04/05/06 · CPARITY-01/02/03/04/05 · DJAR-01/02/03/04 · DELIVER-01/02/03) — Pending: 3 (CPARITY-06 · CVALID-01/02, all Phase 24)
 - Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
   requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
   phase (24).
@@ -282,3 +310,5 @@ Deferred, tracked, not in this roadmap.
 `.planning/phases/21-data-enum-sealed-derived-jar-assembly/21-GATE-EVIDENCE.md`*
 *Last updated: 2026-09-05 — Phase 22 closed: EXTRACT-04 + DJAR-04 + CPARITY-04/05 Validated, backed by
 `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`*
+*Last updated: 2026-09-06 — Phase 23 closed: DELIVER-01/02/03 Validated, backed by
+`.planning/phases/23-gradle-artifact-transform-delivery-caching/23-GATE-EVIDENCE.md`*
