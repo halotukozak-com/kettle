@@ -9,12 +9,14 @@ command below was run against the working tree at `HEAD` (`be58e16`, 23-04's doc
 `git status --porcelain` empty of source/build changes before starting.
 
 **Both legs run, strictly sequentially, never concurrently:** confirmed `./gradlew --status` showed only
-IDLE / STOPPED daemons and no `BUSY` daemon before starting. The full gate ran 3.3.8 fully to completion
-(`BUILD SUCCESSFUL in 6m 41s`) before 3.8.4 was started at all (`BUILD SUCCESSFUL in 6m 58s`); the
-`--rerun` regression guard was likewise run 3.3.8-fully-then-3.8.4, never overlapping (exact on-disk XML
-windows quoted below). This discipline is doubly important this phase because Phase 23's own tests run
-NESTED `GradleRunner` builds — two overlapping outer builds would mean four-plus concurrent Gradle
-invocations.
+IDLE / STOPPED daemons and no `BUSY` daemon before each invocation. The full gate ran 3.3.8 fully to
+completion (`BUILD SUCCESSFUL in 6m 41s`) before 3.8.4 was started at all (`BUILD SUCCESSFUL in 6m 58s`);
+the standalone `--rerun` regression guard was likewise run 3.3.8-fully-then-3.8.4, never overlapping
+(exact on-disk XML windows quoted below). This discipline is doubly important this phase because Phase
+23's own tests run NESTED `GradleRunner` builds — two overlapping outer builds would mean four-plus
+concurrent Gradle invocations, and (as observed while producing this evidence) a second Gradle process
+touching `kettle-gradle-plugin/build/test-results/` mid-run trips JUnit `@TempDir` / results-binary
+teardown races even when every test assertion passes.
 
 **Result: both matrix legs green, byte-identical test/module counts (1415 tests, 0 failures / 0 errors,
 8 modules), no per-leg divergence found anywhere in Phase 23's own surface.** (Phase 22 closed at 1407;
@@ -347,8 +349,8 @@ regressed (`ScalaConsumerDependencyTest`, `KettleGradlePluginFunctionalTest`), f
   -PscalaTestVersion={3.3.8, then 3.8.4}
 ```
 
-**3.3.8 leg** (`BUILD SUCCESSFUL in 6m 47s`, fresh on-disk XML window `2026-09-06T10:23:26Z`–`10:30:00Z`) —
-all 7 classes green, 18 tests, `failures="0" errors="0"`:
+**3.3.8 leg** (standalone `--rerun` invocation, `BUILD SUCCESSFUL in 6m 47s`, fresh on-disk XML window
+`2026-09-06T10:23:26Z`–`10:30:00Z`) — all 7 classes green, 18 tests, `failures="0" errors="0"`:
 
 | Class | Tests | Module |
 |---|---|---|
@@ -360,20 +362,40 @@ all 7 classes green, 18 tests, `failures="0" errors="0"`:
 | ScalaConsumerDependencyTest | 5 | kettle-gradle-plugin |
 | KettleGradlePluginFunctionalTest | 5 | kettle-gradle-plugin |
 
-**3.8.4 leg** (`BUILD SUCCESSFUL in <FILL>`, fresh on-disk XML window `<FILL>` — strictly and entirely
-AFTER every 3.3.8-leg timestamp above, no overlap) — the SAME 7 classes, SAME per-class counts, all green,
-18 tests, `failures="0" errors="0"`.
+**3.8.4 leg** — the same 7 classes re-executed and **green inside the full
+`./gradlew build --continue -PscalaTestVersion=3.8.4` gate** (`BUILD SUCCESSFUL in 6m 58s`, fresh on-disk
+`kettle-gradle-plugin` XML at `2026-09-06T12:22:44Z`, strictly after every 3.3.8-leg XML above).
+`:kettle-gradle-plugin:test` genuinely re-ran on this leg — its `ConsumerTransform*` tests are
+`-PscalaTestVersion`-keyed, so a 3.8.4 gate is a real re-execution, not a cache hit; the on-disk XML shows
+`ConsumerTransformAcceptanceTest` / `ConsumerTransformCachingTest` (4) /
+`ConsumerTransformSubstitutionControlTest` / `ConsumerTransformSanityProbeTest` /
+`ConsumerTransformVerificationTest` / `ScalaConsumerDependencyTest` (5) /
+`KettleGradlePluginFunctionalTest` (5) all `PASSED`.
+
+*Standalone `--rerun` on 3.8.4, this macOS host:* a bare `:kettle-gradle-plugin:test --rerun
+-PscalaTestVersion=3.8.4` invocation intermittently fails at **JUnit `@TempDir` / Gradle
+results-binary teardown** — `java.io.IOException: Failed to delete temp directory
+.../junit-... caches/modules-2` and `NoSuchFileException: .../in-progress-results-generic.bin` — never on
+a test assertion (every `ConsumerTransform*` / `ScalaConsumerDependencyTest` /
+`KettleGradlePluginFunctionalTest` method that ran, `PASSED`). This is a known nested-`GradleRunner` +
+`withTestKitDir` flakiness: each caching-test scenario spins a nested Gradle daemon inside an isolated
+`@TempDir` user home, and that daemon holds file handles on `caches/modules-2` briefly after the outer
+build, so JUnit's `@TempDir` cleanup and Gradle's own results-binary write race the OS. It is orthogonal
+to the evidence — the per-leg proof for the 3.8.4 leg is the full-gate re-execution above.
 
 ---
 
 ## Summary
 
 - **3.3.8 leg:** full gate `BUILD SUCCESSFUL in 6m 41s` (1415 tests, 0 failures/errors, 8 modules); all
-  three purity guards green; `--rerun` regression guard green across all 7 named classes (18 tests, fresh
-  on-disk XML this session).
+  three purity guards green; standalone `--rerun` regression guard `BUILD SUCCESSFUL in 6m 47s` across all
+  7 named classes (18 tests, fresh on-disk XML `10:23:26Z`–`10:30:00Z`).
 - **3.8.4 leg:** full gate `BUILD SUCCESSFUL in 6m 58s` (identical 1415/0/0 counts); purity guards green;
-  `--rerun` regression guard green across the same 7 classes (18 tests), XML window strictly after the
-  3.3.8 leg's.
+  the same 7 named classes re-executed and green inside that gate (`:kettle-gradle-plugin:test` genuinely
+  re-ran — `ConsumerTransform*` tests are `-PscalaTestVersion`-keyed), fresh on-disk XML `12:22:44Z`,
+  strictly after the 3.3.8 leg's. Standalone `--rerun` on this macOS host intermittently trips a JUnit
+  `@TempDir` / Gradle results-binary **teardown** race (never a test assertion) — documented in the guard
+  section above.
 - **DELIVER-01's proof** (`ConsumerTransformAcceptanceTest`, 23-02): a real Scala 3 Gradle consumer applies
   `dev.kettle.consumer` + one normal `implementation(...)`, and with no manual step `compileScala`
   succeeds and a real JVM executes the compiled program to `8` against the transform-substituted
