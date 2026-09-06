@@ -1,187 +1,162 @@
 # Project Research Summary
 
-**Project:** Kettle
-**Milestone:** v1.2 "Consumer-Side TASTY Generation"
-**Domain:** Post-hoc binary-artifact analysis — Kotlin `@Metadata` + `.class` bytecode → Scala 3 TASTY, with no compiler and no cooperation from the library author
-**Researched:** 2026-09-04
-**Confidence:** HIGH on the core architecture (front-end swap at a verified pure-data seam); MEDIUM on two specific, spike-able blockers and a handful of metadata-shape edges
+**Project:** Kettle v1.3 — build-tool delivery beyond Gradle (sbt, Mill, scala-cli)
+**Domain:** Build-tool plugin/integration layer for a headless, already-shipped dependency-jar-transform CLI (`kettle-consumer`)
+**Researched:** 2026-09-06
+**Confidence:** MEDIUM-HIGH
 
 ## Executive Summary
 
-Kettle v1.2 adds a third TASTY-generation path: instead of a Kotlin compiler plugin cooperating inside the library author's build (v1.0/v1.1), the consumer points Kettle at an *already-published, plain* Kotlin jar and gets Kettle-quality TASTY out. The four research streams — stack, features, architecture, pitfalls — **strongly and independently agree** on the shape of the work. At its core this is a **low-architectural-risk milestone**: `kettle-model` is verified genuinely front-end-agnostic (`checkModelPurity` + zero non-`dev.kettle` imports in `kettle-mapper/src/main`); roughly 31 of ~35 tracked v1.0/v1.1 constructs are recoverable from `@Metadata` alone (2 more are already diagnose-only today, 1 is diagnostic cosmetics); and the pickler + runtime-backing *cores* of `kettle-tasty-emitter` reuse unchanged. Metadata is in several places *richer* than Kotlin IR (native `typealias`, declaration-site variance, precise `internal` visibility, real mangled JVM signatures).
+Kettle v1.3 is not a new product — it is three (or two-plus-one-deferred) thin delivery adapters in front of an already-shipped, unchanged headless engine (`kettle-consumer`'s `ConsumerMain <plainJar> <outJar> [classpathRoot...]` CLI contract). The core question this research answers is: does each of sbt, Mill, and scala-cli expose an extension point analogous to the Gradle `@CacheableTransform` mechanism v1.2 already validated, and if so, what does using it correctly (and safely) look like? The answer is a clean three-way split: **sbt and Mill both expose a genuine, well-precedented override point** (overriding the classpath-producing task/target that sits between dependency resolution and the compiler — `Compile`/`Runtime` scoped `dependencyClasspath`/`externalDependencyClasspath` in sbt, `compileClasspath`/`runClasspath` targets in Mill), while **scala-cli has no extension point of any kind** — confirmed by an exhaustive read of its directive reference and its own stated "no plugins, no tasks" design philosophy.
 
-The risk is **not spread across the feature surface — it is concentrated in two specific, spike-able foundation blockers**. **Blocker A:** Scala 3 has no standalone-TASTY classpath mode; a bare `.tasty` next to an unpatched `.class` is silently ignored. Kettle must produce a **"derived jar"** = the dependency's `.class` files patched with a `TASTY` attribute (matching UUID) + the `.tasty` files + every runtime-backing `.class`, delivered by *replacing* the original jar in the resolution graph. **Blocker B:** a published jar can be compiled by *any* kotlinc; `kotlin-metadata-jvm` reads only up to its own version + 1. Policy: `readLenient` always, plus a module-level diagnostic when the metadata version exceeds the reader ceiling, and a located refusal when the lenient read itself throws — never abort, never silently drop.
+The recommended approach is: build sbt first (largest existing Scala-native user base, "apply once" `AutoPlugin` ergonomics closest to Gradle's bar), Mill second (architecturally cleanest — its `PathRef` content-hashing gives near-automatic, Gradle-like caching — but smaller ecosystem for real-world validation), and treat scala-cli as either explicitly deferred or scoped down to a documented `scala-cli export --sbt|--mill` redirect plus, at most, a manual coordinate-substitution helper — not a fourth "artifact transform" analogue, because none exists there. Before writing the first new adapter, extract the Gradle-plugin-local classifier (`carriesKotlinMetadata`/`isKotlinRuntimeJar`) and cache-key logic into a new shared, tool-agnostic module (`kettle-consumer-support`) so three codebases don't independently drift on the same denylist.
 
-The recommended approach mirrors v1.1's Phase 11 Row-27 spike precedent exactly: **a foundation phase that is measurement + prototype only, near-zero production code, ending in a written go/adjust-scope verdict.** All four researchers converged on this independently. The foundation phase resolves both blockers plus five supporting prerequisites (a `ConsumerJarOracle` test harness, a field-by-field walk of `KotlinDecls.kt`, the metadata-vs-bytecode source-of-truth matrix, module topology, the emitter-reuse audit). Delivery is a **build-tool pre-step only** (a Gradle artifact transform, possibly sbt later) — explicitly **not** a scalac compiler plugin, which physically cannot inject a dependency's TASTY (plugin phases run after symbol loading). The PROJECT.md framings "compiler plugin *or* pre-step" and "reuse `kettle-tasty-emitter` unchanged" should be corrected to **"build-tool pre-step only"** and **"reuse the pickler + runtime-backing cores; the two orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) need new consumer-side callers/adaptation."**
+The key risks cluster around isolation and caching, not fidelity (Kotlin-fidelity coverage is already closed/proven and explicitly out of scope for re-validation here). sbt's plugin classpath shares a classloader lineage with the host build and other plugins (no Gradle-style `detachedConfiguration` isolation), so `kettle-consumer`'s own transitive deps (ASM, `kotlin-metadata-jvm`, `tasty-core`) must never sit directly on the plugin's own dependencies — they must be resolved into an isolated sub-project/worker and invoked via a genuine forked subprocess, never in-process (sbt's `run`-task sandbox trick is a documented trap: `sys.exit` inside `ConsumerMain` would kill the whole sbt session). Separately, none of the three tools give Kettle a free, Gradle-equivalent content-hash-addressed derived-artifact cache (sbt: none natively; Mill: yes but only at whole-task granularity unless decomposed; scala-cli: none at all) — this milestone must design and own a single shared on-disk cache format (`(jarContentHash, kettleVersion, scalaVersion) → path`) rather than assume each tool's own dependency-resolution cache (Coursier's download cache) covers this need, which it explicitly does not.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The new work is concentrated in one new front-end module needing exactly three third-party dependencies, none of which is a compiler. `kotlin-metadata-jvm` is the official, JetBrains-maintained, compiler-free reader for `@Metadata` — its only real transitive dep is `kotlin-stdlib` + shaded protobuf; it does **not** pull `kotlin-compiler`. ASM is already Kettle's pinned bytecode tool (reuse the exact `libs.versions.toml` pin, core visitor API only). Coursier `interface` (fully shaded, zero-dependency Java API) is needed only for the standalone-CLI resolution path — inside a Gradle build, the build's own resolver supplies the jars.
+Target sbt 1.13.0 as the primary sbt line (largest install base; sbt 2.0.8 is only ~2 months GA as of this research and is a secondary/stretch target sharing logic via `sbt2-compat`) and Mill 1.1.8 as a co-first or immediately-following target. scala-cli 1.16.0 is recommended as an explicit non-goal for automatic in-process integration in v1.3 — only a documented export-redirect or, as a stretch, a thin external wrapper binary. `kettle-consumer` itself (this repo's existing `0.1.0-SNAPSHOT`) is unchanged; every recommendation treats its CLI contract as fixed.
 
 **Core technologies:**
-- `org.jetbrains.kotlin:kotlin-metadata-jvm` `2.4.0` — read `@Metadata` into `KmClass`/`KmPackage`/`KmFunction`/`KmProperty`/`KmType` — the only supported compiler-free reader; stable public API since Kotlin 2.0; version floats independently of Kettle's `kotlin-compiler` pin via a `gradle.properties` knob
-- `org.ow2.asm:asm` `9.10.1` (reused pin) — JVM facts `@Metadata` can't carry: `SourceFile`, `InnerClasses`, `PermittedSubclasses`, `ACC_SYNTHETIC`/`ACC_BRIDGE` screening, and re-emitting patched `.class` bytes via the existing `ClassFileEditor.augment`
-- `io.get-coursier:interface` `1.0.29-M3` (new, CLI-only) — resolve `group:artifact:version` + transitive deps to local files for the non-Gradle standalone path; shaded so it cannot clash with `tasty-query`'s `scala3-library`
-- **Reused unchanged:** `tasty-core_3` / `tasty-query_3` (already `kettle-tasty-emitter` deps) — the emitter side needs nothing added
-
-**Rejected:** a Scala 3 compiler plugin as the delivery substrate (hard per-binary-version `scala3-compiler_3` dependency with unstable internals; `StandardPlugin` entry API changed between the two supported legs; breaks Kettle's founding "no dotc dependency" architecture; and phases run after `Pickler` so they cannot inject symbols anyway).
+- sbt 1.13.0 (`AutoPlugin` + `projectSettings` overriding `Compile`/`Runtime` scoped `dependencyClasspath`) — decade-old, well-documented idiom; largest current install base
+- Mill 1.1.8 (`JavaModule`/`ScalaModule` mixin trait overriding `compileClasspath`/`runClasspath` targets) — simplest mental model of the three, automatic content-hash task caching by construction
+- scala-cli 1.16.0 — deferred/non-goal for true in-process integration; no extension point exists at all
+- A new hand-rolled, cross-tool on-disk cache inside `kettle-consumer`/`ConsumerMain` — the single biggest new recommendation this research surfaces, since Gradle's free transform-cache correctness has no equivalent guarantee on sbt 1.x, Mill (coarse-grained by default), or scala-cli (none)
 
 ### Expected Features
 
-Kotlin `@Metadata` is a declaration-surface serialization format that exists precisely to let post-hoc tools reconstruct a Kotlin API without the compiler. Because Kettle's IR front-end already discards expression-level bodies (Phase 7's body-less `DEFDEF` + dispatch to real kotlinc bytecode), and in the consumer path that bytecode *is literally the runtime dependency the consumer already resolved*, per-construct fidelity is largely a solved problem. The genuinely new work is three pieces of shared infrastructure.
+**Must have (table stakes) — Gradle-UX parity bar:**
+- sbt: one-line `addSbtPlugin` activation (`trigger = allRequirements`), zero required settings, automatic plain-Kotlin-jar detection (no allow-list), correct multi-scope (Compile/Runtime, and cross-module `exportedProducts` in multi-project builds) substitution
+- Mill: trait mixin + one header-import line, same automatic detection, content-hash-named derived jars (never rely on Mill's default mtime-based `PathRef` quick-hash)
+- Reused, unchanged `(jar hash, Kettle version, Scala version)` cache key across all tools — re-deriving a new key scheme per tool would be a real regression
+- scala-cli: SOME documented path (the `export --sbt|--mill` redirect), even though not automatic — silence is not acceptable given the milestone's own "add one config" framing
 
-**Must have (table stakes):**
-- Core v1.0 surface parity from a plain jar — classes/interfaces/inheritance, data classes, sealed hierarchies, enums, generics-with-variance, extension functions, top-level defs/properties, objects/companions
-- **Classpath-wide classifier resolver** — the compiler gave the IR front-end resolved types; metadata gives `ClassName` strings that must be resolved across the whole compile classpath (incl. `kotlin-stdlib`, transitive Kotlin deps) to partition supertypes, classify sealed subclasses, detect value classes. This is the critical path.
-- **`.class`-overlay / derived-jar emitter** — the upstream jar is immutable; `RuntimeBackingPass` can no longer patch `.class` files in place. Emit replacement `.class` files in a Kettle-owned artifact that *replaces* the original in resolution.
-- **Version-skew tolerance** — first-class feature, not an edge case; skip-with-warning at the coarsest safe granularity, never crash
-- **Delivery as one build-tool setting** — Gradle artifact transform, cached on `(jar content hash, Kettle version, Scala version)`, generate once per dependency-version
-- **Validation against Arrow's official published jars** — no Kettle in Arrow's build
+**Should have (differentiators):**
+- `--dry-run`/diagnostic mode across tools, listing which deps would be substituted and why
+- Shared sbt+Mill on-disk cache location (not per-tool-siloed) to avoid redundant regeneration in mixed-tool/CI environments
+- A uniform `kettle doctor` verify subcommand
+- scala-cli manual helper printing a `using dep ...,url=file:///...` line
 
-**Should have (competitive):**
-- Full v1.1 fidelity depth without the compiler — nullable-primitive boxing, operator aliases, delegated/mutable properties, value classes + unsigned primitives, default arguments, `typealias`, interface delegation, inner classes, context parameters, SAM — every one RECOVERABLE, mapper/emitter logic already written
-- **Differential equivalence testing** — run the shipped IR-plugin path and the metadata path on the same Kotlin source, diff emitted `kettle-model` / `.tasty`; the plugin path is the oracle. The single most powerful new acceptance lever, and it comes nearly for free.
-
-**Defer (v1.3+):**
-- Transitive-closure TASTY generation for the whole reachable Kotlin dependency graph (MVP: direct deps + resolve-only for transitive supertypes)
-- `.klib` input (explicitly out of v1.2 scope)
-- `KmType.abbreviatedType` alias-at-use-site fidelity (a place the metadata path can *exceed* the plugin path)
-- A transparent scalac-plugin delivery mode
-
-**Anti-features (tempting, wrong):** reconstructing expression-level bodies into TASTY; reproducing kotlinc's value-class mangling hash (read `KmFunction.signature` instead); a transparent scalac plugin synthesizing symbols in-memory; patching the upstream jar in place; best-effort guessing an unresolved supertype or unknown metadata version.
+**Defer (v2+ / pending spike, do not promise yet):**
+- Metals/BSP-visible derived symbols (navigate-to-definition into synthetic members) — real, unverified risk that classpath overrides may not propagate to each tool's independently-computed BSP export path; needs its own targeted spike before being promised
+- True scala-cli-native automatic substitution — blocked indefinitely on upstream scala-cli adding a post-resolution extension point
+- Mill intra-build Kotlin-module-depended-on-by-Scala-module scenario — a materially different (library-author-controlled) scenario, out of this milestone's consumer-side framing
 
 ### Architecture Approach
 
-v1.1 already proved the pipeline is a five-layer seam (Extraction → Model → Mapping → Pickler → Runtime backing). v1.2 replaces **only the Extraction layer** and adds a **delivery wrapper**, with **zero changes to `kettle-model`**. `kettle-mapper` likely needs one small pre-blessable additive change (graceful `KSourceLocation.UNKNOWN` tolerance in diagnostic messages). `kettle-tasty-emitter`'s pickler and runtime-backing cores reuse unchanged; its two filesystem-orchestrating passes get new consumer-side callers.
+Every new delivery layer is a consumer of the existing, frozen `kettle-consumer` CLI contract, invoked strictly out-of-process (mirroring Gradle's `ExecOperations.javaexec`) — never touching `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer`'s own `src/main`. Two pieces of logic currently living inside `kettle-gradle-plugin` (jar classification, tool-classpath resolution) must be re-decided per tool and are the single biggest new architectural decision: extract them into a new shared module before building the second delivery layer.
 
-**Major components (3 new modules):**
-1. **`kettle-metadata-frontend`** (NEW) — `@Metadata` + bytecode → `KModule`; mirror image of `IrModuleExtractor`; deps `kettle-model` + `kotlin-metadata-jvm` + ASM, **NO kotlinc**. Guard with a `checkFrontendPurity` task and add `kotlin-metadata` + `asm` to the `checkModelPurity` denylist as a tripwire.
-2. **`kettle-consumer`** (NEW) — orchestrator: frontend → mapper → emitter → derived-jar assembler (copies sidecar-referenced real classes out of the jar into a work dir, runs the unchanged `RuntimeBackingPass`, re-jars); ships a `main()` for JavaExec/CLI
-3. **`kettle-consumer-gradle-plugin`** (NEW) — registers the artifact transform keyed on `(jar hash, Kettle version, Scala binary version)`; wires the transformed classpath into Scala compile tasks; references `kettle-consumer` by Maven coordinate + `JavaExec` (keeps tasty-core off the buildscript classpath)
-4. `kettle-testkit` — extended with a "plain jar → derived jar → scalac → JVM" harness (`ConsumerJarOracle`)
-
-The genuinely new components all four researchers agree on: (a) the `kotlin-metadata-jvm` + ASM extraction front-end producing the existing `kettle-model` IR; (b) the classpath-wide classifier resolver; (c) the `.class`-overlay / derived-jar emitter; (d) the Gradle artifact-transform delivery mechanism with content-hash caching.
+**Major components:**
+1. `kettle-consumer-support` (new, shared, tool-agnostic) — `KotlinJarClassifier` (hoisted `carriesKotlinMetadata`/`isKotlinRuntimeJar`) and `DerivedJarCacheKey` (content-hash + version → path naming), extracted from `kettle-gradle-plugin` before the first new adapter is written
+2. `kettle-sbt-plugin` (new) — `AutoPlugin` overriding `Compile`/`Runtime` `externalDependencyClasspath`, isolated tool classpath via a synthetic `extraProjects` sub-project, genuine forked-subprocess invocation, hand-rolled on-disk cache (sbt has no native content-hash cache on the 1.x line)
+3. `kettle-mill-plugin` (new) — `JavaModule`/`ScalaModule` mixin trait overriding `compileClasspath`/`runClasspath`, tool classpath via `CoursierModule`/`defaultResolver`, subprocess via `os.proc`, preferring Mill's own Target-caching (with `PathRef`-wrapped output, required for remote-cache portability) over a hand-rolled cache
+4. `kettle-scalacli-plugin`/launcher (new, if pursued) — not a "plugin" in the sbt/Mill sense; a wrapper/launcher control flow (Pattern 3) that pre-resolves declared coordinates, derives via `ConsumerMain`, and either substitutes `--jar` args or populates a GAV-identical local shadow Maven repository prepended via `--repository` (the more elegant, potentially cross-tool-generalizable option, flagged as an open feasibility question)
 
 ### Critical Pitfalls
 
-1. **Blocker A — standalone `.tasty` is silently ignored.** dotty's `ClassfileParser` only reaches a `.tasty` via its sibling `.class`'s `TASTY` attribute. Kettle must produce a derived jar (patched `.class` + `.tasty` + backing classes) that *replaces* the original on both compile and runtime classpath. Foundation-phase spike on both matrix legs, measurement only.
-2. **Blocker B — metadata version skew.** `readStrict` throws on a jar newer than reader+1; `readLenient` silently drops unrecognised proto fields. Policy: `readLenient` always + module-level diagnostic when `mv` exceeds the ceiling + located refusal if lenient read itself throws. Pin behaviour in a `MetadataVersionGroundTruthTest`.
-3. **The runtime-backing passes assume a writable dir of fresh kotlinc `.class` files.** `RuntimeBackingPass`/`TastyAttributionPass` mutate files in place and consume `.kettle-backing` sidecars the compiler plugin writes. Foundation-phase emitter-reuse audit: classify every `classfile/` file as pure `bytes→bytes` (reusable) vs filesystem orchestrator (needs a v1.2 driver). Never point the pass at a resolved artifact's directory — always copy bytes into a Kettle-owned work dir first.
-4. **Patching a jar you don't own — cache/checksum/signing/sealing/MRJAR/classpath-order landmines.** Derived jar must live at its own invented coordinate (`<group>:<artifact>-kettle:<ver>+kt<hash>`), enter via dependency *substitution* (not prepend), strip `*.SF`/`*.RSA`, neutralise `Sealed:`, patch every `META-INF/versions/N/` copy, regenerate the manifest. Test one signed jar and one MRJAR before real-world validation.
-5. **Metadata vs bytecode disagreement — shaded jars, `@JvmName`, bridges, `@JvmMultifileClass` parts.** Source-of-truth rule: declaration surface/names/types/nullability/variance/visibility → metadata; erased descriptors/real JVM names/mangled names/which host declares the impl → `kotlin.metadata.jvm.signature` first, ASM second. Cross-check metadata self-id vs ASM class name as a cheap jar-level gate (mismatch → shaded → refuse). Multifile: merge parts, set each `jvmOwnerInternalName` to the *part* that really declares the method, not the facade.
-6. **The rung-3 harness has no "consume a real published jar" mode.** `ScalaOracle` compiles source strings; there's no "plain kotlinc jar → derive → scalac → JVM execute" flow. Foundation phase builds `ConsumerJarOracle` and proves it on a 2-class toy before any construct work. Every v1.2 acceptance fixture must be built by plain kotlinc — grep the fixture build for `dev.kettle` and assert absent.
-7. **Consumer-side TASTY version skew.** The library author's toolchain and the consumer's scalac are now fully decoupled. Emit the lowest TASTY version that expresses the constructs; target the LTS floor; know the consumer's scalac version at derive time; keep the both-legs gate + `-Ycheck:all` on one leg.
-8. **`gsd-tools` bookkeeping corruption + concurrent-Gradle-build hazard** (carried from v1.0/v1.1) — hand-verify every ROADMAP/STATE/REQUIREMENTS edit before commit; plans execute strictly sequentially, no background `./gradlew`; only the closing plan of a multi-plan phase ticks requirement IDs.
+1. **sbt plugins split across two incompatible Scala majors (2.12 for sbt 1.x, 3.8.4 for sbt 2.x)** — a single plugin artifact cannot serve both; this must be a locked, explicit up-front scoping decision (which major(s), one or two plugin modules) before any implementation phase, not discovered mid-phase.
+2. **Sharing a classloader with the host build leaks Kettle's own tool dependencies** — sbt's global-plugins classloader is parent-first over project-local plugins, and Mill's worker isolation still lives inside one long-lived daemon; never place ASM/`kotlin-metadata-jvm`/`tasty-core` directly on the plugin's own `libraryDependencies`/`mvnDeps` — resolve them into an isolated sub-project/worker and invoke via a genuine forked subprocess.
+3. **Substituting via a custom coursier `Repository` fights coursier's own checksum verification and eager POM/coordinate caching** — do the substitution AFTER resolution completes (post-process the resolved classpath/report), exactly as Gradle's artifact-transform layer already does, never by hooking the resolver itself.
+4. **scala-cli has no plugin/extension mechanism at all** — an architectural finding, not an implementation gap; must be resolved as its own locked scoping/spike decision before phase planning, budgeted as a much smaller (wrapper-script or documented-redirect) deliverable, not a peer-sized fourth "transform" phase.
+5. **In-process invocation via sbt's `run`-task classloader-sandbox trick is not process isolation** — `sys.exit` inside `ConsumerMain` would kill the entire sbt session; always fork a genuine subprocess, mirroring the Gradle `ExecOperations` precedent exactly.
 
 ## Implications for Roadmap
 
-Phase numbering continues from **19** (per STATE.md). Suggested shape: **~6 phases.**
+Based on research, suggested phase structure:
 
-### Phase 19: Foundation — measurement + prototype spike
-**Rationale:** The two blockers are existential to the committed architecture — a "no-go" reshapes the whole milestone. All four research streams independently converged on "foundation phase = measurement + prototype, near-zero production code, ends with a written go/adjust-scope verdict," mirroring v1.1's Phase 11 Row-27 spike precedent.
-**Delivers:** resolved answers to Blocker A (`.class`↔`.tasty` pairing, derived-jar packaging + identity + classpath-replacement mechanism, delivery = build-tool pre-step) and Blocker B (metadata version-skew policy + `MetadataVersionGroundTruthTest`); the `ConsumerJarOracle` harness proven on a 2-class toy end-to-end on both legs; the emitter-reuse audit (classify every `kettle-tasty-emitter/classfile/` file pure vs orchestrator); the field-by-field walk of `KotlinDecls.kt` (each field: full / partial / needs-v1.2-fallback); the metadata-vs-bytecode source-of-truth matrix; module topology (`kettle-metadata-frontend` + `checkFrontendPurity` + denylist tripwire).
-**Addresses:** the infra prerequisites for every table-stakes feature.
-**Avoids:** Blockers A & B, Pitfalls 1, 2, 3, 6, 9.
-**Ends with:** a written go / adjust-scope verdict. Nothing construct-specific is built until this lands.
+### Phase 1: Shared classifier/cache-key extraction (`kettle-consumer-support`)
+**Rationale:** The classifier (`carriesKotlinMetadata`/`isKotlinRuntimeJar`) and cache-key logic are already build-tool-agnostic in shape; extracting them once, before the second delivery layer is written, avoids copy-pasting a denylist that has already grown once (24-03) into three separate codebases.
+**Delivers:** A new, tool-agnostic module; a small, low-risk refactor of `kettle-gradle-plugin` to call into it (allowed under this milestone's frozen-file constraint, since only `kettle-consumer`'s own `src/main` and upstream modules are off-limits).
+**Addresses:** Foundational reuse required by every subsequent phase's table-stakes features (FEATURES.md).
+**Avoids:** Pitfall of three independently-drifting copies of the runtime-jar denylist.
 
-### Phase 20: Core v1.0 surface parity
-**Rationale:** Foundation before coverage — the resolver, jar enumeration, `id→name` scope, and the harness must exist before any construct is worth adding.
-**Delivers:** `KModule` builder from `KotlinClassMetadata` + ASM; the classpath classifier resolver; classes/interfaces/inheritance, declaration-site generics + variance + bounds, objects/companions, top-level defs/properties (file facades, `@JvmMultifileClass` merge), static nested classes; `ConsumerJarOracle` wired for rung-3 evidence; differential equivalence test harness from day one.
-**Addresses:** FEATURES core v1.0 surface (constructs #1–4, #8–10 minus data/enum/sealed).
-**Uses:** `kotlin-metadata-jvm`, ASM (reused pin), `kettle-mapper` (unchanged).
-**Avoids:** Pitfalls 4, 5, 6.
+### Phase 2: Foundation spikes — scope-lock decisions and cache design
+**Rationale:** Several critical unknowns must be resolved BEFORE implementation commits, mirroring v1.2's own Phase 19 foundation-blocker discipline: (a) which sbt major(s) are in scope, (b) whether the "GAV-identical shadow Maven repository" idea can be a single shared substitution mechanism across all three tools, (c) how to isolate `kettle-consumer`'s own tool classpath from each host build's classloader.
+**Delivers:** Locked scoping decisions (sbt major(s), scala-cli treatment) and a validated shared on-disk cache format (`(jarContentHash, kettleVersion, scalaVersion) → path`) design doc.
+**Avoids:** Pitfall 1 (sbt major split discovered mid-phase), Pitfall 4 (scala-cli scope surprise), and the Open Questions flagged in ARCHITECTURE.md.
 
-### Phase 21: Data classes / enums / sealed hierarchies + derived-jar assembly
-**Rationale:** **Pulled early deliberately.** These are the first constructs that force the derived-jar / `.class`-overlay assembly — the single riskiest new integration point. Better to hit it early with well-understood shapes than late with Arrow.
-**Delivers:** `isData` / `enumEntries` / `sealedSubclasses` → `KClassDecl`; synthesized-member name approximation; `hasBodyOverride` bytecode scan; cross-class sealed classification (load each subclass's metadata; refuse-to-seal if a subclass jar entry is missing); `kettle-consumer` driving `RuntimeBackingPass` over a copied work dir; overlay-jar classpath shadowing/substitution proven.
-**Addresses:** DATA-01/02, SEALED-01/02/03, MIRROR-01 (zero code), BODY-02.
-**Avoids:** Pitfalls 2, 3, 7.
+### Phase 3: sbt delivery mechanism
+**Rationale:** Largest existing Scala-native user base; `AutoPlugin` + `allRequirements` auto-trigger is the closest ergonomic match to Gradle's "apply once" bar of the three remaining tools; a real-world sbt-built consumer is more readily available for validation than a from-scratch Mill/scala-cli project.
+**Delivers:** `kettle-sbt-plugin` overriding `Compile`/`Runtime` `externalDependencyClasspath`, isolated via `extraProjects`, subprocess-invoked, with a negative-control test proving both scopes are genuinely wired (mirroring `ConsumerTransformSubstitutionControlTest`'s Gradle precedent) and a hostile-global-plugin classloader-leak test.
+**Uses:** sbt 1.13.0, `scala.sys.process.Process`, hidden `Configuration` for tool-classpath resolution, hand-rolled `Tracked.inputChanged`/`FileInfo.hash` (or a Kettle-owned on-disk cache) since sbt 1.x has no native content-hash cache.
+**Avoids:** Pitfall 2 (classloader leak), Pitfall 9 (`run`-task sandbox trap), Pitfall 5 (Zinc staleness on in-place jar overwrite — content-hash-name every derived jar).
 
-### Phase 22: Context parameters / Mirror / remaining v1.0 fidelity
-**Rationale:** Rides the resolver + derived-jar assembly once both are proven.
-**Delivers:** `KmFunction.receiverParameterType` → `extensionReceiver`; context parameters → `contextParameters` (handle both `contextParameters` and legacy `contextReceiverTypes`); operator aliases routed to Kettle-authored Scala-3 `extension` operators to avoid dependency mutation; the remaining v1.0 core-surface fidelity.
-**Addresses:** CTXREC-01, EXT-01/02, FIDELITY-02.
-**Avoids:** Pitfall 7 (context-param shape leak).
+### Phase 4: Mill delivery mechanism
+**Rationale:** Architecturally the cleanest of the three (Target-hash caching closest to Gradle's own model) but a smaller ecosystem for real-world validation targets — sequencing second lets it reuse the now-proven shared classifier/cache module and any lessons from the sbt phase.
+**Delivers:** `kettle-mill-plugin` mixin trait overriding `compileClasspath`/`runClasspath`, subprocess-invoked via `os.proc`, derivation task returning a `PathRef` (required for remote-cache portability), own module source kept small/isolated to avoid Mill's conservative code-change invalidation cascading unrelated `build.mill` edits into unnecessary re-derivation.
+**Implements:** Pattern 2 (task/target-level classpath override) from ARCHITECTURE.md; prefers Mill's own Target-caching, falling back to the shared on-disk cache only if cross-invocation/CI persistence proves insufficient.
 
-### Phase 23: Delivery mechanism — Gradle artifact transform + caching
-**Rationale:** After the pipeline works headless (19–22) — debugging the transform on top of a broken pipeline conflates two failure domains. `kettle-consumer` runs from a plain `main()` / testkit until here.
-**Delivers:** the `dev.kettle.consumer` Gradle plugin; artifact transform keyed on `(jar hash, Kettle version, Scala binary version)`; out-of-process `kettle-consumer` invocation via JavaExec; classpath wiring into `compileScala`/`compileScala3`; dependency substitution; signed-jar / sealed / MRJAR hygiene; incremental-compilation safety (double-build no-op; dep-bump invalidation).
-**Addresses:** the "one build-tool setting, per-version cache" ergonomic contract.
-**Avoids:** Pitfalls 1, 3, 8.
-
-### Phase 24: Arrow-as-a-plain-published-jar validation + v1.1 fidelity reach
-**Rationale:** Same discipline as v1.0 Phase 8 / v1.1 Phase 18 — the real-library pass is the falsifiable gate, run once against a stable pipeline, not a moving target.
-**Delivers:** consume real published `io.arrow-kt:arrow-core` (no Kettle in its build) through the full pipeline; `examples/arrow-showcase` re-pointed at Maven Central + the derived jar; both Scala 3 matrix legs under `-Werror` + `-Ycheck:all` on one leg; real JVM execution; v1.1-surface coverage measured and layered in as additive field population where budget allows — value classes, default arguments, typealiases, interface delegation, inner classes, nullable depth — with **"refuse more, ship less" pre-blessed** for anything that doesn't clear the rung-3 bar.
-**Addresses:** the milestone acceptance bar; v1.1 fidelity surface as reach allows.
-**Avoids:** Pitfalls 4 (signed/MRJAR real deps), 10, 11.
+### Phase 5: scala-cli — documented redirect (and, only if separately justified, a wrapper/launcher)
+**Rationale:** Not a "plugin" in the sbt/Mill sense at all; requires an architecturally novel wrapper/launcher control-flow shape with no precedent in this project (every prior delivery mechanism has been a hook INTO a tool, never a wrapper AROUND one). Sequencing last lets the two hook-based tools be shipped and battle-tested first.
+**Delivers:** At minimum, documentation of the `scala-cli export --sbt|--mill` redirect as the honest v1.3 answer. If pursued further as its own explicitly-scoped, separately-estimated deliverable: a `kettle-scala-cli` launcher (Pattern 3) using the shadow-repository substitution mechanism, with its own on-disk cache (mandatory here — scala-cli has zero persistent cross-invocation cache of any kind).
+**Avoids:** Pitfall 3 (coursier checksum/caching hazards if a custom-repository route is chosen) and Pitfall 4 (treating scala-cli as a peer-sized fourth "transform" phase when no such primitive exists).
 
 ### Phase Ordering Rationale
 
-- **Blockers first as a pure spike** — a "no-go" reshapes the milestone; the emitter-reuse and field-walk audits are cheap and prevent the "reuse unchanged" assumption from failing mid-execution.
-- **Data/enum/sealed pulled forward** (Phase 21, not last) — they force the riskiest new integration (derived-jar assembly); hit it early with known shapes.
-- **Delivery after the pipeline works headless** — the transform is a thin wrapper; isolate its failure domain.
-- **Arrow last** — the falsifiable gate against a stable pipeline.
-- **Acceptance discipline carries forward:** rung-3 (real plain-kotlinc jar published WITHOUT Kettle → generate derived jar → real scalac both legs `-Werror` → real JVM execution) PLUS the differential test using the shipped IR-plugin path as an oracle. The "measured, not assumed" spike-first discipline is mandatory for the version-skew and TASTY-pairing questions.
-- **Re-evaluate the v1.1 fast-leg speed lever** for v1.2 rather than assuming it carries forward — the derived-jar mechanism is new surface where malformed TASTY can hide, arguing for both-legs at more phase closes.
+- Shared-extraction-first avoids the exact kind of copy-paste drift this project has already experienced once (the runtime-jar denylist growing in 24-03).
+- Foundation spikes are sequenced before any tool-specific implementation because several unknowns (sbt major split, shared shadow-repo feasibility, tool-classpath isolation) are cross-cutting and could reorder or invalidate later phases if discovered late — mirrors v1.2's own Phase 19 precedent.
+- sbt-then-Mill-then-scala-cli ordering is architecture-shape-driven (ergonomic parity achievable vs. requiring a novel control-flow inversion) and validation-target-driven (existing real-world sbt/Mill consumers vs. none), not a final feasibility verdict — STACK.md explicitly flags this order should be re-validated if a blocking sbt-specific issue surfaces.
+- Every phase's own test suite must exercise both a cold and a pre-warmed Coursier cache (Pitfall 8) and, for sbt/Mill, a "hostile neighboring plugin/dependency" scenario (Pitfall 2/10) — these are cross-cutting test-discipline requirements, not phase-specific work, and should be written into each phase's acceptance criteria rather than treated as a one-off.
 
 ### Research Flags
 
-Phases likely needing `/gsd:research-phase` during planning:
-- **Phase 19 (Foundation):** already the research-heavy phase by design — but its sub-spikes (derived-jar packaging semantics, Gradle artifact-transform API surface + version floor, `readLenient` behaviour across kotlinc majors, `@JvmMultifileClass` facade↔part linkage in a real Arrow jar) each warrant a ground-truth plan.
-- **Phase 21:** cross-class sealed classification + the `CTOR_DEFAULT_FORWARD` / `OPERATOR_ALIAS` re-route (companion `apply` / Scala-3 `extension`) vs in-place patch — needs a fidelity measurement (`new Box(1)` / `a + b` preserved?).
-- **Phase 23:** Gradle dependency-substitution + artifact-transform caching interaction with Zinc/Bloop incremental compilation — well-documented but not prototyped.
+Phases likely needing deeper research during planning:
+- **Phase 2 (foundation spikes):** Genuinely unmeasured — no sbt/Mill/scala-cli project exists in this repo yet; every mechanism claim here is documentation-grounded, not live-build-verified. Needs a real measurement spike mirroring Phase 19/23's `GradleRunner`-style probes before implementation is scoped.
+- **Phase 3 (sbt):** sbt plugin's own tool-classpath isolation (`extraProjects` pattern) and the sbt 1.x-vs-2.x classpath-type fork are both flagged MEDIUM confidence, not independently measured.
+- **Phase 5 (scala-cli):** The shadow-repository substitution idea is a promising but entirely unspiked architectural simplification with its own chicken-and-egg cold-cache problem — needs its own feasibility spike before being assumed viable.
 
-Phases with standard patterns (lighter research):
-- **Phase 20:** `KmClass` → `KClassDecl` field mapping is well-enumerated in ARCHITECTURE.md Q2; mapper reused.
-- **Phase 22:** extension receiver / operator alias mechanics are v1.1-established; only the metadata sourcing is new.
+Phases with standard patterns (skip research-phase):
+- **Phase 1 (shared extraction):** Mechanical refactor of already-understood, already-shipped logic; no new research needed.
+- **Phase 4 (Mill):** Mill's Target-override idiom and `PathRef`/caching contract are HIGH-confidence, directly-sourced from official docs and real contrib-module precedent (`ScalaPBModule`, `mill-osgi`) — implementation-ready patterns exist.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Context7 / official kotlinlang API docs / Maven Central; `kotlin-metadata-jvm` compiler-free positioning confirmed; ASM pin reused verbatim |
-| Features | HIGH | Reachability table grounded in the current `kotlin-metadata-jvm` API reference and `kettle-model` source; ~31/35 constructs RECOVERABLE; MEDIUM only on `contextParameters` population for older kotlinc jars |
-| Architecture | HIGH | `kettle-model` agnosticism and `IrModuleExtractor` fact inventory read in full, every claim file:line-cited; MEDIUM on metadata field-by-field availability (not yet probed against a real Arrow jar) and the artifact-transform (documented, not prototyped) |
-| Pitfalls | HIGH | Pipeline-coupling facts read directly from `RuntimeBackingPass` / `TastyAttributionPass` / `ClassFileEditor` / `KettleGradlePlugin`; Blocker A confirmed against current dotty `ClassfileParser` main; Blocker B against `kotlin-metadata-jvm` docs. MEDIUM (deliberately) on exact per-construct JVM/metadata byte shapes — measured inside the owning phase |
+| Stack | MEDIUM-HIGH | sbt/Mill mechanisms grounded in Context7-fetched official docs and direct source reads (`JavaModule.scala`, sbt Book-of-sbt); scala-cli's negative finding (no extension point) is closer to HIGH, resting on an exhaustive directive-reference read. Nothing measured with a real build in this pass — a documentation-grounded survey, not a measured spike. |
+| Features | MEDIUM | sbt/Mill extension-point mechanisms HIGH confidence (official docs); exact task names/wiring MEDIUM (no existing plugin does literally this yet). scala-cli's lack of a usable extension point is HIGH confidence. Community demand signals are explicitly LOW confidence — the concept is novel enough that no tracker shows anyone asking for it by name. |
+| Architecture | MEDIUM-HIGH | Existing Gradle mechanism read directly from this repo (HIGH). sbt/Mill/scala-cli integration-point claims are WebSearch-verified against official docs but not measured with a live build in this repo (MEDIUM per-tool). |
+| Pitfalls | MEDIUM-HIGH | Pitfalls 1 (sbt Scala-major split) and 4 (scala-cli's no-plugin design) are HIGH confidence, sourced from official/current 2026 announcements and the tool's own stated philosophy. Pitfalls 2-3 (classloader leaks, coursier checksum fights) are MEDIUM — real, multiply-documented, but not independently re-measured with a live build in this pass. |
 
-**Overall confidence:** HIGH on the milestone being viable and low-architectural-risk at its core; MEDIUM on the two foundation blockers, which is exactly why the foundation phase is a measurement spike with a go/adjust verdict.
+**Overall confidence:** MEDIUM-HIGH
 
 ### Gaps to Address
 
-- **Blocker A resolution** — does a hand-built derived jar (patched `.class` + `.tasty`) resolve + rung-3-execute on both 3.3.8 and 3.8.4? Does the derived jar replace or front the original? → Foundation spike 1.
-- **Blocker B resolution** — pin `readStrict`/`readLenient` behaviour at old / pinned / synthetic-too-new metadata versions → Foundation spike 2 + permanent ground-truth test.
-- **`KmType.classifier` vs `.abbreviatedType`** on chained typealiases and alias-to-function-type — confirm the front-end reproduces IR's transparent expansion → Foundation probe.
-- **Context-parameter representation in Kotlin 2.4.0 metadata** — `contextParameters` (named) vs legacy `contextReceiverTypes` (unnamed); front-end reads both → Phase 22 ground-truth.
-- **`@JvmMultifileClass` facade↔part linkage** — which class really hosts each method (Arrow has these) → Foundation measurement + Phase 20.
-- **`CTOR_DEFAULT_FORWARD` / `OPERATOR_ALIAS` re-route fidelity** — companion `apply` / Scala-3 `extension` vs in-place patch → Phase 21 measurement.
-- **Which real classes a sidecar transitively references** (`spec.rootInternalName` + every `Forwarder.hostInternalName` + `parentInternalName`) so `kettle-consumer` copies the right set → Phase 21.
-- **Gradle version floor** for the artifact-transform API and Scala-plugin classpath attribute wiring → Phase 23.
-- **`kettle-mapper` additive change** — pre-bless graceful `KSourceLocation.UNKNOWN` tolerance in messages and location-asserting tests, the way v1.1 pre-blessed "refuse more, ship less."
+- **No live sbt/Mill/scala-cli project exists in this repo yet** — every mechanism claim across all four research files is documentation-grounded, not measured. The single most important gap: budget a real measurement spike (mirroring Phase 19/23's role for the consumer-side path) before committing full implementation effort to any tool, especially the sbt 1.x-vs-2.x classpath-type fork and Mill's per-artifact cache granularity.
+- **sbt plugin's own tool-classpath isolation is unmeasured** — sbt plugins run on the build's own classpath with no Gradle-style `detachedConfiguration` equivalent; whether `extraProjects` cleanly keeps `tasty-core`/ASM off the plugin's own resolved classpath needs a concrete spike, not an assumption.
+- **Whether the "GAV-identical shadow Maven repository" idea generalizes as a single shared substitution mechanism across all three tools** — an open, unspiked architectural question that could materially change the phase structure above (potentially replacing three separate task/target-override implementations with one shared mechanism) if it proves feasible.
+- **Metals/BSP-visible derived-symbol behavior is unverified per tool** — a real "correct build, wrong IDE experience" split-brain risk (classpath overrides may not propagate to each tool's independently-computed BSP export path); explicitly deferred pending its own targeted spike, not promised as a v1.3 differentiator.
+- **Community demand for build-tool-specific Kotlin-jar consumption is genuinely thin, and one recent counter-signal (Lunatech "Interop Summit" post) argues the addressable audience may be narrower than assumed** — a real open question for requirements/roadmap scoping discussion, not resolved by this research pass; Kettle's existing v1.0-v1.2 answer (Arrow as a real, widely-used, idiomatic Kotlin library) is the strongest counter-example so far.
+- **sbt's global-plugins-directory classloader leak and Mill's daemon-shared worker isolation** are both documented but not independently re-verified against current (2026) sbt 2.x/Mill 1.1.8 internals in this pass — flagged for validation at first implementation.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Context7 `/jetbrains/kotlin` + `/websites/kotlinlang` — `kotlin-metadata-jvm` `ReadMe.md` / `Migration.md` / API reference: `KotlinClassMetadata.readStrict`/`readLenient`, `KmClass`/`KmFunction`/`KmProperty`/`KmType` surface, JVM signature extensions, `MultiFileClassFacade`/`MultiFileClassPart`
-- https://kotlinlang.org/docs/metadata-jvm.html + per-type API pages (`KmClass`, `KmType`, `KmValueParameter.declaresDefaultValue`) — compiler-free positioning; field availability
-- https://central.sonatype.com / mvnrepository — `kotlin-metadata-jvm` `2.4.0`, ASM `9.10.1`
-- dotty `compiler/src/dotty/tools/dotc/core/classfile/ClassfileParser.scala` (main branch) — the `TASTY` attribute scan, `hasSiblingTasty`, "should have been loaded from `.tasty` file" error; no standalone-`.tasty` classpath path
-- https://docs.scala-lang.org/scala3/reference/changed-features/compiler-plugins.html + scala/scala3 #20185 — `StandardPlugin` phases run after `Pickler`; `init` → `initialize(...)(using Context)` change at 3.5.0
-- Kettle v1.0/v1.1 source read directly 2026-09-04: `kettle-model/.../KotlinDecls.kt` + `build.gradle.kts` (`checkModelPurity`); `kettle-compiler-plugin/.../ir/IrModuleExtractor.kt` (full, 706 lines); `kettle-mapper/src/main` import audit; `kettle-tasty-emitter/.../classfile/RuntimeBackingPass.kt` / `RuntimeBackingSpec.kt` / `TastyAttributionPass.kt` / `ClassFileEditor.kt`; `kettle-gradle-plugin/.../KettleGradlePlugin.kt`; `kettle-testkit/.../ScalaOracle.kt`; `gradle/libs.versions.toml`, `gradle.properties`
-- `.planning/PROJECT.md`, `.planning/STATE.md`, `.planning/MILESTONES.md`, `.planning/FEATURE-PARITY.md`, `.planning/milestones/v1.1-research/*`
+- Context7 `/sbt/sbt` — `AutoPlugin`/`projectSettings`, `externalDependencyClasspath`/`fileConverter` usage (direct source read)
+- Context7 `/com-lihaoyi/mill` — Task caching model, `unmanagedClasspath` override example, Remote Caching
+- Context7 `/virtuslab/scala-cli` — full directive surface confirming no post-resolution extension point exists
+- `kettle-consumer/src/main/kotlin/dev/kettle/consumer/ConsumerMain.kt`, `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt`, `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/consumer/KettleDerivedJarTransform.kt` (read directly from this repo)
+- `.planning/milestones/v1.2-phases/23-gradle-artifact-transform-delivery-caching/23-RESEARCH.md`, `23-GATE-EVIDENCE.md`, `.planning/PROJECT.md` — the shipped Gradle precedent every finding is measured against
+- https://raw.githubusercontent.com/com-lihaoyi/mill/main/libs/javalib/src/mill/javalib/JavaModule.scala — exact `compileClasspath`/`runClasspath`/`resolvedMvnDeps` signatures
+- https://www.scala-lang.org/blog/2026/06/29/sbt2.html, https://eed3si9n.com/sbt-2.0.0 — sbt 2.0 GA announcement, Scala-3.8.4 build-definition requirement
+- https://eed3si9n.com/sbt-plugin-classpath-isolation/ — `extraProjects` isolation pattern, `run`-task sandbox `sys.exit` caveat
+- https://mill-build.org/mill/depth/caching.html, .../extending/running-jvm-code.html, .../fundamentals/out-dir.html — Task.Worker isolation, PathRef-only remote-cache portability
+- https://scala-cli.virtuslab.org/docs/reference/scala-command/directives/, .../commands/export/ — exhaustive directive read; export --sbt|--mill escape hatch
 
 ### Secondary (MEDIUM confidence)
-- https://github.com/coursier/interface + https://get-coursier.io/docs/api — `io.get-coursier:interface` shaded Java API; latest `1.0.29-M3`
-- https://docs.scala-lang.org/overviews/core/binary-compatibility-of-scala-releases.html + VirtusLab community-build notes — Scala 3 backward-compat covers library TASTY, not compiler internals
-- Gradle artifact-transform documentation — caching keyed on input-artifact hash + parameter hash; Gradle 7+
-- TASTY forward-incompatibility reports — ScalaPB #1152, scala/bug #12374 ("produced by a more recent, forwards-incompatible release")
-- https://xebia.com/blog/notes-on-writing-a-scala-3-compiler-plugin/ — plugin phases run after frontend symbol loading
+- https://www.scala-lang.org/blog/2026/03/02/sbt2-compat.html, https://www.scala-sbt.org/2.x/docs/en/changes/sbt-2.0-change-summary.html — `HashedVirtualFileRef` classpath type, sbt2-compat bridging
+- https://www.scala-sbt.org/1.x/docs/Caching.html, .../Howto-Track-File-Inputs-and-Outputs.html — `Tracked.inputChanged`/`FileInfo.hash`, `sbt-scalafmt` precedent
+- https://github.com/sbt/sbt/issues/4000, #1347 — plugin classloader-sharing behavior
+- https://github.com/coursier/coursier/issues/1692, #319, #2377; https://get-coursier.io/docs/cache — checksum verification and eager POM/coordinate caching
+- https://github.com/lefou/mill-osgi, https://github.com/coursier/sbt-shading, https://github.com/sbt/sbt-assembly — real precedents for overridden-task jar transformation, not fully identical in lifecycle position
+- [lampepfl/dotty#12086](https://github.com/lampepfl/dotty/issues/12086) — real filed Scala-3-misreports-Kotlin-inner-class-types issue, tool-agnostic evidence for the interop gap Kettle targets
 
-### Tertiary (LOW confidence — validate in the foundation spike)
-- Exact `KmClass`-surface edge cases flagged "measure first" in STACK.md (data-class `copy`/`componentN` presence in `KmClass.functions`; `kmEnumEntries` body-override distinction; `readLenient` drop behaviour on a newer-Kotlin jar)
-- The `CTOR_DEFAULT_FORWARD` / `OPERATOR_ALIAS` re-route being fidelity-equivalent to in-place patching
+### Tertiary (LOW confidence)
+- [Lunatech — "Interop Summit: Why do we only import Java libraries?" (2025-02-14)](https://blog.lunatech.com/posts/2025-02-14-interop-summit) — skeptical counter-signal on addressable demand for Kotlin-library consumption; single opinionated source, needs weighing during requirements scoping
+- Community demand grounding overall (FEATURES.md) — no tracker evidence either way for this specific capability; explicitly flagged as a genuine gap, not a resolved finding
 
 ---
-*Research completed: 2026-09-04*
+*Research completed: 2026-09-06*
 *Ready for roadmap: yes*
