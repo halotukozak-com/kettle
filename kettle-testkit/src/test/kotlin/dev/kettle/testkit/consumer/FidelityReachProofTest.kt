@@ -1,0 +1,325 @@
+package dev.kettle.testkit.consumer
+
+import dev.kettle.consumer.DerivedJarAssembler
+import dev.kettle.testkit.ConsumerJarOracle
+import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.util.zip.ZipFile
+
+/**
+ * **CPARITY-06's rung-3 evidence, both legs — the XS-S v1.1 fidelity-reach batch (24-05).** Drives the REAL
+ * `kettle-consumer` production [DerivedJarAssembler] over the plain, un-Kettled `reachFixture` jar
+ * (`kettle.reach.*`) and, per the falsifiable "refuse more, ship less" framing, records a THREE-WAY
+ * per-construct outcome:
+ *  - **SHIPPED** — a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES a concrete value;
+ *  - **LOCATED SKIP** — the front-end recorded a LOCATED diagnostic / runtime-backing skip for the
+ *    construct (every `KSourceLocation` names a real file) AND the un-derived plain jar still carries the
+ *    class (Java-interop fallback) — never a silent gap;
+ *  - **REFUSED** — a known v1 representability limit hit with a located diagnostic (or, absent one on the
+ *    metadata path, a consumer compile that fails loudly), NOT fixed here.
+ *
+ * Task 1 slice: nullable types / nullable-primitive boxing, monomorphic `typealias` (incl.
+ * alias-to-nested-type `LeafAlias = Tree.Leaf`, the 24-01-dependent case), and interface delegation
+ * (`class CachingRepo : Repo by backing` ships; generic-supertype `class IntRepo : GRepo<Int> by g` is the
+ * expected REFUSED case). Task 2/3 slices extend this class.
+ */
+class FidelityReachProofTest {
+    private val reachFixtureJar: Path =
+        Path.of(
+            System.getProperty("kettle.reachFixture.jar")
+                ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
+        )
+
+    // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
+    // already on this module's runtime classpath (every Phase 20-24 rung-3 test uses this trick).
+    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
+        DerivedJarAssembler.assemble(
+            plainJar = reachFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("reach-derived.jar"),
+        )
+
+    private fun plainJarHasClass(internalName: String): Boolean =
+        ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
+
+    /**
+     * SHIPPED-or-LOCATED-SKIP in one call. [subjectMarkers] are the substrings that identify diagnostics /
+     * skips / mapper-refusals belonging to THIS construct. If none match, the construct is expected to SHIP:
+     * compile [consumerSrc] `-Werror` and execute `run()`, asserting [expected]. If any match, assert the
+     * skip is LOCATED and a Java-interop fallback ([fallbackClassInternalName]) is present.
+     */
+    private fun proveShipsOrLocatedSkip(
+        label: String,
+        subjectMarkers: List<String>,
+        consumerSrc: String,
+        objectFqn: String,
+        expected: Any?,
+        fallbackClassInternalName: String,
+        tmp: Path,
+        options: List<String> = listOf("-Werror"),
+    ) {
+        val d = derive(tmp)
+        val diag = d.frontEndDiagnostics.filter { g -> subjectMarkers.any { g.subject.contains(it) } }
+        val unsupported = d.mapperUnsupported.filter { u -> subjectMarkers.any { u.declarationName.contains(it) } }
+        val skips = d.skipped.filter { s -> subjectMarkers.any { s.contains(it) } }
+
+        println("[FidelityReachProofTest] $label on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${unsupported.map { it.render() }} skips=$skips")
+
+        if (diag.isEmpty() && unsupported.isEmpty() && skips.isEmpty()) {
+            val derived = DerivedJarResult(d.jar)
+            val out = tmp.resolve("$label-out")
+            val res = ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived, options)
+            if (!res.success) {
+                throw AssertionError(
+                    "FidelityReachProofTest $label expected to SHIP but the consumer compile FAILED on Scala " +
+                        "${ScalaOracle.scalaVersion}:\n${res.output}",
+                )
+            }
+            val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
+            assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
+            println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
+        } else {
+            val allLocated =
+                diag.all { it.location.fileName.isNotBlank() && it.location.fileName != "<unknown>" } &&
+                    unsupported.all { it.location.fileName != "<unknown>" }
+            assertTrue(allLocated, "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${unsupported.map { it.render() }}")
+            assertTrue(
+                plainJarHasClass(fallbackClassInternalName),
+                "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
+            )
+            println("[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${unsupported.map { it.render() }} skips=$skips")
+        }
+    }
+
+    @Test
+    fun `the reach fixture derives -- diagnostics, skips, and mapper-unsupported dump`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        println("[FidelityReachProofTest] whole-fixture derive on Scala ${ScalaOracle.scalaVersion}:")
+        println("  frontEndDiagnostics = ${d.frontEndDiagnostics}")
+        println("  runtimeBacking.skipped = ${d.skipped}")
+        println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
+        println("  report.runtimeBacking.backed = ${d.report.runtimeBacking.backed.map { it.fileName }}")
+        // Every front-end diagnostic must be located (never a silent, unlocated gap).
+        assertTrue(
+            d.frontEndDiagnostics.all { it.location.fileName != "<unknown>" || it.subject == "<module>" },
+            "unlocated front-end diagnostic: ${d.frontEndDiagnostics}",
+        )
+    }
+
+    // --- 1. Nullable types / nullable-primitive boxing (FIDELITY-03) --------------------------------
+
+    @Test
+    fun `nullable ref T-question used as Scala T, nullable Int-question boxed -- NullableHolder`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.NullableHolder
+            object NullableConsumer {
+              def run(): Int = {
+                val h = new NullableHolder("abc", null)
+                val c: Int = if (h.count == null) 0 else h.count.intValue
+                h.name.length + c
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "NullableConsumer",
+            listOf("NullableHolder"),
+            src,
+            "kettle.consumer.reach.NullableConsumer",
+            3,
+            "kettle/reach/NullableHolder",
+            tmp,
+        )
+    }
+
+    @Test
+    fun `a top-level function with a nullable ref parameter and nullable return -- firstNonBlank`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.firstNonBlank
+            object FirstNonBlankConsumer {
+              def run(): String = {
+                val r = firstNonBlank(null, "y")
+                if (r == null) "<null>" else r
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "FirstNonBlankConsumer",
+            listOf("firstNonBlank"),
+            src,
+            "kettle.consumer.reach.FirstNonBlankConsumer",
+            "y",
+            "kettle/reach/ReachSurfaceKt",
+            tmp,
+        )
+    }
+
+    // --- 6. Monomorphic typealias (TYPEALIAS-01/02) ------------------------------------------------
+
+    @Test
+    fun `a monomorphic typealias resolves transparently where String is expected -- Name`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.greetByName
+            object NameAliasConsumer {
+              def run(): Int = {
+                val s: String = greetByName("K")
+                s.length
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "NameAliasConsumer",
+            listOf("greetByName", "Name"),
+            src,
+            "kettle.consumer.reach.NameAliasConsumer",
+            4,
+            "kettle/reach/ReachSurfaceKt",
+            tmp,
+        )
+    }
+
+    @Test
+    fun `an alias to a nested type resolves and pattern-matches as Tree_Leaf -- LeafAlias`(
+        @TempDir tmp: Path,
+    ) {
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.{Tree, LeafAlias}
+            object LeafAliasConsumer {
+              def classify(t: Tree): Int = t match {
+                case _: Tree.Leaf => 1
+                case _: Tree.Branch => 2
+              }
+              def run(): Int = {
+                val leaf: LeafAlias = new Tree.Leaf(7)
+                val branch: Tree = new Tree.Branch(new Tree.Leaf(1), new Tree.Leaf(2))
+                classify(leaf) + classify(branch) * 10
+              }
+            }
+            """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "LeafAliasConsumer",
+            listOf("LeafAlias", "Tree"),
+            src,
+            "kettle.consumer.reach.LeafAliasConsumer",
+            21,
+            "kettle/reach/Tree",
+            tmp,
+        )
+    }
+
+    // --- 7. Interface delegation (DELEG-01) ------------------------------------------------------
+
+    @Test
+    fun `interface delegation is zero front-end code and executes -- CachingRepo by backing`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        // "Zero production code" for interface delegation means: no mapper refusal, no runtime-backing skip.
+        // kotlinc's DELEGATED_MEMBER forwarder (`get`) is tagged `MemberKind.DELEGATION` in metadata and the
+        // front-end drops it with a LOCATED, benign diagnostic -- the forwarder is recovered through the
+        // `Repo` supertype (proven by the execution below), so this is not a gap.
+        val delegSkips = d.skipped.filter { it.contains("CachingRepo") || it.contains("Repo") }
+        val mapperRefusals = d.mapperUnsupported.filter { it.declarationName.contains("CachingRepo") || it.declarationName.contains("Repo") }
+        assertTrue(delegSkips.isEmpty(), "expected zero runtime-backing skips for interface delegation, got: $delegSkips")
+        assertTrue(mapperRefusals.isEmpty(), "expected zero mapper refusals for interface delegation, got: ${mapperRefusals.map { it.render() }}")
+        val delegationMemberDiag = d.frontEndDiagnostics.filter { it.reason.contains("MemberKind.DELEGATION") }
+        assertTrue(
+            delegationMemberDiag.all { it.location.fileName != "<unknown>" },
+            "the DELEGATION-member front-end diagnostic must be located: $delegationMemberDiag",
+        )
+        println("[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics (benign, located): $delegationMemberDiag")
+
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.{Repo, CachingRepo}
+            object DelegConsumer {
+              final class InMemory extends Repo {
+                def get(k: String): Int = k.length
+              }
+              def run(): Int = new CachingRepo(new InMemory).get("hello")
+            }
+            """.trimIndent()
+        val derived = DerivedJarResult(d.jar)
+        val out = tmp.resolve("deleg-out")
+        val res = ConsumerJarOracle.compile(mapOf("DelegConsumer.scala" to src), out, derived)
+        if (!res.success) {
+            throw AssertionError("CachingRepo interface delegation FAILED to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+        }
+        val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.DelegConsumer", "run")
+        assertEquals(5, value, "expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}")
+        println("[FidelityReachProofTest] CachingRepo (interface delegation) SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
+    }
+
+    /**
+     * Generic-supertype interface delegation (`class IntRepo : GRepo<Int> by g`). Per 24-RESEARCH.md #7 row
+     * 7 this hits the pre-existing applied-parent `APPLIEDtpt`/162 pickler gap. Expected outcome: REFUSED —
+     * either a LOCATED front-end/mapper diagnostic, OR (if the metadata path emits the malformed parent
+     * anyway) a consumer compile that FAILS LOUDLY (never a silent gap). NOT fixed here.
+     */
+    @Test
+    fun `generic-supertype interface delegation is REFUSED, not fixed -- IntRepo by GRepo of Int`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val located =
+            d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
+                d.mapperUnsupported.filter { it.declarationName.contains("IntRepo") || it.declarationName.contains("GRepo") }.map {
+                    dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location)
+                }
+        if (located.isNotEmpty()) {
+            assertTrue(
+                located.all { it.location.fileName != "<unknown>" },
+                "the generic-supertype delegation refusal must be LOCATED: $located",
+            )
+            println("[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located")
+            assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
+            return
+        }
+        // No derive-time diagnostic on the metadata path: prove the consumer compile fails LOUDLY.
+        val src =
+            """
+            package kettle.consumer.reach
+            import kettle.reach.{GRepo, IntRepo}
+            object GenericDelegConsumer {
+              final class G extends GRepo[Integer] {
+                def of(): Integer = Integer.valueOf(7)
+              }
+              def run(): Int = new IntRepo(new G).of().intValue
+            }
+            """.trimIndent()
+        val out = tmp.resolve("gdeleg-out")
+        val res = ConsumerJarOracle.compile(mapOf("GenericDelegConsumer.scala" to src), out, DerivedJarResult(d.jar))
+        assertFalse(
+            res.success,
+            "expected the generic-supertype delegation consumer to FAIL to compile (APPLIEDtpt/162 gap) on Scala " +
+                "${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+        )
+        println("[FidelityReachProofTest] IntRepo REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+        assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
+    }
+}
