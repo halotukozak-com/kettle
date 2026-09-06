@@ -46,6 +46,15 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
 
         @get:Classpath
         val toolClasspath: ConfigurableFileCollection
+
+        // 24-03: an always-on classifier-resolution root (kotlin-stdlib) for ConsumerMain, threaded by
+        // KettleConsumerGradlePlugin. @InputArtifactDependencies carries only COMPILE-scope transitive
+        // deps; real Arrow declares kotlin-stdlib as an implementation (runtime-only) dependency, so
+        // arrow-core-jvm's derived package facades (which reference kotlin.jvm.functions.FunctionN /
+        // kotlin.Unit off Comparison.kt/EitherKt) would otherwise map against an incomplete classpath and
+        // emit malformed names that break the consumer's own :compileScala.
+        @get:Classpath
+        val resolutionClasspath: ConfigurableFileCollection
     }
 
     @get:PathSensitive(PathSensitivity.NONE)
@@ -94,7 +103,10 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         }
 
         val outJar = outputs.file(input.name.removeSuffix(".jar") + "-kettle-derived.jar")
-        val classpathRoots = dependencyArtifacts.files.map { it.absolutePath }
+        val classpathRoots =
+            (dependencyArtifacts.files + parameters.resolutionClasspath.files)
+                .distinct()
+                .map { it.absolutePath }
         execOperations.javaexec {
             it.classpath(parameters.toolClasspath)
             it.mainClass.set(CONSUMER_MAIN_CLASS)

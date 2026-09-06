@@ -32,6 +32,16 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                 ),
             )
 
+        // 24-03: an always-on kotlin-stdlib classifier-resolution root for KettleDerivedJarTransform.
+        // A real published Kotlin library (Arrow) declares kotlin-stdlib as an implementation dependency,
+        // so it is absent from @InputArtifactDependencies (compile scope only) -- and the derived package
+        // facades reference kotlin.jvm.functions.FunctionN / kotlin.Unit. Any stdlib resolves those stable
+        // names; pin to the version this plugin was built with (KETTLE_KOTLIN_VERSION) for determinism.
+        val resolutionClasspath =
+            project.configurations.detachedConfiguration(
+                project.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$KETTLE_KOTLIN_VERSION"),
+            )
+
         project.dependencies.attributesSchema { it.attribute(kettleDerived) }
         project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
             it.attributes.attribute(kettleDerived, false)
@@ -52,6 +62,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                     },
                 )
                 params.toolClasspath.from(toolClasspath)
+                params.resolutionClasspath.from(resolutionClasspath)
             }
         }
 
@@ -84,7 +95,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         // independent lazy property avoids ever loading KettleGradlePlugin's class from this one.
         private const val VERSION_RESOURCE: String = "/dev/kettle/gradle/kettle-version.properties"
 
-        val KETTLE_VERSION: String by lazy {
+        private val versionProperties: Properties by lazy {
             val properties = Properties()
             val stream =
                 KettleConsumerGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
@@ -93,8 +104,19 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                             "task did not run before processResources",
                     )
             stream.use { properties.load(it) }
-            properties.getProperty("version")
+            properties
+        }
+
+        val KETTLE_VERSION: String by lazy {
+            versionProperties.getProperty("version")
                 ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
+        }
+
+        /** The Kotlin version this plugin was built with — used only to pin the always-on
+         *  kotlin-stdlib classifier-resolution root for [KettleDerivedJarTransform] (24-03). */
+        val KETTLE_KOTLIN_VERSION: String by lazy {
+            versionProperties.getProperty("kotlinVersion")
+                ?: error("Kettle: $VERSION_RESOURCE has no 'kotlinVersion' key")
         }
     }
 }
