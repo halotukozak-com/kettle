@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.net.URI
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -85,6 +87,80 @@ class ConsumerTransformCachingTest {
             0,
             markerCount(second.output),
             "an unrelated source touch re-ran the transform:\n${second.output}",
+        )
+    }
+
+    private val fixtureJar: Path
+        get() =
+            Path.of(
+                requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
+                    "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+                },
+            )
+
+    /**
+     * A byte-different copy of the fixture jar carrying the SAME `kettle.dataenum.Money` class: the
+     * resolved-fixture jar is copied, then one harmless extra zip entry
+     * (`META-INF/kettle-bump-marker.txt`) is appended in place via the jar `FileSystem`. Gradle's
+     * transform identity folds in the `@InputArtifact` content hash, so this copy is a cache MISS.
+     */
+    private fun bumpedCopyOf(
+        original: Path,
+        dest: Path,
+    ): Path {
+        Files.copy(original, dest)
+        FileSystems.newFileSystem(URI.create("jar:" + dest.toUri()), emptyMap<String, Any>()).use { fs ->
+            val marker = fs.getPath("/META-INF/kettle-bump-marker.txt")
+            Files.createDirectories(marker.parent)
+            Files.writeString(marker, "content-hash bump for DELIVER-02 cache-miss proof\n")
+        }
+        return dest
+    }
+
+    @Test
+    fun `a dependency jar content-hash change re-runs the transform for that jar`(
+        @TempDir projectA: Path,
+        @TempDir projectB: Path,
+        @TempDir bumpDir: Path,
+        @TempDir gradleUserHome: Path,
+    ) {
+        // Build A: the original fixture jar populates the shared isolated transform cache.
+        KettleConsumerSampleProject.write(projectA, fixtureJar = fixtureJar)
+        val a = runner(projectA, gradleUserHome, "compileScala").build()
+        assertEquals(TaskOutcome.SUCCESS, a.task(":compileScala")?.outcome, a.output)
+        assertTrue(markerCount(a.output) >= 1, "build A never ran the transform:\n${a.output}")
+
+        // Build B: a byte-different (same Money class) copy, SAME Gradle user home as build A.
+        val bumped = bumpedCopyOf(fixtureJar, bumpDir.resolve("kettle-dataenum-fixture-bumped.jar"))
+        KettleConsumerSampleProject.write(projectB, fixtureJar = bumped)
+        val b = runner(projectB, gradleUserHome, "compileScala").build()
+        assertEquals(TaskOutcome.SUCCESS, b.task(":compileScala")?.outcome, b.output)
+        assertTrue(
+            markerCount(b.output) >= 1,
+            "the new jar content hash was a cache HIT — the transform did not re-run for the changed jar:\n${b.output}",
+        )
+    }
+
+    @Test
+    fun `a Scala-version parameter change re-runs the transform`(
+        @TempDir projectLts: Path,
+        @TempDir projectLatest: Path,
+        @TempDir gradleUserHome: Path,
+    ) {
+        // Two projects, IDENTICAL fixture jar (identical content hash), differing only in the Scala
+        // version the plugin forwards to the transform as an @Input parameter — SAME Gradle user home.
+        KettleConsumerSampleProject.write(projectLts, fixtureJar = fixtureJar, scalaVersion = "3.3.8")
+        val lts = runner(projectLts, gradleUserHome, "compileScala").build()
+        assertEquals(TaskOutcome.SUCCESS, lts.task(":compileScala")?.outcome, lts.output)
+        assertTrue(markerCount(lts.output) >= 1, "the 3.3.8 build never ran the transform:\n${lts.output}")
+
+        KettleConsumerSampleProject.write(projectLatest, fixtureJar = fixtureJar, scalaVersion = "3.8.4")
+        val latest = runner(projectLatest, gradleUserHome, "compileScala").build()
+        assertEquals(TaskOutcome.SUCCESS, latest.task(":compileScala")?.outcome, latest.output)
+        assertTrue(
+            markerCount(latest.output) >= 1,
+            "the differing scalaVersion @Input parameter was a cache HIT — a broken cache key would " +
+                "share one derived jar across both Scala 3 legs:\n${latest.output}",
         )
     }
 }
