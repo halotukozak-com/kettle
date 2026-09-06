@@ -1,110 +1,107 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.3
-milestone_name: Planning v1.3 (not yet scoped)
+milestone_name: Build-Tool Delivery Beyond Gradle
 status: >-
-  **v1.2 MILESTONE SHIPPED AND ARCHIVED (2026-09-06).** Audit passed (22/22 requirements Validated,
-  0 integration gaps, 0 broken E2E flows); milestone completion ran — v1.2 archived to
-  `.planning/milestones/`, MILESTONES.md/PROJECT.md updated, git-tagged `v1.2`. v1.3 not yet scoped — run
-  `/gsd:new-milestone` next.
-stopped_at: v1.2 milestone completion — archived, tagged, PROJECT.md evolved; awaiting `/gsd:new-milestone` for v1.3
-last_updated: "2026-09-06T21:30:00.000Z"
-last_activity: 2026-09-06 — v1.2 milestone audited (passed), archived, and tagged; PROJECT.md updated for v1.3 planning
+  ROADMAP CREATED 2026-09-06. 5 phases (25-29), 13/13 requirements mapped, 100% coverage, zero orphans.
+  Ready for `/gsd:plan-phase 25`.
+stopped_at: ROADMAP.md / REQUIREMENTS.md traceability written — awaiting Phase 25 planning
+last_updated: "2026-09-06T22:00:00.000Z"
+last_activity: 2026-09-06 — v1.3 roadmap created (Phases 25-29), traceability updated in REQUIREMENTS.md
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 36
-  completed_plans: 36
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-09-06 — v1.2 shipped; planning v1.3 next).
+See: `.planning/PROJECT.md` (updated 2026-09-06 — v1.2 shipped; v1.3 roadmap created).
 
-**Core value:** A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle
-(compiler-plugin path, v1.0/v1.1) or simply published as a plain jar (consumer-side path, v1.2) — and
-`scalac` resolves and typechecks it directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Validated in v1.0 against Arrow; deepened in v1.1** (default arguments, value classes, generic-constructor
-inference, typealiases, interface delegation, inner classes, both matrix legs). **Extended in v1.2** — the
-same bar now holds for a Kotlin library the user does not control the build of: one Gradle plugin
-(`dev.kettle.consumer`) + one normal `implementation(...)` is enough, validated against real published
-`io.arrow-kt:arrow-core` (zero Kettle in Arrow's own build) plus a real two-kotlinc-major version-skew slice.
+**Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
+from Kettle-generated TASTY, no Java-interop fallback needed. **v1.3 extends** the "one plugin/config line, no
+manual step" delivery experience v1.2 proved on Gradle to sbt and Mill, and gives scala-cli an honest,
+documented answer — reusing the unchanged, already-shipped `kettle-consumer` headless CLI contract
+(`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
+is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Planning v1.3. Starting brief, corrected against v1.2's own locked finding (not yet
-through the milestone's own questioning phase): `project_kettle_v1_2_intent` memory's original framing —
-"a consumer-side Scala 3 compiler plugin reading Kotlin `@Metadata` directly" — was v1.2's OWN pre-research
-ask, and v1.2's research explicitly ruled it out (a dotc `PluginPhase` runs after the frontend has already
-fixed the classpath and loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY —
-this is exactly why v1.2 built a Gradle artifact-transform pre-step instead). That architectural door is
-closed, not a v1.3 candidate. The natural, un-contradicted next step: **build-tool plugins beyond Gradle**
-(sbt, Mill, scala-cli) driving the already build-tool-agnostic `kettle-consumer` headless core, each via
-that tool's own dependency-resolution/pre-step hook — the same "derived jar substitution" idea Gradle
-proved, in each tool's own idiom. Run `/gsd:new-milestone` to formally scope it. v1.2's carry-forwards
-(EXTRACT-02's `PermittedSubclasses` still-deferred; the frozen nested-plain-class `val`-accessor-name gap;
-v1.1's BOUNDS-01/BOUNDS-02) remain available as candidate v1.3 (or later) scope if the questioning phase
-surfaces them as priorities.
+**Current focus:** Phase 25 (Shared Consumer-Support Extraction) — not yet planned. Run `/gsd:plan-phase 25`
+next.
 
 ## Current Position
 
-Phase: 24 CLOSED — Arrow Plain-Jar Validation + v1.1 Fidelity Reach (7/7 plans complete). **v1.2
-"Consumer-Side TASTY Generation" COMPLETE / SHIPPED.**
+Phase: 25 of 29 (Shared Consumer-Support Extraction) — Ready to plan
+Plan: 0 of ? in current phase
+Status: Ready to plan
+Last activity: 2026-09-06 — ROADMAP.md created for v1.3 (Phases 25-29), REQUIREMENTS.md traceability updated,
+100% requirement coverage confirmed (13/13, zero orphans).
 
-`/gsd:audit-milestone` ran 2026-09-06: PASSED, 22/22 requirements Validated (3-source cross-reference:
-REQUIREMENTS.md traceability, per-phase VERIFICATION.md, dedicated integration-checker pass), zero critical
-gaps, zero orphaned requirements, zero broken cross-phase wiring, all 3 E2E flows complete. Full report:
-`.planning/milestones/v1.2-MILESTONE-AUDIT.md`.
+Progress: [░░░░░░░░░░] 0%
 
-`/gsd:complete-milestone v1.2` ran 2026-09-06: milestone archived (`.planning/milestones/v1.2-ROADMAP.md`,
-`v1.2-REQUIREMENTS.md`, `v1.2-MILESTONE-AUDIT.md`), `MILESTONES.md`/`PROJECT.md` evolved (full requirements
-audit — all 22 v1.2 requirements moved to Validated; carry-forwards and v1.3 starting brief recorded), git
-tag `v1.2` created. `ROADMAP.md` collapsed to a one-line v1.2 summary + link; `REQUIREMENTS.md` deleted
-(fresh one created by the next `/gsd:new-milestone`).
+**Phase structure (all Not started):**
+- **25 — Shared Consumer-Support Extraction** (SHARE-01/02/03): hoist jar classifier + cache-key logic out of
+  `kettle-gradle-plugin` into a new tool-agnostic `kettle-consumer-support` module; zero regression on the
+  existing Gradle delivery test suite.
+- **26 — Foundation Spikes: sbt/Mill Scope-Lock** (TSPIKE-01/02): real scratch-project probes settle sbt
+  major-version scope and shadow-Maven-repository cross-tool feasibility before implementation begins.
+- **27 — sbt Delivery** (SBT-01/02/03/04): `kettle-sbt-plugin`, one `addSbtPlugin` line, both Compile/Runtime
+  classpaths, forked-subprocess isolation, cached, validated against real published Arrow.
+- **28 — Mill Delivery** (MILL-01/02/03): `kettle-mill-plugin`, one trait mixin, both compileClasspath/
+  runClasspath targets, `PathRef`-cached, validated against real published Arrow.
+- **29 — scala-cli — Honest Answer** (SCALACLI-01): documented `scala-cli export --sbt|--mill` redirect,
+  proven to actually work end-to-end.
 
-**Milestone summary (v1.2, Phases 19-24, all CLOSED — full detail in the archived phase SUMMARY/
-GATE-EVIDENCE files, moved under `.planning/milestones/v1.2-phases/` once `/gsd:cleanup` runs):**
-- **19** — Consumer-Side Feasibility Spike: GO verdict, both foundation blockers measured, near-zero
-  production code.
-- **20** — Core v1.0 Surface Parity from a Plain Jar: `kettle-metadata-frontend` (ASM + `@Metadata`)
-  reconstructs the `kettle-model` IR, proven byte-for-byte equivalent to the IR-plugin oracle via a
-  differential-equivalence harness; classes/generics/objects/top-level members consumed from a plain jar,
-  both legs.
-- **21** — Data/Enum/Sealed + Derived-Jar Assembly: the real, production `kettle-consumer` assembler
-  (promoted from throwaway), deterministic + substitution-safe; data classes/enums/sealed hierarchies
-  consumed and `Mirror`-derivable, both legs.
-- **22** — Extensions/Context Params/Mirror/Version-Skew Policy: metadata-version-skew tolerance,
-  signed/multi-release-jar hygiene, extension functions + context parameters on the consumer path. One
-  pre-blessed pickler-boundary exception (extension-operator-alias routing, `kettle-mapper`/
-  `kettle-tasty-emitter`).
-- **23** — Gradle Artifact-Transform Delivery + Caching: `dev.kettle.consumer` plugin + a
-  `@CacheableTransform` artifact transform deliver derived jars automatically, cached by (jar hash, Kettle
-  version, Scala version). Zero pickler-boundary exception.
-- **24** — Arrow Plain-Jar Validation + v1.1 Fidelity Reach: the milestone's falsifiable acceptance bar —
-  real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle in its build) compiles `-Werror` + executes,
-  both legs, `-Ycheck:all` both legs; a real two-kotlinc-major version-skew slice (1.9.25 vs 2.4.0)
-  consumed correctly, both legs; the v1.1 fidelity surface layered on additively ("refuse more, ship less"
-  for CPARITY-06 only — CVALID-01's core Arrow surface cleared the bar in full). Zero pickler-boundary
-  exception. `24-GATE-EVIDENCE.md`: full gate 1492/0/0 both legs.
+## Performance Metrics
 
-**Recurring environmental notes for the record (v1.3 planning should expect the same):** `gsd-tools phase
-complete`/`milestone complete` corrupted STATE.md and/or ROADMAP.md at every single v1.2 phase close and
-again at this milestone completion — hand-verification (`git diff` immediately after every tool invocation,
-before committing) caught and fixed it every time; prefer hand-edits to these three files over the tool
-where practical. Background agents died twice this milestone to session rate limits and once to a stall/
-sleep — check-disk-first recovery (confirm what's actually committed, check for hung Gradle daemons, re-spawn
-fresh) worked every time with no lost production work.
+**Velocity:**
+- Total plans completed: 0 (v1.3 not yet planned)
+- Average duration: N/A
+- Total execution time: N/A
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+**Recent Trend:**
+- Last 5 plans: N/A (v1.3 phases not yet planned)
+- Trend: N/A
+
+*Updated after each plan completion*
 
 ## Accumulated Context
 
-Full decision log lives in `.planning/PROJECT.md` (Key Decisions table) and the archived
-`.planning/milestones/v1.2-ROADMAP.md`/`v1.2-REQUIREMENTS.md`/`v1.2-MILESTONE-AUDIT.md`. No open blockers
-carried into v1.3 — every v1.2 finding was either shipped, honestly documented as a partial closure
-(EXTRACT-02), or deferred with a measured reason and recorded in PROJECT.md's "Deferred to v2/v1.3" section.
+### Decisions
+
+Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent decisions affecting v1.3:
+
+- Roadmap: 5 phases derived directly from research's proposed structure (shared extraction → foundation
+  spikes → sbt → Mill → scala-cli-docs) — requirements mapped cleanly onto it with no adjustment needed.
+- Frozen-engine boundary carried forward with NO exception this milestone (matching v1.2 Phases 23-24's
+  precedent, stricter than the earlier Phase 20-22 pickler-boundary exceptions) — every new delivery layer is
+  purely an out-of-process adapter over `kettle-consumer`'s existing CLI contract.
+- Phase 26 (spikes) sequenced before Phase 27/28 (implementation) deliberately, mirroring v1.2 Phase 19's
+  foundation-blocker discipline — sbt-major-split and shadow-repo feasibility are unmeasured going in.
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- sbt/Mill mechanisms are documentation-grounded only (MEDIUM-HIGH research confidence, not yet measured with
+  a live build in this repo) — this is exactly why Phase 26 exists before Phase 27/28 commit to an
+  implementation approach. Not a blocker yet, a known unknown Phase 26 is designed to close.
+- Community demand for build-tool-specific Kotlin-jar consumption is genuinely thin per research (one
+  skeptical counter-signal found); noted for awareness, not treated as a scope blocker.
 
 ## Session Continuity
 
 Last session: 2026-09-06
-Resume file: none — v1.2 milestone shipped and archived; v1.3 not yet scoped
-Stopped at: `/gsd:complete-milestone v1.2` complete — archived, tagged `v1.2`, PROJECT.md evolved; run
-`/gsd:new-milestone` next to scope v1.3
+Resume file: none
+Stopped at: v1.3 ROADMAP.md + REQUIREMENTS.md traceability written (Phases 25-29, 13/13 requirements mapped,
+100% coverage). Next: `/gsd:plan-phase 25`.
