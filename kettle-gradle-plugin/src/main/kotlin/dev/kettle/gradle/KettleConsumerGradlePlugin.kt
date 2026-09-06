@@ -7,6 +7,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.plugins.scala.ScalaPluginExtension
+import java.util.Properties
 
 /**
  * The `dev.kettle.consumer` plugin (DELIVER-01) — a plain `Plugin<Project>`, NOT a
@@ -27,7 +28,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         val toolClasspath =
             project.configurations.detachedConfiguration(
                 project.dependencies.create(
-                    "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:${KettleGradlePlugin.KETTLE_VERSION}",
+                    "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:$KETTLE_VERSION",
                 ),
             )
 
@@ -43,7 +44,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                 .attribute(kettleDerived, true)
                 .attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
             spec.parameters { params ->
-                params.kettleVersion.set(KettleGradlePlugin.KETTLE_VERSION)
+                params.kettleVersion.set(KETTLE_VERSION)
                 params.scalaVersion.set(
                     project.provider {
                         project.extensions.findByType(ScalaPluginExtension::class.java)
@@ -72,5 +73,28 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
          *  SAME name textually to build an equal `Attribute.of(...)` for the substitution negative
          *  control (23-02) -- Gradle compares attributes by name+type, not object identity. */
         const val KETTLE_DERIVED_ATTRIBUTE_NAME: String = "dev.kettle.derived"
+
+        // Deliberately NOT KettleGradlePlugin.KETTLE_VERSION: KettleGradlePlugin implements
+        // KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api, compileOnly on this module), so
+        // merely REFERENCING that class from here forces the JVM to load and verify it -- which throws
+        // NoClassDefFoundError the moment a project applies dev.kettle.consumer WITHOUT also applying the
+        // Kotlin JVM plugin (exactly a Scala-only consumer, this plugin's whole reason to exist; measured
+        // directly by this plan's own sanity probe). Reading the SAME version-resource file
+        // (kettleVersionResource writes it once, into the one jar both plugin classes ship in) through an
+        // independent lazy property avoids ever loading KettleGradlePlugin's class from this one.
+        private const val VERSION_RESOURCE: String = "/dev/kettle/gradle/kettle-version.properties"
+
+        val KETTLE_VERSION: String by lazy {
+            val properties = Properties()
+            val stream =
+                KettleConsumerGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
+                    ?: error(
+                        "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
+                            "task did not run before processResources",
+                    )
+            stream.use { properties.load(it) }
+            properties.getProperty("version")
+                ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
+        }
     }
 }
