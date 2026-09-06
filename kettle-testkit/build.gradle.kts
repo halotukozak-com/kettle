@@ -298,6 +298,41 @@ val nestedClassifierFixtureElements =
     }
 artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 
+// Phase 24 / 24-02 (CVALID-01 headless Arrow gate): a resolvable, non-consumable configuration exposing
+// the REAL published io.arrow-kt:arrow-core:2.2.3 jar (Gradle variant-selects arrow-core-jvm) plus its
+// three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
+// kotlin-stdlib:2.4.0 as a resolved file list to :kettle-testkit:test -- nothing in this phase builds
+// Arrow, this is a pure Maven-Central resolve (24-RESEARCH.md "Code Examples" > "Resolving the real Arrow
+// jar into a test").
+val arrowCoreProbe =
+    configurations.create("arrowCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
+// Phase 24 / 24-02: the arrowGlueFixture source set. A seventh, PARALLEL plain-kotlinc library (package
+// com.example.arrowglue, distinct from every prior fixture package) providing the Main.scala-mirroring
+// helper surface (parsePositive/lookupGreeting/noScores/oneScore/bothScores) over the REAL published Arrow
+// jar -- the "consumed as a dependency" glue library, itself run through the derived-jar pipeline in
+// ArrowConsumerProofTest. Phase 19-24-01's fixture source sets are frozen evidence and are NOT edited.
+val arrowGlueFixture: SourceSet = sourceSets.create("arrowGlueFixture")
+
+val arrowGlueFixtureJar =
+    tasks.register<Jar>("arrowGlueFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc Arrow glue fixture (com.example.arrowglue.*) Phase 24 consumes."
+        archiveClassifier.set("arrow-glue-fixture")
+        from(arrowGlueFixture.output)
+    }
+
+val arrowGlueFixtureElements =
+    configurations.create("arrowGlueFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -337,6 +372,12 @@ dependencies {
     "signedFixtureImplementation"(kotlin("stdlib"))
     "mrjarFixtureImplementation"(kotlin("stdlib"))
     "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
+
+    // Phase 24 / 24-02: the REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
+    "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
+    // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
+    "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
+    "arrowGlueFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -350,6 +391,8 @@ tasks.test {
     inputs.files(signedFixtureSignedJar).withPropertyName("signedFixtureSignedJar")
     inputs.files(mrjarFixtureMultiReleaseJar).withPropertyName("mrjarFixtureMultiReleaseJar")
     inputs.files(nestedClassifierFixtureJar).withPropertyName("nestedClassifierFixtureJar")
+    inputs.files(arrowCoreProbe).withPropertyName("arrowCoreProbeFiles")
+    inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -369,6 +412,9 @@ tasks.test {
                     mrjarFixtureMultiReleaseJar.get().archiveFile.get().asFile.absolutePath,
                 "-Dkettle.nestedClassifierFixture.jar=" +
                     nestedClassifierFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.arrowCore.files=${arrowCoreProbe.asPath}",
+                "-Dkettle.arrowGlueFixture.jar=" +
+                    arrowGlueFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
