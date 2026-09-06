@@ -430,6 +430,31 @@ val skewFixtureKt19Elements =
     }
 artifacts.add(skewFixtureKt19Elements.name, skewFixtureKt19Jar)
 
+// Phase 24 / 24-05 (CPARITY-06, the XS-S v1.1 fidelity-reach batch): a ninth, PARALLEL plain-kotlinc
+// library (package kettle.reach, distinct from every prior fixture package). Carries the XS-S v1.1
+// fidelity surface -- nullable types / nullable-primitive boxing, monomorphic typealias (incl.
+// alias-to-nested-type), interface delegation, class-member operators, delegated & mutable properties,
+// companion factory methods, and default arguments -- as one plain jar layered onto the consumer path by
+// FidelityReachProofTest (rung-3, both legs) + FidelityReachDifferentialTest (IR-oracle equivalence).
+// Phase 19-24-04's fixture source sets are frozen evidence and are NOT edited.
+val reachFixture: SourceSet = sourceSets.create("reachFixture")
+
+val reachFixtureJar =
+    tasks.register<Jar>("reachFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc v1.1 fidelity-reach fixture (kettle.reach.*) Phase 24-05 consumes."
+        archiveClassifier.set("reach-fixture")
+        from(reachFixture.output)
+    }
+
+val reachFixtureElements =
+    configurations.create("reachFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(reachFixtureElements.name, reachFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -470,6 +495,7 @@ dependencies {
     "mrjarFixtureImplementation"(kotlin("stdlib"))
     "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
     "skewFixtureImplementation"(kotlin("stdlib"))
+    "reachFixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -499,6 +525,7 @@ tasks.test {
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
     inputs.files(skewFixtureJar).withPropertyName("skewFixtureJar")
     inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
+    inputs.files(reachFixtureJar).withPropertyName("reachFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -525,6 +552,8 @@ tasks.test {
                     skewFixtureJar.get().archiveFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt19.jar=" +
                     skewFixtureKt19Jar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.reachFixture.jar=" +
+                    reachFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )

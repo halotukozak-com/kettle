@@ -73,6 +73,11 @@ val dataEnumSealedFixtureSrcDir =
 val nestedClassifierFixtureSrcDir =
     rootProject.layout.projectDirectory.dir("kettle-testkit/src/nestedClassifierFixture/kotlin")
 
+// Phase 24 / 24-05: the v1.1 fidelity-reach fixture's ORIGINAL SOURCES, for FidelityReachDifferentialTest's
+// IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
+val reachFixtureSrcDir =
+    rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
@@ -80,6 +85,7 @@ tasks.test {
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
+    inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -88,6 +94,7 @@ tasks.test {
                 "-Dkettle.coreFixture.srcDir=${coreFixtureSrcDir.asFile.absolutePath}",
                 "-Dkettle.dataEnumSealedFixture.srcDir=${dataEnumSealedFixtureSrcDir.asFile.absolutePath}",
                 "-Dkettle.nestedClassifierFixture.srcDir=${nestedClassifierFixtureSrcDir.asFile.absolutePath}",
+                "-Dkettle.reachFixture.srcDir=${reachFixtureSrcDir.asFile.absolutePath}",
             )
         },
     )
