@@ -214,21 +214,57 @@ blockers. Phase numbering continues from **19** (v1.1 ended at Phase 18).
   (falsifiable pin: a measured 10-file baseline for the standard companion Mirror-surface synthesis sites);
   scalac synthesizes the `given Mirror` at the consumer site from the pickled companion surface, exactly as
   for a native case class.
-- [ ] **CPARITY-06**: The v1.1 fidelity surface (nullable types, operators, delegated properties, companion
+- [x] **CPARITY-06**: The v1.1 fidelity surface (nullable types, operators, delegated properties, companion
   factories, default arguments, `typealias`, interface delegation, inner classes, `@JvmInline value class` /
   unsigned primitives, generic-constructor inference) is layered onto the consumer path additively as reach
   allows; anything not reached stays a located skip-with-warning with a Java-interop fallback, never a
   silent gap — a "refuse more, ship less" close is an acceptable milestone outcome (v1.1 precedent).
+  **Validated (both legs)** — see `24-GATE-EVIDENCE.md` (criterion 3) and
+  `.planning/phases/24-arrow-plain-jar-validation-+-v1.1-fidelity-reach/24-REACH-LEDGER.md`: all 10 v1.1
+  construct groups have a SHIPPED slice on both Scala 3 matrix legs (`FidelityReachProofTest`,
+  `InnerClassConsumerProofTest`, `ValueClassConsumerProofTest`) — nullable types (`NullableHolder` → `3`),
+  class-member operators (`Vec + Vec` → `3`), delegated/mutable properties (`Config` → `"L1|9"`), companion
+  factories (`Widget` → `5`), default arguments (`Prefs` → `"dark/14/false|light/14/false|light/20/false"`),
+  monomorphic `typealias` incl. alias-to-nested-type (`LeafAlias` → `21`), interface delegation
+  (`CachingRepo` → `5`), single-level non-generic-outer inner classes (`Outer.Inner.describe()` →
+  `"x:5"`), the `@JvmInline value class` top-level-`fun` slice + unsigned primitives (`render(mint(42L))` →
+  `"user-42"`, `twice(21)` (UInt) → `42`), and generic-constructor inference (shipped in v1.1,
+  front-end-agnostic). A "refuse more, ship less" close: 1 LOCATED SKIP (generic-outer inner class,
+  `isOuterGeneric`) and a bounded set of REFUSED cases — every one a pre-existing v1 representability limit
+  matching the IR-plugin path exactly (generic `typealias`; generic-supertype delegation and any
+  `class X : Interface<Concrete>`, the pre-existing `APPLIEDtpt`/162 pickler gap; companion-`apply`
+  arbitrary-subset default omission; nested-class default omission; every value-class shape outside the
+  top-level-`fun` slice, located `FUTURE-05`) — never a new gap, never silent. The
+  `MetadataTypeMapper.classifierRef` dot-vs-`$` nested-classifier gap (carried since Phase 20) is CLOSED
+  (24-01), unblocking Arrow's own nested `Either.Left`/`Ior.Both` shapes.
 
 ### Validation
 
-- [ ] **CVALID-01**: **Arrow**, consumed as its own real published jars (no Kettle plugin anywhere in
+- [x] **CVALID-01**: **Arrow**, consumed as its own real published jars (no Kettle plugin anywhere in
   Arrow's build), produces derived jars against which a real Scala 3 consumer compiles `-Werror` and
   executes on **both** matrix legs — the milestone's falsifiable acceptance bar (mirrors v1.0 Phase 8 /
   v1.1 Phase 18).
-- [ ] **CVALID-02**: A version-skew slice — the same fixture library published by at least two different
+  **Validated (both legs)** — see `24-GATE-EVIDENCE.md` (criterion 1): the real published
+  `io.arrow-kt:arrow-core-jvm:2.2.3.jar`, resolved from Maven Central (Arrow's own build grep-asserted free
+  of `dev.kettle` — `ArrowGlueFixtureHygieneTest`), produces a derived jar through the real
+  `DerivedJarAssembler` that a real Scala 3 consumer compiles `-Werror` and EXECUTES on Scala 3.3.8 AND
+  3.8.4 — `ArrowConsumerProofTest` (headless, 8 tests, both legs: `Either`/`Option`/`Ior` exhaustive
+  matching, `Either.swap()`, declaration-site variance, a real Arrow extension function) AND
+  `ArrowTransformAcceptanceTest` (end-to-end via the real `dev.kettle.consumer` Gradle plugin, both legs:
+  `:compileScala` `SUCCESS`, `TASTY` attribute on the substituted `arrow-core-jvm` jar, executed
+  `Right(42),Left(negative: -7);Some(Hello from Kettle!),None;Left(no scores provided),Right(5),Both(both
+  scores provided, summing, 7);1;99`). `-Ycheck:all` PASSED on BOTH legs (exceeding the "at least one leg"
+  bar).
+- [x] **CVALID-02**: A version-skew slice — the same fixture library published by at least two different
   kotlinc majors — is consumed correctly (or cleanly skipped-with-diagnostic) on both matrix legs, plus a
   `-Ycheck` pass on the generated TASTY.
+  **Validated (both legs)** — see `24-GATE-EVIDENCE.md` (criterion 2): one `kettle.skew.*` fixture compiled
+  TWICE by two genuinely different real kotlinc majors — the pinned Kotlin Gradle Plugin 2.4.0
+  (`@Metadata mv=[2,4,0]`) and a REAL `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.25
+  (`mv=[1,9,0]`, no synthetic fallback) — `VersionSkewConsumerProofTest`: BOTH jars derived with ZERO
+  front-end diagnostics / ZERO runtime-backing skips and CONSUMED CORRECTLY, a real Scala 3 consumer of
+  `Pair2`/`Season`/`Box`/`Node` compiling `-Werror` and executing `2|2|7|A3|By` on Scala 3.3.8 AND 3.8.4.
+  `-Ycheck:all` PASSED on the kotlinc-1.9.25 generated TASTY on BOTH legs.
 
 ## v2 Requirements
 
@@ -287,9 +323,9 @@ Deferred, tracked, not in this roadmap.
 | CPARITY-03  | Phase 21 | Validated |
 | CPARITY-04  | Phase 22 | Validated |
 | CPARITY-05  | Phase 22 | Validated |
-| CPARITY-06  | Phase 24 | Pending |
-| CVALID-01   | Phase 24 | Pending |
-| CVALID-02   | Phase 24 | Pending |
+| CPARITY-06  | Phase 24 | Validated |
+| CVALID-01   | Phase 24 | Validated |
+| CVALID-02   | Phase 24 | Validated |
 
 **Coverage:**
 - v1.2 requirements: 22 total
@@ -297,7 +333,7 @@ Deferred, tracked, not in this roadmap.
   DJAR-01/02/03, CPARITY-02/03 · Phase 22: EXTRACT-04, DJAR-04, CPARITY-04/05 · Phase 23: DELIVER-01/02/03 ·
   Phase 24: CPARITY-06, CVALID-01/02)
 - Unmapped: 0
-- Validated: 19 (CSPIKE-01 · EXTRACT-01/02/03/04/05/06 · CPARITY-01/02/03/04/05 · DJAR-01/02/03/04 · DELIVER-01/02/03) — Pending: 3 (CPARITY-06 · CVALID-01/02, all Phase 24)
+- Validated: 22 (CSPIKE-01 · EXTRACT-01/02/03/04/05/06 · CPARITY-01/02/03/04/05/06 · DJAR-01/02/03/04 · DELIVER-01/02/03 · CVALID-01/02) — Pending: 0
 - Every requirement maps to exactly one phase; no orphans, no duplicates. The closing/validation
   requirements (CVALID-01, CVALID-02) and the additive-reach requirement (CPARITY-06) belong to the final
   phase (24).
@@ -312,3 +348,6 @@ Deferred, tracked, not in this roadmap.
 `.planning/phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`*
 *Last updated: 2026-09-06 — Phase 23 closed: DELIVER-01/02/03 Validated, backed by
 `.planning/phases/23-gradle-artifact-transform-delivery-caching/23-GATE-EVIDENCE.md`*
+*Last updated: 2026-09-06 — Phase 24 closed: CPARITY-06, CVALID-01, CVALID-02 Validated, backed by
+`.planning/phases/24-arrow-plain-jar-validation-+-v1.1-fidelity-reach/24-GATE-EVIDENCE.md`. v1.2
+"Consumer-Side TASTY Generation" milestone COMPLETE: 22/22 requirements Validated, 0 Pending.*
