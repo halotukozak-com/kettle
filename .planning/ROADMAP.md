@@ -313,7 +313,16 @@ failure domain is isolated.
    with the original Kotlin jar also transitively present, the derived jar wins (substitution, not prepend), verified
    by the loaded class carrying the `TASTY` attribute.
 
-**Plans**: TBD
+**Plans**: 5 plans (strictly sequential — one wave each; concurrent-Gradle-build hazard, doubly important
+since this phase's own tests run NESTED GradleRunner builds)
+- [ ] 23-01-PLAN.md — KettleConsumerGradlePlugin + KettleDerivedJarTransform + the publishing-chain fix + a
+  combined scala-plugin-plus-transform sanity probe
+- [ ] 23-02-PLAN.md — DELIVER-01 + ROADMAP criterion 4 acceptance (both legs): real compile + real JVM
+  execution + TASTY-attribute check, plus the substitution-not-prepend negative control
+- [ ] 23-03-PLAN.md — DELIVER-02 caching/incremental proofs: second-build no-op, unrelated-touch no-op,
+  dependency-hash-bump invalidation, Scala-version-bump invalidation
+- [ ] 23-04-PLAN.md — DELIVER-03 checkConsumerPurity gate + the dependency-verification regression guard
+- [ ] 23-05-PLAN.md — the both-legs phase gate, 23-GATE-EVIDENCE.md, and the DELIVER-01/02/03 ticks
 
 ### Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach
 
