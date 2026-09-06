@@ -275,6 +275,29 @@ val mrjarFixtureElements =
     }
 artifacts.add(mrjarFixtureElements.name, mrjarFixtureMultiReleaseJar)
 
+// Phase 24 / 24-01: the NESTED-CLASSIFIER fixture (kettle.nested.*, distinct from every prior fixture
+// package). A nested sealed-subclass hierarchy (the Arrow Either/Ior shape), a nested class used as a
+// declared supertype, and a monomorphic typealias to a nested type -- the three shapes that route through
+// MetadataTypeMapper.classifierRef's dot-vs-`$` resolve call site (24-RESEARCH.md §5). Phase 19-23's fixture
+// source sets are frozen evidence and are NOT edited.
+val nestedClassifierFixture: SourceSet = sourceSets.create("nestedClassifierFixture")
+
+val nestedClassifierFixtureJar =
+    tasks.register<Jar>("nestedClassifierFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc nested-classifier fixture (kettle.nested.*) Phase 24 consumes."
+        archiveClassifier.set("nested-classifier-fixture")
+        from(nestedClassifierFixture.output)
+    }
+
+val nestedClassifierFixtureElements =
+    configurations.create("nestedClassifierFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -313,6 +336,7 @@ dependencies {
     "extContextFixtureImplementation"(kotlin("stdlib"))
     "signedFixtureImplementation"(kotlin("stdlib"))
     "mrjarFixtureImplementation"(kotlin("stdlib"))
+    "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
 }
 
 tasks.test {
@@ -325,6 +349,7 @@ tasks.test {
     inputs.files(signedFixtureJar).withPropertyName("signedFixtureJar")
     inputs.files(signedFixtureSignedJar).withPropertyName("signedFixtureSignedJar")
     inputs.files(mrjarFixtureMultiReleaseJar).withPropertyName("mrjarFixtureMultiReleaseJar")
+    inputs.files(nestedClassifierFixtureJar).withPropertyName("nestedClassifierFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -342,6 +367,8 @@ tasks.test {
                     signedFixtureSignedJarFile.get().asFile.absolutePath,
                 "-Dkettle.mrjarFixture.jar=" +
                     mrjarFixtureMultiReleaseJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.nestedClassifierFixture.jar=" +
+                    nestedClassifierFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )

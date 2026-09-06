@@ -55,8 +55,11 @@ private const val OUTER_BASE_NAME = "outer"
  * `KTypeRef` for a nested-class-shaped supertype/sealed-subclass reference (via [MetadataTypeMapper.toKTypeRef])
  * would still emit ITS OWN spurious "unresolved classifier" diagnostic even after this file's own
  * [toAsmInternalName]-normalized resolve already answered the class-vs-interface question correctly --
- * unexercised by any Phase 20 fixture, carried forward for Phase 21 to fix at the [MetadataTypeMapper] layer
- * if a real fixture ever needs it.
+ * unexercised by any Phase 20 fixture, carried forward through Phase 21-23 (no fixture in those phases
+ * referenced a nested classifier through a supertype or sealed-subclass), and finally DISCHARGED by Phase 24
+ * (24-01-PLAN.md): [MetadataTypeMapper.classifierRef]'s own resolve call site now applies the identical
+ * [toAsmInternalName] normalization (promoted from `private` to `internal` here for that call), forced into
+ * the open by Arrow's real `Either.Left`/`Ior.Both` nested sealed subclasses -- see 24-RESEARCH.md §5.
  */
 class MetadataClassExtractor(
     private val index: ClasspathIndex,
@@ -338,5 +341,9 @@ class MetadataClassExtractor(
  * for ANY `ClassName` -- a top-level name has no dot to begin with and is unaffected. [ClasspathIndex.resolve]
  * (and every `.class` TOC key) is always keyed by the `$`-joined ASM form, so every classifier-name lookup
  * this file performs against the resolver goes through this normalization first.
+ *
+ * `internal` (package-visible), not `private`, since Phase 24 (24-01-PLAN.md) promoted it so
+ * [MetadataTypeMapper.classifierRef] can apply the identical normalization at its own resolve call site --
+ * see 24-RESEARCH.md §5 for the full discharge of this file's own carried-forward note above.
  */
-private fun ClassName.toAsmInternalName(): String = replace('.', '$')
+internal fun ClassName.toAsmInternalName(): String = replace('.', '$')

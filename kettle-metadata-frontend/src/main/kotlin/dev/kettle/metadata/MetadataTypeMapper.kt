@@ -148,7 +148,12 @@ class MetadataTypeMapper(
         // Kotlin's own built-in/"magic" types (below) can NEVER resolve -- skip both the resolve call and
         // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
         // classifier (missing from an incomplete classpath) is still diagnosed exactly as before.
-        val resolved = if (name in KOTLIN_BUILTIN_CLASSIFIERS) null else index.resolve(name)
+        // Phase 24 (24-RESEARCH.md §5): `name` is the raw, DOT-joined metadata ClassName (e.g.
+        // "arrow/core/Either.Left" for a nested sealed subclass) but ClasspathIndex.resolve is ALWAYS keyed
+        // by the $-joined ASM internal name -- toAsmInternalName() (promoted `internal` in
+        // MetadataClassExtractor.kt for this exact call) normalizes the lookup KEY only; `name` itself (and
+        // packageName/simpleName below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
+        val resolved = if (name in KOTLIN_BUILTIN_CLASSIFIERS) null else index.resolve(name.toAsmInternalName())
         if (resolved == null && name !in KOTLIN_BUILTIN_CLASSIFIERS) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
             // alone (packageName/simpleName are always available from the ClassName itself).

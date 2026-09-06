@@ -35,6 +35,17 @@ val dataEnumSealedFixtureJar: Path =
             ),
     )
 
+/** The Phase-24 nested-classifier fixture jar (`kettle.nested.*`), reachable as
+ * `-Dkettle.nestedClassifierFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 24-01). */
+val nestedClassifierFixtureJar: Path =
+    Path.of(
+        System.getProperty("kettle.nestedClassifierFixture.jar")
+            ?: error(
+                "system property kettle.nestedClassifierFixture.jar is not set — " +
+                    "see kettle-metadata-frontend/build.gradle.kts",
+            ),
+    )
+
 /** The pinned `kotlin-stdlib` jar this test JVM is already running against, derived from a stdlib class's own
  * code source — no new Gradle wiring needed (used by [dev.kettle.metadata.ClasspathIndexTest]'s cross-jar
  * resolution test). */
