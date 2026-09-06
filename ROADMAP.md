@@ -25,7 +25,7 @@ published jars.
   [`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
-- 🚧 **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (in progress)
+- ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (COMPLETE 2026-09-06, 22/22 requirements Validated; pending `/gsd:complete-milestone`)
 
 ## Phases
 
@@ -65,7 +65,7 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
-### 🚧 v1.2 Consumer-Side TASTY Generation — Phases 19-24 (in progress)
+### ✅ v1.2 Consumer-Side TASTY Generation — Phases 19-24 (COMPLETE 2026-09-06)
 
 **Milestone Goal:** A Scala 3 project can generate Kettle-quality TASTY from an *already-published, plain* Kotlin JVM
 artifact (`.class` bytecode + Kotlin `@Metadata`) with NO cooperation from the library author and NO Kettle step in the
@@ -120,9 +120,10 @@ orchestrator passes (`RuntimeBackingPass`, `TastyAttributionPass`) get new consu
 - [x] **Phase 23: Gradle Artifact-Transform Delivery + Caching** — the `dev.kettle.consumer` Gradle plugin; artifact
   transform keyed on `(jar hash, Kettle version, Scala 3 version)`; one config block, per-version cache, headless
   `kettle-consumer` kept independently testable — **CLOSED**, gate evidence in `23-GATE-EVIDENCE.md`
-- [ ] **Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach** — Arrow consumed as its own published jars (no
+- [x] **Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach** — Arrow consumed as its own published jars (no
   Kettle in its build) through the full pipeline, both legs `-Werror` + `-Ycheck`, real JVM execution — the falsifiable
   gate; the v1.1 fidelity surface layered on additively, "refuse more, ship less" pre-blessed; CVALID-01/02 closed here
+  — **CLOSED**, gate evidence in `24-GATE-EVIDENCE.md`. **v1.2 MILESTONE COMPLETE — 22/22 requirements Validated.**
 
 ### Phase 19: Consumer-Side Feasibility Spike
 
@@ -357,7 +358,7 @@ Plans:
 - [x] 24-04-PLAN.md — version-skew slice: real kotlinc 1.9.25 `JavaExec` fixture + `VersionSkewConsumerProofTest`, both legs
 - [x] 24-05-PLAN.md — v1.1 fidelity reach, XS-S batch (nullable, typealias, interface delegation, operators, delegated/mutable properties, companion factories, default arguments) + differential proof
 - [x] 24-06-PLAN.md — v1.1 fidelity reach, M batch (inner classes + value-class top-level-fun slice + generic-ctor refusal) + `24-REACH-LEDGER.md`
-- [ ] 24-07-PLAN.md — closing: full both-legs gate + `24-GATE-EVIDENCE.md` + `FEATURE-PARITY.md` Consumer-Side (v1.2) section + tick CPARITY-06/CVALID-01/CVALID-02
+- [x] 24-07-PLAN.md — closing: full both-legs gate + `24-GATE-EVIDENCE.md` + `FEATURE-PARITY.md` Consumer-Side (v1.2) section + tick CPARITY-06/CVALID-01/CVALID-02 — completed 2026-09-06
 
 ## Progress
 
@@ -389,7 +390,7 @@ Plans:
 | 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
-| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 6/7            | In progress | -          |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -400,8 +401,11 @@ deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's s
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
-**v1.2: 5/6 phases + 24-01/24-02/24-03/24-04/24-05/24-06, 35 plans complete — IN PROGRESS (started 2026-09-04).** Phase numbering continues from 19
-(v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; 19 Validated, CVALID-01/02 + CPARITY-06 close in Phase 24.
+**v1.2: 6/6 phases, 36 plans complete — MILESTONE COMPLETE (started 2026-09-04, completed 2026-09-06).**
+"Consumer-Side TASTY Generation" is COMPLETE — 22/22 requirements Validated, 0 Pending. Phase numbering
+continues from 19 (v1.1 ended at Phase 18). All 22 v1.2 requirements mapped to Phases 19-24; CVALID-01/02 +
+CPARITY-06 closed Phase 24 (24-07) — see `24-GATE-EVIDENCE.md` for the full both-legs falsifiable-gate
+evidence.
 Phase 24 / plan 1 of 7 (24-01) closed the `MetadataTypeMapper.classifierRef` dot-vs-`$` gap (carried since Phase 20)
 and settled Open Question 1 (`-Ycheck:all` MEASURED passing on both legs against the already-shipped Phase-21/22
 consumer-path TASTY) — `requirements: []`, no tick this plan.
@@ -502,4 +506,31 @@ pickler-boundary exception this phase** — `kettle-model`/`kettle-mapper`/`kett
 `src/main` all byte-unchanged (contrast Phases 20-22, each of which had one). All new code is in
 `kettle-gradle-plugin/src/main` + `build.gradle.kts` edits. EXTRACT-02's `PermittedSubclasses` partial and
 `MetadataTypeMapper.classifierRef`'s nested-class-name gap confirmed untouched again — carried to Phase 24.
-Phase 24 (Arrow plain-jar validation + v1.1 fidelity reach — the milestone's falsifiable gate) is next.
+
+**Phase 24 close (24-07, 2026-09-06):** the v1.2 milestone's falsifiable acceptance gate holds. Both-legs
+full gate green (3.3.8 `8m 4s`, 3.8.4 `4s`; 1492 tests / 0 / 0, byte-identical both legs — up from Phase
+23's 1415); all three purity guards (`checkFrontendPurity`/`checkModelPurity`/`checkConsumerPurity`) green;
+the 5-class differential-equivalence suite (19 tests) green both legs; the 16-class `--rerun` regression
+guard over every Phase-24 test class green both legs; both showcases rebuilt + executed both legs, output
+byte-identical (module one expected JVM identity-hashcode literal). **CVALID-01**: the real published
+`io.arrow-kt:arrow-core-jvm:2.2.3` jar (Arrow's own build grep-asserted free of `dev.kettle`) produces a
+derived jar a real Scala 3 consumer compiles `-Werror` and executes on BOTH matrix legs, headless
+(`ArrowConsumerProofTest`) AND end-to-end via the real `dev.kettle.consumer` Gradle plugin
+(`ArrowTransformAcceptanceTest`), with `-Ycheck:all` PASSED on BOTH legs. **CVALID-02**: a REAL second
+kotlinc major (1.9.25 vs the pinned 2.4.0) both derive with zero diagnostics/skips and execute
+`2|2|7|A3|By` on both legs, `-Ycheck:all` green on the kotlinc-1.9.25 TASTY on both legs. **CPARITY-06**:
+"refuse more, ship less" pre-blessed close — all 10 v1.1 construct groups SHIPPED a slice both legs
+(nullable types, operators, delegated/mutable properties, companion factories, default arguments,
+`typealias`, interface delegation, single-level inner classes, `@JvmInline value class` + unsigned
+primitives, generic-constructor inference), 1 LOCATED SKIP (generic-outer inner class), a bounded set of
+REFUSED cases all matching the pre-existing IR-plugin path's own limits (`24-REACH-LEDGER.md`). The
+`MetadataTypeMapper.classifierRef` dot-vs-`$` gap CLOSED (24-01); EXTRACT-02's `PermittedSubclasses` STILL
+DEFERRED with a measured reason (real published Arrow is Java 8 bytecode — no `PermittedSubclasses`
+attribute exists at that JVM target; nothing in scope forces its consumption). **NO pre-blessed
+pickler-boundary exception this phase** — `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+`kettle-consumer`/`kettle-compiler-plugin` `src/main` ALL byte-unchanged the whole phase; all new
+production code is `kettle-metadata-frontend/src/main` (4 files, in-scope front-end) +
+`kettle-gradle-plugin/src/main` (2 files, in-scope delivery layer). CPARITY-06, CVALID-01, CVALID-02 all
+Validated — see `24-GATE-EVIDENCE.md` + `.planning/FEATURE-PARITY.md`'s new "Consumer-Side (v1.2)" section.
+**v1.2 "Consumer-Side TASTY Generation" is COMPLETE: 6/6 phases, 36 plans, 22/22 requirements Validated.**
+Ready for `/gsd:audit-milestone`.
