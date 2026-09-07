@@ -13,17 +13,17 @@ copying runtime jar...
 [info] [launcher] getting org.scala-sbt sbt 2.0.4  (this may take some time)...
 [info] [launcher] getting Scala 3.8.4 (for sbt)...
 [info] welcome to sbt 2.0.4 (Homebrew Java 21.0.10)
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/consumer-2x/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2155803777527351173/consumer-2x/project
 [warn] 
 [warn] 	Note: Unresolved dependencies path:
-[warn] 		dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT (/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/consumer-2x/project/plugins.sbt#L3-3)
+[warn] 		dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT (/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2155803777527351173/consumer-2x/project/plugins.sbt#L3-3)
 [warn] 		  +- default:consumer-2x-build_sbt2_3:0.1.0-SNAPSHOT
 [error] sbt.librarymanagement.ResolveException: Error downloading dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT
 [error]   Not found
 [error]   Not found
 [error]   not found: https://repo1.maven.org/maven2/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
-[error]   not found: /tmp/k26sbt2xc-6685938894160008586/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
-[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[error]   not found: /tmp/k26sbt2xc-2443170639163495642/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
+[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2155803777527351173/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
 [error] 	at lmcoursier.CoursierDependencyResolution.unresolvedWarningOrThrow(CoursierDependencyResolution.scala:574)
 [error] 	at lmcoursier.CoursierDependencyResolution.update$$anonfun$1(CoursierDependencyResolution.scala:423)
 [error] 	at scala.util.Either$LeftProjection.map(Either.scala:621)
@@ -58,8 +58,8 @@ copying runtime jar...
 [error]   Not found
 [error]   Not found
 [error]   not found: https://repo1.maven.org/maven2/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
-[error]   not found: /tmp/k26sbt2xc-6685938894160008586/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
-[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[error]   not found: /tmp/k26sbt2xc-2443170639163495642/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
+[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2155803777527351173/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
 [[31merror[0m] failed to connect to server
 [0J
 
