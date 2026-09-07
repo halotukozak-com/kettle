@@ -42,16 +42,16 @@ why Phase 2's foundation spikes exist before implementation commits, mirroring v
 
 ### Foundation Spikes (Scope-Lock)
 
-- [ ] **TSPIKE-01**: A written scope-lock verdict exists — backed by a REAL measured sbt scratch-project
+- [x] **TSPIKE-01**: A written scope-lock verdict exists — backed by a REAL measured sbt scratch-project
   probe, not just documentation research — covering: which sbt major(s) are in scope (1.x, 2.x, or both;
   sbt 1.x and 2.x plugins are mutually incompatible, one artifact cannot serve both), and how
   `kettle-consumer`'s own tool dependencies (ASM, `kotlin-metadata-jvm`) are isolated from the host sbt
   build's and any neighboring plugin's classloader (the `extraProjects` pattern or an equivalent, measured
-  not assumed).
-- [ ] **TSPIKE-02**: The "GAV-identical shadow Maven repository" idea — a single dependency-substitution
+  not assumed). **Validated** — see `.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md` (sections 1-2; section 1 PASS on tool-classpath isolation, section 2 CONFIRMED on sbt 1.x/2.x mutual incompatibility with `LOCKED: v1.3 Phase 27 targets sbt 1.x`).
+- [x] **TSPIKE-02**: The "GAV-identical shadow Maven repository" idea — a single dependency-substitution
   mechanism potentially shared across sbt/Mill/scala-cli — is measured (a real scratch probe against at
   least one tool), and a written go/no-go verdict is recorded; a "no" answer is an acceptable outcome that
-  simply confirms three separate task/target-override implementations are needed.
+  simply confirms three separate task/target-override implementations are needed. **Validated** — see `.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md` (section 3; NO-GO on the shadow-Maven-repo idea).
 
 ### sbt Delivery
 
@@ -140,8 +140,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 | SHARE-01 | Phase 25 | Validated |
 | SHARE-02 | Phase 25 | Validated |
 | SHARE-03 | Phase 25 | Validated |
-| TSPIKE-01 | Phase 26 | Pending |
-| TSPIKE-02 | Phase 26 | Pending |
+| TSPIKE-01 | Phase 26 | Validated |
+| TSPIKE-02 | Phase 26 | Validated |
 | SBT-01 | Phase 27 | Pending |
 | SBT-02 | Phase 27 | Pending |
 | SBT-03 | Phase 27 | Pending |
@@ -155,8 +155,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.3 requirements: 13 total
 - Mapped to phases: 13 (100%)
 - Unmapped: 0 ✓
-- Validated: 3 (SHARE-01/02/03) — Pending: 10
+- Validated: 5 (SHARE-01/02/03, TSPIKE-01/02) — Pending: 8
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-07 — Phase 25 closed (25-03): SHARE-01/02/03 Validated (`25-GATE-EVIDENCE.md`), 3 Validated / 10 Pending.*
+*Last updated: 2026-09-07 — Phase 26 closed (26-05): TSPIKE-01/02 Validated (`26-SPIKE-VERDICT.md`), 5 Validated / 8 Pending.*

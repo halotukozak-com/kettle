@@ -1,12 +1,12 @@
 sbt=1.10.7 scala=3.8.4 usedFallback=false
 
 Compile/fullClasspath entries:
-/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/project/target/scala-3.8.4/classes
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12618472857498862275/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-320424561895759863/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
 
 TASTY-BEARING ENTRIES ON Compile/fullClasspath (Scala-supplied is expected and fine):
 (none)
