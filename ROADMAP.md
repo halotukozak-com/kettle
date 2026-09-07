@@ -181,8 +181,9 @@ tool-classpath isolation)
 **Plans**: 5 plans
 - [ ] 26-01-PLAN.md — Wave-0 harness: ExternalLauncher (isolated ProcessBuilder over real sbt/mill),
   SbtScratchProject / MillScratchProject writers, LocalMavenRepoFixture, spike test-task system properties
-- [ ] 26-02-PLAN.md — sbt tool-classpath isolation (FC-1.1/1.2/1.3) + the hostile-neighbour negative
-  control (FC-1.4): hidden Ivy `config("kettle-tool").hide` + a genuinely forked ConsumerMain
+- [x] 26-02-PLAN.md — sbt tool-classpath isolation (FC-1.1/1.2/1.3) + the hostile-neighbour negative
+  control (FC-1.4): hidden Ivy `config("kettle-tool").hide` + a genuinely forked ConsumerMain — completed
+  2026-09-07 (Pattern 1 sufficed, no extraProjects needed; hostile-neighbour PASS)
 - [ ] 26-03-PLAN.md — sbt major-version split (FC-1.5): the same AutoPlugin shell under sbt 1.x and 2.x,
   plus a real cross-major `addSbtPlugin` resolution attempt
 - [ ] 26-04-PLAN.md — GAV-identical shadow Maven repo (FC-2.1/2.2/2.3, clean / mismatched-checksum /
@@ -289,7 +290,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
-| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 1/5            | In progress | -          |
+| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 2/5            | In progress | -          |
 | 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
