@@ -289,7 +289,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
-| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 0/5            | Not started | -          |
+| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 1/5            | In progress | -          |
 | 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |

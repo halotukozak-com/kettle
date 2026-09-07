@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
 status: executing
-stopped_at: Completed 25-03-PLAN.md — Phase 25 CLOSED
-last_updated: "2026-09-07T06:52:36.000Z"
-last_activity: "2026-09-07 — executed 25-03: wired KettleDerivedJarTransform to KotlinJarClassifier + deleted duplicate; :kettle-gradle-plugin suite green unmodified (30 tests, 0/0); SHARE-01/02/03 Validated; Phase 25 closed"
+stopped_at: Completed 26-01-PLAN.md
+last_updated: "2026-09-07T10:00:32.000Z"
+last_activity: "2026-09-07 — executed 26-01: spike harness foundation (ExternalLauncher, SbtScratchProject, MillScratchProject, LocalMavenRepoFixture) + SpikeHarnessSmokeTest green against real sbt 1.10.7 and real mill 0.12.5; full :kettle-gradle-plugin:test green (30+4=34 tests, 0/0); frozen boundary byte-unchanged"
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 100
+  total_plans: 4
+  completed_plans: 4
+  percent: 20
 ---
 
 # Project State
@@ -27,20 +27,43 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Phase 25 CLOSED (2026-09-07). Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) next —
-not yet planned. Run `/gsd:plan-phase 26`.
+**Current focus:** Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) executing. 26-01 (Wave 0 harness)
+complete; 26-02/03/04 (measurement probes) and 26-05 (closing verdict) remain.
 
 ## Current Position
 
-Phase: 25 of 29 (Shared Consumer-Support Extraction) — CLOSED 2026-09-07; Phase 26 (Foundation Spikes) next
-Plan: 3 of 3 in phase 25 complete (25-01, 25-02, 25-03)
-Status: Phase 25 closed — SHARE-01/02/03 Validated
-Last activity: 2026-09-07 — executed 25-03: wired KettleDerivedJarTransform to the shared KotlinJarClassifier
-and deleted the now-duplicated classifier; full :kettle-gradle-plugin suite green unmodified (30 tests, 0/0
-— SHARE-03 zero regression); frozen five-module src/main boundary byte-unchanged; 25-GATE-EVIDENCE.md written;
-SHARE-01/02/03 Validated.
+Phase: 26 of 29 (Foundation Spikes — sbt/Mill Scope-Lock) — executing
+Plan: 1 of 5 in phase 26 complete (26-01)
+Status: 26-01 complete — Wave-0 harness proven against real sbt/mill; TSPIKE-01/02 measurement probes next
+Last activity: 2026-09-07 — executed 26-01: ExternalLauncher (ProcessBuilder-only sbt/mill runner, per-run
+sbt.global.base/sbt.boot.directory/sbt.ivy.home/COURSIER_CACHE/MILL_HOME/XDG_CACHE_HOME isolation) +
+SbtScratchProject (4 writers) + MillScratchProject (0.12/1.x templates) + LocalMavenRepoFixture (MATCHING/
+MISMATCHED checksum publisher) + SpikeHarnessSmokeTest (4 tests green against real sbt 1.10.7 / real mill
+0.12.5); fixed a real blocker in the plan's own verbatim repositories{} text (needed mavenCentral() too,
+not just the kettle-test-repo maven entry); full :kettle-gradle-plugin:test green (30+4=34, 0/0); frozen
+six-module src/main boundary + kettle-gradle-plugin/src/main byte-unchanged; REQUIREMENTS.md untouched
+(this plan carries no requirement IDs).
 
-Progress: [██████████] 100% (phase 25 plans)
+Progress: [██░░░░░░░░] 20% (phase 26 plans, 1/5)
+
+### Phase 26 progress (26-01, 2026-09-07)
+
+- **Wave-0 spike harness** (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/`):
+  `ExternalLauncher` (ProcessBuilder-only, per-run isolation of sbt.global.base/sbt.boot.directory/
+  sbt.ivy.home/COURSIER_CACHE/MILL_HOME/XDG_CACHE_HOME, `assumeLauncherPresent` the only sanctioned
+  skip), `SbtScratchProject` (4 writers: isolation probe w/ hidden `kettle-tool` Ivy config + forked
+  `ConsumerMain`, sbt-major plugin shell, cross-suffix plugin consumer, shadow-repo probe),
+  `MillScratchProject` (0.12/`build.sc` + 1.x/`build.mill` `runClasspath`-override templates),
+  `LocalMavenRepoFixture` (MATCHING/MISMATCHED/NONE checksum jar+POM publisher, in-JVM marker-jar
+  builder).
+- **Proven, not assumed:** `SpikeHarnessSmokeTest` (4 tests) ran real `sbt 1.10.7` (resolved
+  `kettle-dataenum-fixture-1.0.jar` off a `file://` repo) and real `mill 0.12.5` (reported its
+  version) on the first try — evidence committed under `.planning/phases/26-.../evidence/`.
+- **Deviation:** the plan's own verbatim blocker-fix text (a project-level `repositories {}` pointing
+  only at `kettle-test-repo`) measured to break `compileKotlin` itself — Gradle drops ALL
+  settings-level repos once a project declares its own. Fixed by adding `mavenCentral()` alongside it.
+- **No requirement ticks this plan** (26-01 carries `requirements: []`); TSPIKE-01/02 tick in a later
+  26-0x plan once the actual measurement probes run.
 
 ### Phase 25 close (25-03, 2026-09-07)
 
@@ -78,19 +101,22 @@ Progress: [██████████] 100% (phase 25 plans)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3 (v1.3)
-- Average duration: 11 min
-- Total execution time: 33 min
+- Total plans completed: 4 (v1.3)
+- Average duration: 15 min
+- Total execution time: 60 min
 
 **By Phase:**
 
 | Phase | Plans | Total  | Avg/Plan |
 |-------|-------|--------|----------|
 | 25    | 3/3   | 33 min | 11 min   |
+| 26    | 1/5   | 27 min | 27 min   |
 
 **Recent Trend:**
-- Last 5 plans: 25-01 (12 min), 25-02 (6 min), 25-03 (15 min)
-- Trend: steady
+- Last 5 plans: 25-01 (12 min), 25-02 (6 min), 25-03 (15 min), 26-01 (27 min)
+- Trend: 26-01 slower than v1.2-close plans — real external-tool (sbt/mill) invocations plus a real
+  javap-verified accessor lookup add wall-clock time beyond pure-JVM plans; expected to hold for
+  26-02/03/04 too (each drives a real external launcher)
 
 *Updated after each plan completion*
 
@@ -110,6 +136,9 @@ Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent 
 - [Phase 25]: KotlinJarClassifier is a verbatim hoist of KettleDerivedJarTransform's classifier (reformatting + internal->public only), not a re-derivation; duplicate left in the transform until 25-03 wires delegation
 - [Phase 25]: DerivedJarCache uses the (jarContentHash SHA-256, kettleVersion, scalaVersion) triple — same axes Gradle's transform keys on — with flat <hash>-<kettle>-<scala>.jar naming and temp-then-ATOMIC_MOVE writes; not wired into kettle-gradle-plugin (SHARE-03), exists for Phases 27/28
 - [Phase 25 / 25-03]: SC2's "cache-key logic" half is satisfied by REUSABILITY (proven by SC4's on-disk round-trip), NOT by Gradle adoption — kettle-gradle-plugin deliberately keeps Gradle's own @CacheableTransform cache; there is no extractable duplicated cache-key code in the transform to replace
+- [Phase 26 / 26-01]: a project-level `repositories {}` block makes Gradle ignore ALL settings-level dependencyResolutionManagement repos for that project, not just add to them — measured directly when the plan's own verbatim blocker-fix text (kettle-test-repo-only) broke compileKotlin; mavenCentral() must be repeated alongside any project-level repo addition
+- [Phase 26 / 26-01]: sbt launcher 1.10.7 bootstraps its own runtime on Scala 2.12.20 while compiling a scalaVersion=3.8.4 scratch project without conflict — sbt's own implementation language and the project's build-definition language are independent axes
+- [Phase 26 / 26-01]: whether sbt/coursier resolves a Gradle-published UNIQUE-VERSIONED snapshot from kettle.testRepo is still unmeasured (deferred to 26-02); SbtScratchProject.writeIsolationProbe's fallbackToolJars param (backed by the new kettleConsumerTool ground-truth configuration) is the documented fallback if that resolution fails
 
 ### Pending Todos
 
@@ -125,6 +154,7 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-07T06:52:36.000Z
+Last session: 2026-09-07T10:00:32.000Z
 Resume file: None
-Stopped at: Completed 25-03-PLAN.md — Phase 25 CLOSED (SHARE-01/02/03 Validated). Next: /gsd:plan-phase 26.
+Stopped at: Completed 26-01-PLAN.md (Wave-0 spike harness, green against real sbt/mill). Next: 26-02
+(tool-classpath isolation probe, TSPIKE-01).
