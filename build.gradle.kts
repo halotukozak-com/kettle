@@ -41,6 +41,10 @@ val publishableModules =
         // never itself published to kettleTestRepo, resolving kettle-consumer's POM would fail with an
         // unresolved dependency the first time the transform's detachedConfiguration is resolved.
         "kettle-metadata-frontend",
+        // Phase 25 / SHARE-01: kettle-consumer-support is a dependency of kettle-gradle-plugin (25-03), whose
+        // own published POM must then be able to resolve it; also published so Phase 27/28's sbt/Mill plugins
+        // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
+        "kettle-consumer-support",
     )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates

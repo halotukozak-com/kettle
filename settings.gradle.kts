@@ -39,6 +39,7 @@ include(
     "kettle-metadata-frontend",
     "kettle-compiler-plugin",
     "kettle-consumer",
+    "kettle-consumer-support",
     "kettle-gradle-plugin",
     "kettle-testkit",
 )
