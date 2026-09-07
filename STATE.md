@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
 status: executing
-stopped_at: Completed 26-02-PLAN.md
-last_updated: "2026-09-07T10:57:00.000Z"
-last_activity: "2026-09-07 — executed 26-02: sbt tool-classpath isolation (FC-1.1/1.2 PASS, 0 denylist hits, fixture present, asm+kotlin-metadata-jvm confirmed in isolated scope) + forked ConsumerMain (FC-1.3 PASS, Fork.java sufficed, no extraProjects needed) + hostile-neighbour negative control (FC-1.4 PASS, real conflicting asm-7.0 global sbt plugin provably loaded, isolation+fork outcomes unaffected); full :kettle-gradle-plugin:test green (17m13s, 0 failures); frozen boundary byte-unchanged"
+stopped_at: Completed 26-03-PLAN.md
+last_updated: "2026-09-07T11:53:00.000Z"
+last_activity: "2026-09-07 — executed 26-03: sbt 1.x/2.x major-version-split measurement (FC-1.5a CONFIRMED, both legs live -- scalaVersion 2.12.20 under sbt 1.10.7, 3.8.4 under sbt 2.0.4, neither environment-blocked) + cross-major addSbtPlugin resolution (FC-1.5b CONFIRMED FAILED-AS-EXPECTED -- real publish measured _2.12_1.0 cross-suffix, real sbt 2.x consumer requested _sbt2_3 and failed resolution); RECOMMENDED LOCK v1.3 Phase 27 targets sbt 1.x only; full :kettle-gradle-plugin:test green; frozen boundary byte-unchanged"
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 5
-  completed_plans: 5
+  total_plans: 6
+  completed_plans: 6
   percent: 20
 ---
 
@@ -27,30 +27,61 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) executing. 26-01 (Wave 0 harness) and
-26-02 (sbt tool-classpath isolation + hostile-neighbor) complete; 26-03/04 (sbt major-split, shadow-repo)
-and 26-05 (closing verdict) remain.
+**Current focus:** Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) executing. 26-01 (Wave 0 harness),
+26-02 (sbt tool-classpath isolation + hostile-neighbor), and 26-03 (sbt major-version split) complete;
+26-04 (shadow-repo + Mill) and 26-05 (closing verdict) remain.
 
 ## Current Position
 
 Phase: 26 of 29 (Foundation Spikes — sbt/Mill Scope-Lock) — executing
-Plan: 2 of 5 in phase 26 complete (26-01, 26-02)
-Status: 26-02 complete — sbt tool-classpath isolation MEASURED PASS (FC-1.1/1.2/1.3/1.4); Pattern 1 (hidden
-Ivy config + Fork.java) sufficed, no extraProjects escalation needed; hostile-neighbor negative control
-PASS with a provably-loaded real conflicting ASM. 26-03 (sbt major-version split) next.
-Last activity: 2026-09-07 — executed 26-02: SbtToolClasspathIsolationProbeTest (FC-1.1 zero denylist hits
-on Compile/Runtime fullClasspath with fixture jar present; FC-1.2 asm-9.10.1 + kotlin-metadata-jvm-2.4.0
-confirmed in the isolated `kettle-tool` scope; sbt resolved the Gradle-published UNIQUE-VERSIONED snapshot
-coordinate directly, no fallback needed; FC-1.3 a genuine Fork.java subprocess produced a derived jar with
-9 .tasty entries + kettle/dataenum/Money.class) + SbtHostileNeighborProbeTest (FC-1.4: a real conflicting
-org.ow2.asm:asm:7.0 global sbt plugin dependency, proven loaded via a resolved coursier-cache artifact,
-left both isolation and forked-derivation outcomes unchanged); measured correction: sbt's global-plugins
-dir under an explicit -Dsbt.global.base override is `<override>/plugins/`, not `<override>/1.0/plugins/`;
-zero SbtScratchProject.kt build.sbt edits needed (Pattern 1 worked byte-for-byte from 26-01); full
-:kettle-gradle-plugin:test green (17m13s, 0 failures); frozen boundary byte-unchanged; REQUIREMENTS.md
-untouched (this plan carries no requirement IDs).
+Plan: 3 of 5 in phase 26 complete (26-01, 26-02, 26-03)
+Status: 26-03 complete — sbt 1.x/2.x major-version-split MEASURED CONFIRMED (FC-1.5a/1.5b); both sbt-2.x
+legs ran live in this environment (not environment-blocked); RECOMMENDED LOCK v1.3 Phase 27 targets sbt
+1.x only. 26-04 (shadow-repo + Mill) next.
+Last activity: 2026-09-07 — executed 26-03: SbtMajorVersionSplitProbeTest (FC-1.5a: the identical trivial
+AutoPlugin source measured scalaVersion=2.12.20 under sbt.version=1.10.7 and scalaVersion=3.8.4 under
+sbt.version=2.0.4, both legs genuinely bootstrapped and compiled -- neither environment-blocked; FC-1.5b:
+the sbt 1.x shell published via `publish` to a file:// repo measured a real _2.12_1.0 cross-suffix on disk;
+a real sbt 2.x consumer's addSbtPlugin requested `..._sbt2_3` (a genuine correction to research's assumed
+_3_2.0) and failed resolution with a captured ResolveException -- FAILED-AS-EXPECTED, confirming mutual
+incompatibility) + two forced auto-fixes (Rule 3: sbt 2.x's thin-client server UNIX-domain-socket path
+exceeded macOS's ~104-byte limit under JUnit's deep @TempDir -- fixed via a short /tmp-rooted isolation
+root local to this test; Rule 1: writePluginShell's original Classpath-typed task-value setting failed a
+real sbt 2.0.4 compile with a JsonFormat build-value-caching error -- simplified to a plain String setting
+`name := name.value`); full :kettle-gradle-plugin:test green; frozen boundary byte-unchanged;
+REQUIREMENTS.md untouched (this plan carries no requirement IDs).
 
-Progress: [██░░░░░░░░] 20% (phase 26 plans, 2/5)
+Progress: [███░░░░░░░] 20% (phase 26 plans, 3/5)
+
+### Phase 26 progress (26-03, 2026-09-07)
+
+- **sbt 1.x/2.x major-version split — MEASURED CONFIRMED, both legs live**
+  (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt`, 2 tests):
+  the identical trivial `AutoPlugin` source measured `scalaVersion=2.12.20` under `sbt.version=1.10.7` and
+  `scalaVersion=3.8.4` under `sbt.version=2.0.4` — neither leg was environment-blocked; this environment
+  bootstraps sbt 2.0.4 + Scala 3.8.4-for-sbt live over the network on demand.
+- **Cross-major addSbtPlugin resolution — MEASURED CONFIRMED FAILED-AS-EXPECTED:** the sbt 1.x shell
+  published (`publish`, not `publishLocal`) to a `file://` repo measured a real on-disk `_2.12_1.0`
+  cross-suffix (matches research exactly). A real sbt 2.x consumer build's `addSbtPlugin` requested
+  `dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT` — a genuine correction to research's assumed
+  `_3_2.0` suffix — and failed with a captured `sbt.librarymanagement.ResolveException`. sbt 1.x/2.x plugin
+  artifacts are mutually incompatible, measured first-hand on both sides.
+- **RECOMMENDED LOCK for 26-05's verdict §2: `v1.3 Phase 27 targets sbt 1.x only`** (floor ~1.10.x, current
+  head 1.12.0) — matches research's working recommendation, now backed by two real successful sbt 2.x
+  invocations (compile + publish/resolve cycle), not a documentation citation.
+- **Two auto-fixed deviations, both Rule 1/3, no architectural changes:**
+  (1) sbt 2.x's thin-client/server mode binds a UNIX-domain socket under `<sbt.global.base>/server/<hash>/
+  sock`; JUnit's default `@TempDir` path exceeded macOS's ~104-byte `sun_path` limit, producing a
+  `"socket file absolute path too long"` error AFTER a fully successful sbt 2.0.4 bootstrap — a naive
+  marker match on "Connection" would have wrongly classified this as `ENVIRONMENT-BLOCKED`. Fixed by
+  rooting both sbt-2.x-targeting legs' isolation directory under `/tmp` instead (local to this test file
+  only; `ExternalLauncher.kt` unchanged). (2) `writePluginShell`'s original
+  `Compile / externalDependencyClasspath := (Compile / externalDependencyClasspath).value` setting failed a
+  real sbt 2.0.4 compile with a `sjsonnew.JsonFormat` build-value-caching error (all three sbt-suggested
+  opt-outs are sbt-2.x/Scala-3-only syntax, incompatible with a source meant to compile identically on both
+  majors) — simplified to `name := name.value` (a String, already JSON-serializable).
+- **No requirement ticks this plan** (26-03 carries `requirements: []`); TSPIKE-01/02 tick in 26-05 once
+  26-04's measurement is in too.
 
 ### Phase 26 progress (26-02, 2026-09-07)
 
@@ -132,23 +163,22 @@ Progress: [██░░░░░░░░] 20% (phase 26 plans, 2/5)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5 (v1.3)
-- Average duration: 19 min
-- Total execution time: 112 min
+- Total plans completed: 6 (v1.3)
+- Average duration: 27 min
+- Total execution time: 160 min
 
 **By Phase:**
 
-| Phase | Plans | Total  | Avg/Plan |
-|-------|-------|--------|----------|
-| 25    | 3/3   | 33 min | 11 min   |
-| 26    | 2/5   | 79 min | 40 min   |
+| Phase | Plans | Total   | Avg/Plan |
+|-------|-------|---------|----------|
+| 25    | 3/3   | 33 min  | 11 min   |
+| 26    | 3/5   | 127 min | 42 min   |
 
 **Recent Trend:**
-- Last 5 plans: 25-02 (6 min), 25-03 (15 min), 26-01 (27 min), 26-02 (52 min)
-- Trend: 26-02 slower than 26-01 — three sequential probe classes each driving multiple real, separate sbt
-  invocations (per-command `export`/`show`/`compile`/`kettleDerive` runs, never batched, per the plan's
-  "prefer separate invocations for clarity" guidance) plus one required full-module-suite verification run
-  (17m13s alone); expect 26-03/04 to hold a similar shape (each drives a real external launcher repeatedly)
+- Last 5 plans: 25-03 (15 min), 26-01 (27 min), 26-02 (52 min), 26-03 (48 min)
+- Trend: 26-02/26-03 both driven by real, repeated external-launcher invocations (sbt 1.x AND sbt 2.x
+  bootstraps, each needing its own isolation root) plus required full-module-suite verification runs;
+  expect 26-04 (shadow-repo + Mill) to hold a similar shape
 
 *Updated after each plan completion*
 
@@ -175,6 +205,11 @@ Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent 
 - [Phase 26 / 26-02]: sbt genuinely resolved the Gradle-published UNIQUE-VERSIONED snapshot coordinate from `kettle.testRepo` directly — `usedFallback=false`; Phase 27 does not need a release-version publication requirement for this to work
 - [Phase 26 / 26-02]: sbt's global-plugins directory under an explicit `-Dsbt.global.base` override is `<override>/plugins/`, not `<override>/<binVersion>/plugins/` — the binary-version segment is already baked into sbt's default global-base computation; measured via direct manual sbt reproduction
 - [Phase 26 / 26-02]: a real, provably-loaded conflicting `org.ow2.asm:asm:7.0` global sbt plugin dependency changes neither the isolated classpath nor the forked-derivation outcome — direct evidence for Phase 27's SBT-03 "fork, don't shade" scoping
+- [Phase 26 / 26-03]: sbt 1.x/2.x plugin artifacts MEASURED mutually incompatible, both sides live — sbt-1.x pin=1.10.7 scalaVersion=2.12.20, sbt-2.x pin=2.0.4 scalaVersion=3.8.4; neither leg environment-blocked, this environment bootstraps sbt 2.0.4 + Scala 3.8.4-for-sbt live over the network
+- [Phase 26 / 26-03]: the real sbt-2.x-requested cross-suffix is `_sbt2_3`, NOT `_3_2.0` as research assumed — measured from a real `addSbtPlugin` resolution attempt's error output, corrects 26-RESEARCH
+- [Phase 26 / 26-03]: RECOMMENDED LOCK — `v1.3 Phase 27 targets sbt 1.x only` (floor ~1.10.x, current head 1.12.0); sbt 2.x deferred to a later milestone; measured, not cited
+- [Phase 26 / 26-03]: sbt 2.x's thin-client/server mode requires a short isolation-root path (macOS UNIX-domain-socket `sun_path` ~104-byte limit) — any future sbt-2.x-targeting probe must root its isolation dir under a short path (e.g. `/tmp`), not JUnit's default deep `@TempDir` tree
+- [Phase 26 / 26-03]: sbt 2.x's new persistent build-value caching model requires task-value types to carry a sjsonnew `JsonFormat` (or an sbt-2.x/Scala-3-only opt-out) — a plugin source meant to compile byte-identically under both sbt majors must stick to trivially-serializable setting types (e.g. `String`)
 
 ### Pending Todos
 
@@ -183,16 +218,17 @@ None yet.
 ### Blockers/Concerns
 
 - sbt tool-classpath isolation is now MEASURED (26-02: PASS, Pattern 1 sufficed, hostile-neighbor PASS).
-  sbt major-version scope (26-03) and shadow-Maven-repo feasibility (26-04) remain documentation-grounded
-  only (MEDIUM-HIGH research confidence, not yet measured) — this is exactly why Phase 26 exists before
-  Phase 27/28 commit to an implementation approach. Not a blocker yet, a known unknown 26-03/04 will close.
+  sbt major-version scope is now MEASURED (26-03: CONFIRMED mutual incompatibility, lock recommendation
+  `sbt 1.x only`). Shadow-Maven-repo feasibility (26-04) remains documentation-grounded only (MEDIUM-HIGH
+  research confidence, not yet measured) — this is exactly why Phase 26 exists before Phase 27/28 commit to
+  an implementation approach. Not a blocker yet, a known unknown 26-04 will close.
 - Community demand for build-tool-specific Kotlin-jar consumption is genuinely thin per research (one
   skeptical counter-signal found); noted for awareness, not treated as a scope blocker.
 
 ## Session Continuity
 
-Last session: 2026-09-07T10:57:00.000Z
+Last session: 2026-09-07T11:53:00.000Z
 Resume file: None
-Stopped at: Completed 26-02-PLAN.md (sbt tool-classpath isolation FC-1.1/1.2/1.3 PASS + hostile-neighbor
-FC-1.4 PASS, Pattern 1 sufficed, real sbt/coursier throughout). Next: 26-03 (sbt major-version split,
-FC-1.5).
+Stopped at: Completed 26-03-PLAN.md (sbt 1.x/2.x major-version split FC-1.5a/1.5b both CONFIRMED, both sbt
+legs live, real publish + real cross-major addSbtPlugin resolution attempt, RECOMMENDED LOCK sbt 1.x only).
+Next: 26-04 (shadow-Maven-repo + Mill classpath-override probe).
