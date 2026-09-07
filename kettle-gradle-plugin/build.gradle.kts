@@ -240,6 +240,25 @@ tasks.test {
             .dir(".planning/phases/26-foundation-spikes-sbt-mill-scope-lock/evidence")
             .asFile.absolutePath,
     )
+    // Phase 27 / SBT-01..04: the REAL kettle-sbt-plugin module directory (outside the Gradle build --
+    // settings.gradle.kts deliberately does not include it). SbtPluginFixture runs a real `sbt publish`
+    // against this path, not a @TempDir.
+    systemProperty(
+        "kettle.sbtPluginDir",
+        rootProject.layout.projectDirectory.dir("kettle-sbt-plugin").asFile.absolutePath,
+    )
+    // Phase 27's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir so Phase 26's committed,
+    // verdict-cited evidence files are never overwritten.
+    systemProperty(
+        "kettle.deliveryEvidence.dir",
+        rootProject.layout.projectDirectory.dir(".planning/phases/27-sbt-delivery/evidence").asFile.absolutePath,
+    )
+    // Edits to the sbt module must invalidate this task -- otherwise a stale published plugin jar would
+    // silently pass every Phase 27 test.
+    inputs.dir(rootProject.layout.projectDirectory.dir("kettle-sbt-plugin/src"))
+        .withPropertyName("kettleSbtPluginSrc")
+    inputs.file(rootProject.layout.projectDirectory.file("kettle-sbt-plugin/build.sbt"))
+        .withPropertyName("kettleSbtPluginBuildSbt")
     // The spike probes drive external daemons/lock files -- never let JUnit run two at once.
     systemProperty("junit.jupiter.execution.parallel.enabled", "false")
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
