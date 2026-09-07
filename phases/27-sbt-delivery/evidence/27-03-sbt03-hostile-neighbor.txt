@@ -1,0 +1,46 @@
+sbt=1.10.7 scala=3.8.4 kettle=0.1.0-SNAPSHOT
+
+hostile.sbt (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/gb/plugins/hostile.sbt) contents:
+// Phase 27 / SBT-03 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
+// classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the derivation is a genuine
+// fork, this is invisible to it.
+libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
+
+proof sbt loaded the hostile dependency:
+hostile asm-7.0 artifact resolved and cached at: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/7.0/.asm-7.0.pom__md5
+
+COMPILE FULLCLASSPATH
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/kettle-cache/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+COMPILE FULLCLASSPATH END
+
+RUNTIME FULLCLASSPATH
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/kettle-cache/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18106132510998430637/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+RUNTIME FULLCLASSPATH END
+
+TASTY-BEARING ENTRIES (Scala-toolchain-supplied is expected and fine):
+tasty-core on Compile/Runtime classpath: ABSENT (no tasty-bearing entry at all)
+
+SBT-03 hostile-neighbour classpath purity: PASS
+SBT-03 tasty-core absent from (or Scala-toolchain-only on) both scoped consumer classpaths: PASS
+
+--- Test B: out-of-process fork proof ---
+verbatim KETTLE-FORK-PROOF line:
+KETTLE-FORK-PROOF: consumerMain=absent kotlinMetadata=absent asm=absent consumerSupport=present
+
+'Kettle: derived ' banner present in compile output: true
+
+static source guard -- kettle-sbt-plugin/src/main/scala/** files inspected: KettlePlugin.scala, KettleClasspathOverride.scala
+contains 'Fork.java': true
+forbidden in-process shortcuts found: (none)
+
+SBT-03 derivation is a genuine out-of-process fork: PASS

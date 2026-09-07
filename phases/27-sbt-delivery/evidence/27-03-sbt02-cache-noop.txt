@@ -1,21 +1,21 @@
-sbt=1.10.7 scala=3.8.4 kettle=0.1.0-SNAPSHOT cacheDir=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9701370176387371154/kettle-cache
+sbt=1.10.7 scala=3.8.4 kettle=0.1.0-SNAPSHOT cacheDir=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8615119973648744432/kettle-cache
 
 --- RUN 1 (cold) ---
 [info] Kettle: deriving [compile] kettle-dataenum-fixture-1.0.jar (cache miss key=f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48)
-Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9701370176387371154/project/target/kettle-derived/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar — patched=9 created=0 backed=14 skipped=0
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8615119973648744432/project/target/kettle-derived/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar — patched=9 created=0 backed=14 skipped=0
 
 --- RUN 2 (warm) ---
 [info] Kettle: cache hit [compile] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
 
 --- RUN 3 (cache deleted) ---
 [info] Kettle: deriving [compile] kettle-dataenum-fixture-1.0.jar (cache miss key=f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48)
-Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9701370176387371154/project/target/kettle-derived/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar — patched=9 created=0 backed=14 skipped=0
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8615119973648744432/project/target/kettle-derived/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar — patched=9 created=0 backed=14 skipped=0
 
 cache-entry filename:
 f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
 
-run 1: lastModified=2026-09-07T13:05:35.182155166Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
-run 2: lastModified=2026-09-07T13:05:35.182155166Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
-run 3: lastModified=2026-09-07T13:06:02.395404204Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
+run 1: lastModified=2026-09-07T13:24:38.601600206Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
+run 2: lastModified=2026-09-07T13:24:38.601600206Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
+run 3: lastModified=2026-09-07T13:25:04.951207241Z sha256=13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
 
 SBT-02 second consecutive build is a no-op: PASS
