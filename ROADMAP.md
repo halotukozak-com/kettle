@@ -121,9 +121,11 @@ re-validated this milestone; only delivery correctness is.
   hoisting the jar classifier and cache-key logic out of `kettle-gradle-plugin`, so sbt/Mill don't each grow
   their own copy of a denylist that has already drifted once (v1.2 24-03) — **Requirements**: SHARE-01,
   SHARE-02, SHARE-03 — **COMPLETE 2026-09-07** (3/3 plans; `25-GATE-EVIDENCE.md`)
-- [ ] **Phase 26: Foundation Spikes — sbt/Mill Scope-Lock** — real scratch-project probes settle which sbt
+- [x] **Phase 26: Foundation Spikes — sbt/Mill Scope-Lock** — real scratch-project probes settle which sbt
   major(s) are in scope and whether a single GAV-identical shadow-Maven-repository substitution mechanism can
-  serve multiple tools, before either implementation phase begins — **Requirements**: TSPIKE-01, TSPIKE-02
+  serve multiple tools, before either implementation phase begins — **Requirements**: TSPIKE-01, TSPIKE-02 —
+  **COMPLETE 2026-09-07** (5/5 plans; `26-SPIKE-VERDICT.md` — `LOCKED: v1.3 Phase 27 targets sbt 1.x`;
+  shadow-Maven-repo NO-GO)
 - [ ] **Phase 27: sbt Delivery** — `kettle-sbt-plugin`, one `addSbtPlugin` line substitutes derived jars on
   both `Compile` and `Runtime` classpaths, isolated via a forked subprocess, cached, validated against real
   published Arrow — **Requirements**: SBT-01, SBT-02, SBT-03, SBT-04
@@ -179,8 +181,9 @@ tool-classpath isolation)
      confirmed by re-reading their requirements against the recorded verdicts before either phase starts
      planning.
 **Plans**: 5 plans
-- [ ] 26-01-PLAN.md — Wave-0 harness: ExternalLauncher (isolated ProcessBuilder over real sbt/mill),
-  SbtScratchProject / MillScratchProject writers, LocalMavenRepoFixture, spike test-task system properties
+- [x] 26-01-PLAN.md — Wave-0 harness: ExternalLauncher (isolated ProcessBuilder over real sbt/mill),
+  SbtScratchProject / MillScratchProject writers, LocalMavenRepoFixture, spike test-task system properties —
+  completed 2026-09-07 (real sbt 1.10.7 + real Mill 0.12.5 driven end to end on the first try)
 - [x] 26-02-PLAN.md — sbt tool-classpath isolation (FC-1.1/1.2/1.3) + the hostile-neighbour negative
   control (FC-1.4): hidden Ivy `config("kettle-tool").hide` + a genuinely forked ConsumerMain — completed
   2026-09-07 (Pattern 1 sufficed, no extraProjects needed; hostile-neighbour PASS)
@@ -191,8 +194,10 @@ tool-classpath isolation)
   warm-cache) + the Mill-line decision and a working `runClasspath` override — completed 2026-09-07
   (NO-GO on the shadow repo: wins cold, hard-fails on mismatched checksum, invisible once warm-cached;
   Mill line for Phase 28 DECIDED = 1.0.6, runClasspath override WORKS)
-- [ ] 26-05-PLAN.md — closing plan: `26-SPIKE-VERDICT.md` sections 1-4 + evidence index, phase gate,
-  tick TSPIKE-01/02 (the only plan that touches REQUIREMENTS.md)
+- [x] 26-05-PLAN.md — closing plan: `26-SPIKE-VERDICT.md` sections 1-4 + evidence index, phase gate,
+  tick TSPIKE-01/02 (the only plan that touches REQUIREMENTS.md) — completed 2026-09-07 (section 1 PASS,
+  section 2 CONFIRMED with `LOCKED: v1.3 Phase 27 targets sbt 1.x`, section 3 NO-GO on the shadow repo,
+  section 4 seven-row scoping table — both phases remain independently well-scoped)
 
 ### Phase 27: sbt Delivery
 
@@ -293,7 +298,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
-| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 4/5            | In progress | -          |
+| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
@@ -318,11 +323,16 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 1/5 phases, 3 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 2/5 phases, 8 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
 (`KotlinJarClassifier` verbatim hoist + Gradle-free `DerivedJarCache`), `KettleDerivedJarTransform`
 delegates with zero duplicate left behind, full `:kettle-gradle-plugin` suite green unmodified (30 tests,
 0/0 — SHARE-03 zero regression), frozen five-module `src/main` boundary byte-unchanged
-(`25-GATE-EVIDENCE.md`). SHARE-01/02/03 Validated. Next: `/gsd:plan-phase 26`.
+(`25-GATE-EVIDENCE.md`). SHARE-01/02/03 Validated. Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) CLOSED
+2026-09-07: real scratch-project probes `LOCKED: v1.3 Phase 27 targets sbt 1.x` (sbt 1.x/2.x plugin mutual
+incompatibility CONFIRMED, both legs measured live) and returned a NO-GO on the GAV-identical shadow-Maven-repo
+idea (coursier's per-coordinate stickiness once warm-cached, plus a checksum hard-fail on any mismatch — Phases
+27/28 each implement their own classpath-task/target override), with the Mill line for Phase 28 DECIDED = 1.0.6
+(`26-SPIKE-VERDICT.md`). TSPIKE-01/02 Validated. Next: `/gsd:plan-phase 27`.
