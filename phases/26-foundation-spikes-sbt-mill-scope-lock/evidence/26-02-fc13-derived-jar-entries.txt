@@ -1,4 +1,4 @@
-derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7924023728202384565/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11429201225020661244/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar
 sha256: 13fa6cb6c621f82c9831127cebde4fc0771fe62a79ed6e6c9a4cbcfbb3acabcf
 
 fork mechanism used: Fork.java (sbt.Fork, a genuine subprocess -- see SbtScratchProject.writeIsolationProbe's kettleDerive task)
@@ -39,9 +39,9 @@ skip lines recorded (data, not a failure, at this stage):
 --- sbt kettleDerive output ---
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7924023728202384565/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11429201225020661244/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7924023728202384565/project/)
-Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7924023728202384565/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar — patched=9 created=0 backed=14 skipped=0
-[success] Total time: 1 s, completed Sep 7, 2026, 10:14:15 AM
+[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11429201225020661244/project/)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11429201225020661244/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar — patched=9 created=0 backed=14 skipped=0
+[success] Total time: 1 s, completed Sep 7, 2026, 10:38:37 AM
 

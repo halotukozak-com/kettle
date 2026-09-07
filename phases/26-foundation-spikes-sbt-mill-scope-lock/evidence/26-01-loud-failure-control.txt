@@ -1,9 +1,9 @@
 copying runtime jar...
 [info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
 [info] [launcher] getting Scala 2.12.20 (for sbt)...
-[warn] No sbt.version set in project/build.properties, base directory: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14797795335979211016
+[warn] No sbt.version set in project/build.properties, base directory: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13075557232351614548
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
-[info] set current project to junit-14797795335979211016 (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14797795335979211016/)
+[info] set current project to junit-13075557232351614548 (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13075557232351614548/)
 [error] Not a valid command: thisCommandDoesNotExist
 [error] Not a valid project ID: thisCommandDoesNotExist
 [error] Expected ':'
