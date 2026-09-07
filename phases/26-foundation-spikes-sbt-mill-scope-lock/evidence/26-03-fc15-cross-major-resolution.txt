@@ -1,0 +1,66 @@
+PUBLISHED BY sbt 1.x (cross-suffix measured from the real artifact layout):
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe-0.1.0-SNAPSHOT-javadoc.jar
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe-0.1.0-SNAPSHOT-sources.jar
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe-0.1.0-SNAPSHOT.jar
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe_2.12_1.0-0.1.0-SNAPSHOT-javadoc.jar
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe_2.12_1.0-0.1.0-SNAPSHOT-sources.jar
+dev/kettle/probe/kettle-sbt-probe_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-probe_2.12_1.0-0.1.0-SNAPSHOT.jar
+
+--- sbt 2.x consumer 'show name' output (addSbtPlugin of the 1.x-published artifact) ---
+[[0minfo[0m] entering *experimental* thin client - BEEP WHIRR
+[[0minfo[0m] server was not detected. starting an instance
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 2.0.4  (this may take some time)...
+[info] [launcher] getting Scala 3.8.4 (for sbt)...
+[info] welcome to sbt 2.0.4 (Homebrew Java 21.0.10)
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/consumer-2x/project
+[warn] 
+[warn] 	Note: Unresolved dependencies path:
+[warn] 		dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT (/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/consumer-2x/project/plugins.sbt#L3-3)
+[warn] 		  +- default:consumer-2x-build_sbt2_3:0.1.0-SNAPSHOT
+[error] sbt.librarymanagement.ResolveException: Error downloading dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT
+[error]   Not found
+[error]   Not found
+[error]   not found: https://repo1.maven.org/maven2/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[error]   not found: /tmp/k26sbt2xc-6685938894160008586/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
+[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[error] 	at lmcoursier.CoursierDependencyResolution.unresolvedWarningOrThrow(CoursierDependencyResolution.scala:574)
+[error] 	at lmcoursier.CoursierDependencyResolution.update$$anonfun$1(CoursierDependencyResolution.scala:423)
+[error] 	at scala.util.Either$LeftProjection.map(Either.scala:621)
+[error] 	at lmcoursier.CoursierDependencyResolution.update(CoursierDependencyResolution.scala:423)
+[error] 	at sbt.librarymanagement.DependencyResolution.update(DependencyResolution.scala:59)
+[error] 	at sbt.internal.LibraryManagement$.resolve$1(LibraryManagement.scala:69)
+[error] 	at sbt.internal.LibraryManagement$.$anonfun$4(LibraryManagement.scala:157)
+[error] 	at sbt.util.Tracked$.lastOutput$$anonfun$1(Tracked.scala:86)
+[error] 	at sbt.internal.LibraryManagement$.$anonfun$3(LibraryManagement.scala:159)
+[error] 	at sbt.internal.LibraryManagement$.$anonfun$adapted$1(LibraryManagement.scala:146)
+[error] 	at sbt.util.Tracked$.inputChangedW$$anonfun$1(Tracked.scala:235)
+[error] 	at sbt.internal.LibraryManagement$.cachedUpdate(LibraryManagement.scala:210)
+[error] 	at sbt.Classpaths$.updateTask0$$anonfun$1(Defaults.scala:4163)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:79)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:79)
+[error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:283)
+[error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:24)
+[error] 	at sbt.Execute.work(Execute.scala:294)
+[error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:283)
+[error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:269)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:75)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:73)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+[error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+[error] 	at java.base/java.lang.Thread.run(Thread.java:1583)
+[error] (update) sbt.librarymanagement.ResolveException: Error downloading dev.kettle.probe:kettle-sbt-probe_sbt2_3:0.1.0-SNAPSHOT
+[error]   Not found
+[error]   Not found
+[error]   not found: https://repo1.maven.org/maven2/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[error]   not found: /tmp/k26sbt2xc-6685938894160008586/ivy/localdev.kettle.probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/ivys/ivy.xml
+[error]   not found: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15119541513951796382/plugin-repo/dev/kettle/probe/kettle-sbt-probe_sbt2_3/0.1.0-SNAPSHOT/kettle-sbt-probe_sbt2_3-0.1.0-SNAPSHOT.pom
+[[31merror[0m] failed to connect to server
+[0J
+
+FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: FAILED-AS-EXPECTED

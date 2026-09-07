@@ -6,22 +6,22 @@ copying runtime jar...
 [info] [launcher] getting Scala 2.12.20 (for sbt)...
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/project/)
-[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260907.082241-54.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
-[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-metadata-frontend/0.1.0-SNAPSHOT/kettle-metadata-frontend-0.1.0-20260907.082241-28.jar
-[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-mapper/0.1.0-SNAPSHOT/kettle-mapper-0.1.0-20260907.082241-264.jar
-[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-tasty-emitter/0.1.0-SNAPSHOT/kettle-tasty-emitter-0.1.0-20260907.082241-259.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
-[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-model/0.1.0-SNAPSHOT/kettle-model-0.1.0-20260907.082241-264.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.0/kotlin-metadata-jvm-2.4.0.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.8.0/tasty-query_3-1.8.0.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
-[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-440000384641492519/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
-[success] Total time: 10 s, completed Sep 7, 2026, 10:32:10 AM
+[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/project/)
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260907.090529-61.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-metadata-frontend/0.1.0-SNAPSHOT/kettle-metadata-frontend-0.1.0-20260907.090529-35.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-mapper/0.1.0-SNAPSHOT/kettle-mapper-0.1.0-20260907.090529-271.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-tasty-emitter/0.1.0-SNAPSHOT/kettle-tasty-emitter-0.1.0-20260907.090529-266.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-model/0.1.0-SNAPSHOT/kettle-model-0.1.0-20260907.090529-271.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.0/kotlin-metadata-jvm-2.4.0.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.8.0/tasty-query_3-1.8.0.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4854214617567005333/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+[success] Total time: 35 s, completed Sep 7, 2026, 11:19:19 AM
 
