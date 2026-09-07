@@ -224,9 +224,11 @@ major to target and confirms the isolation pattern)
      project via only the new plugin, compiles and its `Either`/`Option`/extension-function usage executes
      correctly on a real JVM — the sbt-delivery analogue of v1.2's CVALID-01, scoped to delivery correctness.
 **Plans**: 5 plans
-- [ ] 27-01-PLAN.md — module scaffold (`kettle-sbt-plugin`, sbt 1.10.7, outside the Gradle build) + a real
+- [x] 27-01-PLAN.md — module scaffold (`kettle-sbt-plugin`, sbt 1.10.7, outside the Gradle build) + a real
   `sbt publish` of the REAL module dir, measuring the plugin's-own-classpath purity (27-RESEARCH Open
-  Question 1) and the injected-resolver bare-`addSbtPlugin` path (Pitfall A)
+  Question 1) and the injected-resolver bare-`addSbtPlugin` path (Pitfall A) — completed 2026-09-07
+  (Maven-POM published as `kettle-sbt-plugin_2.12_1.0`; Open Question 1 CONFIRMED — 0 tool-leak on the
+  plugin's own 86-entry classpath; Pitfall A CLOSED — bare `addSbtPlugin` resolves the hidden config)
 - [ ] 27-02-PLAN.md — SBT-01: `KettleClasspathOverride` (classify → cache → `Fork.java` → substitute) wired
   into BOTH `Compile` and `Runtime`, proven by a real from-scratch consumer that compiles a TASTY-only
   construct and executes on a forked JVM
@@ -311,7 +313,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
-| 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
+| 27. sbt Delivery                                  | v1.3      | 1/5            | In progress | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
@@ -335,7 +337,7 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 2/5 phases, 8 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 2/5 phases, 9 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
@@ -347,4 +349,12 @@ delegates with zero duplicate left behind, full `:kettle-gradle-plugin` suite gr
 incompatibility CONFIRMED, both legs measured live) and returned a NO-GO on the GAV-identical shadow-Maven-repo
 idea (coursier's per-coordinate stickiness once warm-cached, plus a checksum hard-fail on any mismatch — Phases
 27/28 each implement their own classpath-task/target override), with the Mill line for Phase 28 DECIDED = 1.0.6
-(`26-SPIKE-VERDICT.md`). TSPIKE-01/02 Validated. Next: `/gsd:plan-phase 27`.
+(`26-SPIKE-VERDICT.md`). TSPIKE-01/02 Validated. Phase 27 (sbt Delivery) IN PROGRESS: 27-01 (2026-09-07)
+created the real `kettle-sbt-plugin/` sbt-native module (sbt 1.10.7, outside `settings.gradle.kts`, hidden
+`config("kettle-tool").hide` + injected resolver, no substitution logic yet), published it for real as a
+Maven-POM `kettle-sbt-plugin_2.12_1.0`, and MEASURED both of 27-RESEARCH's open items: Open Question 1
+CONFIRMED (the plugin's own 86-entry `Compile / dependencyClasspath` carries `kettle-consumer-support` and
+ZERO `kettle-consumer`/ASM/`kotlin-metadata-jvm`/engine-module entries) and Pitfall A CLOSED (a from-scratch
+consumer with no Kettle line in its own `build.sbt` resolves the hidden `kettle-tool` config via the plugin's
+injected resolver). `SbtPluginFixture` (publish-the-real-module + scratch-consumer harness) is now the base
+for 27-02..05. No requirement IDs ticked (27-01 carries `requirements: []`).
