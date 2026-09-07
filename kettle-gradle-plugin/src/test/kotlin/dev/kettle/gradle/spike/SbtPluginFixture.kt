@@ -111,6 +111,10 @@ object SbtPluginFixture {
      * `project/plugins.sbt` (exactly one resolver line + one `addSbtPlugin` line + any [extraPluginsSbtLines]),
      * and `build.sbt` = exactly [buildSbtBody]. This writer does NOT police [buildSbtBody] for a `kettle`
      * substring -- the caller is responsible for SBT-01's "no other Kettle line" bar.
+     *
+     * [extraSourceFiles] writes additional source files (key = path relative to [projectDir], e.g.
+     * `"src/main/scala/kettle/consumer/transform/TransformConsumer.scala"`) -- SBT-01's acceptance test
+     * uses this for its TASTY-only Scala 3 construct + `@main`-style entry point.
      */
     fun writeConsumer(
         projectDir: Path,
@@ -118,6 +122,7 @@ object SbtPluginFixture {
         @Suppress("UNUSED_PARAMETER") scalaVersion: String,
         extraPluginsSbtLines: String = "",
         buildSbtBody: String,
+        extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
         write(projectDir.resolve("project/build.properties"), "sbt.version=$SBT_1X\n")
         val pluginsSbt =
@@ -128,6 +133,9 @@ object SbtPluginFixture {
             }
         write(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
         write(projectDir.resolve("build.sbt"), buildSbtBody.trimEnd() + "\n")
+        extraSourceFiles.forEach { (relativePath, content) ->
+            write(projectDir.resolve(relativePath), content.trimEnd() + "\n")
+        }
         return projectDir
     }
 
