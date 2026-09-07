@@ -2,17 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
-status: >-
-  ROADMAP CREATED 2026-09-06. 5 phases (25-29), 13/13 requirements mapped, 100% coverage, zero orphans.
-  Ready for `/gsd:plan-phase 25`.
-stopped_at: ROADMAP.md / REQUIREMENTS.md traceability written — awaiting Phase 25 planning
-last_updated: "2026-09-06T22:00:00.000Z"
-last_activity: 2026-09-06 — v1.3 roadmap created (Phases 25-29), traceability updated in REQUIREMENTS.md
+status: executing
+stopped_at: Completed 25-01-PLAN.md
+last_updated: "2026-09-07T06:33:23.258Z"
+last_activity: "2026-09-07 — executed 25-01: new kettle-consumer-support module, KotlinJarClassifier"
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 3
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -28,18 +27,17 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Phase 25 (Shared Consumer-Support Extraction) — not yet planned. Run `/gsd:plan-phase 25`
-next.
+**Current focus:** Phase 25 (Shared Consumer-Support Extraction) — executing. Plan 25-01 complete; next `/gsd:execute-phase 25` continues with 25-02.
 
 ## Current Position
 
-Phase: 25 of 29 (Shared Consumer-Support Extraction) — Ready to plan
-Plan: 0 of ? in current phase
-Status: Ready to plan
-Last activity: 2026-09-06 — ROADMAP.md created for v1.3 (Phases 25-29), REQUIREMENTS.md traceability updated,
-100% requirement coverage confirmed (13/13, zero orphans).
+Phase: 25 of 29 (Shared Consumer-Support Extraction) — Executing
+Plan: 1 of 3 in current phase (25-01 complete)
+Status: Executing
+Last activity: 2026-09-07 — executed 25-01: new kettle-consumer-support module, KotlinJarClassifier
+(verbatim hoist of KettleDerivedJarTransform's classifier), checkConsumerSupportPurity gate, 11 real-jar tests.
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 33% (phase 25 plans)
 
 **Phase structure (all Not started):**
 - **25 — Shared Consumer-Support Extraction** (SHARE-01/02/03): hoist jar classifier + cache-key logic out of
@@ -57,18 +55,18 @@ Progress: [░░░░░░░░░░] 0%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0 (v1.3 not yet planned)
-- Average duration: N/A
-- Total execution time: N/A
+- Total plans completed: 1 (v1.3)
+- Average duration: 12 min
+- Total execution time: 12 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 25    | 1/3   | 12 min | 12 min  |
 
 **Recent Trend:**
-- Last 5 plans: N/A (v1.3 phases not yet planned)
+- Last 5 plans: 25-01 (12 min)
 - Trend: N/A
 
 *Updated after each plan completion*
@@ -86,6 +84,7 @@ Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent 
   purely an out-of-process adapter over `kettle-consumer`'s existing CLI contract.
 - Phase 26 (spikes) sequenced before Phase 27/28 (implementation) deliberately, mirroring v1.2 Phase 19's
   foundation-blocker discipline — sbt-major-split and shadow-repo feasibility are unmeasured going in.
+- [Phase 25]: KotlinJarClassifier is a verbatim hoist of KettleDerivedJarTransform's classifier (reformatting + internal->public only), not a re-derivation; duplicate left in the transform until 25-03 wires delegation
 
 ### Pending Todos
 
@@ -101,7 +100,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-06
-Resume file: none
-Stopped at: v1.3 ROADMAP.md + REQUIREMENTS.md traceability written (Phases 25-29, 13/13 requirements mapped,
-100% coverage). Next: `/gsd:plan-phase 25`.
+Last session: 2026-09-07T06:33:01.471Z
+Resume file: None
+Stopped at: Completed 25-01-PLAN.md. Next: execute 25-02-PLAN.md.
