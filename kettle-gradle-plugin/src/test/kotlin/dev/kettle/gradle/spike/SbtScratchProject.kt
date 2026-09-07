@@ -159,6 +159,19 @@ object SbtScratchProject {
             """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
+        // FORCED CORRECTION (26-03 / FC-1.5a, real sbt error): the original `Compile / externalDependencyClasspath
+        // := (Compile / externalDependencyClasspath).value` setting compiled fine under sbt 1.10.7 but FAILED
+        // under a real sbt 2.0.4 compile with "given evidence sjsonnew.JsonFormat[sbt.Keys.Classpath] is not
+        // found; opt out of caching by annotating the key with @transient, or as foo := Def.uncached(...), or
+        // provide a given value" -- sbt 2.x's new build-value persistent-caching model requires a JsonFormat
+        // instance (or an explicit opt-out) for non-trivially-serializable task-value types. All three
+        // sbt-suggested opt-outs are sbt-2.x-only syntax (macro-recognised `@transient`, `Def.uncached`, Scala-3
+        // `given`) and would NOT compile under sbt 1.x's Scala-2.12 parser, so they cannot be added to a source
+        // file meant to be byte-identical across both majors. Simplified to a plain String-typed setting
+        // (`name := name.value`), which sjson-new already has a built-in JsonFormat for -- this sidesteps the
+        // caching pitfall entirely while still exercising a real `AutoPlugin` / `projectSettings` task-value
+        // reference, which is all FC-1.5a needs (major-split compile target, not classpath plumbing -- that is
+        // 26-02's FC-1.1/1.2 concern).
         val pluginScala =
             """
             import sbt._
@@ -167,7 +180,7 @@ object SbtScratchProject {
             object KettleProbePlugin extends AutoPlugin {
               override def trigger = allRequirements
               override lazy val projectSettings = Seq(
-                Compile / externalDependencyClasspath := (Compile / externalDependencyClasspath).value
+                name := name.value
               )
             }
             """.trimIndent() + "\n"
