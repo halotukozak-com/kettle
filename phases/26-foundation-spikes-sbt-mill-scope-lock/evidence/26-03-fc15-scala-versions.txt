@@ -1,0 +1,5 @@
+sbt-1.x pin=1.10.7 scalaVersion=2.12.20
+sbt-1.x launcher: [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+
+sbt-2.x pin=2.0.4 scalaVersion=3.8.4
+sbt-2.x launcher: [info] welcome to sbt 2.0.4 (Homebrew Java 21.0.10)
