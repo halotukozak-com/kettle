@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
 status: executing
-stopped_at: Completed 25-01-PLAN.md
-last_updated: "2026-09-07T06:33:23.258Z"
-last_activity: "2026-09-07 — executed 25-01: new kettle-consumer-support module, KotlinJarClassifier"
+stopped_at: Completed 25-02-PLAN.md
+last_updated: "2026-09-07T06:37:15.813Z"
+last_activity: "2026-09-07 — executed 25-02: new Gradle-free DerivedJarCache (content-hash-addressed"
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
-  percent: 33
+  completed_plans: 2
+  percent: 67
 ---
 
 # Project State
@@ -27,17 +27,17 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Phase 25 (Shared Consumer-Support Extraction) — executing. Plan 25-01 complete; next `/gsd:execute-phase 25` continues with 25-02.
+**Current focus:** Phase 25 (Shared Consumer-Support Extraction) — executing. Plans 25-01 and 25-02 complete; next `/gsd:execute-phase 25` continues with 25-03.
 
 ## Current Position
 
 Phase: 25 of 29 (Shared Consumer-Support Extraction) — Executing
-Plan: 1 of 3 in current phase (25-01 complete)
+Plan: 2 of 3 in current phase (25-01, 25-02 complete)
 Status: Executing
-Last activity: 2026-09-07 — executed 25-01: new kettle-consumer-support module, KotlinJarClassifier
-(verbatim hoist of KettleDerivedJarTransform's classifier), checkConsumerSupportPurity gate, 11 real-jar tests.
+Last activity: 2026-09-07 — executed 25-02: new Gradle-free DerivedJarCache (content-hash-addressed
+on-disk cache, temp-then-ATOMIC_MOVE), 8 real @TempDir round-trip tests (19 total in module).
 
-Progress: [███░░░░░░░] 33% (phase 25 plans)
+Progress: [███████░░░] 67% (phase 25 plans)
 
 **Phase structure (all Not started):**
 - **25 — Shared Consumer-Support Extraction** (SHARE-01/02/03): hoist jar classifier + cache-key logic out of
@@ -55,19 +55,19 @@ Progress: [███░░░░░░░] 33% (phase 25 plans)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1 (v1.3)
-- Average duration: 12 min
-- Total execution time: 12 min
+- Total plans completed: 2 (v1.3)
+- Average duration: 9 min
+- Total execution time: 18 min
 
 **By Phase:**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 25    | 1/3   | 12 min | 12 min  |
+| Phase | Plans | Total  | Avg/Plan |
+|-------|-------|--------|----------|
+| 25    | 2/3   | 18 min | 9 min    |
 
 **Recent Trend:**
-- Last 5 plans: 25-01 (12 min)
-- Trend: N/A
+- Last 5 plans: 25-01 (12 min), 25-02 (6 min)
+- Trend: faster
 
 *Updated after each plan completion*
 
@@ -85,6 +85,7 @@ Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent 
 - Phase 26 (spikes) sequenced before Phase 27/28 (implementation) deliberately, mirroring v1.2 Phase 19's
   foundation-blocker discipline — sbt-major-split and shadow-repo feasibility are unmeasured going in.
 - [Phase 25]: KotlinJarClassifier is a verbatim hoist of KettleDerivedJarTransform's classifier (reformatting + internal->public only), not a re-derivation; duplicate left in the transform until 25-03 wires delegation
+- [Phase 25]: DerivedJarCache uses the (jarContentHash SHA-256, kettleVersion, scalaVersion) triple — same axes Gradle's transform keys on — with flat <hash>-<kettle>-<scala>.jar naming and temp-then-ATOMIC_MOVE writes; not wired into kettle-gradle-plugin (SHARE-03), exists for Phases 27/28
 
 ### Pending Todos
 
@@ -100,6 +101,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-09-07T06:33:01.471Z
+Last session: 2026-09-07T06:36:55.196Z
 Resume file: None
-Stopped at: Completed 25-01-PLAN.md. Next: execute 25-02-PLAN.md.
+Stopped at: Completed 25-02-PLAN.md
