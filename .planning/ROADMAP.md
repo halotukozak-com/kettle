@@ -223,7 +223,19 @@ major to target and confirms the isolation pattern)
   4. Real published `io.arrow-kt:arrow-core` (zero Kettle anywhere in Arrow's own build), added to a real sbt
      project via only the new plugin, compiles and its `Either`/`Option`/extension-function usage executes
      correctly on a real JVM — the sbt-delivery analogue of v1.2's CVALID-01, scoped to delivery correctness.
-**Plans**: TBD
+**Plans**: 5 plans
+- [ ] 27-01-PLAN.md — module scaffold (`kettle-sbt-plugin`, sbt 1.10.7, outside the Gradle build) + a real
+  `sbt publish` of the REAL module dir, measuring the plugin's-own-classpath purity (27-RESEARCH Open
+  Question 1) and the injected-resolver bare-`addSbtPlugin` path (Pitfall A)
+- [ ] 27-02-PLAN.md — SBT-01: `KettleClasspathOverride` (classify → cache → `Fork.java` → substitute) wired
+  into BOTH `Compile` and `Runtime`, proven by a real from-scratch consumer that compiles a TASTY-only
+  construct and executes on a forked JVM
+- [ ] 27-03-PLAN.md — SBT-02: three sequential real sbt runs proving cache no-op + cold-cache control;
+  SBT-03: hostile-neighbour classpath purity and a decisive out-of-process fork proof
+- [ ] 27-04-PLAN.md — SBT-04: real published `io.arrow-kt` Arrow from Central via only the new plugin,
+  derived on both scopes, executed on a real JVM against the v1.2 Gradle precedent's exact output string
+- [ ] 27-05-PLAN.md — closing plan: `27-GATE-EVIDENCE.md` (SC1-SC4 + frozen boundary), the sequential phase
+  gate, tick SBT-01..04 (the only plan that touches REQUIREMENTS.md)
 
 ### Phase 28: Mill Delivery
 
