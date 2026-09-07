@@ -1,38 +1,38 @@
-hostile.sbt (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/gb/plugins/hostile.sbt) contents:
+hostile.sbt (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/gb/plugins/hostile.sbt) contents:
 // Phase 26 / FC-1.4 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
 // classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the fork is genuine, this is
 // invisible to it.
 libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
 
 proof sbt loaded the hostile dependency:
-hostile asm-7.0 artifact resolved and cached at: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/7.0/.asm-7.0.pom__md5
+hostile asm-7.0 artifact resolved and cached at: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/7.0/.asm-7.0.pom__md5
 
 Compile/fullClasspath (hostile neighbor present):
-/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/project/target/scala-3.8.4/classes
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
 
 Runtime/fullClasspath (hostile neighbor present):
-/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/project/target/scala-3.8.4/classes
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
 
 --- sbt kettleDerive output (hostile neighbor present) ---
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project global-plugins from hostile.sbt...
-[info] loading global plugins from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/isolation/gb/plugins
+[info] loading global plugins from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/isolation/gb/plugins
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/project/)
-Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17738887765461127115/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar — patched=9 created=0 backed=14 skipped=0
-[success] Total time: 1 s, completed Sep 7, 2026, 11:13:57 AM
+[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/project/)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-768181225253882104/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar — patched=9 created=0 backed=14 skipped=0
+[success] Total time: 1 s, completed Sep 7, 2026, 12:10:51 PM
 
 
 derived jar entries (hostile neighbor present, sorted):

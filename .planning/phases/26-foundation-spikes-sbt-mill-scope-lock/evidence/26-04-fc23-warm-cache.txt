@@ -1,10 +1,10 @@
-original sha256 = 429d4fa1af909d5cf2d7a1511bf8d27e76daf83868eac8e8763f9721f2a3e409
-shadow   sha256 = bca48154239ba081e9c41f9eb4898995a683261b16c4cce8a284069472c0d837
-hash before adding shadow = 429d4fa1af909d5cf2d7a1511bf8d27e76daf83868eac8e8763f9721f2a3e409
-hash after  adding shadow = 429d4fa1af909d5cf2d7a1511bf8d27e76daf83868eac8e8763f9721f2a3e409
+original sha256 = 7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875
+shadow   sha256 = b27e04a26a773d0624619fea2b1efb4f68038196df689bd18eefe4d935f01edc
+hash before adding shadow = 7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875
+hash after  adding shadow = 7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875
 FC-2.3 outcome: ORIGINAL-STILL-WINS-WARM
 
-coursier cache directory shared across both phases: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/isolation/csr (1 top-level entries present after phase 1, before phase 2 ran)
+coursier cache directory shared across both phases: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/isolation/csr (1 top-level entries present after phase 1, before phase 2 ran)
 
 --- phase 1 sbt output ---
 copying runtime jar...
@@ -12,17 +12,17 @@ copying runtime jar...
 [info] [launcher] getting Scala 2.12.20 (for sbt)...
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/project/)
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/original-repo/com/example/foo/1.0/foo-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/project/)
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/original-repo/com/example/foo/1.0/foo-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
 
 
 --- phase 2 ---
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/project/)
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/original-repo/com/example/foo/1.0/foo-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7903437828922573528/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/project/)
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/original-repo/com/example/foo/1.0/foo-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12376512045838274343/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
 

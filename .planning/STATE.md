@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
 status: executing
-stopped_at: Completed 26-03-PLAN.md
-last_updated: "2026-09-07T11:53:00.000Z"
-last_activity: "2026-09-07 — executed 26-03: sbt 1.x/2.x major-version-split measurement (FC-1.5a CONFIRMED, both legs live -- scalaVersion 2.12.20 under sbt 1.10.7, 3.8.4 under sbt 2.0.4, neither environment-blocked) + cross-major addSbtPlugin resolution (FC-1.5b CONFIRMED FAILED-AS-EXPECTED -- real publish measured _2.12_1.0 cross-suffix, real sbt 2.x consumer requested _sbt2_3 and failed resolution); RECOMMENDED LOCK v1.3 Phase 27 targets sbt 1.x only; full :kettle-gradle-plugin:test green; frozen boundary byte-unchanged"
+stopped_at: Completed 26-04-PLAN.md
+last_updated: "2026-09-07T12:25:00.000Z"
+last_activity: "2026-09-07 — executed 26-04: shadow-Maven-repo probe (FC-2.1 clean-cache SHADOW wins on cold cache with matching checksums; FC-2.2 mismatched-checksum shadow CHECKSUM-HARD-FAIL exit=1; FC-2.3 warm-cache ORIGINAL-STILL-WINS-WARM -- shadow never wins once coordinate is cached) -- NO-GO verdict: coursier's per-coordinate stickiness once resolved means Phases 27/28 each need their own classpath override; + Mill-line decision (MILL LINE FOR PHASE 28 = 1.0.6, runClasspath override WORKS, PathRef into runClasspath.dest, probe.compile green); full :kettle-gradle-plugin:test green (20m35s, recovered from a mid-run weekly rate-limit interruption by watching the still-progressing daemon to completion, not killing it); frozen boundary byte-unchanged"
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 7
+  completed_plans: 7
   percent: 20
 ---
 
@@ -28,30 +28,59 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 is NOT re-validated this milestone; only delivery correctness is.
 
 **Current focus:** Phase 26 (Foundation Spikes — sbt/Mill Scope-Lock) executing. 26-01 (Wave 0 harness),
-26-02 (sbt tool-classpath isolation + hostile-neighbor), and 26-03 (sbt major-version split) complete;
-26-04 (shadow-repo + Mill) and 26-05 (closing verdict) remain.
+26-02 (sbt tool-classpath isolation + hostile-neighbor), 26-03 (sbt major-version split), and 26-04
+(shadow-repo + Mill) complete; 26-05 (closing verdict) remains.
 
 ## Current Position
 
 Phase: 26 of 29 (Foundation Spikes — sbt/Mill Scope-Lock) — executing
-Plan: 3 of 5 in phase 26 complete (26-01, 26-02, 26-03)
-Status: 26-03 complete — sbt 1.x/2.x major-version-split MEASURED CONFIRMED (FC-1.5a/1.5b); both sbt-2.x
-legs ran live in this environment (not environment-blocked); RECOMMENDED LOCK v1.3 Phase 27 targets sbt
-1.x only. 26-04 (shadow-repo + Mill) next.
-Last activity: 2026-09-07 — executed 26-03: SbtMajorVersionSplitProbeTest (FC-1.5a: the identical trivial
-AutoPlugin source measured scalaVersion=2.12.20 under sbt.version=1.10.7 and scalaVersion=3.8.4 under
-sbt.version=2.0.4, both legs genuinely bootstrapped and compiled -- neither environment-blocked; FC-1.5b:
-the sbt 1.x shell published via `publish` to a file:// repo measured a real _2.12_1.0 cross-suffix on disk;
-a real sbt 2.x consumer's addSbtPlugin requested `..._sbt2_3` (a genuine correction to research's assumed
-_3_2.0) and failed resolution with a captured ResolveException -- FAILED-AS-EXPECTED, confirming mutual
-incompatibility) + two forced auto-fixes (Rule 3: sbt 2.x's thin-client server UNIX-domain-socket path
-exceeded macOS's ~104-byte limit under JUnit's deep @TempDir -- fixed via a short /tmp-rooted isolation
-root local to this test; Rule 1: writePluginShell's original Classpath-typed task-value setting failed a
-real sbt 2.0.4 compile with a JsonFormat build-value-caching error -- simplified to a plain String setting
-`name := name.value`); full :kettle-gradle-plugin:test green; frozen boundary byte-unchanged;
-REQUIREMENTS.md untouched (this plan carries no requirement IDs).
+Plan: 4 of 5 in phase 26 complete (26-01, 26-02, 26-03, 26-04)
+Status: 26-04 complete — shadow-Maven-repo idea MEASURED NO-GO (specific blocker: coursier's per-coordinate
+stickiness once resolved — a shadow repo can win cold but never once warm, and can't carry the original's
+checksum without a hard fail); Mill line for Phase 28 DECIDED = 1.0.6 with a working runClasspath override.
+26-05 (closing verdict + TSPIKE-01/02 ticks) next — Phase 26 nearly done.
+Last activity: 2026-09-07 — executed 26-04: ShadowMavenRepoProbeTest (FC-2.1 clean-cache: shadow prepended
+over original, both MATCHING checksums, cold cache — SHADOW wins; FC-2.2 mismatched-checksum shadow — real
+coursier CHECKSUM-HARD-FAIL exit=1; FC-2.3 warm-cache: original resolved first, shadow prepended second,
+SAME cache — ORIGINAL-STILL-WINS-WARM, coursier never re-checks a cached coordinate) + MillClasspathOverrideProbeTest
+(Context7-verified 1.x runClasspath override API; bootstrapped a real Mill 1.0.6 JVM dist; MILL LINE FOR
+PHASE 28 = 1.0.6, PathRef into runClasspath.dest confirmed, probe.compile green, no-daemon flag = --no-daemon);
+recovered from a mid-run weekly API rate-limit interruption by confirming the in-flight full-suite Gradle
+build was genuinely still progressing (daemon log mtime tracking wall-clock time) and watching it to
+BUILD SUCCESSFUL in 20m35s rather than killing it; frozen boundary byte-unchanged; REQUIREMENTS.md untouched
+(this plan carries no requirement IDs).
 
-Progress: [███░░░░░░░] 20% (phase 26 plans, 3/5)
+Progress: [████░░░░░░] 20% (phase 26 plans, 4/5)
+
+### Phase 26 progress (26-04, 2026-09-07)
+
+- **Shadow-Maven-repo idea (TSPIKE-02) — MEASURED NO-GO, specific blocker identified:**
+  (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ShadowMavenRepoProbeTest.kt`, 3 tests).
+  FC-2.1: a genuinely byte-divergent shadow jar prepended over the original DOES win on a cold cache with
+  self-consistent checksums (`FC-2.1 winner: SHADOW`) — the mechanism is not structurally blocked. FC-2.2: a
+  shadow jar carrying the original's published `.sha1` produces a hard coursier checksum failure
+  (`CHECKSUM-HARD-FAIL exit=1`) — no way to impersonate a "refreshed" original. FC-2.3 (the decisive one):
+  once the coordinate is already cached, prepending the shadow repo changes nothing
+  (`ORIGINAL-STILL-WINS-WARM`) — coursier's eager per-coordinate caching makes the substitution invisible on
+  every build after the first. **Conclusion: Phases 27/28 each need their own classpath-task/target
+  override; the shadow-repo idea cannot unify them.**
+- **Mill line for Phase 28 — DECIDED: 1.0.6.** Used Context7 (`/websites/mill-build_mill`) before writing
+  the build file. The 1.x `repositoriesTask`/`Task {}`+`PathRef(Task.dest)` override idiom compiled and ran
+  unmodified from the 26-01 template on a real bootstrapped 1.0.6 — no fallback to the installed 0.12.5
+  needed. `mill show probe.runClasspath` returned valid non-empty JSON; the derived jar's `PathRef` points
+  into the task's own `runClasspath.dest` (PITFALLS #7); `probe.compile` green.
+- **Two real Mill-bootstrap corrections:** (1) the installed Homebrew `mill` (0.12.5) does not self-bootstrap
+  other pinned versions — it warns and keeps running 0.12.5; the genuine self-bootstrapping launcher is
+  `com.lihaoyi:mill-dist:1.0.6`. (2) `.mill-version` needed the `-jvm` suffix (`1.0.6-jvm`) — the default
+  native-image `mac-amd64` launcher aborts under Rosetta on this Apple-Silicon machine's x86_64 test JVM
+  (missing AVX2 etc.).
+- **Recovery note:** the executing agent hit a weekly rate limit mid-verification, after all 3 tasks' code
+  was already committed. The in-flight `./gradlew :kettle-gradle-plugin:test` full-suite run was confirmed
+  genuinely progressing (not hung) via the Gradle daemon's own log timestamp tracking wall-clock time, and
+  was watched to a clean `BUILD SUCCESSFUL in 20m 35s` rather than killed — no lost or corrupted work. The
+  full-suite re-run regenerated the four `26-04-*` evidence files with fresh (cosmetic-only) content; same
+  measured outcomes.
+- **No requirement ticks this plan** (26-04 carries `requirements: []`); TSPIKE-01/02 tick in 26-05.
 
 ### Phase 26 progress (26-03, 2026-09-07)
 
@@ -163,22 +192,23 @@ Progress: [███░░░░░░░] 20% (phase 26 plans, 3/5)
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6 (v1.3)
-- Average duration: 27 min
-- Total execution time: 160 min
+- Total plans completed: 7 (v1.3)
+- Average duration: 32 min
+- Total execution time: 226 min
 
 **By Phase:**
 
 | Phase | Plans | Total   | Avg/Plan |
 |-------|-------|---------|----------|
 | 25    | 3/3   | 33 min  | 11 min   |
-| 26    | 3/5   | 127 min | 42 min   |
+| 26    | 4/5   | 193 min | 48 min   |
 
 **Recent Trend:**
-- Last 5 plans: 25-03 (15 min), 26-01 (27 min), 26-02 (52 min), 26-03 (48 min)
-- Trend: 26-02/26-03 both driven by real, repeated external-launcher invocations (sbt 1.x AND sbt 2.x
-  bootstraps, each needing its own isolation root) plus required full-module-suite verification runs;
-  expect 26-04 (shadow-repo + Mill) to hold a similar shape
+- Last 5 plans: 26-01 (27 min), 26-02 (52 min), 26-03 (48 min), 26-04 (~66 min execution + a 20m35s
+  full-suite verification interrupted by a weekly rate limit and completed unattended)
+- Trend: 26-04 was the largest plan (3 tasks, sbt + Mill both, a Context7 lookup) and the first to hit a
+  hard session interruption mid-run; recovered cleanly by watching the still-progressing daemon rather than
+  restarting. 26-05 (closing verdict, doc-only) should be much shorter.
 
 *Updated after each plan completion*
 
@@ -210,6 +240,8 @@ Full decision log lives in `.planning/PROJECT.md` (Key Decisions table). Recent 
 - [Phase 26 / 26-03]: RECOMMENDED LOCK — `v1.3 Phase 27 targets sbt 1.x only` (floor ~1.10.x, current head 1.12.0); sbt 2.x deferred to a later milestone; measured, not cited
 - [Phase 26 / 26-03]: sbt 2.x's thin-client/server mode requires a short isolation-root path (macOS UNIX-domain-socket `sun_path` ~104-byte limit) — any future sbt-2.x-targeting probe must root its isolation dir under a short path (e.g. `/tmp`), not JUnit's default deep `@TempDir` tree
 - [Phase 26 / 26-03]: sbt 2.x's new persistent build-value caching model requires task-value types to carry a sjsonnew `JsonFormat` (or an sbt-2.x/Scala-3-only opt-out) — a plugin source meant to compile byte-identically under both sbt majors must stick to trivially-serializable setting types (e.g. `String`)
+- [Phase 26 / 26-04]: shadow-Maven-repo idea MEASURED NO-GO — wins cold (FC-2.1), hard-fails on a checksum-carrying mismatch (FC-2.2), and is invisible once the coordinate is warm-cached (FC-2.3, the decisive blocker for any real repeat-build workflow); Phases 27/28 each need their own classpath-task/target override, confirming the pattern 26-02/26-04 already used
+- [Phase 26 / 26-04]: Mill line for Phase 28 DECIDED = 1.0.6 (not the installed 0.12.5) — the 1.x runClasspath-override idiom (repositoriesTask + Task{}/PathRef(Task.dest)) worked unmodified from the 26-01 template on a real bootstrap; Homebrew's installed mill (0.12.5) does not self-bootstrap other pinned versions, so Phase 28 must fetch com.lihaoyi:mill-dist:1.0.6 (the `-jvm` variant — the native-image mac-amd64 launcher aborts under Rosetta on this machine) itself, same as this probe did
 
 ### Pending Todos
 
@@ -219,16 +251,17 @@ None yet.
 
 - sbt tool-classpath isolation is now MEASURED (26-02: PASS, Pattern 1 sufficed, hostile-neighbor PASS).
   sbt major-version scope is now MEASURED (26-03: CONFIRMED mutual incompatibility, lock recommendation
-  `sbt 1.x only`). Shadow-Maven-repo feasibility (26-04) remains documentation-grounded only (MEDIUM-HIGH
-  research confidence, not yet measured) — this is exactly why Phase 26 exists before Phase 27/28 commit to
-  an implementation approach. Not a blocker yet, a known unknown 26-04 will close.
+  `sbt 1.x only`). Shadow-Maven-repo feasibility and the Mill line are now both MEASURED/DECIDED (26-04:
+  NO-GO with a specific blocker; Mill 1.0.6). All of Phase 26's foundational unknowns are closed — only
+  26-05's closing verdict document and requirement ticks remain.
 - Community demand for build-tool-specific Kotlin-jar consumption is genuinely thin per research (one
   skeptical counter-signal found); noted for awareness, not treated as a scope blocker.
 
 ## Session Continuity
 
-Last session: 2026-09-07T11:53:00.000Z
+Last session: 2026-09-07T12:25:00.000Z
 Resume file: None
-Stopped at: Completed 26-03-PLAN.md (sbt 1.x/2.x major-version split FC-1.5a/1.5b both CONFIRMED, both sbt
-legs live, real publish + real cross-major addSbtPlugin resolution attempt, RECOMMENDED LOCK sbt 1.x only).
-Next: 26-04 (shadow-Maven-repo + Mill classpath-override probe).
+Stopped at: Completed 26-04-PLAN.md (shadow-Maven-repo idea MEASURED NO-GO with a specific blocker;
+Mill line for Phase 28 DECIDED = 1.0.6 with a working runClasspath override; recovered cleanly from a
+mid-run weekly rate-limit interruption). Next: 26-05 (closing plan — write 26-SPIKE-VERDICT.md §1-4, phase
+gate, tick TSPIKE-01/TSPIKE-02).
