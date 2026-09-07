@@ -39,6 +39,13 @@ object ExternalLauncher {
     const val SBT_LAUNCHER_PROPERTY: String = "kettle.sbtLauncher"
     const val MILL_LAUNCHER_PROPERTY: String = "kettle.millLauncher"
     const val EVIDENCE_DIR_PROPERTY: String = "kettle.spikeEvidence.dir"
+
+    /**
+     * Phase 27 / SBT-01..04: a SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY]. Phase 26's committed
+     * evidence files are cited verbatim by `26-SPIKE-VERDICT.md` and must never be rewritten, so Phase 27
+     * writes its own evidence under `.planning/phases/27-sbt-delivery/evidence/` instead.
+     */
+    const val DELIVERY_EVIDENCE_DIR_PROPERTY: String = "kettle.deliveryEvidence.dir"
     const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
@@ -73,6 +80,7 @@ object ExternalLauncher {
         isolation: Path,
         commands: List<String>,
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
+        extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
         val launcher = assumeLauncherPresent(SBT_LAUNCHER_PROPERTY)
         val command =
@@ -94,6 +102,9 @@ object ExternalLauncher {
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("SBT_CREDENTIALS")
+        // Phase 27: per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build
+        // setting -- so a from-scratch consumer's own build.sbt stays free of any Kettle-specific line.
+        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
         return launch(command, builder, timeoutMinutes)
     }
 
@@ -142,6 +153,25 @@ object ExternalLauncher {
         val dirProperty =
             requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
                 "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }
+        val dir = Path.of(dirProperty)
+        Files.createDirectories(dir)
+        val file = dir.resolve(fileName)
+        Files.writeString(file, content)
+        return file
+    }
+
+    /**
+     * Phase 27 twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead
+     * -- keeps Phase 27's evidence out of Phase 26's verdict-cited `kettle.spikeEvidence.dir`.
+     */
+    fun recordDeliveryEvidence(
+        fileName: String,
+        content: String,
+    ): Path {
+        val dirProperty =
+            requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
+                "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
             }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
