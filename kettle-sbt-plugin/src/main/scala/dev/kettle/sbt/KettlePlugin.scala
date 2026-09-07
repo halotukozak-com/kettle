@@ -33,6 +33,36 @@ object KettlePlugin extends AutoPlugin {
   /** The main class invoked OUT OF PROCESS. A String, deliberately -- see the class KDoc. */
   private[sbt] val ConsumerMainClass: String = "dev.kettle.consumer.ConsumerMain"
 
+  /**
+   * SBT-01's substitution wiring for a single Ivy configuration (`Compile` or `Runtime`).
+   *
+   * CYCLE HAZARD (27-RESEARCH's own illustrative example is cyclic and fails at sbt load -- do NOT
+   * write `config / externalDependencyClasspath := substitute((config / externalDependencyClasspath).value, ...)`,
+   * a key defined in terms of its own `.value`). This overrides the DOWNSTREAM key `dependencyClasspath`
+   * instead, reading the DIFFERENT upstream keys `externalDependencyClasspath` + `internalDependencyClasspath`
+   * (Context7-verified: `dependencyClasspath`'s default body concatenates exactly those two, and
+   * `fullClasspath` further concatenates `exportedProducts`, so this propagates to `fullClasspath`,
+   * `compile`, `run` and `test` automatically without a cyclic reference anywhere).
+   *
+   * BOTH `Compile` and `Runtime` are mandatory (ARCHITECTURE.md Anti-Pattern 2 / ROADMAP SC1's explicit
+   * "BOTH" bar) -- wiring only `Compile` is the exact historical Gradle mistake 23-RESEARCH Q4 recorded.
+   */
+  private def scopedOverride(config: Configuration): Setting[_] =
+    config / dependencyClasspath := {
+      val orig = (config / externalDependencyClasspath).value
+      val internal = (config / internalDependencyClasspath).value
+      KettleClasspathOverride.substitute(
+        entries = orig,
+        toolClasspath = kettleToolClasspath.value,
+        kettleVersion = KettleBuildInfo.kettleVersion,
+        scalaVersion = scalaVersion.value,
+        cacheRoot = kettleCacheRoot.value,
+        workDir = target.value / "kettle-derived",
+        log = streams.value.log,
+        scopeName = config.name,
+      ) ++ internal
+    }
+
   override lazy val projectSettings: Seq[Setting[_]] = Seq(
     ivyConfigurations += KettleTool,
     kettleToolRepo := sys.env.getOrElse("KETTLE_TOOL_REPO",
@@ -47,5 +77,7 @@ object KettlePlugin extends AutoPlugin {
     libraryDependencies += "dev.kettle" % "kettle-consumer" % KettleBuildInfo.kettleVersion % KettleTool.name,
     kettleToolClasspath :=
       Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
+    scopedOverride(Compile),
+    scopedOverride(Runtime),
   )
 }
