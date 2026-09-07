@@ -142,4 +142,130 @@ class SbtPluginPurityTest {
             "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString("\n")}",
         )
     }
+
+    /** Kettle-*plugin*-specific tokens SBT-01 bars from a consumer's own build.sbt (the fixture coordinate
+     *  `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting -- excluded deliberately). */
+    private val kettlePluginSettingTokens =
+        listOf("kettletool", "kettlecache", "kettleplugin", "kettle-tool", "kettle-consumer", "kettle-sbt-plugin", "addsbtplugin")
+
+    @Test
+    fun `a bare addSbtPlugin consumer resolves the hidden kettle-tool config with no Kettle setting in its own build sbt`(
+        @TempDir temp: Path,
+    ) {
+        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+
+        val repo = SbtPluginFixture.publishOnce()
+
+        val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo"))
+        publishFixture(fixtureRepo)
+
+        val projectDir = Files.createDirectories(temp.resolve("consumer"))
+        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+
+        val buildSbtBody =
+            """
+            ThisBuild / scalaVersion := "$scalaVersion"
+            name := "sbt-plugin-resolver-probe"
+            resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
+            libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
+            libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
+            """.trimIndent()
+
+        SbtPluginFixture.writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = repo,
+            scalaVersion = scalaVersion,
+            buildSbtBody = buildSbtBody,
+        )
+
+        val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
+        val cacheDir = temp.resolve("kettle-cache")
+        val showResult =
+            ExternalLauncher.runSbt(
+                projectDir = projectDir,
+                isolation = isolation,
+                commands = listOf("show kettleToolRepo", "show kettleToolClasspath"),
+                timeoutMinutes = 20,
+                extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
+            )
+
+        val buildSbtOnDisk = Files.readString(projectDir.resolve("build.sbt"))
+        val pluginsSbtOnDisk = Files.readString(projectDir.resolve("project/plugins.sbt"))
+
+        // The URL KettlePlugin.projectSettings' `resolvers ++=` actually injected, read straight out of
+        // `show kettleToolRepo` (an sbt `[info] file:/...` line) rather than reconstructed.
+        val injectedResolver =
+            showResult.output.lines()
+                .map { it.substringAfter("[info]").trim() }
+                .firstOrNull { it.startsWith("file:") || it.startsWith("http") }
+                ?: "(not printed -- see full output below)"
+        val overrideInEffect =
+            (System.getenv("KETTLE_TOOL_REPO") ?: System.getProperty("kettle.tool.repo"))?.let { "yes ($it)" } ?: "no"
+
+        val resolved = showResult.succeeded
+        val toolCpOutput = showResult.output
+        val hasAsm = toolCpOutput.contains("asm")
+        val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
+
+        val pitfallA =
+            if (resolved && hasAsm && hasKotlinMetadata) {
+                "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): CLOSED"
+            } else {
+                "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): OPEN"
+            }
+
+        ExternalLauncher.recordDeliveryEvidence(
+            "27-01-resolver-injection.txt",
+            buildString {
+                appendLine("sbt version: ${SbtPluginFixture.SBT_1X}")
+                appendLine("plugin coordinate added: ${SbtPluginFixture.ORG} % ${SbtPluginFixture.NAME} % ${SbtPluginFixture.VERSION} (cross-resolved as ${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX})")
+                appendLine("injected tool resolver URL (KettlePlugin.projectSettings resolvers ++=): $injectedResolver")
+                appendLine("KETTLE_TOOL_REPO / kettle.tool.repo override in effect: $overrideInEffect")
+                appendLine("KETTLE_CACHE_DIR (per-run, env only -- not a build setting): $cacheDir")
+                appendLine("`show kettleToolClasspath` succeeded: $resolved")
+                appendLine("output lists asm: $hasAsm ; output lists kotlin-metadata: $hasKotlinMetadata")
+                appendLine()
+                appendLine("--- consumer build.sbt (verbatim, off disk) ---")
+                appendLine(buildSbtOnDisk.trimEnd())
+                appendLine()
+                appendLine("--- consumer project/plugins.sbt (verbatim, off disk) ---")
+                appendLine(pluginsSbtOnDisk.trimEnd())
+                appendLine()
+                appendLine("--- `sbt show kettleToolClasspath` output ---")
+                appendLine(toolCpOutput.trimEnd())
+                appendLine()
+                appendLine(pitfallA)
+            },
+        )
+
+        // Assertions AFTER the evidence write.
+        showResult.requireSuccess("sbt show kettleToolClasspath from a bare addSbtPlugin consumer")
+        assertTrue(hasAsm, "`show kettleToolClasspath` did not list asm -- the hidden scope did not resolve:\n$toolCpOutput")
+        assertTrue(
+            hasKotlinMetadata,
+            "`show kettleToolClasspath` did not list kotlin-metadata -- the hidden scope did not resolve:\n$toolCpOutput",
+        )
+
+        // SBT-01: the consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
+        // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
+        val kettleLines =
+            buildSbtOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        assertEquals(
+            listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0""""),
+            kettleLines.map { (_, l) -> l.trim() },
+            "consumer build.sbt has a 'kettle' line other than the plain-Kotlin fixture coordinate:\n$buildSbtOnDisk",
+        )
+        for (token in kettlePluginSettingTokens) {
+            assertTrue(
+                !buildSbtOnDisk.lowercase().contains(token),
+                "consumer build.sbt contains a Kettle-plugin-specific token '$token' -- SBT-01 bar violated:\n$buildSbtOnDisk",
+            )
+        }
+
+        val addSbtPluginLines = pluginsSbtOnDisk.lines().filter { Regex("^addSbtPlugin\\(").containsMatchIn(it) }
+        val resolverLines = pluginsSbtOnDisk.lines().filter { Regex("^resolvers \\+=").containsMatchIn(it) }
+        assertEquals(1, addSbtPluginLines.size, "project/plugins.sbt must have exactly one addSbtPlugin( line:\n$pluginsSbtOnDisk")
+        assertEquals(1, resolverLines.size, "project/plugins.sbt must have exactly one 'resolvers +=' line:\n$pluginsSbtOnDisk")
+    }
 }
