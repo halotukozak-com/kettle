@@ -172,3 +172,176 @@ object KettleProbePlugin extends AutoPlugin {
   )
 }
 ```
+
+---
+
+## 3. Shadow-Maven-repo feasibility
+
+## Verdict: NO-GO
+
+The "GAV-identical shadow Maven repository" idea — publish the derived jar under the SAME group:artifact:version
+as the original, prepend that repo, let the build resolve the derived jar transparently as a single mechanism
+potentially shared across sbt/Mill/scala-cli — is measured NO-GO against sbt, with a specific, named blocker.
+
+**The three FC-2.x outcome lines, quoted verbatim** (each with its source file named):
+
+```
+FC-2.1 winner: SHADOW
+```
+Source: `evidence/26-04-fc21-clean-resolve.txt`
+
+```
+FC-2.2 outcome: CHECKSUM-HARD-FAIL (exit=1)
+```
+Source: `evidence/26-04-fc22-checksum-mismatch.txt`
+
+```
+FC-2.3 outcome: ORIGINAL-STILL-WINS-WARM
+```
+Source: `evidence/26-04-fc23-warm-cache.txt`
+
+**Source and resolved SHA-256s, per probe (auditable):**
+
+| Probe | original sha256 | shadow sha256 | resolved sha256 |
+|---|---|---|---|
+| FC-2.1 (clean, cold cache, both `MATCHING`) | `ba8c07db35ebfd759ada06ce06fa50715820112dfebcc45f364482782c280538` | `4c1805cea1fed1ebbcf1f549fbdbccf0fc8335bd5d7976b741eaeec2d885e244` | `4c1805cea1fed1ebbcf1f549fbdbccf0fc8335bd5d7976b741eaeec2d885e244` (matches shadow — SHADOW won) |
+| FC-2.2 (shadow carries original's published `.sha1`, cold cache) | `53a17863b7de1179f576def3d2fee3f3816bcac40b16fdfaead89b0e71816a84` | `fd5c5bcc323d2da47d9cc0808bbbd2be3e194f5678d5112911ea07438264fa2e` | (none — resolution HARD-FAILED before any artifact was accepted) |
+| FC-2.3 (warm cache; original resolved first, shadow prepended second) | `7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875` | `b27e04a26a773d0624619fea2b1efb4f68038196df689bd18eefe4d935f01edc` | hash before adding shadow = `7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875`; hash after adding shadow = `7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875` (unchanged — ORIGINAL still won) |
+
+**The specific blocker.** Two independent, named failure modes, either one alone sufficient to sink the idea as
+a shared mechanism:
+
+1. **Coursier's per-coordinate stickiness once resolved (the decisive blocker for real workflows).** FC-2.3
+   resolved `com.example:foo:1.0` from the original repo ONLY into a shared coursier cache (phase 1, confirming
+   a genuine warm-up: `hashBefore == sha256(originalJar)`), then re-resolved the SAME project directory against
+   the SAME cache with the shadow repo now prepended (phase 2). The resolved hash never changed
+   (`hash after adding shadow = 7fab991370747f5989a55b9a0d473d76a3892c5080c86cf7d2c55b2345833875`, identical to
+   before). Coursier's eager per-coordinate caching silently ignores a newly-added prepended repo once the
+   coordinate is already cached — and real consumer builds are essentially never cold on repeat builds (a
+   second local build, a CI cache restore, an IDE re-import all hit this).
+2. **Checksum verification hard-fails on a mismatch, so a shadow jar cannot even impersonate a "refreshed"
+   original.** FC-2.2 deliberately published the shadow jar carrying the ORIGINAL's published `.sha1` (per
+   `LocalMavenRepoFixture`'s `MISMATCHED` mode). Real coursier output, quoted from
+   `evidence/26-04-fc22-checksum-mismatch.txt`: `[error]
+   lmcoursier.internal.shaded.coursier.error.FetchError$DownloadingArtifacts: Error fetching artifacts: [error]
+   file:///.../shadow-repo/com/example/foo/1.0/foo-1.0.jar: wrong checksum:
+   .../foo-1.0.jar (expected SHA-1 498d39c0ad2e5ca49b1329807da0eed372f32644 in
+   .../foo-1.0.jar.sha1, got ca52435b9d80b1d84d0085afca7a6a1d67e865a9)` — `exit=1`. There is no way to make a
+   byte-different derived jar look like a benign re-publish of the same GAV; only a self-consistent
+   (matching, but then trivially fingerprintable-as-different) checksum lets the shadow resolve at all, and
+   only on a genuinely cold cache (FC-2.1).
+
+Together: the substitution mechanism is not structurally blocked by resolver ORDERING alone (FC-2.1 proves a
+shadow CAN win cold, with self-consistent checksums) — but it is blocked by coursier's own caching and
+checksum-verification model for every realistic repeat-build scenario, which is the actual target use case for
+Phase 27/28's "one config line, no manual step" delivery bar.
+
+```
+CONFIRMED: Phases 27 and 28 each implement their own classpath-task / target override.
+```
+
+Named concretely: sbt's `Compile`/`Runtime` `externalDependencyClasspath` (Pattern 3, `26-RESEARCH.md`'s
+`Compile / externalDependencyClasspath := substituteDerived(...)` shape) for Phase 27; Mill's
+`compileClasspath`/`runClasspath` (Pattern 4, the `override def runClasspath: T[Seq[PathRef]]` shape actually
+proven working below) for Phase 28.
+
+**Mill line for Phase 28:** transcribed from `evidence/26-04-mill-line-decision.txt`:
+
+```
+installed mill launcher = Mill Build Tool version 0.12.5
+no-daemon flag used = --no-daemon
+MILL LINE FOR PHASE 28 = 1.0.6
+reason = STACK/ARCHITECTURE are 1.x-shaped, 1.x is the supported line, and the defaultResolver-free repositoriesTask + Task{}/PathRef(Task.dest) override idiom compiled and ran unmodified from MillScratchProject's 1.x template on a real bootstrapped 1.0.6.
+runClasspath override = WORKS
+PathRef dest segment observed = runClasspath.dest
+```
+
+`0.12 -> 1.x AUTHORING DELTA: N/A -- 1.x chosen; Phase 28 authors against the 1.x idiom directly` (per the same
+evidence file) — the fallback to the installed `0.12.5` line was never exercised, so the delta table in
+26-RESEARCH § "Pattern 4" (`ivy"..."`/`Agg[PathRef]`/`T{}`/`T.dest`/`build.sc` vs `mvn"..."`/`Seq[PathRef]`/
+`Task{}`/`Task.dest`/`build.mill`) stays informational context, not an authoring cost Phase 28 must pay. Two
+real bootstrap corrections were required and are carried forward: (1) the installed Homebrew `mill` (0.12.5)
+does NOT self-bootstrap other pinned versions — the genuine self-bootstrapping launcher is
+`com.lihaoyi:mill-dist:1.0.6`; (2) `.mill-version` must be pinned `1.0.6-jvm`, not bare `1.0.6` — the default
+native-image `mac-amd64` launcher aborts under Rosetta on this Apple-Silicon machine's x86_64 test JVM (missing
+`AVX2` etc.), and the `-jvm` suffix selects Mill's plain-JVM distribution instead (same Mill, same API).
+
+The working `build.mill` text that actually compiled and ran on the real bootstrapped 1.0.6
+(`MillScratchProject.writeRunClasspathOverride`'s 1.x branch, `evidence/26-04-mill-line-decision.txt`'s
+`show probe.runClasspath` output confirms a well-formed JSON array with the derived `foo-1.0.jar` entry's
+`PathRef` pointing into `runClasspath.dest`, never the coursier cache):
+
+```scala
+package build
+import mill._
+import mill.scalalib._
+
+object probe extends ScalaModule {
+  def scalaVersion = "3.3.8"
+  def repositoriesTask = Task.Anon {
+    super.repositoriesTask() ++ Seq(coursier.maven.MavenRepository("file:///<original-repo>/"))
+  }
+  def mvnDeps = Seq(mvn"com.example:foo:1.0")
+
+  // PITFALLS #7: the override MUST return PathRefs pointing into Task.dest, or Mill's cache silently
+  // drops the derived file. This identity-copy stands in for the real classify -> ConsumerMain map.
+  override def runClasspath: T[Seq[PathRef]] = Task {
+    val dest = Task.dest
+    super.runClasspath().map { pr =>
+      if (pr.path.last.startsWith("foo-1.0")) {
+        val copied = dest / pr.path.last
+        os.copy.over(pr.path, copied)
+        PathRef(copied)
+      } else pr
+    }
+  }
+}
+```
+
+This probe was NOT run against Mill's own shadow-repo behaviour (only sbt was probed for the GAV-identical-repo
+substitution idea in section 3 above) — whether Mill's own coursier-based resolver exhibits the identical
+cold-wins/warm-stuck/checksum-hard-fail pattern stays an explicitly open question for Phases 28/29, though given
+both tools share the same underlying coursier library, the sbt-measured blocker is expected (not yet measured)
+to generalize.
+
+---
+
+## 4. Phase 27 / Phase 28 scoping check
+
+| Req | Impact of sections 1-3 | Verdict | What changes |
+|---|---|---|---|
+| SBT-01 | Section 1 PASS confirms the hidden-Ivy-config + `Fork.java` mechanism resolves and substitutes cleanly; section 1's publication-constraint finding confirms sbt/coursier resolves a Gradle-published UNIQUE-VERSIONED snapshot directly (`usedFallback=false`) — no release-version publish requirement forced. Section 2's LOCK (`sbt 1.x only`) narrows "a Scala 3 sbt project" to concretely mean an sbt-1.x-pinned project. | unchanged | None structurally; SBT-01's "single `addSbtPlugin(...)` line" bar is unaffected — Phase 27 implements Pattern 1 (hidden Ivy config) + Pattern 3 (classpath-task override) exactly as 26-RESEARCH scoped, now with a measured-working mechanism to build on rather than an assumed one. |
+| SBT-02 | Section 2's LOCK makes sbt 1.x the ONLY target for v1.3 — the parenthetical "(via `kettle-consumer-support`'s shared cache, or sbt 2.x's native content-hash task caching if TSPIKE-01 puts sbt 2.x in scope)" is now dead text: sbt 2.x is NOT in scope, so its native caching clause never applies this milestone. | needs-rewording | Proposed replacement: "The derived jar for a given `(jar content hash, Kettle version, Scala version)` is generated once and cached via `kettle-consumer-support`'s shared cache — a second consecutive build is a no-op." (drop the `sbt 2.x's native content-hash task caching if TSPIKE-01 puts sbt 2.x in scope` clause entirely; TSPIKE-01 has now locked sbt 1.x only). |
+| SBT-03 | Directly validated by section 1's FC-1.1 (0 denylist hits on `Compile`/`Runtime` fullClasspath) and FC-1.4 (hostile-neighbor control PASS: a real, provably-loaded conflicting `asm-7.0` global plugin dependency changes neither the classpath-cleanliness nor the forked-derivation outcome) — the mechanism that actually worked is hidden Ivy `config("kettle-tool").hide` + a genuine `Fork.java` subprocess, exactly what SBT-03 requires ("proven by a hostile-neighboring-plugin negative-control test, and by a genuine forked-subprocess invocation"). | unchanged | None — SBT-03's requirement text already describes exactly the measured mechanism and exactly the measured control; Phase 27 implements it directly from section 1 without re-measuring. |
+| SBT-04 | Not directly probed by Phase 26 (no Arrow-consumption probe was in scope this phase) but unaffected by any section 1-3 finding — section 1's PASS on isolation and section 2's LOCK on sbt 1.x together make SBT-04's real-Arrow validation buildable on the same measured foundation. | unchanged | None. |
+| MILL-01 | Section 3's Mill-line decision (`MILL LINE FOR PHASE 28 = 1.0.6`) and its working `build.mill`/`runClasspath` override (proven to compile and run, `probe.compile` green, `show probe.runClasspath` well-formed JSON) directly ground MILL-01's "one header-import line + one trait mixin" bar in a measured-working idiom rather than 26-RESEARCH's best-effort template. The DEFERRED Mill-isolation question (section 1, "Deferred to Phase 28") is now explicitly part of MILL-01's scope — Phase 28 must answer whether a forked `os.proc`/`Jvm.callProcess` invocation keeps ASM/`kotlin-metadata-jvm` out of the Mill daemon's classloader before MILL-01 can be considered proven the way SBT-03 already is. | harder | Phase 28 must budget explicit isolation-measurement work (the deferred question) as PART of MILL-01's own scope, not as a separate later spike — this is new, concrete work section 1 surfaces that 26-RESEARCH did not fully resolve. |
+| MILL-02 | Section 3's working override directly demonstrates the `PathRef`-into-`Task.dest` contract MILL-02 requires (PITFALLS #7 — a bare `os.Path` return silently drops the file); the probe's `override def runClasspath: T[Seq[PathRef]]` returns `PathRef(copied)` pointing into `Task.dest`, exactly the shape MILL-02 needs. Section 3's shadow-repo NO-GO also confirms MILL-02's own classpath-task override (not a shared shadow-repo mechanism) is the correct approach. | easier | Phase 28 has a measured-working `PathRef`/`Task.dest` template to start from directly (embedded in section 3 above), rather than authoring it from 26-RESEARCH's untested template. |
+| MILL-03 | Not directly probed by Phase 26 (no Arrow-consumption probe was in scope this phase), and unaffected by section 3's Mill-line decision beyond confirming which Mill line (1.0.6) MILL-03's real-Arrow validation will run against. | unchanged | None beyond "target Mill 1.0.6", already captured by MILL-01/02's rows. |
+
+```
+Both phases remain independently well-scoped: yes
+```
+
+Phase 27 (sbt 1.x, Pattern 1 + Pattern 3, measured-working end to end in section 1) and Phase 28 (Mill 1.0.6,
+Pattern 4, measured-working `runClasspath` override in section 3, with one explicitly named deferred
+isolation question folded into MILL-01's scope) can both begin planning directly from this document without
+re-measuring anything section 1-3 already settled.
+
+---
+
+## 5. Evidence index
+
+| Claim | Section | Test class | Evidence file | Plan SUMMARY |
+|---|---|---|---|---|
+| Harness proof: real sbt 1.10.7 resolves a fixture jar off a `file://` repo; a bogus sbt command fails loudly with captured output (not silently) | (harness precondition for §1-2) | `SpikeHarnessSmokeTest` | `evidence/26-01-sbt-harness-smoke.txt`, `evidence/26-01-loud-failure-control.txt` | `26-01-SUMMARY.md` |
+| Harness proof: real Mill 0.12.5 reports its own version | (harness precondition for §3) | `SpikeHarnessSmokeTest` | `evidence/26-01-mill-version.txt` | `26-01-SUMMARY.md` |
+| FC-1.1: 0 denylist hits on `Compile`/`Runtime` fullClasspath while the fixture jar remains present | 1 | `SbtToolClasspathIsolationProbeTest` | `evidence/26-02-fc11-compile-fullclasspath.txt`, `evidence/26-02-fc11-runtime-fullclasspath.txt` | `26-02-SUMMARY.md` |
+| FC-1.2: the isolated `kettleToolClasspath` genuinely resolves `asm-9.10.1` + `kotlin-metadata-jvm-2.4.0` + kettle-consumer's transitives | 1 | `SbtToolClasspathIsolationProbeTest` | `evidence/26-02-fc12-tool-classpath.txt` | `26-02-SUMMARY.md` |
+| FC-1.3: a genuine forked `Fork.java` subprocess produces a real `.tasty`-carrying derived jar | 1 | `SbtToolClasspathIsolationProbeTest` | `evidence/26-02-fc13-derived-jar-entries.txt` | `26-02-SUMMARY.md` |
+| FC-1.4: the hostile-neighbor negative control — forked invocation unaffected by a provably-loaded conflicting global-plugin `asm-7.0` | 1 | `SbtHostileNeighborProbeTest` | `evidence/26-02-fc14-hostile-neighbor.txt` | `26-02-SUMMARY.md` |
+| FC-1.5a: sbt 1.x (`scalaVersion=2.12.20`) vs sbt 2.x (`scalaVersion=3.8.4`) major-split, both legs live | 2 | `SbtMajorVersionSplitProbeTest` | `evidence/26-03-fc15-scala-versions.txt` | `26-03-SUMMARY.md` |
+| FC-1.5b: the real published `_2.12_1.0` cross-suffix and the FAILED-AS-EXPECTED sbt-2.x `addSbtPlugin` resolution attempt (`_sbt2_3` requested) | 2 | `SbtMajorVersionSplitProbeTest` | `evidence/26-03-fc15-cross-major-resolution.txt` | `26-03-SUMMARY.md` |
+| FC-2.1: clean cold-cache resolve — SHADOW wins with self-consistent (matching) checksums | 3 | `ShadowMavenRepoProbeTest` | `evidence/26-04-fc21-clean-resolve.txt` | `26-04-SUMMARY.md` |
+| FC-2.2: checksum-mismatch variant — CHECKSUM-HARD-FAIL, coursier refuses a shadow jar carrying the original's `.sha1` | 3 | `ShadowMavenRepoProbeTest` | `evidence/26-04-fc22-checksum-mismatch.txt` | `26-04-SUMMARY.md` |
+| FC-2.3: warm-cache variant — ORIGINAL-STILL-WINS-WARM, coursier's per-coordinate stickiness | 3 | `ShadowMavenRepoProbeTest` | `evidence/26-04-fc23-warm-cache.txt` | `26-04-SUMMARY.md` |
+| Mill-line decision (`MILL LINE FOR PHASE 28 = 1.0.6`), the working `runClasspath` override, the two bootstrap corrections, and the deferred Mill-isolation question | 1, 3 | `MillClasspathOverrideProbeTest` | `evidence/26-04-mill-line-decision.txt` | `26-04-SUMMARY.md` |
