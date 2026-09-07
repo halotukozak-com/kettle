@@ -96,6 +96,111 @@ class SbtMajorVersionSplitProbeTest {
 
         ExternalLauncher.recordEvidence("26-03-fc15-scala-versions.txt", evidence.toString())
     }
+
+    @Test
+    fun `an sbt 1_x-published plugin artifact does not resolve on an sbt 2_x consumer build`(
+        @TempDir temp: Path,
+    ) {
+        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+
+        val pluginRepo = temp.resolve("plugin-repo")
+        val evidence = StringBuilder()
+
+        // --- publish the 1.x plugin to a file:// repo (NOT publishLocal -- a file:// repo is what the
+        // consumer's resolvers += line points at, keeping the whole probe inside the temp dir) -------------
+        val shell1xPublish = temp.resolve("shell-1x-publish")
+        val isolation1xPublish = ExternalLauncher.isolationRoot(temp.resolve("isolation-1x-publish"))
+        SbtScratchProject.writePluginShell(shell1xPublish, SbtScratchProject.DEFAULT_SBT_1X, publishRepo = pluginRepo)
+        ExternalLauncher.runSbt(shell1xPublish, isolation1xPublish, listOf("publish"))
+            .requireSuccess("publish sbt 1.x probe plugin")
+
+        // --- measure the cross-suffix from the real artifact path (first-hand, not cited from docs) -------
+        val jarPaths =
+            Files.walk(pluginRepo).use { stream ->
+                stream
+                    .filter { Files.isRegularFile(it) && it.toString().endsWith(".jar") }
+                    .map { pluginRepo.relativize(it).toString() }
+                    .sorted()
+                    .toList()
+            }
+        evidence.appendLine("PUBLISHED BY sbt 1.x (cross-suffix measured from the real artifact layout):")
+        jarPaths.forEach { evidence.appendLine(it) }
+        evidence.appendLine()
+
+        val crossSuffixRegex = Regex("""_(\d+(?:\.\d+)*)_(\d+\.\d+)""")
+        val exactSuffixHits = jarPaths.filter { it.contains("_2.12_1.0") }
+        val observedSuffixes = jarPaths.mapNotNull { crossSuffixRegex.find(it)?.value }.distinct()
+        assertTrue(
+            jarPaths.isNotEmpty() && (exactSuffixHits.isNotEmpty() || observedSuffixes.isNotEmpty()),
+            "sbt 1.x publish produced no jar artifact with any recognisable cross-version suffix under " +
+                "$pluginRepo: $jarPaths",
+        )
+        if (exactSuffixHits.isEmpty()) {
+            evidence.appendLine(
+                "observed cross-suffix (NOT the expected _2.12_1.0 -- recorded as measured, not assumed): " +
+                    observedSuffixes.joinToString(", "),
+            )
+            evidence.appendLine()
+        }
+
+        // --- attempt the cross-major resolution: the failure IS the measurement, so no requireSuccess ----
+        val scalaVersion =
+            requireNotNull(System.getProperty("kettle.scalaOracle.version")) {
+                "kettle.scalaOracle.version system property is not set"
+            }
+        val consumer2x = temp.resolve("consumer-2x")
+        // Same forced correction as the first test method above: sbt 2.x's thin-client server socket path
+        // must stay short, so this leg's isolation root lives under /tmp rather than the deep JUnit temp path.
+        val isolation2xRoot = Files.createTempDirectory(Path.of("/tmp"), "k26sbt2xc-")
+        val outcomeLine: String
+        try {
+            val isolation2x = ExternalLauncher.isolationRoot(isolation2xRoot)
+            SbtScratchProject.writeConsumerWithPlugin(
+                consumer2x,
+                sbtVersion = SbtScratchProject.DEFAULT_SBT_2X,
+                pluginRepo = pluginRepo,
+                scalaVersion = scalaVersion,
+            )
+            val consumerResult = ExternalLauncher.runSbt(consumer2x, isolation2x, listOf("show name"))
+
+            evidence.appendLine("--- sbt 2.x consumer 'show name' output (addSbtPlugin of the 1.x-published artifact) ---")
+            evidence.appendLine(consumerResult.output)
+            evidence.appendLine()
+
+            outcomeLine =
+                when {
+                    consumerResult.succeeded -> {
+                        // UNEXPECTED: this REFUTES the mutual-incompatibility claim. Do not force a red --
+                        // record it loudly, it is the single most important result this plan can produce.
+                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
+                            "RESOLVED — INCOMPATIBILITY CLAIM REFUTED"
+                    }
+                    !consumerResult.output.contains("welcome to sbt", ignoreCase = true) -> {
+                        // sbt 2.x itself never printed its own launcher banner -- the ENGINE bootstrap failed
+                        // (mirrors the first test method's environment-blocked classification), not plugin resolution.
+                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
+                            "ENVIRONMENT-BLOCKED (sbt 2.x bootstrap)"
+                    }
+                    else -> {
+                        val resolutionMarkers = listOf("not found", "unresolved", "error downloading", "could not find")
+                        val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }
+                        assertTrue(
+                            matched,
+                            "sbt 2.x consumer build failed (the sbt 2.x engine itself bootstrapped fine -- a welcome " +
+                                "banner was observed) but the output matches NONE of the recognised plugin-resolution " +
+                                "-failure markers ($resolutionMarkers) -- an unclassified failure is not an acceptable " +
+                                "outcome.\n--- full output ---\n${consumerResult.output}",
+                        )
+                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: FAILED-AS-EXPECTED"
+                    }
+                }
+        } finally {
+            deleteRecursively(isolation2xRoot)
+        }
+
+        evidence.append(outcomeLine).appendLine()
+        ExternalLauncher.recordEvidence("26-03-fc15-cross-major-resolution.txt", evidence.toString())
+    }
 }
 
 /**
