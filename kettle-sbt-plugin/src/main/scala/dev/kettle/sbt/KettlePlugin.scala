@@ -38,21 +38,35 @@ object KettlePlugin extends AutoPlugin {
    *
    * CYCLE HAZARD (27-RESEARCH's own illustrative example is cyclic and fails at sbt load -- do NOT
    * write `config / externalDependencyClasspath := substitute((config / externalDependencyClasspath).value, ...)`,
-   * a key defined in terms of its own `.value`). This overrides the DOWNSTREAM key `dependencyClasspath`
-   * instead, reading the DIFFERENT upstream keys `externalDependencyClasspath` + `internalDependencyClasspath`
-   * (Context7-verified: `dependencyClasspath`'s default body concatenates exactly those two, and
-   * `fullClasspath` further concatenates `exportedProducts`, so this propagates to `fullClasspath`,
-   * `compile`, `run` and `test` automatically without a cyclic reference anywhere).
+   * a key defined in terms of its own `.value`).
+   *
+   * MEASURED (real sbt 1.10.7 run): the primary form this KDoc originally described -- overriding the
+   * downstream `dependencyClasspath` key -- compiled and loaded with NO cyclic-reference error, and DID
+   * correctly feed `compile` (which reads `dependencyClasspath` directly). It did NOT, however, reach
+   * `run`'s forked classpath: `inspect tree Runtime / run` shows the fork task depends on
+   * `Runtime / fullClasspathAsJars` -> `Runtime / dependencyClasspathAsJars`, a SEPARATE task pair that
+   * reads `externalDependencyClasspath` + `managedClasspath` directly, bypassing `dependencyClasspath`
+   * entirely -- a real `KETTLE-SBT-RUN=8` run failed with `NoClassDefFoundError: kettle/dataenum/Money$`
+   * against the unsubstituted plain jar even though `compile` (same invocation) had already substituted.
+   *
+   * FIX (still non-cyclic, one level lower): override `managedClasspath` instead, reading a FRESH
+   * `Classpaths.managedJars(config, classpathTypes.value, update.value)` call (never `.value` on
+   * `managedClasspath` itself -- no self-reference, so no cycle) -- the exact same construction
+   * `kettleToolClasspath` already uses for the hidden `kettle-tool` config below. `managedClasspath` is
+   * the common input BOTH `externalDependencyClasspath` (-> `dependencyClasspath` -> `compile`) AND
+   * `dependencyClasspathAsJars` (-> `fullClasspathAsJars` -> `run`'s fork) are built from, so substituting
+   * at this one point propagates to `compile`, `run` and `test` alike WITHOUT double-deriving (a second
+   * substitution pass over an already-derived, still-`@Metadata`-carrying jar would be a real bug -- this
+   * single override point makes that impossible by construction).
    *
    * BOTH `Compile` and `Runtime` are mandatory (ARCHITECTURE.md Anti-Pattern 2 / ROADMAP SC1's explicit
    * "BOTH" bar) -- wiring only `Compile` is the exact historical Gradle mistake 23-RESEARCH Q4 recorded.
    */
   private def scopedOverride(config: Configuration): Setting[_] =
-    config / dependencyClasspath := {
-      val orig = (config / externalDependencyClasspath).value
-      val internal = (config / internalDependencyClasspath).value
+    config / managedClasspath := {
+      val raw = Classpaths.managedJars(config, classpathTypes.value, update.value)
       KettleClasspathOverride.substitute(
-        entries = orig,
+        entries = raw,
         toolClasspath = kettleToolClasspath.value,
         kettleVersion = KettleBuildInfo.kettleVersion,
         scalaVersion = scalaVersion.value,
@@ -60,7 +74,7 @@ object KettlePlugin extends AutoPlugin {
         workDir = target.value / "kettle-derived",
         log = streams.value.log,
         scopeName = config.name,
-      ) ++ internal
+      )
     }
 
   override lazy val projectSettings: Seq[Setting[_]] = Seq(
