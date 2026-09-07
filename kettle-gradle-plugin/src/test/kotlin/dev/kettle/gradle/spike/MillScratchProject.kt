@@ -11,16 +11,27 @@ import java.nio.file.Path
 object MillScratchProject {
     /** 26-RESEARCH § "Pattern 4": the installed launcher is 0.12.5; the spike DECIDES and RECORDS which
      *  line Phase 28 targets. `.mill-version` pins whichever line a probe run chose.
-     *  PLACEHOLDER, not a measured value -- 26-RESEARCH.md cites Mill 1.x's head as "1.1.x"/"1.1.8" but
-     *  never "1.0.6"; 26-04 Task 3 MUST query Context7/WebSearch for the actual current 1.x release
-     *  before bootstrapping and correct this constant (and its build.mill API) to match, recording
-     *  the real version used in evidence -- never silently trust this literal. */
+     *  MEASURED (26-04 Task 3): `1.0.6` is a real Mill 1.x release (GitHub tag `1.0.6`, published
+     *  2025-10-01; `com.lihaoyi:mill-dist:1.0.6` on Maven Central) and was bootstrapped and run for real
+     *  by this spike -- the `mvnDeps`/`mvn"..."`/`Task{}`/`PathRef(Task.dest)` override idiom in
+     *  [buildMill] compiled and ran unmodified against it. Homebrew's current stable is `1.1.8`; the
+     *  1.x override API is stable across the line, so the exact patch is immaterial to Phase 28's scope. */
     const val MILL_1X_CANDIDATE: String = "1.0.6"
     const val MILL_0_12_INSTALLED: String = "0.12.5"
 
     /**
-     * Writes `.mill-version` containing [millVersion], and either `build.mill` (1.x line, `millVersion`
-     * does not start with `"0."`) or `build.sc` (0.12 line, `millVersion` starts with `"0."`).
+     * Writes `.mill-version` and either `build.mill` (1.x line, `millVersion` does not start with `"0."`)
+     * or `build.sc` (0.12 line, `millVersion` starts with `"0."`). Any pre-existing `build.mill`/`build.sc`
+     * from an earlier call on the same [projectDir] is deleted first (Mill 1.x otherwise warns "Multiple
+     * root build files found ..." and picks the wrong one during a fall-back retry).
+     *
+     * FORCED CORRECTION (26-04 / Task 3, real Mill bootstrap error): the 1.x `.mill-version` is written
+     * as `<millVersion>-jvm`, NOT bare `<millVersion>`. The Mill bootstrap script defaults to a GraalVM
+     * *native-image* launcher whose macOS-amd64 build requires CPU features (AVX2/BMI/FMA/...) that
+     * Rosetta 2 does not emulate -- this repo's Gradle test JVM is the x86_64 Homebrew JDK, so on an
+     * Apple-Silicon machine the native launcher aborts with "The current machine does not support all of
+     * the following CPU features that are required by the image: [CX8, CMOV, ... AVX2 ...]". The `-jvm`
+     * suffix selects Mill's plain JVM distribution instead (same Mill, same API, runs on any JVM).
      */
     fun writeRunClasspathOverride(
         projectDir: Path,
@@ -28,11 +39,14 @@ object MillScratchProject {
         scalaVersion: String,
         repos: List<Path>,
     ): Path {
-        write(projectDir.resolve(".mill-version"), "$millVersion\n")
+        Files.deleteIfExists(projectDir.resolve("build.mill"))
+        Files.deleteIfExists(projectDir.resolve("build.sc"))
 
         if (millVersion.startsWith("0.")) {
+            write(projectDir.resolve(".mill-version"), "$millVersion\n")
             write(projectDir.resolve("build.sc"), buildSc(scalaVersion, repos))
         } else {
+            write(projectDir.resolve(".mill-version"), "$millVersion-jvm\n")
             write(projectDir.resolve("build.mill"), buildMill(scalaVersion, repos))
         }
 
