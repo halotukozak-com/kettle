@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.consumer.support.KotlinJarClassifier
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform
 import dev.kettle.gradle.support.KettleConsumerSampleProject
 import org.gradle.testkit.runner.GradleRunner
@@ -130,7 +131,7 @@ class StdlibPassThroughTest {
         ) {
             val jar = emptyJar(dir, name)
             assertTrue(
-                KettleDerivedJarTransform.isKotlinRuntimeJar(jar.toFile()),
+                KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()),
                 "expected isKotlinRuntimeJar($name) to be true on the filename-prefix signal alone",
             )
             Files.delete(jar)
@@ -151,7 +152,7 @@ class StdlibPassThroughTest {
         ) {
             val jar = emptyJar(dir, name)
             assertFalse(
-                KettleDerivedJarTransform.isKotlinRuntimeJar(jar.toFile()),
+                KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()),
                 "expected isKotlinRuntimeJar($name) to be false -- none of the three signals should match",
             )
             Files.delete(jar)
@@ -166,7 +167,7 @@ class StdlibPassThroughTest {
     ) {
         val jar = jarWithRuntimeComponentManifest(dir, "totally-unrelated-name.jar")
         assertTrue(
-            KettleDerivedJarTransform.isKotlinRuntimeJar(jar.toFile()),
+            KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()),
             "a jar whose ONLY signal is a Kotlin-Runtime-Component: manifest line must still be denylisted",
         )
     }
@@ -179,7 +180,7 @@ class StdlibPassThroughTest {
     ) {
         val jar = jarWithKotlinModuleEntry(dir, "another-unrelated-name.jar")
         assertTrue(
-            KettleDerivedJarTransform.isKotlinRuntimeJar(jar.toFile()),
+            KotlinJarClassifier.isKotlinRuntimeJar(jar.toFile()),
             "a jar whose ONLY signal is a META-INF/kotlin-stdlib*.kotlin_module entry must still be denylisted",
         )
     }
@@ -191,7 +192,7 @@ class StdlibPassThroughTest {
         val realJar = realKotlinStdlibJar
         assertTrue(Files.isRegularFile(realJar), "expected a real kotlin-stdlib jar file at $realJar")
         assertTrue(
-            KettleDerivedJarTransform.isKotlinRuntimeJar(realJar.toFile()),
+            KotlinJarClassifier.isKotlinRuntimeJar(realJar.toFile()),
             "expected isKotlinRuntimeJar to be true for the real kotlin-stdlib jar $realJar",
         )
         assertTrue(

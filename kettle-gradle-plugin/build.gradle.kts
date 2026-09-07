@@ -120,6 +120,8 @@ dependencies {
     // the injected classloader would make KGP's plugins.withType() lookup silently skip this plugin.
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion")
     implementation(project(":kettle-model"))
+    // Phase 25 / SHARE-01: the shared, tool-agnostic Kotlin-jar classifier + on-disk derived-jar cache.
+    implementation(project(":kettle-consumer-support"))
     // Deliberately NO in-build project dependency on the kettle-compiler-plugin module — the compiler
     // plugin runs inside kotlinc's classloader and must be referenced by Maven coordinates only
     // (ARCHITECTURE.md Anti-Pattern 3).
@@ -162,6 +164,9 @@ val kettleTestRepoPublishTasks =
         // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. 24-02's local/anonymous-
         // class skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
         ":kettle-metadata-frontend",
+        // Phase 25 / SHARE-01: kettle-gradle-plugin's published POM now references kettle-consumer-support;
+        // the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
+        ":kettle-consumer-support",
     ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
