@@ -1,0 +1,68 @@
+hostile.sbt (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/gb/plugins/hostile.sbt) contents:
+// Phase 26 / FC-1.4 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
+// classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the fork is genuine, this is
+// invisible to it.
+libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
+
+proof sbt loaded the hostile dependency:
+hostile asm-7.0 artifact resolved and cached at: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/7.0/.asm-7.0.pom__md5
+
+Compile/fullClasspath (hostile neighbor present):
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+Runtime/fullClasspath (hostile neighbor present):
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/project/target/scala-3.8.4/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+--- sbt kettleDerive output (hostile neighbor present) ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project global-plugins from hostile.sbt...
+[info] loading global plugins from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/isolation/gb/plugins
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/project/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to kettle-sbt-isolation-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/project/)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-2607862936243661455/project/target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar — patched=9 created=0 backed=14 skipped=0
+[success] Total time: 2 s, completed Sep 7, 2026, 10:31:27 AM
+
+
+derived jar entries (hostile neighbor present, sorted):
+META-INF/MANIFEST.MF
+META-INF/dev.kettle_kettle-testkit_dataEnumSealedFixture.kotlin_module
+kettle/dataenum/Circle$.class
+kettle/dataenum/Circle.class
+kettle/dataenum/Circle.tasty
+kettle/dataenum/Money$.class
+kettle/dataenum/Money.class
+kettle/dataenum/Money.tasty
+kettle/dataenum/Palette$.class
+kettle/dataenum/Palette$GREEN.class
+kettle/dataenum/Palette.class
+kettle/dataenum/Palette.tasty
+kettle/dataenum/Polygon.class
+kettle/dataenum/Polygon.tasty
+kettle/dataenum/Ratio$.class
+kettle/dataenum/Ratio.class
+kettle/dataenum/Ratio.tasty
+kettle/dataenum/Shape.class
+kettle/dataenum/Shape.tasty
+kettle/dataenum/Square$.class
+kettle/dataenum/Square.class
+kettle/dataenum/Square.tasty
+kettle/dataenum/Suit$.class
+kettle/dataenum/Suit.class
+kettle/dataenum/Suit.tasty
+kettle/dataenum/Triangle$.class
+kettle/dataenum/Triangle.class
+kettle/dataenum/Triangle.tasty
+
+FC-1.4: forked invocation UNAFFECTED by a parent-first asm-7.0 global plugin dependency: yes
