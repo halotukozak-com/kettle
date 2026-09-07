@@ -229,9 +229,12 @@ major to target and confirms the isolation pattern)
   Question 1) and the injected-resolver bare-`addSbtPlugin` path (Pitfall A) — completed 2026-09-07
   (Maven-POM published as `kettle-sbt-plugin_2.12_1.0`; Open Question 1 CONFIRMED — 0 tool-leak on the
   plugin's own 86-entry classpath; Pitfall A CLOSED — bare `addSbtPlugin` resolves the hidden config)
-- [ ] 27-02-PLAN.md — SBT-01: `KettleClasspathOverride` (classify → cache → `Fork.java` → substitute) wired
+- [x] 27-02-PLAN.md — SBT-01: `KettleClasspathOverride` (classify → cache → `Fork.java` → substitute) wired
   into BOTH `Compile` and `Runtime`, proven by a real from-scratch consumer that compiles a TASTY-only
-  construct and executes on a forked JVM
+  construct and executes on a forked JVM — completed 2026-09-07 (`SbtPluginSubstitutionTest`: derived jar
+  content-identified on both scopes, original plain jar absent from both, `kotlin-stdlib` byte-identical,
+  real `compile` + real forked-JVM `run` printing `KETTLE-SBT-RUN=8`; MEASURED that `managedClasspath`,
+  not `dependencyClasspath`, is the override point that reaches `run`'s forked classpath)
 - [ ] 27-03-PLAN.md — SBT-02: three sequential real sbt runs proving cache no-op + cold-cache control;
   SBT-03: hostile-neighbour classpath purity and a decisive out-of-process fork proof
 - [ ] 27-04-PLAN.md — SBT-04: real published `io.arrow-kt` Arrow from Central via only the new plugin,
@@ -313,7 +316,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
-| 27. sbt Delivery                                  | v1.3      | 1/5            | In progress | -          |
+| 27. sbt Delivery                                  | v1.3      | 2/5            | In progress | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
@@ -337,7 +340,7 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 2/5 phases, 9 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 2/5 phases, 10 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
@@ -357,4 +360,15 @@ CONFIRMED (the plugin's own 86-entry `Compile / dependencyClasspath` carries `ke
 ZERO `kettle-consumer`/ASM/`kotlin-metadata-jvm`/engine-module entries) and Pitfall A CLOSED (a from-scratch
 consumer with no Kettle line in its own `build.sbt` resolves the hidden `kettle-tool` config via the plugin's
 injected resolver). `SbtPluginFixture` (publish-the-real-module + scratch-consumer harness) is now the base
-for 27-02..05. No requirement IDs ticked (27-01 carries `requirements: []`).
+for 27-02..05. No requirement IDs ticked (27-01 carries `requirements: []`). 27-02 (2026-09-07, SBT-01)
+wrote the phase's core new mechanism: `KettleClasspathOverride.substitute` (classify via `KotlinJarClassifier`
+→ cache via `DerivedJarCache` → derive via a real `sbt.Fork.java` subprocess → substitute) wired into BOTH
+`Compile` and `Runtime` in `KettlePlugin.scala`. MEASURED: the primary non-cyclic override form
+(`dependencyClasspath`) loaded with no cyclic-reference error and fed `compile`, but a real `sbt run`
+proved sbt's forked-run classpath is built from a DIFFERENT task pair (`fullClasspathAsJars` /
+`dependencyClasspathAsJars`) that bypasses `dependencyClasspath` — fixed, still non-cyclically, by
+overriding `managedClasspath` instead. `SbtPluginSubstitutionTest`: a bare `addSbtPlugin` consumer gets the
+derived `.tasty`-carrying jar (content-identified) on BOTH scoped classpaths, the original plain jar absent
+from both, `kotlin-stdlib` byte-identical, a real TASTY-only `compile`, and a real forked-JVM `run` printing
+`KETTLE-SBT-RUN=8`. Full spike suite 16/16 green. No requirement IDs ticked (27-02 carries
+`requirements: []`; SBT-01..04 tick in 27-05).
