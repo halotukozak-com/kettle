@@ -1,5 +1,5 @@
-original sha256 = edc02fe0a0a76811f6a2468c7a0a1fed92147f2eaf42e9cc851f70aeec685b0f
-shadow   sha256 = f6b19d0d22e52bfd40e6c83c01841a470add0435689d21ef07ff94fb86adcabe
+original sha256 = 0cd41b3e42422eb8dd8131a271462a1ffc972c92629cf984555a988ed14ae020
+shadow   sha256 = 2223b29851445db87fb03dbb2b107c0eb7367f890c7357462cc43a9843c4521c
 shadow published .sha1 (deliberately == original's, per MISMATCHED mode) confirmed by LocalMavenRepoFixture
 FC-2.2 outcome: CHECKSUM-HARD-FAIL (exit=1)
 
@@ -9,11 +9,11 @@ copying runtime jar...
 [info] [launcher] getting Scala 2.12.20 (for sbt)...
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
 [info] loading settings for project project-build from plugins.sbt...
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/project/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/project/project
 [info] loading settings for project root from build.sbt...
-[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/project/)
+[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/project/)
 [error] lmcoursier.internal.shaded.coursier.error.FetchError$DownloadingArtifacts: Error fetching artifacts:
-[error] file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 69bbb078275bee1d9893b2316a1c79857ee15cfe in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 1ecbc964c907265c2e0b83dc52032c342783abe8)
+[error] file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 4416c100874120f3d73562ff879fb2d19bdd57fc in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 77702834d1eaf6f0653818b1014aa6cfc41d9aae)
 [error] 
 [error] 	at lmcoursier.internal.shaded.coursier.Artifacts$.$anonfun$fetchArtifacts$9(Artifacts.scala:365)
 [error] 	at lmcoursier.internal.shaded.coursier.util.Task$.$anonfun$flatMap$extension$1(Task.scala:14)
@@ -26,7 +26,7 @@ copying runtime jar...
 [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
 [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 [error] 	at java.base/java.lang.Thread.run(Thread.java:1583)
-[error] Caused by: lmcoursier.internal.shaded.coursier.cache.ArtifactError$WrongChecksum: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 69bbb078275bee1d9893b2316a1c79857ee15cfe in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 1ecbc964c907265c2e0b83dc52032c342783abe8)
+[error] Caused by: lmcoursier.internal.shaded.coursier.cache.ArtifactError$WrongChecksum: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 4416c100874120f3d73562ff879fb2d19bdd57fc in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 77702834d1eaf6f0653818b1014aa6cfc41d9aae)
 [error] 	at lmcoursier.internal.shaded.coursier.cache.FileCache.$anonfun$validateChecksum$4(FileCache.scala:173)
 [error] 	at scala.concurrent.Future$.$anonfun$apply$1(Future.scala:659)
 [error] 	at scala.util.Success.$anonfun$map$1(Try.scala:255)
@@ -38,5 +38,5 @@ copying runtime jar...
 [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 [error] 	at java.base/java.lang.Thread.run(Thread.java:1583)
 [error] (update) lmcoursier.internal.shaded.coursier.error.FetchError$DownloadingArtifacts: Error fetching artifacts:
-[error] file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 69bbb078275bee1d9893b2316a1c79857ee15cfe in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9004117569672797997/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 1ecbc964c907265c2e0b83dc52032c342783abe8)
+[error] file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar: wrong checksum: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar (expected SHA-1 4416c100874120f3d73562ff879fb2d19bdd57fc in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13385226872920424490/shadow-repo/com/example/foo/1.0/foo-1.0.jar.sha1, got 77702834d1eaf6f0653818b1014aa6cfc41d9aae)
 
