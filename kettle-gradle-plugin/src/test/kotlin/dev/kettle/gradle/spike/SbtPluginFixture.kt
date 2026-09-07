@@ -139,6 +139,61 @@ object SbtPluginFixture {
         return projectDir
     }
 
+    /**
+     * Phase 27 / SBT-02 & SBT-03: the SAME from-scratch `kettle-dataenum-fixture` consumer
+     * [SbtPluginSubstitutionTest] (27-02) built inline for SBT-01 -- hoisted here so SBT-02's cache no-op
+     * test and SBT-03's hostile-neighbour + fork-proof tests share ONE definition rather than two drifting
+     * copies. Zero other Kettle lines in `build.sbt` beyond the fixture coordinate (SBT-01's bar,
+     * preserved even though these callers don't re-assert it). `Compile / run / fork := true` forces a
+     * genuinely separate JVM for `run`; `TransformMain` prints `KETTLE-SBT-RUN=8` on a real compile of a
+     * TASTY-only Scala 3 construct (`Money.copy` + a `case Money(amount, _)` match) -- rung-3 real-JVM
+     * evidence any caller that runs `run` can assert on.
+     */
+    fun writeDataEnumConsumer(
+        projectDir: Path,
+        pluginRepo: Path,
+        fixtureRepo: Path,
+        scalaVersion: String,
+        kotlinVersion: String,
+    ): Path {
+        val transformSource =
+            """
+            package kettle.consumer.transform
+
+            import kettle.dataenum.Money
+
+            object TransformConsumer:
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
+                bumped match
+                  case Money(amount, _) => amount
+
+            object TransformMain:
+              def main(args: Array[String]): Unit = println("KETTLE-SBT-RUN=" + TransformConsumer.run)
+            """.trimIndent()
+
+        val buildSbtBody =
+            """
+            ThisBuild / scalaVersion := "$scalaVersion"
+            name := "kettle-sbt-delivery-dataenum-consumer"
+            resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
+            libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
+            libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
+            Compile / run / fork := true
+            """.trimIndent()
+
+        return writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            scalaVersion = scalaVersion,
+            buildSbtBody = buildSbtBody,
+            extraSourceFiles =
+                mapOf(
+                    "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+                ),
+        )
+    }
+
     private fun write(
         file: Path,
         content: String,
