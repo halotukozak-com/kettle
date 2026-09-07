@@ -1,0 +1,4 @@
+Mill Build Tool version 0.12.5
+Java version: 21.0.10, vendor: Homebrew, runtime: /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+Default locale: en_US, platform encoding: UTF-8
+OS name: "Mac OS X", version: 27.0, arch: x86_64
