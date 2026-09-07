@@ -31,7 +31,7 @@ instead of one.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
-- 🚧 **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (planned)
+- 🚧 **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (in progress — Phase 25 complete 2026-09-07)
 
 ## Phases
 
@@ -117,10 +117,10 @@ re-validated this milestone; only delivery correctness is.
   claim is settled by a real scratch-project measurement (Phase 26) before the corresponding implementation
   phase (27/28) begins — mirrors v1.2 Phase 19's foundation-blocker discipline.
 
-- [ ] **Phase 25: Shared Consumer-Support Extraction** — `kettle-consumer-support`, a new tool-agnostic module
+- [x] **Phase 25: Shared Consumer-Support Extraction** — `kettle-consumer-support`, a new tool-agnostic module
   hoisting the jar classifier and cache-key logic out of `kettle-gradle-plugin`, so sbt/Mill don't each grow
   their own copy of a denylist that has already drifted once (v1.2 24-03) — **Requirements**: SHARE-01,
-  SHARE-02, SHARE-03
+  SHARE-02, SHARE-03 — **COMPLETE 2026-09-07** (3/3 plans; `25-GATE-EVIDENCE.md`)
 - [ ] **Phase 26: Foundation Spikes — sbt/Mill Scope-Lock** — real scratch-project probes settle which sbt
   major(s) are in scope and whether a single GAV-identical shadow-Maven-repository substitution mechanism can
   serve multiple tools, before either implementation phase begins — **Requirements**: TSPIKE-01, TSPIKE-02
@@ -278,7 +278,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
 | 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
-| 25. Shared Consumer-Support Extraction            | 2/3 | In Progress|  | -          |
+| 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 0/?            | Not started | -          |
 | 27. sbt Delivery                                  | v1.3      | 0/?            | Not started | -          |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
@@ -304,6 +304,11 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 0/5 phases, 0 plans complete — PLANNED 2026-09-06.** "Build-Tool Delivery Beyond Gradle" — 13/13
-requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26; SBT-01/02/03/04 → 27;
-MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Next: `/gsd:plan-phase 25`.
+**v1.3: 1/5 phases, 3 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
+SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
+(Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
+(`KotlinJarClassifier` verbatim hoist + Gradle-free `DerivedJarCache`), `KettleDerivedJarTransform`
+delegates with zero duplicate left behind, full `:kettle-gradle-plugin` suite green unmodified (30 tests,
+0/0 — SHARE-03 zero regression), frozen five-module `src/main` boundary byte-unchanged
+(`25-GATE-EVIDENCE.md`). SHARE-01/02/03 Validated. Next: `/gsd:plan-phase 26`.

@@ -17,14 +17,28 @@ why Phase 2's foundation spikes exist before implementation commits, mirroring v
 
 ### Shared Foundation
 
-- [ ] **SHARE-01**: Jar-classification logic (`carriesKotlinMetadata`/`isKotlinRuntimeJar`, currently living
+- [x] **SHARE-01**: Jar-classification logic (`carriesKotlinMetadata`/`isKotlinRuntimeJar`, currently living
   inside `kettle-gradle-plugin`) is extracted into a new, tool-agnostic `kettle-consumer-support` module,
   reused unchanged by every new delivery layer — never copy-pasted per tool.
-- [ ] **SHARE-02**: A shared, content-hash-addressed on-disk cache format —
+  **Validated** — see `25-GATE-EVIDENCE.md` (SC1 + SC2): `dev.kettle.consumer.support.KotlinJarClassifier`
+  is a verbatim hoist in the new `kettle-consumer-support` module (11 real hand-built-jar unit tests, 0
+  failures); `KettleDerivedJarTransform.transform()` delegates both guards to it and its own private
+  `carriesKotlinMetadata`/`indexOfBytes` + companion `isKotlinRuntimeJar` + 5 denylist constants are
+  DELETED (`grep` → 0 residual duplicate).
+- [x] **SHARE-02**: A shared, content-hash-addressed on-disk cache format —
   `(jarContentHash, kettleVersion, scalaVersion) → derivedJarPath` — lives in `kettle-consumer-support`,
   available to any build-tool integration that lacks its own native cache-key equivalent (sbt 1.x, scala-cli).
-- [ ] **SHARE-03**: `kettle-gradle-plugin`'s existing v1.2 Gradle delivery mechanism continues to pass its
+  **Validated** — see `25-GATE-EVIDENCE.md` (SC4): `dev.kettle.consumer.support.DerivedJarCache`
+  (SHA-256 content-hash, temp-then-`ATOMIC_MOVE`) proven by 8 real `@TempDir` on-disk write-then-read
+  round-trip tests, each of the three key axes independently flipping hit→miss. Build-tool-independent
+  (zero gradle/sbt/mill imports); Phases 27/28 consume it directly.
+- [x] **SHARE-03**: `kettle-gradle-plugin`'s existing v1.2 Gradle delivery mechanism continues to pass its
   full existing test suite unmodified after being refactored to consume the shared module — zero regression.
+  **Validated** — see `25-GATE-EVIDENCE.md` (SC3): `./gradlew :kettle-gradle-plugin:test --rerun`
+  `BUILD SUCCESSFUL in 8m 11s`, 10 classes / 30 tests / 0 failures / 0 errors, forced fresh. Only
+  mechanical test-import changes; every v1.2 rung-3 consumer-transform test, the real-Arrow
+  `ArrowTransformAcceptanceTest`, `ScalaConsumerDependencyTest`, and `StdlibPassThroughTest`'s
+  load-bearing nested build all pass unmodified.
 
 ### Foundation Spikes (Scope-Lock)
 
@@ -123,9 +137,9 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SHARE-01 | Phase 25 | Pending |
-| SHARE-02 | Phase 25 | Pending |
-| SHARE-03 | Phase 25 | Pending |
+| SHARE-01 | Phase 25 | Validated |
+| SHARE-02 | Phase 25 | Validated |
+| SHARE-03 | Phase 25 | Validated |
 | TSPIKE-01 | Phase 26 | Pending |
 | TSPIKE-02 | Phase 26 | Pending |
 | SBT-01 | Phase 27 | Pending |
@@ -141,7 +155,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.3 requirements: 13 total
 - Mapped to phases: 13 (100%)
 - Unmapped: 0 ✓
+- Validated: 3 (SHARE-01/02/03) — Pending: 10
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-06 — ROADMAP.md created (Phases 25-29), all 13 requirements mapped, 100% coverage, zero orphans.*
+*Last updated: 2026-09-07 — Phase 25 closed (25-03): SHARE-01/02/03 Validated (`25-GATE-EVIDENCE.md`), 3 Validated / 10 Pending.*
