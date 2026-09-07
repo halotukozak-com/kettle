@@ -11,3 +11,8 @@ local.properties
 
 # Mill build tool output (v1.3 Phase 26+ spikes / Phase 28)
 out/
+
+# sbt build output (v1.3 Phase 27 -- kettle-sbt-plugin lives outside the Gradle build)
+kettle-sbt-plugin/target/
+kettle-sbt-plugin/project/target/
+kettle-sbt-plugin/project/project/
