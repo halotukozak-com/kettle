@@ -1,0 +1,24 @@
+original sha256 = 6fca29a9433096885ae86cfc8be2c98781b7c0ba27f416a72a8a6e3db5edcc1d
+shadow   sha256 = 5d8ba13f5340f644723de4be3aeed55f57d9183f7dd8a16bc06b2f6219713069
+resolved sha256 = 5d8ba13f5340f644723de4be3aeed55f57d9183f7dd8a16bc06b2f6219713069
+FC-2.1 winner: SHADOW
+
+resolvers used (shadow PREPENDED before original; Central appended LAST, only
+services scala3-library -- com.example:foo:1.0 is not on Central):
+  "shadow" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/shadow-repo/"
+  "original" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/original-repo/"
+  Resolver.mavenCentral
+
+isolated coursier cache dir non-empty after run: yes (1 top-level entries)
+
+--- full sbt output ---
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
+[info] [launcher] getting Scala 2.12.20 (for sbt)...
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/project/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to kettle-shadow-repo-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/project/)
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/shadow-repo/com/example/foo/1.0/foo-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3323133464451235900/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+

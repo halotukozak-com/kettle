@@ -220,6 +220,18 @@ object SbtScratchProject {
     /**
      * 26-RESEARCH § "Code Examples" -> "Local shadow Maven repo fixture". When [shadowRepo] is `null` the
      * `"shadow"` resolver entry is omitted -- that is probe C's cold first half (warm-cache variant).
+     *
+     * FORCED CORRECTION (26-04 / FC-2.1 & FC-2.2, real sbt error): the original template set
+     * `externalResolvers := Seq("shadow" at ..., "original" at ...)` with NO Central entry at all,
+     * intending "nothing but these two repos can win". Measured: a real sbt 1.10.7 run then FAILED at
+     * `update` with `sbt.librarymanagement.ResolveException: Error downloading
+     * org.scala-lang:scala3-library_3:<v> ... Not found` in both local repos -- the scratch project's own
+     * Scala 3 standard library (pulled in transitively by `ThisBuild / scalaVersion`) is on Maven Central,
+     * not in either `file://` repo, so replacing all resolvers broke the build before the shadow-vs-original
+     * question could even be asked. Corrected: `Resolver.mavenCentral` is APPENDED after shadow and
+     * original. `com.example:foo:1.0` does not exist on Central (404), so Central only ever services the
+     * Scala toolchain; the shadow-still-prepended-before-original ordering remains the sole determinant of
+     * which `foo-1.0.jar` wins -- the measurement is intact.
      */
     fun writeShadowRepoProbe(
         projectDir: Path,
@@ -232,12 +244,12 @@ object SbtScratchProject {
         writeCommon(projectDir, sbtVersion)
 
         val originalUri = originalRepo.toUri().toString()
-        val resolvers =
+        val localResolvers =
             if (shadowRepo != null) {
                 val shadowUri = shadowRepo.toUri().toString()
-                """Seq("shadow" at "$shadowUri", "original" at "$originalUri")"""
+                """"shadow" at "$shadowUri", "original" at "$originalUri""""
             } else {
-                """Seq("original" at "$originalUri")"""
+                """"original" at "$originalUri""""
             }
 
         val buildSbt =
@@ -247,8 +259,11 @@ object SbtScratchProject {
             lazy val root = (project in file("."))
               .settings(
                 name := "kettle-shadow-repo-probe",
-                // shadow PREPENDED; no ~/.ivy2 and no Central fallback, so nothing but these two repos can win.
-                externalResolvers := $resolvers,
+                // shadow PREPENDED before original; Resolver.mavenCentral appended LAST purely so the
+                // scratch project's own scala3-library_3 can resolve -- com.example:foo:1.0 is not on
+                // Central, so shadow-vs-original ordering is still the only thing that decides which
+                // foo-1.0.jar wins. No ~/.ivy2 (externalResolvers replaces the default chain entirely).
+                externalResolvers := Seq($localResolvers, Resolver.mavenCentral),
                 csrCacheDirectory := file("${coursierCache.toAbsolutePath()}"),
                 libraryDependencies += "com.example" % "foo" % "1.0"
               )
