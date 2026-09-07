@@ -1,0 +1,46 @@
+sbt version: 1.10.7
+plugin coordinate added: dev.kettle % kettle-sbt-plugin % 0.1.0-SNAPSHOT (cross-resolved as kettle-sbt-plugin_2.12_1.0)
+injected tool resolver URL (KettlePlugin.projectSettings resolvers ++=): file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/
+KETTLE_TOOL_REPO / kettle.tool.repo override in effect: no
+KETTLE_CACHE_DIR (per-run, env only -- not a build setting): /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/kettle-cache
+`show kettleToolClasspath` succeeded: true
+output lists asm: true ; output lists kotlin-metadata: true
+
+--- consumer build.sbt (verbatim, off disk) ---
+ThisBuild / scalaVersion := "3.8.4"
+name := "sbt-plugin-resolver-probe"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+
+--- consumer project/plugins.sbt (verbatim, off disk) ---
+resolvers += "kettle-plugin-repo" at "file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/"
+addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+
+--- `sbt show kettleToolClasspath` output ---
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
+[info] [launcher] getting Scala 2.12.20 (for sbt)...
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project consumer-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/consumer/project
+[info] loading settings for project consumer from build.sbt...
+[info] set current project to sbt-plugin-resolver-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/consumer/)
+[info] file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260907.115249-72.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-metadata-frontend/0.1.0-SNAPSHOT/kettle-metadata-frontend-0.1.0-20260907.115249-46.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-mapper/0.1.0-SNAPSHOT/kettle-mapper-0.1.0-20260907.115249-282.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-tasty-emitter/0.1.0-SNAPSHOT/kettle-tasty-emitter-0.1.0-20260907.115249-277.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[info] * /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-model/0.1.0-SNAPSHOT/kettle-model-0.1.0-20260907.115249-282.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.0/kotlin-metadata-jvm-2.4.0.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.8.0/tasty-query_3-1.8.0.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+[info] * /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11975307777088972990/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+[success] Total time: 8 s, completed Sep 7, 2026, 2:01:59 PM
+
+27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): CLOSED
