@@ -1,5 +1,7 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.support.KettleConsumerSampleProject
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -191,6 +193,89 @@ object SbtPluginFixture {
                 mapOf(
                     "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
                 ),
+        )
+    }
+
+    /**
+     * Phase 27 / SBT-04: a from-scratch scratch-consumer that resolves the REAL published
+     * `io.arrow-kt:arrow-core-jvm:2.2.3` from Maven Central (falling back to the plain `arrow-core`
+     * coordinate if the JVM-suffixed one does not resolve -- SBT-04's literal wording, see
+     * [SbtPluginArrowValidationTest]) plus the local `arrow-glue-fixture` glue library published by
+     * [publishArrowGlue], compiles and forks a real JVM printing `KETTLE-SBT-ARROW=<ARROW_EXPECTED_RUN_OUTPUT>`.
+     * The Scala source is [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition,
+     * shared with the shipped v1.2 Gradle `ArrowTransformAcceptanceTest`, never duplicated here.
+     */
+    fun writeArrowConsumer(
+        projectDir: Path,
+        pluginRepo: Path,
+        glueRepo: Path,
+        scalaVersion: String,
+        arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
+    ): Path {
+        val (arrowGroup, arrowArtifact, arrowVersion) = arrowCoreCoordinate.split(":").let { Triple(it[0], it[1], it[2]) }
+        val (stdlibGroup, stdlibArtifact, stdlibVersion) =
+            KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE.split(":").let { Triple(it[0], it[1], it[2]) }
+
+        val buildSbtBody =
+            """
+            ThisBuild / scalaVersion := "$scalaVersion"
+            name := "sbt-plugin-arrow-probe"
+            resolvers += "glue-repo" at "${glueRepo.toUri()}"
+            // Real published Arrow, straight from Maven Central. sbt/Ivy has no Gradle variant selection, so the
+            // JVM artifact Gradle variant-selects to is named directly -- the SAME published artifact, zero Kettle
+            // involvement in Arrow's own build.
+            libraryDependencies += "$arrowGroup" % "$arrowArtifact" % "$arrowVersion"
+            libraryDependencies += "${KettleConsumerSampleProject.FIXTURE_GROUP}" % "${KettleConsumerSampleProject.ARROW_GLUE_NAME}" % "${KettleConsumerSampleProject.ARROW_GLUE_VERSION}"
+            // Arrow declares kotlin-stdlib as a runtime-only dependency, so it is absent from the compile classpath
+            // -- but Arrow's derived TASTY references kotlin.jvm.functions.FunctionN, which scalac must see as a
+            // Java-interop class. KotlinJarClassifier passes this jar through byte-unchanged.
+            libraryDependencies += "$stdlibGroup" % "$stdlibArtifact" % "$stdlibVersion"
+            // NOT Kettle-specific: forces a genuinely separate JVM for `run` (rung-3 evidence).
+            Compile / run / fork := true
+            Compile / mainClass := Some("kettle.consumer.arrow.ArrowSbtMain")
+            """.trimIndent()
+
+        val arrowSbtMainSource =
+            """
+            package kettle.consumer.arrow
+
+            object ArrowSbtMain:
+              def main(args: Array[String]): Unit =
+                println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
+            """.trimIndent()
+
+        return writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            scalaVersion = scalaVersion,
+            buildSbtBody = buildSbtBody,
+            extraSourceFiles =
+                mapOf(
+                    "src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
+                        KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                    "src/main/scala/kettle/consumer/arrow/ArrowSbtMain.scala" to arrowSbtMainSource,
+                ),
+        )
+    }
+
+    /**
+     * Publishes the plain-kotlinc `com.example:arrow-glue-fixture:1.0` jar (the same one
+     * [dev.kettle.gradle.ArrowTransformAcceptanceTest] consumes on the Gradle side) into [repoRoot] as a
+     * local Maven-format repo, mirroring [publishFixture].
+     */
+    fun publishArrowGlue(repoRoot: Path): Path {
+        val glueJar =
+            Path.of(
+                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+                }.substringBefore(File.pathSeparatorChar),
+            )
+        return LocalMavenRepoFixture.publishJar(
+            repoRoot = repoRoot,
+            group = KettleConsumerSampleProject.FIXTURE_GROUP,
+            artifact = KettleConsumerSampleProject.ARROW_GLUE_NAME,
+            version = KettleConsumerSampleProject.ARROW_GLUE_VERSION,
+            jar = glueJar,
         )
     }
 
