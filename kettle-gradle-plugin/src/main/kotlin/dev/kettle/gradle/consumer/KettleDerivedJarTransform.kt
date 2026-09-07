@@ -1,5 +1,6 @@
 package dev.kettle.gradle.consumer
 
+import dev.kettle.consumer.support.KotlinJarClassifier
 import org.gradle.api.artifacts.transform.CacheableTransform
 import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.InputArtifactDependencies
@@ -17,7 +18,6 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.ExecOperations
-import java.util.zip.ZipFile
 import javax.inject.Inject
 
 /**
@@ -78,11 +78,12 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
 
         // Pitfall D (24-RESEARCH.md §2): a real Kotlin runtime jar (kotlin-stdlib and its JDK7/8/common
         // siblings, kotlin-reflect, kotlinx-coroutines-*, org.jetbrains:annotations) HAS @Metadata and IS an
-        // MRJAR, so it would otherwise pass carriesKotlinMetadata below and be sent to ConsumerMain --
-        // catastrophic (stdlib is huge, full of constructs the front-end refuses, and a Scala 3 consumer
-        // never consumes Kotlin stdlib types as native Scala; it stays on the classpath as plain Java
-        // interop for kotlin.jvm.internal.Intrinsics etc.). This guard MUST run before the @Metadata check.
-        if (isKotlinRuntimeJar(input)) {
+        // MRJAR, so it would otherwise pass KotlinJarClassifier.carriesKotlinMetadata below and be sent to
+        // ConsumerMain -- catastrophic (stdlib is huge, full of constructs the front-end refuses, and a
+        // Scala 3 consumer never consumes Kotlin stdlib types as native Scala; it stays on the classpath as
+        // plain Java interop for kotlin.jvm.internal.Intrinsics etc.). This guard MUST run before the
+        // @Metadata check. Classification is delegated to kettle-consumer-support (Phase 25 / SHARE-01).
+        if (KotlinJarClassifier.isKotlinRuntimeJar(input)) {
             outputs.file(input)
             return
         }
@@ -97,7 +98,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         // "emitter wrote no runtime-backing sidecar" -- DerivedJarAssembler's Pitfall-1 guard, correct for
         // a Kotlin jar, wrong as a hard error for a non-Kotlin one. Detecting @Metadata here keeps
         // kettle-consumer/src/main byte-unchanged this phase.)
-        if (!carriesKotlinMetadata(input)) {
+        if (!KotlinJarClassifier.carriesKotlinMetadata(input)) {
             outputs.file(input)
             return
         }
@@ -114,83 +115,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         } // throws ExecException on non-zero exit -- do not set isIgnoreExitValue (23-RESEARCH.md Q2)
     }
 
-    private fun carriesKotlinMetadata(jar: java.io.File): Boolean {
-        if (!jar.isFile) return false
-        return ZipFile(jar).use { zip ->
-            zip.entries().asSequence()
-                .filter { !it.isDirectory && it.name.endsWith(".class") }
-                .any { entry ->
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    KOTLIN_METADATA_MARKER.let { marker ->
-                        // constant-pool scan: every Kotlin-compiled class file references Lkotlin/Metadata;
-                        indexOfBytes(bytes, marker) >= 0
-                    }
-                }
-        }
-    }
-
-    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int {
-        if (needle.isEmpty() || haystack.size < needle.size) return -1
-        outer@ for (i in 0..haystack.size - needle.size) {
-            for (j in needle.indices) {
-                if (haystack[i + j] != needle[j]) continue@outer
-            }
-            return i
-        }
-        return -1
-    }
-
     companion object {
         const val CONSUMER_MAIN_CLASS: String = "dev.kettle.consumer.ConsumerMain"
-        private val KOTLIN_METADATA_MARKER: ByteArray = "kotlin/Metadata".toByteArray(Charsets.UTF_8)
-
-        // 24-RESEARCH.md §2's filename-prefix half of the denylist. Deliberately includes the
-        // subsumed-by-"kotlin-stdlib" jdk7/8/common prefixes verbatim (matches the research citation
-        // exactly, harmless redundancy) plus kotlin-reflect / kotlinx-coroutines / org.jetbrains:annotations.
-        private val KOTLIN_RUNTIME_JAR_NAME_PREFIXES: List<String> =
-            listOf(
-                "kotlin-stdlib-jdk7",
-                "kotlin-stdlib-jdk8",
-                "kotlin-stdlib-common",
-                "kotlin-stdlib",
-                "kotlin-reflect",
-                "kotlinx-coroutines-",
-                "annotations-",
-            )
-
-        // kotlin-stdlib-2.4.0.jar's manifest carries this line verbatim (Implementation-Title:
-        // kotlin-stdlib, Kotlin-Runtime-Component: Main, Kotlin-Version: 2.4) -- stdlib-exclusive, survives
-        // a filename rename/relocation (24-RESEARCH.md §2).
-        private const val KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX = "Kotlin-Runtime-Component:"
-        private const val KOTLIN_MODULE_ENTRY_PREFIX = "META-INF/kotlin-stdlib"
-        private const val KOTLIN_MODULE_ENTRY_SUFFIX = ".kotlin_module"
-
-        /**
-         * The three-signal Kotlin-runtime-jar denylist (24-RESEARCH.md §2) -- ANY ONE signal alone is
-         * sufficient (StdlibPassThroughTest asserts each independently, so a rename alone still trips it):
-         * (1) the jar's own filename starts with a known Kotlin-runtime prefix; (2) its
-         * META-INF/MANIFEST.MF carries a "Kotlin-Runtime-Component:" line; (3) it contains a
-         * META-INF/kotlin-stdlib*.kotlin_module entry. Lives on the companion object (not as a private
-         * instance method) so it is directly unit-testable without bootstrapping a Gradle TransformAction
-         * instance via ObjectFactory.
-         */
-        internal fun isKotlinRuntimeJar(jar: java.io.File): Boolean {
-            if (!jar.isFile) return false
-            if (KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) }) return true
-            return ZipFile(jar).use { zip ->
-                val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF")
-                val manifestHasMarker =
-                    manifestEntry != null &&
-                        zip.getInputStream(manifestEntry).use { it.readBytes() }
-                            .toString(Charsets.UTF_8)
-                            .lineSequence()
-                            .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
-                manifestHasMarker ||
-                    zip.entries().asSequence().any { entry ->
-                        entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
-                            entry.name.endsWith(KOTLIN_MODULE_ENTRY_SUFFIX)
-                    }
-            }
-        }
     }
 }
