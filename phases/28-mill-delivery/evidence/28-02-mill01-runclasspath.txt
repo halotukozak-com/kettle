@@ -1,0 +1,39 @@
+mill=1.0.6 scala=3.8.4 kettle=0.1.0-SNAPSHOT
+
+probe.runClasspath entries:
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/runClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/probe/compile-resources
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/probe/resources
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/compile.dest/classes
+
+identified derived (TASTY-carrying) entry: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/runClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+ORIGINAL kettle-dataenum-fixture-1.0.jar present: false
+kotlin-stdlib entries: [/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar]
+kotlin-stdlib sha256: ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c
+tool-leak-denylist + tasty-core hits: (none)
+
+--- mill show probe.runClasspath output ---
+============================== show probe.runClasspath ==============================
+[1/1] show
+[1-57/61] probe.compile
+[1-57] [info] compiling 1 Scala source to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/compile.dest/classes ...
+[1-57] [info] done compiling
+[1-61/61] probe.runClasspath
+[1-61] Kettle: cache hit [runClasspath] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+[1-61] Kettle: derived [runClasspath] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+[
+  "qref:v1:6ba3b9bc:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar",
+  "ref:v0:f6be8948:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/runClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar",
+  "qref:v1:6b76f8ae:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar",
+  "qref:v1:3cca3705:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar",
+  "qref:v1:3108dab7:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+  "ref:v0:c984eca8:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/probe/compile-resources",
+  "ref:v0:c984eca8:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/probe/resources",
+  "ref:v0:cf8c6f69:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8239794340179197202/project/out/probe/compile.dest/classes"
+]
+[1/1] ============================== show probe.runClasspath ============================== 17s
+
