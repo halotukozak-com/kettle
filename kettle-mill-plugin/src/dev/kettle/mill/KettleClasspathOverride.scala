@@ -28,6 +28,24 @@ import dev.kettle.consumer.support.{KotlinJarClassifier, DerivedJarCache}
  *
  * PITFALLS #7: every substituted entry is a PathRef rooted in the CALLING Task's own `dest`. A PathRef
  * outside that boundary is silently dropped by Mill's own caching machinery.
+ *
+ * MILL-02 / 28-RESEARCH Pitfall 6 (per-artifact cache granularity): measured, not assumed -- 28-04's
+ * MillPluginCacheNoOpTest confirms the monolithic per-classpath Task already satisfies the "second
+ * consecutive build is a no-op" bar, and the measurement went FURTHER than merely confirming that bar:
+ * Mill's OWN disk-based, project-scoped Task-level evaluator cache skips re-executing this entire
+ * `substitute` call on an unchanged warm run (neither "Kettle: deriving" nor "Kettle: cache hit" is
+ * logged at all -- the Task body never runs), one layer ABOVE DerivedJarCache (Phase 25), which only
+ * ever gets consulted when Mill's own cache decides the surrounding Task must re-run in the first place.
+ * The two layers are complementary, not redundant (28-CONTEXT.md): Mill's Task-level cache answers "does
+ * this Task need to re-run at all" (whole-Task granularity, unaffected by this object's internal shape);
+ * DerivedJarCache independently answers "has THIS jar already been derived, ever" with real per-artifact
+ * granularity whenever the surrounding Task DOES re-run (e.g. a new sibling dependency added) --
+ * already-processed entries inside a re-executed monolithic Task still hit DerivedJarCache instantly,
+ * regardless of whether the Task is monolithic or per-jar-decomposed. A genuine `Task.traverse`-per-jar
+ * decomposition was measured to add real API-surface cost (per-task `Task.dest` isolation, an extracted
+ * `substituteOne`) without a corresponding OBSERVABLE caching benefit for either layer's bar -- so the
+ * monolithic form here is RETAINED. Revisit if a future multi-dependency consumer (MILL-03's Arrow) is
+ * measured to force whole-Task re-derivation-CHECKING (not re-derivation itself) often enough to matter.
  */
 private[mill] object KettleClasspathOverride {
 
