@@ -251,6 +251,74 @@ object MillPluginFixture {
     }
 
     /**
+     * Phase 28 / MILL-01 (28-02): the Mill twin of `SbtPluginFixture.writeDataEnumConsumer` -- hoisted
+     * here so 28-03/28-04 share ONE definition rather than authoring drifting copies. Writes a `probe`
+     * `ScalaModule with KettleModule` consuming the plain-Kotlin `com.example:kettle-dataenum-fixture:1.0`
+     * fixture plus `kotlin-stdlib`, with `mainClass` set to the TASTY-only `TransformMain` entry point
+     * (`kettle.dataenum.Money.copy` + a `case Money(amount, _)` match -- unreachable via Java interop).
+     * [extraModules] lets a caller (e.g. 28-04's cache no-op test) append additional sibling modules to
+     * the SAME `build.mill` without re-authoring this method.
+     *
+     * Mill's default source directory for a module named `probe` is `<projectDir>/probe/src` -- this is
+     * the MEASURED value (28-02); if a later Mill version changes it, `mill show probe.sources` is the
+     * ground truth to re-check against.
+     */
+    fun writeDataEnumConsumer(
+        projectDir: Path,
+        pluginRepo: Path,
+        publishedCoordinate: String,
+        fixtureRepo: Path,
+        scalaVersion: String,
+        kotlinVersion: String,
+        extraModules: String = "",
+    ): Path {
+        val transformSource =
+            """
+            package kettle.consumer.transform
+
+            import kettle.dataenum.Money
+
+            object TransformConsumer:
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
+                bumped match
+                  case Money(amount, _) => amount
+
+            object TransformMain:
+              def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
+            """.trimIndent()
+
+        val moduleBody =
+            buildString {
+                appendLine("object probe extends ScalaModule, KettleModule {")
+                appendLine("""  def scalaVersion = "$scalaVersion"""")
+                appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
+                appendLine("  def mvnDeps = Seq(")
+                appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
+                appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
+                appendLine("  )")
+                appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
+                appendLine("}")
+                if (extraModules.isNotBlank()) {
+                    appendLine()
+                    appendLine(extraModules.trimEnd())
+                }
+            }
+
+        return writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            publishedCoordinate = publishedCoordinate,
+            scalaVersion = scalaVersion,
+            moduleBody = moduleBody,
+            extraSourceFiles =
+                mapOf(
+                    "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+                ),
+        )
+    }
+
+    /**
      * Reimplements Phase 26's `extractJsonArrayEntries` (private in `MillClasspathOverrideProbeTest`, not
      * reused directly per this plan's `read_first` instruction): the substring between the first `[` and
      * the last `]`, then every double-quoted string in it.
@@ -262,6 +330,20 @@ object MillPluginFixture {
         val block = output.substring(start, end + 1)
         return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
     }
+
+    /** `ref:v0:<hash>:<path>` / `qref:v1:<hash>:<path>` -- Mill's own `PathRef` JSON serialization form. */
+    private val PATH_REF_ENTRY = Regex("^q?ref:v\\d+:[0-9a-fA-F]+:(/.*)$")
+
+    /**
+     * Phase 28 / 28-02 (MILL-01): a `show <module>.compileClasspath`/`runClasspath` JSON array's entries
+     * are `PathRef`s, serialized as `ref:v0:<hash>:<path>` (or `qref:v1:...` for a "quick" ref) -- NOT the
+     * bare filesystem path [showJsonEntries] alone would suggest. Resolves each entry down to its
+     * underlying [path], for File/ZipFile-based content inspection. A raw `File(rawEntry).isFile` check
+     * is always false on the un-resolved ref-string (discovered via a real `mill show` run whose derived
+     * entry was silently invisible to a naive filename-based filter).
+     */
+    fun resolveClasspathPaths(output: String): List<String> =
+        showJsonEntries(output).map { entry -> PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry }
 
     private fun write(
         file: Path,
