@@ -1,0 +1,76 @@
+package dev.kettle.mill
+
+import mill.*
+import mill.scalalib.*
+
+/**
+ * MILL-01/02/03: a Scala 3 Mill module adds ONE build-header import line plus ONE trait mixin
+ * (`with KettleModule`) and its plain Kotlin `mvnDeps` are substituted with Kettle-derived
+ * (TASTY-carrying) jars on BOTH the compile-time and run-time classpaths (28-02's job -- this plan
+ * carries NO substitution logic; see the module scaladoc's own acceptance bar).
+ *
+ * PER-MODULE, NOT PROJECT-WIDE (28-RESEARCH Pitfall 2): Mill has no auto-trigger concept for module
+ * mixins. A consumer adds `with KettleModule` to EVERY Scala module in their build.mill -- unlike
+ * sbt's AutoPlugin `trigger = allRequirements` or Gradle's plugin `apply`. This is a documented,
+ * disclosed UX difference, not a shortcoming to hide.
+ *
+ * ISOLATION (MILL-01): `dev.kettle:kettle-consumer` resolves ONLY into [kettleToolClasspath], a
+ * separate resolution result that is NEVER added to the module's own compile- or run-classpath, and
+ * derivation runs out-of-process. Mill's own docs (extending/running-jvm-code.html) state that a genuine
+ * subprocess "isolates the execution from the main build, effectively preventing classpath
+ * collisions," in explicit contrast to `Jvm.withClassLoader`, which "provides less isolation because
+ * the code executes within the same JVM process."
+ *
+ * LOAD-BEARING: the ConsumerMain main-class name is a plain STRING, and no `dev.kettle.consumer.*`
+ * (other than `dev.kettle.consumer.support.*`), `dev.kettle.mapper.*`, `dev.kettle.tasty.*`,
+ * `org.objectweb.asm.*` or `kotlin.metadata.*` type is ever imported here. Turning it into a typed
+ * reference would force kettle-consumer onto this plugin's own classpath and reintroduce the exact
+ * leak MILL-01's isolation bar exists to prevent.
+ */
+trait KettleModule extends ScalaModule {
+
+  /** Resolver URL the kettle tool artifacts resolve from; empty disables injection. */
+  def kettleToolRepo: String =
+    sys.env.getOrElse(
+      "KETTLE_TOOL_REPO",
+      sys.props.getOrElse("kettle.tool.repo", KettleBuildInfo.defaultToolRepo),
+    )
+
+  /** On-disk DerivedJarCache root. */
+  def kettleCacheRoot: os.Path =
+    sys.env.get("KETTLE_CACHE_DIR").map(os.Path(_))
+      .orElse(sys.props.get("kettle.cache.dir").map(os.Path(_)))
+      .getOrElse(os.home / ".kettle" / "consumer-cache")
+
+  /**
+   * APPENDS the kettle tool repo to the consumer's own resolver chain -- never replaces it. Exactly
+   * parallel to kettle-sbt-plugin's `resolvers ++=` (27-RESEARCH Pitfall A: a replacing assignment
+   * would break Maven Central resolution for the consumer's own dependencies).
+   *
+   * FALLBACK LADDER RUNG 2 (measured against real Mill 1.0.6): `CoursierModule.repositories`'s real
+   * signature is `Task[Seq[String]]` (repository URL strings), NOT `Task[Seq[coursier.Repository]]` as
+   * 28-RESEARCH's skeleton assumed -- the primary-rung form failed real compilation with "Found:
+   * Seq[String | coursier.maven.MavenRepository] / Required: Task.Simple[Seq[String]]". Recorded
+   * verbatim in the SUMMARY; build.mill's own `repositories` override needed the identical fix.
+   */
+  override def repositories: Task.Simple[Seq[String]] = Task {
+    if (kettleToolRepo.isEmpty) super.repositories()
+    else super.repositories() ++ Seq(kettleToolRepo)
+  }
+
+  /**
+   * The ISOLATED tool classpath ConsumerMain runs on -- ConsumerMain plus its own ASM /
+   * kotlin-metadata-jvm / engine transitives. Deliberately NOT part of the module's own compile- or
+   * run-classpath; it is only ever passed to the out-of-process invocation.
+   */
+  def kettleToolClasspath: T[Seq[PathRef]] = Task {
+    defaultResolver().classpath(
+      Seq(mvn"dev.kettle:kettle-consumer:${KettleBuildInfo.kettleVersion}")
+    )
+  }
+}
+
+/** The main class invoked OUT OF PROCESS. A String, deliberately -- see the trait scaladoc. */
+private[mill] object KettleConsumer {
+  val MainClass: String = "dev.kettle.consumer.ConsumerMain"
+}
