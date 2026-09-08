@@ -288,8 +288,12 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
   `probe`'s compileClasspath/runClasspath tool-clean and substitution intact; Test B — a THIRD invocation
   against a daemon that just performed a real derivation shows `consumerMain=absent kotlinMetadata=absent
   consumerSupport=present`, decisive out-of-process-fork proof)
-- [ ] 28-04-PLAN.md — MILL-02: three-run cache no-op proof (cold/warm/cache-deleted) plus the per-jar
-  cache-granularity decision (28-RESEARCH Open Question 4)
+- [x] 28-04-PLAN.md — MILL-02: three-run cache no-op proof (cold/warm/cache-deleted) plus the per-jar
+  cache-granularity decision (28-RESEARCH Open Question 4) — completed 2026-09-08 (`MillPluginCacheNoOpTest`:
+  cold derives, warm run leaves the cached entry's mtime/SHA-256 byte-identical, cache-deleted control
+  genuinely re-derives; MEASURED FINDING that Mill's OWN Task-level evaluator cache, not just
+  DerivedJarCache, drives the warm no-op, requiring a `mill clean` step to genuinely re-test the negative
+  control; Open Question 4 CLOSED — Rung 1 fired, monolithic Task shape retained, recorded in-source)
 - [ ] 28-05-PLAN.md — MILL-03: real published Arrow, both targets derived, executed on a real JVM
 - [ ] 28-06-PLAN.md — closing plan: `28-GATE-EVIDENCE.md`, phase gate, verify the frozen EIGHT-path boundary,
   tick MILL-01..03 (the only plan that touches REQUIREMENTS.md)
