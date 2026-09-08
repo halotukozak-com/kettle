@@ -18,8 +18,10 @@ import mill.scalalib.*
  * separate resolution result that is NEVER added to the module's own compile- or run-classpath, and
  * derivation runs out-of-process. Mill's own docs (extending/running-jvm-code.html) state that a genuine
  * subprocess "isolates the execution from the main build, effectively preventing classpath
- * collisions," in explicit contrast to `Jvm.withClassLoader`, which "provides less isolation because
- * the code executes within the same JVM process."
+ * collisions," in explicit contrast to Mill's in-process classloader-based alternative, which the
+ * same docs describe as offering "less isolation because the code executes within the same JVM
+ * process" -- the reason no in-process classloader API is used anywhere in this module or its
+ * classpath-override delegate.
  *
  * LOAD-BEARING: the ConsumerMain main-class name is a plain STRING, and no `dev.kettle.consumer.*`
  * (other than `dev.kettle.consumer.support.*`), `dev.kettle.mapper.*`, `dev.kettle.tasty.*`,
@@ -66,6 +68,45 @@ trait KettleModule extends ScalaModule {
   def kettleToolClasspath: T[Seq[PathRef]] = Task {
     defaultResolver().classpath(
       Seq(mvn"dev.kettle:kettle-consumer:${KettleBuildInfo.kettleVersion}")
+    )
+  }
+
+  /**
+   * MILL-01: BOTH targets are wired from the start. ROADMAP SC1's explicit "BOTH `compileClasspath`
+   * and `runClasspath`" bar exists because a compile-only override is the exact historical Gradle
+   * mistake 23-RESEARCH Q4 recorded and 27-02 re-hit on sbt (where `run`'s forked classpath came from
+   * a different task pair than `compile`'s). There is deliberately no intermediate compile-only state.
+   *
+   * Each override passes its OWN `Task.dest` (PITFALLS #7). The two targets therefore each land their
+   * own copy of the derived jar; the SECOND one is a DerivedJarCache hit, not a second derivation, and
+   * KettleClasspathOverride's `carriesTasty` guard makes a double-derivation impossible even if Mill
+   * ever routes one target's output through the other.
+   */
+  override def compileClasspath: T[Seq[PathRef]] = Task {
+    KettleClasspathOverride.substitute(
+      entries       = super.compileClasspath(),
+      toolClasspath = kettleToolClasspath().map(_.path),
+      kettleVersion = KettleBuildInfo.kettleVersion,
+      scalaVersion  = scalaVersion(),
+      cacheRoot     = kettleCacheRoot,
+      dest          = Task.dest,
+      targetName    = "compileClasspath",
+      log           = Task.log,
+      ctx           = Task.ctx(),
+    )
+  }
+
+  override def runClasspath: T[Seq[PathRef]] = Task {
+    KettleClasspathOverride.substitute(
+      entries       = super.runClasspath(),
+      toolClasspath = kettleToolClasspath().map(_.path),
+      kettleVersion = KettleBuildInfo.kettleVersion,
+      scalaVersion  = scalaVersion(),
+      cacheRoot     = kettleCacheRoot,
+      dest          = Task.dest,
+      targetName    = "runClasspath",
+      log           = Task.log,
+      ctx           = Task.ctx(),
     )
   }
 }
