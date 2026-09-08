@@ -1,0 +1,44 @@
+mill=1.0.6 scala=3.8.4 kettle=0.1.0-SNAPSHOT
+shared MILL_HOME across BOTH invocations (same persistent daemon): /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/millhome
+
+invocation 1: mill show hostile.compileClasspath
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/ow2/asm/asm/7.0/asm-7.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/hostile/compile-resources
+invocation 1 END
+
+invocation 2a: mill show probe.compileClasspath (SAME daemon as invocation 1)
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/out/probe/compileClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/probe/compile-resources
+invocation 2a END
+
+invocation 2b: mill show probe.runClasspath (SAME daemon as invocation 1)
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/out/probe/runClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/probe/compile-resources
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/probe/resources
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13962585607720957770/project/out/probe/compile.dest/classes
+invocation 2b END
+
+tool-leak-denylist + tasty-core + hostile-version (asm-7.0) hits on probe's classpaths: (none)
+
+MILL-01 hostile-neighbor purity across a persistent daemon: PASS
+
+--- Test B: decisive fork-proof from inside the persistent daemon that already derived a jar ---
+verbatim KETTLE-MILL-FORK-PROOF line:
+[1-1] KETTLE-MILL-FORK-PROOF: consumerMain=absent kotlinMetadata=absent asm=absent consumerSupport=present
+
+'Kettle: derived ' banner present in probe.compile output: true
+
+static source guard -- kettle-mill-plugin/src/dev/kettle/mill/*.scala files inspected: KettleClasspathOverride.scala, KettleModule.scala
+forbidden in-process shortcuts found: (none)
+
+MILL-01 derivation is a genuine out-of-process fork, even across a persistent daemon: PASS
