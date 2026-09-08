@@ -279,9 +279,15 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
   TASTY-only construct and executes on a real JVM — completed 2026-09-08 (`MillPluginSubstitutionTest`: both
   targets content-identified derived, original absent, kotlin-stdlib byte-identical, zero tool-leak hits,
   real compile + real forked-JVM `KETTLE-MILL-RUN=8`)
-- [ ] 28-03-PLAN.md — MILL-01's isolation measurement: a real hostile-neighboring Mill module + a decisive
+- [x] 28-03-PLAN.md — MILL-01's isolation measurement: a real hostile-neighboring Mill module + a decisive
   fork-proof run against Mill's own PERSISTENT daemon across separate CLI invocations — the phase's one
-  genuinely open question (26-SPIKE-VERDICT.md's Mill-isolation deferral)
+  genuinely open question (26-SPIKE-VERDICT.md's Mill-isolation deferral) — completed 2026-09-08 (CLOSED:
+  Mill's persistent daemon does NOT defeat Jvm.callProcess's isolation — measured architecturally identical
+  to sbt's already-measured PASS. `MillPluginHostileNeighborTest`: Test A — a real, provably-resolved
+  `asm-7.0` on a sibling `hostile` module across two invocations sharing one persistent daemon leaves
+  `probe`'s compileClasspath/runClasspath tool-clean and substitution intact; Test B — a THIRD invocation
+  against a daemon that just performed a real derivation shows `consumerMain=absent kotlinMetadata=absent
+  consumerSupport=present`, decisive out-of-process-fork proof)
 - [ ] 28-04-PLAN.md — MILL-02: three-run cache no-op proof (cold/warm/cache-deleted) plus the per-jar
   cache-granularity decision (28-RESEARCH Open Question 4)
 - [ ] 28-05-PLAN.md — MILL-03: real published Arrow, both targets derived, executed on a real JVM
@@ -341,7 +347,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
-| 28. Mill Delivery                                 | v1.3      | 2/6            | In progress | -          |
+| 28. Mill Delivery                                 | v1.3      | 3/6            | In progress | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
