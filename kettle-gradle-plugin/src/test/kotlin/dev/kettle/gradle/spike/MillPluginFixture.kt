@@ -319,6 +319,112 @@ object MillPluginFixture {
     }
 
     /**
+     * Phase 28 / MILL-01's isolation measurement (28-03): the Mill twin of
+     * `SbtPluginFixture.writeHostileNeighborConsumer`'s shape (READ ONLY, never copied -- different build
+     * tool). Writes ONE `build.mill` with TWO top-level modules -- Mill's own multi-module-per-file idiom,
+     * no separate file needed:
+     *   - `hostile`: an unrelated sibling `ScalaModule` declaring a real, OLD, conflicting
+     *     `org.ow2.asm:asm:7.0` as a plain compile dependency. It has no source files (Mill's own default
+     *     empty `hostile/src`) -- only its `compileClasspath` is ever queried by 28-03, never `hostile.compile`.
+     *   - `probe`: the SAME `ScalaModule with KettleModule` shape [writeDataEnumConsumer] writes, PLUS a
+     *     `kettleForkProof` task (a `Class.forName`-based probe run FROM INSIDE the Mill Task's own
+     *     execution -- i.e. from whichever JVM, daemon or otherwise, is currently evaluating the build --
+     *     printing a `KETTLE-MILL-FORK-PROOF:` line and returning it as the task's own `T[String]` result).
+     */
+    fun writeHostileNeighborConsumer(
+        projectDir: Path,
+        pluginRepo: Path,
+        publishedCoordinate: String,
+        fixtureRepo: Path,
+        scalaVersion: String,
+        kotlinVersion: String,
+    ): Path {
+        val transformSource =
+            """
+            package kettle.consumer.transform
+
+            import kettle.dataenum.Money
+
+            object TransformConsumer:
+              def run: Int =
+                val bumped = Money(5, "USD").copy(amount = 8)
+                bumped match
+                  case Money(amount, _) => amount
+
+            object TransformMain:
+              def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
+            """.trimIndent()
+
+        val moduleBody =
+            buildString {
+                appendLine(
+                    "// MILL-01 isolation measurement: hostile is a real, unrelated sibling module in the SAME build graph",
+                )
+                appendLine(
+                    "// declaring an OLD, conflicting ASM version as a plain compile dependency -- proving Mill's persistent",
+                )
+                appendLine(
+                    "// daemon evaluating BOTH modules' tasks does not leak hostile's classpath into probe's, and does not",
+                )
+                appendLine(
+                    "// leak Kettle's OWN tool classpath (ASM 9.x / kotlin-metadata-jvm) into hostile's either.",
+                )
+                appendLine("object hostile extends ScalaModule {")
+                appendLine("""  def scalaVersion = "$scalaVersion"""")
+                appendLine("""  def mvnDeps = Seq(mvn"org.ow2.asm:asm:7.0")""")
+                appendLine("}")
+                appendLine()
+                appendLine("object probe extends ScalaModule, KettleModule {")
+                appendLine("""  def scalaVersion = "$scalaVersion"""")
+                appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
+                appendLine("  def mvnDeps = Seq(")
+                appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
+                appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
+                appendLine("  )")
+                appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
+                appendLine()
+                appendLine(
+                    "  // Persistent-daemon fork-proof (28-03 Task 2): Class.forName probes run FROM INSIDE this Mill Task's",
+                )
+                appendLine(
+                    "  // own execution -- i.e. from whichever JVM (daemon or otherwise) is currently evaluating this build.",
+                )
+                appendLine("  def kettleForkProof: T[String] = Task {")
+                appendLine("    def probeClass(fqn: String): String =")
+                appendLine("""      try { Class.forName(fqn, false, getClass.getClassLoader); "present" }""")
+                appendLine("""      catch { case _: Throwable => "absent" }""")
+                appendLine(
+                    """    val line = "KETTLE-MILL-FORK-PROOF: consumerMain=" + probeClass("dev.kettle.consumer.ConsumerMain") +""",
+                )
+                appendLine(
+                    """      " kotlinMetadata=" + probeClass("kotlin.metadata.jvm.KotlinClassMetadata") +""",
+                )
+                appendLine(
+                    """      " asm=" + probeClass("org.objectweb.asm.ClassWriter") +""",
+                )
+                appendLine(
+                    """      " consumerSupport=" + probeClass("dev.kettle.consumer.support.KotlinJarClassifier")""",
+                )
+                appendLine("    println(line)")
+                appendLine("    line")
+                appendLine("  }")
+                appendLine("}")
+            }
+
+        return writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            publishedCoordinate = publishedCoordinate,
+            scalaVersion = scalaVersion,
+            moduleBody = moduleBody,
+            extraSourceFiles =
+                mapOf(
+                    "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+                ),
+        )
+    }
+
+    /**
      * Reimplements Phase 26's `extractJsonArrayEntries` (private in `MillClasspathOverrideProbeTest`, not
      * reused directly per this plan's `read_first` instruction): the substring between the first `[` and
      * the last `]`, then every double-quoted string in it.
