@@ -55,21 +55,22 @@ why Phase 2's foundation spikes exist before implementation commits, mirroring v
 
 ### sbt Delivery
 
-- [ ] **SBT-01**: A Scala 3 sbt project adds a single `addSbtPlugin(...)` line (the plugin auto-triggers,
+- [x] **SBT-01**: A Scala 3 sbt project adds a single `addSbtPlugin(...)` line (the plugin auto-triggers,
   `allRequirements`) and its plain Kotlin dependencies are automatically substituted with Kettle-derived
   jars on BOTH `Compile`- and `Runtime`-scoped classpaths before `scalac` runs — no other manual step,
-  matching Gradle's v1.2 "one config block" bar.
-- [ ] **SBT-02**: The derived jar for a given `(jar content hash, Kettle version, Scala version)` is
-  generated once and cached (via `kettle-consumer-support`'s shared cache, or sbt 2.x's native
-  content-hash task caching if TSPIKE-01 puts sbt 2.x in scope) — a second consecutive build is a no-op.
-- [ ] **SBT-03**: `kettle-consumer`'s own tool dependencies never leak onto the host build's classpath or a
+  matching Gradle's v1.2 "one config block" bar. **Validated** — see `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` (§1; both-scope substitution + a real forked-JVM run printing `KETTLE-SBT-RUN=8`).
+- [x] **SBT-02**: The derived jar for a given `(jar content hash, Kettle version, Scala version)` is
+  generated once and cached via `kettle-consumer-support`'s `DerivedJarCache` (Phase 25) — a second
+  consecutive build is a no-op. (sbt 2.x is out of v1.3 scope per 26-SPIKE-VERDICT.md §2, so no
+  sbt-2.x-native-caching path exists.) **Validated** — see `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` (§2; three-run cold/warm/re-derive log-and-SHA256 table, byte-identical mtime on the no-op run).
+- [x] **SBT-03**: `kettle-consumer`'s own tool dependencies never leak onto the host build's classpath or a
   neighboring plugin's classpath — proven by a hostile-neighboring-plugin negative-control test, and by a
   genuine forked-subprocess invocation (never sbt's `run`-task classloader-sandbox shortcut, which shares
-  the sbt session's own JVM).
-- [ ] **SBT-04**: Real published `io.arrow-kt:arrow-core`, consumed via the new sbt plugin (no Kettle
+  the sbt session's own JVM). **Validated** — see `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` (§3; hostile-neighbour purity + the `KETTLE-FORK-PROOF` out-of-process proof).
+- [x] **SBT-04**: Real published `io.arrow-kt:arrow-core`, consumed via the new sbt plugin (no Kettle
   anywhere in Arrow's own build), compiles and executes on a real JVM — the sbt-delivery analogue of
   v1.2's CVALID-01 falsifiable bar, scoped to delivery correctness only (Kotlin-fidelity itself is not
-  re-validated).
+  re-validated). **Validated** — see `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` (§4; real Maven Central Arrow, both scopes derived, real forked-JVM execution matching the v1.2 Gradle precedent byte-for-byte).
 
 ### Mill Delivery
 
@@ -142,10 +143,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 | SHARE-03 | Phase 25 | Validated |
 | TSPIKE-01 | Phase 26 | Validated |
 | TSPIKE-02 | Phase 26 | Validated |
-| SBT-01 | Phase 27 | Pending |
-| SBT-02 | Phase 27 | Pending |
-| SBT-03 | Phase 27 | Pending |
-| SBT-04 | Phase 27 | Pending |
+| SBT-01 | Phase 27 | Validated |
+| SBT-02 | Phase 27 | Validated |
+| SBT-03 | Phase 27 | Validated |
+| SBT-04 | Phase 27 | Validated |
 | MILL-01 | Phase 28 | Pending |
 | MILL-02 | Phase 28 | Pending |
 | MILL-03 | Phase 28 | Pending |
@@ -155,8 +156,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.3 requirements: 13 total
 - Mapped to phases: 13 (100%)
 - Unmapped: 0 ✓
-- Validated: 5 (SHARE-01/02/03, TSPIKE-01/02) — Pending: 8
+- Validated: 9 (SHARE-01/02/03, TSPIKE-01/02, SBT-01/02/03/04) — Pending: 4
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-07 — Phase 26 closed (26-05): TSPIKE-01/02 Validated (`26-SPIKE-VERDICT.md`), 5 Validated / 8 Pending.*
+*Last updated: 2026-09-08 — Phase 27 closed (27-05): SBT-01/02/03/04 Validated (`27-GATE-EVIDENCE.md`), 9 Validated / 4 Pending.*
