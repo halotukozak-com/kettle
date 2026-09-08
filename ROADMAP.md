@@ -274,9 +274,11 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
   (Open Question 3 CONFIRMED — 0 tool-leak on the plugin's own compileClasspath; Open Question 2 answered:
   `publishM2Local-arg`; MILL-01 header-import + mixin path CLOSED; measured coordinate
   `dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT`)
-- [ ] 28-02-PLAN.md — MILL-01 core mechanism: `KettleClasspathOverride`/`KettleModule`, BOTH
+- [x] 28-02-PLAN.md — MILL-01 core mechanism: `KettleClasspathOverride`/`KettleModule`, BOTH
   `compileClasspath` and `runClasspath` wired, proven by a real from-scratch Mill consumer that compiles a
-  TASTY-only construct and executes on a real JVM
+  TASTY-only construct and executes on a real JVM — completed 2026-09-08 (`MillPluginSubstitutionTest`: both
+  targets content-identified derived, original absent, kotlin-stdlib byte-identical, zero tool-leak hits,
+  real compile + real forked-JVM `KETTLE-MILL-RUN=8`)
 - [ ] 28-03-PLAN.md — MILL-01's isolation measurement: a real hostile-neighboring Mill module + a decisive
   fork-proof run against Mill's own PERSISTENT daemon across separate CLI invocations — the phase's one
   genuinely open question (26-SPIKE-VERDICT.md's Mill-isolation deferral)
@@ -339,7 +341,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
-| 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
+| 28. Mill Delivery                                 | v1.3      | 2/6            | In progress | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
