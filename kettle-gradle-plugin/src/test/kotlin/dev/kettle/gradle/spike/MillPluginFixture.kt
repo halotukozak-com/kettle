@@ -1,5 +1,7 @@
 package dev.kettle.gradle.spike
 
+import dev.kettle.gradle.support.KettleConsumerSampleProject
+import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -421,6 +423,109 @@ object MillPluginFixture {
                 mapOf(
                     "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
                 ),
+        )
+    }
+
+    /**
+     * Phase 28 / MILL-03: the Mill twin of `SbtPluginFixture.writeArrowConsumer`'s shape (READ ONLY, never
+     * copied -- different build tool). Writes a `probe` `ScalaModule with KettleModule` consumer resolving
+     * the REAL published `io.arrow-kt:arrow-core-jvm:2.2.3` from Maven Central (Mill's own coursier
+     * resolver has no Gradle variant selection, so the JVM artifact Gradle itself variant-selects to is
+     * named directly -- the SAME published artifact, zero Kettle involvement in Arrow's own build) plus
+     * the local `arrow-glue-fixture` glue library published by [publishArrowGlue] and `kotlin-stdlib`. The
+     * Scala source is [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition,
+     * shared with the shipped v1.2 Gradle `ArrowTransformAcceptanceTest` and Phase 27's sbt
+     * `SbtPluginArrowValidationTest`, never duplicated here.
+     *
+     * The `repositories` override uses the bare-expression `super.repositories() ++ Seq("<uri>")` form
+     * (plain URL strings) -- NOT the plan's own literal `Task.Anon { ... coursier.maven.MavenRepository(...) }`
+     * sketch, which 28-03 already MEASURED fails to compile against real Mill 1.0.6
+     * (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`, not `Seq[coursier.Repository]`) --
+     * the same already-working form [writeDataEnumConsumer] uses.
+     */
+    fun writeArrowConsumer(
+        projectDir: Path,
+        pluginRepo: Path,
+        publishedCoordinate: String,
+        glueRepo: Path,
+        scalaVersion: String,
+        arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
+    ): Path {
+        val arrowMillMainSource =
+            """
+            package kettle.consumer.arrow
+
+            object ArrowMillMain:
+              def main(args: Array[String]): Unit =
+                println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
+            """.trimIndent()
+
+        val moduleBody =
+            buildString {
+                appendLine("object probe extends ScalaModule, KettleModule {")
+                appendLine("""  def scalaVersion = "$scalaVersion"""")
+                appendLine("""  override def repositories = super.repositories() ++ Seq("${glueRepo.toUri()}")""")
+                appendLine(
+                    "  // Real published Arrow, straight from Maven Central. coursier (Mill's own resolver) has no Gradle",
+                )
+                appendLine(
+                    "  // variant selection, so the JVM artifact Gradle itself variant-selects to is named directly -- the",
+                )
+                appendLine("  // SAME published artifact, zero Kettle involvement in Arrow's own build.")
+                appendLine("  def mvnDeps = Seq(")
+                appendLine("""    mvn"$arrowCoreCoordinate",""")
+                appendLine(
+                    """    mvn"${KettleConsumerSampleProject.FIXTURE_GROUP}:${KettleConsumerSampleProject.ARROW_GLUE_NAME}:${KettleConsumerSampleProject.ARROW_GLUE_VERSION}",""",
+                )
+                appendLine(
+                    "    // Arrow declares kotlin-stdlib as a runtime-only dependency, so it may be absent from Mill's",
+                )
+                appendLine(
+                    "    // resolved compile-scope classpath on its own -- but Arrow's derived TASTY references",
+                )
+                appendLine(
+                    "    // kotlin.jvm.functions.FunctionN, which scalac must see as a Java-interop class.",
+                )
+                appendLine("    // KotlinJarClassifier passes this jar through byte-unchanged, it does not derive it.")
+                appendLine("""    mvn"${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE}",""")
+                appendLine("  )")
+                appendLine("""  def mainClass = Some("kettle.consumer.arrow.ArrowMillMain")""")
+                appendLine("}")
+            }
+
+        return writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            publishedCoordinate = publishedCoordinate,
+            scalaVersion = scalaVersion,
+            moduleBody = moduleBody,
+            extraSourceFiles =
+                mapOf(
+                    "probe/src/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
+                        KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                    "probe/src/kettle/consumer/arrow/ArrowMillMain.scala" to arrowMillMainSource,
+                ),
+        )
+    }
+
+    /**
+     * Phase 28 / MILL-03: publishes the plain-kotlinc `com.example:arrow-glue-fixture:1.0` jar (the same
+     * one [dev.kettle.gradle.ArrowTransformAcceptanceTest] and Phase 27's `SbtPluginFixture.publishArrowGlue`
+     * consume) into [repoRoot] as a local Maven-format repo, mirroring this plugin's own `publishFixture`.
+     */
+    fun publishArrowGlue(repoRoot: Path): Path {
+        val glueJar =
+            Path.of(
+                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+                }.substringBefore(File.pathSeparatorChar),
+            )
+        return LocalMavenRepoFixture.publishJar(
+            repoRoot = repoRoot,
+            group = KettleConsumerSampleProject.FIXTURE_GROUP,
+            artifact = KettleConsumerSampleProject.ARROW_GLUE_NAME,
+            version = KettleConsumerSampleProject.ARROW_GLUE_VERSION,
+            jar = glueJar,
         )
     }
 
