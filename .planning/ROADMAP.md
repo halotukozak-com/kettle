@@ -268,9 +268,12 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
      module via only the new mixin trait, compiles and its `Either`/`Option`/extension-function usage executes
      correctly on a real JVM — the Mill-delivery analogue of CVALID-01, scoped to delivery correctness.
 **Plans**: 6 plans
-- [ ] 28-01-PLAN.md — module scaffold (`kettle-mill-plugin`, self-hosted Mill 1.0.6, outside the Gradle
+- [x] 28-01-PLAN.md — module scaffold (`kettle-mill-plugin`, self-hosted Mill 1.0.6, outside the Gradle
   build) + a real self-bootstrapped Mill publish of the REAL module dir, measuring the plugin's-own-classpath
-  purity (28-RESEARCH Open Question 3) and the bare header-import + mixin path
+  purity (28-RESEARCH Open Question 3) and the bare header-import + mixin path — completed 2026-09-08
+  (Open Question 3 CONFIRMED — 0 tool-leak on the plugin's own compileClasspath; Open Question 2 answered:
+  `publishM2Local-arg`; MILL-01 header-import + mixin path CLOSED; measured coordinate
+  `dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT`)
 - [ ] 28-02-PLAN.md — MILL-01 core mechanism: `KettleClasspathOverride`/`KettleModule`, BOTH
   `compileClasspath` and `runClasspath` wired, proven by a real from-scratch Mill consumer that compiles a
   TASTY-only construct and executes on a real JVM
