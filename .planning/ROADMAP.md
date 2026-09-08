@@ -126,9 +126,10 @@ re-validated this milestone; only delivery correctness is.
   serve multiple tools, before either implementation phase begins — **Requirements**: TSPIKE-01, TSPIKE-02 —
   **COMPLETE 2026-09-07** (5/5 plans; `26-SPIKE-VERDICT.md` — `LOCKED: v1.3 Phase 27 targets sbt 1.x`;
   shadow-Maven-repo NO-GO)
-- [ ] **Phase 27: sbt Delivery** — `kettle-sbt-plugin`, one `addSbtPlugin` line substitutes derived jars on
+- [x] **Phase 27: sbt Delivery** — `kettle-sbt-plugin`, one `addSbtPlugin` line substitutes derived jars on
   both `Compile` and `Runtime` classpaths, isolated via a forked subprocess, cached, validated against real
-  published Arrow — **Requirements**: SBT-01, SBT-02, SBT-03, SBT-04
+  published Arrow — **Requirements**: SBT-01, SBT-02, SBT-03, SBT-04 —
+  **COMPLETE 2026-09-08** (5/5 plans; `27-GATE-EVIDENCE.md`; SBT-01..04 Validated)
 - [ ] **Phase 28: Mill Delivery** — `kettle-mill-plugin`, one trait mixin substitutes derived jars on both
   `compileClasspath` and `runClasspath` targets, `PathRef`-cached via Mill's own task-caching model, validated
   against real published Arrow — **Requirements**: MILL-01, MILL-02, MILL-03
@@ -235,12 +236,16 @@ major to target and confirms the isolation pattern)
   content-identified on both scopes, original plain jar absent from both, `kotlin-stdlib` byte-identical,
   real `compile` + real forked-JVM `run` printing `KETTLE-SBT-RUN=8`; MEASURED that `managedClasspath`,
   not `dependencyClasspath`, is the override point that reaches `run`'s forked classpath)
-- [ ] 27-03-PLAN.md — SBT-02: three sequential real sbt runs proving cache no-op + cold-cache control;
-  SBT-03: hostile-neighbour classpath purity and a decisive out-of-process fork proof
-- [ ] 27-04-PLAN.md — SBT-04: real published `io.arrow-kt` Arrow from Central via only the new plugin,
-  derived on both scopes, executed on a real JVM against the v1.2 Gradle precedent's exact output string
-- [ ] 27-05-PLAN.md — closing plan: `27-GATE-EVIDENCE.md` (SC1-SC4 + frozen boundary), the sequential phase
-  gate, tick SBT-01..04 (the only plan that touches REQUIREMENTS.md)
+- [x] 27-03-PLAN.md — SBT-02 cache no-op (3 runs) + SBT-03 hostile neighbour and out-of-process fork
+  proof — completed 2026-09-07 (`SbtPluginCacheNoOpTest`: byte-identical mtime on the warm no-op run;
+  `SbtPluginHostileNeighborTest`: hostile `asm-7.0` global plugin changes nothing, `KETTLE-FORK-PROOF`
+  confirms `ConsumerMain`/`kotlin-metadata` unloadable from sbt's own JVM, plus an explicit tasty-core
+  absence check)
+- [x] 27-04-PLAN.md — SBT-04: real published Arrow, both scopes derived, executed on a real JVM —
+  completed 2026-09-07 (`SbtPluginArrowValidationTest`: real Maven Central `arrow-core-jvm:2.2.3`, derived
+  on both scopes, `KETTLE-SBT-ARROW=...` byte-identical to the v1.2 Gradle precedent)
+- [x] 27-05-PLAN.md — closing plan: `27-GATE-EVIDENCE.md`, phase gate, tick SBT-01..04 (the only plan
+  that touches REQUIREMENTS.md) — completed 2026-09-08
 
 ### Phase 28: Mill Delivery
 
@@ -316,7 +321,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
-| 27. sbt Delivery                                  | v1.3      | 2/5            | In progress | -          |
+| 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 0/?            | Not started | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
@@ -340,7 +345,7 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 2/5 phases, 10 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 3/5 phases, 13 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
@@ -352,7 +357,7 @@ delegates with zero duplicate left behind, full `:kettle-gradle-plugin` suite gr
 incompatibility CONFIRMED, both legs measured live) and returned a NO-GO on the GAV-identical shadow-Maven-repo
 idea (coursier's per-coordinate stickiness once warm-cached, plus a checksum hard-fail on any mismatch — Phases
 27/28 each implement their own classpath-task/target override), with the Mill line for Phase 28 DECIDED = 1.0.6
-(`26-SPIKE-VERDICT.md`). TSPIKE-01/02 Validated. Phase 27 (sbt Delivery) IN PROGRESS: 27-01 (2026-09-07)
+(`26-SPIKE-VERDICT.md`). TSPIKE-01/02 Validated. Phase 27 (sbt Delivery) CLOSED 2026-09-08: 27-01 (2026-09-07)
 created the real `kettle-sbt-plugin/` sbt-native module (sbt 1.10.7, outside `settings.gradle.kts`, hidden
 `config("kettle-tool").hide` + injected resolver, no substitution logic yet), published it for real as a
 Maven-POM `kettle-sbt-plugin_2.12_1.0`, and MEASURED both of 27-RESEARCH's open items: Open Question 1
@@ -371,4 +376,15 @@ overriding `managedClasspath` instead. `SbtPluginSubstitutionTest`: a bare `addS
 derived `.tasty`-carrying jar (content-identified) on BOTH scoped classpaths, the original plain jar absent
 from both, `kotlin-stdlib` byte-identical, a real TASTY-only `compile`, and a real forked-JVM `run` printing
 `KETTLE-SBT-RUN=8`. Full spike suite 16/16 green. No requirement IDs ticked (27-02 carries
-`requirements: []`; SBT-01..04 tick in 27-05).
+`requirements: []`; SBT-01..04 tick in 27-05). 27-03 (2026-09-07, SBT-02/SBT-03) proved a three-run cache
+no-op (byte-identical mtime cold→warm, fresh mtime + identical SHA256 on cache-deleted re-derive) and a
+hostile-neighbouring-plugin negative control plus a `KETTLE-FORK-PROOF` `Class.forName`-based proof that
+derivation runs out-of-process. 27-04 (2026-09-07, SBT-04) derived real published `arrow-core-jvm:2.2.3`
+from Maven Central on both scopes and executed it on a real forked JVM, output byte-identical to the v1.2
+Gradle precedent. 27-05 (2026-09-08, closing) wrote `27-GATE-EVIDENCE.md`, ran the phase gate STRICTLY
+SEQUENTIALLY (diagnosed and resolved two purely-environmental findings along the way — a genuinely-hung
+subprocess in an unrelated Phase 26 negative-control test, traced to host memory exhaustion from 14
+orphaned `sbt-launch.jar` processes accumulated across the day, and one `@TempDir`-cleanup flake with zero
+assertion failure, both fully resolved and re-verified green; see `27-GATE-EVIDENCE.md` §5 for the full
+diagnosis), confirmed the frozen seven-path boundary byte-unchanged against anchor `bb20f36`, and ticked
+SBT-01/02/03/04 Validated.
