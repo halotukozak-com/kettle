@@ -267,7 +267,21 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
   3. Real published `io.arrow-kt:arrow-core` (zero Kettle anywhere in Arrow's own build), added to a real Mill
      module via only the new mixin trait, compiles and its `Either`/`Option`/extension-function usage executes
      correctly on a real JVM — the Mill-delivery analogue of CVALID-01, scoped to delivery correctness.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 28-01-PLAN.md — module scaffold (`kettle-mill-plugin`, self-hosted Mill 1.0.6, outside the Gradle
+  build) + a real self-bootstrapped Mill publish of the REAL module dir, measuring the plugin's-own-classpath
+  purity (28-RESEARCH Open Question 3) and the bare header-import + mixin path
+- [ ] 28-02-PLAN.md — MILL-01 core mechanism: `KettleClasspathOverride`/`KettleModule`, BOTH
+  `compileClasspath` and `runClasspath` wired, proven by a real from-scratch Mill consumer that compiles a
+  TASTY-only construct and executes on a real JVM
+- [ ] 28-03-PLAN.md — MILL-01's isolation measurement: a real hostile-neighboring Mill module + a decisive
+  fork-proof run against Mill's own PERSISTENT daemon across separate CLI invocations — the phase's one
+  genuinely open question (26-SPIKE-VERDICT.md's Mill-isolation deferral)
+- [ ] 28-04-PLAN.md — MILL-02: three-run cache no-op proof (cold/warm/cache-deleted) plus the per-jar
+  cache-granularity decision (28-RESEARCH Open Question 4)
+- [ ] 28-05-PLAN.md — MILL-03: real published Arrow, both targets derived, executed on a real JVM
+- [ ] 28-06-PLAN.md — closing plan: `28-GATE-EVIDENCE.md`, phase gate, verify the frozen EIGHT-path boundary,
+  tick MILL-01..03 (the only plan that touches REQUIREMENTS.md)
 
 ### Phase 29: scala-cli — Honest Answer
 
