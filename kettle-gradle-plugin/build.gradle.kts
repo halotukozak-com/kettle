@@ -259,6 +259,26 @@ tasks.test {
         .withPropertyName("kettleSbtPluginSrc")
     inputs.file(rootProject.layout.projectDirectory.file("kettle-sbt-plugin/build.sbt"))
         .withPropertyName("kettleSbtPluginBuildSbt")
+    // Phase 28 / MILL-01..03: the REAL kettle-mill-plugin module directory (outside the Gradle build --
+    // settings.gradle.kts deliberately does not include it). MillPluginFixture runs a real Mill publish
+    // against this path, not a @TempDir.
+    systemProperty(
+        "kettle.millPluginDir",
+        rootProject.layout.projectDirectory.dir("kettle-mill-plugin").asFile.absolutePath,
+    )
+    // Phase 28's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir (Phase 26) and
+    // kettle.deliveryEvidence.dir (Phase 27) so their committed, verdict-cited evidence files are never
+    // overwritten.
+    systemProperty(
+        "kettle.millEvidence.dir",
+        rootProject.layout.projectDirectory.dir(".planning/phases/28-mill-delivery/evidence").asFile.absolutePath,
+    )
+    // Edits to the Mill module must invalidate this task -- otherwise a stale published plugin jar would
+    // silently pass every Phase 28 test.
+    inputs.dir(rootProject.layout.projectDirectory.dir("kettle-mill-plugin/src"))
+        .withPropertyName("kettleMillPluginSrc")
+    inputs.file(rootProject.layout.projectDirectory.file("kettle-mill-plugin/build.mill"))
+        .withPropertyName("kettleMillPluginBuildMill")
     // The spike probes drive external daemons/lock files -- never let JUnit run two at once.
     systemProperty("junit.jupiter.execution.parallel.enabled", "false")
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
