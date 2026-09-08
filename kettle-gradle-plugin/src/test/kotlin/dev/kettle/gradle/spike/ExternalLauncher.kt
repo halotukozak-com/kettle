@@ -46,6 +46,13 @@ object ExternalLauncher {
      * writes its own evidence under `.planning/phases/27-sbt-delivery/evidence/` instead.
      */
     const val DELIVERY_EVIDENCE_DIR_PROPERTY: String = "kettle.deliveryEvidence.dir"
+
+    /**
+     * Phase 28 / MILL-01..03: a SEPARATE evidence dir from both [EVIDENCE_DIR_PROPERTY] (Phase 26) and
+     * [DELIVERY_EVIDENCE_DIR_PROPERTY] (Phase 27) -- their committed evidence files are cited verbatim by
+     * `26-SPIKE-VERDICT.md` / `27-GATE-EVIDENCE.md` and must never be rewritten.
+     */
+    const val MILL_EVIDENCE_DIR_PROPERTY: String = "kettle.millEvidence.dir"
     const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
@@ -114,9 +121,16 @@ object ExternalLauncher {
         args: List<String>,
         extraFlags: List<String> = emptyList(),
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
+        // Phase 28: when non-null, used INSTEAD of assumeLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
+        // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed
+        // Homebrew 0.12.5 (which does not self-bootstrap other pinned versions).
+        launcher: Path? = null,
+        // Phase 28: per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build
+        // setting -- so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
+        extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val launcher = assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
-        val command = listOf(launcher.toString()) + extraFlags + args
+        val resolved = launcher ?: assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
+        val command = listOf(resolved.toString()) + extraFlags + args
         val builder =
             ProcessBuilder(command)
                 .directory(projectDir.toFile())
@@ -125,6 +139,7 @@ object ExternalLauncher {
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
         builder.environment().remove("MILL_VERSION")
+        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
         return launch(command, builder, timeoutMinutes)
     }
 
@@ -172,6 +187,25 @@ object ExternalLauncher {
         val dirProperty =
             requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
                 "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }
+        val dir = Path.of(dirProperty)
+        Files.createDirectories(dir)
+        val file = dir.resolve(fileName)
+        Files.writeString(file, content)
+        return file
+    }
+
+    /**
+     * Phase 28 twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead --
+     * keeps Phase 28's evidence out of both Phase 26's and Phase 27's verdict-cited evidence dirs.
+     */
+    fun recordMillEvidence(
+        fileName: String,
+        content: String,
+    ): Path {
+        val dirProperty =
+            requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
+                "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
             }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
