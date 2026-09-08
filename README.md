@@ -1,18 +1,53 @@
 # Kettle
 
-Kettle is a Kotlin compiler plugin that emits Scala 3 TASTY so a Scala 3 project can depend on a Kotlin library and have
-`scalac` typecheck it directly from the generated TASTY, with no Java-interop fallback.
+Kettle generates TASTY — Scala 3's typed-AST serialization format — from Kotlin JVM libraries, so a Scala 3
+project can depend on Kotlin code and have `scalac` typecheck it directly from the generated TASTY, with no
+Java-interop fallback: real case classes with `copy`/`unapply`, exhaustive `match` over sealed hierarchies,
+extension-method dot-syntax, named/default arguments, and more.
+
+There are two ways to get there, depending on who controls the Kotlin library's build:
+
+- **Author-side** — you build the Kotlin library yourself and apply Kettle's Kotlin compiler plugin in its
+  own Gradle build. TASTY is baked into the jar you publish; a consumer needs no Kettle involvement at all.
+- **Consumer-side** — you depend on an already-published, plain Kotlin jar (e.g. real published
+  `io.arrow-kt:arrow-core`) whose author never used Kettle. Your own build tool (Gradle or sbt today)
+  substitutes a Kettle-derived jar in place of the original automatically, with no cooperation from the
+  library author required.
+
+Both paths feed the same core translation pipeline — Kotlin extraction → `kettle-model` IR →
+`kettle-mapper` → Scala 3 tree model → `kettle-tasty-emitter` → `.tasty` bytes — so a fidelity fix made once
+benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+**Start here:**
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the whole system works, both delivery paths, caching,
+  classpath substitution per build tool.
+- [`docs/MODULES.md`](docs/MODULES.md) — every module, its responsibility, dependency rules, frozen-boundary
+  status.
+- [`docs/USAGE.md`](docs/USAGE.md) — how to actually adopt Kettle today, per build tool, with real
+  copy-pasteable snippets.
+- [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — delivery-mechanism status: shipped, deferred, in
+  progress, known gaps.
+- [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md) — the finer-grained, continuously-updated
+  per-Kotlin-construct fidelity tracker (which Kotlin feature maps to which Scala 3 shape, and its exact
+  status).
 
 ## Modules
 
-| Module                   | Role                                                                                        | Dependency rule                                                                           |
-|--------------------------|---------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| `kettle-model`           | Language-neutral intermediate representation plus the Scala 3 tree model.                   | Zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`. |
-| `kettle-mapper`          | Pure Kotlin-to-Scala3 semantic translation over `kettle-model`.                             | Depends only on `kettle-model`.                                                           |
-| `kettle-tasty-emitter`   | TASTY writer built on `tasty-core`.                                                         | Consumes the Scala 3 tree model, produces `.tasty` bytes.                                 |
-| `kettle-compiler-plugin` | `CompilerPluginRegistrar` + `IrGenerationExtension` that drives the emitter from Kotlin IR. | `kotlin-compiler` is `compileOnly`.                                                       |
-| `kettle-gradle-plugin`   | Gradle wiring for applying the compiler plugin to a Kotlin build.                           | References the compiler plugin by Maven coordinates only, never as a project dependency.  |
-| `kettle-testkit`         | Three-tier verification harness (structural, semantic, real-compiler round trip).           | Used by every module's tests; not shipped.                                                |
+| Module | Role | Dependency rule |
+|---|---|---|
+| `kettle-model` | Language-neutral intermediate representation plus the Scala 3 tree model. | Zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`. |
+| `kettle-mapper` | Pure Kotlin-to-Scala-3 semantic translation over `kettle-model`. Shared unchanged by both front ends. | Depends only on `kettle-model`. |
+| `kettle-tasty-emitter` | Hand-built TASTY pickler on `tasty-core`, plus the runtime-backing pass that patches `.class` files with the synthetic members a Scala 3 caller needs. | Consumes the Scala 3 tree model, produces `.tasty` bytes + patched class files. |
+| `kettle-compiler-plugin` | Author-side front end: `CompilerPluginRegistrar` + `IrGenerationExtension` that drives the emitter from Kotlin IR at compile time. | `kotlin-compiler` is `compileOnly`. |
+| `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency. | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM. |
+| `kettle-consumer` | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to. | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`. |
+| `kettle-consumer-support` | Tool-agnostic jar classifier + on-disk derived-jar cache, shared by every consumer-side delivery layer. | Zero project-internal or build-tool dependencies (pure JDK). |
+| `kettle-gradle-plugin` | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side). | References other modules by Maven coordinates only, never as project dependencies. |
+| `kettle-testkit` | Three-tier verification harness (structural, semantic, real-compiler round trip). | Used by every module's tests; not shipped. |
+| `kettle-sbt-plugin` | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line. | Built with the real `sbt` launcher only; not in `settings.gradle.kts`. |
+
+Full detail, including current frozen-boundary status per module: [`docs/MODULES.md`](docs/MODULES.md).
 
 ## Toolchain and pinned versions
 
@@ -27,6 +62,7 @@ Kettle is a Kotlin compiler plugin that emits Scala 3 TASTY so a Scala 3 project
 | tasty-core          | 3.8.4           |
 | JUnit Jupiter       | 5.14.4          |
 | kctfork             | 0.13.0          |
+| sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
 
 Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
 `gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a 6.x
@@ -62,6 +98,9 @@ Kettle verifies emitted TASTY in three tiers, all implemented in `kettle-testkit
 selected by `-PscalaTestVersion`
 and is unaffected by `tasty-query`'s own transitive Scala 3 library.
 
+Every requirement across every milestone is held to the same "measured, not assumed" bar: real Kotlin/jar input →
+the real Kettle mechanism → real `scalac` → real JVM execution, never typecheck-only success.
+
 ## Running the build
 
 ```bash
@@ -77,6 +116,11 @@ Gradle 9.6.1's daemon needs a supported JDK to run on; on this machine
 `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` (or `-v 21`) was needed before invoking the wrapper during Phase 1.
 Compilation and tests themselves always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
 
+`kettle-sbt-plugin` is intentionally **not** part of this Gradle build (it is not in `settings.gradle.kts`'s
+`include(...)`) — it is built and published only via the real `sbt` launcher, because sbt plugins publish
+under sbt's own Ivy cross-version convention, which has no Gradle-buildable equivalent. See
+[`docs/MODULES.md`](docs/MODULES.md) for why.
+
 ## CI
 
 `.github/workflows/ci.yml` runs the full build and test suite on both Scala 3 legs for every push and pull request. The
@@ -91,27 +135,30 @@ compiler from 3.3.8 upward. See [docs/tasty-version-target.md](docs/tasty-versio
 
 ## Real-world validation
 
-Kettle is validated against a pinned subset of real `arrow-core` source — Arrow 2.2.3, vendored at
-`kettle-compiler-plugin/src/test/resources/arrow/`, with full provenance in that directory's `ARROW-PIN.md` — not only
-synthetic per-feature fixtures. A second, standalone example — [`examples/feature-showcase/`](examples/feature-showcase/README.md)
-— demonstrates every shipped Kotlin construct end to end (real kotlinc → real Kettle plugin → real `scalac` → real JVM
-execution) against Kettle's own feature surface rather than a third-party library; a third,
-[`examples/arrow-showcase/`](examples/arrow-showcase/README.md), does the same against real Arrow.
+Kettle is validated against real, published Arrow on **both** delivery paths:
 
-**What a Scala 3 consumer can do today** against a Kotlin library built with Kettle: construct and pattern-match data
-classes and sealed hierarchies (including exhaustiveness checking) with genuine `unapply` destructuring; call extension
-functions with Scala 3 dot-syntax; call top-level functions/properties with no wrapper class; use declaration-site
-variance, named and (trailing-run) default arguments, operator overloading, companion factory patterns, delegated and
-mutable properties, `internal` visibility, context parameters, `fun interface`/SAM conversion, and function-typed
-parameters/returns. A real, Gradle-built Kotlin jar can be added as an ordinary dependency and resolved by `scalac`
-directly from its generated TASTY, with no Java-interop fallback.
+- **Author-side**: a pinned subset of real `arrow-core` source — Arrow 2.2.3, vendored at
+  `kettle-compiler-plugin/src/test/resources/arrow/`, with full provenance in that directory's `ARROW-PIN.md`.
+  [`examples/feature-showcase/`](examples/feature-showcase/README.md) demonstrates every shipped Kotlin
+  construct end to end (real kotlinc → real Kettle plugin → real `scalac` → real JVM execution);
+  [`examples/arrow-showcase/`](examples/arrow-showcase/) does the same against real vendored Arrow (no
+  standalone README in that directory — see its `kotlin-lib/` and `scala-consumer/` subprojects directly).
+- **Consumer-side**: real published `io.arrow-kt:arrow-core:2.2.3` from Maven Central — zero Kettle anywhere
+  in Arrow's own build — consumed via the Gradle `dev.kettle.consumer` plugin and via the `kettle-sbt-plugin`
+  sbt plugin, both compiling `-Werror` and executing `Either`/`Option`/`Ior`/extension-function/variance
+  usage correctly on a real JVM, both Scala 3 matrix legs.
+
+**What a Scala 3 consumer can do today**, on either path: construct and pattern-match data classes and
+sealed hierarchies (including exhaustiveness checking) with genuine `unapply` destructuring; call extension
+functions with Scala 3 dot-syntax; call top-level functions/properties with no wrapper class; use
+declaration-site variance, named and default arguments, operator overloading, companion factory patterns,
+delegated and mutable properties, `internal` visibility, context parameters, `fun interface`/SAM conversion,
+and function-typed parameters/returns.
 
 **What it cannot do yet:** [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md) is the authoritative,
-continuously-updated tracker — every Kotlin construct, its Scala 3 target shape, and its current status (shipped /
-partial / deferred / out of scope), with citations to the acceptance test proving each claim. Don't trust a summary
-here to stay current; that file is the one source of truth. As of this writing the largest remaining gaps are
-`@JvmInline value class`/unsigned primitives and reified generics (both safely refused with a diagnostic rather than
-silently broken) and full mutable-property/generic-constructor edge cases — see that file for specifics.
+continuously-updated per-construct tracker; [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) is the
+higher-level delivery-mechanism status (shipped, deferred, in progress, known gaps — including Mill and
+scala-cli, neither of which has automatic Kettle support yet).
 [`ARROW-COVERAGE-BASELINE.md`](kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
 measured, per-construct list specifically for real vendored Arrow (a ratcheted regression test, not just documentation).
 
@@ -124,12 +171,20 @@ cd examples/feature-showcase && ./run.sh     # or examples/arrow-showcase
 
 ## Status
 
-v1.0 shipped (Phases 1-10: scaffold, TASTY emitter core, IR extraction, core type mapping, data classes/enums, sealed
-hierarchies, extension functions, method-body execution, real-world Arrow validation, context parameters/mirror
-support). See [`.planning/MILESTONES.md`](.planning/MILESTONES.md) for the full milestone history and
-[`.planning/RETROSPECTIVE.md`](.planning/RETROSPECTIVE.md) for what was learned shipping it.
+- **v1.0 "Kotlin-to-Scala 3 TASTY Bridge"** — shipped 2026-08-28 (Phases 1-10): the author-side path,
+  end-to-end, validated against real Arrow.
+- **v1.1 "Extended Kotlin Fidelity"** — shipped 2026-09-04 (Phases 11-18): deepened author-side fidelity
+  (default arguments, value classes, generic-constructor inference, `typealias`, interface delegation, inner
+  classes).
+- **v1.2 "Consumer-Side TASTY Generation"** — shipped 2026-09-06 (Phases 19-24): the consumer-side path,
+  a new metadata-based front end, and Gradle artifact-transform delivery — validated against real published
+  Arrow with zero Kettle in Arrow's own build.
+- **v1.3 "Build-Tool Delivery Beyond Gradle"** — in progress (Phases 25-29): extends consumer-side delivery
+  past Gradle. Shared classifier/cache module and sbt/Mill scope-lock spikes shipped (Phases 25-26); sbt
+  delivery measured fully passing (Phase 27, see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) for a
+  live bookkeeping note); Mill delivery (Phase 28) and the scala-cli honest answer (Phase 29) not yet
+  started.
 
-Post-v1.0 work is ad-hoc gap-closure against [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md), verified
-the same real-pipeline way as every v1.0 requirement (real kotlinc → real Kettle plugin → real `scalac` → real JVM
-execution, both the LTS-floor and latest Scala 3 legs) — not a formal phase/milestone cycle until
-`/gsd:new-milestone` defines the next one.
+See [`.planning/MILESTONES.md`](.planning/MILESTONES.md) for the full milestone history,
+[`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the current phase-by-phase state, and
+[`.planning/RETROSPECTIVE.md`](.planning/RETROSPECTIVE.md) for what was learned shipping v1.0.

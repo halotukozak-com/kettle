@@ -1,0 +1,238 @@
+# Modules
+
+Full inventory of every module currently in the repository — `ls -d kettle-*/` is the authoritative list;
+this document is generated against that, not the other way around. See [`ARCHITECTURE.md`](ARCHITECTURE.md)
+for how these modules compose into the two delivery paths, and [`USAGE.md`](USAGE.md) for how a consumer
+actually applies them.
+
+**Current modules (10):** `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`,
+`kettle-metadata-frontend`, `kettle-consumer`, `kettle-consumer-support`, `kettle-gradle-plugin`,
+`kettle-testkit`, `kettle-sbt-plugin`.
+
+**Gradle-built:** the first nine are declared in `settings.gradle.kts`'s `include(...)` and build via
+`./gradlew`. **`kettle-sbt-plugin` is deliberately excluded from that list** — it is built and published only
+via the real `sbt` launcher (see its own section below for why).
+
+## Frozen-boundary status (current milestone: v1.3)
+
+v1.3 ("Build-Tool Delivery Beyond Gradle") freezes the translation core as a do-not-touch boundary so that
+new delivery layers can be added with confidence nothing underneath them moved. As of Phase 27's close, the
+frozen set is: `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-metadata-frontend`,
+`kettle-consumer`'s own `src/main`, and `kettle-gradle-plugin/src/main`. `kettle-consumer-support`'s own
+`src/main` is frozen from Phase 26 onward (it was Phase 25's own deliverable). This scope is re-declared per
+milestone — check `.planning/ROADMAP.md`'s current milestone section and `.planning/REQUIREMENTS.md` for the
+live freeze scope before assuming it still holds.
+
+---
+
+## `kettle-model`
+
+**Responsibility:** the language-neutral intermediate representation (`KModule`, `KClassDecl`,
+`KFunctionDecl`, etc. — `src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt`) plus the Scala 3 tree
+model both emission and both extraction front-ends target (`src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`).
+Also owns `UnsupportedFeature`/`UnsupportedConstruct` (the shared "skip with a located diagnostic, never
+silently" vocabulary) and `KettlePluginCoordinates` (the Maven coordinates every other module references by
+string rather than project dependency, so a real consumer's own dependency graph never sees a transitive
+build-tool-plugin edge).
+
+**Dependency rule:** zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`
+— a task that scans `compileClasspath`/`runtimeClasspath`/`testCompileClasspath`/`testRuntimeClasspath` for
+any artifact matching a denylist (`kotlin-compiler`, `scala3-`, `scala-library`, `tasty-`, and — as of v1.2 —
+`kotlin-metadata`/`asm`/`kctfork`, a tripwire against `kettle-model` ever learning to read `@Metadata` or
+bytecode itself, which is `kettle-metadata-frontend`'s job alone). This is the seam between "reading Kotlin"
+and "writing TASTY" — both front ends, and the pickler, depend on it; it depends on nothing project-internal.
+
+**Frozen** (v1.3, `src/main`).
+
+## `kettle-mapper`
+
+**Responsibility:** pure Kotlin-to-Scala-3 semantic translation over `kettle-model` — `KotlinToScala3Mapper`
+plus focused synthesis helpers (`CaseClassSynthesis`, `EnumSynthesis`, `SealedHierarchySynthesis`,
+`Scala3TypeMapping`, `JvmErasure`). Turns a `KModule` into the Scala 3 tree model plus an `UnsupportedFeature`
+list for anything it cannot represent. This is where every "what Scala 3 shape does this Kotlin construct
+become" decision lives, and it is shared unchanged by both front ends — a fidelity fix made once here
+benefits the author-side and consumer-side paths simultaneously.
+
+**Dependency rule:** depends only on `kettle-model` (`api`, since its public surface returns
+`dev.kettle.model.scala3` types). No knowledge of how the `KModule` it receives was produced.
+
+**Frozen** (v1.3, `src/main`).
+
+## `kettle-tasty-emitter`
+
+**Responsibility:** the TASTY writer (`Scala3TastyEmitter`, and the low-level pickler in `pickle/*` —
+`ClassPickler`, `NameTableWriter`, `Scala3TreePickler`, `TastyFileWriter`, `TastyVersionTarget`) built
+directly against `tasty-core`'s buffer/tag/hash primitives — there is no public general-purpose TASTY writer
+to build on, so this is a hand-built pickler, not a wrapper around one. Also owns **runtime backing**
+(`classfile/*RuntimeBacking.kt`, `RuntimeBackingPass`, `TastyAttributionPass`): patching the `.class` files
+kotlinc already produced with the class-file attributes and synthetic forwarders (case-class accessors,
+operator aliases, module/companion facades, default-argument forwarders) a Scala 3 caller needs at the JVM
+level, since TASTY alone only affects what `scalac` sees at compile time. `TastyAttributionMain` is the
+headless out-of-process entry point `kettle-gradle-plugin`'s author-side path shells out to.
+
+**Dependency rule:** `implementation(project(":kettle-model"))` plus `tasty-core`, `tasty-query` (stdlib
+symbol lookup for the emitter itself), and ASM (`ClassFileEditor` only). Test-only dependencies on
+`kettle-mapper`/`kettle-metadata-frontend`/`kettle-testkit` exist so its own acceptance tests can drive a real
+mapped model — never a production dependency in that direction (this module is downstream of the mapper and
+front ends in the real pipeline, never upstream of them).
+
+**Frozen** (v1.3, `src/main`).
+
+## `kettle-compiler-plugin`
+
+**Responsibility:** the author-side front end. `KettlePluginRegistrar`/`KettleCommandLineProcessor` implement
+Kotlin's `CompilerPluginRegistrar`/`CommandLineProcessor` SPI (both `@ExperimentalCompilerApi`);
+`KettleIrGenerationExtension` hooks `IrGenerationExtension.generate` (fires once per module, after Fir2Ir,
+before JVM lowering); `IrModuleExtractor` reads the raw Kotlin IR into a `KModule`; `KettleTastyPipeline` is
+the map-and-emit orchestration linking extraction to `kettle-mapper`/`kettle-tasty-emitter` inside the
+running Kotlin compiler process. This module is applied to a Kotlin build via `kettle-gradle-plugin`'s
+`dev.kettle` plugin — it is never a project dependency of a consumer, only a Maven-coordinate SPI artifact
+Kotlin's own subplugin mechanism loads.
+
+**Dependency rule:** `kotlin-compiler` is `compileOnly` (SPI only — must not leak transitively, enforced the
+same way `kettle-model`'s purity check is, informally, by never adding it as `implementation`).
+`implementation` on `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`.
+
+**Not currently listed as frozen** in `.planning/REQUIREMENTS.md`'s v1.3 freeze scope (v1.3 is a
+delivery-mechanism milestone for the *consumer-side* paths; the author-side compiler plugin itself is not a
+v1.3 work surface, but check the current milestone's own freeze declaration rather than assuming).
+
+## `kettle-metadata-frontend`
+
+**Responsibility:** the consumer-side front end — reads an already-compiled Kotlin jar's `@Metadata`
+annotations (via JetBrains' `kotlin-metadata-jvm`) plus raw bytecode (via ASM, for JVM-level facts
+`@Metadata` omits: erased descriptors, mangled default-argument/value-class forwarder names,
+`PermittedSubclasses`) and reconstructs the same `KModule` shape `IrModuleExtractor` would, for the same
+source. Key classes: `MetadataModuleExtractor` (entry point, mirrors `IrModuleExtractor` function-for-
+function), `MetadataClassExtractor`/`MetadataMemberExtractor`/`MetadataTypeMapper`, `AsmClassFacts`/
+`JvmSignatureFacts` (the ASM half), `ClasspathIndex` (classifier resolution across a jar plus its
+transitive classpath roots), `MetadataReader`/`MetadataReaderCeiling` (version-skew tolerance —
+`readLenient`/`readStrict`), `MetadataDiagnostics` (the located-refusal vocabulary this front end emits).
+
+**Dependency rule:** `implementation` on `kettle-model`, `kotlin-metadata-jvm`, ASM (`asm` + `asm-tree`).
+**No kotlinc dependency of any kind** — enforced by its own `checkFrontendPurity` task, a denylist scan
+(`kotlin-compiler`, `scala3-`, `dotty`, `kctfork`, etc.) across all four classpaths. Note this denylist
+deliberately does *not* forbid `asm`/`kotlin-metadata` (unlike `kettle-model`'s) — those are this module's own
+legitimate, load-bearing dependencies.
+
+**Frozen** (v1.3, `src/main`).
+
+## `kettle-consumer`
+
+**Responsibility:** the production home of the derived-jar assembler for the consumer-side path.
+`DerivedJarAssembler` orchestrates one plain jar end to end: copy-first into a Kettle-owned work directory
+(never patching a shared dependency-cache artifact in place), extract via `kettle-metadata-frontend`, map via
+the unchanged `kettle-mapper`, emit via the unchanged `kettle-tasty-emitter`, run the unchanged
+`RuntimeBackingPass`/`TastyAttributionPass` over the copy, then deterministically re-jar (sorted entry
+names, zeroed timestamps — byte-identical input always produces a byte-identical output, load-bearing for
+content-hash caching). `MultiReleaseJarSupport` and `SignedJarHygiene` handle MRJAR versioned-copy patching
+and signed-jar-signature stripping respectively. `ConsumerMain` is the headless CLI entry point every
+delivery layer shells out to: `ConsumerMain <plainJar> <outJar> [classpathRoot...]`.
+
+**Dependency rule:** `implementation` on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter` —
+**never** on `kettle-testkit` (that would invert the real dependency direction; `kettle-testkit`'s own tests
+depend on `kettle-consumer`, not the reverse).
+
+**Frozen** (v1.3, `src/main`).
+
+## `kettle-consumer-support`
+
+**Responsibility:** the shared, tool-agnostic support library every consumer-side delivery layer reuses
+rather than reimplementing per build tool (added Phase 25, v1.3). Two pieces:
+
+- `KotlinJarClassifier` — `carriesKotlinMetadata(File)` / `isKotlinRuntimeJar(File)`, a verbatim hoist of
+  what previously lived, duplicated risk included, inside `kettle-gradle-plugin`'s transform.
+- `DerivedJarCache` — the on-disk `(jarContentHash, kettleVersion, scalaVersion) → derivedJarPath` cache
+  format, for build tools that lack their own native content-hash task cache (sbt 1.x today; scala-cli
+  potentially later). The Gradle delivery layer does **not** use this — it keeps its own, already-superior
+  `@CacheableTransform`-based cache; there was no extractable duplicate cache-key logic to replace there.
+
+**Dependency rule:** pure `java.util.zip`/`java.nio.file`/`java.security` code — **zero project-internal
+dependencies and zero build-tool API dependencies**, enforced by its own `checkConsumerSupportPurity` task (a
+denylist of Gradle-API artifact-name prefixes). This is the one module explicitly designed to be resolvable
+from a non-Gradle build (sbt today; Mill/scala-cli as those land) — its purity guard is the tripwire for that
+promise, not `kettle-model`'s (which forbids Kotlin-compiler/Scala artifacts, a different concern).
+
+**Frozen** (v1.3, `src/main`, from Phase 26 onward).
+
+## `kettle-gradle-plugin`
+
+**Responsibility:** all Gradle-specific wiring, for both delivery paths, as **two separate Gradle plugins in
+one module**:
+
+- **`dev.kettle`** (`KettleGradlePlugin`, implements `KotlinCompilerPluginSupportPlugin`) — the author-side
+  path. Applies the compiler-plugin SPI artifact to every JVM Kotlin compilation, and registers the
+  post-compile `kettleAttachTasty<Compilation>` task that runs `TastyAttributionMain` out-of-process.
+- **`dev.kettle.consumer`** (`KettleConsumerGradlePlugin`) — the consumer-side path. A plain `Plugin<Project>`
+  (not a Kotlin-compiler-plugin-support plugin — it applies to Scala-only projects with no Kotlin plugin
+  present at all), registering `KettleDerivedJarTransform` (a `@CacheableTransform` artifact transform)
+  against a dedicated `dev.kettle.derived` attribute on both `compileClasspath` and `runtimeClasspath`
+  independently. If no `scala` plugin is ever applied, this plugin is inert by design (the attribute schema
+  is registered but nothing ever requests it), not an error.
+
+**Dependency rule:** `implementation` on `kettle-consumer-support` (classification + cache-key delegation,
+Phase 25); references `kettle-compiler-plugin`/`kettle-consumer`/`kettle-tasty-emitter`/`kettle-mapper` by
+**Maven coordinate only, never as a project dependency** — the whole point of the split is that a real
+consumer's own build never transitively resolves those internals. `kotlin-gradle-plugin-api` is
+`compileOnly`, for the same reason `dev.kettle.consumer` must stay usable with no Kotlin plugin applied at
+all (referencing `KettleGradlePlugin`'s class from `KettleConsumerGradlePlugin` would force-load
+`kotlin-gradle-plugin-api` classes and throw `NoClassDefFoundError` on a Scala-only consumer — this is
+why the two plugin classes read a shared version-properties resource independently rather than one
+referencing the other).
+
+**Frozen** (v1.3, `src/main`, from Phase 27 onward).
+
+## `kettle-testkit`
+
+**Responsibility:** the shared three-tier verification harness used by every other module's own test suite
+— never shipped to a consumer. `TastyInspector` (wraps `tasty-query`'s `Context` for structural/semantic
+TASTY read-back facts — Tier 1/2), `ScalaOracle` (loads a real, isolated Scala 3 compiler in its own
+`URLClassLoader` to compile-and-execute a hand-written Scala 3 consumer against emitted output — Tier 3, real
+compiler round trip), plus fixture helpers (`ScalaFixtures`, `ConsumerFixtures`, `ConsumerJarOracle`,
+`ClassFileFacts`, `ScalaInterop`, `ScalaVersions`).
+
+**Dependency rule:** used (test-scope) by every other module; itself has no production consumers. Not
+published, not shipped.
+
+**Not part of the v1.3 frozen-boundary set** — it is test infrastructure, not translation-core production
+code, though changes here should still be made carefully since every other module's test suite depends on it.
+
+## `kettle-sbt-plugin`
+
+**Responsibility:** the sbt consumer-side delivery layer (added Phase 27, v1.3), the sbt analogue of
+`kettle-gradle-plugin`'s `dev.kettle.consumer`. `KettlePlugin` is an `AutoPlugin`
+(`trigger = allRequirements` — one `addSbtPlugin(...)` line is the entire setup) that resolves
+`dev.kettle:kettle-consumer` into a **hidden Ivy configuration** (`config("kettle-tool").hide`) nothing on
+`Compile`/`Runtime` extends, and overrides `Compile`/`Runtime`'s `managedClasspath` (the measured-correct
+override point — see `ARCHITECTURE.md`) via `KettleClasspathOverride`, which classifies (via
+`kettle-consumer-support`'s `KotlinJarClassifier`), checks the cache (`DerivedJarCache`), and on a miss
+derives via a genuine `sbt.Fork.java` subprocess invocation of `ConsumerMain`.
+
+**Dependency rule:** a **real, genuine compile dependency on `kettle-consumer-support`** (its classifier/cache
+calls are in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is
+deliberately **absent** as a build dependency of this plugin itself — it exists only as a `ModuleID` string
+value inside a setting, resolved lazily by the *consumer's own* `update` task into the hidden config, so it
+never reaches this plugin's own meta-build classpath.
+
+**Not in `settings.gradle.kts`.** This is deliberate, not an oversight: an sbt plugin publishes under sbt's
+own Ivy cross-version convention (a `_2.12_1.0`-style suffix, measured in Phase 26 — sbt 1.x plugins compile
+against Scala 2.12 regardless of the *consumer* project's own Scala version), which has no Gradle-buildable
+equivalent. It is built and published only with the real `sbt` launcher
+(`kettle-sbt-plugin/build.sbt`'s own `publish`/`publishTo`), currently to the same local
+`build/kettle-test-repo` the Gradle modules publish into — **not yet to Maven Central or an sbt plugin
+registry** (an explicitly deferred distribution concern, not a delivery-correctness gap — see
+`FEATURE_PARITY.md`). `kettleVersion` in `build.sbt` is a hand-maintained literal kept in sync with the root
+Gradle build's own `version` — there is no automated single source of truth across the Gradle/sbt boundary
+today.
+
+**Frozen boundary:** not applicable — this module's entire `src/main` is Phase 27's own deliverable, with no
+history before Phase 27 to be "frozen" against.
+
+**Not yet added (planned or explicitly out of scope):**
+
+- **`kettle-mill-plugin`** — Mill delivery, planned (v1.3 Phase 28, not started). Target Mill line decided
+  as `1.0.6` (`.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`).
+- **A scala-cli plugin/wrapper** — not planned as automatic in-process integration; scala-cli exposes no
+  post-resolution extension point at all (measured, not assumed — see `FEATURE_PARITY.md` and
+  `ARCHITECTURE.md`). v1.3 Phase 29 documents the honest redirect (`scala-cli export --sbt|--mill`, then
+  apply the corresponding plugin above) rather than adding a new module.
