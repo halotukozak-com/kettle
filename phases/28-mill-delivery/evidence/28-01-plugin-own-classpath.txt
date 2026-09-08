@@ -1,0 +1,119 @@
+Mill version: 1.0.6
+launcher used: /Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-mill-launcher/mill
+measured artifactName: kettle-mill-plugin_mill1_3
+measured coordinate: dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT
+publish rung: publishM2Local-arg
+
+--- published POM ---
+<?xml version="1.0" encoding="UTF-8"?>
+<project 
+xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <modelVersion>4.0.0</modelVersion>
+    <name>kettle-mill-plugin_mill1_3</name>
+    <groupId>dev.kettle</groupId>
+    <artifactId>kettle-mill-plugin_mill1_3</artifactId>
+    <packaging>jar</packaging>
+    <description>Kettle Kotlin-jar substitution for Mill</description>
+    <version>0.1.0-SNAPSHOT</version>
+    <url>https://github.com/kettle/kettle</url>
+    <licenses>
+        <license>
+            <name>MIT</name>
+            <url>https://spdx.org/licenses/MIT.html</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <scm>
+        <connection>scm:git:git://github.com/kettle/kettle.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com:kettle/kettle.git</developerConnection>
+        <url>https://github.com/kettle/kettle</url>
+    </scm>
+    <dependencies>
+        <dependency>
+            <groupId>com.lihaoyi</groupId>
+            <artifactId>mill-libs_3</artifactId>
+            <version>1.0.6</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.kettle</groupId>
+            <artifactId>kettle-consumer-support</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-lang</groupId>
+            <artifactId>scala3-library_3</artifactId>
+            <version>3.7.4</version>
+        </dependency>
+    </dependencies>
+</project>
+
+--- kettle-mill-plugin's own compileClasspath (59 entries) ---
+qref:v1:f248fc74:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.4/scala3-library_3-3.7.4.jar
+qref:v1:929d9b8c:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs_3/1.0.6/mill-libs_3-1.0.6.jar
+qref:v1:84ddfaab:/Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/dev/kettle/kettle-consumer-support/0.1.0-SNAPSHOT/kettle-consumer-support-0.1.0-20260908.154922-40.jar
+qref:v1:6d68fbc5:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.jar
+qref:v1:297efc78:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-moduledefs_3/0.11.10/mill-moduledefs_3-0.11.10.jar
+qref:v1:66928462:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/unroll-annotation_3/0.2.0/unroll-annotation_3-0.2.0.jar
+qref:v1:fab4cc97:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-kotlinlib_3/1.0.6/mill-libs-kotlinlib_3-1.0.6.jar
+qref:v1:a56d544a:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-androidlib_3/1.0.6/mill-libs-androidlib_3-1.0.6.jar
+qref:v1:d8bf27b0:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalajslib_3/1.0.6/mill-libs-scalajslib_3-1.0.6.jar
+qref:v1:858d58c6:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalanativelib_3/1.0.6/mill-libs-scalanativelib_3-1.0.6.jar
+qref:v1:ea0afc66:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-javascriptlib_3/1.0.6/mill-libs-javascriptlib_3-1.0.6.jar
+qref:v1:6f095f22:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-pythonlib_3/1.0.6/mill-libs-pythonlib_3-1.0.6.jar
+qref:v1:ceeb999c:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-util_3/1.0.6/mill-libs-util_3-1.0.6.jar
+qref:v1:6b76f8ae:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+qref:v1:a32b9cc1:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.jar
+qref:v1:27baa6ec:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib_3/1.0.6/mill-libs-javalib_3-1.0.6.jar
+qref:v1:4bec8030:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner_3/1.0.6/mill-libs-javalib-testrunner_3-1.0.6.jar
+qref:v1:d9651ca2:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-kotlinlib-api_3/1.0.6/mill-libs-kotlinlib-api_3-1.0.6.jar
+qref:v1:7970ffbe:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-kotlinlib-ksp2-api_3/1.0.6/mill-libs-kotlinlib-ksp2-api_3-1.0.6.jar
+qref:v1:441b8d4c:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalalib_3/1.0.6/mill-libs-scalalib_3-1.0.6.jar
+qref:v1:11199ac2:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalajslib-api_3/1.0.6/mill-libs-scalajslib-api_3-1.0.6.jar
+qref:v1:f28b5aee:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalanativelib-api_3/1.0.6/mill-libs-scalanativelib-api_3-1.0.6.jar
+qref:v1:8d5577cf:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier_2.13/2.1.25-M18/coursier_2.13-2.1.25-M18.jar
+qref:v1:aa790d6d:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-archive-cache_2.13/2.1.25-M18/coursier-archive-cache_2.13-2.1.25-M18.jar
+qref:v1:719ccb4e:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-core_2.13/2.1.25-M18/coursier-core_2.13-2.1.25-M18.jar
+qref:v1:0c2762f9:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-cache_2.13/2.1.25-M18/coursier-cache_2.13-2.1.25-M18.jar
+qref:v1:cd65da12:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-paths/2.1.25-M18/coursier-paths-2.1.25-M18.jar
+qref:v1:5d4bba27:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-util_2.13/2.1.25-M18/coursier-util_2.13-2.1.25-M18.jar
+qref:v1:fa7d902d:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/versions_2.13/0.5.1/versions_2.13-0.5.1.jar
+qref:v1:1a137f8b:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/io/get-coursier/coursier-jvm_2.13/2.1.25-M18/coursier-jvm_2.13-2.1.25-M18.jar
+qref:v1:2c9028e9:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/jline/jline/3.28.0/jline-3.28.0.jar
+qref:v1:96595379:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mainargs_3/0.7.6/mainargs_3-0.7.6.jar
+qref:v1:3d9f1dd1:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/requests_3/0.9.0/requests_3-0.9.0.jar
+qref:v1:93873f9f:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-core-api-daemon_3/1.0.6/mill-core-api-daemon_3-1.0.6.jar
+qref:v1:8f3645f8:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-core-constants/1.0.6/mill-core-constants-1.0.6.jar
+qref:v1:fe0e5a6f:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-core-api_3/1.0.6/mill-core-api_3-1.0.6.jar
+qref:v1:3108dab7:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+qref:v1:6d654d22:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_3/2.4.0/scala-xml_3-2.4.0.jar
+qref:v1:0d6dad67:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-reflect/2.13.15/scala-reflect-2.13.15.jar
+qref:v1:91139d3e:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-rpc_3/1.0.6/mill-libs-rpc_3-1.0.6.jar
+qref:v1:8d445246:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-api_3/1.0.6/mill-libs-javalib-api_3-1.0.6.jar
+qref:v1:631bf189:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner-entrypoint/1.0.6/mill-libs-javalib-testrunner-entrypoint-1.0.6.jar
+qref:v1:9ca2e086:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-sbt/test-interface/1.0/test-interface-1.0.jar
+qref:v1:0168cd2a:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_3/2.12.0/scala-collection-compat_3-2.12.0.jar
+qref:v1:53c369aa:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.jar
+qref:v1:a5923a15:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.11.5/os-lib_3-0.11.5.jar
+qref:v1:34f19376:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.3.0/upickle_3-4.3.0.jar
+qref:v1:2812ddd5:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/upickle-implicits-named-tuples_3/4.3.0/upickle-implicits-named-tuples_3-4.3.0.jar
+qref:v1:b2703b37:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.jar
+qref:v1:aad65ed1:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.jar
+qref:v1:64ba1497:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/fastparse_3/3.1.1/fastparse_3-3.1.1.jar
+qref:v1:e47e3073:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-server_3/1.0.6/mill-libs-daemon-server_3-1.0.6.jar
+qref:v1:2e8aac87:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/os-zip/0.11.5/os-zip-0.11.5.jar
+qref:v1:2950464d:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.3.0/ujson_3-4.3.0.jar
+qref:v1:2b044318:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/upack_3/4.3.0/upack_3-4.3.0.jar
+qref:v1:c0a46f0c:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.3.0/upickle-implicits_3-4.3.0.jar
+qref:v1:47596607:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-client/1.0.6/mill-libs-daemon-client-1.0.6.jar
+qref:v1:5be74348:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8469156386233574357/isolation/csr/https/repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.3.0/upickle-core_3-4.3.0.jar
+ref:v0:c984eca8:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mill-plugin/compile-resources
+
+kettle-consumer-support present in POM: true
+kettle-consumer-support present on compileClasspath: true
+mill-libs present on compileClasspath (non-vacuity): true
+descriptor denylist hits: (none)
+kettle-consumer (not -support) references in POM: 0
+TOOL_LEAK_DENYLIST + tasty-core hits on compileClasspath:
+(none)
+
+28-RESEARCH Open Question 3 (plugin's own classpath safe by construction): CONFIRMED
