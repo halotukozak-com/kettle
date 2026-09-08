@@ -52,7 +52,12 @@ private[mill] object KettleClasspathOverride {
     ctx: mill.api.TaskCtx,
   ): Seq[PathRef] = {
     val cache = new DerivedJarCache(cacheRoot.toIO)
-    val roots = entries.map(_.path.toString)
+    // ConsumerMain's ClasspathIndex treats a root as a directory (Files.isDirectory) or else opens it
+    // as a ZipFile -- a root that is neither (e.g. Mill's `compile-resources` PathRef for a module with
+    // no resources, which may point at a directory Mill never actually creates) throws a real
+    // NoSuchFileException. Filter to roots that genuinely exist on disk (mirrors sbt's classpath, whose
+    // entries are always pre-created directories/jars, so kettle-sbt-plugin's sister never needed this).
+    val roots = entries.map(_.path).filter(os.exists(_)).map(_.toString)
     entries.map { pr =>
       val p = pr.path
       val f = p.toIO
