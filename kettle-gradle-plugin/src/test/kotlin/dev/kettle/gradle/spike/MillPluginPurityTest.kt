@@ -173,6 +173,160 @@ class MillPluginPurityTest {
         )
     }
 
+    /** Kettle-*plugin*-specific tokens MILL-01 bars from a consumer's own build.mill beyond the mixin itself. */
+    private val kettlePluginSettingTokens =
+        listOf("kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\"")
+
+    @Test
+    fun `a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill`(
+        @TempDir temp: Path,
+    ) {
+        val launcher =
+            runCatching { MillPluginFixture.millLauncher() }
+                .getOrElse { e ->
+                    Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
+                    error("unreachable")
+                }
+
+        val publish = MillPluginFixture.publishOnce()
+
+        val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo"))
+        publishFixture(fixtureRepo)
+
+        val projectDir = Files.createDirectories(temp.resolve("consumer"))
+        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+
+        // Deliberately NO Kettle-specific SETTING here beyond the mixin -- that is the point of the test.
+        // The `//| repositories` header line (written by MillPluginFixture.writeConsumer) exists ONLY
+        // because the plugin is published to a local file:// repo for testing -- the direct analogue of
+        // SbtPluginFixture's `resolvers +=` line in project/plugins.sbt -- and would be unnecessary against
+        // a real public repository.
+        val moduleBody =
+            """
+            object probe extends ScalaModule, KettleModule {
+              def scalaVersion = "$scalaVersion"
+              override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")
+              def mvnDeps = Seq(
+                mvn"com.example:kettle-dataenum-fixture:1.0",
+                mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",
+              )
+            }
+            """.trimIndent()
+
+        MillPluginFixture.writeConsumer(
+            projectDir = projectDir,
+            pluginRepo = publish.repo,
+            publishedCoordinate = publish.coordinate,
+            scalaVersion = scalaVersion,
+            moduleBody = moduleBody,
+        )
+
+        val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
+        val cacheDir = temp.resolve("kettle-cache")
+        val showResult =
+            ExternalLauncher.runMill(
+                projectDir, isolation, listOf("show", "probe.kettleToolClasspath"),
+                extraFlags = listOf("--no-daemon"), timeoutMinutes = 25, launcher = launcher,
+                extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
+            )
+
+        val buildMillOnDisk = Files.readString(projectDir.resolve("build.mill"))
+        val overrideInEffect =
+            (System.getenv("KETTLE_TOOL_REPO") ?: System.getProperty("kettle.tool.repo"))?.let { "yes ($it)" } ?: "no"
+
+        val toolCpOutput = showResult.output
+        val hasAsm = toolCpOutput.contains("asm")
+        val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
+        val hasKettleConsumer = kettleConsumerNotSupport.containsMatchIn(toolCpOutput)
+
+        val mill01 =
+            if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
+                "MILL-01 bare header-import + mixin resolves the isolated tool classpath: CLOSED"
+            } else {
+                "MILL-01 bare header-import + mixin resolves the isolated tool classpath: OPEN"
+            }
+
+        ExternalLauncher.recordMillEvidence(
+            "28-01-header-import.txt",
+            buildString {
+                appendLine("Mill version: ${MillPluginFixture.MILL_VERSION}")
+                appendLine("injected tool-repo URL (published plugin repo): ${publish.repo.toUri()}")
+                appendLine("KETTLE_TOOL_REPO / kettle.tool.repo override in effect: $overrideInEffect")
+                appendLine("KETTLE_CACHE_DIR (per-run, env only -- not a build setting): $cacheDir")
+                appendLine("`show probe.kettleToolClasspath` succeeded: ${showResult.succeeded}")
+                appendLine("output lists asm: $hasAsm ; kotlin-metadata: $hasKotlinMetadata ; kettle-consumer: $hasKettleConsumer")
+                appendLine()
+                appendLine("--- consumer build.mill (verbatim, off disk) ---")
+                appendLine(buildMillOnDisk.trimEnd())
+                appendLine()
+                appendLine("--- mill show probe.kettleToolClasspath output ---")
+                appendLine(toolCpOutput.trimEnd())
+                appendLine()
+                appendLine(mill01)
+            },
+        )
+
+        // Assertions AFTER the evidence write.
+        showResult.requireSuccess("mill show probe.kettleToolClasspath from a bare KettleModule consumer")
+        assertTrue(hasAsm, "show probe.kettleToolClasspath did not list asm -- the isolated scope did not resolve:\n$toolCpOutput")
+        assertTrue(
+            hasKotlinMetadata,
+            "show probe.kettleToolClasspath did not list kotlin-metadata -- the isolated scope did not resolve:\n$toolCpOutput",
+        )
+        assertTrue(
+            hasKettleConsumer,
+            "show probe.kettleToolClasspath did not list kettle-consumer -- the isolated scope did not resolve:\n$toolCpOutput",
+        )
+
+        // MILL-01: the consumer's own build.mill carries EXACTLY the four expected Kettle tokens and no
+        // others.
+        val mvnDepsLines = buildMillOnDisk.lines().filter { Regex("^//\\| mvnDeps:").containsMatchIn(it) }
+        val repositoriesLines = buildMillOnDisk.lines().filter { Regex("^//\\| repositories:").containsMatchIn(it) }
+        val importLines = buildMillOnDisk.lines().filter { Regex("^import dev\\.kettle\\.mill\\.").containsMatchIn(it) }
+        assertEquals(1, mvnDepsLines.size, "build.mill must have exactly one '//| mvnDeps:' line:\n$buildMillOnDisk")
+        assertEquals(1, repositoriesLines.size, "build.mill must have exactly one '//| repositories:' line:\n$buildMillOnDisk")
+        assertEquals(1, importLines.size, "build.mill must have exactly one 'import dev.kettle.mill.' line:\n$buildMillOnDisk")
+
+        val expectedKettleLines = (mvnDepsLines + repositoriesLines + importLines).toSet()
+        val kettleModuleTokenLines =
+            buildMillOnDisk.lines().withIndex().filter { (_, l) ->
+                l.contains("KettleModule") && l !in expectedKettleLines
+            }
+        assertEquals(
+            1,
+            kettleModuleTokenLines.size,
+            "expected exactly ONE 'KettleModule' occurrence outside the four header/import lines (the mixin " +
+                "itself), found ${kettleModuleTokenLines.size}:\n" +
+                kettleModuleTokenLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" } +
+                "\nfull file:\n$buildMillOnDisk",
+        )
+
+        // The fixture coordinate `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting
+        // -- excluded deliberately, the exact same carve-out `SbtToolClasspathIsolationProbeTest`'s sister
+        // assertion makes for sbt's `addSbtPlugin` consumer.
+        val fixtureCoordinateLine = """    mvn"com.example:kettle-dataenum-fixture:1.0",""".trim()
+        val kettleLines =
+            buildMillOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        val allowedLines = expectedKettleLines + kettleModuleTokenLines.map { it.value }
+        val offenders =
+            kettleLines.filter { (_, l) -> l !in allowedLines && l.trim() != fixtureCoordinateLine }
+        assertEquals(
+            0,
+            offenders.size,
+            "consumer build.mill has a case-insensitive 'kettle' line beyond the four expected header/" +
+                "import/mixin lines and the plain-Kotlin fixture coordinate:\n" +
+                offenders.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" } +
+                "\nfull file:\n$buildMillOnDisk",
+        )
+        for (token in kettlePluginSettingTokens) {
+            assertTrue(
+                !buildMillOnDisk.lowercase().contains(token.lowercase()),
+                "consumer build.mill contains a Kettle-plugin-specific token '$token' -- MILL-01 bar violated:\n$buildMillOnDisk",
+            )
+        }
+    }
+
     /** Recursive listing of `<repo>/dev/kettle/` for failure messages. */
     private fun devKettleListing(repo: Path): String {
         val devKettle = repo.resolve("dev/kettle")
