@@ -153,6 +153,17 @@ specific real-world failure is gone — never typecheck-only proof.
 - **No speculative gap-hunting.** If a sixth engine gap surfaces during v1.4's own work, it becomes a v1.5
   candidate, not silently folded into this milestone (explicit scope discipline, matching REQUIREMENTS.md's
   own Out of Scope table).
+- **Dependency-scoped closing gate for Phases 32-33** (user decision 2026-09-09, speed — `kettle-model` /
+  `kettle-tasty-emitter` centrality makes a full both-legs gate ≈ running everything twice). The closing
+  plan's gate is SCOPED, not blanket. *Module scope*: run `:test` for the module(s) this phase edited
+  `src/main` in + their build-graph reverse-dependencies + `kettle-testkit`; a module the frozen-boundary
+  proof shows byte-unchanged AND with no changed dependency may be skipped, and `GATE-EVIDENCE.md` must list
+  exactly which suites ran / were skipped and why. *Matrix scope*: scalac-version-sensitive suites (anything
+  invoking the real Scala oracle — `kettle-testkit` consumer-proof / oracle tests, `kettle-consumer`) run on
+  BOTH legs (3.3.8 + 3.8.4) sequentially; pure Kettle-output unit suites (`kettle-model` / `kettle-mapper` /
+  `kettle-tasty-emitter` golden-byte + tree-shape tests, no scalac invocation) run ONCE on the default leg.
+  **Phases 31, 34 and 35 keep the FULL blanket both-legs gate** — 31 was already planned that way; 34 is the
+  "everything holds together" milestone-acceptance proof; 35's whole purpose is a full-matrix re-gate.
 
 - [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
