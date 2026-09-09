@@ -16,8 +16,14 @@ measured failure, found during v1.3 while building `examples/consumer-showcase/`
 
 **The finding**: a Kotlin `data object` (the zero-constructor-parameter singleton variant of `data class`,
 Kotlin 1.9+) aborts the **WHOLE containing jar's derivation** — not just its own type. http4k-core has real
-`data object` singletons nested in sealed hierarchies (`BodyMode$Memory`, `GzipCompressionMode$Memory`), so
-the jar can't be consumed at all today.
+`data object` singletons nested in sealed hierarchies, so the jar can't be consumed at all today.
+
+> **Correction (31-RESEARCH.md, verified 2026-09-09):** `GzipCompressionMode$Memory` is NOT a `data object`
+> (it's an ordinary class with `int` ctor params) — the earlier draft of this doc was wrong. The REAL nested
+> `data object`s in `http4k-core:6.58.0.0` are: `BodyMode.Memory` / `BodyMode.Stream` (in `sealed class
+> BodyMode`), `ParamMeta.FileParam` (in `sealed class ParamMeta`), `ServerConfig.StopMode.Immediate`. The
+> real BARE `data object` is `org.http4k.routing.Wildcard`. All nested cases are declared in the parent's
+> class body (not as top-level siblings) — that shape is downstream-blocker #1 below.
 
 **Where it breaks** (measured, confirmed by reading the code 2026-09-09 — do NOT re-derive, but DO verify the
 full path in research):
