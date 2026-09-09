@@ -6,20 +6,32 @@ import dotty.tools.tasty.TastyHash
 /** One named, length-framed TASTY section. */
 data class TastySectionData(
     val name: String,
+    /** This section's name-table index, as returned by [NameTableWriter.utf8]. "ASTs" is always 0. */
+    val nameRef: Int,
     val bytes: ByteArray,
 ) {
     override fun equals(other: Any?): Boolean =
-        this === other || (other is TastySectionData && name == other.name && bytes.contentEquals(other.bytes))
+        this === other || (
+            other is TastySectionData && name == other.name && nameRef == other.nameRef &&
+                bytes.contentEquals(other.bytes)
+        )
 
-    override fun hashCode(): Int = 31 * name.hashCode() + bytes.contentHashCode()
+    override fun hashCode(): Int = 31 * (31 * name.hashCode() + nameRef) + bytes.contentHashCode()
 }
 
 /**
  * Assembles a complete .tasty file: header, UUID, name table, then each named section.
  *
  * Mirrors the shape of dotc's `TastyPickler.assembleParts()` without depending on it. Section order
- * is registration order; Kettle registers only "ASTs" (Positions and Comments are optional and were
- * proven omittable during planning — see 02-01's ground-truth tests).
+ * is registration order. Kettle registers "ASTs" plus a zero-length [NameTableWriter.PADDING_SECTION_NAME]
+ * section. That trailing section's payload is never read — nothing in dotc registers a `SectionUnpickler`
+ * for the name — but its mere PRESENCE gives dotc's `TreeUnpickler` the trailing-byte margin that several
+ * of its unguarded one-byte lookaheads implicitly assume (concretely `TreeUnpickler.scala:734`'s `ABSTRACT`
+ * case, which peeks one byte past the tag it just consumed without a bounds check). Without it, a class
+ * whose pickled tree ends on the `ABSTRACT` modifier byte makes that byte the file's literal last byte and
+ * dotc reads past physical EOF — `ArrayIndexOutOfBoundsException: Index N out of bounds for length N`. See
+ * `30-RESEARCH.md`. The 02-01-era "Positions and Comments are optional and proven omittable" claim stays
+ * true for content-correctness but is incomplete for structural safety — hence this unconditional padding.
  */
 object TastyFileWriter {
     /** Magic prefix: 0x5C 0xA1 0xAB 0x1F. */
@@ -31,7 +43,7 @@ object TastyFileWriter {
      * Algorithm reverse-engineered from `TastyHash.pjwHash64` and verified numerically against a real
      * scalac 3.3.8 output during planning:
      *   high = pjwHash64(nameTable) xor pjwHash64(ASTs)
-     *   low  = xor of pjwHash64 over every OTHER section (none here, so 0)
+     *   low  = xor of pjwHash64 over every OTHER section
      */
     fun uuidBytes(
         nameTable: ByteArray,
@@ -47,24 +59,54 @@ object TastyFileWriter {
         return buffer.bytes().copyOf(buffer.length())
     }
 
-    /** Assembles a file containing exactly one section, "ASTs". */
+    /**
+     * Assembles a file containing "ASTs" plus a zero-length [NameTableWriter.PADDING_SECTION_NAME]
+     * trailing section. This is the production entry point; [names] is mutated (the padding name is
+     * interned into it) and MUST be the same instance the ASTs bytes were pickled with.
+     */
     fun assemble(
-        nameTable: ByteArray,
+        names: NameTableWriter,
         asts: ByteArray,
-    ): ByteArray = assemble(nameTable, listOf(TastySectionData(NameTableWriter.ASTS_SECTION_NAME, asts)))
+    ): ByteArray {
+        val paddingRef = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
+        return assemble(
+            names.toByteArray(),
+            listOf(
+                TastySectionData(NameTableWriter.ASTS_SECTION_NAME, 0, asts),
+                TastySectionData(NameTableWriter.PADDING_SECTION_NAME, paddingRef, ByteArray(0)),
+            ),
+        )
+    }
+
+    /**
+     * The uuid bytes for the file [assemble] produces from the same [names]/[asts]. Interns the padding
+     * name too (idempotent — [NameTableWriter.utf8] returns the existing index for a repeated name), so
+     * both functions hash the IDENTICAL final name table regardless of which is called first.
+     */
+    fun uuidBytes(
+        names: NameTableWriter,
+        asts: ByteArray,
+    ): ByteArray {
+        names.utf8(NameTableWriter.PADDING_SECTION_NAME)
+        return uuidBytes(names.toByteArray(), asts, otherSections = listOf(ByteArray(0)))
+    }
 
     /**
      * Assembles a file from [sections] in order. [nameTable] must already contain an entry for every
-     * section name; the index is looked up by re-deriving it, so callers pass the same
-     * [NameTableWriter]-produced bytes that named them.
+     * section name; each section carries its own [TastySectionData.nameRef] into that table.
      */
     fun assemble(
         nameTable: ByteArray,
         sections: List<TastySectionData>,
     ): ByteArray {
         require(sections.isNotEmpty()) { "a TASTY file needs at least one section" }
+        require(
+            sections.first().name == NameTableWriter.ASTS_SECTION_NAME && sections.first().nameRef == 0,
+        ) {
+            "the ASTs section must come first at name-table index 0, got: " +
+                "${sections.first().name}@${sections.first().nameRef}"
+        }
         val astsIndex = sections.indexOfFirst { it.name == NameTableWriter.ASTS_SECTION_NAME }
-        require(astsIndex >= 0) { "the ASTs section is mandatory" }
         val uuid =
             uuidBytes(
                 nameTable = nameTable,
@@ -84,12 +126,7 @@ object TastyFileWriter {
         out.writeNat(nameTable.size)
         out.writeBytes(nameTable, nameTable.size)
         sections.forEach { section ->
-            // "ASTs" is always name-table index 0 (NameTableWriter interns it first); other section
-            // names are not used by this phase. Guard rather than silently mis-referencing.
-            require(section.name == NameTableWriter.ASTS_SECTION_NAME) {
-                "only the ASTs section is supported in this phase, got: ${section.name}"
-            }
-            out.writeNat(0)
+            out.writeNat(section.nameRef)
             out.writeNat(section.bytes.size)
             out.writeBytes(section.bytes, section.bytes.size)
         }

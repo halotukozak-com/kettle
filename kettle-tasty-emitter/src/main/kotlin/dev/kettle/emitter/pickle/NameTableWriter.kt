@@ -158,6 +158,24 @@ class NameTableWriter {
     companion object {
         const val ASTS_SECTION_NAME: String = "ASTs"
 
+        /**
+         * Phase 30 / CORRUPT-01: the name of the zero-length trailing section every Kettle `.tasty`
+         * file carries after "ASTs" (see [dev.kettle.emitter.pickle.TastyFileWriter.assemble]).
+         *
+         * Deliberately NOT one of dotc's own four standard section names — "ASTs", "Positions",
+         * "Comments", "Attributes" (`dotty/tools/tasty/TastyFormat.scala:394-397`). dotc's
+         * `TastyUnpickler.loadSections` records EVERY section by name but only ever looks one up when a
+         * `SectionUnpickler` asks for it, so an unrecognised name is stored and skipped, never parsed.
+         * Naming this "Positions" would instead hand dotc's real `PositionsSectionUnpickler` a
+         * zero-length reader and move the crash rather than remove it.
+         *
+         * Deliberately NOT interned in [NameTableWriter]'s own `init` either: that would place it at
+         * index 1 and shift every subsequent name index by one, churning `ClassPickler`'s golden name
+         * table for no benefit. [TastyFileWriter] interns it at assemble time, so it lands at the LAST
+         * index and no pre-existing ref moves.
+         */
+        const val PADDING_SECTION_NAME: String = "KettlePadding"
+
         // TastyFormat.NameTags is a Scala object with no Java static forwarder; these values
         // were confirmed by decoding a real scalac 3.3.8 .tasty during planning.
         internal const val UTF8: Int = 1
