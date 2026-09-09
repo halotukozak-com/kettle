@@ -6,13 +6,13 @@ verify it yourself. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for why each mechan
 [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for what is validated versus deferred versus not started.
 
 **What works today:** Gradle, author-side (a Kotlin library you build with Kettle in its own project).
-Gradle, consumer-side (a Scala 3 project depends on someone else's already-published, plain Kotlin jar). sbt,
-consumer-side (the same, via sbt instead of Gradle).
+Gradle, consumer-side (a Scala 3 project depends on someone else's already-published, plain Kotlin jar).
+sbt, consumer-side and Mill, consumer-side (the same, via sbt or Mill instead of Gradle). scala-cli, via a
+documented and proven manual redirect through sbt or Mill (see the last section).
 
-**What does not exist yet:** Mill (planned, Phase 28 — not started). scala-cli automatic integration (will
-never exist — no post-resolution extension point; a documented manual redirect is planned for Phase 29, not
-yet written). See `FEATURE_PARITY.md` for the exact requirement IDs and gate evidence behind every claim
-below.
+**What does not exist yet:** automatic, in-process scala-cli integration — this will never exist, and the
+architectural reason is given below. See `FEATURE_PARITY.md` for the exact requirement IDs and gate
+evidence behind every claim below.
 
 ---
 
@@ -153,13 +153,42 @@ registry — today it exists only in the project's own local test repository. Th
 gap, not a functional one; the plugin itself is proven working end-to-end against real published Arrow (see
 `FEATURE_PARITY.md`, SBT-04).
 
-## Mill — not yet available
+## Mill, consumer-side
 
-Mill delivery is planned as v1.3 Phase 28 and **has not started**. When it lands, the plan (per the measured
-scope-lock verdict) is a `KettleConsumerModule`-style trait mixed into your Mill module, substituting
-`mvnDeps` on both `compileClasspath` and `runClasspath` targets, targeting Mill `1.0.6`. Until then, there is
-no Kettle support for Mill builds of any kind — do not assume a `kettle-mill-plugin` module or Mill
-`build.mill` syntax works; none exists in this repository yet.
+Use this for the identical consumer-side scenario as above, from a Mill build instead of Gradle or sbt.
+Targets **Mill 1.0.6** (`.mill-version` → `1.0.6-jvm`), the line the scope-lock verdict decided.
+
+Add the plugin as a build-level dependency via two header lines and mix the trait into your module
+(`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
+`MillPlugin*Test` in that package drives against a real self-bootstrapped Mill 1.0.6):
+
+```scala
+// build.mill
+//| mvnDeps: ["dev.kettle:kettle-mill-plugin_mill1_3:<kettle-version>"]
+package build
+
+import mill.*
+import mill.scalalib.*
+import dev.kettle.mill.KettleModule
+
+object myConsumer extends ScalaModule, KettleModule {
+  def scalaVersion = "3.8.4"
+  def mvnDeps = Seq(mvn"io.arrow-kt:arrow-core-jvm:2.2.3")
+}
+```
+
+That is the whole configuration — one header line, one mixin. `KettleModule` overrides both
+`compileClasspath` and `runClasspath`, substituting the Kettle-derived (TASTY-carrying) jar wherever the
+resolved entry carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar. Derivation runs in a
+genuine out-of-process fork (proven to hold even across Mill's persistent daemon) and every derived entry
+is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecutive build a no-op.
+
+**Overriding defaults**, all optional: `kettleToolRepo` / `kettleCacheRoot` overrides on the module, or the
+`KETTLE_TOOL_REPO` / `KETTLE_CACHE_DIR` environment variables.
+
+**Distribution note:** like `kettle-sbt-plugin`, `kettle-mill-plugin` is not yet published to Maven Central
+or any public registry — today it exists only in the project's own local test repository. A
+packaging/distribution gap, not a functional one (see `FEATURE_PARITY.md`, MILL-01..03).
 
 ## scala-cli — no automatic integration, ever
 
@@ -168,7 +197,59 @@ finding (Phase 26's scope-lock research), not a gap that more engineering time c
 or hook mechanism in scala-cli that runs after dependency resolution and before compilation, the exact point
 every other delivery layer hooks. Kettle will not ship a scala-cli plugin.
 
-The intended, honest answer — planned as v1.3 Phase 29, **not yet written or proven end-to-end** — is: run
-`scala-cli export --sbt` (or `--mill`) to materialize your scala-cli project as a real sbt or Mill project,
-then apply the corresponding Kettle plugin documented above to the exported project. Until Phase 29 lands and
-proves this concretely, treat it as the intended direction, not a validated recipe.
+The honest answer is a manual redirect: run `scala-cli export --sbt` (or `scala-cli export --mill`) to
+materialize your scala-cli project as a real sbt or Mill project, then apply the corresponding Kettle plugin
+documented above to the exported project.
+
+**This redirect is proven, not theoretical.**
+`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt` and
+`ScalaCliExportMillTest.kt` are the real harnesses: on every test run each drives a real `scala-cli export`,
+then a real sbt / Mill compile and a real forked-JVM run of a TASTY-only Kotlin-consuming construct
+(`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`). Note that `scala-cli export` is flagged
+**experimental by scala-cli itself** — that is scala-cli's own caveat, not Kettle's, and its exact output
+shape may shift between scala-cli releases.
+
+### sbt redirect
+
+```bash
+scala-cli export --sbt -o exported-sbt .
+cd exported-sbt
+```
+
+Then three measured edits:
+
+1. `project/build.properties` → `sbt.version=1.10.7`. scala-cli's own export pins a newer sbt major
+   (measured: `sbt.version=2.0.1` with scala-cli 1.16.0); sbt 1.x and 2.x plugin artifacts are mutually
+   incompatible, so the Kettle plugin cannot resolve under sbt 2.x. This is an sbt-major mismatch to fix by
+   hand, not a Kettle bug.
+2. create `project/plugins.sbt` (the export does not produce one) containing
+   `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "<kettle-version>")`.
+3. append `Compile / run / fork := true` to `build.sbt` — required for the classpath substitution to reach
+   `run`'s forked JVM, and not something the export carries over.
+
+Then `sbt compile run` works. Your `//> using dep` Kotlin dependency and any `//> using repository`
+directive survive the export untouched (measured) — nothing needs re-declaring.
+
+### Mill redirect
+
+```bash
+scala-cli export --mill -o exported-mill .
+cd exported-mill
+```
+
+Then the measured edits:
+
+1. `.mill-version` → `1.0.6-jvm` (measured export default: `1.1.7`, a line `kettle-mill-plugin` does not
+   target). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
+   `.mill-version` names, so no separate launcher download is needed.
+2. add the `//| mvnDeps: [...]` header line, the `import dev.kettle.mill.KettleModule` line and the
+   `KettleModule` mixin, per the Mill section above.
+3. rewrite the generated `repositories` override (if the export produced one for a custom
+   `//> using repository` directive) to the function-call form with plain URI strings:
+   `override def repositories = super.repositories() ++ Seq("<uri>")`. scala-cli's export template emits a
+   `coursier.maven.MavenRepository(...)` form that does not compile against Mill 1.0.6.
+4. give the module an explicit `def mainClass = Some("...")` — scala-cli's `@main` top-level function has no
+   Mill entry-point wiring.
+
+This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — `SCALACLI-02`, a
+scala-cli-native wrapper, is a v2 candidate gated on demonstrated demand, not in progress.

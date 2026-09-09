@@ -8,20 +8,7 @@ limitations found along the way. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for me
 [`USAGE.md`](USAGE.md) for how to use what's shipped.
 
 Every status below cites either a requirement ID (traceable in `.planning/REQUIREMENTS.md` or an archived
-`.planning/milestones/vX.Y-REQUIREMENTS.md`) or a concrete evidence file. Where this document's read of
-`.planning/`'s current state differs from what the checkboxes literally show, that discrepancy is called out
-explicitly (see "A live bookkeeping note" below) rather than silently resolved one way or the other.
-
-## A live bookkeeping note (as of this writing)
-
-`.planning/REQUIREMENTS.md` shows `SBT-01`..`SBT-04` as `Pending` at the time this document was written. This
-does **not** mean sbt delivery is unfinished — `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` (Phase
-27's real closing-gate evidence, all four measured against a real sbt launcher and real published Arrow)
-records all four as **PASS**, and `.planning/phases/27-sbt-delivery/27-05-PLAN.md` is the designated closing
-plan that ticks them — it exists but its bookkeeping commit (updating `REQUIREMENTS.md`/`ROADMAP.md`/
-`STATE.md`) had not landed as of this document's writing. Treat `27-GATE-EVIDENCE.md` as the authoritative
-state for SBT-01..04, not the `REQUIREMENTS.md` checkboxes, until that commit lands (`git log --oneline -- .planning/REQUIREMENTS.md`
-is the fastest way to check whether it has).
+`.planning/milestones/vX.Y-REQUIREMENTS.md`) or a concrete evidence file.
 
 ## Delivery mechanisms — status table
 
@@ -31,9 +18,9 @@ is the fastest way to check whether it has).
 | Kotlin → TASTY, consumer-side (plain published jar) | **Shipped, validated** (v1.2) | CSPIKE-01, EXTRACT-01..06, CPARITY-01..06, DJAR-01..04, DELIVER-01..03, CVALID-01/02 | `.planning/milestones/v1.2-REQUIREMENTS.md`; real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle in Arrow's own build), both Scala 3 matrix legs, `-Ycheck:all` clean |
 | Shared classifier/cache module (`kettle-consumer-support`) | **Shipped, validated** (v1.3 Phase 25) | SHARE-01, SHARE-02, SHARE-03 | `.planning/phases/25-shared-consumer-support-extraction/25-GATE-EVIDENCE.md` — 19 real-jar-fixture unit tests, zero regression in `kettle-gradle-plugin`'s 30-test suite after the refactor |
 | sbt/Mill scope-lock spikes | **Shipped, validated** (v1.3 Phase 26) | TSPIKE-01, TSPIKE-02 | `.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.0.6 measured |
-| sbt consumer-side delivery (`kettle-sbt-plugin`) | **Measured PASS, bookkeeping pending** (v1.3 Phase 27) — see note above | SBT-01, SBT-02, SBT-03, SBT-04 | `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` — real sbt 1.10.7, both Compile/Runtime scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
-| Mill consumer-side delivery (`kettle-mill-plugin`) | **Not started** (v1.3 Phase 28) | MILL-01, MILL-02, MILL-03 | `.planning/ROADMAP.md` Phase 28 — 0/? plans |
-| scala-cli — honest documented answer | **Not started** (v1.3 Phase 29) | SCALACLI-01 | `.planning/ROADMAP.md` Phase 29 — 0/? plans; depends on Phase 27 (done) and Phase 28 (not done) |
+| sbt consumer-side delivery (`kettle-sbt-plugin`) | **Shipped, validated** (v1.3 Phase 27) | SBT-01, SBT-02, SBT-03, SBT-04 | `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` — real sbt 1.10.7, both Compile/Runtime scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
+| Mill consumer-side delivery (`kettle-mill-plugin`) | **Shipped, validated** (v1.3 Phase 28) | MILL-01, MILL-02, MILL-03 | `.planning/phases/28-mill-delivery/28-GATE-EVIDENCE.md` — real self-bootstrapped Mill 1.0.6, both compileClasspath/runClasspath targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
+| scala-cli — honest documented answer | **Shipped, validated** (v1.3 Phase 29) | SCALACLI-01 | `docs/USAGE.md` § "scala-cli" + `.planning/phases/29-scala-cli-honest-answer/evidence/` — real `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a TASTY-only construct and executing on a real JVM (`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`) |
 
 ## Shipped and validated, in detail
 
@@ -73,6 +60,15 @@ is the fastest way to check whether it has).
   three-run sequence); isolated (a hostile-neighboring-plugin negative control and a genuine
   `Class.forName`-based fork-proof both PASS); validated against real published Arrow executing the exact
   same output string as the v1.2 Gradle precedent, byte-for-byte.
+- **MILL-01..03**: one `//| mvnDeps` header line plus a `KettleModule` mixin substitutes derived jars on both
+  `compileClasspath` and `runClasspath`; cached (second consecutive build is a no-op via Mill's own task
+  cache, every derived entry a `.dest`-rooted `PathRef`); isolated (hostile-neighbor purity and a genuine
+  out-of-process fork-proof both hold even across Mill's persistent daemon); validated against the same real
+  published Arrow, byte-for-byte with the Gradle and sbt precedents (`28-GATE-EVIDENCE.md`).
+- **SCALACLI-01**: no automatic scala-cli integration exists (no post-resolution extension point — an
+  architectural fact, not a gap); the honest answer is a proven manual redirect via `scala-cli export
+  --sbt|--mill` then the corresponding Kettle plugin, driven end-to-end by `ScalaCliExportSbtTest` /
+  `ScalaCliExportMillTest` on every test run.
 
 ## Deferred (explicit, with reasons)
 
@@ -95,16 +91,7 @@ is the fastest way to check whether it has).
 
 ## In progress / not started
 
-- **Mill delivery (Phase 28, MILL-01/02/03)** — not started. Target Mill line already decided (`1.0.6`,
-  `26-SPIKE-VERDICT.md`), and a working `runClasspath`-override template already measured in the Phase 26
-  spike, but no `kettle-mill-plugin` module exists yet. One item is explicitly folded into MILL-01's own
-  scope rather than pre-solved: whether a forked `os.proc`/`Jvm.callProcess` invocation of `ConsumerMain`
-  from a Mill task keeps ASM/`kotlin-metadata-jvm` out of the Mill daemon's classloader — deferred from
-  Phase 26 to Phase 28 by name, not silently assumed safe.
-- **scala-cli honest answer (Phase 29, SCALACLI-01)** — not started. The architectural fact to document
-  (scala-cli has no post-resolution extension point) is already measured and locked; the documented redirect
-  (`scala-cli export --sbt|--mill` then apply the corresponding plugin) is designed but not yet written or
-  proven end-to-end, and depends on Phase 28 (Mill) existing to fully cover both export targets.
+*Nothing in progress — v1.3's delivery scope is complete. See "Deferred" above for v2 candidates (`SCALACLI-02`, `METALS-01`, `DOCTOR-01`).*
 
 ## Known gaps and limitations found along the way
 
