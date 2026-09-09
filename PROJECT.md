@@ -189,6 +189,19 @@ re-scoped here since v1.4 is deliberately single-themed (engine correctness, not
 EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen nested-plain-class `val`
 accessor-name gap (v1.2 Phase 24) remain open too, not part of this milestone either.
 
+**v1.5 direction — user-stated 2026-09-09 (during Phase 30, after hitting it live):** the next milestone
+after v1.4 should be **`METALS-01`** — BSP/IDE visibility of Kettle-derived symbols for the sbt and Mill
+plugins. Trigger: the user opened `examples/consumer-showcase` in IntelliJ and the whole project highlighted
+red — IJ's native sbt import records the raw Maven-Central jar as the module library and never observes the
+plugin's substitution, which happens only in the downstream `config / managedClasspath` task
+(`KettlePlugin.scala:66`; derived jars land in `<project>/target/kettle-derived/`). Terminal `sbt compile`/
+`run.sh` is unaffected — the gap is purely IDE/BSP surfacing. Likely shape: make sbt's built-in BSP server
+(and Mill's) expose the substituted classpath so `buildTarget/scalacOptions` carries the TASTY-carrying
+derived jars, plus whatever is needed for IJ's Scala plugin / Metals to read derived TASTY for navigation.
+Scope undecided — `METALS-01` has always been tagged "needs its own targeted spike"; the `/gsd:new-milestone`
+questioning pass owns nailing it down. This supersedes `kettle-runtime` as the *leading* v1.5 candidate;
+`kettle-runtime` (below) stays a tracked candidate for v1.5+ but is no longer the presumed next one.
+
 **New candidate surfaced 2026-09-09, explicitly deferred to v1.5+ (user-confirmed, not v1.4 scope):**
 a new `kettle-runtime` module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values —
 e.g. `Deferred`/`Flow` conversions to a Scala equivalent (`Future`, or similar) — invoked explicitly by the
