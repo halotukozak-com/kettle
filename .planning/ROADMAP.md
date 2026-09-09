@@ -299,11 +299,26 @@ measurement, 31-02). All five delivery-layer modules stay frozen.
   itself maps cleanly: 0 mapperUnsupported, `isSealed=true`, 2 `@Child`, `nestedObjects=[Memory,Stream]`);
   a real false positive (operator-alias `apply` forwarder on `BodyMode.Memory`/`.Stream`'s own `invoke`)
   found and fixed mid-plan (see `31-04-SUMMARY.md`)
-- [ ] 31-05-PLAN.md — a narrow `kettle-mapper` `refuse` for a method/constructor type parameter bounded by
+- [x] 31-05-PLAN.md — a narrow `kettle-mapper` `refuse` for a method/constructor type parameter bounded by
   an ENCLOSING CLASS type parameter (`UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`); the whole
-  real http4k-core jar derives with exactly 3 documented `org.http4k.lens.*` skips; SC3 green
+  real http4k-core jar derives with exactly 3 documented `org.http4k.lens.*` skips; SC3 green — done
+  2026-09-10, `enclosingClassTypeParamNames` threaded through every `kettle-mapper` owner call site
+  (method's own type-param names subtracted first to prevent shadowing false positives), 10 new mapper
+  tests (incl. Arrow's real `Atomic.update<V,U:V,R>` sibling-bound shape); `Http4kConsumerProofTest` FULLY
+  GREEN (4/4) against real, unmodified `http4k-core:6.58.0.0` — all 207 units emit (up from 204/207), the
+  refusal set reduces to exactly `{LensExtractor, LensInjector, BiDiLens}`, `BodyMode.Memory`/`.Stream`
+  real-scalac-compile + real-JVM-execute to `"memory|stream"`, whole-jar real-dotc TASTY sweep 0/207
+  failures — **SC3 MET**. Two mid-plan findings, both coordinator-authorized rather than force-fixed: a
+  pre-existing `Wildcard` package typo (`org.http4k.routing` → the real `org.http4k.core`, `javap`-
+  confirmed) fixed; a SECOND, independent, previously-unmeasured `kettle-tasty-emitter` defect found
+  (`Wildcard`'s own `implements SimpleRange<Object>` hits the SAME `APPLIEDtpt`(162)/`APPLIEDtype`(161)
+  tag-confusion family as the already-documented `CLASS_LEVEL_APPLIED_FBOUND`, but at a class's
+  PARENT-type position rather than a type-parameter bound) — NOT fixed, routed to v1.5, `Wildcard`'s own
+  execution recorded-not-asserted (mirrors `OkHttpConsumerProofTest`/30-02's `okhttp3/Handshake`
+  precedent) (see `31-05-SUMMARY.md`)
 - [ ] 31-06-PLAN.md — closing plan: both-legs gate, `31-GATE-EVIDENCE.md`, frozen-boundary proof, v1.5
-  routings, DATAOBJ-01/02 ticked Validated
+  routings (BOTH the `fun<R:OUT>` generics bug and the newly-found `APPLIEDtpt`/162 class-parent finding),
+  DATAOBJ-01/02 ticked Validated
 
 ### Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags
 
@@ -424,7 +439,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (4/6 plans), 32-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (5/6 plans), 32-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -458,7 +473,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 4/6            | In progress | -          |
+| 31. Data Object Derivation                        | v1.4      | 5/6            | In progress | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
