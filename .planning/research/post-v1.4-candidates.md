@@ -1,0 +1,129 @@
+# Post-v1.4 Milestone Candidates
+
+Forward-looking notes captured during the v1.4 run (mostly 2026-09-09). Moved here out of `PROJECT.md` so
+that file stays focused on the current milestone + locked decisions. Sequencing across these threads is a
+`/gsd:new-milestone` decision, made after v1.4 ships (Phase 34's real-library acceptance may surface residuals
+that reshape this).
+
+---
+
+## Thread 1 — Fidelity completeness ("eliminate the gaps")
+
+User-stated 2026-09-09 (during Phase 31): *"chciałbym w kolejnych fazach spróbować pozbyć się tych wszystkich
+gapów, błędów i unsupported rzeczy"* — systematically drive down the accumulated refusals / deferred items /
+unsupported constructs, not just v1.4's five findings.
+
+**Full inventory + bucketing:** `.planning/research/unsupported-construct-triage.md`. Key takeaway — most
+`UnsupportedConstruct` enum entries are already vestigial or supported; the real open set is ~12 items:
+
+- **(A) real fixable bugs** — highest leverage. They cluster into ONE family: the `APPLIEDtpt` (tree tag 162)
+  vs `APPLIEDtype` (semantic tag 161) confusion + `defDef` calling `selfAwareConstructorLevelTypeParam` with
+  `owner = null`. This one root-cause family underlies `CLASS_LEVEL_APPLIED_FBOUND`,
+  `FBOUNDED_METHOD_TYPE_PARAMETER`, the Phase 30 `okhttp3/Handshake` `MatchError: 162`, AND the Phase 31
+  `fun <R : ClassTypeParam>` crash (see Thread 2). Plus a separate small robustness fix: the emit loop in
+  `DerivedJarAssembler.assembleFromModule` has no per-unit `try/catch`, so one throwing unit aborts the whole
+  jar — this is *why* the Phase 30/31 findings were whole-jar-fatal. Land the `try/catch` first; it
+  de-risks everything.
+- **(B) deliberate tradeoffs, revisitable** — value-class deep cuts (`FUTURE-05`), delegated properties
+  (`FIDELITY-04`), `DEFAULT_ARGUMENT` residuals, `INNER_CLASS` beyond single-level, `MULTIPLE_UPPER_BOUNDS`.
+- **(C) architectural, needs a design** — `reified` (`FUTURE-01`; curated `ClassTag` helpers at best),
+  general `NESTED_CLASS` companion-hosting, HKT (near-zero real demand — Arrow 2.x dropped `Kind`).
+- **(D) genuinely bounded by nature** — `suspend`/coroutines (`FUTURE-03`, LOCKED), the `Raise` DSL
+  (`FUTURE-02`). Honest ceiling; the realistic move is Thread 4 (`kettle-runtime` manual helpers).
+- **(E) niche** — unnamed package, non-identifier names, member-name collisions. Clean diagnostic is enough.
+
+Suggested sequencing is in the triage doc.
+
+---
+
+## Thread 2 — the `fun <R : ClassTypeParam>` generics bug (v1.5, user decision 2026-09-09)
+
+A method or constructor type parameter whose bound references an enclosing class type parameter — e.g.
+`class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }` — crashes `Scala3TreePickler.typeRef`
+(`kettle-tasty-emitter`, ~`:1035`): `defDef` calls `selfAwareConstructorLevelTypeParam` with `owner = null`,
+so the bound's `TYPEREF` for the class type-param has no enclosing class to qualify against. With no per-unit
+`try/catch` in `DerivedJarAssembler.assembleFromModule`'s emit loop, one such member aborts the WHOLE jar.
+Found in exactly 3 real `http4k-core:6.58.0.0` units (`org.http4k.lens.LensExtractor` / `LensInjector` /
+`BiDiLens`).
+
+Distinct generics gap, NOT one of v1.4's five findings — per the "no speculative gap-hunting" rule it is not
+fixed in v1.4. **Phase 31 handles it by a `kettle-mapper` `refuse`** for that member shape (jar derives with
+3 documented skips). **Known downstream cost:** Phase 34's real-http4k `examples/consumer-showcase/` demo
+can't use http4k's typed `Lens` API (`Query.string().required(...)`, `Body.auto()`) — http4k's core routing /
+`Request` / `Response` / `Status` / `Method` model is unaffected and still demonstrable. Real fix (thread
+`owner` into `defDef`'s type-param-bound pickling + the per-unit `try/catch`) belongs with Thread 1's
+family A.
+
+---
+
+## Thread 3 — `METALS-01`: BSP/IDE visibility of derived symbols (was "the leading v1.5 candidate")
+
+Trigger 2026-09-09: user opened `examples/consumer-showcase` in IntelliJ and the whole project highlighted
+red. IJ's native sbt import (sbt-structure extractor) records the raw Maven-Central jar as the module library
+and reads only the static `update` report — it never evaluates the plugin's substitution, which happens in
+the downstream `config / managedClasspath` task (`KettlePlugin.scala:66`; derived jars land in
+`<project>/target/kettle-derived/`).
+
+**Refinement, user-verified same session:** **Metals already works fine** — it consumes sbt's built-in BSP
+server, which computes the real classpath task and already carries the substituted TASTY-carrying derived
+jars. The failure is specifically **IntelliJ's native sbt importer**. This shrinks the likely scope to:
+(a) verify IJ-via-BSP import also resolves (very likely, since Metals-via-BSP does); (b) Mill BSP parity
+check; (c) documentation steering IJ users to BSP import + whatever small smoothing a spike finds — NOT a
+plugin rewrite. `METALS-01` has always been tagged "needs its own targeted spike"; confirm all this in the
+`/gsd:new-milestone` questioning pass. Terminal `sbt compile` / `run.sh` was never affected.
+
+---
+
+## Thread 4 — `kettle-runtime`: manual coroutine-interop helpers (v1.5+, user-confirmed)
+
+A new module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values — e.g.
+`Deferred`/`Flow` → a Scala equivalent (`Future`, or similar) — invoked explicitly by the user's own code,
+never automatic `suspend fun` → TASTY generation. User confirmed this does NOT reopen LOCKED `FUTURE-03`
+("Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope") — it's a
+separate additive utility library, not a TASTY-emission capability. Scope, exact conversion set, and whether
+it lives in `kettle-consumer-support` or its own new module are all undecided.
+
+### Design note — a `suspend` option to evaluate (NOT a decision; would need to revisit FUTURE-03 first)
+
+Keyed off the kotlin-metadata `IS_SUSPEND` flag. On the JVM a `suspend fun foo(x: Int): String` is erased to
+`java.lang.Object foo(int x, Continuation<? super String> $completion)` — `suspend` IS literally "one extra
+trailing `Continuation<T>` parameter, return widened to `Object`", and the runtime `Object` is either the real
+value or the singleton sentinel `kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED`. Kettle *could* emit the
+desugared signature as `def foo(x: Int, $completion: Continuation[String]): String | KettleSuspended` — a
+**Scala 3 union return type** making the sentinel convention type-visible and forcing the caller to branch,
+instead of an opaque `: Any`. Wrinkles: (1) the sentinel's *type* `CoroutineSingletons` is Kotlin `internal`,
+so Kettle synthesizes its own marker and `kettle-runtime` does the identity check against the public
+`COROUTINE_SUSPENDED` value; (2) primitive/nullable/generic returns stay expressible as unions
+(`Int | KettleSuspended`, etc.); (3) the union makes the *shape* honest but does not remove the need for a
+`kettle-runtime` bridge that supplies a real `Continuation`, drives the state machine, and adapts to a Scala
+`Future[T]` (the union return type does make that bridge's `match` type-check cleanly). Engine half + runtime
+half. Because it IS automatic `suspend fun` → TASTY emission, adopting it means explicitly revisiting the
+"manual helpers only" decision AND LOCKED FUTURE-03 with the user first.
+
+---
+
+## Thread 5 — codebase comment de-slop (post-fidelity, user chose "poczekam" 2026-09-09)
+
+Its own phase / small milestone: run a "no AI slop" pass over the whole codebase — reduce comment volume and
+make every remaining comment **GSD-agnostic** (drop phase-number tags like `08-06`, requirement IDs like
+`VALCLASS-02`, planning-doc filenames like `16-PROTOTYPE-FINDINGS.md`). No behaviour change.
+
+Measured 2026-09-09: ~776 lines carry GSD-leakage across 63 files; comment ratios are highest in the engine
+core (`kettle-model` 51%, `kettle-compiler-plugin` 40%, `kettle-metadata-frontend` 36%, `kettle-mapper` 35%,
+`kettle-tasty-emitter` 31% / 2099 lines) — exactly the modules Threads 1-2 will rewrite. The delivery layer
+has far less (~350 comment lines total). **Do it LATE**, after the fidelity work stops churning the engine
+core, or most of the effort is wasted. User agreed to wait. Design the `.planning/` cross-reference convention
+that replaces the inline tags as part of scoping.
+
+The `stop-slop` skill (`~/.claude/skills/stop-slop`) is a *prose* skill (AI-writing tells); useful as a
+reference for comment style but its core target is documents, not per-line code comments.
+
+---
+
+## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
+
+`SCALACLI-02` (true scala-cli-native wrapper), `DOCTOR-01` (uniform `kettle doctor`/`--dry-run`), publishing
+`kettle-sbt-plugin`/`kettle-mill-plugin` to a public registry, EXTRACT-02's `PermittedSubclasses` (captured,
+unconsumed since v1.2), the frozen nested-plain-class `val` accessor-name gap (`Owner$Nested.name()` vs
+kotlinc's `getName()`, v1.2 Phase 24), and the `ExternalLauncher.launch()` stream-read-before-`waitFor` hang
+(Phase-26 test-harness code).

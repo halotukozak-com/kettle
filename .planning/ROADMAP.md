@@ -234,8 +234,16 @@ investigation, not assumed up front)
 **Depends on**: Phase 30 (execution order — CORRUPT-01/02's fix is unrelated in cause but scheduled first per
 the milestone's root-cause-first recommendation; DATAOBJ has no technical dependency on Phase 30's outcome)
 **Requirements**: DATAOBJ-01, DATAOBJ-02
-**Unfrozen this phase**: `kettle-model/src/main` (the `require(!isData || primaryConstructorParams.isNotEmpty())`
-guard at `KotlinDecls.kt:404`)
+**Unfrozen this phase**: `kettle-model/src/main` (BOTH data-class guards in `KClassDecl.init` — `:404`'s
+`require(!isData || primaryConstructorParams.isNotEmpty())` AND `:408`'s
+`require(!isData || kind == KDeclKind.CLASS)`; plus `Scala3Tree.kt`'s `Scala3ObjectDef` nested-member
+invariant and one new `UnsupportedConstruct`), `kettle-mapper/src/main` (the nested-sealed-child `object`
+route and the enclosing-class-type-param-bound refusal), and — under 31-CONTEXT.md § "Frozen boundary this
+phase"'s own conditional clause, triggered by 31-04's MEASURED `31-NESTED-OBJECT-VERDICT.md` —
+`kettle-tasty-emitter/src/main` (`Scala3TreePickler.moduleClass` drives nested emission from
+`nestedClasses` and `RuntimeBackingSpec.nestedSpecsFor` filters `.isCase`, so a standalone nested module is
+unreachable by mapper changes alone). `kettle-metadata-frontend/src/main` is NOT changed (exonerated by
+measurement, 31-02). All five delivery-layer modules stay frozen.
 **Success Criteria** (what must be TRUE):
   1. `KotlinDecls.kt:404`'s `require` guard is fixed to account for `kind == KDeclKind.OBJECT`, confirmed by a
      real bare `data object` fixture deriving successfully — real scalac compile + real JVM execution of a
@@ -247,7 +255,24 @@ guard at `KotlinDecls.kt:404`)
      `GzipCompressionMode$Memory` `data object` singletons nested in sealed hierarchies — derives cleanly
      end-to-end (the WHOLE jar, not just the one type), confirmed by a real scalac compile and real JVM
      execution referencing these singletons.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 31-01-PLAN.md — Wave-0 scaffolding A: `dataObjectFixture` source set (bare / sealed-sibling /
+  nested-sealed `data object`), `http4kProbe` configuration, `DataObjectEvidence`,
+  `DerivedTastyLoadSweep`, `DataObjectFixtureTest` (lands RED on `KotlinDecls.kt:404`)
+- [ ] 31-02-PLAN.md — Wave-0 scaffolding B: `DataObjectRequireTest` (both directions of the guard),
+  `MetadataDataObjectExtractionTest` (front-end exoneration), `Http4kConsumerProofTest` against real
+  unmodified `http4k-core:6.58.0.0` (lands RED)
+- [ ] 31-03-PLAN.md — DATAOBJ-01's core fix: relax BOTH `require`s in `KClassDecl.init` (`:404` + `:408`);
+  SC1 and the top-level-sibling half of SC2 go green at rung 3; the two remaining blockers measured and
+  handed forward
+- [ ] 31-04-PLAN.md — the nested-in-a-sealed-class-body `data object` route: measured
+  `31-NESTED-OBJECT-VERDICT.md` first, then `kettle-model` + `kettle-mapper` + `kettle-tasty-emitter`;
+  emitted as a PLAIN Scala 3 `object` (`case object`/`Mirror.Singleton` deferred to v1.5)
+- [ ] 31-05-PLAN.md — a narrow `kettle-mapper` `refuse` for a method/constructor type parameter bounded by
+  an ENCLOSING CLASS type parameter (`UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`); the whole
+  real http4k-core jar derives with exactly 3 documented `org.http4k.lens.*` skips; SC3 green
+- [ ] 31-06-PLAN.md — closing plan: both-legs gate, `31-GATE-EVIDENCE.md`, frozen-boundary proof, v1.5
+  routings, DATAOBJ-01/02 ticked Validated
 
 ### Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags
 
