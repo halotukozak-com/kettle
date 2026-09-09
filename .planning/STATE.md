@@ -109,6 +109,11 @@ roadmap creation:
   Phase 30, after Scala 3.9.0 LTS shipped 2026-09-03). Chosen over folding the bump into an engine-fix phase
   or deferring to v1.5 — keeps each fix phase's theme clean while still shipping v1.4 validated on the current
   LTS. Latest leg `3.8.4 → 3.9.x`; `3.3.8` floor unchanged. SCALA39-01/02.
+- **Dependency-scoped phase gate for Phases 32-33** (user decision 2026-09-09, during Phase 31 — speed): the
+  closing gate runs `:test` only for changed-`src/main` modules + their reverse-deps + `kettle-testkit`
+  (skips justified by the frozen-boundary proof, listed in GATE-EVIDENCE); scalac-version-sensitive suites
+  (Scala-oracle / consumer-proof) run both legs, pure Kettle-output unit suites run once. Phases 31, 34, 35
+  keep the full blanket both-legs gate. See PROJECT.md § Constraints.
 
 v1.4 decisions made during Phase 30 execution:
 

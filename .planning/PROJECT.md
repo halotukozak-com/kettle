@@ -624,6 +624,19 @@ the starting brief).
   transform, an sbt `managedClasspath` task override, a Mill `compileClasspath`/`runClasspath` target
   override — never hooks the resolver itself, and never assumes one shared cross-tool mechanism without a
   real measured spike proving it feasible first (v1.3 Phase 26's TSPIKE-02 measured NO-GO on exactly that)
+- **Dependency-scoped phase gate for v1.4 Phases 32-33** (user decision 2026-09-09, during Phase 31 — a
+  speed measure, `kettle-model`/`kettle-tasty-emitter` centrality makes a full both-legs gate ≈ running
+  everything twice): the closing plan's gate is SCOPED, not blanket. **Module scope** — run `:test` for the
+  module(s) this phase edited `src/main` in + their build-graph reverse-dependencies + `kettle-testkit`; a
+  module the frozen-boundary proof shows byte-unchanged AND with no changed dependency may be skipped (the
+  proof is what justifies the skip, and GATE-EVIDENCE must list exactly which suites ran / were skipped and
+  why). **Matrix scope** — the scalac-version-sensitive suites (anything invoking the real Scala oracle:
+  `kettle-testkit` consumer-proof / oracle tests, `kettle-consumer`) run on BOTH legs (3.3.8 + 3.8.4),
+  sequentially; pure Kettle-output unit suites (`kettle-model` / `kettle-mapper` / `kettle-tasty-emitter`
+  golden-byte + tree-shape tests, no scalac invocation) run ONCE on the default leg — their output bytes do
+  not depend on the consumer's scalac version. **Phases 34 and 35 keep the FULL blanket both-legs gate** —
+  Phase 34 is the "everything holds together" milestone-acceptance proof; Phase 35's whole purpose is a
+  full-matrix re-gate on the new Scala. Phase 31 (already planned) keeps the full gate too.
 
 ## Key Decisions
 
