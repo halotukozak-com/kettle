@@ -94,10 +94,14 @@ why Phase 2's foundation spikes exist before implementation commits, mirroring v
 
 ### scala-cli — Honest Answer
 
-- [ ] **SCALACLI-01**: Kettle's documentation states the honest scala-cli answer — `scala-cli export
+- [x] **SCALACLI-01**: Kettle's documentation states the honest scala-cli answer — `scala-cli export
   --sbt|--mill` to generate an sbt or Mill project, then apply the corresponding new Kettle plugin — backed
   by TSPIKE research's measured finding that scala-cli exposes no post-resolution extension point of any
   kind (an architectural fact to document, not a gap to close in code this milestone).
+  **Validated 2026-09-09** (`.planning/phases/29-scala-cli-honest-answer/29-GATE-EVIDENCE.md` — real
+  `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a
+  TASTY-only construct and executing on a real JVM; `docs/USAGE.md` states the honest answer with the
+  architectural reason and both copy-pasteable redirects).
 
 ## v2 Requirements
 
@@ -159,14 +163,14 @@ Which phases cover which requirements. Populated during roadmap creation.
 | MILL-01 | Phase 28 | Validated |
 | MILL-02 | Phase 28 | Validated |
 | MILL-03 | Phase 28 | Validated |
-| SCALACLI-01 | Phase 29 | Pending |
+| SCALACLI-01 | Phase 29 | Validated |
 
 **Coverage:**
 - v1.3 requirements: 13 total
 - Mapped to phases: 13 (100%)
 - Unmapped: 0 ✓
-- Validated: 12 (SHARE-01/02/03, TSPIKE-01/02, SBT-01/02/03/04, MILL-01/02/03) — Pending: 1
+- Validated: 13 (SHARE-01/02/03, TSPIKE-01/02, SBT-01/02/03/04, MILL-01/02/03, SCALACLI-01) — Pending: 0
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-09 — Phase 28 closed (28-06): MILL-01/02/03 Validated (`28-GATE-EVIDENCE.md`), 12 Validated / 1 Pending.*
+*Last updated: 2026-09-09 — Phase 29 closed (29-03): SCALACLI-01 Validated (`29-GATE-EVIDENCE.md`), 13 Validated / 0 Pending.*

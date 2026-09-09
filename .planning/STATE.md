@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: Build-Tool Delivery Beyond Gradle
 status: executing
-stopped_at: Completed 28-06-PLAN.md
-last_updated: "2026-09-09T10:55:00.000Z"
-last_activity: "2026-09-09 — closed Phase 28 (28-06): wrote 28-GATE-EVIDENCE.md from 28-01..28-05's measured evidence (SC1-SC3 all PASS), derived the frozen-boundary anchor f8ab52b via git log filtered on the whole phase directory (sanity-checked against Phase 27's own close commit), confirmed the frozen EIGHT-path boundary (the prior seven plus kettle-sbt-plugin/src/main, newly frozen since it predates Phase 28) byte-unchanged, ran the phase gate STRICTLY SEQUENTIALLY (spike suite BUILD SUCCESSFUL in 36m 6s, full suite BUILD SUCCESSFUL in 39m 15s -- 26 classes / 57 tests / 0 failures / 0 errors, both green on the first attempt with no hang), and ticked MILL-01/02/03 Validated -- the ONLY requirement IDs Phase 28 ticks. Verified before ticking: no commit since Phase 27's close (53e7a30) touched REQUIREMENTS.md, and all five earlier plans (28-01..28-05) carry requirements: []. One idle orphaned sbt 2.x server process (0% CPU, pre-existing Phase 26 test artifact) killed before and after the gate as routine hygiene; no genuine hang occurred this run. 28 cosmetically-regenerated Phase 26/27/28 evidence files reverted via git checkout, same precedent as every prior wave. Disclosed correction: the plan's own literal acceptance text assumed Phase 28 was a 5-plan phase (\"18 plans complete\"), but it is a real 6-plan phase (28-01..28-06, confirmed via ls); used the correct cumulative v1.3 total of 19 plans (3+5+5+6) throughout ROADMAP.md/STATE.md instead, mirroring this project's established disclosed-correction precedent for authoring-bug numbers. Zero production code changed -- this plan is documentation and bookkeeping only. ROADMAP.md/STATE.md/REQUIREMENTS.md hand-edited and hand-verified line by line; no gsd-tools state-mutating command used."
+stopped_at: Completed 29-03-PLAN.md
+last_updated: "2026-09-09T12:59:04.000Z"
+last_activity: "2026-09-09 — closed Phase 29 (29-03), the last phase of v1.3: wrote 29-GATE-EVIDENCE.md from 29-01/29-02's measured evidence (SC1-SC3 all PASS), derived the frozen-boundary anchor 32e14d0 via git log filtered on the whole phase directory (matches the plan's own planning-time cross-check exactly; sanity-checked that Phase 28's close commit 0463b15 is its ancestor), confirmed the frozen NINE-path boundary (the prior eight plus kettle-mill-plugin/src/main, newly frozen since it predates Phase 29) byte-unchanged, ran the phase gate STRICTLY SEQUENTIALLY (spike/delivery set BUILD SUCCESSFUL in 35m 15s -- 18 classes / 29 tests / 0/0, after fixing a Rule-3 blocking deviation where the plan's literal non-rerun run-1 command returned a cached UP-TO-DATE no-op with zero fresh evidence, fixed by appending --rerun; full module suite BUILD SUCCESSFUL in 40m 41s -- 28 classes / 59 tests / 0 failures / 0 errors, both green with no ExternalLauncher hang), and ticked SCALACLI-01 Validated -- the ONLY requirement ID Phase 29 ticks. Verified before ticking: no commit since Phase 28's close (4dfeddb) touched REQUIREMENTS.md, both earlier plans (29-01/29-02) carry requirements: [], the real Phase 29 plan count is 3 (29-01..29-03, matching the plan's own literal), and the real cumulative v1.3 plan total is 22 (3+5+5+6+3, matching the plan's own literal -- no correction needed this close, unlike 26-05/27-05/28-06's own disclosed corrections). One orphaned idle bloop (scala-cli compile-server) daemon killed before the gate; two orphaned idle sbt 2.x thin-client server processes (SbtMajorVersionSplitProbeTest leftovers) killed after, same recurring pattern every prior Phase 26/27/28 gate documented. Prior-phase (26/27/28) cosmetically-regenerated evidence reverted via git checkout; Phase 29's OWN regenerated evidence (29-01/29-02) was KEPT per this plan's own instruction, diffed line-by-line and confirmed every measured value (sbt.version, .mill-version, derived-jar hash, both RUN markers, the negative-control error text) stable. This makes v1.3's requirement coverage 13/13 Validated, 0 Pending -- v1.3 is now 5/5 phases, 22 plans complete, but the milestone is deliberately NOT declared SHIPPED here; audit/archive/git-tag is the ship-milestone workflow's job, not this phase's. ROADMAP.md/STATE.md/REQUIREMENTS.md hand-edited and hand-verified line by line; no gsd-tools state-mutating command used."
 progress:
   total_phases: 5
-  completed_phases: 4
-  total_plans: 19
-  completed_plans: 19
-  percent: 80
+  completed_phases: 5
+  total_plans: 22
+  completed_plans: 22
+  percent: 100
 ---
 
 # Project State
@@ -27,50 +27,107 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 is NOT re-validated this milestone; only delivery correctness is.
 
-**Current focus:** Phase 28 (Mill Delivery) CLOSED 2026-09-09 — MILL-01/02/03 Validated
-(`28-GATE-EVIDENCE.md`). Next: Phase 29 (scala-cli — Honest Answer), depending on BOTH Phase 27's
-`kettle-sbt-plugin` and Phase 28's `kettle-mill-plugin` actually existing and working (both real, published,
-and proven end-to-end) — the documented `scala-cli export --sbt|--mill` redirect targets a real, working
-delivery layer either way.
+**Current focus:** Phase 29 (scala-cli — Honest Answer) CLOSED 2026-09-09 — SCALACLI-01 Validated
+(`29-GATE-EVIDENCE.md`). v1.3's requirement coverage is now **13/13 Validated, 0 Pending** — all five phases
+(25-29) complete. Next step is the milestone-ship workflow (audit, archive, git tag), NOT performed by this
+phase.
 
 ## Current Position
 
-Phase: 29 of 29 (scala-cli — Honest Answer) — NOT STARTED (Phase 28 CLOSED)
-Plan: Phase 28 complete (6/6: 28-01..28-06); Phase 27 complete (5/5: 27-01..27-05)
-Status: Phase 28 (Mill Delivery) CLOSED. 28-06 wrote `28-GATE-EVIDENCE.md` (three `## Verdict: PASS` sections
-citing every 28-01..28-05 evidence file verbatim), derived the frozen-boundary anchor `f8ab52b` via `git log`
-filtered on the whole `.planning/phases/28-mill-delivery/` directory (sanity-checked: its own parent is
-`53e7a30`, Phase 27's own close commit), confirmed the frozen EIGHT-path boundary
+Phase: 29 of 29 (scala-cli — Honest Answer) — COMPLETE
+Plan: Phase 29 complete (3/3: 29-01..29-03) — v1.3 (Phases 25-29) all complete
+Status: Phase 29 (scala-cli — Honest Answer) CLOSED. 29-03 wrote `29-GATE-EVIDENCE.md` (three
+`## Verdict: PASS` sections citing every 29-01/29-02 evidence file and `docs/USAGE.md` verbatim), derived the
+frozen-boundary anchor `32e14d0` via `git log` filtered on the whole `.planning/phases/29-scala-cli-honest-answer/`
+directory (matches the plan's own planning-time cross-check exactly; sanity-checked: Phase 28's own close
+commit `0463b15` is its ancestor), confirmed the frozen NINE-path boundary
 (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer`/
-`kettle-consumer-support`/`kettle-gradle-plugin`'s `src/main`, plus `kettle-sbt-plugin/src/main` now newly
-frozen since it predates Phase 28 -- `kettle-mill-plugin/src/main` remains OUTSIDE the frozen set, it is
-THIS phase's own deliverable) byte-unchanged (`git diff --stat f8ab52b..HEAD` on all eight paths: completely
-empty), ran the phase gate STRICTLY SEQUENTIALLY (spike suite `BUILD SUCCESSFUL in 36m 6s`, full suite
-`BUILD SUCCESSFUL in 39m 15s` -- 26 classes / 57 tests / 0 failures / 0 errors, both green on the FIRST
-attempt with no hang or environmental blocker beyond one routine idle-orphaned-sbt-2.x-process cleanup), and
-ticked **MILL-01/02/03 Validated** -- the ONLY requirement IDs Phase 28 ticks. **All three of Phase 28's
-requirement bars now Validated**, closing the phase.
-Last activity: 2026-09-09 — executed 28-06-PLAN.md (3 tasks, 3 commits: `9360c60` wrote
-`28-GATE-EVIDENCE.md`, `8b96d07` ran the phase gate + filled in section 4's measured results, plus this
-bookkeeping commit ticking MILL-01/02/03). Zero deviations in the plan's own task logic, aside from one
-disclosed correction: the plan's own literal text assumed Phase 28 was a 5-plan phase ("18 plans complete"
-baked into an acceptance grep), but `ls .planning/phases/28-mill-delivery/*-PLAN.md` confirms it is a real
-6-plan phase (28-01..28-06) -- the correct cumulative v1.3 total (3+5+5+6=19 plans) was used throughout
-ROADMAP.md/STATE.md instead of the plan's miscounted 18, mirroring this project's established
-disclosed-correction precedent (26-05's anchor correction, 27-05's SBT-02 wording correction). Verified
-before ticking: `git log --oneline -- .planning/REQUIREMENTS.md` shows no commit since Phase 27's close
-(`53e7a30`) touched it, and all five earlier plans (28-01..28-05) carry `requirements: []`. One idle
-orphaned sbt 2.x server process (0% CPU, a pre-existing Phase 26 `SbtMajorVersionSplitProbeTest` artifact)
-was found and killed both before and after the gate as routine hygiene -- no genuine hang occurred during
-either gate run this time. 28 cosmetically-regenerated Phase 26/27/28 evidence files reverted via
-`git checkout`, same precedent as every prior wave. An unrelated, concurrently-modified `examples/` directory
-(`examples/README.md`, new `examples/consumer-showcase/`) was observed mid-session with timestamps
-overlapping this plan's own test runs -- left untouched, not staged, not part of this plan's scope; flagged
-for awareness since it suggests another session may be working in this same checkout concurrently. Zero
-production code changed -- this plan is documentation and bookkeeping only. ROADMAP.md/STATE.md/
-REQUIREMENTS.md hand-edited and hand-verified line by line; no `gsd-tools` state-mutating command used.
+`kettle-consumer-support`/`kettle-gradle-plugin`'s `src/main`, `kettle-sbt-plugin/src/main`, plus
+`kettle-mill-plugin/src/main` now newly frozen since it predates Phase 29) byte-unchanged
+(`git diff --stat 32e14d0..HEAD` on all nine paths: completely empty), ran the phase gate STRICTLY
+SEQUENTIALLY (spike/delivery set `BUILD SUCCESSFUL in 35m 15s` -- 18 classes / 29 tests / 0/0, full suite
+`BUILD SUCCESSFUL in 40m 41s` -- 28 classes / 59 tests / 0 failures / 0 errors, both green with no hang), and
+ticked **SCALACLI-01 Validated** -- the ONLY requirement ID Phase 29 ticks. **v1.3's requirement coverage is
+now 13/13 Validated, 0 Pending** -- all five phases closed.
+Last activity: 2026-09-09 — executed 29-03-PLAN.md (3 tasks, 3 commits: `3d22bb5` wrote
+`29-GATE-EVIDENCE.md`, `c8ef2d4` ran the phase gate + filled in section 4's measured results, plus this
+bookkeeping commit ticking SCALACLI-01). One deviation in the plan's own task logic (Rule 3 — blocking): the
+plan's literal Task 2 gate-run-1 command (no `--rerun`) returned a cached `BUILD SUCCESSFUL in 2s` UP-TO-DATE
+no-op with zero fresh evidence (Gradle's task cache considered it already satisfied by 29-02's own earlier
+full-spike run) -- fixed by appending `--rerun`, the same flag the plan's own run-2 command already mandated;
+the re-run then produced real counts (`BUILD SUCCESSFUL in 35m 15s`, 18 classes / 29 tests). No anchor or
+plan-count correction was needed this close -- the real Phase 29 plan count (3, 29-01..29-03) and the real
+cumulative v1.3 plan total (22 = 3+5+5+6+3) both matched the plan's own literals exactly, unlike 26-05/27-05/
+28-06's own disclosed corrections. Verified before ticking: `git log --oneline -- .planning/REQUIREMENTS.md`
+shows no commit since Phase 28's close (`4dfeddb`) touched it, and both earlier plans (29-01/29-02) carry
+`requirements: []`. One orphaned idle bloop (scala-cli compile-server) daemon killed before the gate (a
+leftover from 29-01/29-02's own scala-cli runs); two orphaned idle sbt 2.x thin-client server processes
+(`SbtMajorVersionSplitProbeTest` leftovers) killed after, the same recurring pattern every prior Phase
+26/27/28 gate documented -- no genuine `ExternalLauncher.launch()` hang occurred this run. 28
+cosmetically-regenerated Phase 26/27/28 evidence files reverted via `git checkout`, same precedent as every
+prior wave; Phase 29's OWN five evidence files were ALSO cosmetically regenerated by both gate runs but were
+KEPT (not reverted) per this plan's own explicit instruction, diffed line-by-line and confirmed every measured
+value (`sbt.version=2.0.1`, `.mill-version` `1.1.7`, the derived-jar hash `f73cae8f…`, both `RUN` markers, the
+negative control's exact compiler-error text) stable across the regeneration. Zero production code, test
+code, or documentation changed -- this plan is gate-document and bookkeeping only. v1.3's milestone is
+deliberately NOT declared SHIPPED here -- audit, archive, git tag is the ship-milestone workflow's job, not
+this phase's. ROADMAP.md/STATE.md/REQUIREMENTS.md hand-edited and hand-verified line by line; no `gsd-tools`
+state-mutating command used.
 
-Progress: [████████░░] 80% (phases, 4/5) — Phase 28 complete; Phase 29 (scala-cli — Honest Answer) not started
+Progress: [██████████] 100% (phases, 5/5) — Phase 29 complete; v1.3 all 5 phases complete, 13/13 requirements
+Validated, milestone ship pending
+
+### Phase 29 close (29-03, 2026-09-09)
+
+- **`29-GATE-EVIDENCE.md` written** (`.planning/phases/29-scala-cli-honest-answer/29-GATE-EVIDENCE.md`, 6
+  sections) — every claim quotes a real committed file under `evidence/` or a real line of `docs/USAGE.md`,
+  never a SUMMARY's paraphrase.
+- **SC1 (documentation states the honest answer with the architectural reason) — PASS.** `docs/USAGE.md`'s
+  scala-cli section states "no post-resolution extension point of any kind" and "Kettle will not ship a
+  scala-cli plugin" verbatim, attributed to Phase 26 scope-lock research; the prior "not a validated recipe"
+  caveat is gone (`grep -c` → 0); `docs/FEATURE_PARITY.md`'s delivery table agrees (scala-cli row → Shipped,
+  validated).
+- **SC2 (concrete, copy-pasteable redirect) — PASS.** Both `scala-cli export --sbt` and
+  `scala-cli export --mill` recipes given verbatim with their exact edits; every documented version literal
+  (`sbt.version=1.10.7`, `.mill-version` → `1.0.6-jvm`) is the value this phase's own tests applied, and every
+  documented pitfall (`sbt.version=2.0.1`, `.mill-version` `1.1.7`, the broken `MavenRepository` idiom) is a
+  measured export default.
+- **SC3 (a real exported project really compiles and executes) — PASS, BOTH legs.**
+  `ScalaCliExportSbtTest`: real `scala-cli export --sbt` → `kettle-sbt-plugin` retrofit → derived jar on
+  `Runtime / fullClasspath` (original absent) → forked-JVM `KETTLE-SCALACLI-RUN=8`, backed by a genuinely-
+  failing negative control. `ScalaCliExportMillTest`: real `scala-cli export --mill` → `kettle-mill-plugin`
+  retrofit → derived `.dest`-rooted `PathRef` on `runClasspath` (original absent) → real JVM
+  `KETTLE-SCALACLI-MILL-RUN=8` on the exported project's own self-bootstrapped Mill 1.0.6. ROADMAP required
+  only one leg; both were proven.
+- **Frozen nine-path boundary — byte-unchanged.** Anchor `32e14d049f99de0da4518e3a8dda056515d646ea`
+  (`32e14d0`, "docs(examples): consumer-showcase -- real consumer-side library consumption, 5 real engine
+  gaps found") derived from `git log --oneline --all --reverse -- .planning/phases/29-scala-cli-honest-answer/`
+  (Phase 29's true first commit is `8bb0259`; its parent `32e14d0` is an unrelated between-phases `examples/`
+  commit, matching the plan's own planning-time cross-check exactly — NOT Phase 28's own close commit, which
+  is expected since an unrelated commit landed between the two phases). `git diff --stat 32e14d0..HEAD` on
+  all nine frozen paths: completely empty. `kettle-mill-plugin/src/main` newly joins the frozen set this
+  phase (the prior eight plus one); `settings.gradle.kts` unchanged for both `kettle-mill-plugin` and
+  `kettle-sbt-plugin` (`grep -c` = 0 each).
+- **Phase gate — green, one Rule-3 deviation along the way.** The plan's literal gate-run-1 command (no
+  `--rerun`) came back a cached `BUILD SUCCESSFUL in 2s` UP-TO-DATE no-op — fixed by adding `--rerun`
+  (mirroring `28-GATE-EVIDENCE.md`'s own run-1 command shape). Spike/delivery set (`--rerun`-forced):
+  `BUILD SUCCESSFUL in 35m 15s`, 18 classes / 29 tests / 0/0. Full module suite `--rerun`:
+  `BUILD SUCCESSFUL in 40m 41s`, 28 classes / 59 tests / 0 failures / 0 errors / 0 skipped — both
+  `ScalaCliExportSbtTest` and `ScalaCliExportMillTest` green in both runs. No `ExternalLauncher.launch()` hang
+  this time.
+- **Environmental hygiene:** one orphaned idle bloop (scala-cli compile-server) daemon killed before the
+  gate; two orphaned idle sbt 2.x thin-client server processes (`SbtMajorVersionSplitProbeTest` leftovers)
+  killed after — the same recurring pattern every prior Phase 26/27/28 gate documented.
+- **Prior-phase evidence regeneration:** 28 cosmetically-regenerated Phase 26/27/28 evidence files reverted
+  via `git checkout`. Phase 29's OWN five evidence files (`29-01-*`, `29-02-*`) were cosmetically regenerated
+  by both gate runs too, but were KEPT per this plan's own instruction — diffed line-by-line, every measured
+  value confirmed stable.
+- **Bookkeeping:** REQUIREMENTS.md / ROADMAP.md / STATE.md hand-edited directly — `gsd-tools` NOT invoked for
+  any state-mutating command. SCALACLI-01 is the ONLY requirement ID Phase 29 ticks. No disclosed correction
+  needed — the real Phase 29 plan count (3) and real cumulative v1.3 total (22) both matched the plan's own
+  literals exactly.
+- **v1.3 milestone status recorded, not declared:** 13/13 requirements now Validated, all 5 phases complete —
+  the milestone is NOT marked SHIPPED here; that is the ship-milestone workflow's job.
 
 ### Phase 28 close (28-06, 2026-09-09)
 
