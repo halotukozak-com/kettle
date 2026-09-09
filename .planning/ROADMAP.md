@@ -203,8 +203,15 @@ investigation, not assumed up front)
   3.8.4 (`Index 499/499`, `313/313`, `559/559`); SC4 committed as a sweep assertion (3 of 144);
   derivation-health GREEN, sweep + both probes RED; separate pre-existing `MatchError: 162` on
   `Handshake.tasty` flagged for Phase 34/v1.5 (see `30-02-SUMMARY.md`)
-- [ ] 30-03-PLAN.md — the fix: an unconditional trailing zero-length `KettlePadding` TASTY section in
-  `TastyFileWriter.assemble`, on both generation paths; both RED test files turn GREEN
+- [x] 30-03-PLAN.md — the fix: an unconditional trailing zero-length `KettlePadding` TASTY section in
+  `TastyFileWriter.assemble`, on both generation paths — done 2026-09-09. `NameTableWriter.PADDING_SECTION_NAME`
+  interned at assemble time (last index, no golden name-table shift); old `assemble(nameTable, asts)` overload
+  deleted; both emitters routed through the new `NameTableWriter`-taking overloads.
+  `CorruptedClassfileFixtureTest` 4/4 GREEN and `OkHttpConsumerProofTest` 4/4 GREEN on the default leg (SC4
+  sweep: all 144 derived okhttp `.tasty` now carry `[ASTs, KettlePadding]`, none ends on `0x09`; three-class
+  probe executes to `WebSocketListener|Task|MemoryCache`). Every golden ASTs byte array unchanged. The
+  pre-existing `MatchError: 162` on `Handshake.tasty` remains out of scope (Phase 34/v1.5). Only
+  `kettle-tasty-emitter/src/main` changed (see `30-03-SUMMARY.md`)
 - [ ] 30-04-PLAN.md — closing: both-legs gate, `30-GATE-EVIDENCE.md` (all four SCs), tick CORRUPT-01/02
   (the ONLY plan that touches REQUIREMENTS.md)
 
