@@ -323,7 +323,17 @@ Phase 28 (the documented redirect targets must actually exist and work)
   3. A real scala-cli project with a plain Kotlin dependency is exported via `scala-cli export --sbt` (or
      `--mill`), and the resulting exported project — with the new Kettle plugin applied — actually compiles
      and executes against a real JVM, proving the documented path is real, not merely theoretical.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 29-01-PLAN.md — Wave-0 harness (`ExternalLauncher.runScalaCli`, `kettle.scalaCliLauncher` + the
+  phase's own evidence dir) + `ScalaCliExportSbtTest`: a real `scala-cli export --sbt` of a real scala-cli
+  project carrying a plain Kotlin jar dependency, a genuinely-failing negative control before the plugin is
+  applied, then a real forked-JVM `KETTLE-SCALACLI-RUN=8`
+- [ ] 29-02-PLAN.md — `ScalaCliExportMillTest` (real `scala-cli export --mill`, driven by the exported
+  project's OWN self-bootstrapped Mill 1.0.6 launcher, `KETTLE-SCALACLI-MILL-RUN=8`) + the `docs/USAGE.md`
+  honest-answer rewrite (both copy-pasteable redirects, the measured version pitfalls, the
+  experimental-subcommand caveat) and a `docs/FEATURE_PARITY.md` consistency pass
+- [ ] 29-03-PLAN.md — closing plan: `29-GATE-EVIDENCE.md`, phase gate, frozen NINE-path boundary against a
+  git-log-derived anchor, tick SCALACLI-01 (the only plan that touches REQUIREMENTS.md)
 
 ## Progress
 
@@ -360,7 +370,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
-| 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
+| 29. scala-cli — Honest Answer                     | v1.3      | 0/3            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
