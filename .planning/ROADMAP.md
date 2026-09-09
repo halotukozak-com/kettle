@@ -197,8 +197,12 @@ investigation, not assumed up front)
   fixture), `okhttpProbe` configuration, `DerivedTastyInspector`, `CorruptedClassfileFixtureTest` (lands RED)
   — done 2026-09-09, `CorruptedClassfileFixtureTest` RED with `ArrayIndexOutOfBoundsException: Index 214 out
   of bounds for length 214`, shape-guard PASSED (see `30-01-SUMMARY.md`)
-- [ ] 30-02-PLAN.md — `OkHttpConsumerProofTest`: real unmodified `okhttp-jvm:5.5.0` derivation, SC4 whole-jar
-  sweep, three-class load/execute probe, `OkHttpClient.Builder` symptom probe (lands RED)
+- [x] 30-02-PLAN.md — `OkHttpConsumerProofTest`: real unmodified `okhttp-jvm:5.5.0` derivation, SC4 whole-jar
+  sweep, three-class load/execute probe, `OkHttpClient.Builder` symptom probe — done 2026-09-09, jar derives
+  cleanly (144 derived `.tasty`); all three ABSTRACT-terminated classes independently crash real scalac
+  3.8.4 (`Index 499/499`, `313/313`, `559/559`); SC4 committed as a sweep assertion (3 of 144);
+  derivation-health GREEN, sweep + both probes RED; separate pre-existing `MatchError: 162` on
+  `Handshake.tasty` flagged for Phase 34/v1.5 (see `30-02-SUMMARY.md`)
 - [ ] 30-03-PLAN.md — the fix: an unconditional trailing zero-length `KettlePadding` TASTY section in
   `TastyFileWriter.assemble`, on both generation paths; both RED test files turn GREEN
 - [ ] 30-04-PLAN.md — closing: both-legs gate, `30-GATE-EVIDENCE.md` (all four SCs), tick CORRUPT-01/02

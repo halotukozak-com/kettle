@@ -2,21 +2,26 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: Phase 30 in progress — 30-01 (Wave-0 scaffolding) complete; CorruptedClassfileFixtureTest RED by
-  design (root-caused AIOOBE reproduced). Next: 30-02-PLAN.md.
-stopped_at: Completed 30-01-PLAN.md — corruptFixture source set, okhttpProbe config, DerivedTastyInspector,
-  CorruptEvidence, CorruptedClassfileFixtureTest (documented Wave-0 RED).
-last_updated: "2026-09-09T19:00:00.000Z"
-last_activity: "2026-09-09 — executed 30-01-PLAN.md: built the synthetic corruptFixture (kettle.corrupt.*)
-  whose Kettle-derived AbstractNoCompanion.tasty (214 bytes) ends its ASTs section on the TASTY ABSTRACT
-  tag 0x09; added DerivedTastyInspector / CorruptEvidence / okhttpProbe; CorruptedClassfileFixtureTest
-  lands the documented Wave-0 RED (real scalac 3.8.4: ArrayIndexOutOfBoundsException Index 214 out of
-  bounds for length 214; shape-guard test PASSED). Commits 0971c0c, f880b45, b3021b1."
+status: Phase 30 in progress — 30-01 + 30-02 (Wave-0 scaffolding, synthetic + real-okhttp halves) complete;
+  CorruptedClassfileFixtureTest and OkHttpConsumerProofTest both RED by design (root-caused AIOOBE
+  reproduced from the real okhttp-jvm jar). Next: 30-03-PLAN.md (the fix, kettle-tasty-emitter/src/main).
+stopped_at: Completed 30-02-PLAN.md — OkHttpConsumerProofTest (4 @Test methods): real okhttp-jvm derivation
+  + committed SC4 whole-jar sweep + three-class crash probe + OkHttpClient.Builder probe. Documented
+  Wave-0 RED.
+last_updated: "2026-09-09T21:10:00.000Z"
+last_activity: "2026-09-09 — executed 30-02-PLAN.md: OkHttpConsumerProofTest drives the real production
+  DerivedJarAssembler over the real, unmodified com.squareup.okhttp3:okhttp-jvm:5.5.0. The jar derives
+  cleanly (144 derived .tasty, patched=130 backed=186 skipped=261); real scalac 3.8.4 independently
+  crashes on ALL THREE ABSTRACT-terminated classes — WebSocketListener (Index 499/499),
+  internal.concurrent.Task (313/313), internal.dns.MemoryCache (559/559) — and on the OkHttpClient.Builder
+  trigger. SC4 is now a committed assertion (3 of 144). The separate pre-existing scala.MatchError: 162
+  (APPLIEDtpt) on okhttp3/Handshake.tasty is recorded and flagged for Phase 34 / v1.5. Derivation-health
+  test GREEN; sweep + both probes RED (documented). Commits e0d4d51, fd011a5."
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -39,18 +44,21 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — in progress, 1/4 plans complete
-Plan: 30-01 complete → next is 30-02-PLAN.md (OkHttpConsumerProofTest, real okhttp-jvm derivation + SC4 sweep)
-Status: 30-01 built all Wave-0 test scaffolding that does not need the real okhttp jar. The synthetic
-  `corruptFixture` (`kettle.corrupt.AbstractNoCompanion` / `ConcreteImpl`) reproduces 30-RESEARCH.md's
-  root-caused shape: the Kettle-derived `AbstractNoCompanion.tasty` is 214 bytes, single section `[ASTs]`,
-  last byte `0x09` (`TastyFormat.ABSTRACT`). `CorruptedClassfileFixtureTest` is RED by design — its
-  shape-guard passes, its three fix-guards fail, and its real-scalac guard fails with
-  `ArrayIndexOutOfBoundsException: Index 214 out of bounds for length 214` (N == the .tasty's own length).
+Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — in progress, 2/4 plans complete
+Plan: 30-02 complete → next is 30-03-PLAN.md (the fix: TastyFileWriter/NameTableWriter, kettle-tasty-emitter/src/main only)
+Status: 30-01 + 30-02 built the full Wave-0 regression bar — synthetic + real. 30-02's
+  `OkHttpConsumerProofTest` (4 @Test methods) drives the real production `DerivedJarAssembler` over the
+  real, unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0`: the jar derives cleanly (144 derived `.tasty`),
+  and real scalac 3.8.4 independently crashes on all three ABSTRACT-terminated classes
+  (`WebSocketListener` 499/499, `internal.concurrent.Task` 313/313, `internal.dns.MemoryCache` 559/559 —
+  research had re-verified only 2 of 3) plus the `OkHttpClient.Builder` trigger. SC4 is now a committed
+  whole-jar-sweep assertion (3 of 144). The derivation-health test is GREEN; the sweep and both crash
+  probes are the documented Wave-0 RED. A separate, pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on
+  `okhttp3/Handshake.tasty` is recorded and flagged for Phase 34 / v1.5, out of this milestone's scope.
   The fix is 30-03's job (`kettle-tasty-emitter/src/main` only).
-Last activity: 2026-09-09 — executed 30-01-PLAN.md (see `last_activity` in frontmatter for full detail).
+Last activity: 2026-09-09 — executed 30-02-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 1/4 plans)
+Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 2/4 plans)
 
 ## Performance Metrics
 
