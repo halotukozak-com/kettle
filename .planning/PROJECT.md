@@ -202,6 +202,24 @@ re-scoped here since v1.4 is deliberately single-themed (engine correctness, not
 EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen nested-plain-class `val`
 accessor-name gap (v1.2 Phase 24) remain open too, not part of this milestone either.
 
+**Post-v1.4 strategic direction — user-stated 2026-09-09 (during Phase 31 execution):** *"chciałbym w
+kolejnych fazach spróbować pozbyć się tych wszystkich gapów, błędów i unsupported rzeczy"* — a
+**fidelity-completeness push** across one or more post-v1.4 milestones: systematically drive down the
+accumulated set of refusals / deferred items / unsupported constructs, not just the five v1.4 findings. This
+is a direction, not yet a scoped milestone. When it's scoped (`/gsd:new-milestone` questioning), start with a
+full inventory + triage of every open gap, each bucketed as: **(a) real fixable bug** (e.g. the
+`fun <R : ClassTypeParam>` generics crash above, the `okhttp3/Handshake` `APPLIEDtpt`/162 `MatchError` from
+Phase 30, the emit loop's missing per-unit `try/catch`); **(b) deliberate tradeoff, revisitable** (BOUNDS-01/02
+f-bounds refused to ship v1.1 on time; value-class deep cuts FUTURE-05; EXTRACT-02 `PermittedSubclasses`
+unconsumed; the nested-plain-class `val` accessor-name gap); **(c) architectural, needs a design, not just
+effort** (`reified` FUTURE-01 — the compiled fallback carries no runtime type info; `data object` is now
+being closed in Phase 31; nested-object sealed children likewise); **(d) genuinely out of scope by nature**
+(`suspend`/coroutines FUTURE-03 — *no direct Scala 3 equivalent exists*; the realistic move there is the
+`kettle-runtime` MANUAL interop helpers below + possibly the desugared-`Continuation`-signature idea, never
+automatic `suspend fun` → TASTY). Buckets (a) and (b) are the real target; (c) needs per-item research; (d)
+stays honest about its ceiling. `METALS-01` (below) and `kettle-runtime` (below) are separate threads that may
+run before, alongside, or after this — sequencing is a `/gsd:new-milestone` decision.
+
 **v1.5 direction — user-stated 2026-09-09 (during Phase 30, after hitting it live):** the next milestone
 after v1.4 should be **`METALS-01`** — BSP/IDE visibility of Kettle-derived symbols for the sbt and Mill
 plugins. Trigger: the user opened `examples/consumer-showcase` in IntelliJ and the whole project highlighted
@@ -224,6 +242,22 @@ substantially: probably (a) verify IJ-via-BSP import also resolves (very likely,
 (b) Mill parity check (does Mill's BSP carry the substitution too?), (c) documentation steering IJ users to
 BSP import + whatever small smoothing the spike finds — NOT a plugin rewrite. Confirm all this in the
 questioning pass before committing to scope.
+
+**v1.5 candidate — a real engine bug found during Phase 31 research (user decision 2026-09-09: refuse in
+v1.4, fix in v1.5):** a **method or constructor type parameter whose bound references an enclosing class type
+parameter** — e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }` — crashes
+`Scala3TreePickler.typeRef` (`kettle-tasty-emitter`, ~`:1035`): `defDef` calls
+`selfAwareConstructorLevelTypeParam` with `owner = null`, so the bound's `TYPEREF` for the class type-param
+has no enclosing class to qualify against. And because `DerivedJarAssembler.assembleFromModule`'s emit loop
+has no per-unit `try/catch`, one such member aborts the WHOLE jar. Found in exactly 3 real `http4k-core:6.58.0.0`
+units (`org.http4k.lens.LensExtractor` / `LensInjector` / `BiDiLens`). This is a distinct generics gap, NOT
+one of v1.4's five diagnosed findings — per the "no speculative gap-hunting" rule it does not get fixed in
+v1.4. **Phase 31 handles it by a `kettle-mapper` `refuse`** for that member shape (the jar derives with 3
+documented skips, Kettle's normal skip-with-warning contract), so DATAOBJ-02/SC3 is still met via the
+`data object` singletons. **Known downstream cost:** Phase 34's real-http4k `examples/consumer-showcase/` demo
+can't use http4k's typed `Lens` API (`Query.string().required(...)`, `Body.auto()`) — http4k's core routing /
+`Request` / `Response` / `Status` / `Method` model is unaffected and still demonstrable. The real fix (thread
+`owner` into `defDef`'s type-param-bound pickling + a per-unit `try/catch` in the emit loop) is a v1.5 item.
 
 **New candidate surfaced 2026-09-09, explicitly deferred to v1.5+ (user-confirmed, not v1.4 scope):**
 a new `kettle-runtime` module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values —
