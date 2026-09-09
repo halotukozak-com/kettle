@@ -12,6 +12,19 @@ row of [`.planning/FEATURE-PARITY.md`](../.planning/FEATURE-PARITY.md) — its o
 top-level table of every tracked Kotlin feature, its Scala 3 mapping, and whether Kettle handles it (and
 where it doesn't). Same two-module (`kotlin-lib` + `scala-consumer`) shape as `arrow-showcase` below.
 
+## consumer-showcase
+
+[`consumer-showcase/`](consumer-showcase/README.md) is the "consumer-side, one plugin line, real libraries"
+pitch with no producer-side step at all: a single sbt project, one `addSbtPlugin` line, and a real,
+already-published Kotlin library straight from Maven Central (Arrow) — no `kotlin-lib` module, no vendored
+source, nothing built with `kotlinc`. The original plan was four real libraries (Arrow, kotlinx-datetime,
+http4k, OkHttp) wired into one small real service (an in-memory event-scheduling REST API); trying that
+surfaced **five separate, real Kettle engine gaps**, all disclosed in the example's own README rather than
+hidden — arguably the more valuable half of this example. Arrow's `Either`/`Option`/`Ior` drive real
+validation/reporting logic in a REST API built on plain JDK server/client APIs. Its own README also explains
+why Ktor was never even tried (coroutines have no representable Scala 3 shape — a permanent scope decision,
+not a gap).
+
 ## arrow-showcase
 
 `arrow-showcase/` is a two-module example:
