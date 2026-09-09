@@ -480,6 +480,39 @@ val corruptFixtureElements =
     }
 artifacts.add(corruptFixtureElements.name, corruptFixtureJar)
 
+// Phase 31 / 31-01 (DATAOBJ-01): a TWELFTH, PARALLEL plain-kotlinc fixture (package kettle.dataobj,
+// distinct from every prior fixture package) carrying the three real `data object` shapes 31-RESEARCH.md
+// measured: a bare `data object`, a `sealed interface` with a TOP-LEVEL-SIBLING `data object` case, and a
+// `sealed class` with `data object` cases nested in the class body (http4k's own BodyMode shape).
+// Phases 19-24's and Phase 30's fixture source sets are frozen evidence and are NOT edited.
+val dataObjectFixture: SourceSet = sourceSets.create("dataObjectFixture")
+
+val dataObjectFixtureJar =
+    tasks.register<Jar>("dataObjectFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc `data object` fixture (kettle.dataobj.*) Phase 31 consumes."
+        archiveClassifier.set("data-object-fixture")
+        from(dataObjectFixture.output)
+    }
+
+val dataObjectFixtureElements =
+    configurations.create("dataObjectFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
+
+// Phase 31 / 31-01 (DATAOBJ-02): a resolvable, non-consumable configuration exposing the REAL published
+// org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
+// dev.forkhandles:result4k/values4k are `provided`, NOT transitive -- 31-RESEARCH.md § Standard Stack).
+// Nothing in this project builds http4k; this is a pure Maven-Central resolve. 6.58.0.0 is the exact
+// version DATAOBJ-02 names; do NOT float it.
+val http4kProbe =
+    configurations.create("http4kProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 // Phase 30 / 30-01 (CORRUPT-02): a resolvable, non-consumable configuration exposing the REAL published
 // com.squareup.okhttp3:okhttp-jvm:5.5.0 jar plus its real transitive com.squareup.okio:okio-jvm and
 // kotlin-stdlib, as a resolved file list to :kettle-testkit:test -- nothing in this project builds
@@ -537,6 +570,7 @@ dependencies {
     "skewFixtureImplementation"(kotlin("stdlib"))
     "reachFixtureImplementation"(kotlin("stdlib"))
     "corruptFixtureImplementation"(kotlin("stdlib"))
+    "dataObjectFixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -549,6 +583,9 @@ dependencies {
     // Phase 30 / 30-01: the REAL published OkHttp jar, resolved (never built) for CORRUPT-02's gate.
     "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
     "okhttpProbe"(kotlin("stdlib"))
+    // Phase 31 / 31-01: the REAL published http4k-core jar, resolved (never built) for DATAOBJ-02's gate.
+    "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
+    "http4kProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -572,6 +609,8 @@ tasks.test {
     inputs.files(reachFixtureJar).withPropertyName("reachFixtureJar")
     inputs.files(corruptFixtureJar).withPropertyName("corruptFixtureJar")
     inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
+    inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
+    inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -606,6 +645,13 @@ tasks.test {
                 "-Dkettle.corruptEvidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.dataObjectFixture.jar=" +
+                    dataObjectFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.http4kJvm.files=${http4kProbe.asPath}",
+                "-Dkettle.dataObjectEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/31-data-object-derivation/evidence")
                         .asFile.absolutePath,
             )
         },
