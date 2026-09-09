@@ -401,11 +401,20 @@ data class KClassDecl(
         require(!isCompanion || kind == KDeclKind.OBJECT) {
             "$simpleName is marked companion but its kind is $kind"
         }
-        require(!isData || primaryConstructorParams.isNotEmpty()) {
+        // DATAOBJ-01 (Phase 31): Kotlin 1.9+'s `data object` is the zero-constructor-parameter singleton variant
+        // of `data class` -- `isData = true`, `kind = KDeclKind.OBJECT`, ZERO primary-constructor parameters, and
+        // (by Kotlin's own design) NO `copy`/`componentN`. Both of the guards below encoded "data => a class with
+        // at least one parameter", so extraction of a real `data object` threw straight out of
+        // `DerivedJarAssembler.assemble` and aborted the WHOLE containing jar's derivation -- reproduced against
+        // real, unmodified org.http4k:http4k-core:6.58.0.0 (`BodyMode$Memory`), 31-RESEARCH.md § Summary. The
+        // `kind == KDeclKind.OBJECT` alternative is deliberately the NARROWEST relaxation that admits that one
+        // legal shape: a `data class` with an empty primary constructor, a `data interface` and a
+        // `data enum class` all still throw (pinned in both directions by `DataObjectRequireTest`).
+        require(!isData || primaryConstructorParams.isNotEmpty() || kind == KDeclKind.OBJECT) {
             "$simpleName is a data class but has no primary-constructor parameters; Kotlin requires a data " +
                 "class primary constructor to have at least one parameter"
         }
-        require(!isData || kind == KDeclKind.CLASS) {
+        require(!isData || kind == KDeclKind.CLASS || kind == KDeclKind.OBJECT) {
             "$simpleName is marked data but its kind is $kind"
         }
         require(enumEntries.isEmpty() || kind == KDeclKind.ENUM_CLASS) {
