@@ -192,7 +192,15 @@ investigation, not assumed up front)
   4. The root-cause explanation states explicitly whether the same class of corruption reproduces in any
      OTHER derived classfile in the same jar, or is confirmed isolated to this one construct — documented
      either way, not silently assumed.
-**Plans**: TBD
+**Plans**: 4 plans
+- [ ] 30-01-PLAN.md — Wave-0 scaffolding: `corruptFixture` source set (the ABSTRACT-tag-terminated synthetic
+  fixture), `okhttpProbe` configuration, `DerivedTastyInspector`, `CorruptedClassfileFixtureTest` (lands RED)
+- [ ] 30-02-PLAN.md — `OkHttpConsumerProofTest`: real unmodified `okhttp-jvm:5.5.0` derivation, SC4 whole-jar
+  sweep, three-class load/execute probe, `OkHttpClient.Builder` symptom probe (lands RED)
+- [ ] 30-03-PLAN.md — the fix: an unconditional trailing zero-length `KettlePadding` TASTY section in
+  `TastyFileWriter.assemble`, on both generation paths; both RED test files turn GREEN
+- [ ] 30-04-PLAN.md — closing: both-legs gate, `30-GATE-EVIDENCE.md` (all four SCs), tick CORRUPT-01/02
+  (the ONLY plan that touches REQUIREMENTS.md)
 
 ### Phase 31: Data Object Derivation
 
