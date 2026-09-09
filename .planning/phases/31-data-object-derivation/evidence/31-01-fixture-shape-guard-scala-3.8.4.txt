@@ -1,0 +1,12 @@
+Scala matrix leg: 3.8.4
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-data-object-fixture.jar
+class: kettle/dataobj/Body2$Mem  (access=0x0031)
+super: kettle/dataobj/Body2
+fields:
+  INSTANCE : Lkettle/dataobj/Body2$Mem; (access=0x0019)
+methods:
+  <init>()V
+  toString()Ljava/lang/String;
+  hashCode()I
+  equals(Ljava/lang/Object;)Z
+  <clinit>()V
