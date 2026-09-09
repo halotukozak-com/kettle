@@ -279,9 +279,15 @@ measurement, 31-02). All five delivery-layer modules stay frozen.
   (front-end exonerated); `Http4kConsumerProofTest` 4/4 RED on the identical root-caused
   `KotlinDecls.kt:404` signature against the real, unmodified http4k-core-6.58.0.0.jar (see
   `31-02-SUMMARY.md`)
-- [ ] 31-03-PLAN.md — DATAOBJ-01's core fix: relax BOTH `require`s in `KClassDecl.init` (`:404` + `:408`);
+- [x] 31-03-PLAN.md — DATAOBJ-01's core fix: relax BOTH `require`s in `KClassDecl.init` (`:404` + `:408`);
   SC1 and the top-level-sibling half of SC2 go green at rung 3; the two remaining blockers measured and
-  handed forward
+  handed forward — done 2026-09-10, 2-line diff (messages byte-unchanged), `kettle-model` +
+  `kettle-metadata-frontend` suites fully green, `DataObjectFixtureTest` `bare`/`sealed sibling` PASSED
+  at rung 3 (real scalac `-Werror` + real JVM: `"hi from BareSingleton"`, `"dot|line(3)"`); `nested
+  sealed` + all 4 `Http4kConsumerProofTest` methods re-measured RED for a NEW, later, independent,
+  pre-existing blocker each (kettle-mapper `NESTED_CLASS`/`SEALED_HIERARCHY_NOT_EMITTABLE`;
+  kettle-tasty-emitter `fun<R:OUT>` enclosing-bound at `Scala3TreePickler.typeRef:1035`), handed to
+  31-04/31-05 in `evidence/31-03-*` (see `31-03-SUMMARY.md`)
 - [ ] 31-04-PLAN.md — the nested-in-a-sealed-class-body `data object` route: measured
   `31-NESTED-OBJECT-VERDICT.md` first, then `kettle-model` + `kettle-mapper` + `kettle-tasty-emitter`;
   emitted as a PLAIN Scala 3 `object` (`case object`/`Mirror.Singleton` deferred to v1.5)
@@ -444,7 +450,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 2/6            | In progress | -          |
+| 31. Data Object Derivation                        | v1.4      | 3/6            | In progress | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
