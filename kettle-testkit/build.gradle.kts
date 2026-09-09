@@ -455,6 +455,42 @@ val reachFixtureElements =
     }
 artifacts.add(reachFixtureElements.name, reachFixtureJar)
 
+// Phase 30 / 30-01 (CORRUPT-01): an ELEVENTH, PARALLEL plain-kotlinc fixture (package kettle.corrupt,
+// distinct from every prior fixture package) carrying the MINIMAL synthetic reproduction of
+// 30-RESEARCH.md's root-caused shape: an abstract class with NO companion object and NO sibling
+// top-level declaration in the same file, so its pickled PACKAGE node ends on the class TYPEDEF's own
+// ABSTRACT modifier byte, which then becomes the literal last byte of the whole .tasty file (the exact
+// condition dotc's TreeUnpickler.readModifiers ABSTRACT-case one-byte lookahead reads past).
+// Phases 19-24's fixture source sets are frozen evidence and are NOT edited.
+val corruptFixture: SourceSet = sourceSets.create("corruptFixture")
+
+val corruptFixtureJar =
+    tasks.register<Jar>("corruptFixtureJar") {
+        group = "build"
+        description =
+            "Packages the plain-kotlinc ABSTRACT-tag-terminated fixture (kettle.corrupt.*) Phase 30 consumes."
+        archiveClassifier.set("corrupt-fixture")
+        from(corruptFixture.output)
+    }
+
+val corruptFixtureElements =
+    configurations.create("corruptFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(corruptFixtureElements.name, corruptFixtureJar)
+
+// Phase 30 / 30-01 (CORRUPT-02): a resolvable, non-consumable configuration exposing the REAL published
+// com.squareup.okhttp3:okhttp-jvm:5.5.0 jar plus its real transitive com.squareup.okio:okio-jvm and
+// kotlin-stdlib, as a resolved file list to :kettle-testkit:test -- nothing in this project builds
+// OkHttp, this is a pure Maven-Central resolve. Version 5.5.0 is the exact version 30-RESEARCH.md
+// reproduced the crash against; do NOT float it.
+val okhttpProbe =
+    configurations.create("okhttpProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -474,6 +510,10 @@ dependencies {
     // depends on neither — ConsumerJarOracle stays decoupled from whatever produced the derived jar.
     testImplementation(project(":kettle-mapper"))
     testImplementation(project(":kettle-tasty-emitter"))
+    // Phase 30 / 30-01: dotty.tools.tasty.TastyReader/TastyFormat for DerivedTastyInspector's section
+    // framing reads. kettle-tasty-emitter declares tasty-core `implementation`, so it is NOT visible
+    // transitively -- declare it directly rather than weakening that module's own encapsulation.
+    testImplementation(libs.tasty.core)
 
     // Phase 20 rung-3 proof (plan 20-06): drives the REAL front-end from kettle-testkit/src/test.
     testImplementation(project(":kettle-metadata-frontend"))
@@ -496,6 +536,7 @@ dependencies {
     "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
     "skewFixtureImplementation"(kotlin("stdlib"))
     "reachFixtureImplementation"(kotlin("stdlib"))
+    "corruptFixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -505,6 +546,9 @@ dependencies {
 
     // Phase 24 / 24-02: the REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
     "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
+    // Phase 30 / 30-01: the REAL published OkHttp jar, resolved (never built) for CORRUPT-02's gate.
+    "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
+    "okhttpProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -526,6 +570,8 @@ tasks.test {
     inputs.files(skewFixtureJar).withPropertyName("skewFixtureJar")
     inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
     inputs.files(reachFixtureJar).withPropertyName("reachFixtureJar")
+    inputs.files(corruptFixtureJar).withPropertyName("corruptFixtureJar")
+    inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -554,6 +600,13 @@ tasks.test {
                     skewFixtureKt19Jar.get().archiveFile.get().asFile.absolutePath,
                 "-Dkettle.reachFixture.jar=" +
                     reachFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.corruptFixture.jar=" +
+                    corruptFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.okhttpJvm.files=${okhttpProbe.asPath}",
+                "-Dkettle.corruptEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence")
+                        .asFile.absolutePath,
             )
         },
     )
