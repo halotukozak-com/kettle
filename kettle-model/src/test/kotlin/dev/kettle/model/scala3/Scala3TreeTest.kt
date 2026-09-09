@@ -621,6 +621,19 @@ class Scala3TreeTest {
     }
 
     @Test
+    fun `a nestedObjects entry with an operator-alias apply forwarder is a legitimate standalone singleton, not an orphaned companion`() {
+        // Measured false-positive (DATAOBJ-01, found deriving real org.http4k:http4k-core:6.58.0.0):
+        // BodyMode.Memory/.Stream each declare a real `operator fun invoke(InputStream): Body`, which
+        // FIDELITY-02's operator-alias mechanism forwards to a Scala method literally named "apply" --
+        // a genuine business method, not CaseClassSynthesis output. The discriminator must key off
+        // `operatorAlias == null`, not mere method name, or every such real-world singleton would be
+        // wrongly rejected as an "orphaned companion".
+        val aliasedApply = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Body"), operatorAlias = "invoke")
+        val obj = objectDef("BodyMode").copy(nestedObjects = listOf(objectDef("Memory").copy(methods = listOf(aliasedApply))))
+        assertEquals(1, obj.nestedObjects.size)
+    }
+
+    @Test
     fun `a nestedObjects entry with a dotted simpleName is rejected even when standalone`() {
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(nestedObjects = listOf(objectDef("Body2.Mem")))

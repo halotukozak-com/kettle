@@ -707,12 +707,30 @@ class Scala3TreePickler(
                         } ?: emptyList()
                     )
             }
+        // DATAOBJ-01 (Phase 31): a `nestedObjects` entry with NO matching `nestedClasses` sibling is a
+        // standalone nested singleton -- a Kotlin `object`/`data object` that is a sealed-hierarchy child
+        // declared in its parent's class body (http4k's real `sealed class BodyMode { data object Memory }`
+        // shape; see 31-NESTED-OBJECT-VERDICT.md). Emitted as a PLAIN module member of [obj] (`moduleFlags`
+        // unchanged: `OBJECT`, never `CASE` -- the verdict's own measured decision), via the SAME
+        // `moduleValue`/`moduleClass` pair the paired branch above already calls, owner-qualified against
+        // [obj] itself -- the identical owner shape `cls.owner` carries for a paired nested case-class
+        // companion (`Scala3TypeRef(obj.packageName, obj.simpleName)`, never a second owner-computation
+        // path). Appended AFTER the paired entries so an object carrying both keeps the frozen 08-07
+        // ordering, and an object with NO standalone entries pickles byte-identically to before this change.
+        val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
+        val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
+        val standaloneOwner = Scala3TypeRef(obj.packageName, obj.simpleName)
+        val standaloneNested =
+            standaloneNestedObjects.flatMap {
+                listOf(plain(moduleValue(it, owner = standaloneOwner)), moduleClass(it, owner = standaloneOwner))
+            }
         val members =
             obj.enumCases.map { plain(enumCaseValDef(it)) } +
                 obj.methods.map { defDef(it, owner = null) } +
                 obj.values.map { plain(valDef(it, owner = null)) } +
                 obj.typeAliases.map { plain(typeAlias(it)) } +
-                nested
+                nested +
+                standaloneNested
         val template =
             lengthFramedPicked(
                 TastyFormat.TEMPLATE(),
