@@ -1,0 +1,91 @@
+Phase 31 / Plan 03 / Task 2 -- post-model-fix re-measurement (Http4kConsumerProofTest, real, unmodified
+org.http4k:http4k-core:6.58.0.0)
+Scala matrix leg: 3.8.4 (default)
+Command: ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.Http4kConsumerProofTest"
+Exit code: 1 (non-zero -- STILL RED, as expected, but for a DIFFERENT reason than 31-02)
+
+=== Per-method verdict (4 methods, from kettle-testkit/build/test-results/test/*Http4kConsumerProofTest*.xml) ===
+FAILED  the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path)
+FAILED  the real http4k-core jar's sealed data object hierarchies survive mapping(Path)
+FAILED  real scalac compiles and executes http4k's real data object singletons(Path)
+FAILED  every derived http4k-core tasty loads under the real dotc reader(Path)
+
+Summary line (JUnit XML testsuite attrs): tests="4" failures="4" errors="0"
+
+=== Does DerivedJarAssembler.assemble still throw? YES -- but the EXTRACTION guard (31-RESEARCH.md's
+    KotlinDecls.kt:404 IllegalArgumentException "Memory is a data class but has no primary-constructor
+    parameters") no longer fires. Extraction now SUCCEEDS for the whole http4k-core module (including
+    every data-object shape: bare Wildcard, nested-in-class-body BodyMode.Memory/.Stream,
+    ParamMeta.FileParam, ServerConfig.StopMode.Immediate). The jar now aborts LATER, in the EMITTER
+    (kettle-tasty-emitter), on an entirely different, pre-existing, `data object`-unrelated defect. ===
+
+Exact exception class, message, and full stack trace (IDENTICAL across all 4 test methods -- confirmed,
+no test failed for a different reason):
+
+java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1035)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1270)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:877)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:979)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:551)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:136)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:115)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
+	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.derive(Http4kConsumerProofTest.kt:74)
+	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.deriveRecording(Http4kConsumerProofTest.kt:92)
+	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.<test method>(Http4kConsumerProofTest.kt:...)
+
+Top stack frame: dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1035)
+Reached via: defDef(Scala3TreePickler.kt:551) -> selfAwareConstructorLevelTypeParam(:979) ->
+             upperBoundTreePicked(:877) -> selfAwareTypeRef(:1270) -> typeRef(:1035)
+
+MATCH CHECK against 31-RESEARCH.md step 9's prediction ("IllegalArgumentException: type-parameter
+reference 'IN'/'OUT' has no enclosing class to qualify it at Scala3TreePickler.typeRef:1035, reached via
+defDef"): CONFIRMED EXACTLY -- same exception class, same message shape (this run's first-encountered
+unit surfaces 'IN'; research also measured 'OUT' as the message for a different unit -- same defect,
+same guard, same stack shape), same top frame, same call chain through defDef ->
+selfAwareConstructorLevelTypeParam -> upperBoundTreePicked -> selfAwareTypeRef -> typeRef. Not refuted.
+
+Because the emitter loop in DerivedJarAssembler.assembleFromModule has NO per-unit try/catch (31-
+RESEARCH.md Pitfall 4), this single throw aborts the WHOLE jar -- exactly as before, but now the
+FIRST-encountered blocker is this emitter bug rather than the (now-fixed) extraction guard. The
+derivation report / mapperUnsupported list / .tasty entry count are consequently STILL not observable
+from this test suite's own run (assemble never returns normally) -- same "genuinely unavailable pre-fix"
+situation 31-02's evidence already documented, just one layer deeper in the pipeline now.
+
+=== Does the derivation complete? NO. No derivation report / mapperUnsupported list is available from
+    this test suite's run (assemble throws before returning). 31-RESEARCH.md's own directly-instrumented
+    per-unit probe (run outside this test suite, Probe2.java pattern, step 9) remains the only source for
+    the http4k-specific mapperUnsupported/emit numbers: units=207 ok=204 fail=3, the 3 failures being
+    exactly org.http4k.lens.LensExtractor / LensInjector / BiDiLens, all the identical
+    "type-parameter reference ... has no enclosing class to qualify it" defect this run's stack trace
+    reproduces end-to-end through the real Http4kConsumerProofTest for the first time. ===
+
+## Handoff
+
+- **31-04 must close:** the nested-`data object`-in-a-sealed-class-body route in `kettle-mapper`
+  (`KotlinToScala3Mapper.mapTopLevelClass`'s blanket `NESTED_CLASS` refusal for every nested `object`,
+  plus `SealedHierarchySynthesis.unrepresentableReason`'s consequent downgrade to an ordinary open type)
+  -- proven still-broken this plan by `DataObjectFixtureTest`'s `nested sealed` method
+  (`NESTED_CLASS` x2 + `SEALED_HIERARCHY_NOT_EMITTABLE` x1 for `kettle.dataobj.Mem`/`Str`/`Body2`,
+  `evidence/31-03-model-fix-scala-3.8.4.txt`), and it is the SAME shape as http4k's real
+  `BodyMode.Memory`/`.Stream`, `ParamMeta.FileParam`, `ServerConfig.StopMode.Immediate` -- required for
+  SC2 (nested case) and SC3 (http4k's real singletons, which are ALL nested).
+- **31-05 must close:** the `fun <R : OUT>`-shaped (method/constructor type parameter bounded by an
+  enclosing class type parameter) refusal in `kettle-mapper`, confirmed THIS PLAN to be the new,
+  immediate blocker on the real http4k-core jar once the `data object` extraction guard is out of the
+  way -- `org.http4k.lens.LensExtractor`, `LensInjector`, `BiDiLens` (3 units, `Scala3TreePickler.
+  typeRef:1035` via `defDef`'s `selfAwareConstructorLevelTypeParam(owner=null)`). PROJECT.md's
+  2026-09-09 user decision: `refuse` this shape in v1.4 (mapper-level skip, 3 documented skips instead of
+  an aborted jar) rather than the real generics fix (threading `owner` into `defDef`'s type-param-bound
+  pickling), which is deferred to v1.5.
+
+=== git diff --stat over all nine (v1.4-relevant) modules' src/main, ea2542e (pre-plan-31-03) -> HEAD ===
+ .../kotlin/dev/kettle/model/intermediate/KotlinDecls.kt | 13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
+
+Confirms: exactly ONE src/main file changed in the whole repository this plan -- KotlinDecls.kt. This
+plan's Task 2 made ZERO source changes anywhere (measurement-only, as its own action text mandates).

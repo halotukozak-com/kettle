@@ -4,16 +4,20 @@ resolved kettle.http4kJvm.files:
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
 
-RESULT: derivation THREW java.lang.IllegalArgumentException: Memory is a data class but has no primary-constructor parameters; Kotlin requires a data class primary constructor to have at least one parameter
+RESULT: derivation THREW java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
 
-java.lang.IllegalArgumentException: Memory is a data class but has no primary-constructor parameters; Kotlin requires a data class primary constructor to have at least one parameter
-	at dev.kettle.model.intermediate.KClassDecl.<init>(KotlinDecls.kt:404)
-	at dev.kettle.metadata.MetadataClassExtractor.extractClass(MetadataClassExtractor.kt:250)
-	at dev.kettle.metadata.MetadataClassExtractor.extractClass(MetadataClassExtractor.kt:246)
-	at dev.kettle.metadata.MetadataClassExtractor.extractClass$default(MetadataClassExtractor.kt:77)
-	at dev.kettle.metadata.MetadataModuleExtractor.extract(MetadataModuleExtractor.kt:100)
-	at dev.kettle.metadata.MetadataModuleExtractor$Companion.extractFrom(MetadataModuleExtractor.kt:216)
-	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:77)
+java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1035)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1270)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:877)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:979)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:551)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:136)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:115)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
 	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.derive(Http4kConsumerProofTest.kt:74)
 	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.deriveRecording(Http4kConsumerProofTest.kt:92)
 	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.every derived http4k-core tasty loads under the real dotc reader(Http4kConsumerProofTest.kt:276)
