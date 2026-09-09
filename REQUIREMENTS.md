@@ -84,6 +84,27 @@ Phase 22 — because that boundary is exactly where all five bugs live.
   milestone's own real-library acceptance bar (v1.0 Phase 8 Arrow, v1.2 Phase 24 Arrow + version-skew, v1.3's
   per-plugin Arrow validation).
 
+### Scala 3.9 LTS Matrix Currency
+
+Added 2026-09-09 (user decision, during Phase 30) — Scala 3.9.0 LTS was released 2026-09-03, six days after
+this milestone's roadmap was created. A cross-cutting infra bump, deliberately given its own dedicated closing
+phase (Phase 35) rather than folded into an engine-fix phase, so each fix phase keeps its theme and v1.4 still
+ships validated on the current LTS.
+
+- [ ] **SCALA39-01**: The "latest" Scala 3 matrix leg moves `3.8.4 → 3.9.x` (`kettleScalaLatestVersion` in
+  `gradle.properties`, the single source of truth per VERSCFG-01); the `3.3.8` LTS floor is unchanged (Scala
+  3.3 LTS stays actively maintained for one year past 3.9.0). `tasty-core` (`gradle/libs.versions.toml`, today
+  pinned `3.8.4` for buffer/tag/hash primitives) is bumped only if 3.9 genuinely requires it — checked against
+  the real 3.9 `tasty-core` artifact and its TASTY version, with the decision written down either way, not
+  assumed. All `3.8.4`-naming docs (`docs/version-configuration.md`, `docs/tasty-version-target.md`,
+  `docs/USAGE.md`) updated to match.
+- [ ] **SCALA39-02**: The full v1.4 engine test suite passes on BOTH new matrix legs (`3.3.8` + `3.9.x`), run
+  strictly sequentially, with zero new failures vs. the Phase 30-34 baseline — real `./gradlew` execution. AND
+  Kettle's emitted TASTY (version 28.3-0, the 3.3.8 LTS-floor version) is confirmed still loaded without error
+  by real scalac 3.9.x via a real derive → real 3.9 `scalac` compile → real JVM execution of at least one
+  existing derived-jar acceptance fixture (Arrow, or the Phase 34 showcase). Any residual that only reproduces
+  on 3.9 is documented and routed to a v1.5 candidate, not silently accepted or silently blocking.
+
 ## v2 Requirements
 
 Deferred to a future milestone. Tracked but not in v1.4's roadmap — all carried forward from v1.3's own
@@ -130,14 +151,16 @@ Which phases cover which requirements. Populated during roadmap creation.
 | CORRUPT-01 | Phase 30 | Validated |
 | CORRUPT-02 | Phase 30 | Validated |
 | EXAMPLE-01 | Phase 34 | Pending |
+| SCALA39-01 | Phase 35 | Pending |
+| SCALA39-02 | Phase 35 | Pending |
 
 **Coverage:**
-- v1.4 requirements: 11 total
-- Mapped to phases: 11/11 ✓
+- v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
+- Mapped to phases: 13/13 ✓
 - Unmapped: 0
-- Validated: 2/11 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09)
-- Pending: 9/11
+- Validated: 2/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09)
+- Pending: 11/13
 
 ---
 *Requirements defined: 2026-09-09*
-*Last updated: 2026-09-09 — Phase 30 closed: CORRUPT-01 / CORRUPT-02 ticked Validated, evidence `.planning/phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; only `kettle-tasty-emitter/src/main` changed)*
+*Last updated: 2026-09-09 — Phase 30 closed: CORRUPT-01 / CORRUPT-02 ticked Validated, evidence `.planning/phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; only `kettle-tasty-emitter/src/main` changed). SCALA39-01/02 added (user decision) → Phase 35, a new dedicated closing phase for the Scala 3.9.0 LTS matrix bump; milestone now 13 requirements / 6 phases (30-35).*

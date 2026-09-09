@@ -24,11 +24,11 @@ last_activity: "2026-09-09 — executed 30-04-PLAN.md (Phase 30 closing). Ran th
   scala.MatchError: 162 (APPLIEDtpt) on okhttp3/Handshake → Phase 34 + v1.5 candidate; and
   Scala3TreePickler.defDef never writing ABSTRACT → Phase 32 (ABSTRACT-01) starting point."
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 1
   total_plans: 4
   completed_plans: 4
-  percent: 20
+  percent: 17
 ---
 
 # Project State
@@ -66,7 +66,9 @@ Status: Phase 30 closed via 30-04. THE FIX (30-03) landed in `kettle-tasty-emitt
   `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake` routed to Phase 34 / v1.5.
 Last activity: 2026-09-09 — executed 30-04-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [██░░░░░░░░] 20% (1/5 phases complete; Phase 30 done, 4 plans)
+Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans). Phase count 5 → 6: Phase 35
+  (Scala 3.9 LTS matrix bump, SCALA39-01/02) added 2026-09-09 by user decision — a dedicated closing infra
+  phase after the five engine fixes, not folded into any of them. See ROADMAP.md § Phase 35.
 
 ## Performance Metrics
 
@@ -101,8 +103,12 @@ roadmap creation:
   validation-check relaxation.
 - CORRUPT-01/02 scheduled first (Phase 30) among the five fixes per the milestone brief's own recommendation —
   most severe finding, real bytecode corruption, root-causing it first may inform the other fixes.
-- EXAMPLE-01 is the milestone's sole closing phase (34), depending on all four fix phases — cannot run
-  standalone or early.
+- EXAMPLE-01 is the milestone's real-library acceptance phase (34), depending on all four fix phases — cannot
+  run standalone or early.
+- **Scala 3.9 LTS matrix bump = Phase 35, a dedicated closing infra phase** (user decision 2026-09-09, during
+  Phase 30, after Scala 3.9.0 LTS shipped 2026-09-03). Chosen over folding the bump into an engine-fix phase
+  or deferring to v1.5 — keeps each fix phase's theme clean while still shipping v1.4 validated on the current
+  LTS. Latest leg `3.8.4 → 3.9.x`; `3.3.8` floor unchanged. SCALA39-01/02.
 
 v1.4 decisions made during Phase 30 execution:
 
