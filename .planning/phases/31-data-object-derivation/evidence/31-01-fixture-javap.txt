@@ -1,0 +1,52 @@
+Phase 31 / 31-01 Task 1E -- proof the dataObjectFixture source set carries GENUINE `data object` bytecode.
+
+Command:
+  ./gradlew :kettle-testkit:dataObjectFixtureJar        (BUILD SUCCESSFUL in 12s)
+  javap -p -cp kettle-testkit/build/classes/kotlin/dataObjectFixture <class>
+
+Classes produced in kettle-testkit/build/classes/kotlin/dataObjectFixture/kettle/dataobj/:
+  BareSingleton.class  Body2.class  Body2$Mem.class  Body2$Str.class  Dot.class  Line.class  Shape2.class
+
+=== kettle.dataobj.BareSingleton (bare `data object`, SC1) ===
+Compiled from "BareSingleton.kt"
+public final class kettle.dataobj.BareSingleton {
+  public static final kettle.dataobj.BareSingleton INSTANCE;
+  private kettle.dataobj.BareSingleton();
+  public final java.lang.String greet();
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  static {};
+}
+
+=== kettle.dataobj.Dot (`data object` case of a `sealed interface`, top-level sibling, SC2-sibling) ===
+Compiled from "Shape2.kt"
+public final class kettle.dataobj.Dot implements kettle.dataobj.Shape2 {
+  public static final kettle.dataobj.Dot INSTANCE;
+  private kettle.dataobj.Dot();
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  static {};
+}
+
+=== kettle.dataobj.Body2$Mem (`data object` nested in a `sealed class` body -- http4k BodyMode shape, SC2/SC3) ===
+Compiled from "Body2.kt"
+public final class kettle.dataobj.Body2$Mem extends kettle.dataobj.Body2 {
+  public static final kettle.dataobj.Body2$Mem INSTANCE;
+  private kettle.dataobj.Body2$Mem();
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  static {};
+}
+
+VERDICT: all three probed classes show
+  - `public static final kettle.dataobj.X INSTANCE;`  (singleton field)
+  - `private X();`                                    (private ctor)
+  - `static {};`                                      (INSTANCE initialiser)
+  - explicit synthesised `public java.lang.String toString();` / `public int hashCode();` /
+    `public boolean equals(java.lang.Object);`
+  - NO `component1()` / NO `copy(...)`  (a `data object` has none by Kotlin's own design)
+This is the exact `data object` bytecode signature 31-RESEARCH.md § "State of the Art" recorded from real
+`org.http4k.core.BodyMode$Memory`/`$Stream`. The synthetic regression bar exercises the real shape.
