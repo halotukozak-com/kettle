@@ -119,23 +119,23 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATAOBJ-01 | TBD | Pending |
-| DATAOBJ-02 | TBD | Pending |
-| MULTIFILE-01 | TBD | Pending |
-| MULTIFILE-02 | TBD | Pending |
-| BYTEARRAY-01 | TBD | Pending |
-| BYTEARRAY-02 | TBD | Pending |
-| ABSTRACT-01 | TBD | Pending |
-| ABSTRACT-02 | TBD | Pending |
-| CORRUPT-01 | TBD | Pending |
-| CORRUPT-02 | TBD | Pending |
-| EXAMPLE-01 | TBD | Pending |
+| DATAOBJ-01 | Phase 31 | Pending |
+| DATAOBJ-02 | Phase 31 | Pending |
+| MULTIFILE-01 | Phase 33 | Pending |
+| MULTIFILE-02 | Phase 33 | Pending |
+| BYTEARRAY-01 | Phase 32 | Pending |
+| BYTEARRAY-02 | Phase 32 | Pending |
+| ABSTRACT-01 | Phase 32 | Pending |
+| ABSTRACT-02 | Phase 32 | Pending |
+| CORRUPT-01 | Phase 30 | Pending |
+| CORRUPT-02 | Phase 30 | Pending |
+| EXAMPLE-01 | Phase 34 | Pending |
 
 **Coverage:**
 - v1.4 requirements: 11 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 11 ⚠️ (expected — filled in by `/gsd:new-milestone`'s roadmap step)
+- Mapped to phases: 11/11 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-09*
-*Last updated: 2026-09-09 — initial definition, derived from five real gaps measured during v1.3*
+*Last updated: 2026-09-09 — ROADMAP.md created: 11/11 requirements mapped across 5 phases (30-34), zero orphaned requirements*

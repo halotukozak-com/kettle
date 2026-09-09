@@ -22,7 +22,12 @@ headless CLI (unchanged from v1.2) gets a shared, tool-agnostic classifier/cache
 Mill plugins that hook each tool's own classpath-producing step the way the Gradle artifact transform did, plus
 an honest, documented answer for scala-cli (which exposes no post-resolution extension point at all) — gated by
 the same measurement-first spike discipline v1.2's Phase 19 established, this time for two new build tools
-instead of one.
+instead of one. **v1.4** turns inward: five real Kettle engine gaps found while building `examples/
+consumer-showcase/` against real, unmodified Kotlin libraries (http4k, kotlinx-datetime, OkHttp) during v1.3 —
+a `data object` derivation crash, an unreplicated JVM multi-file-class merge, a `ByteArray` reference that
+poisons overload resolution for its whole method name, wrongly-abstract TASTY flags, and a genuinely corrupted
+derived classfile — get root-caused and fixed, deliberately lifting the `kettle-model`/`kettle-mapper`/
+`kettle-tasty-emitter`/`kettle-metadata-frontend` frozen-engine boundary for the first time since v1.2 Phase 22.
 
 ## Milestones
 
@@ -32,6 +37,7 @@ instead of one.
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-34 (Planned)
 
 ## Phases
 
@@ -103,10 +109,204 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
+### 🚧 v1.4 Engine Hardening — Phases 30-34 (Planned)
+
+**Milestone Goal:** Fix the five real Kettle engine gaps found building `examples/consumer-showcase/` during
+v1.3 — all already root-caused via real measurement against real published Kotlin libraries (http4k,
+kotlinx-datetime, OkHttp), none hypothetical. A fidelity/correctness milestone, not a delivery milestone: no
+new build-tool delivery layer or scala-cli capability is in scope. Each fix gets a real regression-test
+fixture (bare + realistic-shape) AND a real re-run against the actual triggering library to confirm the
+specific real-world failure is gone — never typecheck-only proof.
+
+**Cross-cutting rules for every v1.4 phase:**
+
+- **Frozen-engine boundary LIFTED, precisely scoped.** `kettle-model/src/main`, `kettle-mapper/src/main`,
+  `kettle-tasty-emitter/src/main`, and `kettle-metadata-frontend/src/main` are IN scope for real edits this
+  milestone — the first time since v1.2 Phase 22 — because that's exactly where all five bugs live. Every
+  OTHER module's `src/main` remains frozen and untouched: `kettle-consumer`, `kettle-gradle-plugin`,
+  `kettle-consumer-support`, `kettle-sbt-plugin`, `kettle-mill-plugin` — v1.4 is exclusively engine-correctness
+  work, no delivery-layer changes expected or in scope.
+- **Real-tool rung-3 evidence for every requirement tick.** Real library jar (http4k-core, kotlinx-datetime-jvm,
+  okhttp-jvm, unmodified from Maven Central) → real Kettle derivation → real `scalac` compile → real JVM
+  execution — never `.compile().success` alone, and never typecheck-only. Mirrors v1.0-v1.3's founding
+  "measured, not assumed" discipline, applied to bug-fixing instead of new-feature construction: every fix
+  needs BOTH a synthetic/bare regression fixture AND a real re-run against the actual triggering library.
+- **Sequential build execution only.** Never run two Gradle/sbt/Mill/scala-cli builds concurrently against the
+  same non-worktree checkout — the same real, repeatedly-observed hazard v1.0-v1.3 documented at every phase
+  gate, doubly relevant here since v1.4's regression tests reuse the same Gradle-based fixture/test harness.
+- **Only a phase's designated closing plan ticks that phase's requirement IDs** — measurement/investigation
+  plans carry none; every ROADMAP / STATE / REQUIREMENTS edit hand-verified before commit (the real,
+  repeatedly-observed `gsd-tools` corruption bug tracked across every prior milestone — v1.0-v1.3 all
+  hand-edited these files directly at phase close rather than trusting the state-mutating subcommands).
+- **Root-cause the most severe finding first.** The corrupted-classfile bug (Phase 30) is scheduled before the
+  other four fixes since it's genuine bytecode corruption — a correctness bug regardless of which library or
+  construct triggers it — and understanding its root cause may inform how the other fixes are implemented;
+  mirrors this project's own "ground-truth plan before implementation" convention (v1.1 Phase 11, v1.2 Phase
+  19, v1.3 Phase 26).
+- **The milestone's closing phase depends on every fix phase.** Phase 34 (`examples/consumer-showcase/` real
+  libraries) can only succeed once DATAOBJ/MULTIFILE/BYTEARRAY/ABSTRACT/CORRUPT are all fixed — it does not
+  run standalone or early, matching every prior milestone's own real-library acceptance-bar phase (v1.0 Phase
+  8 Arrow, v1.2 Phase 24 Arrow, v1.3's per-plugin Arrow validation).
+- **No speculative gap-hunting.** If a sixth engine gap surfaces during v1.4's own work, it becomes a v1.5
+  candidate, not silently folded into this milestone (explicit scope discipline, matching REQUIREMENTS.md's
+  own Out of Scope table).
+
+- [ ] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
+  bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
+  TASTY-representation gap); root-caused and fixed FIRST since its lesson may inform the other four —
+  **Requirements**: CORRUPT-01, CORRUPT-02
+- [ ] **Phase 31: Data Object Derivation** — the smallest, most contained fix: a one-line `require` guard in
+  `KotlinDecls.kt:404` doesn't account for `kind == KDeclKind.OBJECT`, aborting a Kotlin `data object`
+  singleton's WHOLE containing jar — **Requirements**: DATAOBJ-01, DATAOBJ-02
+- [ ] **Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags** — two independently
+  diagnosed bugs sharing the same real triggering library/class shape (`okhttp3.RequestBody`'s overloaded
+  `create(...)` factory cluster) — **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02
+- [ ] **Phase 33: Multi-File-Class Facade Merging** — the most architecturally involved fix: Kotlin's own
+  `@JvmMultifileClass`/`@JvmName` merging is not replicated by the metadata-extraction front-end, a genuinely
+  new capability rather than a validation-check relaxation — **Requirements**: MULTIFILE-01, MULTIFILE-02
+- [ ] **Phase 34: Milestone Acceptance — Real-Library Consumer Showcase** — `examples/consumer-showcase/`
+  drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
+  a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
+  EXAMPLE-01
+
+### Phase 30: Corrupted Classfile — Root-Cause & Fix
+
+**Goal**: Kettle's derived-jar assembler never emits a classfile that crashes a downstream JVM classfile
+reader; the specific corruption behind `okhttp3/WebSocketListener.class is broken (version 52.0)` /
+`ArrayIndexOutOfBoundsException: Index 499 out of bounds for length 499` is root-caused and fixed.
+**Depends on**: Phase 29 (v1.3 complete; this milestone's first phase — scheduled first among the five engine
+fixes per the milestone's own root-cause-first recommendation, since this is the most severe finding)
+**Requirements**: CORRUPT-01, CORRUPT-02
+**Unfrozen this phase**: `kettle-model/src/main`, `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main`,
+`kettle-metadata-frontend/src/main` (whichever module the root cause actually locates to — determined by
+investigation, not assumed up front)
+**Success Criteria** (what must be TRUE):
+  1. A written root-cause diagnosis documents exactly which byte-level classfile-assembly step in the
+     derived-jar assembler produces the corrupted `WebSocketListener.class`, backed by real measured evidence
+     (e.g. a binary/`javap` diff of the classfile before and after the corrupting step), not speculation.
+  2. A regression-test fixture matching the triggering real bytecode shape derives to a well-formed classfile,
+     confirmed by loading it with a real classfile reader (scalac's own, or an equivalent) with no crash.
+  3. Real, unmodified `com.squareup.okhttp3:okhttp-jvm` — specifically referencing `OkHttpClient`/
+     `OkHttpClient.Builder`/`WebSocketListener` — derives via Kettle with no classfile-reader crash, confirmed
+     by a real scalac compile that successfully loads the derived jar.
+  4. The root-cause explanation states explicitly whether the same class of corruption reproduces in any
+     OTHER derived classfile in the same jar, or is confirmed isolated to this one construct — documented
+     either way, not silently assumed.
+**Plans**: TBD
+
+### Phase 31: Data Object Derivation
+
+**Goal**: A Kotlin `data object` (the zero-constructor-parameter singleton variant of `data class`, Kotlin
+1.9+) derives successfully instead of aborting the WHOLE containing jar's derivation.
+**Depends on**: Phase 30 (execution order — CORRUPT-01/02's fix is unrelated in cause but scheduled first per
+the milestone's root-cause-first recommendation; DATAOBJ has no technical dependency on Phase 30's outcome)
+**Requirements**: DATAOBJ-01, DATAOBJ-02
+**Unfrozen this phase**: `kettle-model/src/main` (the `require(!isData || primaryConstructorParams.isNotEmpty())`
+guard at `KotlinDecls.kt:404`)
+**Success Criteria** (what must be TRUE):
+  1. `KotlinDecls.kt:404`'s `require` guard is fixed to account for `kind == KDeclKind.OBJECT`, confirmed by a
+     real bare `data object` fixture deriving successfully — real scalac compile + real JVM execution of a
+     singleton reference (not just a passing unit assertion).
+  2. A `data object` nested inside a sealed hierarchy (matching http4k's own shape — a `sealed interface` with
+     `data object` cases) derives successfully and participates correctly in exhaustive Scala 3 pattern
+     matching, real-scalac-compiled and real-JVM-executed.
+  3. Real, unmodified `org.http4k:http4k-core:6.58.0.0` — containing real `BodyMode$Memory`/
+     `GzipCompressionMode$Memory` `data object` singletons nested in sealed hierarchies — derives cleanly
+     end-to-end (the WHOLE jar, not just the one type), confirmed by a real scalac compile and real JVM
+     execution referencing these singletons.
+**Plans**: TBD
+
+### Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags
+
+**Goal**: `okhttp3.RequestBody`'s full overloaded `create(...)` factory cluster is callable end-to-end, and its
+concrete/final methods are correctly marked non-abstract in derived TASTY.
+**Depends on**: Phase 31 (execution order — BYTEARRAY/ABSTRACT are independent of DATAOBJ, but both bugs share
+the same real triggering library/class shape and are grouped into one phase since a Scala subclass consuming
+`RequestBody` needs both fixes together to be genuinely usable)
+**Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02
+**Unfrozen this phase**: `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main` (whichever module actually
+owns the `kotlin.ByteArray` type-reference mapping and the abstract/concrete flag decision — determined by
+investigation; `kettle-metadata-frontend/src/main` also in scope if the flag/type-reference facts are missing
+at extraction time rather than mis-mapped downstream)
+**Success Criteria** (what must be TRUE):
+  1. A `kotlin.ByteArray`-typed parameter derives to a resolvable TASTY reference (not the unresolvable
+     `kotlin.type.ByteArray`), confirmed by a real fixture method taking a `ByteArray` param compiling and
+     executing on a real JVM.
+  2. A regression fixture with multiple overloads of the same method name, where one previously carried a
+     broken `ByteArray` reference, confirms ALL overloads remain callable from Scala after the fix — not just
+     the previously-broken one — via real scalac overload resolution and real JVM execution.
+  3. Concrete methods with real default bodies, and `final` methods, are emitted as non-abstract in derived
+     TASTY, confirmed via bytecode inspection (`javap`-style) of the derived class showing the flag matches
+     the real compiled bytecode, plus a real Scala subclass compiling without being forced to reimplement them.
+  4. Real, unmodified `com.squareup.okhttp3:okhttp-jvm`'s `RequestBody` companion — a dozen-plus overloaded
+     `create(...)` factories including several taking `byte[]` — derives such that every overload resolves and
+     is callable, and `contentLength()`/`isDuplex()`/`isOneShot()`/`sha256()` are confirmed non-abstract
+     matching real `javap` output against the real class, via a real scalac compile + real JVM execution.
+**Plans**: TBD
+
+### Phase 33: Multi-File-Class Facade Merging
+
+**Goal**: Kotlin's own JVM multi-file-class merging (`@JvmMultifileClass`/`@JvmName`) is replicated by Kettle's
+metadata extraction: a type with BOTH a common-source declaration and a JVM-specific one merges into ONE
+Kettle-derived top-level declaration, not two conflicting `.class` facades claiming the same top-level Scala
+name.
+**Depends on**: Phase 32 (execution order — MULTIFILE is independent of BYTEARRAY/ABSTRACT/DATAOBJ/CORRUPT;
+scheduled last among the four independent fixes since it's the most architecturally involved, a genuinely new
+extraction capability rather than a validation-check relaxation)
+**Requirements**: MULTIFILE-01, MULTIFILE-02
+**Unfrozen this phase**: `kettle-metadata-frontend/src/main` (the extraction front-end must recognize and merge
+multiple classfiles sharing a JVM facade name into one logical declaration before handing off to the unchanged
+`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` cores)
+**Success Criteria** (what must be TRUE):
+  1. A written ground-truth analysis of the real multi-file-class bytecode/metadata shape (how
+     `@JvmMultifileClass`/`@JvmName` actually appear in compiled `.class` files + `@Metadata`, measured via a
+     real ASM/metadata dump against kotlinx-datetime-jvm) precedes any extraction-front-end code change —
+     mirrors this project's "ground-truth plan before implementation" convention.
+  2. A synthetic fixture with a type declared across two classfiles (a common-source declaration and a
+     JVM-specific one, sharing the same `@JvmName`) derives into exactly ONE top-level Kettle declaration,
+     confirmed by a real scalac compile with no "Toplevel definition X is defined in ... and also in ..."
+     error.
+  3. Real, unmodified `org.jetbrains.kotlinx:kotlinx-datetime-jvm` derives `LocalDate`, `LocalDateTime`, and
+     `DayOfWeek` (all three independently confirmed broken during v1.3) without the ambiguous-import error,
+     each real-scalac-compiled and real-JVM-executed, exercising at least one member from both the merged
+     common and JVM-specific halves.
+  4. kotlinx-datetime-jvm's public surface is spot-checked more broadly than just the three named types, real
+     scalac-compiled and real-JVM-executed, not just the minimum three-type bar.
+**Plans**: TBD
+
+### Phase 34: Milestone Acceptance — Real-Library Consumer Showcase
+
+**Goal**: `examples/consumer-showcase/` uses the REAL Kotlin libraries (http4k, kotlinx-datetime, OkHttp)
+instead of the v1.3 JDK workarounds, and runs successfully end-to-end on a real JVM — the milestone's own
+falsifiable proof that all four preceding fixes hold together in a real, realistic consuming project, not just
+in isolated unit-fixture tests.
+**Depends on**: Phase 30, Phase 31, Phase 32, Phase 33 (all four engine fixes must be in place — this phase
+cannot succeed standalone or early)
+**Requirements**: EXAMPLE-01
+**Unfrozen this phase**: none expected — this phase only touches `examples/consumer-showcase/` (an example
+project, not a Kettle module) and its own README/build; if it uncovers a residual gap not already covered by
+Phases 30-33, that gap is a v1.5 candidate, not folded in here (see the milestone's "no speculative
+gap-hunting" cross-cutting rule)
+**Success Criteria** (what must be TRUE):
+  1. `examples/consumer-showcase/`'s README and build no longer describe or require any JDK-equivalent
+     workaround for `data object`, kotlinx-datetime multi-file classes, `ByteArray` overloads, or
+     wrongly-abstract `RequestBody` methods.
+  2. The example project compiles with real scalac against the real, unmodified http4k-core, kotlinx-
+     datetime-jvm, and okhttp-jvm jars, consumed via Kettle's consumer-side path — no Kettle step in any of
+     the three libraries' own builds.
+  3. The example project executes successfully end-to-end on a real JVM, demonstrably exercising all four
+     fixed constructs (a `data object` singleton, a multi-file-class type, a `ByteArray`-taking overload, and
+     a previously-wrongly-abstract method) in real runtime code paths, not just at compile time.
+  4. The example runs green under the project's own automated gate (matching the acceptance-bar precedent set
+     by every prior milestone's own real-library validation phase — v1.0 Phase 8 Arrow, v1.2 Phase 24 Arrow,
+     v1.3's per-plugin Arrow validation).
+**Plans**: TBD
+
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
-(v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete).
+(v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
+30 → 31 → 32 → 33 → 34 (v1.4, planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -139,6 +339,11 @@ Full goals, requirements, success criteria and plan lists: [
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
+| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 0/TBD          | Not started | -          |
+| 31. Data Object Derivation                        | v1.4      | 0/TBD          | Not started | -          |
+| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
+| 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -178,3 +383,13 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
+**v1.4: 0/5 phases, 0 plans complete — ROADMAP CREATED 2026-09-09.** "Engine Hardening" — 11/11 requirements
+mapped across Phases 30-34 (CORRUPT-01/02 → 30; DATAOBJ-01/02 → 31; BYTEARRAY-01/02 + ABSTRACT-01/02 → 32;
+MULTIFILE-01/02 → 33; EXAMPLE-01 → 34), zero orphaned requirements. First milestone since v1.2 Phase 22 to
+lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` frozen-engine
+boundary; every other module's `src/main` (`kettle-consumer`, `kettle-gradle-plugin`,
+`kettle-consumer-support`, `kettle-sbt-plugin`, `kettle-mill-plugin`) remains frozen since v1.4 is exclusively
+engine-correctness work. Phase 30 (the most severe, genuinely-corrupted-bytecode finding) scheduled first per
+the milestone's own root-cause-first recommendation; Phase 34 (real-library consumer showcase) is the
+milestone's closing acceptance phase, depending on all four preceding fix phases. Next: `/gsd:plan-phase 30`.
+</content>
