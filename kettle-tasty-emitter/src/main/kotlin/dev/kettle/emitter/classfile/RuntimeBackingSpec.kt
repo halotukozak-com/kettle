@@ -552,9 +552,47 @@ data class RuntimeBackingSpec(
         fun of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
         /**
+         * DATAOBJ-01 (Phase 31): one [RuntimeBackingSpec] per STANDALONE nested singleton in [objectDef] —
+         * a `nestedObjects` entry with NO matching `nestedClasses` sibling, i.e. a Kotlin `object`/`data
+         * object` that is a sealed-hierarchy child declared in its parent's class body (http4k's real
+         * `sealed class BodyMode { data object Memory }` shape; see `31-NESTED-OBJECT-VERDICT.md`). Without
+         * this, `Body2.Mem` would TYPECHECK (once the mapper/pickler routes it) but fail at EXECUTION with a
+         * missing `MODULE$`, exactly like the pre-08-05 top-level `object` gap [RuntimeBackingKind.MODULE_FACADE]
+         * already closed. [JvmDescriptors.internalNameOf] does the SAME `$`-joining [nestedSpecsFor] already
+         * uses for a nested case class's companion — no second owner-computation path. Recurses into the
+         * standalone object's own [Scala3ObjectDef.nestedObjects] for symmetry with [nestedSpecsFor]'s own
+         * recursion, even though the current mapper (31-04) never nests one two levels deep.
+         */
+        private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> {
+            val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
+            val ownerRef = Scala3TypeRef(objectDef.packageName, objectDef.simpleName)
+            return objectDef.nestedObjects.filterNot { it.simpleName in pairedNames }.flatMap { nested ->
+                val nestedRef = Scala3TypeRef("", nested.simpleName, owner = ownerRef)
+                val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+                val facade = facadeForwarders(nested)
+                val ownSpec =
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.MODULE_FACADE,
+                        rootInternalName = nestedRootInternalName,
+                        moduleInternalName = "$nestedRootInternalName$",
+                        simpleName = nested.simpleName,
+                        forwarders = facade.forwarders,
+                        defaultForwarders = facade.defaultForwarders,
+                        operatorAliases = facade.operatorAliases,
+                        parentInternalName =
+                            nested.classParent
+                                .takeIf { it != Scala3TypeRef.OBJECT }
+                                ?.let { JvmDescriptors.internalNameOf(it) },
+                    )
+                listOf(ownSpec) + nestedSpecsFor(nested)
+            }
+        }
+
+        /**
          * One [RuntimeBackingSpec] per nested case class in [objectDef], recursing into each one's own
          * companion. [JvmDescriptors.internalNameOf] does the `$`-joining — byte-identical to kotlinc's own
-         * real nested-class JVM naming (see that function's own KDoc).
+         * real nested-class JVM naming (see that function's own KDoc). Also yields one spec per STANDALONE
+         * nested singleton (DATAOBJ-01) — see [standaloneNestedModuleSpecsFor].
          */
         private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
             objectDef.nestedClasses.filter { it.isCase }.flatMap { cls ->
@@ -577,7 +615,7 @@ data class RuntimeBackingSpec(
                     )
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
                 listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) } ?: emptyList())
-            }
+            } + standaloneNestedModuleSpecsFor(objectDef)
 
         /**
          * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][

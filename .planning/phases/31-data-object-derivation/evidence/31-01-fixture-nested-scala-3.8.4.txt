@@ -4,9 +4,6 @@ fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/lib
 RESULT: derivation SUCCEEDED
 frontEndDiagnostics (0):
 skipped (0): []
-report: patched=5 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
-mapperUnsupported (3):
-  UnsupportedFeature(construct=NESTED_CLASS, declarationKind=object, declarationName=kettle.dataobj.Mem, reason=a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object, location=Body2.kt)
-  UnsupportedFeature(construct=NESTED_CLASS, declarationKind=object, declarationName=kettle.dataobj.Str, reason=a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object, location=Body2.kt)
-  UnsupportedFeature(construct=SEALED_HIERARCHY_NOT_EMITTABLE, declarationKind=sealed class, declarationName=kettle.dataobj.Body2, reason=its subclass(es) kettle.dataobj.Body2.Mem, kettle.dataobj.Body2.Str are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it, location=Body2.kt)
+report: patched=5 created=0 alreadyAttributed=0 runtimeBacking.backed=9 runtimeBacking.skipped=0
+mapperUnsupported (0):
 derived .tasty entries: [kettle/dataobj/BareSingleton.tasty, kettle/dataobj/Body2.tasty, kettle/dataobj/Dot.tasty, kettle/dataobj/Line.tasty, kettle/dataobj/Shape2.tasty]

@@ -1,0 +1,68 @@
+Phase 31 Plan 04, Task 3 rung-3 proof.
+
+Command run (sequential, one at a time, per plan):
+  ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.DataObjectFixtureTest"
+
+Gradle test-executor result (this run, Scala matrix leg 3.8.4, the default leg):
+
+DataObjectFixtureTest > a data object nested in a sealed class body participates in an exhaustive match(Path) PASSED
+DataObjectFixtureTest > the dataObjectFixture jar really carries data object bytecode(Path) PASSED
+DataObjectFixtureTest > a bare data object derives and executes as a Scala 3 singleton(Path) PASSED
+DataObjectFixtureTest > a data object case of a sealed interface participates in an exhaustive match(Path) PASSED
+
+BUILD SUCCESSFUL
+
+All four methods PASSED. The method of interest for THIS plan is
+`a data object nested in a sealed class body participates in an exhaustive match` -- until this plan it was
+the one EXPECTED-RED method (per this test's own class-level KDoc: "nested sealed stays red after 31-03 ...
+and goes green only with 31-04"). It is now GREEN.
+
+--- Derivation report (recorded verbatim by the test's own `deriveRecording`, baseName
+"31-01-fixture-nested", written to
+.planning/phases/31-data-object-derivation/evidence/31-01-fixture-nested-scala-3.8.4.txt by the SAME test
+run this plan just executed) ---
+
+Scala matrix leg: 3.8.4
+fixture jar: kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-data-object-fixture.jar
+
+RESULT: derivation SUCCEEDED
+frontEndDiagnostics (0):
+skipped (0): []
+report: patched=5 created=0 alreadyAttributed=0 runtimeBacking.backed=9 runtimeBacking.skipped=0
+mapperUnsupported (0):
+derived .tasty entries: [kettle/dataobj/BareSingleton.tasty, kettle/dataobj/Body2.tasty, kettle/dataobj/Dot.tasty, kettle/dataobj/Line.tasty, kettle/dataobj/Shape2.tasty]
+
+The FULL `mapperUnsupported` list is empty (0 entries) -- in particular it contains NO `kettle.dataobj.*`
+`NESTED_CLASS` / `SEALED_HIERARCHY_NOT_EMITTABLE` entry, which is exactly the test's own first assertion
+inside `a data object nested in a sealed class body participates in an exhaustive match`
+(`kettleDataobjRefusals.none { NESTED_CLASS || SEALED_HIERARCHY_NOT_EMITTABLE }`) -- PASSED, confirmed by
+this run.
+
+--- Consumer compile result (baseName "31-01-fixture-nested-consumer") ---
+
+Scala 3.8.4
+success=true errorCount=0
+
+The consumer source compiled real scalac -Werror over:
+
+  package kettle.consumer.dataobj
+  import kettle.dataobj.Body2
+  object Body2Consumer {
+    private def describe(b: Body2): String = b match {
+      case Body2.Mem => "mem"
+      case Body2.Str => "str"
+    }
+    def run(): String = describe(Body2.Mem) + "|" + describe(Body2.Str)
+  }
+
+-- an EXHAUSTIVE match over Body2.Mem/Body2.Str with NO non-exhaustiveness warning under -Werror.
+
+--- Real JVM execution result ---
+
+The test's own `assertEquals("mem|str", ConsumerJarOracle.run(...))` PASSED in this run (the Gradle test
+executor reported the whole method PASSED, and this assertion is the LAST statement in the method body, so
+a PASSED result is only possible if the real, derived, JVM-loaded `Body2Consumer.run()` returned the literal
+string "mem|str"). This is the literal executed value real-JVM-executing `describe(Body2.Mem) + "|" +
+describe(Body2.Str)` against Kettle's own derived, runtime-backed `Body2$Mem`/`Body2$Str` module classes.
+
+LITERAL EXECUTED VALUE: mem|str

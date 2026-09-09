@@ -607,14 +607,29 @@ data class Scala3ObjectDef(
      * `sealed interface`-parented one, e.g. `ServerConfig.StopMode`). It is emitted as a plain Scala 3
      * `object` member of the parent's companion, never a `case object` (see `31-NESTED-OBJECT-VERDICT.md`).
      * Such an entry is distinguished from a malformed/mismatched one by its OWN [methods]: a standalone
-     * nested singleton is routed through `mapObjectDef`, which never synthesises `apply`/`unapply`
+     * nested singleton is routed through `mapObjectDef`, which never synthesises a GENUINE `apply`/`unapply`
      * (DATAOBJ-01's own scope forbids routing a `data object` through `mapDataClassCompanion`/
      * `CaseClassSynthesis`), whereas a nested class's own companion (the pre-existing paired shape —
      * `kettle-mapper`'s own `nestedCaseCompanion`) ALWAYS carries a synthesised `apply` via
-     * `CaseClassSynthesis.companionMembers`, unconditionally. A `classParent`-based check was considered and
-     * rejected: it would misclassify a legitimate standalone singleton whose sealed parent is a `sealed
-     * interface` (no `classParent`, only a `traitParents` entry — `ServerConfig.StopMode.Immediate`'s real
-     * shape) as if it were a malformed/mismatched entry. See the `init` block below for the exact check.
+     * `CaseClassSynthesis.companionMembers`, unconditionally, with [Scala3DefDef.operatorAlias] left `null`
+     * (it is a real entity, not a forwarder).
+     *
+     * **Measured false-positive, found deriving real `org.http4k:http4k-core:6.58.0.0` against this exact
+     * check (DATAOBJ-01):** a standalone nested singleton CAN legitimately carry a method NAMED `"apply"`
+     * without being an orphaned companion — `org.http4k.core.BodyMode.Memory`/`.Stream` each declare a real
+     * `operator fun invoke(InputStream): Body`, which FIDELITY-02's operator-alias mechanism
+     * (`KotlinToScala3Mapper.OPERATOR_ALIAS_MAP["invoke"] = "apply"`) forwards to a Scala method literally
+     * named `"apply"` — a genuine business method, not case-class synthesis. The discriminator therefore
+     * checks [Scala3DefDef.operatorAlias] is `null` on the `"apply"` method, not merely its name:
+     * `CaseClassSynthesis`'s own `apply` NEVER sets `operatorAlias` (confirmed: `CaseClassSynthesis.kt`'s
+     * `companionMembers` builds `Scala3DefDef("apply", ...)` with every optional parameter, including
+     * `operatorAlias`, left at its `null` default), while an operator-alias forwarder ALWAYS does
+     * (`operatorAlias = fn.name`, i.e. `"invoke"` or `"get"`) — `"unapply"` is never a valid
+     * [KotlinToScala3Mapper.OPERATOR_ALIAS_MAP] target, so a genuine orphaned companion's `apply` is the only
+     * shape this check can still catch. A `classParent`-based check was considered and rejected: it would
+     * misclassify a legitimate standalone singleton whose sealed parent is a `sealed interface` (no
+     * `classParent`, only a `traitParents` entry — `ServerConfig.StopMode.Immediate`'s real shape) as if it
+     * were a malformed/mismatched entry. See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = emptyList(),
 ) {
@@ -644,16 +659,19 @@ data class Scala3ObjectDef(
         // nestedClasses entry") is narrowed to an explicit partition, not deleted — every nestedObjects
         // entry is EITHER (a) a nested class's own companion (paired with a same-named nestedClasses entry,
         // ALWAYS carrying a synthesised `apply`, the pre-existing shape) OR (b) a standalone nested
-        // singleton (DATAOBJ-01's new shape, NEVER carrying `apply` — see [nestedObjects]'s own KDoc above
-        // for why `methods` rather than `classParent` is the safe discriminator).
+        // singleton (DATAOBJ-01's new shape, NEVER carrying a GENUINE `apply` — see [nestedObjects]'s own
+        // KDoc above for why `operatorAlias == null` rather than mere method-name is the safe discriminator;
+        // an operator-alias-forwarded `"apply"` -- e.g. real http4k's `BodyMode.Memory`'s `operator fun
+        // invoke` -- is a legitimate standalone singleton member, not an orphaned companion).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
-        val unpairedLooksLikeOrphanedCompanion = unpaired.filter { it.methods.any { m -> m.name == "apply" } }
+        val unpairedLooksLikeOrphanedCompanion =
+            unpaired.filter { it.methods.any { m -> m.name == "apply" && m.operatorAlias == null } }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
-                "synthesised 'apply' -- it looks like an orphaned case-class companion, not a standalone " +
-                "nested singleton (a real standalone singleton, DATAOBJ-01, never carries apply/unapply): " +
-                "${unpairedLooksLikeOrphanedCompanion.map { it.simpleName }}"
+                "GENUINE (non-operator-alias) synthesised 'apply' -- it looks like an orphaned case-class " +
+                "companion, not a standalone nested singleton (a real standalone singleton, DATAOBJ-01, " +
+                "never carries a genuine apply/unapply): ${unpairedLooksLikeOrphanedCompanion.map { it.simpleName }}"
         }
         require(nestedClasses.all { it.owner != null }) {
             "$simpleName's nestedClasses must each carry a non-null owner so the pickler can qualify their " +
