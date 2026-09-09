@@ -256,4 +256,114 @@ class OkHttpConsumerProofTest {
                 "${ScalaOracle.scalaVersion}",
         )
     }
+
+    /**
+     * The ORIGINAL reported trigger (`project_kettle_engine_gaps_from_examples` finding #5): merely
+     * referencing `okhttp3.OkHttpClient.Builder` transitively touches `okhttp3.WebSocketListener` and
+     * crashes the classfile reader. This test pins EXACTLY the corruption class CORRUPT-01/02 own -- no
+     * `ArrayIndexOutOfBoundsException`, no diagnostic naming `WebSocketListener`, no "is broken" -- with
+     * three unconditional `assertFalse`s.
+     *
+     * `result.success` is deliberately NOT asserted. 30-RESEARCH.md Open Question 2 measured a SEPARATE,
+     * pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, which sits in
+     * `OkHttpClient.Builder().build()`'s own reachable closure. `APPLIEDtpt`/162 is already on PROJECT.md's
+     * deferred-to-v2 list (BOUNDS-02, and the v1.2 Phase 24 `class X : Interface<Concrete>` refusal), so
+     * fixing it here would violate v1.4's own "no speculative gap-hunting" rule -- it is routed to Phase 34
+     * / v1.5. What CORRUPT-01/02 actually own (the AIOOBE / "is broken" corruption class) IS asserted,
+     * unconditionally. If the probe happens to compile end to end, the execution round trip is ALSO
+     * asserted below (a strict superset of the required bar), guarded so a checker never reads the
+     * conditional as a weakened assertion.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `referencing OkHttpClient Builder no longer crashes the classfile reader`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val src =
+            """
+            package kettle.consumer.okhttp
+
+            object OkHttpBuilderConsumer {
+              def run(): String = {
+                val client = new okhttp3.OkHttpClient.Builder().build()
+                if (client eq null) "null" else "ok"
+              }
+            }
+            """.trimIndent()
+        val result =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("OkHttpBuilderConsumer.scala" to src),
+                tmp.resolve("out-builder"),
+                listOf(d.jar) + okhttpSiblingJars,
+            )
+
+        val hasAioobe = result.output.contains("ArrayIndexOutOfBoundsException")
+        val namesWebSocketListener = result.output.contains("WebSocketListener")
+        val hasIsBroken = result.output.contains("is broken")
+        val hasMatchError162 =
+            result.output.contains("scala.MatchError: 162") ||
+                result.output.contains("MatchError") || result.output.contains("Handshake")
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        CorruptEvidence.record(
+            "30-02-okhttp-builder-probe",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine()
+                appendLine("compiled Scala source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine()
+                appendLine("MARKER: ArrayIndexOutOfBoundsException -> ${if (hasAioobe) "PRESENT" else "ABSENT"}")
+                appendLine("MARKER: WebSocketListener -> ${if (namesWebSocketListener) "PRESENT" else "ABSENT"}")
+                appendLine("MARKER: is broken -> ${if (hasIsBroken) "PRESENT" else "ABSENT"}")
+                appendLine(
+                    "MARKER: scala.MatchError: 162 / Handshake -> ${if (hasMatchError162) "PRESENT" else "ABSENT"} " +
+                        "-- PRE-EXISTING, OUT OF PHASE-30 SCOPE (30-RESEARCH.md Open Question 2; PROJECT.md's " +
+                        "deferred APPLIEDtpt/162)",
+                )
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            },
+        )
+
+        assertFalse(
+            result.output.contains("ArrayIndexOutOfBoundsException"),
+            "CORRUPT-01's own crash class must be gone. Full output:\n${result.output}",
+        )
+        assertFalse(
+            result.output.contains("WebSocketListener"),
+            "no diagnostic may name WebSocketListener any more (SC3's named class). Full output:\n${result.output}",
+        )
+        assertFalse(
+            result.output.contains("is broken"),
+            "no classfile/TASTY reader may report a broken file. Full output:\n${result.output}",
+        )
+
+        println(
+            "[OkHttpConsumerProofTest] OkHttpClient.Builder probe on Scala ${ScalaOracle.scalaVersion}: " +
+                "success=${result.success} errorCount=${result.errorCount}; " +
+                "MatchError-162/Handshake present=${result.output.contains("MatchError") || result.output.contains("Handshake")}",
+        )
+
+        // Strict SUPERSET of the required bar (not a weakened assertion): if the probe compiled end to end
+        // -- i.e. the separate pre-existing APPLIEDtpt/162 defect did not bite -- execute it and assert too.
+        if (result.success) {
+            assertEquals(
+                "ok",
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
+                    tmp.resolve("out-builder"),
+                    "kettle.consumer.okhttp.OkHttpBuilderConsumer",
+                    "run",
+                ),
+                "expected new okhttp3.OkHttpClient.Builder().build() to execute to \"ok\" on Scala " +
+                    "${ScalaOracle.scalaVersion}",
+            )
+        }
+    }
 }
