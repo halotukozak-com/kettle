@@ -192,6 +192,114 @@
 
 ---
 
+## Milestone: v1.3 — Build-Tool Delivery Beyond Gradle
+
+**Shipped:** 2026-09-09
+**Phases:** 5 (25-29) | **Plans:** 22 | **Tasks:** 56 | **Sessions:** several, concentrated 2026-09-06 → 2026-09-09
+
+### What Was Built
+- `kettle-consumer-support`: a new tool-agnostic module hoisting jar-classification (`KotlinJarClassifier`)
+  and content-hash cache (`DerivedJarCache`) logic out of `kettle-gradle-plugin`, with zero regression to the
+  existing v1.2 Gradle mechanism (Phase 25).
+- Real, measured scratch-project spikes — not documentation assumptions — locking sbt 1.x as the target
+  major and returning a NO-GO on a shared GAV-identical shadow-Maven-repo substitution mechanism, before any
+  tool-specific implementation began (Phase 26).
+- `kettle-sbt-plugin`: one `addSbtPlugin(...)` line delivers Gradle-equivalent automatic dependency
+  substitution on both `Compile`/`Runtime` classpaths, content-hash cached, hostile-neighbor isolated via a
+  genuine forked subprocess, validated against real published Arrow on a real JVM (Phase 27).
+- `kettle-mill-plugin`: the same bar via one trait mixin, `PathRef`-cached Mill targets, isolation proven to
+  hold even across Mill's own persistent daemon, validated against real published Arrow (Phase 28).
+- An honest, PROVEN scala-cli answer: `docs/USAGE.md` states the real architectural limit (no
+  post-resolution extension point) and gives both `scala-cli export --sbt`/`--mill` redirects, each measured
+  end-to-end against the real Phase 27/28 plugins on real forked JVMs (Phase 29).
+
+### What Worked
+- **A dedicated foundation-spike phase before any tool-specific code** (Phase 26, mirroring v1.2 Phase 19's
+  precedent) resolved both open architectural questions — sbt-major scope and cross-tool substitution
+  feasibility — via real scratch-project measurement before Phase 27/28 committed to an implementation shape.
+  The NO-GO on the shared shadow-repo idea was itself a valuable, cheap-to-get answer that saved building a
+  fragile shared mechanism only to discover its failure mode in production.
+- **Deliberately reusing the sbt-delivery shape's structure for Mill** (same
+  classify→cache→fork-derive→substitute sequence, same test-class naming, same evidence-file conventions)
+  let Phase 28 move fast and made its one genuinely novel question (does Mill's persistent daemon change the
+  isolation picture?) the clear, isolated focus rather than one of many unknowns.
+- **Extracting the shared module FIRST, as its own phase** (Phase 25, before Phase 26's spikes even ran)
+  prevented the exact anti-pattern v1.2 Phase 24 already found once — a classifier/denylist drifting between
+  copies. The milestone-closing integration check confirmed zero duplicate logic anywhere across three
+  delivery-layer plugins.
+- **Both scala-cli redirect legs proven, not just the one ROADMAP required** — SCALACLI-01 only needed
+  `--sbt` OR `--mill`; committing to both (each with a real negative control or an explicit justification for
+  skipping one) made the shipped documentation's dual recipe fully backed rather than half-asserted.
+- **Real subprocess integration tests for every requirement, no exceptions** — every one of SBT-01..04,
+  MILL-01..03, and SCALACLI-01 has a real sbt/Mill/scala-cli subprocess build behind it, continuing v1.0-v1.2's
+  rung-3 discipline into a genuinely different kind of "real execution" (build-tool delivery correctness,
+  not Kotlin-fidelity constructs).
+
+### What Was Inefficient
+- **The `ExternalLauncher.launch()` stream-read-before-`waitFor` hang recurred 5+ times across this
+  milestone** (Phases 26-29), always resolved the same way (diagnose via `jcmd Thread.print`, kill the
+  specific hung subprocess, retry) but never fixed, since it's Phase-26-owned test-harness code explicitly
+  out of the frozen-boundary scope. Each recurrence cost real wall-clock time re-diagnosing a known issue.
+  Worth fixing directly in whatever milestone follows v1.3, even though it's harness code, not production code.
+- **`gsd-tools`' state-mutating subcommands remain unusable for this project** — `phase complete`/
+  `state advance-plan`/`roadmap update-plan-progress` (confirmed corrupting since v1.1) were avoided entirely
+  in favor of hand-editing, and even `milestone complete` (untested until this close) turned out to corrupt
+  STATE.md's frontmatter the same way, confirming the corruption class is broader than the three previously-
+  named subcommands. Every state-mutating gsd-tools call should be treated as untrusted for this project
+  until proven otherwise, not assumed safe by omission from the known-bad list.
+- **Orphaned build-tool subprocesses (sbt-launch.jar, Mill daemons) accumulated across the milestone** and
+  needed routine hygiene kills before/after nearly every phase gate — a recurring, low-severity but
+  consistent tax on every real-subprocess-heavy phase.
+- **A genuinely small, single-requirement phase (29) still needed 3 plans and ~92 minutes of closing-plan
+  wall-clock** dominated by two full mandated test-suite regression runs (~35min + ~40min) — the phase-gate
+  discipline (full suite `--rerun`, strictly sequential) is expensive per-phase even when the phase itself is
+  small, a real cost of this project's own "measured, not assumed" bar.
+
+### Patterns Established
+- **Foundation-spike phase before multiple parallel implementation phases** (Phase 26 → Phases 27/28) —
+  reused from v1.2 Phase 19's own precedent, now confirmed a repeatable pattern for "settle the shared
+  architectural questions once, before forking into per-target implementation work."
+- **A shared-module extraction phase precedes the phases that will consume it** (Phase 25 before 26/27/28) —
+  the inverse-chronology alternative (extract-as-you-go, refactor later) was explicitly avoided.
+- **`{N}-GATE-EVIDENCE.md` as the phase-close artifact**, not the packaged `VERIFICATION.md` convention —
+  established at Phase 27, reused verbatim through Phase 29 (Phase 26 used its own `{N}-SPIKE-VERDICT.md`
+  variant for the same purpose). Every gate document quotes committed evidence files verbatim, never a
+  SUMMARY's paraphrase — confirmed by this milestone's own audit spot-check.
+- **A phase's closing plan is the ONLY plan that ticks its requirement IDs**, verified explicitly at every
+  close (a `grep` step confirming earlier plans carry `requirements: []`) — held with zero exceptions across
+  all 22 plans this milestone, the same discipline v1.0/v1.1/v1.2 established.
+- **Real-world example projects surface real engine gaps as a side effect of "just try it"** —
+  `examples/consumer-showcase/` (built mid-milestone, technically outside v1.3's own scope) found 5 genuine,
+  previously-undiscovered Kettle engine bugs simply by attempting to consume real, popular Kotlin libraries.
+  Worth treating "build a real example with real popular libraries" as a standing, low-cost gap-finding
+  technique for future milestones, independent of whatever that milestone's own formal scope is.
+
+### Key Lessons
+1. A dedicated, real-measurement foundation-spike phase pays for itself whenever an implementation choice
+   forks by target (build tool, platform, etc.) — settle the shared question once with real evidence before
+   forking into parallel target-specific work, exactly as v1.2 Phase 19 and v1.3 Phase 26 both did.
+2. Never assume a `gsd-tools` state-mutating subcommand is safe just because it isn't on the specific
+   previously-confirmed-corrupt list — `milestone complete` joined `phase complete`/`state advance-plan`/
+   `roadmap update-plan-progress` this close. Treat the whole class as untrusted; verify with `git diff`
+   after every state-mutating tool call, not just the three previously-named ones.
+3. Extracting a shared module BEFORE writing the code that will consume it (not after, as a later refactor)
+   is worth the up-front phase cost — it structurally prevents the "duplicated-then-drifted" anti-pattern
+   this project has now avoided twice (once retroactively at v1.2 Phase 24, once proactively at v1.3 Phase 25).
+4. A real, hands-on example project consuming popular third-party libraries is a cheap, high-signal way to
+   find genuine engine gaps outside a milestone's own formal test suite — five real bugs surfaced this way in
+   under a day of work, all now tracked for future-milestone scoping.
+
+### Cost Observations
+- Sessions: several, most execution concentrated in one long autonomous run 2026-09-06 → 2026-09-09.
+- Real subprocess-build-heavy phases (26-29) each carried a substantial wall-clock tax per phase gate
+  (~35-41 min per full-suite run, always run twice per phase close per this project's own gate discipline) —
+  a cost intrinsic to the "measured, not assumed" bar for real build-tool integration, not a process
+  inefficiency to optimize away.
+- Model mix: planning/research/closing-heavy documentation work on `sonnet`/`opus` per this project's model
+  profile (`balanced`); no cost anomalies observed this milestone.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -200,6 +308,8 @@
 |-----------|----------|--------|------------|
 | v1.0 | many | 10 | Established the full GSD phase lifecycle (context → research → plan → plan-check → execute → verify) plus ad-hoc TDD gap-closure as a lighter-weight complement for narrow mid-phase fixes |
 | v1.1 | several | 8 (11-18) | Formalized "ground-truth plan first, no requirement ID" and "verdict documents branch downstream plans" as explicit, named conventions; introduced a scoped, time-boxed relaxation of the both-legs-every-phase rule (fast-leg-only Phases 14-17, one big both-legs gate at Phase 18); "refuse more, ship less" confirmed as an acceptable milestone outcome, used 4 times |
+| v1.2 | several | 6 (19-24) | Shipped a second, architecturally distinct TASTY-generation path (consumer-side, from a plain published jar) reusing the same `kettle-mapper`/`kettle-tasty-emitter` cores unchanged; introduced the differential-equivalence harness (structural proof a new front-end matches an existing oracle) and the Gradle-artifact-transform delivery pattern later reused (as a template, not code) by v1.3's sbt/Mill plugins |
+| v1.3 | several | 5 (25-29) | Extended delivery (not fidelity) to two more build tools via a shared extraction-first module (`kettle-consumer-support`); formalized "foundation-spike phase before parallel target-specific phases" as a repeatable pattern (v1.2 Phase 19 → v1.3 Phase 26); confirmed `gsd-tools`' state-mutation corruption extends beyond the three previously-named subcommands to `milestone complete` too — the whole class is now treated as untrusted, not just a specific denylist |
 
 ### Cumulative Quality
 
@@ -207,11 +317,15 @@
 |-----------|-------|----------|---------------------|
 | v1.0 | 867 (5-module downstream gate) | Rung-3 (real execution) for every ticked requirement | `kettle-model` kept zero-Scala-compiler-dependency throughout, enforced by `checkModelPurity` |
 | v1.1 | 1194 (full both-legs gate at Phase 18) | Rung-3 for every ticked requirement, both Scala 3 matrix legs confirmed at milestone close (zero 3.3.8-only regressions found) | `Scala3TreePickler.kt` byte-identical for every phase except the one deliberate, narrow GENINFER-02 exception (Phase 16) |
+| v1.2 | 1492 (5-class differential-equivalence suite, both legs, at Phase 24's closing gate) | Rung-3 for every ticked requirement; real published Arrow + a real two-kotlinc-major version-skew slice, both Scala 3 matrix legs, `-Ycheck:all` clean both legs | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` byte-unchanged the whole milestone except one pre-blessed Phase-22 exception |
+| v1.3 | 28 classes / 59 tests (full `:kettle-gradle-plugin` suite at Phase 29's closing gate, `--rerun`) | Rung-3 for every ticked requirement — real sbt/Mill/scala-cli subprocess build → real derived jar → real scalac compile → real JVM execution, never typecheck-only, for all 13 requirements | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` byte-unchanged the WHOLE milestone, zero exceptions (stricter than v1.2's one pre-blessed exception) |
 
 ### Top Lessons (Verified Across Milestones)
 
 1. Rung-3 (real execution) evidence is non-negotiable — typecheck-only success has hidden real bugs every
-   time it was relied on alone.
+   time it was relied on alone; v1.3 extended this bar from Kotlin-fidelity constructs to build-tool delivery
+   correctness (real subprocess builds, not mocked build-tool APIs) with zero exceptions across 13
+   requirements.
 2. Measure before implementing any new TASTY/JVM shape — cheaper corrections happen before code is written,
    not after.
 3. Escalate genuine architectural forks to the user with a recommendation rather than resolving them
@@ -219,4 +333,9 @@
    implemented cleanly).
 4. When a tool's automated bookkeeping repeatedly corrupts a project's own hand-maintained format, the fix
    is to verify-and-correct every time (v1.1's pattern), not to hope the next invocation behaves — or to
-   stop using that specific automated call for that project.
+   stop using that specific automated call for that project. v1.3 confirmed this generalizes beyond the
+   originally-named subcommands: `milestone complete` (never previously exercised) corrupted STATE.md's
+   frontmatter the same way on its very first use this project.
+5. A dedicated foundation-spike phase, run once before forking into multiple parallel target-specific
+   implementation phases, pays for itself whenever an implementation choice must be made per-target (build
+   tool, platform, etc.) — confirmed twice now (v1.2 Phase 19, v1.3 Phase 26).

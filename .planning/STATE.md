@@ -1,42 +1,56 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.3
-milestone_name: Build-Tool Delivery Beyond Gradle
-status: executing
-stopped_at: Completed 29-03-PLAN.md
-last_updated: "2026-09-09T12:59:04.000Z"
-last_activity: "2026-09-09 — closed Phase 29 (29-03), the last phase of v1.3: wrote 29-GATE-EVIDENCE.md from 29-01/29-02's measured evidence (SC1-SC3 all PASS), derived the frozen-boundary anchor 32e14d0 via git log filtered on the whole phase directory (matches the plan's own planning-time cross-check exactly; sanity-checked that Phase 28's close commit 0463b15 is its ancestor), confirmed the frozen NINE-path boundary (the prior eight plus kettle-mill-plugin/src/main, newly frozen since it predates Phase 29) byte-unchanged, ran the phase gate STRICTLY SEQUENTIALLY (spike/delivery set BUILD SUCCESSFUL in 35m 15s -- 18 classes / 29 tests / 0/0, after fixing a Rule-3 blocking deviation where the plan's literal non-rerun run-1 command returned a cached UP-TO-DATE no-op with zero fresh evidence, fixed by appending --rerun; full module suite BUILD SUCCESSFUL in 40m 41s -- 28 classes / 59 tests / 0 failures / 0 errors, both green with no ExternalLauncher hang), and ticked SCALACLI-01 Validated -- the ONLY requirement ID Phase 29 ticks. Verified before ticking: no commit since Phase 28's close (4dfeddb) touched REQUIREMENTS.md, both earlier plans (29-01/29-02) carry requirements: [], the real Phase 29 plan count is 3 (29-01..29-03, matching the plan's own literal), and the real cumulative v1.3 plan total is 22 (3+5+5+6+3, matching the plan's own literal -- no correction needed this close, unlike 26-05/27-05/28-06's own disclosed corrections). One orphaned idle bloop (scala-cli compile-server) daemon killed before the gate; two orphaned idle sbt 2.x thin-client server processes (SbtMajorVersionSplitProbeTest leftovers) killed after, same recurring pattern every prior Phase 26/27/28 gate documented. Prior-phase (26/27/28) cosmetically-regenerated evidence reverted via git checkout; Phase 29's OWN regenerated evidence (29-01/29-02) was KEPT per this plan's own instruction, diffed line-by-line and confirmed every measured value (sbt.version, .mill-version, derived-jar hash, both RUN markers, the negative-control error text) stable. This makes v1.3's requirement coverage 13/13 Validated, 0 Pending -- v1.3 is now 5/5 phases, 22 plans complete, but the milestone is deliberately NOT declared SHIPPED here; audit/archive/git-tag is the ship-milestone workflow's job, not this phase's. ROADMAP.md/STATE.md/REQUIREMENTS.md hand-edited and hand-verified line by line; no gsd-tools state-mutating command used."
+milestone: v1.4
+milestone_name: (not yet scoped)
+status: v1.3 (Build-Tool Delivery Beyond Gradle) SHIPPED 2026-09-09. Milestone audit PASSED
+  (`.planning/v1.3-MILESTONE-AUDIT.md`, archived to `.planning/milestones/v1.3-MILESTONE-AUDIT.md`), archived
+  to `.planning/milestones/v1.3-ROADMAP.md`/`v1.3-REQUIREMENTS.md`, git-tagged `v1.3`. v1.4 not yet scoped —
+  run `/gsd:new-milestone` next.
+stopped_at: Completed v1.3 milestone-ship workflow (audit + complete-milestone) — v1.3 archived and tagged.
+last_updated: "2026-09-09T15:20:00.000Z"
+last_activity: "2026-09-09 — ran the full milestone-ship workflow for v1.3: /gsd:audit-milestone (PASSED,
+  13/13 requirements, 5/5 phases, 5/5 integration checks, 2/2 E2E flows, zero critical gaps — full report
+  `.planning/v1.3-MILESTONE-AUDIT.md`) then /gsd:complete-milestone v1.3 (archived ROADMAP.md/REQUIREMENTS.md/
+  MILESTONE-AUDIT.md to .planning/milestones/, collapsed v1.3's phase detail into ROADMAP.md's <details>
+  block matching v1.0-v1.2, deleted the working REQUIREMENTS.md, ran a full PROJECT.md evolution review
+  (Validated all 13 v1.3 requirements, added the v1.3 <details> summary, wrote the v1.4-planning starting
+  brief covering the 5 real engine gaps found via examples/consumer-showcase/ plus SCALACLI-02/METALS-01/
+  DOCTOR-01, added 6 v1.3 Key Decisions rows), git-tagged v1.3. NOTE: `gsd-tools milestone complete` itself
+  corrupted this file's frontmatter (truncated status/stopped_at/last_activity mid-sentence, reverted
+  completed_phases/completed_plans to 4/21) -- the same confirmed corruption class as `phase complete`/
+  `state advance-plan`/`roadmap update-plan-progress`; hand-corrected here rather than trusted."
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 22
-  completed_plans: 22
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-09-06 — v1.2 shipped; v1.3 roadmap created).
+See: `.planning/PROJECT.md` (updated 2026-09-09 — v1.3 shipped; v1.4 not yet scoped).
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
-from Kettle-generated TASTY, no Java-interop fallback needed. **v1.3 extends** the "one plugin/config line, no
-manual step" delivery experience v1.2 proved on Gradle to sbt and Mill, and gives scala-cli an honest,
+from Kettle-generated TASTY, no Java-interop fallback needed. **v1.3 extended** the "one plugin/config line,
+no manual step" delivery experience v1.2 proved on Gradle to sbt and Mill, and gave scala-cli an honest,
 documented answer — reusing the unchanged, already-shipped `kettle-consumer` headless CLI contract
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
-is NOT re-validated this milestone; only delivery correctness is.
+was NOT re-validated that milestone; only delivery correctness was.
 
-**Current focus:** Phase 29 (scala-cli — Honest Answer) CLOSED 2026-09-09 — SCALACLI-01 Validated
-(`29-GATE-EVIDENCE.md`). v1.3's requirement coverage is now **13/13 Validated, 0 Pending** — all five phases
-(25-29) complete. Next step is the milestone-ship workflow (audit, archive, git tag), NOT performed by this
-phase.
+**Current focus:** v1.3 (Build-Tool Delivery Beyond Gradle) SHIPPED 2026-09-09 — 13/13 requirements
+Validated, 0 Pending, milestone audit PASSED, archived, git-tagged `v1.3`. v1.4 not yet scoped — run
+`/gsd:new-milestone` next (see `PROJECT.md`'s `## Current Milestone: Planning v1.4` for the starting brief:
+5 real engine gaps found via `examples/consumer-showcase/`, plus carried-forward `SCALACLI-02`/`METALS-01`/
+`DOCTOR-01`).
 
 ## Current Position
 
-Phase: 29 of 29 (scala-cli — Honest Answer) — COMPLETE
-Plan: Phase 29 complete (3/3: 29-01..29-03) — v1.3 (Phases 25-29) all complete
-Status: Phase 29 (scala-cli — Honest Answer) CLOSED. 29-03 wrote `29-GATE-EVIDENCE.md` (three
+Phase: none — v1.3 (Phases 25-29) fully shipped and archived; v1.4 not yet scoped
+Plan: none — awaiting `/gsd:new-milestone`
+Status (historical, Phase 29 close): Phase 29 (scala-cli — Honest Answer) CLOSED. 29-03 wrote `29-GATE-EVIDENCE.md` (three
 `## Verdict: PASS` sections citing every 29-01/29-02 evidence file and `docs/USAGE.md` verbatim), derived the
 frozen-boundary anchor `32e14d0` via `git log` filtered on the whole `.planning/phases/29-scala-cli-honest-answer/`
 directory (matches the plan's own planning-time cross-check exactly; sanity-checked: Phase 28's own close
@@ -74,8 +88,46 @@ deliberately NOT declared SHIPPED here -- audit, archive, git tag is the ship-mi
 this phase's. ROADMAP.md/STATE.md/REQUIREMENTS.md hand-edited and hand-verified line by line; no `gsd-tools`
 state-mutating command used.
 
-Progress: [██████████] 100% (phases, 5/5) — Phase 29 complete; v1.3 all 5 phases complete, 13/13 requirements
-Validated, milestone ship pending
+Progress: v1.3 SHIPPED 2026-09-09 (5/5 phases, 22 plans, 13/13 requirements Validated). v1.4 not yet scoped —
+progress bar resets on `/gsd:new-milestone`.
+
+### Milestone v1.3 shipped (2026-09-09)
+
+- **`/gsd:audit-milestone` PASSED** (`.planning/v1.3-MILESTONE-AUDIT.md`): 13/13 requirements satisfied
+  (3-source cross-reference: REQUIREMENTS.md traceability + each phase's gate-evidence/verdict doc), 5/5
+  phases verified, 5/5 cross-phase integration checks (real grep/read evidence via `gsd-integration-checker`
+  — `kettle-sbt-plugin`/`kettle-mill-plugin` genuinely import `kettle-consumer-support`, zero duplicate
+  classifier/cache logic, zero TODOs/stubs in the nine frozen `src/main` paths, every gate-evidence citation
+  verified present on disk), 2/2 E2E flows complete (scala-cli→sbt, scala-cli→Mill), zero orphaned
+  requirements, zero blockers. Disclosed non-blocking tech debt: missing `27-05-SUMMARY.md` (bookkeeping-only,
+  phase's real evidence unaffected), the recurring `ExternalLauncher.launch()` hang (Phase-26-owned, deferred),
+  `kettle-sbt-plugin`/`kettle-mill-plugin` not yet published anywhere public, and the 5
+  `examples/consumer-showcase/`-discovered engine gaps (out of v1.3's own frozen-boundary scope).
+- **`/gsd:complete-milestone v1.3` executed**: archived `.planning/ROADMAP.md`→
+  `milestones/v1.3-ROADMAP.md`, `.planning/REQUIREMENTS.md`→`milestones/v1.3-REQUIREMENTS.md`, the audit→
+  `milestones/v1.3-MILESTONE-AUDIT.md`; collapsed v1.3's phase-detail section in `ROADMAP.md` into a
+  `<details>` block matching v1.0/v1.1/v1.2's own pattern, flipped the Milestones list entry to
+  ✅ SHIPPED 2026-09-09, compressed the ~100-line per-plan narrative paragraph to match v1.2's summary
+  density; deleted the working `.planning/REQUIREMENTS.md` (fresh one arrives with the next
+  `/gsd:new-milestone`); rewrote `.planning/MILESTONES.md`'s v1.3 entry with real stats (5 phases, 22 plans,
+  56 tasks, 163 files/+62,428/-223 lines/102 commits) and 6 real key accomplishments (the CLI tool's own
+  auto-generated entry had 0 accomplishments and a wrong task count, corrected by hand); ran a full
+  `PROJECT.md` evolution review (all 13 v1.3 requirements moved to Validated, a new `<details>` "Previous
+  milestone: v1.3" summary added matching v1.1/v1.2's pattern, the "Build-tool plugins beyond Gradle" Out-of-
+  Scope bullet updated since it's now shipped, 6 new v1.3 Key Decisions rows added, a `## Current Milestone:
+  Planning v1.4` starting brief written covering the 5 real engine gaps from `examples/consumer-showcase/`
+  plus carried-forward `SCALACLI-02`/`METALS-01`/`DOCTOR-01`).
+- **`gsd-tools milestone complete` corrupted this file's own frontmatter** the same way `phase complete`/
+  `state advance-plan`/`roadmap update-plan-progress` are already confirmed to (truncated
+  `status`/`stopped_at`/`last_activity` mid-sentence, silently reverted `completed_phases`/`completed_plans`
+  from 5/22 back to 4/21) — caught immediately via `git diff`, hand-corrected rather than trusted. Everything
+  else the CLI touched (the three archive files, the MILESTONES.md skeleton entry) was structurally correct
+  and only needed content filled in, not repair.
+- Git-tagged `v1.3` locally (message includes the shipped-summary one-liner); **NOT pushed** to any remote —
+  standing security constraint, push only on explicit user request.
+- Next step: `/gsd:new-milestone` to scope v1.4 — will run autonomously per the standing autonomy grant
+  (full milestone lifecycle, no pause at phase/milestone boundaries) unless it surfaces a genuine
+  architectural fork, a destructive action, or a finding contradicting a locked decision.
 
 ### Phase 29 close (29-03, 2026-09-09)
 
