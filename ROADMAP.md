@@ -31,7 +31,8 @@ instead of one.
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
-- 🚧 **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (in progress — Phase 25 complete 2026-09-07)
+- 🚧 **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (all 5 phases complete 2026-09-09; 13/13
+  requirements Validated — milestone ship pending)
 
 ## Phases
 
@@ -134,9 +135,10 @@ re-validated this milestone; only delivery correctness is.
   `compileClasspath` and `runClasspath` targets, `PathRef`-cached via Mill's own task-caching model, validated
   against real published Arrow — **Requirements**: MILL-01, MILL-02, MILL-03 —
   **COMPLETE 2026-09-09** (6/6 plans; `28-GATE-EVIDENCE.md`; MILL-01..03 Validated)
-- [ ] **Phase 29: scala-cli — Honest Answer** — documentation states the honest, measured scala-cli answer
+- [x] **Phase 29: scala-cli — Honest Answer** — documentation states the honest, measured scala-cli answer
   (`scala-cli export --sbt|--mill` then apply the new plugin), proven to actually work end-to-end, not just
-  asserted — **Requirements**: SCALACLI-01
+  asserted — **Requirements**: SCALACLI-01 —
+  **COMPLETE 2026-09-09** (3/3 plans; `29-GATE-EVIDENCE.md`; SCALACLI-01 Validated)
 
 ### Phase 25: Shared Consumer-Support Extraction
 
@@ -324,16 +326,14 @@ Phase 28 (the documented redirect targets must actually exist and work)
      `--mill`), and the resulting exported project — with the new Kettle plugin applied — actually compiles
      and executes against a real JVM, proving the documented path is real, not merely theoretical.
 **Plans**: 3 plans
-- [ ] 29-01-PLAN.md — Wave-0 harness (`ExternalLauncher.runScalaCli`, `kettle.scalaCliLauncher` + the
-  phase's own evidence dir) + `ScalaCliExportSbtTest`: a real `scala-cli export --sbt` of a real scala-cli
-  project carrying a plain Kotlin jar dependency, a genuinely-failing negative control before the plugin is
-  applied, then a real forked-JVM `KETTLE-SCALACLI-RUN=8`
-- [ ] 29-02-PLAN.md — `ScalaCliExportMillTest` (real `scala-cli export --mill`, driven by the exported
-  project's OWN self-bootstrapped Mill 1.0.6 launcher, `KETTLE-SCALACLI-MILL-RUN=8`) + the `docs/USAGE.md`
-  honest-answer rewrite (both copy-pasteable redirects, the measured version pitfalls, the
-  experimental-subcommand caveat) and a `docs/FEATURE_PARITY.md` consistency pass
-- [ ] 29-03-PLAN.md — closing plan: `29-GATE-EVIDENCE.md`, phase gate, frozen NINE-path boundary against a
-  git-log-derived anchor, tick SCALACLI-01 (the only plan that touches REQUIREMENTS.md)
+- [x] 29-01-PLAN.md — Wave-0 harness (`ExternalLauncher.runScalaCli`, `kettle.scalaCliLauncher` +
+  Phase 29 evidence dir) + `ScalaCliExportSbtTest`: real `scala-cli export --sbt`, a genuinely-failing
+  negative control, then a real forked-JVM `KETTLE-SCALACLI-RUN=8` — completed 2026-09-09
+- [x] 29-02-PLAN.md — `ScalaCliExportMillTest` (real `scala-cli export --mill`, exported project's own
+  self-bootstrapped Mill 1.0.6, `KETTLE-SCALACLI-MILL-RUN=8`) + the `docs/USAGE.md` honest-answer rewrite
+  and the `docs/FEATURE_PARITY.md` consistency pass — completed 2026-09-09
+- [x] 29-03-PLAN.md — closing plan: `29-GATE-EVIDENCE.md`, phase gate, frozen NINE-path boundary, tick
+  SCALACLI-01 (the only plan that touches REQUIREMENTS.md) — completed 2026-09-09
 
 ## Progress
 
@@ -370,7 +370,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
-| 29. scala-cli — Honest Answer                     | v1.3      | 0/3            | Planned     | -          |
+| 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -392,7 +392,7 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 4/5 phases, 19 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 5/5 phases, 22 plans complete — 13/13 requirements Validated (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
@@ -466,3 +466,29 @@ close's own plan text assumed a 5-plan phase and cites "18 plans complete" in it
 Phase 28 actually ran 6 plans, 28-01 through 28-06, confirmed by `ls .planning/phases/28-mill-delivery/*-PLAN.md`;
 the true cumulative v1.3 total is 3+5+5+6 = 19 plans, used above instead of the plan's own miscounted 18,
 mirroring this project's established disclosed-correction precedent for anchor/wording authoring bugs.)
+Phase 29 (scala-cli — Honest Answer) CLOSED 2026-09-09: 29-01 (2026-09-09) built
+`ExternalLauncher.runScalaCli` (real scala-cli subprocess for `export` only, `--power` required since the
+isolated per-run `SCALA_CLI_HOME` does not inherit the machine's global power config) and
+`ScalaCliExportSbtTest` — a real `scala-cli export --sbt` of a project carrying the plain
+`kettle-dataenum-fixture` jar, retrofitted with `kettle-sbt-plugin` (three measured edits: exported
+`sbt.version=2.0.1` patched to `1.10.7`, a hand-created `project/plugins.sbt`, `Compile / run / fork := true`
+appended), compiled a TASTY-only construct and printed `KETTLE-SCALACLI-RUN=8` from a real forked JVM, backed
+by a negative control that genuinely fails to compile without the plugin. 29-02 (2026-09-09) proved the Mill
+leg — `ScalaCliExportMillTest`: real `scala-cli export --mill` (exported `.mill-version=1.1.7` patched to
+`1.0.6-jvm`, the exported broken `coursier.maven.MavenRepository(...)` `repositories` idiom rewritten to the
+working function-call form, an explicit `mainClass` added), compiled and executed on the exported project's
+OWN self-bootstrapped Mill 1.0.6, printing `KETTLE-SCALACLI-MILL-RUN=8` — then rewrote `docs/USAGE.md`'s
+scala-cli section to state the honest answer with its architectural reason (no post-resolution extension
+point) and both copy-pasteable redirects, citing the two real test classes, removing the prior "not a
+validated recipe" caveat entirely; `docs/FEATURE_PARITY.md`'s delivery table brought into agreement (scala-cli
+row → Shipped, validated). 29-03 (2026-09-09, closing) wrote `29-GATE-EVIDENCE.md` (three `## Verdict: PASS`
+sections quoting the committed evidence verbatim), derived the frozen-boundary anchor `32e14d0` via `git log`
+filtered on the whole phase directory (sanity-checked: its ancestor is Phase 28's own close commit `0463b15`),
+confirmed the frozen NINE-path boundary (the prior eight plus `kettle-mill-plugin/src/main`, newly frozen
+since it predates Phase 29) byte-unchanged, ran the phase gate STRICTLY SEQUENTIALLY (an initial non-`--rerun`
+spike-set command returned a cached `UP-TO-DATE` no-op — fixed by appending `--rerun`, the same flag the
+plan's own second command already mandated — spike set `BUILD SUCCESSFUL in 35m 15s` / 18 classes / 29 tests,
+full suite `BUILD SUCCESSFUL in 40m 41s` / 28 classes / 59 tests / 0 failures / 0 errors, both green with no
+hang), and ticked **SCALACLI-01 Validated** — the ONLY requirement ID Phase 29 ticks. This makes v1.3's
+requirement coverage **13/13 Validated, 0 Pending** — recorded here; declaring or shipping the v1.3 milestone
+(audit, archive, git tag) is the ship-milestone workflow's job, not this phase's.
