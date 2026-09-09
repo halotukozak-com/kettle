@@ -198,6 +198,27 @@ permanently out of scope") — it's a separate, additive utility library, not a 
 Scope, exact conversion set, and whether it lives in `kettle-consumer-support` or its own new module are all
 undecided — needs its own questioning/research pass when its milestone comes up.
 
+**Design note appended 2026-09-09 (user exploration during Phase 30 — a v1.5 `kettle-runtime` option to
+evaluate, NOT a decision, NOT v1.4 scope):** a possible path for `suspend` functions specifically, keyed off
+the kotlin-metadata `IS_SUSPEND` flag. On the JVM a `suspend fun foo(x: Int): String` is erased to
+`java.lang.Object foo(int x, Continuation<? super String> $completion)` — the `suspend` modifier IS literally
+"one extra trailing `Continuation<T>` parameter, return widened to `Object`", and the runtime `Object` is
+either the real value or the singleton sentinel `kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED`. So Kettle
+*could* emit the desugared signature into TASTY as
+`def foo(x: Int, $completion: Continuation[String]): String | KettleSuspended` — using a **Scala 3 union
+return type** to make the sentinel calling-convention type-visible and force the caller to branch, instead of
+an opaque `: Any`. Wrinkles already identified: (1) the sentinel's *type* `CoroutineSingletons` is Kotlin
+`internal`, so Kettle must synthesize its own marker (`opaque type`/sealed object) and `kettle-runtime` does
+the identity check against the public `COROUTINE_SUSPENDED` value; (2) primitive/nullable/generic returns all
+stay expressible as unions (`Int | KettleSuspended`, `String | Null | KettleSuspended`, `T | KettleSuspended`);
+(3) the union makes the *shape* honest but does NOT remove the need for a `kettle-runtime` bridge helper that
+supplies a real `Continuation`, drives the state machine, and adapts the result to a Scala `Future[T]` (the
+union return type does make that helper's `match` type-check cleanly rather than casting from `Any`). This
+would be the *engine* half (desugared-signature emission) paired with the *runtime* half (the `Future` bridge)
+— and because it IS automatic `suspend fun` → TASTY emission, adopting it would require explicitly revisiting
+both the "manual helpers only" decision above and LOCKED FUTURE-03 with the user first. Captured here so the
+framing isn't lost; unresolved.
+
 ## Requirements
 
 ### Validated
