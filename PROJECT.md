@@ -15,7 +15,11 @@ named-argument/operator/nullable/delegated-property/visibility fidelity; the con
 the same `kettle-model` IR from ASM+`@Metadata` alone and reuses the unchanged `kettle-mapper`/
 `kettle-tasty-emitter` cores, layering the v1.1 fidelity surface on additively as reach allows. Both paths are
 proven against a real-world library (Arrow) and end-to-end, real-scalac-compiled and real-JVM-executed on
-both the Scala 3 LTS and latest matrix legs.
+both the Scala 3 LTS and latest matrix legs. As of v1.3, the consumer-side path's "one config line, no
+manual step" delivery experience is no longer Gradle-only: a shared `kettle-consumer-support` module backs
+new `kettle-sbt-plugin` and `kettle-mill-plugin` delivery layers with the same automatic-substitution bar,
+and scala-cli users get an honest, proven redirect (`scala-cli export --sbt`/`--mill`, then apply the
+corresponding plugin) instead of a false promise of native integration.
 
 ## Core Value
 
@@ -27,7 +31,10 @@ interface delegation, and inner classes now hold the same bar, on both Scala 3 m
 v1.2** — the same bar now holds for a Kotlin library the user does NOT control the build of: one Gradle
 plugin (`dev.kettle.consumer`) + one normal `implementation(...)` dependency is enough, validated against real
 published `io.arrow-kt:arrow-core` with zero Kettle anywhere in Arrow's own build, plus a real two-kotlinc-
-major version-skew slice (1.9.25 vs 2.4.0).
+major version-skew slice (1.9.25 vs 2.4.0). **Extended again in v1.3** — the same one-line, no-manual-step
+bar now holds for sbt (`kettle-sbt-plugin`) and Mill (`kettle-mill-plugin`) too, both validated against real
+published Arrow on a real JVM; scala-cli's real architectural limit (no post-resolution extension point) is
+documented plainly with a proven `export --sbt`/`--mill` redirect rather than left silent or half-asserted.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -96,25 +103,78 @@ See `.planning/milestones/v1.2-ROADMAP.md`, `.planning/milestones/v1.2-REQUIREME
 
 </details>
 
-## Current Milestone: Planning v1.3
+<details>
+<summary>Previous milestone: v1.3 Build-Tool Delivery Beyond Gradle (shipped 2026-09-09)</summary>
 
-**Status:** v1.2 shipped 2026-09-06. Next milestone (v1.3) not yet formally scoped — run
+**Goal:** Extend v1.2's "one config line, no manual step" consumer-side delivery experience beyond Gradle to
+sbt and Mill, and give scala-cli users an honest, proven answer instead of silence or a false promise —
+without re-validating Kotlin-fidelity coverage itself (already closed v1.0-v1.2); every new delivery layer a
+thin adapter in front of the unchanged, already-shipped `kettle-consumer` headless CLI contract.
+
+**Delivered:**
+- `kettle-consumer-support` (SHARE-01/02/03): jar-classification (`KotlinJarClassifier`) and content-hash
+  cache (`DerivedJarCache`) logic hoisted out of `kettle-gradle-plugin` into one new, tool-agnostic module —
+  reused unchanged by every delivery layer instead of copy-pasted per tool; zero regression to the existing
+  Gradle mechanism after the refactor (Phase 25)
+- Real, measured scratch-project spikes — not documentation assumptions — locked sbt 1.x as the target major
+  and confirmed the tool-classpath isolation pattern (TSPIKE-01); a real probe of the "GAV-identical shadow
+  Maven repository" idea returned NO-GO, confirming three separate tool-native substitution mechanisms were
+  needed rather than one shared one (TSPIKE-02) (Phase 26)
+- `kettle-sbt-plugin` (SBT-01/02/03/04): one `addSbtPlugin(...)` line — Kotlin dependencies automatically
+  substituted with Kettle-derived jars on BOTH `Compile` and `Runtime` classpaths, content-hash cached,
+  isolated via a genuine forked subprocess (never sbt's in-process `run`-task shortcut), validated against
+  real published `io.arrow-kt:arrow-core` on a real JVM (Phase 27)
+- `kettle-mill-plugin` (MILL-01/02/03): the same bar via one trait mixin — BOTH `compileClasspath` and
+  `runClasspath` targets substituted, `PathRef`-cached via Mill's own task-caching model (proven to hold even
+  across Mill's persistent daemon, not just per-invocation), validated against real published Arrow (Phase 28)
+- scala-cli honest answer (SCALACLI-01): `docs/USAGE.md` states plainly that no automatic in-process
+  integration exists (scala-cli exposes no post-resolution extension point, per TSPIKE research) and gives
+  the concrete, copy-pasteable redirect — `scala-cli export --sbt`/`--mill`, then apply the corresponding
+  plugin — proven for REAL: both redirects measured end-to-end (real export → real plugin → real forked-JVM
+  run, `KETTLE-SCALACLI-RUN=8`/`KETTLE-SCALACLI-MILL-RUN=8`) against the real Phase 27/28 artifacts, not a
+  mock (Phase 29)
+- Milestone audit PASSED: 13/13 requirements Validated, zero critical gaps, zero orphaned requirements, zero
+  broken cross-phase wiring (5/5 integration checks, 2/2 E2E flows) — every shared-module export genuinely
+  consumed where the design calls for it, no duplicate classifier/cache logic anywhere
+
+See `.planning/milestones/v1.3-ROADMAP.md`, `.planning/milestones/v1.3-REQUIREMENTS.md`,
+`.planning/milestones/v1.3-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
+## Current Milestone: Planning v1.4
+
+**Status:** v1.3 shipped 2026-09-09. Next milestone (v1.4) not yet formally scoped — run
 `/gsd:new-milestone` to start its questioning/research/requirements/roadmap cycle.
 
-**Starting brief** (corrected against v1.2's own locked finding — not a substitute for the milestone's own
-questioning phase): `project_kettle_v1_2_intent` memory's original framing — "a consumer-side Scala 3
-compiler plugin reading Kotlin `@Metadata` directly" — was v1.2's OWN pre-research ask, and v1.2's research
-explicitly ruled it out: a dotc `PluginPhase` runs after the frontend has already fixed the classpath and
-loaded dependency symbols, so it physically cannot inject the Kotlin dep's TASTY — exactly why v1.2 built a
-Gradle artifact-transform pre-step instead (see the matching Key Decisions row below). That architectural
-door is closed, not a v1.3 candidate. The natural, un-contradicted next step: **build-tool plugins beyond
-Gradle** (sbt, Mill, scala-cli) driving the same, already build-tool-agnostic `kettle-consumer` headless
-core, each via that tool's own dependency-resolution/pre-step hook — the same "derived jar substitution"
-idea Gradle proved, in each tool's own idiom. Candidate carry-forwards to revisit: EXTRACT-02's
-`PermittedSubclasses` (captured, unconsumed — revisit if a validation
-target ever needs it); the frozen nested-plain-class `val` accessor-name gap (`Owner$Nested.name()` vs
-kotlinc's `getName()`) found at v1.2 Phase 24, which is a shared-mapper/emitter choice, not a v1.2-front-end
-gap.
+**Starting brief** (not a substitute for the milestone's own questioning phase). Candidates surfaced during
+v1.3 (all real, disclosed findings, none yet scoped as requirements):
+- **`data object` derivation crash** — Kotlin's zero-constructor-param singleton (1.9+) aborts deriving the
+  WHOLE containing jar; root cause located at `kettle-model/.../KotlinDecls.kt:404`'s `require(!isData ||
+  primaryConstructorParams.isNotEmpty())`, which doesn't account for `kind == KDeclKind.OBJECT`. Found via
+  real `http4k-core:6.58.0.0`.
+- **kotlinx-datetime JVM multi-file-class merge not handled** — Kotlin's own `@JvmMultifileClass` merging
+  isn't replicated; every type with both common+JVM source files derives into two conflicting top-level
+  `.class` facades in the same jar (confirmed for `DayOfWeek` and `LocalDateTime` independently).
+- **A `kotlin.ByteArray`-typed parameter poisons Scala overload resolution for its whole method name** — one
+  unresolvable derived-TASTY reference blocks EVERY overload of that name, and even subclassing to avoid the
+  companion. Found via `okhttp3.RequestBody.create(...)`.
+- **Concrete methods with real default bodies wrongly marked abstract in derived TASTY** — confirmed via
+  `javap` against real bytecode (`RequestBody.contentLength()`/`.isDuplex()`/`.isOneShot()`, `.sha256()`).
+- **A genuinely corrupted derived classfile** — merely referencing `okhttp3.OkHttpClient` (which transitively
+  touches `WebSocketListener`) crashes scalac's own classfile reader with an `ArrayIndexOutOfBoundsException`
+  — real bytecode corruption in the derived jar, the most severe of the five findings.
+
+All five were found building `examples/consumer-showcase/` during v1.3 (a real Scala project consuming
+popular Kotlin libraries, consumer-side only) — genuinely out of v1.3's own scope (frozen `kettle-model`/
+`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` boundary all
+milestone), worked around with JDK equivalents so the example itself ships working end-to-end. Also
+carried forward: `SCALACLI-02` (a true scala-cli-native wrapper — v3's `TSPIKE-02`-adjacent NO-GO makes a
+shared shadow-repo mechanism unlikely, but a wrapper doesn't strictly need one; gated on demonstrated user
+demand), `METALS-01` (Metals/BSP-visible derived symbols for sbt/Mill), `DOCTOR-01` (a uniform `kettle
+doctor`/`--dry-run` diagnostic) — all explicitly deferred to v2+ by v1.3's own REQUIREMENTS.md, none yet
+re-scoped. EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen
+nested-plain-class `val` accessor-name gap (v1.2 Phase 24) remain open too.
 
 ## Requirements
 
@@ -216,13 +276,52 @@ gap.
   `-Ycheck:all` both legs — v1.2 (Phase 24, CVALID-01)
 - ✓ Two real kotlinc majors (1.9.25, 2.4.0) — version-skew slice consumed correctly, both legs,
   `-Ycheck:all` both legs — v1.2 (Phase 24, CVALID-02)
+- ✓ Jar-classification and cache-key logic used by every build-tool integration lives in one new,
+  tool-agnostic module, never copy-pasted per tool — v1.3 (Phase 25, SHARE-01)
+- ✓ A shared, content-hash-addressed on-disk derived-jar cache, available to any build-tool integration
+  lacking its own native cache-key equivalent — v1.3 (Phase 25, SHARE-02)
+- ✓ The existing v1.2 Gradle delivery mechanism passes its full test suite unmodified after being refactored
+  to consume the shared module — zero regression — v1.3 (Phase 25, SHARE-03)
+- ✓ A written, REAL-measured scope-lock verdict on which sbt major(s) are in scope and how Kettle's own tool
+  dependencies are isolated from the host build's classloader — v1.3 (Phase 26, TSPIKE-01 — `LOCKED: v1.3
+  Phase 27 targets sbt 1.x`)
+- ✓ The "GAV-identical shadow Maven repository" cross-tool substitution idea measured against a real
+  scratch probe, written go/no-go verdict recorded — v1.3 (Phase 26, TSPIKE-02 — verdict: NO-GO)
+- ✓ A Scala 3 sbt project adds a single `addSbtPlugin(...)` line and its plain Kotlin dependencies are
+  automatically substituted with Kettle-derived jars on BOTH `Compile`- and `Runtime`-scoped classpaths —
+  v1.3 (Phase 27, SBT-01)
+- ✓ The derived jar for a given `(jar content hash, Kettle version, Scala version)` is generated once and
+  cached — a second consecutive build is a no-op — v1.3 (Phase 27, SBT-02)
+- ✓ Kettle's own tool dependencies never leak onto the host build's or a neighboring plugin's classpath;
+  derivation runs via a genuine forked subprocess, never sbt's in-process `run`-task shortcut — v1.3
+  (Phase 27, SBT-03)
+- ✓ Real published `io.arrow-kt:arrow-core`, consumed via the sbt plugin, compiles and executes on a real
+  JVM — v1.3 (Phase 27, SBT-04)
+- ✓ A Scala 3 Mill module mixes in one trait and its plain Kotlin `mvnDeps` are automatically substituted
+  with Kettle-derived jars on BOTH `compileClasspath` and `runClasspath` targets — v1.3 (Phase 28, MILL-01)
+- ✓ The derived-jar-producing Mill target returns a `PathRef` and participates correctly in Mill's own
+  content-hash task caching — v1.3 (Phase 28, MILL-02)
+- ✓ Real published `io.arrow-kt:arrow-core`, consumed via the Mill plugin, compiles and executes on a real
+  JVM — v1.3 (Phase 28, MILL-03)
+- ✓ Kettle's documentation states the honest scala-cli answer — no automatic in-process integration exists
+  (no post-resolution extension point), with the concrete `scala-cli export --sbt|--mill` redirect proven
+  end-to-end against the real sbt/Mill plugins — v1.3 (Phase 29, SCALACLI-01)
 
 ### Active
 
-None — v1.3 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.3` above for
+None — v1.4 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.4` above for
 the starting brief).
 
-### Deferred to v2/v1.3 (from v1.1/v1.2, explicit user decisions — not oversights)
+### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
+
+- **SCALACLI-02**: a true scala-cli-native wrapper/launcher — a materially different, unprecedented-in-this-
+  project control-flow shape; pursue only if a future TSPIKE proves a substitution mechanism feasible AND
+  there is demonstrated user demand (v1.3, deferred by locked scope decision)
+- **METALS-01**: Metals/BSP-visible derived symbols (navigate-to-definition into synthetic runtime-backing
+  members) for sbt and Mill — real, unverified risk that a classpath override may not propagate to each
+  tool's independently-computed BSP export path; needs its own targeted spike (v1.3, deferred)
+- **DOCTOR-01**: a uniform `kettle doctor`/`--dry-run` diagnostic subcommand across all delivery layers,
+  listing which dependencies would be substituted and why (v1.3, deferred)
 
 - Multiple upper-bound type parameters (`where T : A, T : B`) — the *emission* half (intersection-type
   typecheck) shipped in v1.1 Phase 15; the rung-3 *runtime* round-trip for all-interface bounds is blocked
@@ -259,9 +358,10 @@ the starting brief).
 - `.klib` (Kotlin/Native / Multiplatform container format) as a v1.2 input — a genuinely separate binary
   format/problem; v1.2's committed scope was `.class` + `kotlin-metadata-jvm` (the JVM domain) only. Remains
   a stretch goal for a later milestone, not settled scope.
-- Build-tool plugins beyond Gradle (Mill, sbt, scala-cli) driving `kettle-consumer` — the headless core is
-  already decoupled from Gradle by design, but wiring a second build tool was explicitly deferred past v1.2;
-  candidate v1.3+ scope (see `## Current Milestone: Planning v1.3` above)
+- A true scala-cli-native wrapper/launcher (`SCALACLI-02`) — scala-cli itself has no automatic in-process
+  integration by design (v1.3, `26-SPIKE-VERDICT.md`/TSPIKE research); a native wrapper is a materially
+  different control-flow shape, not pursued unless a future spike proves a substitution mechanism feasible
+  AND there is demonstrated user demand
 - A consumer-side Scala 3 **compiler plugin** reading Kotlin `@Metadata` directly (v1.2's own original,
   pre-research ask) — NOT a v1.3 candidate, a closed architectural door: v1.2's research measured that a
   dotc `PluginPhase` runs after the frontend has already fixed the classpath and loaded dependency symbols,
@@ -292,6 +392,23 @@ the starting brief).
   operator-alias routing). See `.planning/MILESTONES.md` for the full shipped summary and
   `.planning/milestones/v1.0-ROADMAP.md`/`v1.0-REQUIREMENTS.md`/`v1.1-ROADMAP.md`/`v1.1-REQUIREMENTS.md`/
   `v1.2-ROADMAP.md`/`v1.2-REQUIREMENTS.md` for the archived phase-by-phase records.
+- **v1.3 shipped 2026-09-09** — 5 phases (25-29), 22 plans, 56 tasks; 163 files changed, +62,428/-223 lines,
+  102 commits since v1.2 (2026-09-06 → 2026-09-09). Two new sbt-native/Mill-native modules
+  (`kettle-sbt-plugin`, `kettle-mill-plugin`) plus one new tool-agnostic `kettle-consumer-support` module —
+  NO new TASTY-generation path; every delivery layer is a thin adapter in front of the unchanged
+  `kettle-consumer` headless CLI. `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+  `kettle-metadata-frontend`/`kettle-consumer` `src/main` frozen byte-unchanged the WHOLE milestone, no
+  exceptions (stricter than v1.2's one pre-blessed exception). See `.planning/MILESTONES.md` for the full
+  shipped summary and `.planning/milestones/v1.3-ROADMAP.md`/`v1.3-REQUIREMENTS.md`/`v1.3-MILESTONE-AUDIT.md`
+  for the archived record.
+- **Five new, real Kettle engine gaps found via `examples/consumer-showcase/`** (built during v1.3, outside
+  its own scope — the frozen boundary above): `data object` derivation crash (`KotlinDecls.kt:404`),
+  kotlinx-datetime JVM multi-file-class merge not handled, a `kotlin.ByteArray` parameter that poisons Scala
+  overload resolution for its whole method name, concrete open methods wrongly marked abstract in derived
+  TASTY, and a genuinely corrupted derived classfile (`WebSocketListener.class`) that crashes scalac's own
+  classfile reader. All disclosed in the example's own README and worked around with JDK equivalents so the
+  example ships working end-to-end; none yet scoped as a requirement (see `## Current Milestone: Planning
+  v1.4` above).
 - Tech stack: Kotlin compiler plugin (IR-based extraction) for the compiler-plugin path; a new
   `kettle-metadata-frontend` (`kotlin-metadata-jvm` + ASM, no kotlinc dependency) for the consumer-side path
   as of v1.2 — both feed the same pure-Kotlin intermediate model (`kettle-model`, guarded by
@@ -320,11 +437,14 @@ the starting brief).
 - **This project's founding evidentiary discipline** ("measured, not assumed"): every new TASTY/JVM shape is
   verified against real dotc/scalac/kotlinc output before being implemented, and every requirement's tick
   requires rung-3 evidence (real kotlinc/plain-jar → real Kettle mechanism → real scalac → real JVM
-  execution), not typecheck-only success — held through v1.0, v1.1, and v1.2.
+  execution), not typecheck-only success — held through v1.0, v1.1, v1.2, and v1.3 (real sbt/Mill/scala-cli
+  subprocess builds this time, not just real Gradle builds).
 - **Multi-plan-requirements bookkeeping discipline** (a real past bug this project's own memory tracks): only
   a phase's designated CLOSING plan may mark that phase's requirement IDs `[x]` Complete — verified held
-  across every multi-plan phase in v1.0, v1.1, AND v1.2 (`gsd-tools` itself corrupted STATE.md/ROADMAP.md on
-  every v1.2 phase close; hand-verification before each commit caught and reverted it every time).
+  across every multi-plan phase in v1.0, v1.1, v1.2, AND v1.3 (`gsd-tools`' state-mutating subcommands
+  — `phase complete`/`state advance-plan`/`roadmap update-plan-progress` — are confirmed to corrupt
+  STATE.md/ROADMAP.md; v1.3 hand-edited these files directly at every phase close instead of calling those
+  subcommands at all, avoiding the corruption rather than catching and reverting it).
 - **Known non-blocking tech debt carried from v1.0** (see `.planning/milestones/v1.0-MILESTONE-AUDIT.md`):
   parameterized enum cases (`enum class Planet(val mass: Double)`) remain typecheck-only, not
   execution-proven (Phase 4); a documented pre-existing flaky multi-module parallel-test-execution race
@@ -341,10 +461,13 @@ the starting brief).
   scoped this way — carry into v1.3 planning with the same care about which requirement it may apply to.
 - **v1.1 milestone audit** (`.planning/milestones/v1.1-MILESTONE-AUDIT.md`): PASSED, 22/22 tickable
   requirements Validated, zero critical integration gaps, zero broken E2E flows.
-- **v1.2 milestone audit** (`.planning/v1.2-MILESTONE-AUDIT.md`, to be archived to
-  `.planning/milestones/v1.2-MILESTONE-AUDIT.md`): PASSED, 22/22 requirements Validated, zero critical
-  integration gaps, zero broken E2E flows, all 4 ROADMAP cross-cutting success criteria met with quoted
-  per-leg evidence.
+- **v1.2 milestone audit** (`.planning/milestones/v1.2-MILESTONE-AUDIT.md`): PASSED, 22/22 requirements
+  Validated, zero critical integration gaps, zero broken E2E flows, all 4 ROADMAP cross-cutting success
+  criteria met with quoted per-leg evidence.
+- **v1.3 milestone audit** (`.planning/milestones/v1.3-MILESTONE-AUDIT.md`): PASSED, 13/13 requirements
+  Validated, zero critical integration gaps, zero orphaned requirements, zero broken E2E flows (5/5
+  integration checks, 2/2 flows) — every shared-module export genuinely consumed where the design calls for
+  it, no duplicate classifier/cache logic anywhere across the three delivery-layer plugins.
 
 ## Constraints
 
@@ -358,10 +481,16 @@ the starting brief).
   typecheck-only) evidence for every requirement tick — explicit user directive, held throughout v1.0/v1.1/v1.2
 - **Sequencing**: Kotlin → TASTY (compiler-plugin path, then consumer-side path) ships before Scala 2 → TASTY
   (both Kotlin paths now shipped; Scala 2 path not started)
-- **Concurrent-Gradle-build hazard**: never run two full Gradle builds against the same non-worktree checkout
-  concurrently — a real, repeatedly-observed hazard (documented at 08-05, 08-10, and every v1.2 phase close)
-  that shaped fully sequential plan-execution ordering within each phase, doubly important for phases whose
-  own tests run nested `GradleRunner` builds (v1.2 Phases 23-24)
+- **Concurrent-build-tool hazard**: never run two Gradle/sbt/Mill/scala-cli builds against the same
+  non-worktree checkout concurrently — a real, repeatedly-observed hazard (documented at 08-05, 08-10, every
+  v1.2 phase close, and every v1.3 phase gate) that shaped fully sequential plan-execution ordering within
+  each phase, doubly important for phases whose own tests run nested `GradleRunner` builds (v1.2 Phases
+  23-24) or spawn real sbt/Mill/scala-cli subprocesses (v1.3 Phases 26-29)
+- **Build-tool delivery: hook the tool's own dependency-resolution/pre-step, never rebuild its resolver**
+  (v1.3): every new delivery layer post-processes an already-resolved classpath/report — a Gradle artifact
+  transform, an sbt `managedClasspath` task override, a Mill `compileClasspath`/`runClasspath` target
+  override — never hooks the resolver itself, and never assumes one shared cross-tool mechanism without a
+  real measured spike proving it feasible first (v1.3 Phase 26's TSPIKE-02 measured NO-GO on exactly that)
 
 ## Key Decisions
 
@@ -384,7 +513,12 @@ the starting brief).
 | v1.2 delivery is a Gradle artifact transform, explicitly NOT a Scala 3 compiler plugin (locked scope, 2026-09-04 research) | A dotc `PluginPhase` runs after the frontend has already fixed the classpath and loaded dependency symbols — it physically cannot inject the Kotlin dep's TASTY at that point; a plugin would also drag `kotlin-metadata-jvm`/ASM into dotc and force a fragile per-binary-version dotc dependency | ✓ Good — `KettleDerivedJarTransform` + `dev.kettle.consumer` plugin proven end-to-end against real Arrow, both legs (Phase 23/24) |
 | v1.2's extraction front-end reuses `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` unchanged, rather than building a parallel IR (locked scope, 2026-09-04) | The target-shape/erase decisions in the mapper are front-end-agnostic; reusing the pickler+backing cores meant only the extraction front-end (`kettle-metadata-frontend`) and delivery mechanism (`kettle-consumer`, Gradle transform) were genuinely new | ✓ Good — `src/main` in the three frozen modules byte-unchanged the whole milestone except one pre-blessed Phase-22 exception; a `DifferentialEquivalenceTest`-style harness proved structural equality against the IR-plugin oracle at every phase |
 | v1.2 Phase 24's CPARITY-06 closed via "refuse more, ship less" while CVALID-01's core Arrow surface was required to clear in full, no exceptions | Distinguishing the milestone's falsifiable acceptance bar (Arrow, the real-world validation target) from the reach-as-allowed v1.1-fidelity layer let the milestone ship on schedule without softening its actual bar | ✓ Good — CVALID-01 exceeded its own bar (`-Ycheck:all` on both legs, not just the required one), while CPARITY-06's bounded refusals all matched pre-existing IR-path limits, introducing no new gap |
+| `kettle-consumer-support` extracted BEFORE any sbt/Mill code was written (Phase 25, first phase of v1.3) | Prevents the exact anti-pattern v1.2 Phase 24 already found once (a denylist drifting between duplicated copies) — one shared module, never per-tool copies | ✓ Good — SHARE-01/02/03 Validated; confirmed by the milestone audit's integration check that no delivery-layer plugin reimplements classification/cache logic |
+| sbt scope locked to 1.x only, NOT both 1.x and 2.x (Phase 26, TSPIKE-01) | A real measured probe confirmed sbt 1.x/2.x plugin artifacts are mutually incompatible (different Scala majors) — supporting both would mean two separate plugin builds for unproven demand | ✓ Good — kept Phase 27 tightly scoped; no user demand surfaced for sbt 2.x during the milestone |
+| GAV-identical shadow-Maven-repo substitution mechanism rejected in favor of three separate tool-native overrides (Phase 26, TSPIKE-02) | A real scratch probe showed coursier's per-coordinate stickiness once warm-cached plus a hard checksum-mismatch failure — the shared mechanism would be fragile in exactly the case it exists to handle | ✓ Good — sbt (`managedClasspath`) and Mill (`compileClasspath`/`runClasspath`) each shipped independent, tool-native overrides without issue |
+| scala-cli gets a documented, PROVEN manual redirect, not a native integration attempt (Phase 29, SCALACLI-01) | TSPIKE research established scala-cli has no post-resolution extension point at all — an architectural fact, not a gap closeable by more engineering; `SCALACLI-02` (a native wrapper) deferred to v2 pending demonstrated demand | ✓ Good — both `export --sbt`/`--mill` redirects measured working end-to-end against the real Phase 27/28 plugins, closing the loop honestly rather than leaving scala-cli users with silence |
+| Frozen boundary widened to include `kettle-consumer`'s own `src/main` for the WHOLE of v1.3 (stricter than v1.2's one pre-blessed exception) | v1.3 is a delivery-only milestone — no Kotlin-fidelity work was in scope, so there was no reason to touch the engine at all | ✓ Good — byte-unchanged across all five phases, zero exceptions; five genuine engine gaps were found via `examples/consumer-showcase/` but correctly left untouched as out-of-milestone, tracked for v1.4 scoping instead |
 
 ---
-*Last updated: 2026-09-06 — v1.2 milestone (Consumer-Side TASTY Generation) shipped, 22/22 requirements
-Validated; v1.3 not yet scoped*
+*Last updated: 2026-09-09 — v1.3 milestone (Build-Tool Delivery Beyond Gradle) shipped, 13/13 requirements
+Validated; v1.4 not yet scoped*

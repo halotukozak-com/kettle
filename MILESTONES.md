@@ -1,5 +1,45 @@
 # Milestones
 
+## v1.3 Build-Tool Delivery Beyond Gradle (Shipped: 2026-09-09)
+
+**Phases completed:** 5 phases (25-29), 22 plans, 56 tasks
+**Timeline:** 2026-09-06 → 2026-09-09
+**Scale:** 163 files changed, +62,428/-223 lines over the milestone's git range (`v1.2..v1.3`); 102 commits.
+
+**Delivered:** The same Gradle-only "one config line, no manual step" delivery experience v1.2 proved now
+also holds for sbt and Mill, plus an honest, proven answer for scala-cli instead of silence or a false
+promise. A new tool-agnostic `kettle-consumer-support` module hoists jar-classification and content-hash
+cache logic out of `kettle-gradle-plugin` so no build-tool integration copy-pastes its own; real measured
+scratch-project spikes locked scope (sbt 1.x, NO-GO on a shared shadow-Maven-repo mechanism) before any
+tool-specific code was written; `kettle-sbt-plugin` and `kettle-mill-plugin` each deliver real,
+both-scope/both-target classpath substitution, real caching, hostile-neighbour isolation, and real published
+`io.arrow-kt:arrow-core` compiling and executing on a real JVM; and `docs/USAGE.md` now states scala-cli's
+real architectural limit plus both copy-pasteable `scala-cli export --sbt`/`--mill` redirects, each proven
+end-to-end against the real plugins. All 13 requirements Validated, 0 Pending — the milestone's own
+"real-tool rung-3 evidence" bar (real build → real derived jar → real scalac compile → real JVM execution)
+held for every requirement, never typecheck-only.
+
+**Key accomplishments:**
+1. `kettle-consumer-support` extracted `KotlinJarClassifier`/`DerivedJarCache` into one shared,
+   tool-agnostic module, with zero regression to the existing v1.2 Gradle delivery mechanism after the
+   refactor (Phase 25).
+2. Real, measured scratch-project spikes — not documentation assumptions — locked sbt 1.x as the v1.3
+   target and returned a NO-GO on a single cross-tool GAV-identical shadow-Maven-repo substitution idea,
+   confirming three separate tool-native mechanisms were needed (Phase 26).
+3. `kettle-sbt-plugin` shipped: one `addSbtPlugin(...)` line gets automatic Kettle-derived-jar substitution
+   on both `Compile` and `Runtime` classpaths, content-hash cached, isolated via a genuine forked
+   subprocess, validated against real published Arrow on a real JVM (Phase 27).
+4. `kettle-mill-plugin` shipped: the same bar via one trait mixin, `PathRef`-cached Mill targets, isolation
+   proven to hold even across Mill's own persistent daemon, validated against real published Arrow (Phase 28).
+5. scala-cli users get a correct, documented, and PROVEN-to-work answer: both `export --sbt` and
+   `export --mill` redirects measured working end-to-end against the real Phase 27/28 plugins on real
+   forked JVMs, closing the loop this milestone opened at Phase 26 (Phase 29).
+6. Milestone audit found zero critical gaps, zero orphaned requirements, and zero broken cross-phase
+   wiring — every shared-module export is genuinely consumed where the design calls for it, with no
+   duplicate classifier/cache logic anywhere in the three delivery-layer plugins.
+
+---
+
 ## v1.2 Consumer-Side TASTY Generation (Shipped: 2026-09-06)
 
 **Phases completed:** 6 phases (19-24), 36 plans
