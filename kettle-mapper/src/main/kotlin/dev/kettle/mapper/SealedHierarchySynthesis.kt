@@ -39,15 +39,37 @@ internal object SealedHierarchySynthesis {
      * invariant 1), it writes the expanded by-name form, and that form is already proven accepted by real
      * scalac for object-member children — `ownerQualified` degrades to the ordinary top-level shape for a
      * non-dotted (top-level) child, so this is a pure generalisation, not a new code path for old children.
+     *
+     * DATAOBJ-01 (Phase 31): a nested sealed-child `object`/`data object` (`sub.type.simpleName` arrives
+     * dotted, e.g. `"Body2.Mem"`, the same shape a nested CLASS child already carries) needs an
+     * OWNER-QUALIFIED TERM argument (`termArgumentOwner`+`termArgumentName`) instead of the package-qualified
+     * TOP-LEVEL term form — the singleton is now a member of its outer's companion object, not a top-level
+     * term. Built via the SAME [Scala3TypeMapping.ownerQualified] dot-chain the non-object (TYPE) branch
+     * already uses, so both branches agree on qualification; its `owner`/`simpleName` are split into
+     * [Scala3Annotation.termArgumentOwner]/[Scala3Annotation.termArgumentName]. Pickles through
+     * `Scala3TreePickler`'s existing `termArgumentOwner -> ownerReference` chain — already proven for
+     * enum-case `@Child`s (04-06), so this is a pure generalisation of an already-pickled shape, not a new
+     * pickler code path. A TOP-LEVEL object child (`sub.type.simpleName` has no dot) is byte-identical to
+     * before this change — `ownerQualified` degrades to the plain top-level ref, so the `else` branch below
+     * is untouched.
      */
     fun childAnnotations(subclasses: List<KSealedSubclass>): List<Scala3Annotation> =
         subclasses.map { sub ->
             if (sub.isObject) {
-                Scala3Annotation(
-                    Scala3TypeRef.CHILD_ANNOTATION,
-                    termArgumentPackage = sub.type.packageName,
-                    termArgumentName = sub.type.simpleName,
-                )
+                if (sub.type.simpleName.contains('.')) {
+                    val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
+                    Scala3Annotation(
+                        Scala3TypeRef.CHILD_ANNOTATION,
+                        termArgumentOwner = qualified.owner,
+                        termArgumentName = qualified.simpleName,
+                    )
+                } else {
+                    Scala3Annotation(
+                        Scala3TypeRef.CHILD_ANNOTATION,
+                        termArgumentPackage = sub.type.packageName,
+                        termArgumentName = sub.type.simpleName,
+                    )
+                }
             } else {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,

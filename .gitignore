@@ -21,3 +21,10 @@ kettle-sbt-plugin/project/project/
 examples/consumer-showcase/target/
 examples/consumer-showcase/project/target/
 examples/consumer-showcase/project/project/
+
+# Metals/Bloop IDE tooling caches for the consumer-showcase example
+examples/consumer-showcase/.bloop/
+examples/consumer-showcase/.metals/
+examples/consumer-showcase/.vscode/
+examples/consumer-showcase/project/.bloop/
+examples/consumer-showcase/project/metals.sbt

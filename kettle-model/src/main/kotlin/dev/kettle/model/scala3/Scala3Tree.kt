@@ -600,6 +600,21 @@ data class Scala3ObjectDef(
      * isGeneric gating — the generic-Mirror TASTY shape is unmeasured).
      * Emitted as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of the triple 08-03 froze in
      * `NESTED_CLASS_TYPEDEF_TAGS` (`TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`).
+     *
+     * Phase 31 / DATAOBJ-01: an entry may ALSO be a standalone nested SINGLETON with no `nestedClasses`
+     * sibling — a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's
+     * class body (http4k's real `sealed class BodyMode { data object Memory }` shape, and equally a
+     * `sealed interface`-parented one, e.g. `ServerConfig.StopMode`). It is emitted as a plain Scala 3
+     * `object` member of the parent's companion, never a `case object` (see `31-NESTED-OBJECT-VERDICT.md`).
+     * Such an entry is distinguished from a malformed/mismatched one by its OWN [methods]: a standalone
+     * nested singleton is routed through `mapObjectDef`, which never synthesises `apply`/`unapply`
+     * (DATAOBJ-01's own scope forbids routing a `data object` through `mapDataClassCompanion`/
+     * `CaseClassSynthesis`), whereas a nested class's own companion (the pre-existing paired shape —
+     * `kettle-mapper`'s own `nestedCaseCompanion`) ALWAYS carries a synthesised `apply` via
+     * `CaseClassSynthesis.companionMembers`, unconditionally. A `classParent`-based check was considered and
+     * rejected: it would misclassify a legitimate standalone singleton whose sealed parent is a `sealed
+     * interface` (no `classParent`, only a `traitParents` entry — `ServerConfig.StopMode.Immediate`'s real
+     * shape) as if it were a malformed/mismatched entry. See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = emptyList(),
 ) {
@@ -618,9 +633,27 @@ data class Scala3ObjectDef(
         require(nestedClasses.map { it.simpleName }.toSet().size == nestedClasses.size) {
             "$simpleName has duplicate nestedClasses names: ${nestedClasses.map { it.simpleName }}"
         }
-        require(nestedClasses.map { it.simpleName }.toSet().containsAll(nestedObjects.map { it.simpleName })) {
-            "$simpleName has a nestedObjects entry with no matching nestedClasses entry: " +
-                "${nestedObjects.map { it.simpleName } - nestedClasses.map { it.simpleName }.toSet()}"
+        require(nestedObjects.none { it.simpleName.contains('.') }) {
+            "$simpleName's nestedObjects must carry bare inner names, never a dotted 'Outer.Inner' name: " +
+                "${nestedObjects.map { it.simpleName }}"
+        }
+        require(nestedObjects.map { it.simpleName }.toSet().size == nestedObjects.size) {
+            "$simpleName has duplicate nestedObjects names: ${nestedObjects.map { it.simpleName }}"
+        }
+        // Phase 31 / DATAOBJ-01: the pre-31 invariant ("every nestedObjects entry has a matching
+        // nestedClasses entry") is narrowed to an explicit partition, not deleted — every nestedObjects
+        // entry is EITHER (a) a nested class's own companion (paired with a same-named nestedClasses entry,
+        // ALWAYS carrying a synthesised `apply`, the pre-existing shape) OR (b) a standalone nested
+        // singleton (DATAOBJ-01's new shape, NEVER carrying `apply` — see [nestedObjects]'s own KDoc above
+        // for why `methods` rather than `classParent` is the safe discriminator).
+        val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
+        val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
+        val unpairedLooksLikeOrphanedCompanion = unpaired.filter { it.methods.any { m -> m.name == "apply" } }
+        require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
+            "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
+                "synthesised 'apply' -- it looks like an orphaned case-class companion, not a standalone " +
+                "nested singleton (a real standalone singleton, DATAOBJ-01, never carries apply/unapply): " +
+                "${unpairedLooksLikeOrphanedCompanion.map { it.simpleName }}"
         }
         require(nestedClasses.all { it.owner != null }) {
             "$simpleName's nestedClasses must each carry a non-null owner so the pickler can qualify their " +
