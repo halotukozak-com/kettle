@@ -193,8 +193,10 @@ investigation, not assumed up front)
      OTHER derived classfile in the same jar, or is confirmed isolated to this one construct — documented
      either way, not silently assumed.
 **Plans**: 4 plans
-- [ ] 30-01-PLAN.md — Wave-0 scaffolding: `corruptFixture` source set (the ABSTRACT-tag-terminated synthetic
+- [x] 30-01-PLAN.md — Wave-0 scaffolding: `corruptFixture` source set (the ABSTRACT-tag-terminated synthetic
   fixture), `okhttpProbe` configuration, `DerivedTastyInspector`, `CorruptedClassfileFixtureTest` (lands RED)
+  — done 2026-09-09, `CorruptedClassfileFixtureTest` RED with `ArrayIndexOutOfBoundsException: Index 214 out
+  of bounds for length 214`, shape-guard PASSED (see `30-01-SUMMARY.md`)
 - [ ] 30-02-PLAN.md — `OkHttpConsumerProofTest`: real unmodified `okhttp-jvm:5.5.0` derivation, SC4 whole-jar
   sweep, three-class load/execute probe, `OkHttpClient.Builder` symptom probe (lands RED)
 - [ ] 30-03-PLAN.md — the fix: an unconditional trailing zero-length `KettlePadding` TASTY section in
@@ -347,7 +349,7 @@ gap-hunting" cross-cutting rule)
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
-| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 0/TBD          | Not started | -          |
+| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 1/4            | In progress | -          |
 | 31. Data Object Derivation                        | v1.4      | 0/TBD          | Not started | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
