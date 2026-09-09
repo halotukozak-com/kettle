@@ -1,0 +1,153 @@
+Phase 31 Plan 05 -- Http4kConsumerProofTest fully green at rung 3 (ROADMAP Phase 31 SC3)
+==========================================================================================
+
+COMMAND: ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.Http4kConsumerProofTest"
+EXIT CODE: 0
+Scala matrix leg: 3.8.4
+
+NOTE ON THE ORIGINAL "memory|stream|Wildcard" TARGET: 31-05-PLAN.md's original artifact spec expected a
+single real-JVM-executed literal "memory|stream|Wildcard". Mid-Task-2, a real, previously-unmeasured
+Kettle defect was found blocking Wildcard's own execution (the routed-forward finding documented below);
+the coordinator's explicit decision this session split the probe in two: BodyMode.Memory/BodyMode.Stream
+(ROADMAP SC3's own literally-named example) stays REQUIRED and hard-asserted, executing to the literal
+"memory|stream"; Wildcard is RECORDED, not hard-asserted. See "ROUTED-FORWARD FINDING" below.
+
+PER-METHOD VERDICT (all four, this run)
+----------------------------------------
+1. "the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries" -- PASSED
+2. "the real http4k-core jar's sealed data object hierarchies survive mapping"        -- PASSED
+3. "real scalac compiles and executes http4k's real data object singletons"          -- PASSED
+   (BodyMode.Memory/BodyMode.Stream REQUIRED and hard-asserted; Wildcard RECORDED,
+    not hard-asserted -- see "ROUTED-FORWARD FINDING" below)
+4. "every derived http4k-core tasty loads under the real dotc reader"                -- PASSED
+
+RESOLVED kettle.http4kJvm.files
+--------------------------------
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.http4k/http4k-core/6.58.0.0/d28cb98bd54ead126f8a8ffe7227e5ec2fd3bae9/http4k-core-6.58.0.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+
+FULL DERIVATION REPORT (real, unmodified org.http4k:http4k-core:6.58.0.0)
+---------------------------------------------------------------------------
+RESULT: derivation SUCCEEDED (no throw -- the whole jar derives end to end)
+frontEndDiagnostics.size = 75  (pre-existing, `dev.forkhandles:result4k`/`values4k` are `provided`-scope
+  in http4k-core's own POM and therefore absent by design -- expected, out of scope, same framing
+  OkHttpConsumerProofTest uses for okhttp's own skipped=261)
+skipped.size = 118  (runtime-backing forwarder skips -- same forkhandles-provided-scope root cause)
+report: patched=154 created=0 alreadyAttributed=53 runtimeBacking.backed=298 runtimeBacking.skipped=118
+mapperUnsupported.size = 51 total, grouped by construct -- full list in
+  evidence/31-02-http4k-mapper-unsupported-scala-3.8.4.txt (refreshed by this same run); relevant groups:
+
+  ENCLOSING_CLASS_TYPE_PARAM_BOUND (8 entries -- EXACTLY 3 distinct declaring types):
+    org.http4k.lens.LensExtractor.get.R          (bound references enclosing 'IN')
+    org.http4k.lens.LensExtractor.restrictFrom.NEXT (bound references enclosing 'IN')
+    org.http4k.lens.LensInjector.invoke.R        (bound references enclosing 'OUT')
+    org.http4k.lens.LensInjector.inject.R        (bound references enclosing 'OUT')
+    org.http4k.lens.LensInjector.set.R           (bound references enclosing 'OUT')
+    org.http4k.lens.LensInjector.of.R            (bound references enclosing 'OUT')
+    org.http4k.lens.LensInjector.restrictInto.NEXT (bound references enclosing 'OUT')
+    org.http4k.lens.BiDiLens.invoke.R            (bound references enclosing 'IN')
+  -- reduces to exactly: {org.http4k.lens.LensExtractor, org.http4k.lens.LensInjector, org.http4k.lens.BiDiLens}
+  -- confirmed by Http4kConsumerProofTest's own assertEquals(expectedEnclosingBoundRefusals, ...), PASSED.
+
+  (other 43 entries -- DEFAULT_ARGUMENT, VALUE_CLASS, reified-type-parameter, NESTED_CLASS on
+   org.http4k.lens.{StringParam,ObjectParam,BooleanParam,IntegerParam,FileParam,NumberParam,NullParam}
+   (unrelated companion-hosted param objects, pre-existing 08-07 scope, NOT BodyMode/ParamMeta.FileParam/
+   ServerConfig.StopMode), CLASS_LEVEL_APPLIED_FBOUND, type-alias/LAMBDAtpt, member-name-collision,
+   SEALED_HIERARCHY_NOT_EMITTABLE on org.http4k.server.StopMode -- all pre-existing, unrelated to this
+   plan's scope; full text in the refreshed evidence/31-02-http4k-mapper-unsupported-scala-3.8.4.txt)
+
+  NO NESTED_CLASS / SEALED_HIERARCHY_NOT_EMITTABLE entry names org.http4k.core.BodyMode,
+  org.http4k.lens.ParamMeta, or org.http4k.server.ServerConfig -- their sealed hierarchies survive
+  mapping intact (Http4kConsumerProofTest assertion (a), PASSED).
+
+TOTAL .tasty ENTRIES IN THE DERIVED JAR (SC3's denominator) = 207
+
+DO ALL 207 UNITS NOW EMIT? YES.
+  31-RESEARCH.md step 9 measured units=207 ok=204 fail=3 (LensExtractor/LensInjector/BiDiLens THREW,
+  aborting their own unit's emission entirely). After this plan's refuse-the-member fix, all three
+  classes emit successfully (with only the offending METHOD dropped, per the located diagnostic above)
+  -- so all 207 real http4k-core units now produce a `.tasty` entry. 207/207, confirmed.
+
+REAL scalac COMPILE + REAL JVM EXECUTION -- BodyMode (REQUIRED, ROADMAP SC3's own named example)
+----------------------------------------------------------------------------------------------------
+Compiled source:
+  package kettle.consumer.http4k
+  import org.http4k.core.BodyMode
+  object Http4kDataObjectConsumer {
+    private def describe(m: BodyMode): String = m match {
+      case BodyMode.Memory => "memory"
+      case BodyMode.Stream => "stream"
+    }
+    def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
+  }
+result.success = true (compiles -Werror, exhaustive match, no warning)
+EXECUTED VALUE (real JVM): memory|stream
+
+ROUTED-FORWARD FINDING -- Wildcard (RECORDED, not hard-asserted; coordinator decision this session)
+-------------------------------------------------------------------------------------------------------
+Compiled source:
+  package kettle.consumer.http4k
+  object Http4kWildcardProbe {
+    def run(): String = org.http4k.core.Wildcard.toString
+  }
+wildcardResult.success = false
+wildcardResult.errorCount = 1
+MARKER: scala.MatchError: 162 (APPLIEDtpt) / "Required: ?{ toString: ? }" -> PRESENT
+
+Root cause (measured this session via a throwaway, never-committed scratch probe, deleted after use):
+real, unmodified `org.http4k.core.Wildcard` (`javap`-confirmed: `public final class Wildcard implements
+org.http4k.core.SimpleRange<java.lang.Object>`) declares an APPLIED interface in its own CLASS-PARENT
+position (Kotlin's `data object Wildcard : SimpleRange<*>`, the star-projection erasing to `Object`).
+This is the SAME `APPLIEDtpt`(162)/`APPLIEDtype`(161) tag-confusion family already documented by
+`UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND` (a class-level type-PARAMETER bound) -- but at a
+PREVIOUSLY-UNMEASURED emission site: a class's own PARENT-type reference, not a type-parameter bound.
+Two measured symptoms of the identical underlying crash:
+  - a plain member reference (`Wildcard.toString`) degrades to dotc's implicit-extension-method
+    fallback -- "Found: Wildcard.type; Required: ?{ toString: ? }" (this probe, above);
+  - an EXPLICIT upcast (`(Wildcard: AnyRef).toString`, scratch probe only) instead throws the literal
+    `Could not read definition object Wildcard ... Caused by ... scala.MatchError: 162`.
+Fixing the pickler's tag-selection logic for a class-PARENT applied-type reference is
+`kettle-tasty-emitter/src/main` work -- outside 31-05's authorized `kettle-mapper`-only scope and
+outside any differential-equivalence gate; per the coordinator's explicit decision this session, ROUTED
+TO v1.5 (same bucket as the already-documented `CLASS_LEVEL_APPLIED_FBOUND` / `.planning/research/
+post-v1.4-candidates.md` Thread 1 / `unsupported-construct-triage.md` bucket-A "APPLIEDtpt family" --
+this new manifestation to be folded in by the coordinator after this report). NOT fixed here, per the
+SAME "record, don't assert" precedent `OkHttpConsumerProofTest`'s `referencing OkHttpClient Builder no
+longer crashes the classfile reader` test already established for the pre-existing okhttp3/Handshake
+`scala.MatchError: 162` (30-02). ROADMAP Phase 31 SC3's own literal wording names `BodyMode$Memory`
+specifically as the required real-scalac-compile/real-JVM-execution example -- that bar is met, hard,
+above. Wildcard was the test authors' own additional bare-singleton example, not the literal SC3 text.
+
+WHOLE-JAR REAL-dotc TASTY-READER SWEEP (SC3's "the WHOLE jar" half)
+----------------------------------------------------------------------
+reader: dotty.tools.dotc.core.tasty.TastyPrinter.main(String[]) [static forwarder] on scala 3.8.4
+total .tasty entries (denominator) = 207
+failure count = 0
+
+-- Every derived `.tasty` entry in the whole, real, unmodified http4k-core:6.58.0.0 jar loads under the
+   real dotc reader with ZERO failures. SC3's "the WHOLE jar" clause is fully proven.
+
+REGRESSION BACKSTOP -- FULL :kettle-testkit:test SUITE (includes the Arrow consumer proofs)
+------------------------------------------------------------------------------------------------
+COMMAND: ./gradlew :kettle-testkit:test
+EXIT CODE: 0
+191 tests PASSED, 0 FAILED, BUILD SUCCESSFUL (~3m).
+Confirms the new ENCLOSING_CLASS_TYPE_PARAM_BOUND guard did NOT silently widen and drop any shipped
+surface -- Arrow's `Atomic.update<V, U : V, R>` sibling-bound shape (and everything else in the Arrow
+consumer proofs) still ships unaffected.
+
+REGRESSION BACKSTOP -- :kettle-metadata-frontend:test
+----------------------------------------------------------
+COMMAND: ./gradlew :kettle-metadata-frontend:test
+EXIT CODE: 0, BUILD SUCCESSFUL (front-end untouched this plan; sanity check only).
+
+FROZEN-BOUNDARY CONFIRMATION
+--------------------------------
+git diff --name-only -- kettle-tasty-emitter/src/main kettle-consumer/src/main \
+  kettle-consumer-support/src/main kettle-gradle-plugin/src/main kettle-sbt-plugin/src/main \
+  kettle-mill-plugin/src/main kettle-metadata-frontend/src/main
+=> (empty) -- confirmed across this plan's whole span (Task 1 + Task 2).
+Only kettle-model/src/main (UnsupportedFeature.kt, one new enum constant), kettle-mapper/src/main
+(KotlinToScala3Mapper.kt), and kettle-testkit's own test file (Http4kConsumerProofTest.kt, test-only)
+changed.
