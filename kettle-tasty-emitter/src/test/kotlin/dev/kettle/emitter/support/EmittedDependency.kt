@@ -24,9 +24,8 @@ object EmittedDependency {
     ): Path {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
-        val nameTable = names.toByteArray()
-        val tastyBytes = TastyFileWriter.assemble(nameTable, asts)
-        val uuid = TastyFileWriter.uuidBytes(nameTable, asts)
+        val tastyBytes = TastyFileWriter.assemble(names, asts)
+        val uuid = TastyFileWriter.uuidBytes(names, asts)
 
         val tastyPath = outDir.resolve(unit.tastyPath)
         Files.createDirectories(tastyPath.parent)

@@ -32,8 +32,7 @@ class Scala3TastyEmitterTest {
 
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(CLASS_UNIT)
-        val nameTable = names.toByteArray()
-        assertArrayEquals(TastyFileWriter.uuidBytes(nameTable, asts), emitted.uuid)
+        assertArrayEquals(TastyFileWriter.uuidBytes(names, asts), emitted.uuid)
     }
 
     @Test
@@ -42,9 +41,8 @@ class Scala3TastyEmitterTest {
 
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(CLASS_UNIT)
-        val nameTable = names.toByteArray()
-        val expectedTasty = TastyFileWriter.assemble(nameTable, asts)
-        val expectedUuid = TastyFileWriter.uuidBytes(nameTable, asts)
+        val expectedTasty = TastyFileWriter.assemble(names, asts)
+        val expectedUuid = TastyFileWriter.uuidBytes(names, asts)
 
         assertArrayEquals(expectedTasty, emitted.tastyBytes)
         assertArrayEquals(expectedUuid, emitted.uuid)
@@ -56,9 +54,8 @@ class Scala3TastyEmitterTest {
 
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        val nameTable = names.toByteArray()
-        val expectedTasty = TastyFileWriter.assemble(nameTable, asts)
-        val expectedUuid = TastyFileWriter.uuidBytes(nameTable, asts)
+        val expectedTasty = TastyFileWriter.assemble(names, asts)
+        val expectedUuid = TastyFileWriter.uuidBytes(names, asts)
 
         assertArrayEquals(expectedTasty, emitted.tastyBytes)
         assertArrayEquals(expectedUuid, emitted.uuid)

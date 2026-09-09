@@ -35,14 +35,17 @@ class TastyEmitterTest {
         Files.readAllBytes(JavaClassStub.compile(BAR.packageName, BAR.simpleName, tmp.resolve("stub")))
 
     @Test
-    fun `emitted bytes are a well-formed 28_3-0 file with one ASTs section`() {
+    fun `emitted bytes are a well-formed 28_3-0 file with an ASTs section plus the zero-length KettlePadding section`() {
         val emitted = emitter.emit(BAR)
         val layout = TastyDump.parse(emitted.tastyBytes)
 
         assertEquals(28, layout.majorVersion)
         assertEquals(3, layout.minorVersion)
         assertEquals(0, layout.experimentalVersion)
-        assertEquals(listOf("ASTs"), layout.sectionNames)
+        // Phase 30 / CORRUPT-01: every Kettle .tasty now carries a trailing zero-length KettlePadding
+        // section after ASTs (see TastyFileWriter / 30-RESEARCH.md).
+        assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
+        assertEquals(0, layout.section("KettlePadding")!!.byteLength)
         assertTrue(layout.names.contains("kettle.emitted"), "names were: " + layout.names)
         assertTrue(layout.names.contains("Bar"), "names were: " + layout.names)
     }
