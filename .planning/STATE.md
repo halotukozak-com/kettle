@@ -1,7 +1,7 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.4
-milestone_name: (not yet scoped)
+milestone_name: Engine Hardening
 status: v1.3 (Build-Tool Delivery Beyond Gradle) SHIPPED 2026-09-09. Milestone audit PASSED
   (`.planning/v1.3-MILESTONE-AUDIT.md`, archived to `.planning/milestones/v1.3-MILESTONE-AUDIT.md`), archived
   to `.planning/milestones/v1.3-ROADMAP.md`/`v1.3-REQUIREMENTS.md`, git-tagged `v1.3`. v1.4 not yet scoped —
@@ -40,16 +40,19 @@ documented answer — reusing the unchanged, already-shipped `kettle-consumer` h
 (`ConsumerMain <plainJar> <outJar> [classpathRoot...]`) as a frozen boundary. Kotlin-fidelity coverage itself
 was NOT re-validated that milestone; only delivery correctness was.
 
-**Current focus:** v1.3 (Build-Tool Delivery Beyond Gradle) SHIPPED 2026-09-09 — 13/13 requirements
-Validated, 0 Pending, milestone audit PASSED, archived, git-tagged `v1.3`. v1.4 not yet scoped — run
-`/gsd:new-milestone` next (see `PROJECT.md`'s `## Current Milestone: Planning v1.4` for the starting brief:
-5 real engine gaps found via `examples/consumer-showcase/`, plus carried-forward `SCALACLI-02`/`METALS-01`/
-`DOCTOR-01`).
+**Current focus:** v1.4 (Engine Hardening) scoped 2026-09-09, user-confirmed direction ("naprawa błędów" —
+fix the bugs): five real Kettle engine gaps found via `examples/consumer-showcase/` during v1.3 (`data
+object` derivation crash, kotlinx-datetime multi-file-class merge, `ByteArray` overload-poisoning, wrongly-
+abstract TASTY flags, a corrupted derived classfile), all already root-caused to file/line or exact measured
+behavior. Frozen-engine boundary (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+`kettle-metadata-frontend` `src/main`) deliberately LIFTS this milestone — the first time since v1.2 Phase
+22 — since that's exactly where every one of these bugs lives. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/
+plugin-publishing remain deferred, not part of v1.4.
 
 ## Current Position
 
-Phase: none — v1.3 (Phases 25-29) fully shipped and archived; v1.4 not yet scoped
-Plan: none — awaiting `/gsd:new-milestone`
+Phase: none yet — REQUIREMENTS.md being written, ROADMAP.md next
+Plan: none — awaiting roadmap creation
 Status (historical, Phase 29 close): Phase 29 (scala-cli — Honest Answer) CLOSED. 29-03 wrote `29-GATE-EVIDENCE.md` (three
 `## Verdict: PASS` sections citing every 29-01/29-02 evidence file and `docs/USAGE.md` verbatim), derived the
 frozen-boundary anchor `32e14d0` via `git log` filtered on the whole `.planning/phases/29-scala-cli-honest-answer/`
