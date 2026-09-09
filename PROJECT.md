@@ -189,6 +189,15 @@ re-scoped here since v1.4 is deliberately single-themed (engine correctness, not
 EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen nested-plain-class `val`
 accessor-name gap (v1.2 Phase 24) remain open too, not part of this milestone either.
 
+**New candidate surfaced 2026-09-09, explicitly deferred to v1.5+ (user-confirmed, not v1.4 scope):**
+a new `kettle-runtime` module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values —
+e.g. `Deferred`/`Flow` conversions to a Scala equivalent (`Future`, or similar) — invoked explicitly by the
+user's own code, never automatic `suspend fun` → TASTY generation. User explicitly confirmed this does NOT
+reopen the locked FUTURE-03 decision ("Coroutines/`suspend` functions — no direct Scala 3 equivalent exists;
+permanently out of scope") — it's a separate, additive utility library, not a TASTY-emission capability.
+Scope, exact conversion set, and whether it lives in `kettle-consumer-support` or its own new module are all
+undecided — needs its own questioning/research pass when its milestone comes up.
+
 ## Requirements
 
 ### Validated
