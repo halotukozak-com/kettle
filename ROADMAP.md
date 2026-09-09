@@ -351,7 +351,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
-| 28. Mill Delivery                                 | v1.3      | 3/6            | In progress | -          |
+| 28. Mill Delivery                                 | v1.3      | 5/6            | In progress | -          |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
