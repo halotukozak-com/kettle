@@ -37,7 +37,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- 🚧 **v1.4 Engine Hardening** — Phases 30-34 (Planned)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-35 (in progress; Phase 30 complete)
 
 ## Phases
 
@@ -401,7 +401,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
-| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 1/4            | In progress | -          |
+| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 0/TBD          | Not started | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
