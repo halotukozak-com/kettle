@@ -16,3 +16,8 @@ out/
 kettle-sbt-plugin/target/
 kettle-sbt-plugin/project/target/
 kettle-sbt-plugin/project/project/
+
+# sbt build output for the consumer-showcase example (examples/ -- same reason as above)
+examples/consumer-showcase/target/
+examples/consumer-showcase/project/target/
+examples/consumer-showcase/project/project/
