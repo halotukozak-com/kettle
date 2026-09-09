@@ -11,24 +11,21 @@ object OkHttpBuilderConsumer {
 }
 
 result.success = false
-result.errorCount = 2
+result.errorCount = 1
 
-MARKER: ArrayIndexOutOfBoundsException -> PRESENT
-MARKER: WebSocketListener -> PRESENT
-MARKER: is broken -> PRESENT
+MARKER: ArrayIndexOutOfBoundsException -> ABSENT
+MARKER: WebSocketListener -> ABSENT
+MARKER: is broken -> ABSENT
 MARKER: scala.MatchError: 162 / Handshake -> PRESENT -- PRE-EXISTING, OUT OF PHASE-30 SCOPE (30-RESEARCH.md Open Question 2; PROJECT.md's deferred APPLIEDtpt/162)
 
 FULL COMPILER OUTPUT:
-error while loading WebSocketListener,
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7122865828629318029/okhttp-jvm-derived.jar(okhttp3/WebSocketListener.tasty) file okhttp3/WebSocketListener.tasty is broken, reading aborted with class java.lang.ArrayIndexOutOfBoundsException
-  Index 499 out of bounds for length 499
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src10053337717995646135/OkHttpBuilderConsumer.scala:3:7 
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src12759936908293460307/OkHttpBuilderConsumer.scala:3:7 
 3 |object OkHttpBuilderConsumer {
   |^
-  |Error while emitting /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src10053337717995646135/OkHttpBuilderConsumer.scala
-  |Could not read definition method execute in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7122865828629318029/okhttp-jvm-derived.jar(okhttp3/Call.tasty). Caused by the following exception:
-  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Response in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7122865828629318029/okhttp-jvm-derived.jar(okhttp3/Response.tasty). Caused by the following exception:
-  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Handshake in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7122865828629318029/okhttp-jvm-derived.jar(okhttp3/Handshake.tasty). Caused by the following exception:
+  |Error while emitting /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src12759936908293460307/OkHttpBuilderConsumer.scala
+  |Could not read definition method execute in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8065101491611368745/okhttp-jvm-derived.jar(okhttp3/Call.tasty). Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Response in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8065101491611368745/okhttp-jvm-derived.jar(okhttp3/Response.tasty). Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Handshake in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8065101491611368745/okhttp-jvm-derived.jar(okhttp3/Handshake.tasty). Caused by the following exception:
   |scala.MatchError: 162 (of class java.lang.Integer)
   |
   |Run with -Ydebug-unpickling to see full stack trace.
@@ -36,5 +33,5 @@ error while loading WebSocketListener,
 4 |  def run(): String = {
 5 |...
 8 |}
-2 errors found
+1 error found
 

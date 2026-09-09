@@ -7,34 +7,14 @@ object OkHttpAbstractTerminatedConsumer {
   def run(): String =
     classOf[okhttp3.WebSocketListener].getName + "|" +
     classOf[okhttp3.internal.concurrent.Task].getName + "|" +
-    classOf[okhttp3.internal.dns.MemoryCache].getName
+    // MemoryCache is generic (`abstract class MemoryCache<K, V>`); classOf needs wildcard
+    // type arguments. `.getName` still returns the erased binary name.
+    classOf[okhttp3.internal.dns.MemoryCache[?, ?]].getName
 }
 
-result.success = false
-result.errorCount = 6
-root-caused signature: ArrayIndexOutOfBoundsException: Index 499 out of bounds for length 499
+result.success = true
+result.errorCount = 0
+root-caused signature: <not matched>
 
 FULL COMPILER OUTPUT:
-error while loading WebSocketListener,
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5003860709557535136/okhttp-jvm-derived.jar(okhttp3/WebSocketListener.tasty) file okhttp3/WebSocketListener.tasty is broken, reading aborted with class java.lang.ArrayIndexOutOfBoundsException
-  Index 499 out of bounds for length 499
--- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15978803106656260985/OkHttpAbstractTerminatedConsumer.scala:5:20 
-5 |    classOf[okhttp3.WebSocketListener].getName + "|" +
-  |            ^^^^^^^^^^^^^^^^^^^^^^^^^
-  |            type WebSocketListener is not a member of okhttp3
-error while loading Task,
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5003860709557535136/okhttp-jvm-derived.jar(okhttp3/internal/concurrent/Task.tasty) file okhttp3/internal/concurrent/Task.tasty is broken, reading aborted with class java.lang.ArrayIndexOutOfBoundsException
-  Index 313 out of bounds for length 313
--- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15978803106656260985/OkHttpAbstractTerminatedConsumer.scala:6:40 
-6 |    classOf[okhttp3.internal.concurrent.Task].getName + "|" +
-  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  |            type Task is not a member of okhttp3.internal.concurrent
-error while loading MemoryCache,
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5003860709557535136/okhttp-jvm-derived.jar(okhttp3/internal/dns/MemoryCache.tasty) file okhttp3/internal/dns/MemoryCache.tasty is broken, reading aborted with class java.lang.ArrayIndexOutOfBoundsException
-  Index 559 out of bounds for length 559
--- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15978803106656260985/OkHttpAbstractTerminatedConsumer.scala:7:33 
-7 |    classOf[okhttp3.internal.dns.MemoryCache].getName
-  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  |            type MemoryCache is not a member of okhttp3.internal.dns
-6 errors found
 

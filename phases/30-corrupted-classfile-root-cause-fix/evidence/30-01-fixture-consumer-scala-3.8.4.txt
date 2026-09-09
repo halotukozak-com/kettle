@@ -1,16 +1,4 @@
 Scala 3.8.4
-derived kettle/corrupt/AbstractNoCompanion.tasty byte length: 214
-derived section names: [ASTs]
-RESULT: FAILURE -- root-caused signature: ArrayIndexOutOfBoundsException: Index 214 out of bounds for length 214
-compile failed (errorCount=2):
-error while loading AbstractNoCompanion,
-/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-11948943043269120071/corrupt-fixture-derived.jar(kettle/corrupt/AbstractNoCompanion.tasty) file kettle/corrupt/AbstractNoCompanion.tasty is broken, reading aborted with class java.lang.ArrayIndexOutOfBoundsException
-  Index 214 out of bounds for length 214
--- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src7978545493097719342/CorruptFixtureConsumer.scala:5:18 
-5 |  def describe(a: AbstractNoCompanion): String = a.describe()
-  |                  ^^^^^^^^^^^^^^^^^^^
-  |                  Not found: type AbstractNoCompanion
-  |
-  | longer explanation available when compiling with `-explain`
-2 errors found
-
+derived kettle/corrupt/AbstractNoCompanion.tasty byte length: 232
+derived section names: [ASTs, KettlePadding]
+RESULT: SUCCESS -- run() returned: concrete-impl
