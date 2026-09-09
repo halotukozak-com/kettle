@@ -109,12 +109,15 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
-### 🚧 v1.4 Engine Hardening — Phases 30-34 (Planned)
+### 🚧 v1.4 Engine Hardening — Phases 30-35 (Planned)
 
 **Milestone Goal:** Fix the five real Kettle engine gaps found building `examples/consumer-showcase/` during
 v1.3 — all already root-caused via real measurement against real published Kotlin libraries (http4k,
 kotlinx-datetime, OkHttp), none hypothetical. A fidelity/correctness milestone, not a delivery milestone: no
-new build-tool delivery layer or scala-cli capability is in scope. Each fix gets a real regression-test
+new build-tool delivery layer or scala-cli capability is in scope. **Phase 35** (added 2026-09-09, user
+decision) closes the milestone by bringing the Scala 3 test matrix current with **Scala 3.9.0 LTS** (released
+2026-09-03) — a cross-cutting infra bump deliberately kept OUT of the five engine-fix phases and given its own
+dedicated closing phase, so v1.4 ships validated on the current LTS without diluting each fix phase's theme. Each fix gets a real regression-test
 fixture (bare + realistic-shape) AND a real re-run against the actual triggering library to confirm the
 specific real-world failure is gone — never typecheck-only proof.
 
@@ -168,6 +171,10 @@ specific real-world failure is gone — never typecheck-only proof.
   drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
   a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
   EXAMPLE-01
+- [ ] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
+  `3.3.8` LTS floor — 3.3 stays actively maintained one year past 3.9.0), bump `tasty-core` if 3.9 needs it,
+  re-run the full v1.4 milestone gate on the new matrix. Cross-cutting infra, deliberately its own closing
+  phase — **Requirements**: SCALA39-01, SCALA39-02
 
 ### Phase 30: Corrupted Classfile — Root-Cause & Fix
 
@@ -328,11 +335,40 @@ gap-hunting" cross-cutting rule)
      v1.3's per-plugin Arrow validation).
 **Plans**: TBD
 
+### Phase 35: Scala 3.9 LTS Matrix Bump
+
+**Goal**: Kettle's Scala 3 test matrix is current with Scala 3.9.0 LTS (released 2026-09-03): the "latest" leg
+moves `3.8.4 → 3.9.x`, the `3.3.8` LTS floor is unchanged, and the entire v1.4 engine-fix surface is
+re-validated on the new matrix with the same rung-3 bar.
+**Depends on**: Phase 34 (all five engine fixes + the real-library acceptance must be in place first — this
+phase re-runs the milestone gate on a new compiler, it does not fix engine behaviour)
+**Requirements**: SCALA39-01, SCALA39-02
+**Unfrozen this phase**: `gradle.properties` (`kettleScalaLatestVersion`), `gradle/libs.versions.toml`
+(`tastyCore`, only if 3.9 requires it), CI matrix config, and any test/golden fixture that legitimately shifts
+because 3.9's TASTY reader or `tasty-core` primitives changed — NOT engine `src/main` (if a 3.9-specific
+engine behaviour change is genuinely required, that is a finding to surface, not silently absorb).
+**Success Criteria** (what must be TRUE):
+  1. `kettleScalaLatestVersion` is `3.9.x` (the newest stable 3.9 patch at phase time); `kettleScalaLtsVersion`
+     is still `3.3.8`; a written note records whether `tasty-core` needed bumping and why (checked against real
+     3.9 `tasty-core` artifact + TASTY version, not assumed).
+  2. The full engine test suite passes on BOTH new matrix legs (`3.3.8` + `3.9.x`), run strictly sequentially,
+     with zero new failures vs. the Phase 30-34 baseline — real `./gradlew` execution, not `--dry-run`.
+  3. Kettle's emitted TASTY (targeting version 28.3-0, the 3.3.8 LTS-floor version) is confirmed still loaded
+     without error by real scalac 3.9.x — a real derive → real 3.9 `scalac` compile → real JVM execution of at
+     least one derived-jar consumer (reuse an existing acceptance fixture, e.g. Arrow or the Phase 34 showcase).
+  4. `docs/version-configuration.md` / `docs/tasty-version-target.md` / any `3.8.4`-naming doc is updated to
+     reflect the new latest leg; `RELEASES.md`-style "next LTS" wording is reconciled with 3.9 now being that
+     LTS.
+  5. Any residual that only reproduces on 3.9 (e.g. the pre-existing `Handshake` `APPLIEDtpt`/162 `MatchError`
+     behaving differently) is documented and routed — to a v1.5 candidate if not trivially in scope — not
+     silently accepted or silently blocking.
+**Plans**: TBD
+
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 (v1.4, planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -370,6 +406,7 @@ gap-hunting" cross-cutting rule)
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
+| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -409,9 +446,11 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 0/5 phases, 0 plans complete — ROADMAP CREATED 2026-09-09.** "Engine Hardening" — 11/11 requirements
-mapped across Phases 30-34 (CORRUPT-01/02 → 30; DATAOBJ-01/02 → 31; BYTEARRAY-01/02 + ABSTRACT-01/02 → 32;
-MULTIFILE-01/02 → 33; EXAMPLE-01 → 34), zero orphaned requirements. First milestone since v1.2 Phase 22 to
+**v1.4: 1/6 phases, 4 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" — 13/13
+requirements mapped across Phases 30-35 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31; BYTEARRAY-01/02 +
+ABSTRACT-01/02 → 32; MULTIFILE-01/02 → 33; EXAMPLE-01 → 34; SCALA39-01/02 → 35), zero orphaned requirements.
+Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user decision — a cross-cutting infra bump given its
+own dedicated closing phase rather than folded into an engine-fix phase. First milestone since v1.2 Phase 22 to
 lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` frozen-engine
 boundary; every other module's `src/main` (`kettle-consumer`, `kettle-gradle-plugin`,
 `kettle-consumer-support`, `kettle-sbt-plugin`, `kettle-mill-plugin`) remains frozen since v1.4 is exclusively

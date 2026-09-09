@@ -181,6 +181,19 @@ uses the construct) AND a real re-run against the actual triggering library (`ht
 datetime-jvm`, `okhttp-jvm`) to confirm the specific real-world failure is gone — this project's own
 "measured, not assumed" rung-3 discipline applied to bug-fixing, not just new-feature construction.
 
+**Plus one cross-cutting infra phase (Phase 35, added 2026-09-09 by user decision):** bring the Scala 3 test
+matrix current with **Scala 3.9.0 LTS** (released 2026-09-03, 6 days after this milestone's roadmap). The
+"latest" leg moves `3.8.4 → 3.9.x`; the `3.3.8` LTS floor is unchanged (Scala 3.3 LTS stays maintained one
+year past 3.9.0). Deliberately its own dedicated closing phase — not folded into any of the five engine-fix
+phases (keeps each fix single-themed) and not deferred to v1.5 (v1.4 should ship validated on the current
+LTS). `SCALA39-01/02`. Milestone is now **6 phases (30-35), 13 requirements**. Progress so far: **Phase 30
+CLOSED 2026-09-09** — the corrupted-classfile bug root-caused (dotc `TreeUnpickler.readModifiers` reads one
+byte past physical EOF when a pickled tree ends on the `ABSTRACT` tag; Kettle's `TastyFileWriter.assemble`
+emitted an `ASTs`-only `.tasty` with nothing after it) and fixed (unconditional trailing zero-length
+`KettlePadding` TASTY section on every emitted unit); systemic-but-bounded (3 of 144 derived okhttp `.tasty`),
+all fixed; both matrix legs green; only 4 files in `kettle-tasty-emitter/src/main` touched. Separate
+pre-existing `okhttp3/Handshake` `APPLIEDtpt`/162 `MatchError` routed to Phase 34 / v1.5.
+
 **Deliberately NOT in v1.4's scope** (real candidates surfaced alongside these, explicitly deferred, not
 forgotten): `SCALACLI-02` (a true scala-cli-native wrapper), `METALS-01` (Metals/BSP-visible derived
 symbols for sbt/Mill), `DOCTOR-01` (a uniform `kettle doctor`/`--dry-run` diagnostic), and publishing
@@ -584,7 +597,9 @@ the starting brief).
 | GAV-identical shadow-Maven-repo substitution mechanism rejected in favor of three separate tool-native overrides (Phase 26, TSPIKE-02) | A real scratch probe showed coursier's per-coordinate stickiness once warm-cached plus a hard checksum-mismatch failure — the shared mechanism would be fragile in exactly the case it exists to handle | ✓ Good — sbt (`managedClasspath`) and Mill (`compileClasspath`/`runClasspath`) each shipped independent, tool-native overrides without issue |
 | scala-cli gets a documented, PROVEN manual redirect, not a native integration attempt (Phase 29, SCALACLI-01) | TSPIKE research established scala-cli has no post-resolution extension point at all — an architectural fact, not a gap closeable by more engineering; `SCALACLI-02` (a native wrapper) deferred to v2 pending demonstrated demand | ✓ Good — both `export --sbt`/`--mill` redirects measured working end-to-end against the real Phase 27/28 plugins, closing the loop honestly rather than leaving scala-cli users with silence |
 | Frozen boundary widened to include `kettle-consumer`'s own `src/main` for the WHOLE of v1.3 (stricter than v1.2's one pre-blessed exception) | v1.3 is a delivery-only milestone — no Kotlin-fidelity work was in scope, so there was no reason to touch the engine at all | ✓ Good — byte-unchanged across all five phases, zero exceptions; five genuine engine gaps were found via `examples/consumer-showcase/` but correctly left untouched as out-of-milestone, tracked for v1.4 scoping instead |
+| Scala 3.9.0 LTS matrix bump handled as v1.4 Phase 35 (a dedicated closing infra phase), not folded into an engine-fix phase and not deferred to v1.5 (user decision 2026-09-09, during Phase 30; 3.9.0 LTS shipped 2026-09-03, 6 days after the v1.4 roadmap was created) | Keeps each of the five engine-fix phases single-themed while still shipping v1.4 validated on the current LTS; the bump is a one-line `kettleScalaLatestVersion` change (VERSCFG-01) + a full both-legs re-gate + `tasty-core` check — discrete enough for its own phase, too cross-cutting to belong in a fix phase | — pending (Phase 35; `3.8.4 → 3.9.x` latest leg, `3.3.8` LTS floor unchanged, SCALA39-01/02) |
 
 ---
-*Last updated: 2026-09-09 — v1.4 (Engine Hardening) scoped: five real Kettle engine gaps found via
-`examples/consumer-showcase/` during v1.3, user-confirmed as the milestone's direction*
+*Last updated: 2026-09-09 — Phase 30 closed (Corrupted Classfile fixed, CORRUPT-01/02 Validated); Phase 35
+(Scala 3.9 LTS matrix bump) added as a dedicated v1.4 closing phase by user decision — milestone now 6 phases
+(30-35), 13 requirements*
