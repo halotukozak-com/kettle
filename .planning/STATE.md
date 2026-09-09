@@ -2,32 +2,40 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 30 COMPLETE (4/4 plans) — Corrupted Classfile root-caused and fixed. CORRUPT-01 / CORRUPT-02
-  ticked Validated in REQUIREMENTS.md (the only two requirement IDs this phase touches). Full engine gate
-  green on BOTH Scala matrix legs (3.8.4 + 3.3.8), run strictly sequentially; frozen boundary held — only
-  kettle-tasty-emitter/src/main changed (4 files). Next up is Phase 31 (Data Object Derivation)."
-stopped_at: "Completed 30-04-PLAN.md — the phase closing plan. Wrote 30-GATE-EVIDENCE.md (4 SC verdicts
-  PASS), ran the both-legs gate, proved the frozen boundary, ticked CORRUPT-01/02. Phase 30 done."
-last_updated: "2026-09-09T23:55:00.000Z"
-last_activity: "2026-09-09 — executed 30-04-PLAN.md (Phase 30 closing). Ran the full engine gate on both
-  matrix legs strictly sequentially: 3.8.4 → BUILD SUCCESSFUL 9m48s, exit 0, 210 test classes / 1492 tests
-  / 0 failures / 0 errors; 3.3.8 → BUILD SUCCESSFUL 11m23s, exit 0, 210 / 1492 / 0 / 0 / 3 skipped
-  (pre-existing Scala-version-gated ExtensionAmbiguityAcceptanceTest). All :test tasks forced fresh via
-  --rerun-tasks (a first --rerun attempt returned cached no-ops). CorruptedClassfileFixtureTest 4/4 and
-  OkHttpConsumerProofTest 4/4 PASSED on both legs. Gradle-transform regression subset (10 real-GradleRunner
-  classes, spike.* deliberately excluded — kettle-gradle-plugin/src/main is frozen): exit 0, 30/30.
-  Frozen-boundary proof vs git-log-derived anchor 543e355 (parent of Phase 30's first commit): eight frozen
-  src/main paths empty diff; kettle-tasty-emitter/src/main = exactly 4 files (NameTableWriter.kt,
-  TastyFileWriter.kt, Scala3TastyEmitter.kt, TastyEmitter.kt). Wrote 30-GATE-EVIDENCE.md with 4 '## Verdict:
-  PASS' sections (SC4 = SYSTEMIC/BOUNDED/ALL THREE FIXED, 3 of 144 derived .tasty). Ticked CORRUPT-01 /
-  CORRUPT-02 Validated in REQUIREMENTS.md (unticked count 11 → 9). Routed forward: the separate pre-existing
-  scala.MatchError: 162 (APPLIEDtpt) on okhttp3/Handshake → Phase 34 + v1.5 candidate; and
-  Scala3TreePickler.defDef never writing ABSTRACT → Phase 32 (ABSTRACT-01) starting point."
+status: "Phase 31 (Data Object Derivation) IN PROGRESS (2/6 plans). Wave-0 scaffolding complete across both
+  31-01 and 31-02: the synthetic dataObjectFixture regression bar, the kettle-model invariant test (both
+  directions of the guard), the kettle-metadata-frontend front-end exoneration test, and the real
+  http4k-core:6.58.0.0 regression bar (Http4kConsumerProofTest) all land the documented Wave-0 RED. No
+  src/main changed anywhere; no requirement ticked (DATAOBJ-01/02 owned exclusively by 31-06). Next up:
+  31-03 (the kettle-model require relaxation)."
+stopped_at: "Completed 31-02-PLAN.md — Wave-0 scaffolding B. DataObjectRequireTest (kettle-model, 5/5 with
+  1 RED), MetadataDataObjectExtractionTest (kettle-metadata-frontend, 2/2 with 1 RED), and
+  Http4kConsumerProofTest (kettle-testkit, 4/4 RED, identical root-caused signature) all committed."
+last_updated: "2026-09-09T23:59:00.000Z"
+last_activity: "2026-09-09 — executed 31-02-PLAN.md (Wave-0 scaffolding B). DataObjectRequireTest pins both
+  directions of KClassDecl.init's data-class guards: 5 tests, exactly 1 RED (isData OBJECT + empty params
+  constructs) at KotlinDecls.kt:404, the other 4 GREEN (CLASS/INTERFACE/ENUM_CLASS still throw; a
+  kotlinc-unproducible OBJECT+non-empty-ctor shape recorded, not pinned, either direction).
+  MetadataDataObjectExtractionTest exonerates kettle-metadata-frontend by measurement: kotlin-metadata-jvm
+  reads isData=true/ClassKind.OBJECT correctly for BareSingleton/Body2$Mem (PASSES); the real
+  MetadataModuleExtractor.extractFrom over the whole dataObjectFixture jar still throws at
+  KotlinDecls.kt:404 (FAILS, for the same kettle-model reason). Http4kConsumerProofTest drives the REAL,
+  unmodified org.http4k:http4k-core:6.58.0.0 through the REAL DerivedJarAssembler: 4 independently-scoped
+  assertions (tasty entries present; sealed hierarchies survive mapping + the deferred fun<R:OUT> refusal
+  pinned to EXACTLY {LensExtractor, LensInjector, BiDiLens} via assertEquals on Sets; real scalac+JVM
+  round trip of BodyMode.Memory/.Stream/Wildcard; whole-jar real-dotc TASTY load sweep) — all 4 FAIL today
+  with the identical IllegalArgumentException 'Memory is a data class but has no primary-constructor
+  parameters' at KotlinDecls.kt:404, confirmed no test failed for a different reason. Evidence committed
+  under evidence/31-02-http4k-*. Zero src/main changes; zero build.gradle.kts changes (31-01 already wired
+  every system property). One tooling note (not a behavior deviation): kettle-model/kettle-metadata-frontend
+  lack testLogging{exceptionFormat=FULL} (only kettle-testkit has it), so their console output omits the
+  deep KotlinDecls.kt:404 frame; verified instead against each module's real JUnit XML test report, which
+  carries the full message and stack trace. Commits: 4622af7 (Task 1), e7378eb (Task 2)."
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 6
+  completed_plans: 2
   percent: 17
 ---
 
@@ -50,25 +58,24 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — COMPLETE, 4/4 plans.
-Next: Phase 31 (Data Object Derivation) — DATAOBJ-01/02; `kettle-model/src/main` `KotlinDecls.kt:404`
-  `require(!isData || primaryConstructorParams.isNotEmpty())` guard doesn't account for `KDeclKind.OBJECT`.
-Status: Phase 30 closed via 30-04. THE FIX (30-03) landed in `kettle-tasty-emitter/src/main` (4 files:
-  `NameTableWriter.kt`, `TastyFileWriter.kt`, `Scala3TastyEmitter.kt`, `TastyEmitter.kt`) — an
-  unconditional zero-length `KettlePadding` TASTY section after `ASTs` on both generation paths, closing the
-  physical-EOF hazard behind dotc `TreeUnpickler.readModifiers`'s unguarded `ABSTRACT`-case lookahead.
-  30-04 ran the full engine gate on BOTH matrix legs strictly sequentially (3.8.4 + 3.3.8, exit 0, 1492
-  tests / 0 failures each), the Gradle-transform regression subset (10 classes / 30 tests / 0 failures,
-  `spike.*` excluded), and proved the frozen boundary against git-log anchor `543e355` (only
-  `kettle-tasty-emitter/src/main`, 4 files). `30-GATE-EVIDENCE.md` records 4 `## Verdict: PASS` sections;
-  SC4 = SYSTEMIC-but-BOUNDED (3 of 144 derived `.tasty`, all fixed). CORRUPT-01 / CORRUPT-02 ticked
-  Validated in REQUIREMENTS.md (unticked 11 → 9). Out-of-scope: the separate pre-existing
-  `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake` routed to Phase 34 / v1.5.
-Last activity: 2026-09-09 — executed 30-04-PLAN.md (see `last_activity` in frontmatter for full detail).
+Phase: 31 (Data Object Derivation) — IN PROGRESS, 2/6 plans.
+Next: 31-03-PLAN.md — DATAOBJ-01's core fix: relax BOTH `require`s in `KClassDecl.init` (`:404` + `:408`)
+  in `kettle-model/src/main`, the ONLY `src/main` change this milestone has made or will make until 31-03.
+Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31's Wave-0 scaffolding is
+  complete across 31-01 (synthetic `dataObjectFixture` regression bar, `http4kProbe` config,
+  `DataObjectEvidence`, `DerivedTastyLoadSweep`) and 31-02 (`DataObjectRequireTest` pins both directions of
+  the `kettle-model` guard; `MetadataDataObjectExtractionTest` exonerates `kettle-metadata-frontend` by
+  measurement; `Http4kConsumerProofTest` drives the REAL, unmodified `org.http4k:http4k-core:6.58.0.0`
+  through the REAL `DerivedJarAssembler`, landing RED on all 4 independently-scoped assertions with the
+  identical root-caused `KotlinDecls.kt:404` signature). Zero `src/main` changes anywhere in Phase 31 so
+  far; zero `build.gradle.kts` changes since 31-01; no requirement ticked (DATAOBJ-01/02 owned exclusively
+  by the closing plan, 31-06).
+Last activity: 2026-09-09 — executed 31-02-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans). Phase count 5 → 6: Phase 35
-  (Scala 3.9 LTS matrix bump, SCALA39-01/02) added 2026-09-09 by user decision — a dedicated closing infra
-  phase after the five engine fixes, not folded into any of them. See ROADMAP.md § Phase 35.
+Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans; Phase 31 in progress, 2/6 plans).
+  Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added 2026-09-09 by user decision —
+  a dedicated closing infra phase after the five engine fixes, not folded into any of them. See ROADMAP.md
+  § Phase 35.
 
 ## Performance Metrics
 
@@ -82,8 +89,10 @@ Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 do
 | 30    | 30-02 | ~25 min  | 2     | 5     | OkHttpConsumerProofTest (4 @Test); real okhttp-jvm SC4 sweep + probes RED by design |
 | 30    | 30-03 | ~45 min  | 2     | 11    | THE FIX: unconditional trailing KettlePadding section; both Wave-0 suites GREEN (default leg) |
 | 30    | 30-04 | ~55 min  | 3     | 8     | Closing: both-legs engine gate green (3.8.4 + 3.3.8, 1492 tests / 0 fail each), 30-GATE-EVIDENCE.md, frozen-boundary proof, CORRUPT-01/02 ticked |
+| 31    | 31-01 | ~45 min  | 3     | 13    | Wave-0 scaffolding A: dataObjectFixture source set (javap-confirmed real data object bytecode), http4kProbe, DataObjectEvidence, DerivedTastyLoadSweep; DataObjectFixtureTest RED on KotlinDecls.kt:404 |
+| 31    | 31-02 | ~50 min  | 2     | 7     | Wave-0 scaffolding B: DataObjectRequireTest (5/5, 1 RED), MetadataDataObjectExtractionTest (2/2, 1 RED, front end exonerated), Http4kConsumerProofTest (4/4 RED, identical root cause) against real http4k-core:6.58.0.0 |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 (in progress) = 2 plans, 5 tasks.
 
 ## Accumulated Context
 
@@ -156,10 +165,16 @@ v1.4 decisions made during Phase 30 execution:
   its 3 unconditional `assertFalse`s (no AIOOBE / no `WebSocketListener` diagnostic / no `is broken`) all
   pass on both legs — CORRUPT-01/02's own symptom is closed.
 - The phase's `evidence/` `.txt` files embed volatile JUnit `@TempDir` paths; expect churn on reruns.
+- `kettle-model` and `kettle-metadata-frontend`'s `tasks.test` blocks carry no `testLogging {
+  exceptionFormat = FULL }` (only `kettle-testkit`'s does) — a failing test's console output there shows
+  only the exception class + one in-test-file frame, never the deep root-cause frame. Verify against each
+  module's real JUnit XML report (`build/test-results/test/*.xml`) instead of console grep when checking a
+  specific stack frame in those two modules. Non-blocking; documented in `31-02-SUMMARY.md`.
 
 ## Session Continuity
 
-Last session: 2026-09-09T23:55:00.000Z
+Last session: 2026-09-09T23:59:00.000Z
 Resume file: None
-Stopped at: Completed 30-04-PLAN.md — Phase 30 closed (both-legs gate green, 30-GATE-EVIDENCE.md,
-  CORRUPT-01/02 ticked Validated). Next: Phase 31 (Data Object Derivation).
+Stopped at: Completed 31-02-PLAN.md — Wave-0 scaffolding B (DataObjectRequireTest,
+  MetadataDataObjectExtractionTest, Http4kConsumerProofTest, all landing the documented RED). Next:
+  31-03-PLAN.md (the kettle-model require relaxation).

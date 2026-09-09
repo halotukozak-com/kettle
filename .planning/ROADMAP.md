@@ -267,12 +267,18 @@ measurement, 31-02). All five delivery-layer modules stay frozen.
      end-to-end (the WHOLE jar, not just the one type), confirmed by a real scalac compile and real JVM
      execution referencing these singletons.
 **Plans**: 6 plans
-- [ ] 31-01-PLAN.md — Wave-0 scaffolding A: `dataObjectFixture` source set (bare / sealed-sibling /
+- [x] 31-01-PLAN.md — Wave-0 scaffolding A: `dataObjectFixture` source set (bare / sealed-sibling /
   nested-sealed `data object`), `http4kProbe` configuration, `DataObjectEvidence`,
-  `DerivedTastyLoadSweep`, `DataObjectFixtureTest` (lands RED on `KotlinDecls.kt:404`)
-- [ ] 31-02-PLAN.md — Wave-0 scaffolding B: `DataObjectRequireTest` (both directions of the guard),
+  `DerivedTastyLoadSweep`, `DataObjectFixtureTest` (lands RED on `KotlinDecls.kt:404`) — done 2026-09-09,
+  real `javap`-confirmed `data object` bytecode fixture, `DataObjectFixtureTest` shape-guard PASSED, 3
+  derive-guards RED with `IllegalArgumentException` at `KotlinDecls.kt:404` (see `31-01-SUMMARY.md`)
+- [x] 31-02-PLAN.md — Wave-0 scaffolding B: `DataObjectRequireTest` (both directions of the guard),
   `MetadataDataObjectExtractionTest` (front-end exoneration), `Http4kConsumerProofTest` against real
-  unmodified `http4k-core:6.58.0.0` (lands RED)
+  unmodified `http4k-core:6.58.0.0` (lands RED) — done 2026-09-09, `DataObjectRequireTest` 5/5 with exactly
+  1 RED (the OBJECT-constructs case); `MetadataDataObjectExtractionTest` 2/2 with exactly 1 RED
+  (front-end exonerated); `Http4kConsumerProofTest` 4/4 RED on the identical root-caused
+  `KotlinDecls.kt:404` signature against the real, unmodified http4k-core-6.58.0.0.jar (see
+  `31-02-SUMMARY.md`)
 - [ ] 31-03-PLAN.md — DATAOBJ-01's core fix: relax BOTH `require`s in `KClassDecl.init` (`:404` + `:408`);
   SC1 and the top-level-sibling half of SC2 go green at rung 3; the two remaining blockers measured and
   handed forward
@@ -404,7 +410,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (2/6 plans), 32-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -438,7 +444,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 0/TBD          | Not started | -          |
+| 31. Data Object Derivation                        | v1.4      | 2/6            | In progress | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
