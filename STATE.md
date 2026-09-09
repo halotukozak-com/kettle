@@ -2,31 +2,33 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: Phase 30 in progress — 30-01 + 30-02 (Wave-0 scaffolding) + 30-03 (THE FIX) complete. Trailing
-  zero-length KettlePadding TASTY section now emitted unconditionally on both generation paths;
-  CorruptedClassfileFixtureTest 4/4 and OkHttpConsumerProofTest 4/4 GREEN on the default leg (Scala 3.8.4).
-  Next: 30-04-PLAN.md (closing — both-legs gate, 30-GATE-EVIDENCE.md, tick CORRUPT-01/02).
-stopped_at: Completed 30-03-PLAN.md — TastyFileWriter/NameTableWriter fix (kettle-tasty-emitter/src/main
-  only, 4 files); tests migrated to the NameTableWriter-taking assemble/uuidBytes overloads; both Wave-0
-  regression suites GREEN. Commits 05b415c, 4fa83e0.
-last_updated: "2026-09-09T22:30:00.000Z"
-last_activity: "2026-09-09 — executed 30-03-PLAN.md (THE FIX): TastyFileWriter.assemble now unconditionally
-  appends a well-formed, zero-length, non-dotc-standard KettlePadding TASTY section after ASTs, on both the
-  TastyEmitter (compiler-plugin) and Scala3TastyEmitter (consumer) paths. Padding name interned at assemble
-  time (last name-table index — no golden name-table shift); old assemble(nameTable, asts) overload deleted;
-  TastySectionData gains a per-section nameRef; single-section require replaced by an ASTs-first guard.
-  Measured: TastyHash.pjwHash64(ByteArray(0)) = 0L (uuid low half unchanged). Derived .tasty byte lengths
-  grew ~17 bytes each (AbstractNoCompanion 214→232, WebSocketListener 499→516, Task 313→330, MemoryCache
-  559→576); SC4 whole-jar sweep: all 144 derived okhttp .tasty now carry [ASTs, KettlePadding], none ends on
-  0x09; three-class real-JVM probe executes to WebSocketListener|Task|MemoryCache. Every golden ASTs byte
-  array unchanged. Only kettle-tasty-emitter/src/main changed. Pre-existing MatchError:162 on Handshake.tasty
-  stays out of scope (Phase 34/v1.5). Commits 05b415c, 4fa83e0."
+status: "Phase 30 COMPLETE (4/4 plans) — Corrupted Classfile root-caused and fixed. CORRUPT-01 / CORRUPT-02
+  ticked Validated in REQUIREMENTS.md (the only two requirement IDs this phase touches). Full engine gate
+  green on BOTH Scala matrix legs (3.8.4 + 3.3.8), run strictly sequentially; frozen boundary held — only
+  kettle-tasty-emitter/src/main changed (4 files). Next up is Phase 31 (Data Object Derivation)."
+stopped_at: "Completed 30-04-PLAN.md — the phase closing plan. Wrote 30-GATE-EVIDENCE.md (4 SC verdicts
+  PASS), ran the both-legs gate, proved the frozen boundary, ticked CORRUPT-01/02. Phase 30 done."
+last_updated: "2026-09-09T23:55:00.000Z"
+last_activity: "2026-09-09 — executed 30-04-PLAN.md (Phase 30 closing). Ran the full engine gate on both
+  matrix legs strictly sequentially: 3.8.4 → BUILD SUCCESSFUL 9m48s, exit 0, 210 test classes / 1492 tests
+  / 0 failures / 0 errors; 3.3.8 → BUILD SUCCESSFUL 11m23s, exit 0, 210 / 1492 / 0 / 0 / 3 skipped
+  (pre-existing Scala-version-gated ExtensionAmbiguityAcceptanceTest). All :test tasks forced fresh via
+  --rerun-tasks (a first --rerun attempt returned cached no-ops). CorruptedClassfileFixtureTest 4/4 and
+  OkHttpConsumerProofTest 4/4 PASSED on both legs. Gradle-transform regression subset (10 real-GradleRunner
+  classes, spike.* deliberately excluded — kettle-gradle-plugin/src/main is frozen): exit 0, 30/30.
+  Frozen-boundary proof vs git-log-derived anchor 543e355 (parent of Phase 30's first commit): eight frozen
+  src/main paths empty diff; kettle-tasty-emitter/src/main = exactly 4 files (NameTableWriter.kt,
+  TastyFileWriter.kt, Scala3TastyEmitter.kt, TastyEmitter.kt). Wrote 30-GATE-EVIDENCE.md with 4 '## Verdict:
+  PASS' sections (SC4 = SYSTEMIC/BOUNDED/ALL THREE FIXED, 3 of 144 derived .tasty). Ticked CORRUPT-01 /
+  CORRUPT-02 Validated in REQUIREMENTS.md (unticked count 11 → 9). Routed forward: the separate pre-existing
+  scala.MatchError: 162 (APPLIEDtpt) on okhttp3/Handshake → Phase 34 + v1.5 candidate; and
+  Scala3TreePickler.defDef never writing ABSTRACT → Phase 32 (ABSTRACT-01) starting point."
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 0
+  completed_plans: 4
+  percent: 20
 ---
 
 # Project State
@@ -48,24 +50,23 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — in progress, 3/4 plans complete
-Plan: 30-03 complete → next is 30-04-PLAN.md (closing: both-legs gate, 30-GATE-EVIDENCE.md, tick CORRUPT-01/02)
-Status: 30-03 landed THE FIX in `kettle-tasty-emitter/src/main` (4 files:
-  `NameTableWriter.kt`, `TastyFileWriter.kt`, `Scala3TastyEmitter.kt`, `TastyEmitter.kt`).
-  `TastyFileWriter.assemble` now unconditionally emits a well-formed, zero-length, non-dotc-standard
-  `KettlePadding` TASTY section after `ASTs` — on both generation paths — closing the physical-EOF hazard
-  behind dotc `TreeUnpickler.readModifiers`'s unguarded `ABSTRACT`-case lookahead. The padding name is
-  interned at assemble time (last name-table index) so no pre-existing name ref shifts; the old
-  padding-less `assemble(nameTable, asts)` overload is deleted; every emission path (production +
-  test-helper) routes through the `NameTableWriter`-taking overloads. `CorruptedClassfileFixtureTest` 4/4
-  and `OkHttpConsumerProofTest` 4/4 GREEN on the default leg — SC4 sweep confirms all 144 derived okhttp
-  `.tasty` carry `[ASTs, KettlePadding]` and none ends on `0x09`; the three-class real-JVM probe executes
-  to `WebSocketListener|Task|MemoryCache`. Every golden ASTs byte array unchanged; only
-  `kettle-tasty-emitter/src/main` changed among all `src/main` paths. The pre-existing
-  `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty` remains out of scope (Phase 34/v1.5).
-Last activity: 2026-09-09 — executed 30-03-PLAN.md (see `last_activity` in frontmatter for full detail).
+Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — COMPLETE, 4/4 plans.
+Next: Phase 31 (Data Object Derivation) — DATAOBJ-01/02; `kettle-model/src/main` `KotlinDecls.kt:404`
+  `require(!isData || primaryConstructorParams.isNotEmpty())` guard doesn't account for `KDeclKind.OBJECT`.
+Status: Phase 30 closed via 30-04. THE FIX (30-03) landed in `kettle-tasty-emitter/src/main` (4 files:
+  `NameTableWriter.kt`, `TastyFileWriter.kt`, `Scala3TastyEmitter.kt`, `TastyEmitter.kt`) — an
+  unconditional zero-length `KettlePadding` TASTY section after `ASTs` on both generation paths, closing the
+  physical-EOF hazard behind dotc `TreeUnpickler.readModifiers`'s unguarded `ABSTRACT`-case lookahead.
+  30-04 ran the full engine gate on BOTH matrix legs strictly sequentially (3.8.4 + 3.3.8, exit 0, 1492
+  tests / 0 failures each), the Gradle-transform regression subset (10 classes / 30 tests / 0 failures,
+  `spike.*` excluded), and proved the frozen boundary against git-log anchor `543e355` (only
+  `kettle-tasty-emitter/src/main`, 4 files). `30-GATE-EVIDENCE.md` records 4 `## Verdict: PASS` sections;
+  SC4 = SYSTEMIC-but-BOUNDED (3 of 144 derived `.tasty`, all fixed). CORRUPT-01 / CORRUPT-02 ticked
+  Validated in REQUIREMENTS.md (unticked 11 → 9). Out-of-scope: the separate pre-existing
+  `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake` routed to Phase 34 / v1.5.
+Last activity: 2026-09-09 — executed 30-04-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 3/4 plans)
+Progress: [██░░░░░░░░] 20% (1/5 phases complete; Phase 30 done, 4 plans)
 
 ## Performance Metrics
 
@@ -78,6 +79,9 @@ Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 
 | 30    | 30-01 | ~40 min  | 3     | 7     | Wave-0 scaffolding; CorruptedClassfileFixtureTest RED by design (AIOOBE 214/214) |
 | 30    | 30-02 | ~25 min  | 2     | 5     | OkHttpConsumerProofTest (4 @Test); real okhttp-jvm SC4 sweep + probes RED by design |
 | 30    | 30-03 | ~45 min  | 2     | 11    | THE FIX: unconditional trailing KettlePadding section; both Wave-0 suites GREEN (default leg) |
+| 30    | 30-04 | ~55 min  | 3     | 8     | Closing: both-legs engine gate green (3.8.4 + 3.3.8, 1492 tests / 0 fail each), 30-GATE-EVIDENCE.md, frozen-boundary proof, CORRUPT-01/02 ticked |
+
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks.
 
 ## Accumulated Context
 
@@ -100,9 +104,26 @@ roadmap creation:
 - EXAMPLE-01 is the milestone's sole closing phase (34), depending on all four fix phases — cannot run
   standalone or early.
 
+v1.4 decisions made during Phase 30 execution:
+
+- The trailing TASTY section Kettle emits after `ASTs` is named `KettlePadding`, deliberately NOT one of
+  dotc's four standard section names (`ASTs`/`Positions`/`Comments`/`Attributes`) — dotc registers a real
+  `PositionsSectionUnpickler` for `"Positions"`, so that name would hand it a zero-length reader and MOVE
+  the crash rather than remove it. An unrecognised name is recorded by `TastyUnpickler.loadSections` and
+  never parsed, which is exactly the "physical margin, no semantics" behaviour wanted. (`30-GATE-EVIDENCE.md`
+  § Deviations 1; `30-03-SUMMARY.md`.)
+- The Phase 30 fix is UNCONDITIONAL — `TastyFileWriter.assemble` appends the zero-length `KettlePadding`
+  section for every emitted unit on both generation paths, never special-cased to `ABSTRACT`-ending files —
+  closing the whole bug class (any pickled tree ending on a lookahead-sensitive byte) rather than the one
+  `WebSocketListener` instance. (`30-RESEARCH.md` Open Question 1; `30-GATE-EVIDENCE.md` § SC4.)
+
 ### Pending Todos
 
-None yet.
+- **Phase 32 (ABSTRACT-01) starting point:** `Scala3TreePickler.defDef`'s own `flags` block
+  (`kettle-tasty-emitter/.../pickle/Scala3TreePickler.kt:539-544`) writes ONLY `EXTENSION` — it never
+  writes `ABSTRACT`/`Deferred` for a method at all. Concrete entry point for ABSTRACT-01's method-level
+  abstractness work. Found incidentally during Phase 30 research (`30-RESEARCH.md` step 10), deliberately
+  untouched there. Recorded in `30-GATE-EVIDENCE.md` § 7.
 
 ### Blockers/Concerns
 
@@ -113,14 +134,21 @@ None yet.
   `[ASTs, KettlePadding]`; `OkHttpConsumerProofTest`'s three-class probe `classOf` now uses
   `MemoryCache[?, ?]` (generic class — latent probe bug unmasked once the AIOOBE crash was fixed). No
   `src/main` scope creep; documented in `30-03-SUMMARY.md`.
-- Pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty` — surfaces on the full
-  `OkHttpClient.Builder().build()` closure, unrelated to CORRUPT-01/02, routed to Phase 34 / v1.5. The
-  `OkHttpConsumerProofTest` Builder probe does not assert `result.success`; its 3 unconditional
-  `assertFalse`s (no AIOOBE / no `WebSocketListener` diagnostic / no `is broken`) all pass.
+- **KNOWN, ROUTED FORWARD, NOT FIXED** — the separate pre-existing `scala.MatchError: 162` (`APPLIEDtpt`)
+  on `okhttp3/Handshake` (reached via `okhttp3/Call` → `okhttp3/Response`). Different exception type
+  (`MatchError`, not AIOOBE) at a different code path (type-reading, not modifier-reading); named by
+  neither CORRUPT-01 nor CORRUPT-02; already on PROJECT.md's deferred-to-v2 list. Confirmed present on
+  BOTH matrix legs in Phase 30's gate (3.8.4 routes via `Handshake.tasty`, 3.3.8 via `Handshake.class`).
+  Routed explicitly to **Phase 34** (`examples/consumer-showcase`'s real-OkHttp acceptance will hit it —
+  `Handshake` is in `OkHttpClient.Builder().build()`'s reachable closure) and as a **v1.5 candidate**. See
+  `30-GATE-EVIDENCE.md` § 7. The `OkHttpConsumerProofTest` Builder probe does not assert `result.success`;
+  its 3 unconditional `assertFalse`s (no AIOOBE / no `WebSocketListener` diagnostic / no `is broken`) all
+  pass on both legs — CORRUPT-01/02's own symptom is closed.
 - The phase's `evidence/` `.txt` files embed volatile JUnit `@TempDir` paths; expect churn on reruns.
 
 ## Session Continuity
 
-Last session: 2026-09-09T22:30:00.000Z
+Last session: 2026-09-09T23:55:00.000Z
 Resume file: None
-Stopped at: Completed 30-03-PLAN.md (commits 05b415c, 4fa83e0). Next: execute 30-04-PLAN.md (closing).
+Stopped at: Completed 30-04-PLAN.md — Phase 30 closed (both-legs gate green, 30-GATE-EVIDENCE.md,
+  CORRUPT-01/02 ticked Validated). Next: Phase 31 (Data Object Derivation).

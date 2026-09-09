@@ -1,0 +1,50 @@
+Phase 30 closing gate -- DEFAULT matrix leg (Scala 3.8.4)
+========================================================
+
+COMMAND (verbatim, one sequential Gradle invocation):
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+            :kettle-metadata-frontend:test :kettle-consumer:test :kettle-consumer-support:test \
+            :kettle-testkit:test :kettle-compiler-plugin:test --rerun-tasks
+
+  (--rerun-tasks, not --rerun: a first attempt with --rerun returned several :test tasks
+   UP-TO-DATE / FROM-CACHE -- the same cached-no-op hazard 29-GATE-EVIDENCE.md documented.
+   --rerun-tasks forced a genuine fresh execution of every task in the graph.)
+
+EXIT CODE: 0
+RESULT:    BUILD SUCCESSFUL in 9m 48s
+           63 actionable tasks: 63 executed   (zero UP-TO-DATE, zero FROM-CACHE)
+
+Confirmation every gated :test task executed for real this run (no cache):
+  $ grep -E "Task :[a-z-]+:test " raw-3.8.4.log | grep -E "UP-TO-DATE|FROM-CACHE|SKIPPED"
+  (no output -- all 8 test tasks ran)
+
+PER-MODULE TEST COUNTS (read from <module>/build/test-results/test/*.xml, never estimated)
+-----------------------------------------------------------------------------------------
+  module                      classes  tests  failures  errors  skipped
+  kettle-model                   6      122      0        0       0
+  kettle-mapper                 17      181      0        0       0
+  kettle-tasty-emitter          52      424      0        0       0
+  kettle-metadata-frontend      13       79      0        0       0
+  kettle-consumer                6       33      0        0       0
+  kettle-consumer-support        2       19      0        0       0
+  kettle-testkit                37      183      0        0       0
+  kettle-compiler-plugin        77      451      0        0       0
+  ------------------------------------------------------------------
+  TOTAL                        210     1492      0        0       0
+
+PHASE-30 REGRESSION TESTS -- executed and PASSED on this leg
+-----------------------------------------------------------
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest    tests=4 failures=0 errors=0
+  > the synthetic fixture's derived ASTs section ends on the TASTY ABSTRACT tag         PASSED
+  > the synthetic fixture's derived tasty carries a trailing zero-length non-standard section  PASSED
+  > the synthetic fixture's derived tasty file no longer ends on a lookahead-sensitive modifier byte  PASSED
+  > a Scala 3 consumer loads and executes the ABSTRACT-terminated fixture through real scalac  PASSED
+
+dev.kettle.testkit.consumer.OkHttpConsumerProofTest          tests=4 failures=0 errors=0
+  > the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries  PASSED
+  > every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section  PASSED
+  > real scalac loads and executes all three ABSTRACT-terminated okhttp classes         PASSED
+  > referencing OkHttpClient Builder no longer crashes the classfile reader             PASSED
+
+Scala leg: 3.8.4 (kettle-testkit's ScalaOracle default; dotc resolves WebSocketListener via
+its tasty-first loader SymbolLoaders.TastyLoader on this leg).

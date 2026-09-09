@@ -1,0 +1,73 @@
+Phase 30 closing gate -- LTS matrix leg (Scala 3.3.8)
+====================================================
+
+Run STRICTLY SEQUENTIALLY -- started only after the 3.8.4 leg fully finished
+(BUILD SUCCESSFUL in 9m 48s, exit 0). Never two Gradle invocations concurrently.
+
+COMMAND (verbatim, one sequential Gradle invocation):
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+            :kettle-metadata-frontend:test :kettle-consumer:test :kettle-consumer-support:test \
+            :kettle-testkit:test :kettle-compiler-plugin:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+EXIT CODE: 0
+RESULT:    BUILD SUCCESSFUL in 11m 23s
+           63 actionable tasks: 63 executed   (zero UP-TO-DATE, zero FROM-CACHE)
+
+Confirmation every gated :test task executed for real this run (no cache):
+  $ grep -E "Task :[a-z-]+:test " raw-3.3.8.log | grep -E "UP-TO-DATE|FROM-CACHE|SKIPPED"
+  (no output -- all 8 test tasks ran)
+
+Confirmation the LTS dotc was genuinely used (kettle-testkit CorruptedClassfileFixtureTest stdout):
+  [CorruptedClassfileFixtureTest] derived kettle/corrupt/AbstractNoCompanion.tasty:
+    232 bytes, sections=[ASTs, KettlePadding] on Scala 3.3.8
+
+PER-MODULE TEST COUNTS (read from <module>/build/test-results/test/*.xml, never estimated)
+-----------------------------------------------------------------------------------------
+  module                      classes  tests  failures  errors  skipped
+  kettle-model                   6      122      0        0       0
+  kettle-mapper                 17      181      0        0       0
+  kettle-tasty-emitter          52      424      0        0       0
+  kettle-metadata-frontend      13       79      0        0       0
+  kettle-consumer                6       33      0        0       0
+  kettle-consumer-support        2       19      0        0       0
+  kettle-testkit                37      183      0        0       0
+  kettle-compiler-plugin        77      451      0        0       3
+  ------------------------------------------------------------------
+  TOTAL                        210     1492      0        0       3
+
+The 3 skipped (kettle-compiler-plugin, dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest):
+  - two same-named extensions from different files are importable together and both resolve
+  - two same-named extensions in different Kotlin objects are wildcard-importable together
+  - the receiver type genuinely discriminates so the wrong result type is rejected
+These are pre-existing Scala-version-gated acceptance tests (extension-ambiguity resolution
+differs between the 3.3.x LTS and 3.8.x lines); they are @Enabled only on the newer leg and
+run GREEN there (0 skipped on the 3.8.4 leg above). Unrelated to Phase 30 / CORRUPT-01/02.
+
+PHASE-30 REGRESSION TESTS -- executed and PASSED on this leg
+-----------------------------------------------------------
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest    tests=4 failures=0 errors=0
+  > the synthetic fixture's derived ASTs section ends on the TASTY ABSTRACT tag         PASSED
+  > the synthetic fixture's derived tasty carries a trailing zero-length non-standard section  PASSED
+  > the synthetic fixture's derived tasty file no longer ends on a lookahead-sensitive modifier byte  PASSED
+  > a Scala 3 consumer loads and executes the ABSTRACT-terminated fixture through real scalac  PASSED
+
+dev.kettle.testkit.consumer.OkHttpConsumerProofTest          tests=4 failures=0 errors=0
+  > the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries  PASSED
+  > every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section  PASSED
+  > real scalac loads and executes all three ABSTRACT-terminated okhttp classes         PASSED
+  > referencing OkHttpClient Builder no longer crashes the classfile reader             PASSED
+
+Why THIS leg is the one that literally closes the reported symptom
+-----------------------------------------------------------------
+On 3.3.8 dotc resolves okhttp3 symbols via its classfile-first loader (ClassfileParser /
+ClassfileLoader), the path that produced the ORIGINAL bug report's exact wording
+("class file okhttp3/WebSocketListener.class is broken (version 52.0) ... Index 499 out of
+bounds for length 499"). The regenerated builder-probe evidence for this leg
+(30-02-okhttp-builder-probe-scala-3.3.8.txt) shows the Handshake residual routing through
+`okhttp3/Call.class` -> `okhttp3/Response.class` -> `okhttp3/Handshake.class` (the .class
+loader), and confirms ALL THREE original markers ABSENT:
+    MARKER: ArrayIndexOutOfBoundsException -> ABSENT
+    MARKER: WebSocketListener             -> ABSENT
+    MARKER: is broken                     -> ABSENT
+The only residual is the separate, pre-existing `scala.MatchError: 162` (APPLIEDtpt) on
+Handshake -- 30-RESEARCH.md Open Question 2, routed forward to Phase 34 / v1.5, NOT asserted.

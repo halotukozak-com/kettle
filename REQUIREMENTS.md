@@ -64,14 +64,14 @@ Phase 22 — because that boundary is exactly where all five bugs live.
 
 ### Corrupted Classfile Fix
 
-- [ ] **CORRUPT-01**: Kettle's derived-jar assembler never emits a classfile that crashes a downstream JVM
+- [x] **CORRUPT-01**: Kettle's derived-jar assembler never emits a classfile that crashes a downstream JVM
   classfile reader. Root-cause and fix the specific corruption behind `okhttp3/WebSocketListener.class is
   broken (version 52.0) ... ArrayIndexOutOfBoundsException: Index 499 out of bounds for length 499` — the
   most severe of the five findings, since it's bytecode-level corruption, not merely a TASTY-representation
   gap like the other four. Root-causing this FIRST (before the other four, if scheduling allows) is
   recommended: a genuinely broken `.class` file is a correctness bug regardless of which library or
   construct triggers it, and understanding its root cause may inform how the other fixes are implemented.
-- [ ] **CORRUPT-02**: A real regression test against real `com.squareup.okhttp3:okhttp-jvm`'s
+- [x] **CORRUPT-02**: A real regression test against real `com.squareup.okhttp3:okhttp-jvm`'s
   `OkHttpClient`/`OkHttpClient.Builder`/`WebSocketListener` confirms the derived classfile is well-formed
   and loads correctly under real scalac, with no classfile-reader crash.
 
@@ -127,15 +127,17 @@ Which phases cover which requirements. Populated during roadmap creation.
 | BYTEARRAY-02 | Phase 32 | Pending |
 | ABSTRACT-01 | Phase 32 | Pending |
 | ABSTRACT-02 | Phase 32 | Pending |
-| CORRUPT-01 | Phase 30 | Pending |
-| CORRUPT-02 | Phase 30 | Pending |
+| CORRUPT-01 | Phase 30 | Validated |
+| CORRUPT-02 | Phase 30 | Validated |
 | EXAMPLE-01 | Phase 34 | Pending |
 
 **Coverage:**
 - v1.4 requirements: 11 total
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
+- Validated: 2/11 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09)
+- Pending: 9/11
 
 ---
 *Requirements defined: 2026-09-09*
-*Last updated: 2026-09-09 — ROADMAP.md created: 11/11 requirements mapped across 5 phases (30-34), zero orphaned requirements*
+*Last updated: 2026-09-09 — Phase 30 closed: CORRUPT-01 / CORRUPT-02 ticked Validated, evidence `.planning/phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; only `kettle-tasty-emitter/src/main` changed)*
