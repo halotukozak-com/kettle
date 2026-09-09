@@ -151,10 +151,10 @@ specific real-world failure is gone — never typecheck-only proof.
   candidate, not silently folded into this milestone (explicit scope discipline, matching REQUIREMENTS.md's
   own Out of Scope table).
 
-- [ ] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
+- [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
   TASTY-representation gap); root-caused and fixed FIRST since its lesson may inform the other four —
-  **Requirements**: CORRUPT-01, CORRUPT-02
+  **Requirements**: CORRUPT-01, CORRUPT-02 — completed 2026-09-09
 - [ ] **Phase 31: Data Object Derivation** — the smallest, most contained fix: a one-line `require` guard in
   `KotlinDecls.kt:404` doesn't account for `kind == KDeclKind.OBJECT`, aborting a Kotlin `data object`
   singleton's WHOLE containing jar — **Requirements**: DATAOBJ-01, DATAOBJ-02
@@ -212,8 +212,13 @@ investigation, not assumed up front)
   probe executes to `WebSocketListener|Task|MemoryCache`). Every golden ASTs byte array unchanged. The
   pre-existing `MatchError: 162` on `Handshake.tasty` remains out of scope (Phase 34/v1.5). Only
   `kettle-tasty-emitter/src/main` changed (see `30-03-SUMMARY.md`)
-- [ ] 30-04-PLAN.md — closing: both-legs gate, `30-GATE-EVIDENCE.md` (all four SCs), tick CORRUPT-01/02
-  (the ONLY plan that touches REQUIREMENTS.md)
+- [x] 30-04-PLAN.md — closing: both-legs gate, `30-GATE-EVIDENCE.md` (all four SCs), tick CORRUPT-01/02
+  (the ONLY plan that touches REQUIREMENTS.md) — done 2026-09-09. Full engine gate green on BOTH Scala
+  matrix legs (3.8.4: 210 classes / 1492 tests / 0 failures; 3.3.8: same + 3 pre-existing version-gated
+  skips), run strictly sequentially; Gradle-transform subset 10 classes / 30 tests / 0 failures;
+  frozen-boundary proven against git-log anchor `543e355` (only `kettle-tasty-emitter/src/main`, 4 files);
+  CORRUPT-01/02 ticked Validated. The separate pre-existing `MatchError: 162` (`APPLIEDtpt`) on
+  `okhttp3/Handshake` routed forward to Phase 34 / v1.5 (see `30-GATE-EVIDENCE.md` § 7)
 
 ### Phase 31: Data Object Derivation
 

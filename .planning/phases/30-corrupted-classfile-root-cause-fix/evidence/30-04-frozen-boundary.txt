@@ -1,0 +1,56 @@
+Phase 30 closing plan (30-04) -- frozen-engine-boundary proof
+=============================================================
+
+ANCHOR RESOLUTION (git-log-derived, never a hardcoded SHA)
+---------------------------------------------------------
+Method: the phase's first commit is the earliest commit touching
+        .planning/phases/30-corrupted-classfile-root-cause-fix/ ; its parent is the anchor.
+
+  $ git log --format=%H --reverse -- .planning/phases/30-corrupted-classfile-root-cause-fix/ | head -1
+  7a602ef5f2ece0d3472666c50555fcb54e5026a7   ("docs(30): phase context -- Corrupted Classfile Root-Cause & Fix")
+
+  $ git rev-parse 7a602ef5f2ece0d3472666c50555fcb54e5026a7^
+  543e355527bbe6a4192bbb885de5c49b8c116756
+
+  $ git log --oneline -1 543e355527bbe6a4192bbb885de5c49b8c116756
+  543e355 docs: create milestone v1.4 roadmap (5 phases)
+
+RESOLVED ANCHOR: 543e355527bbe6a4192bbb885de5c49b8c116756
+HEAD at gate time: 32f2f0a90c74012c631a23d68ff235e63cb14280
+                   ("docs(30-03): complete THE FIX plan -- trailing KettlePadding TASTY section")
+
+CHECK 1 -- the eight frozen src/main paths MUST show an empty diff
+-----------------------------------------------------------------
+  $ git diff --stat 543e355527bbe6a4192bbb885de5c49b8c116756..HEAD -- \
+      kettle-model/src/main kettle-mapper/src/main kettle-metadata-frontend/src/main \
+      kettle-consumer/src/main kettle-consumer-support/src/main kettle-gradle-plugin/src/main \
+      kettle-sbt-plugin/src/main kettle-mill-plugin/src/main
+
+  (no output -- eight paths byte-unchanged across the whole phase)
+
+RESULT: PASS -- empty diff. kettle-model / kettle-mapper / kettle-metadata-frontend and all five
+delivery-layer modules' src/main are byte-identical to the pre-phase anchor.
+
+CHECK 2 -- kettle-tasty-emitter/src/main MUST list EXACTLY four files
+-------------------------------------------------------------------
+  $ git diff --stat 543e355527bbe6a4192bbb885de5c49b8c116756..HEAD -- kettle-tasty-emitter/src/main
+
+   .../dev/kettle/emitter/Scala3TastyEmitter.kt       |  8 ++-
+   .../main/kotlin/dev/kettle/emitter/TastyEmitter.kt |  8 ++-
+   .../dev/kettle/emitter/pickle/NameTableWriter.kt   | 18 ++++++
+   .../dev/kettle/emitter/pickle/TastyFileWriter.kt   | 71 ++++++++++++++++------
+   4 files changed, 82 insertions(+), 23 deletions(-)
+
+  $ git diff --name-only 543e355527bbe6a4192bbb885de5c49b8c116756..HEAD -- kettle-tasty-emitter/src/main
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/Scala3TastyEmitter.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/TastyEmitter.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/NameTableWriter.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyFileWriter.kt
+
+RESULT: PASS -- exactly the four files 30-RESEARCH.md predicted:
+  pickle/NameTableWriter.kt, pickle/TastyFileWriter.kt, Scala3TastyEmitter.kt, TastyEmitter.kt
+
+CONCLUSION
+----------
+Only kettle-tasty-emitter/src/main changed among all nine modules' src/main this phase, verified
+against git-log-derived anchor 543e355 (parent of the phase's first commit). Frozen boundary held.

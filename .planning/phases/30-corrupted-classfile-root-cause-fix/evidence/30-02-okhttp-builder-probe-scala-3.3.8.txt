@@ -1,0 +1,30 @@
+Scala matrix leg: 3.3.8
+
+compiled Scala source:
+package kettle.consumer.okhttp
+
+object OkHttpBuilderConsumer {
+  def run(): String = {
+    val client = new okhttp3.OkHttpClient.Builder().build()
+    if (client eq null) "null" else "ok"
+  }
+}
+
+result.success = false
+result.errorCount = 1
+
+MARKER: ArrayIndexOutOfBoundsException -> ABSENT
+MARKER: WebSocketListener -> ABSENT
+MARKER: is broken -> ABSENT
+MARKER: scala.MatchError: 162 / Handshake -> PRESENT -- PRE-EXISTING, OUT OF PHASE-30 SCOPE (30-RESEARCH.md Open Question 2; PROJECT.md's deferred APPLIEDtpt/162)
+
+FULL COMPILER OUTPUT:
+Error while emitting /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15198958193402128600/OkHttpBuilderConsumer.scala
+Could not read definition method execute in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15959389750099015500/okhttp-jvm-derived.jar(okhttp3/Call.class). Caused by the following exception:
+dotty.tools.dotc.core.UnpicklingError: Could not read definition class Response in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15959389750099015500/okhttp-jvm-derived.jar(okhttp3/Response.class). Caused by the following exception:
+dotty.tools.dotc.core.UnpicklingError: Could not read definition class Handshake in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15959389750099015500/okhttp-jvm-derived.jar(okhttp3/Handshake.class). Caused by the following exception:
+scala.MatchError: 162 (of class java.lang.Integer)
+
+Run with -Ydebug-unpickling to see full stack trace.
+1 error found
+

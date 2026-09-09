@@ -1,0 +1,7 @@
+Scala 3.3.8
+total derived .tasty entries (SC4 denominator) = 144
+ABSTRACT-terminated (.tasty whose ASTs section ends on 0x09 == TastyFormat.ABSTRACT):
+count = 3
+  okhttp3/WebSocketListener.tasty -- 516 bytes
+  okhttp3/internal/concurrent/Task.tasty -- 330 bytes
+  okhttp3/internal/dns/MemoryCache.tasty -- 576 bytes

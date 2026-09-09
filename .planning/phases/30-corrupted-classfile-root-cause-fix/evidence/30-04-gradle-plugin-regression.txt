@@ -1,0 +1,55 @@
+Phase 30 closing gate -- kettle-gradle-plugin transform-regression subset (Scala 3.8.4 default leg)
+================================================================================================
+
+Run STRICTLY SEQUENTIALLY -- started only after BOTH engine legs (3.8.4, then 3.3.8) fully
+finished. Never concurrent with any other Gradle/sbt/Mill build.
+
+SCOPE DECISION -- the dev.kettle.gradle.spike.* package is DELIBERATELY EXCLUDED
+------------------------------------------------------------------------------
+This subset runs the ten real-GradleRunner derived-jar / transform acceptance tests -- the
+genuine regression surface for a change to the emitted .tasty framing (a trailing TASTY
+section). It deliberately EXCLUDES the whole dev.kettle.gradle.spike.* package (the sbt /
+Mill / scala-cli subprocess suite): those are ~hours of real external-tool runs and carry a
+known, Phase-26-owned ExternalLauncher.launch() stream-read-before-waitFor hang documented in
+27-GATE-EVIDENCE.md section 6. Phase 30 changed nothing in any delivery-layer module
+(kettle-gradle-plugin/src/main is byte-frozen -- see 30-04-frozen-boundary.txt), so the
+spike suite cannot regress from this phase's work; running it would add hang risk and hours
+of runtime for zero additional signal about a kettle-tasty-emitter change.
+
+COMMAND (verbatim):
+  ./gradlew :kettle-gradle-plugin:test --rerun \
+    --tests "dev.kettle.gradle.ArrowTransformAcceptanceTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformAcceptanceTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformCachingTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformSanityProbeTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformSubstitutionControlTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformVerificationTest" \
+    --tests "dev.kettle.gradle.KettleGradlePluginFunctionalTest" \
+    --tests "dev.kettle.gradle.KettleGradlePluginTest" \
+    --tests "dev.kettle.gradle.ScalaConsumerDependencyTest" \
+    --tests "dev.kettle.gradle.StdlibPassThroughTest"
+
+EXIT CODE: 0
+RESULT:    BUILD SUCCESSFUL in 7m 58s
+           :kettle-gradle-plugin:test  -- executed (--rerun forced; not UP-TO-DATE)
+           58 actionable tasks: 29 executed, 29 up-to-date
+
+PER-CLASS COUNTS (from kettle-gradle-plugin/build/test-results/test/*.xml)
+------------------------------------------------------------------------
+  ArrowTransformAcceptanceTest              tests=1  failures=0 errors=0 skipped=0
+  ConsumerTransformAcceptanceTest           tests=1  failures=0 errors=0 skipped=0
+  ConsumerTransformCachingTest              tests=4  failures=0 errors=0 skipped=0
+  ConsumerTransformSanityProbeTest          tests=1  failures=0 errors=0 skipped=0
+  ConsumerTransformSubstitutionControlTest  tests=1  failures=0 errors=0 skipped=0
+  ConsumerTransformVerificationTest         tests=1  failures=0 errors=0 skipped=0
+  KettleGradlePluginFunctionalTest          tests=5  failures=0 errors=0 skipped=0
+  KettleGradlePluginTest                    tests=5  failures=0 errors=0 skipped=0
+  ScalaConsumerDependencyTest               tests=5  failures=0 errors=0 skipped=0
+  StdlibPassThroughTest                     tests=6  failures=0 errors=0 skipped=0
+  ------------------------------------------------------------------------
+  TOTAL                          10 classes  30 tests  0 failures  0 errors  0 skipped
+
+Console tally: 30 "PASSED", 0 "FAILED".
+
+No ExternalLauncher.launch() hang occurred (the excluded spike suite is where that risk lives;
+this GradleRunner subset completed cleanly on its first --rerun-forced attempt).
