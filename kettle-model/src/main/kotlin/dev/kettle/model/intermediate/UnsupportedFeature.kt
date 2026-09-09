@@ -100,6 +100,27 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * cause and unaffected by this category.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
+    /**
+     * A METHOD or CONSTRUCTOR type parameter whose upper bound references a type parameter declared by an
+     * ENCLOSING CLASS — e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`.
+     * `Scala3TreePickler.defDef` calls `selfAwareConstructorLevelTypeParam` with `owner = null`, so the
+     * bound's `TYPEREF` for the class type parameter has no enclosing class to qualify against and
+     * `typeRef` throws `IllegalArgumentException: type-parameter reference '<N>' has no enclosing class to
+     * qualify it`. Because `DerivedJarAssembler`'s emit loop has no per-unit `try/catch`, ONE such member
+     * aborts the WHOLE jar — measured in exactly 3 real `org.http4k:http4k-core:6.58.0.0` units
+     * (`org.http4k.lens.LensExtractor` / `LensInjector` / `BiDiLens`), 31-RESEARCH.md step 9.
+     *
+     * This is a DISTINCT generics gap, not one of v1.4's five diagnosed findings. Per the user decision of
+     * 2026-09-09 (.planning/research/post-v1.4-candidates.md § "Thread 2"), v1.4 only REFUSES it — Kettle's normal skip-with-warning
+     * contract — so the containing jar derives with a small, named, documented skip set instead of aborting.
+     * The REAL fix (thread `owner` into `defDef`'s type-parameter-bound pickling, plus a per-unit
+     * `try/catch` in the emit loop) is a v1.5 item. Deliberately distinct from
+     * [FBOUNDED_METHOD_TYPE_PARAMETER] (a SELF-referential method bound; a different root cause, a JVM
+     * erasure residual) and from [CLASS_LEVEL_APPLIED_FBOUND] (a class-level APPLIED bound; a TASTY
+     * tag-selection bug). A method bound referencing another METHOD type parameter of the same method
+     * (Arrow's `Atomic.update <V, U : V, R>`) is NOT affected and still ships.
+     */
+    ENCLOSING_CLASS_TYPE_PARAM_BOUND("method type-parameter bound referencing an enclosing class type parameter", "v1.5 candidate"),
     OTHER("unsupported construct", "v1 representability limit"),
 }
 
