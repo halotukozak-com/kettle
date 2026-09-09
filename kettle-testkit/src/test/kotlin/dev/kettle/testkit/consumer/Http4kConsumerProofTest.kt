@@ -141,8 +141,8 @@ class Http4kConsumerProofTest {
                 "${entries.keys.filter { it.startsWith("org/http4k/core/") }.sorted()}",
         )
         assertTrue(
-            "org/http4k/routing/Wildcard.tasty" in entries.keys,
-            "expected org/http4k/routing/Wildcard.tasty among derived entries; derived .tasty key set size " +
+            "org/http4k/core/Wildcard.tasty" in entries.keys,
+            "expected org/http4k/core/Wildcard.tasty among derived entries; derived .tasty key set size " +
                 "= ${entries.size}; org/http4k/core/ entries present: " +
                 "${entries.keys.filter { it.startsWith("org/http4k/core/") }.sorted()}",
         )
@@ -227,7 +227,7 @@ class Http4kConsumerProofTest {
               }
               def run(): String =
                 describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream) + "|" +
-                  org.http4k.routing.Wildcard.toString
+                  org.http4k.core.Wildcard.toString
             }
             """.trimIndent()
         val result =
