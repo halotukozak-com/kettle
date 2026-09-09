@@ -288,9 +288,17 @@ measurement, 31-02). All five delivery-layer modules stay frozen.
   pre-existing blocker each (kettle-mapper `NESTED_CLASS`/`SEALED_HIERARCHY_NOT_EMITTABLE`;
   kettle-tasty-emitter `fun<R:OUT>` enclosing-bound at `Scala3TreePickler.typeRef:1035`), handed to
   31-04/31-05 in `evidence/31-03-*` (see `31-03-SUMMARY.md`)
-- [ ] 31-04-PLAN.md — the nested-in-a-sealed-class-body `data object` route: measured
+- [x] 31-04-PLAN.md — the nested-in-a-sealed-class-body `data object` route: measured
   `31-NESTED-OBJECT-VERDICT.md` first, then `kettle-model` + `kettle-mapper` + `kettle-tasty-emitter`;
-  emitted as a PLAIN Scala 3 `object` (`case object`/`Mirror.Singleton` deferred to v1.5)
+  emitted as a PLAIN Scala 3 `object` (`case object`/`Mirror.Singleton` deferred to v1.5) — done
+  2026-09-10, native dotc TASTY ground truth measured for both plain/case variants; the 08-07
+  nested-object exclusion narrowed by exactly one case (sealed-hierarchy child), pinned by 8 mapper
+  tests (3 negative/narrowness cases); `DataObjectFixtureTest`'s `nested sealed` method PASSED at rung 3
+  (real scalac `-Werror` + real JVM: `"mem|str"`); `Http4kConsumerProofTest` still RED but confirmed —
+  via a throwaway mapper-only probe — to be EXCLUSIVELY the separate `fun<R:OUT>` blocker (`BodyMode`
+  itself maps cleanly: 0 mapperUnsupported, `isSealed=true`, 2 `@Child`, `nestedObjects=[Memory,Stream]`);
+  a real false positive (operator-alias `apply` forwarder on `BodyMode.Memory`/`.Stream`'s own `invoke`)
+  found and fixed mid-plan (see `31-04-SUMMARY.md`)
 - [ ] 31-05-PLAN.md — a narrow `kettle-mapper` `refuse` for a method/constructor type parameter bounded by
   an ENCLOSING CLASS type parameter (`UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`); the whole
   real http4k-core jar derives with exactly 3 documented `org.http4k.lens.*` skips; SC3 green
@@ -416,7 +424,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (2/6 plans), 32-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (4/6 plans), 32-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -450,7 +458,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 3/6            | In progress | -          |
+| 31. Data Object Derivation                        | v1.4      | 4/6            | In progress | -          |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |

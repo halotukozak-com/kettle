@@ -2,46 +2,53 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 31 (Data Object Derivation) IN PROGRESS (3/6 plans). THE kettle-model fix has landed:
-  KClassDecl.init's two data-class guards (KotlinDecls.kt:404/:408) now accept isData && kind==OBJECT &&
-  params==[] and nothing else new. DataObjectRequireTest (5/5), MetadataDataObjectExtractionTest (2/2),
-  and DataObjectFixtureTest's bare + sealed-sibling methods are GREEN at rung 3 (real scalac -Werror +
-  real JVM: \"hi from BareSingleton\", \"dot|line(3)\"). DataObjectFixtureTest's nested-sealed method and
-  all 4 Http4kConsumerProofTest methods remain RED, each for a DIFFERENT, independent, pre-existing
-  blocker than before (kettle-mapper's NESTED_CLASS/SEALED_HIERARCHY_NOT_EMITTABLE refusal; and
-  kettle-tasty-emitter's fun<R:OUT> enclosing-type-param defect at Scala3TreePickler.typeRef:1035) —
-  exactly as 31-RESEARCH.md predicted, now measured and handed to 31-04/31-05. No requirement ticked yet
-  (DATAOBJ-01/02 owned exclusively by 31-06). Next up: 31-04 (kettle-mapper nested-sealed-child route)."
-stopped_at: "Completed 31-03-PLAN.md — THE kettle-model fix. KotlinDecls.kt:404/:408 relaxed (2-line diff,
-  messages byte-unchanged); kettle-model + kettle-metadata-frontend suites green; DataObjectFixtureTest
-  bare/sealed-sibling GREEN at rung 3; nested-sealed and Http4kConsumerProofTest re-measured and handed
-  to 31-04/31-05 with real numbers in evidence/31-03-*."
-last_updated: "2026-09-10T00:10:00.000Z"
-last_activity: "2026-09-10 — executed 31-03-PLAN.md (THE kettle-model fix). Task 1: relaxed both
-  KClassDecl.init requires (KotlinDecls.kt:404/:408) to also accept kind == KDeclKind.OBJECT — a
-  2-line diff (11 insertions/2 deletions incl. a new explanatory comment), both failure MESSAGES
-  byte-unchanged. ./gradlew :kettle-model:test — 0 failures, DataObjectRequireTest 5/5 green (was 4/5).
-  ./gradlew :kettle-metadata-frontend:test — 0 failures, MetadataDataObjectExtractionTest 2/2 green (was
-  1/2). Exactly one src/main file changed in the whole repo (confirmed via git diff --stat across all
-  nine v1.4-relevant modules). Task 2 (pure re-measurement, zero code changes): DataObjectFixtureTest —
-  shape guard + bare + sealed-sibling PASSED at rung 3 (real scalac -Werror + real JVM:
-  BareSingleton.greet() -> \"hi from BareSingleton\"; Shape2 exhaustive match -> \"dot|line(3)\");
-  nested-sealed still FAILED with the exact predicted mapperUnsupported combination (NESTED_CLASS x2 +
-  SEALED_HIERARCHY_NOT_EMITTABLE x1); derivation counts patched=5 created=0 backed=4 skipped=0 match
-  31-RESEARCH.md step 5 exactly. Http4kConsumerProofTest — all 4 methods still FAILED, but extraction no
-  longer throws for the real http4k-core-6.58.0.0.jar; the jar now aborts one stage later in
-  kettle-tasty-emitter on the pre-existing IllegalArgumentException 'type-parameter reference IN has no
-  enclosing class to qualify it' at Scala3TreePickler.typeRef:1035 (reached via defDef), confirmed
-  identical across all 4 methods and an exact match to 31-RESEARCH.md step 9's prediction. Evidence
-  written to evidence/31-03-model-fix-scala-3.8.4.txt and evidence/31-03-http4k-post-model-fix-
-  scala-3.8.4.txt (the latter carrying a ## Handoff section for 31-04/31-05). Captured the nested case's
-  full real-scalac E006 transcript via a temporary, uncommitted scratch JUnit probe (created, run,
-  deleted — zero net test-file diff). Commits: 241470f (Task 1), a95d818 (Task 2)."
+status: "Phase 31 (Data Object Derivation) IN PROGRESS (4/6 plans). 31-04 (nested sealed-child object
+  route) has landed: kettle-model's Scala3ObjectDef.init pairing invariant narrowed to an explicit
+  partition (standalone singleton vs paired case-class companion, discriminated by operatorAlias==null
+  on any apply-named method); kettle-mapper routes a nested sealed-hierarchy-child object/data object
+  through the parent's companion with an owner-qualified JVM facade name and owner-qualified TERM @Child;
+  kettle-tasty-emitter pickles + runtime-backs the standalone nested module (real MODULE$).
+  DataObjectFixtureTest's nested-sealed method is now GREEN at rung 3 (real scalac -Werror + real JVM:
+  \"mem|str\"). Http4kConsumerProofTest remains RED (all 4 methods) — confirmed via a throwaway
+  mapper-only probe that BodyMode itself now maps cleanly (0 mapperUnsupported, isSealed, 2 @Child,
+  nestedObjects=[Memory,Stream]); the abort is exclusively the separate, pre-existing fun<R:OUT>
+  enclosing-type-param blocker in org.http4k.lens.*, 31-05's job. A real false positive (operator-alias
+  apply forwarder on BodyMode.Memory/.Stream's own `invoke`) was found deriving real http4k-core and
+  fixed mid-plan. No requirement ticked yet (DATAOBJ-01/02 owned exclusively by 31-06). Next up: 31-05
+  (kettle-mapper enclosing-class-type-parameter refuse)."
+stopped_at: "Completed 31-04-PLAN.md — nested sealed-child object route across kettle-model +
+  kettle-mapper + kettle-tasty-emitter. DataObjectFixtureTest's nested-sealed method GREEN at rung 3;
+  Http4kConsumerProofTest still RED but for the SEPARATE, already-known fun<R:OUT> blocker only (BodyMode
+  itself confirmed mapping cleanly via a throwaway probe)."
+last_updated: "2026-09-10T00:55:00.000Z"
+last_activity: "2026-09-10 — resumed and completed 31-04-PLAN.md (nested sealed-child object route).
+  Task 1 (31-NESTED-OBJECT-VERDICT.md) was already committed by a prior, stalled session — verified sound
+  and complete (all 8 verdict sections, both native TastyPrinter dumps present, no source changed) rather
+  than redone. Task 2: kettle-model's Scala3ObjectDef.init nestedObjects/nestedClasses pairing invariant
+  narrowed to an explicit partition; kettle-mapper's KotlinToScala3Mapper routes a nested sealed-child
+  object/data object through mapObjectDef into the parent's companion with an owner-qualified
+  jvmFacadeInternalName; SealedHierarchySynthesis builds an owner-qualified TERM @Child for such a child.
+  New NestedObjectSealedChildTest (8 tests, 3 negative/narrowness cases). ./gradlew :kettle-model:test
+  and :kettle-mapper:test both green, whole suites. Task 3: Scala3TreePickler.moduleClass emits a
+  standalone nestedObjects entry (no nestedClasses sibling) as a plain VALDEF+TYPEDEF pair after the
+  paired entries; RuntimeBackingSpec gained standaloneNestedModuleSpecsFor yielding a MODULE_FACADE spec.
+  ./gradlew :kettle-tasty-emitter:test — 424 passed, 0 failed, zero golden-byte movement.
+  DataObjectFixtureTest — all 4 methods PASS, nested case real-JVM-executes \"mem|str\". Found + fixed a
+  real false positive deriving real http4k-core: Scala3ObjectDef.init's orphaned-companion discriminator
+  wrongly rejected BodyMode.Memory/.Stream (each declares operator fun invoke(InputStream), forwarded by
+  FIDELITY-02 to a method literally named \"apply\") — fixed by keying off operatorAlias==null instead of
+  mere method name; added a regression test. Http4kConsumerProofTest still RED (all 4 methods) but
+  confirmed via a throwaway, never-committed mapper-only probe that BodyMode maps cleanly (0
+  mapperUnsupported, isSealed=true, 2 @Child annotations, nestedObjects=[Memory,Stream]) — the abort is
+  exclusively the separate fun<R:OUT> blocker (31-05's job). Evidence written to
+  evidence/31-04-nested-green-scala-3.8.4.txt and evidence/31-04-http4k-post-nested-scala-3.8.4.txt.
+  Confirmed zero byte-diff across all 5 delivery-layer modules + kettle-metadata-frontend/src/main across
+  the whole plan span. Commits: 3153147 (Task 2), cc2cc94 (Task 3); Task 1 was a66e8f1 (prior session)."
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 6
-  completed_plans: 3
+  completed_plans: 4
   percent: 17
 ---
 
@@ -64,25 +71,34 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 31 (Data Object Derivation) — IN PROGRESS, 3/6 plans.
-Next: 31-04-PLAN.md — the `kettle-mapper` nested-sealed-child route (route a nested `object`/`data
-  object` sealed child through the companion-hosted mechanism, per 31-RESEARCH.md's recommendation),
-  closing `DataObjectFixtureTest`'s `nested sealed` method.
+Phase: 31 (Data Object Derivation) — IN PROGRESS, 4/6 plans.
+Next: 31-05-PLAN.md — the `kettle-mapper` enclosing-class-type-parameter `refuse` (a method type
+  parameter bounded by an enclosing class type parameter, `fun <R : OUT>` in `LensInjector<IN,OUT>`),
+  closing `Http4kConsumerProofTest`'s `fun <R:OUT>` blocker with a graceful per-unit skip instead of a
+  whole-jar abort.
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31's Wave-0 scaffolding
-  (31-01, 31-02) and THE `kettle-model` fix (31-03) are complete. 31-03 relaxed both `KClassDecl.init`
-  guards (`KotlinDecls.kt:404`/`:408`, 2-line diff, messages byte-unchanged) — `kettle-model` and
-  `kettle-metadata-frontend` suites fully green; `DataObjectFixtureTest`'s `bare` + `sealed sibling`
-  methods now PASS at rung 3 (real scalac `-Werror` + real JVM: `"hi from BareSingleton"`,
-  `"dot|line(3)"`). `DataObjectFixtureTest`'s `nested sealed` method and all 4 `Http4kConsumerProofTest`
-  methods remain RED, each now for a DIFFERENT, later, independent, pre-existing blocker (measured and
-  recorded in `evidence/31-03-*`, not assumed) — a `kettle-mapper` gap (nested-object-in-sealed-body
-  refusal, `NESTED_CLASS`/`SEALED_HIERARCHY_NOT_EMITTABLE`, 31-04's job) and a `kettle-tasty-emitter` gap
-  (`fun <R:OUT>` enclosing-type-param bound at `Scala3TreePickler.typeRef:1035`, 31-05's job). Exactly one
-  `src/main` file changed in the whole repository this phase so far (`KotlinDecls.kt`); no requirement
-  ticked (DATAOBJ-01/02 owned exclusively by the closing plan, 31-06).
-Last activity: 2026-09-10 — executed 31-03-PLAN.md (see `last_activity` in frontmatter for full detail).
+  (31-01, 31-02), THE `kettle-model` fix (31-03), and the nested sealed-child object route (31-04) are
+  complete. 31-04 measured native dotc TASTY ground truth for a nested singleton child of a sealed parent
+  (`31-NESTED-OBJECT-VERDICT.md`: plain `object`, not `case object`) and routed it across `kettle-model` +
+  `kettle-mapper` + `kettle-tasty-emitter` — the 08-07 nested-object exclusion narrowed by exactly one
+  case (sealed-hierarchy child), pinned by 8 mapper tests including 3 negative/narrowness cases.
+  `DataObjectFixtureTest`'s `nested sealed` method now PASSES at rung 3 (real scalac `-Werror` + real JVM:
+  `"mem|str"`). `Http4kConsumerProofTest` remains RED (all 4 methods), but confirmed — via a throwaway,
+  never-committed mapper-only probe — to be EXCLUSIVELY the separate, pre-existing `fun <R:OUT>`
+  enclosing-type-param blocker in `org.http4k.lens.*` (31-05's job); `BodyMode` itself now maps cleanly (0
+  mapperUnsupported entries, `classDef.isSealed=true`, 2 real `@Child` annotations,
+  `nestedObjects=[Memory,Stream]`). A real false positive (an operator-alias `apply` forwarder from
+  `BodyMode.Memory`/`.Stream`'s own `operator fun invoke`) was found deriving real http4k-core and fixed
+  mid-plan (`kettle-model`'s orphaned-companion discriminator now keys off `operatorAlias == null`, not
+  mere method name). Three `src/main` files changed this plan (`Scala3Tree.kt`, `KotlinToScala3Mapper.kt`,
+  `SealedHierarchySynthesis.kt`, `Scala3TreePickler.kt`, `RuntimeBackingSpec.kt` — all within the 4
+  unfrozen v1.4 engine modules); zero byte-diff confirmed across all 5 delivery-layer modules +
+  `kettle-metadata-frontend/src/main`; no requirement ticked (DATAOBJ-01/02 owned exclusively by the
+  closing plan, 31-06).
+Last activity: 2026-09-10 — resumed and executed 31-04-PLAN.md (see `last_activity` in frontmatter for
+  full detail).
 
-Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans; Phase 31 in progress, 3/6 plans).
+Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans; Phase 31 in progress, 4/6 plans).
   Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added 2026-09-09 by user decision —
   a dedicated closing infra phase after the five engine fixes, not folded into any of them. See ROADMAP.md
   § Phase 35.
@@ -102,8 +118,9 @@ Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 do
 | 31    | 31-01 | ~45 min  | 3     | 13    | Wave-0 scaffolding A: dataObjectFixture source set (javap-confirmed real data object bytecode), http4kProbe, DataObjectEvidence, DerivedTastyLoadSweep; DataObjectFixtureTest RED on KotlinDecls.kt:404 |
 | 31    | 31-02 | ~50 min  | 2     | 7     | Wave-0 scaffolding B: DataObjectRequireTest (5/5, 1 RED), MetadataDataObjectExtractionTest (2/2, 1 RED, front end exonerated), Http4kConsumerProofTest (4/4 RED, identical root cause) against real http4k-core:6.58.0.0 |
 | 31    | 31-03 | ~40 min  | 2     | 12    | THE FIX: KClassDecl.init's two data-class guards relaxed (2-line diff); DataObjectFixtureTest bare/sealed-sibling GREEN at rung 3; nested-sealed + Http4kConsumerProofTest re-measured, each RED for a new, later, independent, pre-existing blocker, handed to 31-04/31-05 |
+| 31    | 31-04 | ~45 min  | 3     | 11    | Nested sealed-child object route: 31-NESTED-OBJECT-VERDICT.md (native dotc TASTY ground truth, plain-object decision) + kettle-model/kettle-mapper/kettle-tasty-emitter route; DataObjectFixtureTest nested-sealed GREEN at rung 3 ("mem|str"); Http4kConsumerProofTest still RED but confirmed exclusively the separate fun<R:OUT> blocker (BodyMode itself maps cleanly) |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 (in progress) = 3 plans, 7 tasks.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 (in progress) = 4 plans, 10 tasks.
 
 ## Accumulated Context
 
@@ -150,24 +167,19 @@ v1.4 decisions made during Phase 30 execution:
 
 ### Pending Todos
 
-- **31-04 starting point (kettle-mapper nested-sealed-child route):** `KotlinToScala3Mapper.
-  mapTopLevelClass` refuses every class-body-nested `object` with `UnsupportedConstruct.NESTED_CLASS`
-  (`:305-315`), which then makes `SealedHierarchySynthesis.unrepresentableReason` downgrade the whole
-  hierarchy to an ordinary open type (`SEALED_HIERARCHY_NOT_EMITTABLE`). 31-RESEARCH.md's recommendation:
-  route a nested `object`/`data object` sealed child through the SAME companion-hosted mechanism already
-  used for nested `data class` children (`Scala3ObjectDef.nestedClasses`/`nestedObjects`), include it in
-  `childIsEmittable`. `DataObjectFixtureTest`'s `nested sealed` method + `evidence/31-03-model-fix-
-  scala-3.8.4.txt`'s full E006 transcript are the committed target/starting point.
-- **31-05 starting point (kettle-tasty-emitter fun<R:OUT> defect):** `Scala3TreePickler.defDef` calls
-  `selfAwareConstructorLevelTypeParam(owner=null)`, so a method type-param bound referencing an enclosing
-  class type-param (`fun <R : OUT> …` in `LensInjector<IN,OUT>`) throws
+- **31-05 starting point (kettle-mapper enclosing-class-type-parameter refuse):** `Scala3TreePickler.defDef`
+  calls `selfAwareConstructorLevelTypeParam(owner=null)`, so a method type-param bound referencing an
+  enclosing class type-param (`fun <R : OUT> …` in `LensInjector<IN,OUT>`) throws
   `IllegalArgumentException: type-parameter reference 'IN'/'OUT' has no enclosing class to qualify it` at
-  `Scala3TreePickler.typeRef:1035`, aborting the WHOLE jar (no per-unit try/catch in
-  `DerivedJarAssembler.assembleFromModule`). PROJECT.md's 2026-09-09 user decision: `refuse` this shape
-  in `kettle-mapper` for v1.4 (3 documented skips: `LensExtractor`/`LensInjector`/`BiDiLens`), defer the
-  real generics fix (threading `owner` into `defDef`) to v1.5. Confirmed THIS run (31-03) to be the new,
-  immediate blocker on the real http4k-core jar once extraction stops aborting first —
-  `evidence/31-03-http4k-post-model-fix-scala-3.8.4.txt` § Handoff.
+  `Scala3TreePickler.typeRef` (now `:1053` post-31-04's own line-shifting edits), aborting the WHOLE jar
+  (no per-unit try/catch in `DerivedJarAssembler.assembleFromModule`). PROJECT.md's 2026-09-09 user
+  decision: `refuse` this shape in `kettle-mapper` for v1.4 (3 documented skips:
+  `LensExtractor`/`LensInjector`/`BiDiLens`), defer the real generics fix (threading `owner` into
+  `defDef`) to v1.5. Confirmed THIS run (31-04) to still be the ONLY remaining blocker on the real
+  http4k-core jar — a throwaway mapper-only probe (deleted, never committed) measured 0
+  enclosing-class-type-parameter refusals today (the mapper does not yet refuse this shape at all) and
+  confirmed `BodyMode` itself maps cleanly (0 mapperUnsupported entries) — see
+  `evidence/31-04-http4k-post-nested-scala-3.8.4.txt`.
 - **Phase 32 (ABSTRACT-01) starting point:** `Scala3TreePickler.defDef`'s own `flags` block
   (`kettle-tasty-emitter/.../pickle/Scala3TreePickler.kt:539-544`) writes ONLY `EXTENSION` — it never
   writes `ABSTRACT`/`Deferred` for a method at all. Concrete entry point for ABSTRACT-01's method-level
@@ -202,9 +214,10 @@ v1.4 decisions made during Phase 30 execution:
 
 ## Session Continuity
 
-Last session: 2026-09-10T00:10:00.000Z
+Last session: 2026-09-10T00:55:00.000Z
 Resume file: None
-Stopped at: Completed 31-03-PLAN.md — THE kettle-model fix (KotlinDecls.kt:404/:408 relaxed;
-  DataObjectFixtureTest bare/sealed-sibling GREEN at rung 3; nested-sealed + Http4kConsumerProofTest
-  re-measured and handed to 31-04/31-05 in evidence/31-03-*). Next: 31-04-PLAN.md (kettle-mapper
-  nested-sealed-child route).
+Stopped at: Completed 31-04-PLAN.md — nested sealed-child object route (31-NESTED-OBJECT-VERDICT.md +
+  kettle-model + kettle-mapper + kettle-tasty-emitter). DataObjectFixtureTest's nested-sealed method
+  GREEN at rung 3 ("mem|str"); Http4kConsumerProofTest still RED but confirmed exclusively for the
+  separate fun<R:OUT> blocker (31-05's job) via a throwaway probe. Next: 31-05-PLAN.md (kettle-mapper
+  enclosing-class-type-parameter refuse).
