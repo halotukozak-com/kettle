@@ -7,10 +7,10 @@ resolved kettle.http4kJvm.files:
 RESULT: derivation THREW java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
 
 java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
-	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1035)
-	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1270)
-	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:877)
-	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:979)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1053)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1288)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:895)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:997)
 	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:551)
 	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:136)
 	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:115)

@@ -1,0 +1,78 @@
+Phase 31 Plan 04, Task 3 -- current state of Http4kConsumerProofTest after this plan's changes (Scala
+matrix leg 3.8.4, the default leg).
+
+Command run: ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.Http4kConsumerProofTest"
+
+RESULT: all four methods FAILED. This is EXPECTED per the plan's own instruction ("It may still be RED for
+the fun <R : OUT> blocker (31-05's job) -- that is EXPECTED and must NOT be worked around here") and per
+this test class's own KDoc ("EXPECTED STATE UNTIL 31-03, 31-04 AND 31-05 LAND: this class is RED").
+
+Real stack trace (identical failure on all four methods -- `deriveRecording`'s own `derive()` call throws
+before any method's own assertions run):
+
+  java.lang.IllegalArgumentException: type-parameter reference 'IN' has no enclosing class to qualify it
+      at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1053)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1288)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:895)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:997)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:551)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:136)
+      at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:115)
+      at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+      at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+      at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+      at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
+
+This IS the `fun <R : OUT>` / method-type-parameter-bounded-by-an-enclosing-class-type-parameter blocker
+31-RESEARCH.md step 9 identified (the three `org.http4k.lens.*` units: `LensExtractor`, `LensInjector`,
+`BiDiLens`). It fires during EMISSION (`Scala3TreePickler`), not extraction or mapping, and currently has
+NO mapper-level `refuse()` guarding it -- so it aborts the WHOLE `DerivedJarAssembler.assemble()` call for
+one of those three later units, before `assemble()` can ever return a `DerivedJar` to the test. Per the
+project's own recorded user decision (`.planning/research/post-v1.4-candidates.md` SS "Thread 2",
+2026-09-09), the real generics fix is deferred to v1.5; 31-05's own job is to add the missing mapper-level
+`refuse()` so this construct is skipped with a diagnostic instead of aborting the whole jar. Neither the
+refuse() nor the real generics fix is this plan's job, and neither was touched here.
+
+DOES THE BodyMode MAPPER-DEGRADATION ASSERTION (test 2's own part (a),
+"the real http4k-core jar's sealed data object hierarchies survive mapping") NOW PASS?
+
+`deriveRecording`'s own `derive()` call throws (above) BEFORE test 2's own assertion body ever runs, so the
+Gradle-reported PASSED/FAILED verdict on that method reflects the whole-jar abort, not part (a) specifically.
+To answer the question directly rather than by inference, this plan ran a THROWAWAY probe (Kettle's own
+"no permanent task added" convention, matching Task 1's own `scalaOracle`-jar approach) that calls exactly
+the production mapping step `DerivedJarAssembler.assembleFromModule` itself calls BEFORE emission --
+`MetadataModuleExtractor.extractFrom(http4kCoreJar, siblingJars)` then `KotlinToScala3Mapper().map(module)`
+-- and inspected the resulting `MapResult` directly, with NO emission step (so the later, unrelated
+`org.http4k.lens.*` emitter crash never fires). The probe was deleted immediately after this measurement;
+it was never committed.
+
+Measured, real output (this session, Scala 3.8.4):
+
+  === BodyMode-related mapperUnsupported entries (0) ===
+  === total mapperUnsupported entries: 43 ===
+  === enclosing-class-type-parameter refusals (0) ===
+  === BodyMode unit found: true ===
+    classDef.isSealed = true
+    classDef.annotations.size = 2
+    objectDef.nestedObjects.map{simpleName} = [Memory, Stream]
+
+Reading this directly against test 2's own part (a) assertion body
+(`d.mapperUnsupported.filter { (NESTED_CLASS || SEALED_HIERARCHY_NOT_EMITTABLE) && declarationName startsWith
+"org.http4k.core.BodyMode"/"org.http4k.lens.ParamMeta"/"org.http4k.server.ServerConfig" }.isEmpty()`):
+
+  YES -- part (a) WOULD PASS if `derive()` returned. Zero BodyMode-related mapperUnsupported entries exist;
+  the hierarchy's `classDef.isSealed = true` with 2 real `@Child` annotations (Memory + Stream); and
+  `objectDef.nestedObjects` carries both singletons by their bare names, exactly this plan's own routing.
+  This directly confirms this plan's Task 2/3 work: `BodyMode` -- http4k's own real nested-`data object`
+  sealed hierarchy -- maps and would emit correctly; it is NOT the reason the test class stays red.
+
+  Also measured: `enclosing-class-type-parameter refusals = 0` -- confirming there is currently NO
+  mapper-level refuse for the `fun <R : OUT>`-shaped construct at all (the mapper lets it through
+  silently, and the EMITTER throws instead). This is precisely the gap 31-05 is scoped to close, and this
+  measurement is direct evidence for that plan's own starting point, not something this plan should act on.
+
+STILL RED: all four `Http4kConsumerProofTest` methods, because the real http4k-core jar's `org.http4k.lens.*`
+units (`LensExtractor`/`LensInjector`/`BiDiLens`) are not yet refused by the mapper and crash the emitter,
+aborting the whole `assemble()` call -- one layer past this plan's own scope, exactly as
+`31-CONTEXT.md`/`31-RESEARCH.md`/this plan's own `<constraints>` block already anticipated. Not worked
+around here, per explicit instruction.
