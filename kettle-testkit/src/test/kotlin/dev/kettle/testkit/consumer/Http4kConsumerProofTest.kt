@@ -196,7 +196,8 @@ class Http4kConsumerProofTest {
                 .filter {
                     it.reason.contains("enclosing class", ignoreCase = true) &&
                         it.reason.contains("type parameter", ignoreCase = true)
-                }.map { it.declarationName }
+                    // 31-05: declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
+                }.map { it.declarationName.substringBeforeLast('.').substringBeforeLast('.') }
                 .toSet()
         assertEquals(
             expectedEnclosingBoundRefusals,
