@@ -24,10 +24,9 @@ class TastyAttributionPassTest {
     fun `uuidOf recovers exactly the uuid TastyFileWriter wrote into the header`() {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        val nameTable = names.toByteArray()
         assertArrayEquals(
-            TastyFileWriter.uuidBytes(nameTable, asts),
-            TastyAttributionPass.uuidOf(TastyFileWriter.assemble(nameTable, asts)),
+            TastyFileWriter.uuidBytes(names, asts),
+            TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)),
             "header parse drifted from TastyFileWriter's layout (tooling string is '" +
                 TastyVersionTarget.TOOLING + "')",
         )
@@ -63,7 +62,7 @@ class TastyAttributionPassTest {
         val tastyPath = tmp.resolve("kettle/emitted/Foo.tasty")
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        Files.write(tastyPath, TastyFileWriter.assemble(names.toByteArray(), asts))
+        Files.write(tastyPath, TastyFileWriter.assemble(names, asts))
 
         val report = TastyAttributionPass.run(tmp)
 
@@ -102,7 +101,7 @@ class TastyAttributionPassTest {
         Files.writeString(nested.resolve("notes.txt"), "not a tasty file")
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        Files.write(nested.resolve("Foo.tasty"), TastyFileWriter.assemble(names.toByteArray(), asts))
+        Files.write(nested.resolve("Foo.tasty"), TastyFileWriter.assemble(names, asts))
 
         val report = TastyAttributionPass.run(tmp)
 

@@ -1092,7 +1092,7 @@ class Scala3TreePicklerTest {
     private fun pickled(unit: Scala3SourceUnit): Pair<ByteArray, List<String>> {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
-        val layout = TastyDump.parse(TastyFileWriter.assemble(names.toByteArray(), asts))
+        val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts))
         return asts to layout.names
     }
 
