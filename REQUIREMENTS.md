@@ -74,14 +74,23 @@ why Phase 2's foundation spikes exist before implementation commits, mirroring v
 
 ### Mill Delivery
 
-- [ ] **MILL-01**: A Scala 3 Mill module mixes in a `KettleConsumerModule`-style trait (one header-import
+- [x] **MILL-01**: A Scala 3 Mill module mixes in a `KettleConsumerModule`-style trait (one header-import
   line + one trait mixin) and its plain Kotlin `mvnDeps` are automatically substituted with Kettle-derived
   jars on BOTH `compileClasspath` and `runClasspath` targets before `scalac` runs — no other manual step.
-- [ ] **MILL-02**: The derived-jar-producing Mill target returns a `PathRef` and participates correctly in
+  **Validated** — see `.planning/phases/28-mill-delivery/28-GATE-EVIDENCE.md` (section 1; both-target
+  substitution + a real forked-JVM run printing `KETTLE-MILL-RUN=8`, plus the persistent-daemon isolation
+  question CLOSED with a decisive `KETTLE-MILL-FORK-PROOF` measurement).
+- [x] **MILL-02**: The derived-jar-producing Mill target returns a `PathRef` and participates correctly in
   Mill's own content-hash task caching — a second consecutive build is a no-op, and Mill's remote/persistent
   caching does not silently drop the derived jar (a bare `os.Path`/non-`PathRef` return is a located bug).
-- [ ] **MILL-03**: Real published `io.arrow-kt:arrow-core`, consumed via the new Mill plugin, compiles and
+  **Validated** — see `.planning/phases/28-mill-delivery/28-GATE-EVIDENCE.md` (section 2; three-run
+  cold/warm/cache-deleted no-op proof, byte-identical mtime on the warm run, every derived entry
+  `PathRef`-wrapped and `.dest`-rooted).
+- [x] **MILL-03**: Real published `io.arrow-kt:arrow-core`, consumed via the new Mill plugin, compiles and
   executes on a real JVM — the Mill-delivery analogue of CVALID-01, scoped to delivery correctness only.
+  **Validated** — see `.planning/phases/28-mill-delivery/28-GATE-EVIDENCE.md` (section 3; real Maven Central
+  Arrow, both targets derived, real forked-JVM execution matching the v1.2 Gradle / SBT-04 precedent
+  byte-for-byte).
 
 ### scala-cli — Honest Answer
 
@@ -147,17 +156,17 @@ Which phases cover which requirements. Populated during roadmap creation.
 | SBT-02 | Phase 27 | Validated |
 | SBT-03 | Phase 27 | Validated |
 | SBT-04 | Phase 27 | Validated |
-| MILL-01 | Phase 28 | Pending |
-| MILL-02 | Phase 28 | Pending |
-| MILL-03 | Phase 28 | Pending |
+| MILL-01 | Phase 28 | Validated |
+| MILL-02 | Phase 28 | Validated |
+| MILL-03 | Phase 28 | Validated |
 | SCALACLI-01 | Phase 29 | Pending |
 
 **Coverage:**
 - v1.3 requirements: 13 total
 - Mapped to phases: 13 (100%)
 - Unmapped: 0 ✓
-- Validated: 9 (SHARE-01/02/03, TSPIKE-01/02, SBT-01/02/03/04) — Pending: 4
+- Validated: 12 (SHARE-01/02/03, TSPIKE-01/02, SBT-01/02/03/04, MILL-01/02/03) — Pending: 1
 
 ---
 *Requirements defined: 2026-09-06*
-*Last updated: 2026-09-08 — Phase 27 closed (27-05): SBT-01/02/03/04 Validated (`27-GATE-EVIDENCE.md`), 9 Validated / 4 Pending.*
+*Last updated: 2026-09-09 — Phase 28 closed (28-06): MILL-01/02/03 Validated (`28-GATE-EVIDENCE.md`), 12 Validated / 1 Pending.*

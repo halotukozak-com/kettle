@@ -130,9 +130,10 @@ re-validated this milestone; only delivery correctness is.
   both `Compile` and `Runtime` classpaths, isolated via a forked subprocess, cached, validated against real
   published Arrow — **Requirements**: SBT-01, SBT-02, SBT-03, SBT-04 —
   **COMPLETE 2026-09-08** (5/5 plans; `27-GATE-EVIDENCE.md`; SBT-01..04 Validated)
-- [ ] **Phase 28: Mill Delivery** — `kettle-mill-plugin`, one trait mixin substitutes derived jars on both
+- [x] **Phase 28: Mill Delivery** — `kettle-mill-plugin`, one trait mixin substitutes derived jars on both
   `compileClasspath` and `runClasspath` targets, `PathRef`-cached via Mill's own task-caching model, validated
-  against real published Arrow — **Requirements**: MILL-01, MILL-02, MILL-03
+  against real published Arrow — **Requirements**: MILL-01, MILL-02, MILL-03 —
+  **COMPLETE 2026-09-09** (6/6 plans; `28-GATE-EVIDENCE.md`; MILL-01..03 Validated)
 - [ ] **Phase 29: scala-cli — Honest Answer** — documentation states the honest, measured scala-cli answer
   (`scala-cli export --sbt|--mill` then apply the new plugin), proven to actually work end-to-end, not just
   asserted — **Requirements**: SCALACLI-01
@@ -294,9 +295,16 @@ sequenced after sbt per the research's architecture-shape/validation-target orde
   genuinely re-derives; MEASURED FINDING that Mill's OWN Task-level evaluator cache, not just
   DerivedJarCache, drives the warm no-op, requiring a `mill clean` step to genuinely re-test the negative
   control; Open Question 4 CLOSED — Rung 1 fired, monolithic Task shape retained, recorded in-source)
-- [ ] 28-05-PLAN.md — MILL-03: real published Arrow, both targets derived, executed on a real JVM
-- [ ] 28-06-PLAN.md — closing plan: `28-GATE-EVIDENCE.md`, phase gate, verify the frozen EIGHT-path boundary,
-  tick MILL-01..03 (the only plan that touches REQUIREMENTS.md)
+- [x] 28-05-PLAN.md — MILL-03: real published Arrow, both targets derived, executed on a real JVM —
+  completed 2026-09-09 (`MillPluginArrowValidationTest`: real Maven Central `arrow-core-jvm:2.2.3` resolved
+  on the first attempt, zero Kettle in Arrow's own build, both targets content-identified derived, original
+  absent, kotlin-stdlib byte-identical, zero `Kettle: skipped` lines, real compile of Arrow's exhaustive
+  matching/variance/`swap()` + real forked-JVM `KETTLE-MILL-ARROW=...` byte-identical to the v1.2 Gradle /
+  SBT-04 precedent; all three of Phase 28's requirement bars now have real measured evidence on disk)
+- [x] 28-06-PLAN.md — closing plan: `28-GATE-EVIDENCE.md`, phase gate, verify the frozen EIGHT-path boundary,
+  tick MILL-01..03 (the only plan that touches REQUIREMENTS.md) — completed 2026-09-09 (frozen boundary
+  byte-unchanged against anchor `f8ab52b`; spike suite `BUILD SUCCESSFUL in 36m 6s`, full suite `BUILD
+  SUCCESSFUL in 39m 15s`, 26 classes / 57 tests / 0 failures; MILL-01/02/03 Validated)
 
 ### Phase 29: scala-cli — Honest Answer
 
@@ -351,7 +359,7 @@ Phase 28 (the documented redirect targets must actually exist and work)
 | 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
 | 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
 | 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
-| 28. Mill Delivery                                 | v1.3      | 5/6            | In progress | -          |
+| 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 0/?            | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -374,7 +382,7 @@ exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/mil
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
 the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 3/5 phases, 13 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
+**v1.3: 4/5 phases, 19 plans complete — IN PROGRESS (started 2026-09-07).** "Build-Tool Delivery Beyond
 Gradle" — 13/13 requirements mapped across Phases 25-29 (SHARE-01/02/03 → 25; TSPIKE-01/02 → 26;
 SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements. Phase 25
 (Shared Consumer-Support Extraction) CLOSED 2026-09-07: new `kettle-consumer-support` module
@@ -416,4 +424,35 @@ subprocess in an unrelated Phase 26 negative-control test, traced to host memory
 orphaned `sbt-launch.jar` processes accumulated across the day, and one `@TempDir`-cleanup flake with zero
 assertion failure, both fully resolved and re-verified green; see `27-GATE-EVIDENCE.md` §5 for the full
 diagnosis), confirmed the frozen seven-path boundary byte-unchanged against anchor `bb20f36`, and ticked
-SBT-01/02/03/04 Validated.
+SBT-01/02/03/04 Validated. Phase 28 (Mill Delivery) CLOSED 2026-09-09: 28-01 (2026-09-08) created the real
+`kettle-mill-plugin/` self-hosted Mill 1.0.6 module (outside `settings.gradle.kts`), published it via a real
+`publishM2Local-arg` run (measured coordinate `dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT`), and
+CONFIRMED 28-RESEARCH Open Question 3 (zero tool-leak on the plugin's own compileClasspath) plus the bare
+header-import + mixin path CLOSED. 28-02 (2026-09-08, MILL-01 core) wrote `KettleClasspathOverride.substitute`
+(classify via `KotlinJarClassifier` → cache via `DerivedJarCache` → derive via a real `Jvm.callProcess`
+subprocess → substitute) wired into BOTH `compileClasspath` and `runClasspath` from the start;
+`MillPluginSubstitutionTest` proved both-target content-identified derivation, original absent, kotlin-stdlib
+byte-identical, and a real forked-JVM run printing `KETTLE-MILL-RUN=8`. 28-03 (2026-09-08) closed the phase's
+one genuinely open architectural question — the Mill-isolation deferral `26-SPIKE-VERDICT.md` §1 explicitly
+left for this phase: does Mill's own PERSISTENT daemon (unlike sbt's per-invocation model) change the
+isolation picture? MEASURED: it does not. A real hostile-neighboring sibling module across two invocations
+sharing one daemon left the `KettleModule`-mixed consumer tool-clean, and a decisive `KETTLE-MILL-FORK-PROOF`
+line from a THIRD invocation against a daemon that had just performed a real derivation confirmed
+`ConsumerMain`/`kotlin-metadata-jvm` remain unloadable from the daemon's own classloader — architecturally
+identical to sbt's already-measured PASS, not a weaker guarantee. 28-04 (2026-09-08, MILL-02) proved a
+three-run cache no-op (cold derives, warm run byte-identical mtime/SHA-256, cache-deleted-plus-`mill clean`
+control genuinely re-derives) and closed 28-RESEARCH Pitfall 6 with a measured finding that Mill's OWN
+Task-level evaluator cache, not just `DerivedJarCache`, drives the warm no-op; Open Question 4 (per-jar cache
+granularity) CLOSED with the monolithic Task shape retained. 28-05 (2026-09-09, MILL-03) derived real
+published `arrow-core-jvm:2.2.3` from Maven Central on both targets (zero Kettle in Arrow's own build,
+resolved on the first attempt) and executed it on a real forked JVM, output byte-identical to the v1.2 Gradle
+and Phase 27 sbt precedents; zero `Kettle: skipped` lines. 28-06 (2026-09-09, closing) wrote
+`28-GATE-EVIDENCE.md`, ran the phase gate STRICTLY SEQUENTIALLY (spike suite `BUILD SUCCESSFUL in 36m 6s`,
+full suite `BUILD SUCCESSFUL in 39m 15s`, 26 classes / 57 tests / 0 failures — both green on the first
+attempt, no hang or environmental blocker this time beyond one routine idle-orphaned-sbt-2.x-process cleanup),
+confirmed the frozen EIGHT-path boundary (seven-plus-one, `kettle-sbt-plugin/src/main` now joining the frozen
+set) byte-unchanged against anchor `f8ab52b`, and ticked MILL-01/02/03 Validated. (Disclosed correction: this
+close's own plan text assumed a 5-plan phase and cites "18 plans complete" in its literal acceptance check —
+Phase 28 actually ran 6 plans, 28-01 through 28-06, confirmed by `ls .planning/phases/28-mill-delivery/*-PLAN.md`;
+the true cumulative v1.3 total is 3+5+5+6 = 19 plans, used above instead of the plan's own miscounted 18,
+mirroring this project's established disclosed-correction precedent for anchor/wording authoring bugs.)
