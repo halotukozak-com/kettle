@@ -142,39 +142,52 @@ See `.planning/milestones/v1.3-ROADMAP.md`, `.planning/milestones/v1.3-REQUIREME
 
 </details>
 
-## Current Milestone: Planning v1.4
+## Current Milestone: v1.4 Engine Hardening
 
-**Status:** v1.3 shipped 2026-09-09. Next milestone (v1.4) not yet formally scoped — run
-`/gsd:new-milestone` to start its questioning/research/requirements/roadmap cycle.
+**Goal:** Fix the five real Kettle engine gaps found building `examples/consumer-showcase/` during v1.3 —
+all genuine, already root-caused via real measurement against real published Kotlin libraries, none of them
+hypothetical. This is a fidelity/correctness milestone, not a delivery milestone: it lifts v1.3's
+frozen-engine boundary (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`
+`src/main`) for the first time since v1.2 Phase 22, deliberately, because that's exactly where every one of
+these bugs lives. User confirmed this as v1.4's direction 2026-09-09 ("naprawa błędów" — fix the bugs).
 
-**Starting brief** (not a substitute for the milestone's own questioning phase). Candidates surfaced during
-v1.3 (all real, disclosed findings, none yet scoped as requirements):
+**Target features** (each already diagnosed to file/line or exact measured behavior — this is fix-and-
+regression-test work, not exploratory feature work):
 - **`data object` derivation crash** — Kotlin's zero-constructor-param singleton (1.9+) aborts deriving the
-  WHOLE containing jar; root cause located at `kettle-model/.../KotlinDecls.kt:404`'s `require(!isData ||
-  primaryConstructorParams.isNotEmpty())`, which doesn't account for `kind == KDeclKind.OBJECT`. Found via
-  real `http4k-core:6.58.0.0`.
-- **kotlinx-datetime JVM multi-file-class merge not handled** — Kotlin's own `@JvmMultifileClass` merging
-  isn't replicated; every type with both common+JVM source files derives into two conflicting top-level
-  `.class` facades in the same jar (confirmed for `DayOfWeek` and `LocalDateTime` independently).
+  WHOLE containing jar; root cause located at `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/
+  KotlinDecls.kt:404`'s `require(!isData || primaryConstructorParams.isNotEmpty())`, which doesn't account
+  for `kind == KDeclKind.OBJECT`. Found via real `org.http4k:http4k-core:6.58.0.0`
+  (`org.http4k.core.BodyMode$Memory`, a real nested `data object`).
+- **kotlinx-datetime JVM multi-file-class merge not handled** — Kotlin's own `@JvmMultifileClass`/`@JvmName`
+  merging isn't replicated; every type with both a common-source declaration and a JVM-specific one derives
+  into TWO conflicting top-level `.class` facades in the same jar, an ambiguous-import error. Confirmed for
+  `DayOfWeek` and `LocalDateTime` independently (dropping one still failed on the other) via real
+  `org.jetbrains.kotlinx:kotlinx-datetime-jvm`.
 - **A `kotlin.ByteArray`-typed parameter poisons Scala overload resolution for its whole method name** — one
-  unresolvable derived-TASTY reference blocks EVERY overload of that name, and even subclassing to avoid the
-  companion. Found via `okhttp3.RequestBody.create(...)`.
+  unresolvable derived-TASTY `kotlin.type.ByteArray` reference blocks EVERY overload of that name, and even
+  subclassing to avoid the companion entirely. Found via `okhttp3.RequestBody`'s `create(...)` cluster
+  (real `com.squareup.okhttp3:okhttp-jvm`).
 - **Concrete methods with real default bodies wrongly marked abstract in derived TASTY** — confirmed via
-  `javap` against real bytecode (`RequestBody.contentLength()`/`.isDuplex()`/`.isOneShot()`, `.sha256()`).
-- **A genuinely corrupted derived classfile** — merely referencing `okhttp3.OkHttpClient` (which transitively
-  touches `WebSocketListener`) crashes scalac's own classfile reader with an `ArrayIndexOutOfBoundsException`
-  — real bytecode corruption in the derived jar, the most severe of the five findings.
+  `javap` against real bytecode: `RequestBody.contentLength()`/`.isDuplex()`/`.isOneShot()` (ordinary open,
+  real default bodies) and `.sha256()` (`final`) all wrongly marked abstract in Kettle's derived TASTY.
+- **A genuinely corrupted derived classfile** (the most severe finding) — merely referencing
+  `okhttp3.OkHttpClient` (which transitively touches `WebSocketListener`) crashes scalac's own classfile
+  reader with `ArrayIndexOutOfBoundsException: Index 499 out of bounds for length 499` on
+  `okhttp3/WebSocketListener.class is broken (version 52.0)` — real bytecode corruption in the derived jar,
+  not merely a TASTY-representation gap like the other four.
 
-All five were found building `examples/consumer-showcase/` during v1.3 (a real Scala project consuming
-popular Kotlin libraries, consumer-side only) — genuinely out of v1.3's own scope (frozen `kettle-model`/
-`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` boundary all
-milestone), worked around with JDK equivalents so the example itself ships working end-to-end. Also
-carried forward: `SCALACLI-02` (a true scala-cli-native wrapper — v3's `TSPIKE-02`-adjacent NO-GO makes a
-shared shadow-repo mechanism unlikely, but a wrapper doesn't strictly need one; gated on demonstrated user
-demand), `METALS-01` (Metals/BSP-visible derived symbols for sbt/Mill), `DOCTOR-01` (a uniform `kettle
-doctor`/`--dry-run` diagnostic) — all explicitly deferred to v2+ by v1.3's own REQUIREMENTS.md, none yet
-re-scoped. EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen
-nested-plain-class `val` accessor-name gap (v1.2 Phase 24) remain open too.
+Each fix gets a real regression-test fixture (bare + realistic-shape, matching how the real library actually
+uses the construct) AND a real re-run against the actual triggering library (`http4k-core`, `kotlinx-
+datetime-jvm`, `okhttp-jvm`) to confirm the specific real-world failure is gone — this project's own
+"measured, not assumed" rung-3 discipline applied to bug-fixing, not just new-feature construction.
+
+**Deliberately NOT in v1.4's scope** (real candidates surfaced alongside these, explicitly deferred, not
+forgotten): `SCALACLI-02` (a true scala-cli-native wrapper), `METALS-01` (Metals/BSP-visible derived
+symbols for sbt/Mill), `DOCTOR-01` (a uniform `kettle doctor`/`--dry-run` diagnostic), and publishing
+`kettle-sbt-plugin`/`kettle-mill-plugin` to a public registry — all still v1.3's own deferred items, none
+re-scoped here since v1.4 is deliberately single-themed (engine correctness, not new delivery capability).
+EXTRACT-02's `PermittedSubclasses` (captured, unconsumed since v1.2) and the frozen nested-plain-class `val`
+accessor-name gap (v1.2 Phase 24) remain open too, not part of this milestone either.
 
 ## Requirements
 
@@ -520,5 +533,5 @@ the starting brief).
 | Frozen boundary widened to include `kettle-consumer`'s own `src/main` for the WHOLE of v1.3 (stricter than v1.2's one pre-blessed exception) | v1.3 is a delivery-only milestone — no Kotlin-fidelity work was in scope, so there was no reason to touch the engine at all | ✓ Good — byte-unchanged across all five phases, zero exceptions; five genuine engine gaps were found via `examples/consumer-showcase/` but correctly left untouched as out-of-milestone, tracked for v1.4 scoping instead |
 
 ---
-*Last updated: 2026-09-09 — v1.3 milestone (Build-Tool Delivery Beyond Gradle) shipped, 13/13 requirements
-Validated; v1.4 not yet scoped*
+*Last updated: 2026-09-09 — v1.4 (Engine Hardening) scoped: five real Kettle engine gaps found via
+`examples/consumer-showcase/` during v1.3, user-confirmed as the milestone's direction*
