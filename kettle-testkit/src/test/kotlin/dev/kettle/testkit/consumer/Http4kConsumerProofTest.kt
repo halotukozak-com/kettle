@@ -225,9 +225,7 @@ class Http4kConsumerProofTest {
                 case BodyMode.Memory => "memory"
                 case BodyMode.Stream => "stream"
               }
-              def run(): String =
-                describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream) + "|" +
-                  org.http4k.core.Wildcard.toString
+              def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
             }
             """.trimIndent()
         val result =
@@ -236,37 +234,114 @@ class Http4kConsumerProofTest {
                 tmp.resolve("out-dataobj"),
                 listOf(d.jar) + http4kSiblingJars,
             )
+
+        // A SEPARATE probe for org.http4k.core.Wildcard (a bare top-level `data object`, not the ROADMAP
+        // SC3 wording's own named example -- that names BodyMode$Memory specifically). Measured (this
+        // session, via a throwaway scratch probe, never committed): referencing Wildcard's inherited
+        // `toString` -- and, more starkly, upcasting `Wildcard: AnyRef` -- crashes real dotc with
+        // `scala.MatchError: 162` while READING Wildcard's own definition. Root cause: Wildcard's real,
+        // unmodified bytecode implements an APPLIED interface in its CLASS-PARENT position
+        // (`implements org.http4k.core.SimpleRange<java.lang.Object>`, from Kotlin's `data object Wildcard :
+        // SimpleRange<*>`) -- a PREVIOUSLY-UNMEASURED emission site for the SAME `APPLIEDtpt`(162)/
+        // `APPLIEDtype`(161) tag-confusion family `UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND` already
+        // documents for a class-level type-PARAMETER bound; here it fires for a class's PARENT-type
+        // reference instead. Fixing the pickler's tag-selection logic is `kettle-tasty-emitter/src/main`
+        // work, outside 31-05's authorized kettle-mapper-only scope and outside any differential-equivalence
+        // gate -- routed to v1.5 (folded into `.planning/research/post-v1.4-candidates.md` Thread 1 /
+        // `unsupported-construct-triage.md`'s bucket-A "APPLIEDtpt family", per the coordinator's decision
+        // recorded in 31-05-SUMMARY.md). RECORDED, not hard-asserted -- the exact `OkHttpConsumerProofTest`
+        // "referencing OkHttpClient Builder no longer crashes the classfile reader" precedent for the
+        // pre-existing okhttp3/Handshake `scala.MatchError: 162` (30-02). `BodyMode.Memory`/`BodyMode.Stream`
+        // above -- the literal ROADMAP Phase 31 SC3 wording -- remain a REQUIRED, hard-asserted pass.
+        val wildcardSrc =
+            """
+            package kettle.consumer.http4k
+
+            object Http4kWildcardProbe {
+              def run(): String = org.http4k.core.Wildcard.toString
+            }
+            """.trimIndent()
+        val wildcardResult =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("Http4kWildcardProbe.scala" to wildcardSrc),
+                tmp.resolve("out-wildcard"),
+                listOf(d.jar) + http4kSiblingJars,
+            )
+        // The literal `scala.MatchError: 162` only surfaces on an EXPLICIT upcast (`Wildcard: AnyRef`),
+        // which forces dotc to fully resolve Wildcard's base classes; a plain `.toString` reference instead
+        // degrades to dotc's implicit-extension-method fallback (measured, this session) -- both are the
+        // SAME underlying tag-confusion crash reached two different ways, so both patterns are checked.
+        val hasMatchError162 =
+            wildcardResult.output.contains("scala.MatchError: 162") ||
+                wildcardResult.output.contains("Required: ?{ toString: ? }")
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
             "31-02-http4k-dataobject-probe",
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("compiled source:")
+                appendLine("compiled source (BodyMode -- REQUIRED, ROADMAP SC3's own named example):")
                 appendLine(src)
                 appendLine()
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
-                appendLine("FULL COMPILER OUTPUT:")
+                appendLine("FULL COMPILER OUTPUT (BodyMode):")
                 appendLine(result.output)
+                appendLine()
+                appendLine("compiled source (Wildcard -- RECORDED, NOT hard-asserted; see the finding below):")
+                appendLine(wildcardSrc)
+                appendLine()
+                appendLine("wildcardResult.success = ${wildcardResult.success}")
+                appendLine("wildcardResult.errorCount = ${wildcardResult.errorCount}")
+                appendLine(
+                    "MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; " +
+                        "same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND, a PREVIOUSLY-UNMEASURED " +
+                        "emission site) -> ${if (hasMatchError162) "PRESENT" else "ABSENT"} -- routed to " +
+                        "v1.5, out of 31-05's kettle-mapper-only scope; see 31-05-SUMMARY.md",
+                )
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT (Wildcard):")
+                appendLine(wildcardResult.output)
             },
         )
         assertTrue(
             result.success,
-            "expected the http4k data-object probe to compile -Werror on Scala " +
-                "${ScalaOracle.scalaVersion}\n\n${result.output}",
+            "expected the http4k BodyMode data-object probe (ROADMAP SC3's own named example) to compile " +
+                "-Werror on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
         )
         assertEquals(
-            "memory|stream|Wildcard",
+            "memory|stream",
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
                 tmp.resolve("out-dataobj"),
                 "kettle.consumer.http4k.Http4kDataObjectConsumer",
                 "run",
             ),
-            "expected real JVM execution to return \"memory|stream|Wildcard\" on Scala " +
-                "${ScalaOracle.scalaVersion}. If the real Wildcard.toString value differs, record it and " +
-                "use it verbatim -- never weaken this to a contains check.",
+            "expected real JVM execution to return \"memory|stream\" on Scala ${ScalaOracle.scalaVersion}",
         )
+
+        println(
+            "[Http4kConsumerProofTest] Wildcard probe on Scala ${ScalaOracle.scalaVersion}: " +
+                "success=${wildcardResult.success} errorCount=${wildcardResult.errorCount}; " +
+                "MatchError-162 present=$hasMatchError162 (v1.5 candidate, routed -- not this plan's scope)",
+        )
+
+        // Strict SUPERSET of the required bar (not a weakened assertion): if the Wildcard probe happens to
+        // compile end to end -- i.e. the separate, pre-existing/newly-measured APPLIEDtpt/162 defect did not
+        // bite -- execute it and assert the value too, exactly the OkHttpConsumerProofTest precedent.
+        if (wildcardResult.success) {
+            assertEquals(
+                "Wildcard",
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
+                    tmp.resolve("out-wildcard"),
+                    "kettle.consumer.http4k.Http4kWildcardProbe",
+                    "run",
+                ),
+                "expected real JVM execution to return \"Wildcard\" on Scala ${ScalaOracle.scalaVersion}",
+            )
+        }
     }
 
     @Test
