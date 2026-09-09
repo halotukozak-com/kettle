@@ -259,8 +259,8 @@ $ git log --oneline --all --reverse -- .planning/phases/28-mill-delivery/ | head
 3278b40 docs(28): phase plans -- Mill Delivery (6 plans, 6 waves)
 0ddc6d2 feat(28-01): harness -- bootstrap real Mill 1.0.6, publish REAL module, measure its own classpath
 ```
-Phase 28's true first commit is `59ae78b` ("docs(28): phase context -- Mill Delivery"); the anchor is its
-direct parent:
+Phase 28's true first commit is `59ae78b` ("docs(28): phase context -- Mill Delivery"); its direct parent is
+the resolved anchor commit f8ab52b21d0af2b543da81424a406ff12e145812:
 ```
 $ git rev-parse 59ae78b^
 f8ab52b21d0af2b543da81424a406ff12e145812
@@ -327,13 +327,39 @@ dogfooded, self-hosted modules built by their own respective tool (Mill / sbt), 
 
 Run STRICTLY SEQUENTIALLY, one Gradle build at a time, never backgrounded concurrently with another:
 
-1. `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*" --rerun` — **`BUILD SUCCESSFUL`**.
-2. `./gradlew :kettle-gradle-plugin:test --rerun` (full module suite) — **`BUILD SUCCESSFUL`**.
+1. `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*" --rerun` — **`BUILD SUCCESSFUL in
+   36m 6s`**. All 28 spike-package tests green, including all 8 Mill test methods
+   (`MillClasspathOverrideProbeTest`, `MillPluginArrowValidationTest`, `MillPluginCacheNoOpTest`,
+   `MillPluginHostileNeighborTest` ×2, `MillPluginPurityTest` ×2, `MillPluginSubstitutionTest`) and every
+   Phase 26/27 sbt-side test, in one pass, zero failures.
+2. `./gradlew :kettle-gradle-plugin:test --rerun` (full module suite, forced fresh) — **`BUILD SUCCESSFUL in
+   39m 15s`**. Test-report totals (`kettle-gradle-plugin/build/test-results/test/*.xml`): **26 test classes,
+   57 tests, 0 failures, 0 errors.** Every class from `KettleGradlePluginFunctionalTest`/`KettleGradlePluginTest`
+   /`ScalaConsumerDependencyTest`/`StdlibPassThroughTest` (pre-existing v1.2 delivery suite) through all of
+   Phase 26/27/28's spike-package classes passed, including the full Mill suite a second time.
 
-(Exact wall-clock times, test-class/test counts, and any environmental findings are recorded in the block
-below, filled in once both runs complete.)
+**Environmental-hygiene check (before and after the phase gate, per `27-GATE-EVIDENCE.md` §5's established
+pattern):** `ps aux | grep -iE 'mill|sbt-launch'` was checked before, between, and after both runs. One
+genuinely idle, non-progressing orphaned sbt 2.x thin-client server process (0% CPU, from
+`SbtMajorVersionSplitProbeTest`, a pre-existing Phase 26 test unrelated to Phase 28's own code) was found
+between the two runs and killed before starting the full-suite run, restoring free RAM from ~80MB to ~375MB —
+the same recurring, already-documented environmental pattern (`27-GATE-EVIDENCE.md` §5, `28-04-SUMMARY.md`,
+`28-05-SUMMARY.md`). No genuinely hung subprocess (the `ExternalLauncher.launch()` design gap documented in
+`27-GATE-EVIDENCE.md` §5/§6 and recurring a fourth time during 28-05's own close) occurred during this gate
+run — both sequential builds completed cleanly on their first attempt, no kill/retry was needed. One further
+idle orphaned sbt 2.x server process (left by the full-suite run's own copy of
+`SbtMajorVersionSplitProbeTest`) was found and killed after the full-suite run completed, restoring free RAM
+to ~1.15GB — routine post-gate hygiene, not a defect.
 
-<!-- PHASE-GATE-RESULTS-PLACEHOLDER -->
+**Evidence-file regeneration (carried-forward precedent, not a deviation):** both mandatory full-spike-suite
+verification runs cosmetically regenerated 28 already-committed Phase 26/27/28 evidence files (fresh
+temp-path/timestamp content, semantically identical measured outcomes, confirmed via `git diff` before
+reverting) — reverted via `git checkout --` after each run, the same precedent every prior Phase 26/27/28 plan
+(`26-04/26-05/27-01..05/28-01..05-SUMMARY.md`) already documented.
+
+**Net result:** both phase-gate builds are green on their first real attempt, with zero test-logic failures
+anywhere in the 57-test full suite and zero regression in any already-shipped delivery layer (Gradle, sbt, or
+Mill).
 
 ---
 
