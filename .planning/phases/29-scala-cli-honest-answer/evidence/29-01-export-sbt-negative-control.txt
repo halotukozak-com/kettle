@@ -1,7 +1,7 @@
 scala-cli=/opt/homebrew/bin/scala-cli sbt=1.10.7 scala=3.8.4 kettle=0.1.0-SNAPSHOT
 
 --- command ---
-/opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/isolation/ivy -batch compile
+/opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/isolation/ivy -batch compile
 --- exit code ---
 1
 --- full output ---
@@ -9,22 +9,22 @@ copying runtime jar...
 [info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
 [info] [launcher] getting Scala 2.12.20 (for sbt)...
 [info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
-[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/project
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/project
 [info] loading settings for project exported-sbt from build.sbt...
-[info] set current project to exported-sbt (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/)
+[info] set current project to exported-sbt (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/)
 [info] Executing in batch mode. For better performance use sbt's shell
-[info] compiling 1 Scala source to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/target/scala-3.8.4/classes ...
-[error] -- Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/src/main/scala/Main.scala:7:45 
+[info] compiling 1 Scala source to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/target/scala-3.8.4/classes ...
+[error] -- Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/src/main/scala/Main.scala:7:45 
 [error] 7 |    val bumped = Money(5, "USD").copy(amount = 8)
 [error]   |                                      ^^^^^^^^^^
 [error]   |method copy in class Money: (x$0: Int, x$1: String): kettle.dataenum.Money does not have a parameter amount
-[error] -- [E127] Pattern Match Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/src/main/scala/Main.scala:9:11 
+[error] -- [E127] Pattern Match Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/src/main/scala/Main.scala:9:11 
 [error] 9 |      case Money(amount, _) => amount
 [error]   |           ^^^^^
 [error]   |kettle.dataenum.Money cannot be used as an extractor in a pattern because it lacks an unapply or unapplySeq method with the appropriate signature
 [error]   |
 [error]   | longer explanation available when compiling with `-explain`
-[error] -- [E006] Not Found Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-1784628729103002447/exported-sbt/src/main/scala/Main.scala:9:31 
+[error] -- [E006] Not Found Error: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16279135758916097229/exported-sbt/src/main/scala/Main.scala:9:31 
 [error] 9 |      case Money(amount, _) => amount
 [error]   |                               ^^^^^^
 [error]   |                               Not found: amount
@@ -32,7 +32,7 @@ copying runtime jar...
 [error]   | longer explanation available when compiling with `-explain`
 [error] three errors found
 [error] (Compile / compileIncremental) Compilation failed
-[error] Total time: 8 s, completed Sep 9, 2026, 12:34:13 PM
+[error] Total time: 8 s, completed Sep 9, 2026, 2:49:29 PM
 
 
 SCALACLI-01 negative control (exported project without the Kettle plugin cannot compile the TASTY-only construct): FAILED-AS-EXPECTED
