@@ -42,11 +42,13 @@ class Scala3TastyEmitter {
     fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
-        val nameTable = names.toByteArray()
+        // Phase 30 / CORRUPT-01: the NameTableWriter-taking assemble/uuidBytes overloads are the ONLY
+        // sanctioned emission entry points — they guarantee the trailing zero-length KettlePadding
+        // section that keeps dotc's TreeUnpickler lookaheads off physical EOF (see 30-RESEARCH.md).
         return EmittedSourceUnit(
             unit = unit,
-            tastyBytes = TastyFileWriter.assemble(nameTable, asts),
-            uuid = TastyFileWriter.uuidBytes(nameTable, asts),
+            tastyBytes = TastyFileWriter.assemble(names, asts),
+            uuid = TastyFileWriter.uuidBytes(names, asts),
         )
     }
 

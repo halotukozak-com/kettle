@@ -40,11 +40,13 @@ class TastyEmitter(
         val names = NameTableWriter()
         val parents = classDef.parents.map { stdlib.resolve(it) }
         val asts = ClassPickler(names).pickle(classDef, parents)
-        val nameTable = names.toByteArray()
+        // Phase 30 / CORRUPT-01: the NameTableWriter-taking assemble/uuidBytes overloads are the ONLY
+        // sanctioned emission entry points — they guarantee the trailing zero-length KettlePadding
+        // section that keeps dotc's TreeUnpickler lookaheads off physical EOF (see 30-RESEARCH.md).
         return EmittedClass(
             classDef = classDef,
-            tastyBytes = TastyFileWriter.assemble(nameTable, asts),
-            uuid = TastyFileWriter.uuidBytes(nameTable, asts),
+            tastyBytes = TastyFileWriter.assemble(names, asts),
+            uuid = TastyFileWriter.uuidBytes(names, asts),
         )
     }
 
