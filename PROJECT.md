@@ -259,6 +259,26 @@ can't use http4k's typed `Lens` API (`Query.string().required(...)`, `Body.auto(
 `Request` / `Response` / `Status` / `Method` model is unaffected and still demonstrable. The real fix (thread
 `owner` into `defDef`'s type-param-bound pickling + a per-unit `try/catch` in the emit loop) is a v1.5 item.
 
+**Post-v1.4 candidate — codebase comment cleanup (user-stated 2026-09-09, during Phase 31):** its own phase
+(or small milestone) to run the "no AI slop" skill over the whole codebase — **reduce comment volume** and
+make every remaining comment **GSD-agnostic**. Today the source is heavily annotated with planning-process
+leakage: phase-number tags (`08-06`, `Phase 17`, `17-03`), requirement IDs (`VALCLASS-02`, `FIDELITY-07`,
+`BOUNDS-02`), and planning-doc filenames (`16-PROTOTYPE-FINDINGS.md`). A reader of the open-source code should
+not need to know what `08-07` means. No behaviour change — mechanical-ish codebase-wide comment refactor;
+keep the *why* a comment captures, drop the *when-in-our-process* it came from. Best done LATE (after the
+fidelity-completeness work stops churning the same files) so it isn't immediately re-slopped. Track the
+`.planning/` cross-reference convention that replaces the inline tags (e.g. a `CHANGELOG`/`docs/` pointer)
+as part of scoping.
+
+**Triage artifact written 2026-09-09** (`.planning/research/unsupported-construct-triage.md`) — first-pass
+inventory + bucketing of every `UnsupportedConstruct` entry for the fidelity-completeness milestone(s). Key
+takeaway: most enum entries are already vestigial/supported; the real open set is ~12 items clustering into
+(A) fixable bugs — esp. the `APPLIEDtpt`(162)/`APPLIEDtype`(161) tag + `owner=null` generics family that also
+underlies the Phase 30 `Handshake` and Phase 31 `Lens` findings — (B) revisitable tradeoffs (value-class deep
+cuts, delegated properties, default-arg residuals, multi-level inner classes), (C) architectural (`reified`,
+HKT, general nested-class hosting), (D) genuinely bounded (`suspend`/`Raise`), (E) niche. Suggested sequencing
+is in the doc; `/gsd:new-milestone` refines it.
+
 **New candidate surfaced 2026-09-09, explicitly deferred to v1.5+ (user-confirmed, not v1.4 scope):**
 a new `kettle-runtime` module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values —
 e.g. `Deferred`/`Flow` conversions to a Scala equivalent (`Future`, or similar) — invoked explicitly by the
