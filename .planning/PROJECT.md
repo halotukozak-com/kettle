@@ -202,6 +202,16 @@ Scope undecided — `METALS-01` has always been tagged "needs its own targeted s
 questioning pass owns nailing it down. This supersedes `kettle-runtime` as the *leading* v1.5 candidate;
 `kettle-runtime` (below) stays a tracked candidate for v1.5+ but is no longer the presumed next one.
 
+**Refinement, user-verified 2026-09-09 same session:** **Metals already works fine** on
+`examples/consumer-showcase` — it consumes sbt's built-in BSP server, which computes the real classpath task
+and so already carries the substituted TASTY-carrying derived jars. So the BSP/plugin side is NOT broken for
+BSP consumers. The failure is specifically **IntelliJ's native sbt importer** (sbt-structure extractor), which
+reads the static `update` report and never evaluates `managedClasspath`. This shrinks the likely v1.5 scope
+substantially: probably (a) verify IJ-via-BSP import also resolves (very likely, since Metals-via-BSP does),
+(b) Mill parity check (does Mill's BSP carry the substitution too?), (c) documentation steering IJ users to
+BSP import + whatever small smoothing the spike finds — NOT a plugin rewrite. Confirm all this in the
+questioning pass before committing to scope.
+
 **New candidate surfaced 2026-09-09, explicitly deferred to v1.5+ (user-confirmed, not v1.4 scope):**
 a new `kettle-runtime` module providing MANUAL Kotlin↔Scala interop helpers for coroutine-shaped values —
 e.g. `Deferred`/`Flow` conversions to a Scala equivalent (`Future`, or similar) — invoked explicitly by the
