@@ -1,0 +1,194 @@
+scala-cli export --mill; mill=1.0.6-jvm (exported launcher) scala=3.8.4 kettle=0.1.0-SNAPSHOT coordinate=dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT
+
+--- exported tree (sorted relative paths) ---
+.mill-version
+build.mill
+mill
+mill.bat
+project/src/Main.scala
+
+--- exported .mill-version (verbatim) ---
+1.1.7
+
+--- exported build.mill (verbatim -- scala-cli's generated repositories override uses the coursier.maven.MavenRepository form that fails to compile on Mill 1.0.6) ---
+import mill._
+import mill.scalalib._
+object project extends ScalaModule {
+  def scalaVersion = "3.8.4"
+  def mvnDeps = super.mvnDeps() ++ Seq(
+    mvn"com.example:kettle-dataenum-fixture:1.0",
+    mvn"org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
+  )
+  def repositories = super.repositories ++ Seq(coursier.maven.MavenRepository("file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-6156500254368330172/fixture-repo"))
+}
+
+--- exported project/src/Main.scala (verbatim) ---
+//> using scala "3.8.4"
+//> using repository "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-6156500254368330172/fixture-repo/"
+//> using dep "com.example:kettle-dataenum-fixture:1.0"
+//> using dep "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
+
+import kettle.dataenum.Money
+
+@main def run(): Unit =
+  val m = Money(5, "USD")
+  println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
+
+--- scala-cli export --mill output ---
+The `export` sub-command is experimental
+Please bear in mind that non-ideal user experience should be expected.
+If you encounter any bugs or have feedback to share, make sure to reach out to the maintenance team at https://github.com/VirtusLab/scala-cli
+Exporting to a mill project...
+Downloading https://github.com/com-lihaoyi/mill/raw/1.1.7/mill
+Downloading https://github.com/com-lihaoyi/mill/raw/1.1.7/mill.bat
+Downloaded https://github.com/com-lihaoyi/mill/raw/1.1.7/mill
+Downloaded https://github.com/com-lihaoyi/mill/raw/1.1.7/mill.bat
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.8.4/scala3-compiler_3-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.8.4/scala3-compiler_3-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.8.4/scala3-interfaces-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.9.0-scala-1/scala-asm-9.9.0-scala-1.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.9.0-scala-1/scala-asm-9.9.0-scala-1.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.8.4/scala3-interfaces-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.pom
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.jar
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.8.4/scala3-compiler_3-3.8.4.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.9.0-scala-1/scala-asm-9.9.0-scala-1.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.8.4/scala3-interfaces-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.8.4/tasty-core_3-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.8.4/scala3-interfaces-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.9.0-scala-1/scala-asm-9.9.0-scala-1.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-library/3.8.4/scala-library-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.8.4/scala3-compiler_3-3.8.4.jar
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/io/get-coursier/interface/1.0.28/interface-1.0.28.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/io/get-coursier/interface/1.0.28/interface-1.0.28.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom.sha1
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/io/get-coursier/interface/1.0.28/interface-1.0.28.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom.sha1
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/io/get-coursier/interface/1.0.28/interface-1.0.28.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom.sha1
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom.sha1
+Downloading https://repo1.maven.org/maven2/io/get-coursier/interface/1.0.28/interface-1.0.28.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom.sha1
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/interface/1.0.28/interface-1.0.28.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom.sha1
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom.sha1
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom
+Downloading https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom.sha1
+Failed to download https://repo.scala-lang.org/artifactory/maven-nightlies/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom.sha1
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/1.7.36/slf4j-parent-1.7.36.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/interface/1.0.28/interface-1.0.28.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.jar
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar
+Downloading https://repo1.maven.org/maven2/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/using_directives/1.1.4/using_directives-1.1.4.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-repl_3/3.8.4/scala3-repl_3-3.8.4.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-sbt-bridge/3.8.4/scala3-sbt-bridge-3.8.4.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/interface/1.0.28/interface-1.0.28.jar
+Downloading https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.pom
+Downloading https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom
+Downloading https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+Downloading https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+Downloaded https://repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+Downloaded https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+Exported to: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-6156500254368330172/exported-mill
