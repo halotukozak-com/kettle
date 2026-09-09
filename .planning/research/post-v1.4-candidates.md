@@ -54,6 +54,20 @@ can't use http4k's typed `Lens` API (`Query.string().required(...)`, `Body.auto(
 `owner` into `defDef`'s type-param-bound pickling + the per-unit `try/catch`) belongs with Thread 1's
 family A.
 
+### A sibling finding, same session — `Wildcard`'s applied-type PARENT position (v1.5, same decision)
+
+While closing out DATAOBJ-02/SC3, `Http4kConsumerProofTest`'s bare-`data object` probe (`org.http4k.routing.Wildcard`,
+`javap`-confirmed `public final class Wildcard implements SimpleRange<Object>` — Kotlin's `object Wildcard :
+SimpleRange<*>` star-projection) hit real scalac crashing with `scala.MatchError: 162` reading `Wildcard`'s
+own definition. `SimpleRange<T>`'s own bound is ordinary (non-applied), so this is the SAME 162-vs-161 tag
+family as `CLASS_LEVEL_APPLIED_FBOUND`, but at a previously-unmeasured emission site: an applied-type
+INTERFACE in a class's PARENT position, not a type-parameter bound. Same handling as Thread 2's main finding:
+refused nothing, Kettle emitted a genuinely malformed tag; the crash is recorded-not-asserted in
+`Http4kConsumerProofTest` (Phase 31 keeps `BodyMode.Memory`/`.Stream` as the hard-required SC3 proof, per
+ROADMAP's own literal wording), routed to v1.5, folded into Thread 1's family A — it broadens A1's own framing
+from "any applied class-level upper BOUND" to "any applied-type position at class-definition scope, parents
+included." See `.planning/research/unsupported-construct-triage.md` § A1 for the updated framing.
+
 ---
 
 ## Thread 3 — `METALS-01`: BSP/IDE visibility of derived symbols (was "the leading v1.5 candidate")
