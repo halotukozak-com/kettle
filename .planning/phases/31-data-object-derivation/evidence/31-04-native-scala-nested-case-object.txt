@@ -1,0 +1,672 @@
+## Method
+Real scalac 3.8.4 (org.scala-lang:scala3-compiler_3:3.8.4, resolved from kettle-testkit's own
+scalaOracle Gradle configuration, jars from the Gradle module cache) invoked as:
+  java -cp $CP dotty.tools.dotc.Main -classpath $CP -d out-case src/Body4.scala
+then dumped with:
+  java -cp $CP dotty.tools.dotc.core.tasty.TastyPrinter out-case/kettle/groundtruth/Body4.tasty
+Source (case-object variant):
+  package kettle.groundtruth
+  sealed abstract class Body4
+  object Body4 { case object Mem extends Body4; case object Str extends Body4 }
+
+--------------------------------------------------------------------------------
+out-case/kettle/groundtruth/Body4.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.8.0
+  tooling: Scala 3.8.4
+     UUID: 00786bcd-760d-70e4-0028-734c65f9f127
+
+Names (679 bytes, starting from 35):
+[35m     0[0m: ASTs
+[35m     1[0m: kettle
+[35m     2[0m: groundtruth
+[35m     3[0m: kettle[Qualified . groundtruth]
+[35m     4[0m: Body4
+[35m     5[0m: <init>
+[35m     6[0m: java
+[35m     7[0m: lang
+[35m     8[0m: java[Qualified . lang]
+[35m     9[0m: Object
+[35m    10[0m: java[Qualified . lang][Qualified . Object]
+[35m    11[0m: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+[35m    12[0m: Unit
+[35m    13[0m: scala
+[35m    14[0m: SourceFile
+[35m    15[0m: annotation
+[35m    16[0m: scala[Qualified . annotation]
+[35m    17[0m: internal
+[35m    18[0m: scala[Qualified . annotation][Qualified . internal]
+[35m    19[0m: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+[35m    20[0m: String
+[35m    21[0m: java[Qualified . lang][Qualified . String]
+[35m    22[0m: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+[35m    23[0m: src/Body4.scala
+[35m    24[0m: Child
+[35m    25[0m: scala[Qualified . annotation][Qualified . internal][Qualified . Child]
+[35m    26[0m: <init>[Signed Signature(List(1),scala.annotation.internal.Child) @<init>]
+[35m    27[0m: Body4[ModuleClass]
+[35m    28[0m: kettle[Qualified . groundtruth][Qualified . Body4]
+[35m    29[0m: kettle[Qualified . groundtruth][Qualified . Body4][ModuleClass]
+[35m    30[0m: <init>[Signed Signature(List(),kettle.groundtruth.Body4$) @<init>]
+[35m    31[0m: Sum
+[35m    32[0m: Mirror
+[35m    33[0m: Mirror[ModuleClass]
+[35m    34[0m: deriving
+[35m    35[0m: scala[Qualified . deriving]
+[35m    36[0m: _
+[35m    37[0m: writeReplace
+[35m    38[0m: AnyRef
+[35m    39[0m: runtime
+[35m    40[0m: scala[Qualified . runtime]
+[35m    41[0m: ModuleSerializationProxy
+[35m    42[0m: scala[Qualified . runtime][Qualified . ModuleSerializationProxy]
+[35m    43[0m: Class
+[35m    44[0m: java[Qualified . lang][Qualified . Class]
+[35m    45[0m: <init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]
+[35m    46[0m: Mem
+[35m    47[0m: Mem[ModuleClass]
+[35m    48[0m: kettle[Qualified . groundtruth][Qualified . Body4][ModuleClass][Qualified . Mem]
+[35m    49[0m: kettle[Qualified . groundtruth][Qualified . Body4][ModuleClass][Qualified . Mem][ModuleClass]
+[35m    50[0m: <init>[Signed Signature(List(),kettle.groundtruth.Body4$.Mem$) @<init>]
+[35m    51[0m: <init>[Signed Signature(List(),kettle.groundtruth.Body4) @<init>]
+[35m    52[0m: Product
+[35m    53[0m: _root_
+[35m    54[0m: Serializable
+[35m    55[0m: Singleton
+[35m    56[0m: hashCode
+[35m    57[0m: Int
+[35m    58[0m: toString
+[35m    59[0m: canEqual
+[35m    60[0m: that
+[35m    61[0m: Any
+[35m    62[0m: Boolean
+[35m    63[0m: isInstanceOf
+[35m    64[0m: scala[Qualified . Boolean]
+[35m    65[0m: isInstanceOf[Signed Signature(List(1),scala.Boolean) @isInstanceOf]
+[35m    66[0m: unchecked
+[35m    67[0m: scala[Qualified . unchecked]
+[35m    68[0m: <init>[Signed Signature(List(),scala.unchecked) @<init>]
+[35m    69[0m: productArity
+[35m    70[0m: productPrefix
+[35m    71[0m: Predef
+[35m    72[0m: productElement
+[35m    73[0m: n
+[35m    74[0m: IndexOutOfBoundsException
+[35m    75[0m: java[Qualified . lang][Qualified . IndexOutOfBoundsException]
+[35m    76[0m: <init>[Signed Signature(List(java.lang.String),java.lang.IndexOutOfBoundsException) @<init>]
+[35m    77[0m: toString[Signed Signature(List(),java.lang.String) @toString]
+[35m    78[0m: productElementName
+[35m    79[0m: Str
+[35m    80[0m: Str[ModuleClass]
+[35m    81[0m: kettle[Qualified . groundtruth][Qualified . Body4][ModuleClass][Qualified . Str]
+[35m    82[0m: kettle[Qualified . groundtruth][Qualified . Body4][ModuleClass][Qualified . Str][ModuleClass]
+[35m    83[0m: <init>[Signed Signature(List(),kettle.groundtruth.Body4$.Str$) @<init>]
+[35m    84[0m: MirroredMonoType
+[35m    85[0m: ordinal
+[35m    86[0m: x$0
+[35m    87[0m: Positions
+[35m    88[0m: Comments
+[35m    89[0m: Attributes
+
+Trees (867 bytes, starting from 717):
+[33m     0[0m: PACKAGE([36m864[0m)
+[33m     3[0m:   TERMREFpkg[35m 3 [kettle[Qualified . groundtruth]][0m
+[33m     5[0m:   TYPEDEF([36m91[0m)[35m 4 [Body4][0m
+[33m     8[0m:     TEMPLATE([36m21[0m)
+[33m    10[0m:       APPLY([36m10[0m)
+[33m    12[0m:         SELECTin([36m8[0m)[35m 11 [<init>[Signed Signature(List(),java.lang.Object) @<init>]][0m
+[33m    15[0m:           NEW
+[33m    16[0m:             TYPEREF[35m 9 [Object][0m
+[33m    18[0m:               TERMREFpkg[35m 8 [java[Qualified . lang]][0m
+[33m    20[0m:           SHAREDtype[33m 16[0m
+[33m    22[0m:       DEFDEF([36m7[0m)[35m 5 [<init>][0m
+[33m    25[0m:         EMPTYCLAUSE
+[33m    26[0m:         TYPEREF[35m 12 [Unit][0m
+[33m    28[0m:           TERMREFpkg[35m 13 [scala][0m
+[33m    30[0m:         STABLE
+[33m    31[0m:     SEALED
+[33m    32[0m:     ABSTRACT
+[33m    33[0m:     ANNOTATION([36m16[0m)
+[33m    35[0m:       TYPEREF[35m 14 [SourceFile][0m
+[33m    37[0m:         TERMREFpkg[35m 18 [scala[Qualified . annotation][Qualified . internal]][0m
+[33m    39[0m:       APPLY([36m10[0m)
+[33m    41[0m:         SELECTin([36m6[0m)[35m 22 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]][0m
+[33m    44[0m:           NEW
+[33m    45[0m:             SHAREDtype[33m 35[0m
+[33m    47[0m:           SHAREDtype[33m 35[0m
+[33m    49[0m:         STRINGconst[35m 23 [src/Body4.scala][0m
+[33m    51[0m:     ANNOTATION([36m24[0m)
+[33m    53[0m:       TYPEREF[35m 24 [Child][0m
+[33m    55[0m:         SHAREDtype[33m 37[0m
+[33m    57[0m:       APPLY([36m18[0m)
+[33m    59[0m:         TYPEAPPLY([36m16[0m)
+[33m    61[0m:           SELECTin([36m6[0m)[35m 26 [<init>[Signed Signature(List(1),scala.annotation.internal.Child) @<init>]][0m
+[33m    64[0m:             NEW
+[33m    65[0m:               SHAREDtype[33m 53[0m
+[33m    67[0m:             SHAREDtype[33m 53[0m
+[33m    69[0m:           TERMREFsymbol[33m 482[0m
+[33m    72[0m:             THIS
+[33m    73[0m:               TYPEREFsymbol[33m 116[0m
+[33m    75[0m:                 TERMREFpkg[35m 3 [kettle[Qualified . groundtruth]][0m
+[33m    77[0m:     ANNOTATION([36m19[0m)
+[33m    79[0m:       SHAREDtype[33m 53[0m
+[33m    81[0m:       APPLY([36m15[0m)
+[33m    83[0m:         TYPEAPPLY([36m13[0m)
+[33m    85[0m:           SELECTin([36m6[0m)[35m 26 [<init>[Signed Signature(List(1),scala.annotation.internal.Child) @<init>]][0m
+[33m    88[0m:             NEW
+[33m    89[0m:               SHAREDtype[33m 53[0m
+[33m    91[0m:             SHAREDtype[33m 53[0m
+[33m    93[0m:           TERMREFsymbol[33m 180[0m
+[33m    96[0m:             SHAREDtype[33m 72[0m
+[33m    98[0m:   VALDEF([36m16[0m)[35m 4 [Body4][0m
+[33m   101[0m:     IDENTtpt[35m 27 [Body4[ModuleClass]][0m
+[33m   103[0m:       SHAREDtype[33m 73[0m
+[33m   105[0m:     APPLY([36m8[0m)
+[33m   107[0m:       SELECTin([36m6[0m)[35m 30 [<init>[Signed Signature(List(),kettle.groundtruth.Body4$) @<init>]][0m
+[33m   110[0m:         NEW
+[33m   111[0m:           SHAREDterm[33m 101[0m
+[33m   113[0m:         SHAREDtype[33m 73[0m
+[33m   115[0m:     OBJECT
+[33m   116[0m:   TYPEDEF([36m748[0m)[35m 27 [Body4[ModuleClass]][0m
+[33m   120[0m:     TEMPLATE([36m727[0m)
+[33m   123[0m:       APPLY([36m8[0m)
+[33m   125[0m:         SELECTin([36m6[0m)[35m 11 [<init>[Signed Signature(List(),java.lang.Object) @<init>]][0m
+[33m   128[0m:           NEW
+[33m   129[0m:             SHAREDtype[33m 16[0m
+[33m   131[0m:           SHAREDtype[33m 16[0m
+[33m   133[0m:       TYPEREF[35m 31 [Sum][0m
+[33m   135[0m:         THIS
+[33m   136[0m:           TYPEREF[35m 33 [Mirror[ModuleClass]][0m
+[33m   138[0m:             TERMREFpkg[35m 35 [scala[Qualified . deriving]][0m
+[33m   140[0m:       SELFDEF[35m 36 [_][0m
+[33m   142[0m:         SINGLETONtpt
+[33m   143[0m:           TERMREFsymbol[33m 98[0m
+[33m   145[0m:             SHAREDtype[33m 75[0m
+[33m   147[0m:       DEFDEF([36m4[0m)[35m 5 [<init>][0m
+[33m   150[0m:         EMPTYCLAUSE
+[33m   151[0m:         SHAREDtype[33m 26[0m
+[33m   153[0m:       DEFDEF([36m25[0m)[35m 37 [writeReplace][0m
+[33m   156[0m:         EMPTYCLAUSE
+[33m   157[0m:         TYPEREF[35m 38 [AnyRef][0m
+[33m   159[0m:           SHAREDtype[33m 28[0m
+[33m   161[0m:         APPLY([36m15[0m)
+[33m   163[0m:           SELECTin([36m9[0m)[35m 45 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]][0m
+[33m   166[0m:             NEW
+[33m   167[0m:               TYPEREF[35m 41 [ModuleSerializationProxy][0m
+[33m   169[0m:                 TERMREFpkg[35m 40 [scala[Qualified . runtime]][0m
+[33m   171[0m:             SHAREDtype[33m 167[0m
+[33m   174[0m:           CLASSconst
+[33m   175[0m:             SHAREDtype[33m 143[0m
+[33m   178[0m:         PRIVATE
+[33m   179[0m:         SYNTHETIC
+[33m   180[0m:       VALDEF([36m22[0m)[35m 46 [Mem][0m
+[33m   183[0m:         IDENTtpt[35m 47 [Mem[ModuleClass]][0m
+[33m   185[0m:           TYPEREFsymbol[33m 204[0m
+[33m   188[0m:             SHAREDtype[33m 72[0m
+[33m   190[0m:         APPLY([36m10[0m)
+[33m   192[0m:           SELECTin([36m8[0m)[35m 50 [<init>[Signed Signature(List(),kettle.groundtruth.Body4$.Mem$) @<init>]][0m
+[33m   195[0m:             NEW
+[33m   196[0m:               SHAREDterm[33m 183[0m
+[33m   199[0m:             SHAREDtype[33m 185[0m
+[33m   202[0m:         CASE
+[33m   203[0m:         OBJECT
+[33m   204[0m:       TYPEDEF([36m275[0m)[35m 47 [Mem[ModuleClass]][0m
+[33m   208[0m:         TEMPLATE([36m269[0m)
+[33m   211[0m:           APPLY([36m13[0m)
+[33m   213[0m:             SELECTin([36m11[0m)[35m 51 [<init>[Signed Signature(List(),kettle.groundtruth.Body4) @<init>]][0m
+[33m   216[0m:               NEW
+[33m   217[0m:                 IDENTtpt[35m 4 [Body4][0m
+[33m   219[0m:                   TYPEREFsymbol[33m 5[0m
+[33m   221[0m:                     SHAREDtype[33m 75[0m
+[33m   223[0m:               SHAREDtype[33m 219[0m
+[33m   226[0m:           SELECTtpt[35m 52 [Product][0m
+[33m   228[0m:             SELECT[35m 13 [scala][0m
+[33m   230[0m:               TERMREFpkg[35m 53 [_root_][0m
+[33m   232[0m:           SELECTtpt[35m 54 [Serializable][0m
+[33m   234[0m:             SELECT[35m 13 [scala][0m
+[33m   236[0m:               SHAREDtype[33m 230[0m
+[33m   239[0m:           TYPEREF[35m 55 [Singleton][0m
+[33m   241[0m:             SHAREDtype[33m 135[0m
+[33m   244[0m:           SELFDEF[35m 36 [_][0m
+[33m   246[0m:             SINGLETONtpt
+[33m   247[0m:               SHAREDtype[33m 93[0m
+[33m   249[0m:           DEFDEF([36m5[0m)[35m 5 [<init>][0m
+[33m   252[0m:             EMPTYCLAUSE
+[33m   253[0m:             SHAREDtype[33m 26[0m
+[33m   255[0m:             STABLE
+[33m   256[0m:           DEFDEF([36m22[0m)[35m 37 [writeReplace][0m
+[33m   259[0m:             EMPTYCLAUSE
+[33m   260[0m:             SHAREDtype[33m 157[0m
+[33m   263[0m:             APPLY([36m13[0m)
+[33m   265[0m:               SELECTin([36m8[0m)[35m 45 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]][0m
+[33m   268[0m:                 NEW
+[33m   269[0m:                   SHAREDtype[33m 167[0m
+[33m   272[0m:                 SHAREDtype[33m 167[0m
+[33m   275[0m:               CLASSconst
+[33m   276[0m:                 SHAREDtype[33m 93[0m
+[33m   278[0m:             PRIVATE
+[33m   279[0m:             SYNTHETIC
+[33m   280[0m:           DEFDEF([36m12[0m)[35m 56 [hashCode][0m
+[33m   283[0m:             EMPTYCLAUSE
+[33m   284[0m:             TYPEREF[35m 57 [Int][0m
+[33m   286[0m:               SHAREDtype[33m 28[0m
+[33m   288[0m:             INTconst[33m 77237[0m
+[33m   292[0m:             OVERRIDE
+[33m   293[0m:             SYNTHETIC
+[33m   294[0m:           DEFDEF([36m10[0m)[35m 58 [toString][0m
+[33m   297[0m:             EMPTYCLAUSE
+[33m   298[0m:             TYPEREF[35m 20 [String][0m
+[33m   300[0m:               SHAREDtype[33m 18[0m
+[33m   302[0m:             STRINGconst[35m 46 [Mem][0m
+[33m   304[0m:             OVERRIDE
+[33m   305[0m:             SYNTHETIC
+[33m   306[0m:           DEFDEF([36m45[0m)[35m 59 [canEqual][0m
+[33m   309[0m:             PARAM([36m5[0m)[35m 60 [that][0m
+[33m   312[0m:               TYPEREF[35m 61 [Any][0m
+[33m   314[0m:                 TERMREFpkg[35m 13 [scala][0m
+[33m   316[0m:             TYPEREF[35m 62 [Boolean][0m
+[33m   318[0m:               SHAREDtype[33m 314[0m
+[33m   321[0m:             TYPEAPPLY([36m28[0m)
+[33m   323[0m:               SELECTin([36m8[0m)[35m 65 [isInstanceOf[Signed Signature(List(1),scala.Boolean) @isInstanceOf]][0m
+[33m   326[0m:                 TERMREFdirect[33m 309[0m
+[33m   329[0m:                 TYPEREF[35m 61 [Any][0m
+[33m   331[0m:                   SHAREDtype[33m 28[0m
+[33m   333[0m:               ANNOTATEDtype([36m16[0m)
+[33m   335[0m:                 SHAREDtype[33m 185[0m
+[33m   338[0m:                 APPLY([36m11[0m)
+[33m   340[0m:                   SELECTin([36m9[0m)[35m 68 [<init>[Signed Signature(List(),scala.unchecked) @<init>]][0m
+[33m   343[0m:                     NEW
+[33m   344[0m:                       TYPEREF[35m 66 [unchecked][0m
+[33m   346[0m:                         SHAREDtype[33m 28[0m
+[33m   348[0m:                     SHAREDtype[33m 344[0m
+[33m   351[0m:             OVERRIDE
+[33m   352[0m:             SYNTHETIC
+[33m   353[0m:           DEFDEF([36m10[0m)[35m 69 [productArity][0m
+[33m   356[0m:             TYPEREF[35m 57 [Int][0m
+[33m   358[0m:               SHAREDtype[33m 314[0m
+[33m   361[0m:             INTconst[33m 0[0m
+[33m   363[0m:             OVERRIDE
+[33m   364[0m:             SYNTHETIC
+[33m   365[0m:           DEFDEF([36m12[0m)[35m 70 [productPrefix][0m
+[33m   368[0m:             TYPEREF[35m 20 [String][0m
+[33m   370[0m:               TERMREF[35m 71 [Predef][0m
+[33m   372[0m:                 SHAREDtype[33m 314[0m
+[33m   375[0m:             STRINGconst[35m 46 [Mem][0m
+[33m   377[0m:             OVERRIDE
+[33m   378[0m:             SYNTHETIC
+[33m   379[0m:           DEFDEF([36m49[0m)[35m 72 [productElement][0m
+[33m   382[0m:             PARAM([36m4[0m)[35m 73 [n][0m
+[33m   385[0m:               SHAREDtype[33m 356[0m
+[33m   388[0m:             SHAREDtype[33m 312[0m
+[33m   391[0m:             MATCH([36m35[0m)
+[33m   393[0m:               TERMREFdirect[33m 382[0m
+[33m   396[0m:               CASEDEF([36m30[0m)
+[33m   398[0m:                 IDENT[35m 36 [_][0m
+[33m   400[0m:                   SHAREDtype[33m 284[0m
+[33m   403[0m:                 THROW
+[33m   404[0m:                   APPLY([36m22[0m)
+[33m   406[0m:                     SELECTin([36m9[0m)[35m 76 [<init>[Signed Signature(List(java.lang.String),java.lang.IndexOutOfBoundsException) @<init>]][0m
+[33m   409[0m:                       NEW
+[33m   410[0m:                         TYPEREF[35m 74 [IndexOutOfBoundsException][0m
+[33m   412[0m:                           SHAREDtype[33m 18[0m
+[33m   414[0m:                       SHAREDtype[33m 410[0m
+[33m   417[0m:                     APPLY([36m9[0m)
+[33m   419[0m:                       SELECTin([36m7[0m)[35m 77 [toString[Signed Signature(List(),java.lang.String) @toString]][0m
+[33m   422[0m:                         SHAREDterm[33m 393[0m
+[33m   425[0m:                         SHAREDtype[33m 329[0m
+[33m   428[0m:             OVERRIDE
+[33m   429[0m:             SYNTHETIC
+[33m   430[0m:           DEFDEF([36m48[0m)[35m 78 [productElementName][0m
+[33m   433[0m:             PARAM([36m4[0m)[35m 73 [n][0m
+[33m   436[0m:               SHAREDtype[33m 356[0m
+[33m   439[0m:             SHAREDtype[33m 368[0m
+[33m   442[0m:             MATCH([36m34[0m)
+[33m   444[0m:               TERMREFdirect[33m 433[0m
+[33m   447[0m:               CASEDEF([36m29[0m)
+[33m   449[0m:                 IDENT[35m 36 [_][0m
+[33m   451[0m:                   SHAREDtype[33m 284[0m
+[33m   454[0m:                 THROW
+[33m   455[0m:                   APPLY([36m21[0m)
+[33m   457[0m:                     SELECTin([36m8[0m)[35m 76 [<init>[Signed Signature(List(java.lang.String),java.lang.IndexOutOfBoundsException) @<init>]][0m
+[33m   460[0m:                       NEW
+[33m   461[0m:                         SHAREDtype[33m 410[0m
+[33m   464[0m:                       SHAREDtype[33m 410[0m
+[33m   467[0m:                     APPLY([36m9[0m)
+[33m   469[0m:                       SELECTin([36m7[0m)[35m 77 [toString[Signed Signature(List(),java.lang.String) @toString]][0m
+[33m   472[0m:                         SHAREDterm[33m 444[0m
+[33m   475[0m:                         SHAREDtype[33m 329[0m
+[33m   478[0m:             OVERRIDE
+[33m   479[0m:             SYNTHETIC
+[33m   480[0m:         CASE
+[33m   481[0m:         OBJECT
+[33m   482[0m:       VALDEF([36m22[0m)[35m 79 [Str][0m
+[33m   485[0m:         IDENTtpt[35m 80 [Str[ModuleClass]][0m
+[33m   487[0m:           TYPEREFsymbol[33m 506[0m
+[33m   490[0m:             SHAREDtype[33m 72[0m
+[33m   492[0m:         APPLY([36m10[0m)
+[33m   494[0m:           SELECTin([36m8[0m)[35m 83 [<init>[Signed Signature(List(),kettle.groundtruth.Body4$.Str$) @<init>]][0m
+[33m   497[0m:             NEW
+[33m   498[0m:               SHAREDterm[33m 485[0m
+[33m   501[0m:             SHAREDtype[33m 487[0m
+[33m   504[0m:         CASE
+[33m   505[0m:         OBJECT
+[33m   506[0m:       TYPEDEF([36m259[0m)[35m 80 [Str[ModuleClass]][0m
+[33m   510[0m:         TEMPLATE([36m253[0m)
+[33m   513[0m:           APPLY([36m12[0m)
+[33m   515[0m:             SELECTin([36m10[0m)[35m 51 [<init>[Signed Signature(List(),kettle.groundtruth.Body4) @<init>]][0m
+[33m   518[0m:               NEW
+[33m   519[0m:                 IDENTtpt[35m 4 [Body4][0m
+[33m   521[0m:                   SHAREDtype[33m 219[0m
+[33m   524[0m:               SHAREDtype[33m 219[0m
+[33m   527[0m:           SELECTtpt[35m 52 [Product][0m
+[33m   529[0m:             SELECT[35m 13 [scala][0m
+[33m   531[0m:               SHAREDtype[33m 230[0m
+[33m   534[0m:           SELECTtpt[35m 54 [Serializable][0m
+[33m   536[0m:             SELECT[35m 13 [scala][0m
+[33m   538[0m:               SHAREDtype[33m 230[0m
+[33m   541[0m:           SHAREDtype[33m 239[0m
+[33m   544[0m:           SELFDEF[35m 36 [_][0m
+[33m   546[0m:             SINGLETONtpt
+[33m   547[0m:               SHAREDtype[33m 69[0m
+[33m   549[0m:           DEFDEF([36m5[0m)[35m 5 [<init>][0m
+[33m   552[0m:             EMPTYCLAUSE
+[33m   553[0m:             SHAREDtype[33m 26[0m
+[33m   555[0m:             STABLE
+[33m   556[0m:           DEFDEF([36m22[0m)[35m 37 [writeReplace][0m
+[33m   559[0m:             EMPTYCLAUSE
+[33m   560[0m:             SHAREDtype[33m 157[0m
+[33m   563[0m:             APPLY([36m13[0m)
+[33m   565[0m:               SELECTin([36m8[0m)[35m 45 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]][0m
+[33m   568[0m:                 NEW
+[33m   569[0m:                   SHAREDtype[33m 167[0m
+[33m   572[0m:                 SHAREDtype[33m 167[0m
+[33m   575[0m:               CLASSconst
+[33m   576[0m:                 SHAREDtype[33m 69[0m
+[33m   578[0m:             PRIVATE
+[33m   579[0m:             SYNTHETIC
+[33m   580[0m:           DEFDEF([36m11[0m)[35m 56 [hashCode][0m
+[33m   583[0m:             EMPTYCLAUSE
+[33m   584[0m:             SHAREDtype[33m 284[0m
+[33m   587[0m:             INTconst[33m 83473[0m
+[33m   591[0m:             OVERRIDE
+[33m   592[0m:             SYNTHETIC
+[33m   593[0m:           DEFDEF([36m9[0m)[35m 58 [toString][0m
+[33m   596[0m:             EMPTYCLAUSE
+[33m   597[0m:             SHAREDtype[33m 298[0m
+[33m   600[0m:             STRINGconst[35m 79 [Str][0m
+[33m   602[0m:             OVERRIDE
+[33m   603[0m:             SYNTHETIC
+[33m   604[0m:           DEFDEF([36m40[0m)[35m 59 [canEqual][0m
+[33m   607[0m:             PARAM([36m4[0m)[35m 60 [that][0m
+[33m   610[0m:               SHAREDtype[33m 312[0m
+[33m   613[0m:             SHAREDtype[33m 316[0m
+[33m   616[0m:             TYPEAPPLY([36m26[0m)
+[33m   618[0m:               SELECTin([36m7[0m)[35m 65 [isInstanceOf[Signed Signature(List(1),scala.Boolean) @isInstanceOf]][0m
+[33m   621[0m:                 TERMREFdirect[33m 607[0m
+[33m   624[0m:                 SHAREDtype[33m 329[0m
+[33m   627[0m:               ANNOTATEDtype([36m15[0m)
+[33m   629[0m:                 SHAREDtype[33m 487[0m
+[33m   632[0m:                 APPLY([36m10[0m)
+[33m   634[0m:                   SELECTin([36m8[0m)[35m 68 [<init>[Signed Signature(List(),scala.unchecked) @<init>]][0m
+[33m   637[0m:                     NEW
+[33m   638[0m:                       SHAREDtype[33m 344[0m
+[33m   641[0m:                     SHAREDtype[33m 344[0m
+[33m   644[0m:             OVERRIDE
+[33m   645[0m:             SYNTHETIC
+[33m   646[0m:           DEFDEF([36m8[0m)[35m 69 [productArity][0m
+[33m   649[0m:             SHAREDtype[33m 356[0m
+[33m   652[0m:             INTconst[33m 0[0m
+[33m   654[0m:             OVERRIDE
+[33m   655[0m:             SYNTHETIC
+[33m   656[0m:           DEFDEF([36m8[0m)[35m 70 [productPrefix][0m
+[33m   659[0m:             SHAREDtype[33m 368[0m
+[33m   662[0m:             STRINGconst[35m 79 [Str][0m
+[33m   664[0m:             OVERRIDE
+[33m   665[0m:             SYNTHETIC
+[33m   666[0m:           DEFDEF([36m48[0m)[35m 72 [productElement][0m
+[33m   669[0m:             PARAM([36m4[0m)[35m 73 [n][0m
+[33m   672[0m:               SHAREDtype[33m 356[0m
+[33m   675[0m:             SHAREDtype[33m 312[0m
+[33m   678[0m:             MATCH([36m34[0m)
+[33m   680[0m:               TERMREFdirect[33m 669[0m
+[33m   683[0m:               CASEDEF([36m29[0m)
+[33m   685[0m:                 IDENT[35m 36 [_][0m
+[33m   687[0m:                   SHAREDtype[33m 284[0m
+[33m   690[0m:                 THROW
+[33m   691[0m:                   APPLY([36m21[0m)
+[33m   693[0m:                     SELECTin([36m8[0m)[35m 76 [<init>[Signed Signature(List(java.lang.String),java.lang.IndexOutOfBoundsException) @<init>]][0m
+[33m   696[0m:                       NEW
+[33m   697[0m:                         SHAREDtype[33m 410[0m
+[33m   700[0m:                       SHAREDtype[33m 410[0m
+[33m   703[0m:                     APPLY([36m9[0m)
+[33m   705[0m:                       SELECTin([36m7[0m)[35m 77 [toString[Signed Signature(List(),java.lang.String) @toString]][0m
+[33m   708[0m:                         SHAREDterm[33m 680[0m
+[33m   711[0m:                         SHAREDtype[33m 329[0m
+[33m   714[0m:             OVERRIDE
+[33m   715[0m:             SYNTHETIC
+[33m   716[0m:           DEFDEF([36m48[0m)[35m 78 [productElementName][0m
+[33m   719[0m:             PARAM([36m4[0m)[35m 73 [n][0m
+[33m   722[0m:               SHAREDtype[33m 356[0m
+[33m   725[0m:             SHAREDtype[33m 368[0m
+[33m   728[0m:             MATCH([36m34[0m)
+[33m   730[0m:               TERMREFdirect[33m 719[0m
+[33m   733[0m:               CASEDEF([36m29[0m)
+[33m   735[0m:                 IDENT[35m 36 [_][0m
+[33m   737[0m:                   SHAREDtype[33m 284[0m
+[33m   740[0m:                 THROW
+[33m   741[0m:                   APPLY([36m21[0m)
+[33m   743[0m:                     SELECTin([36m8[0m)[35m 76 [<init>[Signed Signature(List(java.lang.String),java.lang.IndexOutOfBoundsException) @<init>]][0m
+[33m   746[0m:                       NEW
+[33m   747[0m:                         SHAREDtype[33m 410[0m
+[33m   750[0m:                       SHAREDtype[33m 410[0m
+[33m   753[0m:                     APPLY([36m9[0m)
+[33m   755[0m:                       SELECTin([36m7[0m)[35m 77 [toString[Signed Signature(List(),java.lang.String) @toString]][0m
+[33m   758[0m:                         SHAREDterm[33m 730[0m
+[33m   761[0m:                         SHAREDtype[33m 329[0m
+[33m   764[0m:             OVERRIDE
+[33m   765[0m:             SYNTHETIC
+[33m   766[0m:         CASE
+[33m   767[0m:         OBJECT
+[33m   768[0m:       TYPEDEF([36m7[0m)[35m 84 [MirroredMonoType][0m
+[33m   771[0m:         TYPEBOUNDS([36m3[0m)
+[33m   773[0m:           SHAREDtype[33m 219[0m
+[33m   776[0m:         SYNTHETIC
+[33m   777[0m:       DEFDEF([36m71[0m)[35m 85 [ordinal][0m
+[33m   780[0m:         PARAM([36m6[0m)[35m 86 [x$0][0m
+[33m   783[0m:           TYPEREFsymbol[33m 768[0m
+[33m   786[0m:             SHAREDtype[33m 72[0m
+[33m   788[0m:         SHAREDtype[33m 284[0m
+[33m   791[0m:         MATCH([36m56[0m)
+[33m   793[0m:           TYPED([36m20[0m)
+[33m   795[0m:             TERMREFdirect[33m 780[0m
+[33m   798[0m:             ANNOTATEDtype([36m15[0m)
+[33m   800[0m:               SHAREDtype[33m 795[0m
+[33m   803[0m:               APPLY([36m10[0m)
+[33m   805[0m:                 SELECTin([36m8[0m)[35m 68 [<init>[Signed Signature(List(),scala.unchecked) @<init>]][0m
+[33m   808[0m:                   NEW
+[33m   809[0m:                     SHAREDtype[33m 344[0m
+[33m   812[0m:                   SHAREDtype[33m 344[0m
+[33m   815[0m:           CASEDEF([36m15[0m)
+[33m   817[0m:             TYPED([36m11[0m)
+[33m   819[0m:               IDENT[35m 36 [_][0m
+[33m   821[0m:                 TERMREFsymbol[33m 180[0m
+[33m   824[0m:                   SHAREDtype[33m 143[0m
+[33m   827[0m:               SHAREDtype[33m 821[0m
+[33m   830[0m:             INTconst[33m 0[0m
+[33m   832[0m:           CASEDEF([36m15[0m)
+[33m   834[0m:             TYPED([36m11[0m)
+[33m   836[0m:               IDENT[35m 36 [_][0m
+[33m   838[0m:                 TERMREFsymbol[33m 482[0m
+[33m   841[0m:                   SHAREDtype[33m 143[0m
+[33m   844[0m:               SHAREDtype[33m 838[0m
+[33m   847[0m:             INTconst[33m 1[0m
+[33m   849[0m:         SYNTHETIC
+[33m   850[0m:     OBJECT
+[33m   851[0m:     ANNOTATION([36m14[0m)
+[33m   853[0m:       SHAREDtype[33m 35[0m
+[33m   855[0m:       APPLY([36m10[0m)
+[33m   857[0m:         SELECTin([36m6[0m)[35m 22 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]][0m
+[33m   860[0m:           NEW
+[33m   861[0m:             SHAREDtype[33m 35[0m
+[33m   863[0m:           SHAREDtype[33m 35[0m
+[33m   865[0m:         STRINGconst[35m 23 [src/Body4.scala][0m
+[33m   867[0m:
+
+Positions (266 bytes, starting from 1587):
+  lines: 8
+  line sizes:
+     26, 0, 27, 14, 31, 31, 1, 0
+  positions:
+[33m     0[0m: 0 .. 136
+[33m     5[0m: 28 .. 55
+[33m     8[0m: 28 .. 28
+[33m    16[0m: 50 .. 50
+[33m    22[0m: 28 .. 28
+[33m    26[0m: 28 .. 28
+[33m    39[0m: 28 .. 55
+[33m    45[0m: 28 .. 28
+[33m    49[0m: 28 .. 28
+[33m    65[0m: 50 .. 50
+[33m    69[0m: 50 .. 50
+[33m    89[0m: 50 .. 50
+[33m    93[0m: 50 .. 50
+[33m    98[0m: 56 .. 56
+[33m   101[0m: 56 .. 56
+[33m   116[0m: 56 .. 136
+[33m   120[0m: 73 .. 134
+[33m   129[0m: 63 .. 63
+[33m   133[0m: 73 .. 73
+[33m   143[0m: 73 .. 73
+[33m   147[0m: 73 .. 73
+[33m   151[0m: 73 .. 73
+[33m   153[0m: 63 .. 63
+[33m   157[0m: 63 .. 63
+[33m   167[0m: 63 .. 63
+[33m   174[0m: 63 .. 63
+[33m   180[0m: 73 .. 73
+[33m   183[0m: 73 .. 73
+[33m   204[0m: 73 .. 102
+[33m   208[0m: 97 .. 102
+[33m   217[0m: 97 .. 102
+[33m   230[0m: 102 .. 102
+[33m   236[0m: 102 .. 102
+[33m   239[0m: 102 .. 102
+[33m   247[0m: 97 .. 97
+[33m   249[0m: 97 .. 97
+[33m   253[0m: 97 .. 97
+[33m   256[0m: 85 .. 85
+[33m   260[0m: 85 .. 85
+[33m   269[0m: 85 .. 85
+[33m   275[0m: 85 .. 85
+[33m   280[0m: 85 .. 85
+[33m   284[0m: 85 .. 85
+[33m   288[0m: 85 .. 85
+[33m   294[0m: 85 .. 85
+[33m   298[0m: 85 .. 85
+[33m   302[0m: 85 .. 85
+[33m   306[0m: 85 .. 85
+[33m   309[0m: 85 .. 85
+[33m   312[0m: 85 .. 85
+[33m   316[0m: 85 .. 85
+[33m   326[0m: 85 .. 85
+[33m   333[0m: 85 .. 85
+[33m   338[0m: 85 .. 85
+[33m   344[0m: 85 .. 85
+[33m   353[0m: 85 .. 85
+[33m   356[0m: 85 .. 85
+[33m   361[0m: 85 .. 85
+[33m   365[0m: 85 .. 85
+[33m   368[0m: 85 .. 85
+[33m   375[0m: 85 .. 85
+[33m   379[0m: 85 .. 85
+[33m   382[0m: 85 .. 85
+[33m   385[0m: 85 .. 85
+[33m   388[0m: 85 .. 85
+[33m   393[0m: 85 .. 85
+[33m   398[0m: 85 .. 85
+[33m   410[0m: 85 .. 85
+[33m   430[0m: 85 .. 85
+[33m   433[0m: 85 .. 85
+[33m   436[0m: 85 .. 85
+[33m   439[0m: 85 .. 85
+[33m   444[0m: 85 .. 85
+[33m   449[0m: 85 .. 85
+[33m   461[0m: 85 .. 85
+[33m   482[0m: 105 .. 105
+[33m   485[0m: 105 .. 105
+[33m   506[0m: 105 .. 134
+[33m   510[0m: 129 .. 134
+[33m   519[0m: 129 .. 134
+[33m   531[0m: 134 .. 134
+[33m   538[0m: 134 .. 134
+[33m   541[0m: 134 .. 134
+[33m   547[0m: 129 .. 129
+[33m   549[0m: 129 .. 129
+[33m   553[0m: 129 .. 129
+[33m   556[0m: 117 .. 117
+[33m   560[0m: 117 .. 117
+[33m   569[0m: 117 .. 117
+[33m   575[0m: 117 .. 117
+[33m   580[0m: 117 .. 117
+[33m   584[0m: 117 .. 117
+[33m   587[0m: 117 .. 117
+[33m   593[0m: 117 .. 117
+[33m   597[0m: 117 .. 117
+[33m   600[0m: 117 .. 117
+[33m   604[0m: 117 .. 117
+[33m   607[0m: 117 .. 117
+[33m   610[0m: 117 .. 117
+[33m   613[0m: 117 .. 117
+[33m   621[0m: 117 .. 117
+[33m   627[0m: 117 .. 117
+[33m   632[0m: 117 .. 117
+[33m   638[0m: 117 .. 117
+[33m   646[0m: 117 .. 117
+[33m   649[0m: 117 .. 117
+[33m   652[0m: 117 .. 117
+[33m   656[0m: 117 .. 117
+[33m   659[0m: 117 .. 117
+[33m   662[0m: 117 .. 117
+[33m   666[0m: 117 .. 117
+[33m   669[0m: 117 .. 117
+[33m   672[0m: 117 .. 117
+[33m   675[0m: 117 .. 117
+[33m   680[0m: 117 .. 117
+[33m   685[0m: 117 .. 117
+[33m   697[0m: 117 .. 117
+[33m   716[0m: 117 .. 117
+[33m   719[0m: 117 .. 117
+[33m   722[0m: 117 .. 117
+[33m   725[0m: 117 .. 117
+[33m   730[0m: 117 .. 117
+[33m   735[0m: 117 .. 117
+[33m   747[0m: 117 .. 117
+[33m   768[0m: 63 .. 63
+[33m   771[0m: 63 .. 63
+[33m   777[0m: 63 .. 63
+[33m   780[0m: 63 .. 63
+[33m   783[0m: 63 .. 63
+[33m   788[0m: 63 .. 63
+[33m   795[0m: 63 .. 63
+[33m   798[0m: 63 .. 63
+[33m   819[0m: 63 .. 63
+[33m   827[0m: 63 .. 63
+[33m   830[0m: 63 .. 63
+[33m   836[0m: 63 .. 63
+[33m   844[0m: 63 .. 63
+[33m   847[0m: 63 .. 63
+[33m   855[0m: 56 .. 136
+[33m   861[0m: 56 .. 56
+[33m   865[0m: 56 .. 56
+
+  source paths:
+[33m     0[0m: [35m23 [src/Body4.scala][0m
+[33m   338[0m: [35m23 [src/Body4.scala][0m
+[33m   632[0m: [35m23 [src/Body4.scala][0m
+
+Attributes (2 bytes, starting from 1857):
+  SOURCEFILEattr[35m 23 [src/Body4.scala][0m
+
+
+--------------------------------------------------------------------------------
