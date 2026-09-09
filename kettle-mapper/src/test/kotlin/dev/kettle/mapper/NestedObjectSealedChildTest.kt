@@ -1,0 +1,170 @@
+package dev.kettle.mapper
+
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KEnumEntry
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.UnsupportedConstruct
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "kettle.dataobj"
+
+private val ANY_REF = KTypeRef("kotlin", "Any")
+
+/**
+ * DATAOBJ-01 (Phase 31, wave 4): mapper-level proof that the 08-07 "a nested object is not representable"
+ * exclusion is narrowed by EXACTLY ONE case — a nested `object`/`data object` that is a declared
+ * SEALED-HIERARCHY CHILD of the class it is declared in — and that every OTHER nested object shape (a
+ * non-sealed owner, a sealed owner that does not declare it as a subclass, and a nested `enum class`) keeps
+ * the pre-existing `NESTED_CLASS` refusal, unchanged. See `31-NESTED-OBJECT-VERDICT.md` for the measured
+ * target shape this route implements.
+ *
+ * This proves the MAPPER's own behavior only — `kettle-tasty-emitter`'s `DataObjectFixtureTest` (Task 3)
+ * proves the resulting TASTY shape and real-JVM execution.
+ */
+class NestedObjectSealedChildTest {
+    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+
+    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+
+    private fun sealedBody2(memIsData: Boolean = false): KClassDecl {
+        val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, isData = memIsData, superClass = KTypeRef(PKG, "Body2"))
+        val str = KClassDecl(PKG, "Str", KDeclKind.OBJECT, isData = memIsData, superClass = KTypeRef(PKG, "Body2"))
+        return KClassDecl(
+            PKG,
+            "Body2",
+            KDeclKind.CLASS,
+            isSealed = true,
+            isAbstract = true,
+            nested = listOf(mem, str),
+            sealedSubclasses =
+                listOf(
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Str"), isObject = true, isTopLevel = false),
+                ),
+        )
+    }
+
+    @Test
+    fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
+        val result = mapModule(fileWith(sealedBody2(memIsData = false)))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val objectDef = result.units.single().unit.objectDef
+        requireNotNull(objectDef)
+        val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
+        val str = objectDef.nestedObjects.single { it.simpleName == "Str" }
+        assertFalse(mem.simpleName.contains('.'), "simpleName must be bare, got ${mem.simpleName}")
+        assertEquals("Body2", mem.classParent.simpleName)
+        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
+        assertEquals("kettle/dataobj/Body2\$Str", str.jvmFacadeInternalName)
+    }
+
+    @Test
+    fun `a nested data object sealed child is routed identically to a plain nested object sealed child`() {
+        val result = mapModule(fileWith(sealedBody2(memIsData = true)))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val objectDef = result.units.single().unit.objectDef
+        requireNotNull(objectDef)
+        val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
+        assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
+        assertEquals("Body2", mem.classParent.simpleName)
+    }
+
+    @Test
+    fun `the sealed parent's Child annotations are owner-qualified TERM arguments with bare names`() {
+        val result = mapModule(fileWith(sealedBody2()))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.isSealed, "hierarchy should stay sealed")
+        assertEquals(2, classDef.annotations.size)
+        classDef.annotations.forEach { annotation ->
+            requireNotNull(annotation.termArgumentOwner) { "expected an owner-qualified TERM argument, got $annotation" }
+            assertTrue(annotation.termArgumentName == "Mem" || annotation.termArgumentName == "Str")
+            assertFalse(annotation.termArgumentName!!.contains('.'))
+        }
+    }
+
+    @Test
+    fun `no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
+        val result = mapModule(fileWith(sealedBody2()))
+        assertTrue(
+            result.unsupported.none {
+                it.construct == UnsupportedConstruct.NESTED_CLASS || it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+            },
+            "unexpected unsupported entries: ${result.unsupported}",
+        )
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.isSealed)
+    }
+
+    @Test
+    fun `a nested object inside a NON-sealed class is still refused NESTED_CLASS with the existing message`() {
+        val inner = KClassDecl(PKG, "Inner", KDeclKind.OBJECT)
+        val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(inner))
+
+        val result = mapModule(fileWith(outer))
+
+        val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
+        assertTrue(
+            entry.reason.contains("not representable"),
+            "expected the pre-existing NESTED_CLASS message, got: ${entry.reason}",
+        )
+        val objectDef = result.units.single().unit.objectDef
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Inner" })
+    }
+
+    @Test
+    fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
+        val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, superClass = KTypeRef(PKG, "Body2"))
+        val notAChild = KClassDecl(PKG, "Extra", KDeclKind.OBJECT)
+        val body2 =
+            KClassDecl(
+                PKG,
+                "Body2",
+                KDeclKind.CLASS,
+                isSealed = true,
+                isAbstract = true,
+                nested = listOf(mem, notAChild),
+                // Only "Mem" is declared as a sealed subclass -- "Extra" is a nested object that is NOT one.
+                sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false)),
+            )
+
+        val result = mapModule(fileWith(body2))
+
+        val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
+        assertTrue(entry.declarationName.endsWith("Extra"), "expected the refusal to name Extra, got: ${entry.declarationName}")
+        assertTrue(result.units.single().unit.objectDef!!.nestedObjects.none { it.simpleName == "Extra" })
+        assertTrue(result.units.single().unit.objectDef!!.nestedObjects.any { it.simpleName == "Mem" })
+    }
+
+    @Test
+    fun `a nested enum class is still refused NESTED_CLASS`() {
+        val suit = KClassDecl(PKG, "Suit", KDeclKind.ENUM_CLASS, enumEntries = listOf(KEnumEntry("HEARTS")))
+        val card = KClassDecl(PKG, "Card", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(suit))
+
+        val result = mapModule(fileWith(card))
+
+        assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
+        val objectDef = result.units.single().unit.objectDef
+        assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Suit" })
+    }
+
+    @Test
+    fun `a nested sealed-child object never carries apply, unapply, copy, or componentN`() {
+        val result = mapModule(fileWith(sealedBody2(memIsData = true)))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+
+        val mem = result.units.single().unit.objectDef!!.nestedObjects.single { it.simpleName == "Mem" }
+        val names = mem.methods.map { it.name }
+        assertTrue(names.none { it == "apply" || it == "unapply" || it == "copy" || it.startsWith("_") }, "unexpected synthesized members: $names")
+    }
+}

@@ -598,10 +598,39 @@ class Scala3TreeTest {
     }
 
     @Test
-    fun `a nestedObjects entry with no matching nestedClasses entry is rejected`() {
-        val ownerRef = Scala3TypeRef(pkg, "Either")
+    fun `a nestedObjects entry with no matching nestedClasses entry but no apply method is a standalone singleton and constructs`() {
+        // Phase 31 / DATAOBJ-01: the pre-31 blanket rejection is narrowed to an explicit partition -- a
+        // standalone nested singleton (no nestedClasses sibling, no synthesised `apply`) is now a legal
+        // shape: a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's
+        // class body (see 31-NESTED-OBJECT-VERDICT.md).
+        val obj = objectDef("Either").copy(nestedObjects = listOf(objectDef("Left")))
+        assertEquals(1, obj.nestedObjects.size)
+        assertTrue(obj.nestedClasses.isEmpty())
+    }
+
+    @Test
+    fun `a nestedObjects entry with no matching nestedClasses entry that DOES carry an apply method is still rejected as an orphaned companion`() {
+        // The narrowed invariant's discriminator is [Scala3ObjectDef.methods] carrying a synthesised
+        // `apply` -- a nested case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers),
+        // so an unpaired entry with `apply` is a real bug (an orphaned companion), not DATAOBJ-01's new
+        // standalone-singleton shape.
+        val applyMethod = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Left"))
         assertThrows(IllegalArgumentException::class.java) {
-            objectDef("Either").copy(nestedObjects = listOf(objectDef("Left")))
+            objectDef("Either").copy(nestedObjects = listOf(objectDef("Left").copy(methods = listOf(applyMethod))))
+        }
+    }
+
+    @Test
+    fun `a nestedObjects entry with a dotted simpleName is rejected even when standalone`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(nestedObjects = listOf(objectDef("Body2.Mem")))
+        }
+    }
+
+    @Test
+    fun `duplicate nestedObjects names are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            objectDef("Either").copy(nestedObjects = listOf(objectDef("Mem"), objectDef("Mem")))
         }
     }
 
