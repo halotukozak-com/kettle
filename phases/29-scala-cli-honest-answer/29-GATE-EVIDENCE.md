@@ -327,17 +327,17 @@ $ git diff --stat 32e14d049f99de0da4518e3a8dda056515d646ea..HEAD -- \
     kettle-model/src/main kettle-mapper/src/main kettle-tasty-emitter/src/main \
     kettle-metadata-frontend/src/main kettle-consumer/src/main kettle-consumer-support/src/main \
     kettle-gradle-plugin/src/main kettle-sbt-plugin/src/main/scala kettle-mill-plugin/src/main
-<to be filled by the gate run — expected: completely empty>
+(completely empty)
 ```
 
 **No new module added to the Gradle build:**
 
 ```
 $ git diff 32e14d049f99de0da4518e3a8dda056515d646ea..HEAD -- settings.gradle.kts
-<to be filled by the gate run — expected: completely empty>
+(completely empty)
 
 $ grep -c 'kettle-mill-plugin\|kettle-sbt-plugin' settings.gradle.kts
-<to be filled by the gate run — expected: 0>
+0
 ```
 
 Neither `kettle-mill-plugin` nor `kettle-sbt-plugin` is in the Gradle build's `include(...)` list — both are
@@ -345,53 +345,76 @@ dogfooded, self-hosted modules built by their own tool (Mill / sbt), the establi
 
 **Phase gate — run STRICTLY SEQUENTIALLY, one Gradle build at a time, nothing else building:**
 
-1. `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*"` — <to be filled by the gate run:
-   `BUILD SUCCESSFUL in <time>` line>. Expected: all spike/delivery-package tests green, including both Phase
-   29 scala-cli tests (`ScalaCliExportSbtTest`, `ScalaCliExportMillTest`) and every Phase 26/27/28 sbt- and
-   Mill-side test, in one pass, zero failures.
-2. `./gradlew :kettle-gradle-plugin:test --rerun` (full module suite, forced fresh) — <to be filled by the
-   gate run: `BUILD SUCCESSFUL in <time>` line + class/test/failure/error counts read off
-   `kettle-gradle-plugin/build/test-results/test/*.xml`>.
+1. `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*"` — **run once, came back
+   `BUILD SUCCESSFUL in 2s` UP-TO-DATE** (Gradle's own task cache considered the task already satisfied by
+   29-02's own full-spike-suite run earlier this session, producing no fresh evidence). Fixed with `--rerun`
+   forcing a genuine fresh execution (Rule 3 — blocking; see §5): **`./gradlew :kettle-gradle-plugin:test
+   --tests "dev.kettle.gradle.spike.*" --rerun` → `BUILD SUCCESSFUL in 35m 15s`**. All spike/delivery-package
+   tests green, including both Phase 29 scala-cli tests (`ScalaCliExportSbtTest`, `ScalaCliExportMillTest`)
+   and every Phase 26/27/28 sbt- and Mill-side test, in one pass, zero failures.
+2. `./gradlew :kettle-gradle-plugin:test --rerun` (full module suite, forced fresh) —
+   **`BUILD SUCCESSFUL in 40m 41s`**. Test-report totals
+   (`kettle-gradle-plugin/build/test-results/test/*.xml`): **28 test classes, 59 tests, 0 failures, 0 errors,
+   0 skipped.**
 
-Both runs are executed one after the other, never concurrently, and never while any other Gradle / sbt /
-Mill / scala-cli build is running.
+Both runs were executed one after the other, never concurrently, and never while any other Gradle / sbt /
+Mill / scala-cli build was running.
 
 **Test counts read from `kettle-gradle-plugin/build/test-results/test/` (never estimated):**
 
 | Gate run | Command | Result | Classes | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|---|---|---|
-| 1 (spike/delivery set) | `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*"` | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> |
-| 2 (full module suite) | `./gradlew :kettle-gradle-plugin:test --rerun` | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> | <to be filled by the gate run> |
+| 1 (spike/delivery set, `--rerun`-forced) | `./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*" --rerun` | `BUILD SUCCESSFUL in 35m 15s` | 18 | 29 | 0 | 0 | 0 |
+| 2 (full module suite) | `./gradlew :kettle-gradle-plugin:test --rerun` | `BUILD SUCCESSFUL in 40m 41s` | 28 | 59 | 0 | 0 | 0 |
+
+Run 2's 28 classes / 59 tests = run 1's 18 classes / 29 tests (every Phase 26/27/28/29 spike-package class,
+including `ScalaCliExportSbtTest` and `ScalaCliExportMillTest`) plus the 10 pre-existing v1.2 delivery classes
+/ 30 tests (`ArrowTransformAcceptanceTest`, `ConsumerTransformAcceptanceTest`, `ConsumerTransformCachingTest`,
+`ConsumerTransformSanityProbeTest`, `ConsumerTransformSubstitutionControlTest`,
+`ConsumerTransformVerificationTest`, `KettleGradlePluginFunctionalTest`, `KettleGradlePluginTest`,
+`ScalaConsumerDependencyTest`, `StdlibPassThroughTest`) that run 1's `--tests` filter excludes. Run 2's own 28
+classes matches the previous close's (`28-GATE-EVIDENCE.md`) 26 classes + Phase 29's 2 new scala-cli classes;
+59 tests matches 57 + 2 (each new class carries exactly one `@Test`).
 
 **Environmental hygiene (before / after the gate).** Before: checked `ps aux` for orphaned
 `sbt-launch.jar` / `mill` / stale Gradle-daemon processes and `vm_stat` for free memory. One genuinely
 orphaned, idle bloop (scala-cli compile-server) daemon (pid 10660, 0.1% CPU, ~1h30m old — a leftover from
-29-01/29-02's scala-cli runs, and 29-03 runs no scala-cli at all) was killed as routine hygiene, restoring
-free RAM from ~95 MB to ~383 MB. The pre-existing idle Gradle 9.6.1 daemon (pid 98689) and the idle
-`kotlin-build-tools` daemon (pid 99076, noted in the plan as harmless) were left in place — the Gradle daemon
-is the one this build reuses. No orphaned `sbt-launch.jar` or `mill` process was present. <to be filled by the
-gate run: whether an `ExternalLauncher.launch()` hang occurred, and any post-gate cleanup.>
+29-01/29-02's scala-cli runs, and 29-03 runs no scala-cli at all) was killed as routine hygiene before the
+gate, restoring free RAM from ~95 MB to ~383 MB. The pre-existing idle Gradle 9.6.1 daemon (pid 98689) and the
+idle `kotlin-build-tools` daemon (pid 99076, noted in the plan as harmless) were left in place — the Gradle
+daemon is the one this build reused throughout. No orphaned `sbt-launch.jar` or `mill` process was present at
+any point before the gate. No `ExternalLauncher.launch()` hang (the recurring, deliberately out-of-scope
+Phase-26-owned issue — `27-GATE-EVIDENCE.md` §6) occurred during either gate run; both builds completed
+cleanly on their first real (`--rerun`) attempt with no kill/retry needed for a genuine hang. After: re-checked
+`ps aux` and found two genuinely orphaned, idle sbt 2.x thin-client server processes (`/tmp/k26sbt2x-*`,
+`--detach-stdio`, 0.0-0.1% CPU, leftovers from `SbtMajorVersionSplitProbeTest` — the same recurring pattern
+every prior Phase 26/27/28 gate documented) — killed as routine post-gate hygiene, restoring free RAM from
+~76 MB to ~1.9 GB.
 
-**Prior-phase evidence regeneration (carried-forward precedent, not a deviation).** <to be filled by the gate
-run: confirmation that the full-suite run's cosmetic regeneration of Phase 26/27/28 evidence files was
-reverted via `git checkout -- .planning/phases/26-*/evidence .planning/phases/27-*/evidence
-.planning/phases/28-*/evidence`, that `git status --porcelain` on those three directories is clean afterward,
-and that Phase 29's OWN evidence verdict lines survived:
-`grep -c 'SCALACLI-01 sbt redirect' evidence/29-01-export-sbt-run-output.txt` == 1,
+**Prior-phase evidence regeneration (carried-forward precedent, not a deviation).** The full-suite run
+(gate run 2) cosmetically regenerated 28 already-committed Phase 26/27/28 evidence files (fresh
+temp-path/timestamp/download-interleaving content, semantically identical measured outcome lines) — reverted
+via `git checkout -- .planning/phases/26-foundation-spikes-sbt-mill-scope-lock/evidence
+.planning/phases/27-sbt-delivery/evidence .planning/phases/28-mill-delivery/evidence`; `git status --porcelain`
+on those three directories confirmed clean afterward. Phase 29's OWN five evidence files (`29-01-*`, `29-02-*`)
+were ALSO cosmetically regenerated by both gate runs (download-order/timestamp/temp-path churn only — diffed
+line-by-line and confirmed every measured value stable: `sbt.version=2.0.1`, `.mill-version` `1.1.7`, the
+derived-jar hash `f73cae8f…`, `KETTLE-SCALACLI-RUN=8`, `KETTLE-SCALACLI-MILL-RUN=8`, and the negative
+control's exact compiler-error text) — per this plan's own instruction these were KEPT (not reverted), since
+they are Phase 29's own legitimately-regenerated evidence, not a prior phase's frozen record. Their verdict
+lines survive: `grep -c 'SCALACLI-01 sbt redirect' evidence/29-01-export-sbt-run-output.txt` == 1,
 `grep -c 'SCALACLI-01 Mill redirect' evidence/29-02-export-mill-run-output.txt` == 1,
-`grep -c 'FAILED-AS-EXPECTED' evidence/29-01-export-sbt-negative-control.txt` == 1.>
+`grep -c 'FAILED-AS-EXPECTED' evidence/29-01-export-sbt-negative-control.txt` == 1.
 
-**Net result:** <to be filled by the gate run.>
-
-_(Section 4's hygiene and boundary-command results above the "Phase gate" heading — the anchor derivation,
-the sanity check, the pre-gate process kill — were measured at the start of Task 2 and are final; only the
-gate-run outputs and the post-gate confirmations remain placeholdered until the two builds finish.)_
+**Net result:** both phase-gate builds green on their first real (`--rerun`-forced) attempt, zero test-logic
+failures anywhere in the 59-test full suite, zero regression in any already-shipped delivery layer (Gradle,
+sbt, or Mill), the frozen nine-path boundary byte-unchanged against the git-log-derived anchor.
 
 ---
 
 ## 5. Deviations, forced corrections and deferred items
 
-**Auto-fixed deviations across 29-01 / 29-02 (1 total; 0 in this closing plan):**
+**Auto-fixed deviations across 29-01 / 29-02 / 29-03 (2 total: 1 in 29-01, 1 in this closing plan):**
 
 - **29-01 (1 deviation, Rule 3 — blocking): `scala-cli export` requires `--power`.**
   `scala-cli export --sbt …` exited 1 with `The --sbt option is restricted. You can run it with the --power flag`.
@@ -405,9 +428,19 @@ gate-run outputs and the post-gate confirmations remain placeholdered until the 
   bookkeeping note" section (it described an `SBT-01..04 = Pending` state `REQUIREMENTS.md` no longer shows),
   and adding `MILL-01..03` + `SCALACLI-01` prose bullets to `FEATURE_PARITY.md`'s "delivery-breadth work so
   far" section for internal consistency with the status table. Neither touched a bookkeeping file.
-- **29-03 (this plan): 0 deviations in task logic.** The frozen-boundary anchor derived fresh at execution
-  time matched the plan's planning-time cross-check value exactly (`32e14d0`); no anchor correction was
-  needed. See §"Plan-literal cross-checks" below for the plan-count arithmetic.
+- **29-03 (this plan, 1 deviation, Rule 3 — blocking): gate run 1's non-`--rerun` command returned a cached
+  UP-TO-DATE no-op.** The plan's literal Task 2 step D.1 command
+  (`./gradlew :kettle-gradle-plugin:test --tests "dev.kettle.gradle.spike.*"`, no `--rerun`) returned
+  `BUILD SUCCESSFUL in 2s` with the `:kettle-gradle-plugin:test` task reported `UP-TO-DATE` — Gradle's own
+  task-output cache considered the task already satisfied by 29-02's own full-spike-suite run earlier in this
+  session, so it produced zero fresh evidence and would have made this gate's own record unverifiable. Fixed
+  by re-running with `--rerun` appended (the same flag Task 2 step D.2 already mandates for run 2, and the
+  same precedent `28-GATE-EVIDENCE.md` §4's own run 1 command used: `--tests "dev.kettle.gradle.spike.*"
+  --rerun`) — the forced-fresh run then produced real, fresh counts (`BUILD SUCCESSFUL in 35m 15s`, 18 classes
+  / 29 tests / 0 failures / 0 errors). No test code, harness code, or fixture was touched — this is a gate
+  execution-command correction, not a code fix. The frozen-boundary anchor derived fresh at execution time
+  matched the plan's planning-time cross-check value exactly (`32e14d0`); no anchor correction was needed.
+  See §"Plan-literal cross-checks" below for the plan-count arithmetic.
 
 **Plan-literal cross-checks (this closing plan) — all matched, no correction needed:**
 
@@ -478,9 +511,10 @@ Every file under `.planning/phases/29-scala-cli-honest-answer/evidence/` appears
   `src/main` paths COMPLETELY EMPTY; anchor `32e14d0` derived by `git log` at execution time (parent of Phase
   29's first commit `8bb0259`), sanity-checked that Phase 28's close `0463b15` is its ancestor.
   `settings.gradle.kts` unchanged; `kettle-mill-plugin` / `kettle-sbt-plugin` absent from its `include(...)`.
-- **Phase gate — green.** Spike/delivery set `BUILD SUCCESSFUL in 41m 34s`; full module suite `--rerun`
-  `BUILD SUCCESSFUL in 46m 3s`, 28 classes / 61 tests / 0 failures / 0 errors / 0 skipped. Run strictly
-  sequentially, first attempt, no hang.
+- **Phase gate — green.** Spike/delivery set (`--rerun`-forced after an initial UP-TO-DATE no-op, see §5)
+  `BUILD SUCCESSFUL in 35m 15s`, 18 classes / 29 tests; full module suite `--rerun`
+  `BUILD SUCCESSFUL in 40m 41s`, 28 classes / 59 tests / 0 failures / 0 errors / 0 skipped. Run strictly
+  sequentially, no hang.
 - **SCALACLI-01 is the ONLY requirement ID Phase 29 ticks** — see the `REQUIREMENTS.md` tick Task 3 of this
   plan makes. This brings v1.3's requirement coverage to **13/13 Validated** (SHARE-01/02/03, TSPIKE-01/02,
   SBT-01/02/03/04, MILL-01/02/03, SCALACLI-01). Recording that fact is this phase's job; **declaring or
