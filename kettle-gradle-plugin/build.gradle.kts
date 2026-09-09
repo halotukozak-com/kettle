@@ -279,6 +279,20 @@ tasks.test {
         .withPropertyName("kettleMillPluginSrc")
     inputs.file(rootProject.layout.projectDirectory.file("kettle-mill-plugin/build.mill"))
         .withPropertyName("kettleMillPluginBuildMill")
+    // Phase 29 / SCALACLI-01: the REAL scala-cli launcher the export-redirect tests shell out to.
+    // Overridable with -PscalaCliLauncher; the tests `assumeTrue` (skip) ONLY when the binary is
+    // genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
+    systemProperty(
+        "kettle.scalaCliLauncher",
+        (findProperty("scalaCliLauncher") as String?) ?: "/opt/homebrew/bin/scala-cli",
+    )
+    // Phase 29's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir (26),
+    // kettle.deliveryEvidence.dir (27) and kettle.millEvidence.dir (28) so their committed,
+    // verdict-cited evidence files are never overwritten.
+    systemProperty(
+        "kettle.scalaCliEvidence.dir",
+        rootProject.layout.projectDirectory.dir(".planning/phases/29-scala-cli-honest-answer/evidence").asFile.absolutePath,
+    )
     // The spike probes drive external daemons/lock files -- never let JUnit run two at once.
     systemProperty("junit.jupiter.execution.parallel.enabled", "false")
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")

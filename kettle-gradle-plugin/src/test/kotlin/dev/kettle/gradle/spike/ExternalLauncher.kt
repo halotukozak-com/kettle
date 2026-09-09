@@ -53,6 +53,17 @@ object ExternalLauncher {
      * `26-SPIKE-VERDICT.md` / `27-GATE-EVIDENCE.md` and must never be rewritten.
      */
     const val MILL_EVIDENCE_DIR_PROPERTY: String = "kettle.millEvidence.dir"
+
+    /** Phase 29 / SCALACLI-01: the real `scala-cli` launcher the export step shells out to. */
+    const val SCALA_CLI_LAUNCHER_PROPERTY: String = "kettle.scalaCliLauncher"
+
+    /**
+     * Phase 29 / SCALACLI-01: a SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY] (Phase 26),
+     * [DELIVERY_EVIDENCE_DIR_PROPERTY] (Phase 27) and [MILL_EVIDENCE_DIR_PROPERTY] (Phase 28) -- their
+     * committed evidence files are cited verbatim by `26-SPIKE-VERDICT.md` / `27-GATE-EVIDENCE.md` /
+     * `28-GATE-EVIDENCE.md` and must never be rewritten.
+     */
+    const val SCALA_CLI_EVIDENCE_DIR_PROPERTY: String = "kettle.scalaCliEvidence.dir"
     const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
@@ -74,9 +85,9 @@ object ExternalLauncher {
         return launcher!!
     }
 
-    /** Per-run isolation dirs: gb/ boot/ ivy/ csr/ millhome/ xdg/ -- created under [temp]. */
+    /** Per-run isolation dirs: gb/ boot/ ivy/ csr/ millhome/ xdg/ scalacli/ -- created under [temp]. */
     fun isolationRoot(temp: Path): Path {
-        listOf("gb", "boot", "ivy", "csr", "millhome", "xdg").forEach { sub ->
+        listOf("gb", "boot", "ivy", "csr", "millhome", "xdg", "scalacli").forEach { sub ->
             Files.createDirectories(temp.resolve(sub))
         }
         return temp
@@ -139,6 +150,33 @@ object ExternalLauncher {
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
         builder.environment().remove("MILL_VERSION")
+        extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
+        return launch(command, builder, timeoutMinutes)
+    }
+
+    /**
+     * Phase 29 / SCALACLI-01: a real `scala-cli` invocation -- used ONLY for the `export` subcommand
+     * (`export --sbt|--mill`); everything downstream of the export is driven by [runSbt]/[runMill] against
+     * the EXPORTED project directory. scala-cli is itself coursier-based, so `COURSIER_CACHE` isolation
+     * applies exactly as it does for sbt/Mill; `SCALA_CLI_HOME` (confirmed via `scala-cli export
+     * --help-env`) is scala-cli's own state directory and is isolated per run for the same reason.
+     */
+    fun runScalaCli(
+        projectDir: Path,
+        isolation: Path,
+        args: List<String>,
+        timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
+        extraEnv: Map<String, String> = emptyMap(),
+    ): LaunchResult {
+        val launcher = assumeLauncherPresent(SCALA_CLI_LAUNCHER_PROPERTY)
+        val command = listOf(launcher.toString()) + args
+        val builder =
+            ProcessBuilder(command)
+                .directory(projectDir.toFile())
+                .redirectErrorStream(true)
+        builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
+        builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
+        builder.environment().remove("JAVA_OPTS")
         extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
         return launch(command, builder, timeoutMinutes)
     }
@@ -206,6 +244,25 @@ object ExternalLauncher {
         val dirProperty =
             requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
                 "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }
+        val dir = Path.of(dirProperty)
+        Files.createDirectories(dir)
+        val file = dir.resolve(fileName)
+        Files.writeString(file, content)
+        return file
+    }
+
+    /**
+     * Phase 29 twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead
+     * -- keeps Phase 29's evidence out of Phase 26/27/28's verdict-cited evidence dirs.
+     */
+    fun recordScalaCliEvidence(
+        fileName: String,
+        content: String,
+    ): Path {
+        val dirProperty =
+            requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
+                "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
             }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
