@@ -2,26 +2,30 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: Phase 30 in progress — 30-01 + 30-02 (Wave-0 scaffolding, synthetic + real-okhttp halves) complete;
-  CorruptedClassfileFixtureTest and OkHttpConsumerProofTest both RED by design (root-caused AIOOBE
-  reproduced from the real okhttp-jvm jar). Next: 30-03-PLAN.md (the fix, kettle-tasty-emitter/src/main).
-stopped_at: Completed 30-02-PLAN.md — OkHttpConsumerProofTest (4 @Test methods): real okhttp-jvm derivation
-  + committed SC4 whole-jar sweep + three-class crash probe + OkHttpClient.Builder probe. Documented
-  Wave-0 RED.
-last_updated: "2026-09-09T21:10:00.000Z"
-last_activity: "2026-09-09 — executed 30-02-PLAN.md: OkHttpConsumerProofTest drives the real production
-  DerivedJarAssembler over the real, unmodified com.squareup.okhttp3:okhttp-jvm:5.5.0. The jar derives
-  cleanly (144 derived .tasty, patched=130 backed=186 skipped=261); real scalac 3.8.4 independently
-  crashes on ALL THREE ABSTRACT-terminated classes — WebSocketListener (Index 499/499),
-  internal.concurrent.Task (313/313), internal.dns.MemoryCache (559/559) — and on the OkHttpClient.Builder
-  trigger. SC4 is now a committed assertion (3 of 144). The separate pre-existing scala.MatchError: 162
-  (APPLIEDtpt) on okhttp3/Handshake.tasty is recorded and flagged for Phase 34 / v1.5. Derivation-health
-  test GREEN; sweep + both probes RED (documented). Commits e0d4d51, fd011a5."
+status: Phase 30 in progress — 30-01 + 30-02 (Wave-0 scaffolding) + 30-03 (THE FIX) complete. Trailing
+  zero-length KettlePadding TASTY section now emitted unconditionally on both generation paths;
+  CorruptedClassfileFixtureTest 4/4 and OkHttpConsumerProofTest 4/4 GREEN on the default leg (Scala 3.8.4).
+  Next: 30-04-PLAN.md (closing — both-legs gate, 30-GATE-EVIDENCE.md, tick CORRUPT-01/02).
+stopped_at: Completed 30-03-PLAN.md — TastyFileWriter/NameTableWriter fix (kettle-tasty-emitter/src/main
+  only, 4 files); tests migrated to the NameTableWriter-taking assemble/uuidBytes overloads; both Wave-0
+  regression suites GREEN. Commits 05b415c, 4fa83e0.
+last_updated: "2026-09-09T22:30:00.000Z"
+last_activity: "2026-09-09 — executed 30-03-PLAN.md (THE FIX): TastyFileWriter.assemble now unconditionally
+  appends a well-formed, zero-length, non-dotc-standard KettlePadding TASTY section after ASTs, on both the
+  TastyEmitter (compiler-plugin) and Scala3TastyEmitter (consumer) paths. Padding name interned at assemble
+  time (last name-table index — no golden name-table shift); old assemble(nameTable, asts) overload deleted;
+  TastySectionData gains a per-section nameRef; single-section require replaced by an ASTs-first guard.
+  Measured: TastyHash.pjwHash64(ByteArray(0)) = 0L (uuid low half unchanged). Derived .tasty byte lengths
+  grew ~17 bytes each (AbstractNoCompanion 214→232, WebSocketListener 499→516, Task 313→330, MemoryCache
+  559→576); SC4 whole-jar sweep: all 144 derived okhttp .tasty now carry [ASTs, KettlePadding], none ends on
+  0x09; three-class real-JVM probe executes to WebSocketListener|Task|MemoryCache. Every golden ASTs byte
+  array unchanged. Only kettle-tasty-emitter/src/main changed. Pre-existing MatchError:162 on Handshake.tasty
+  stays out of scope (Phase 34/v1.5). Commits 05b415c, 4fa83e0."
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -44,21 +48,24 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — in progress, 2/4 plans complete
-Plan: 30-02 complete → next is 30-03-PLAN.md (the fix: TastyFileWriter/NameTableWriter, kettle-tasty-emitter/src/main only)
-Status: 30-01 + 30-02 built the full Wave-0 regression bar — synthetic + real. 30-02's
-  `OkHttpConsumerProofTest` (4 @Test methods) drives the real production `DerivedJarAssembler` over the
-  real, unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0`: the jar derives cleanly (144 derived `.tasty`),
-  and real scalac 3.8.4 independently crashes on all three ABSTRACT-terminated classes
-  (`WebSocketListener` 499/499, `internal.concurrent.Task` 313/313, `internal.dns.MemoryCache` 559/559 —
-  research had re-verified only 2 of 3) plus the `OkHttpClient.Builder` trigger. SC4 is now a committed
-  whole-jar-sweep assertion (3 of 144). The derivation-health test is GREEN; the sweep and both crash
-  probes are the documented Wave-0 RED. A separate, pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on
-  `okhttp3/Handshake.tasty` is recorded and flagged for Phase 34 / v1.5, out of this milestone's scope.
-  The fix is 30-03's job (`kettle-tasty-emitter/src/main` only).
-Last activity: 2026-09-09 — executed 30-02-PLAN.md (see `last_activity` in frontmatter for full detail).
+Phase: 30 (Corrupted Classfile — Root-Cause & Fix) — in progress, 3/4 plans complete
+Plan: 30-03 complete → next is 30-04-PLAN.md (closing: both-legs gate, 30-GATE-EVIDENCE.md, tick CORRUPT-01/02)
+Status: 30-03 landed THE FIX in `kettle-tasty-emitter/src/main` (4 files:
+  `NameTableWriter.kt`, `TastyFileWriter.kt`, `Scala3TastyEmitter.kt`, `TastyEmitter.kt`).
+  `TastyFileWriter.assemble` now unconditionally emits a well-formed, zero-length, non-dotc-standard
+  `KettlePadding` TASTY section after `ASTs` — on both generation paths — closing the physical-EOF hazard
+  behind dotc `TreeUnpickler.readModifiers`'s unguarded `ABSTRACT`-case lookahead. The padding name is
+  interned at assemble time (last name-table index) so no pre-existing name ref shifts; the old
+  padding-less `assemble(nameTable, asts)` overload is deleted; every emission path (production +
+  test-helper) routes through the `NameTableWriter`-taking overloads. `CorruptedClassfileFixtureTest` 4/4
+  and `OkHttpConsumerProofTest` 4/4 GREEN on the default leg — SC4 sweep confirms all 144 derived okhttp
+  `.tasty` carry `[ASTs, KettlePadding]` and none ends on `0x09`; the three-class real-JVM probe executes
+  to `WebSocketListener|Task|MemoryCache`. Every golden ASTs byte array unchanged; only
+  `kettle-tasty-emitter/src/main` changed among all `src/main` paths. The pre-existing
+  `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty` remains out of scope (Phase 34/v1.5).
+Last activity: 2026-09-09 — executed 30-03-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 2/4 plans)
+Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 3/4 plans)
 
 ## Performance Metrics
 
@@ -69,6 +76,8 @@ Progress: [░░░░░░░░░░] 0% (0/5 phases complete; Phase 30 at 
 | Phase | Plan  | Duration | Tasks | Files | Notes |
 |-------|-------|----------|-------|-------|-------|
 | 30    | 30-01 | ~40 min  | 3     | 7     | Wave-0 scaffolding; CorruptedClassfileFixtureTest RED by design (AIOOBE 214/214) |
+| 30    | 30-02 | ~25 min  | 2     | 5     | OkHttpConsumerProofTest (4 @Test); real okhttp-jvm SC4 sweep + probes RED by design |
+| 30    | 30-03 | ~45 min  | 2     | 11    | THE FIX: unconditional trailing KettlePadding section; both Wave-0 suites GREEN (default leg) |
 
 ## Accumulated Context
 
@@ -100,11 +109,18 @@ None yet.
 - 30-01 deviation (Rule 3): `ConcreteImpl` needed one constructor `val` so the corruptFixture jar emits a
   `*.kettle-backing` sidecar (`DerivedJarAssembler` step 5 hard-checks this). `AbstractNoCompanion.kt` — the
   actual reproduction — is byte-for-byte untouched. Non-blocking; documented in `30-01-SUMMARY.md`.
-- The phase's `evidence/` dir now holds `30-01-fixture-consumer-scala-3.8.4.txt` which embeds a volatile
-  JUnit @TempDir path; expect it to churn on reruns until 30-03 turns the test green.
+- 30-03 deviations (both Rule 1, test-only): `TastyEmitterTest`'s section-list assertion updated to
+  `[ASTs, KettlePadding]`; `OkHttpConsumerProofTest`'s three-class probe `classOf` now uses
+  `MemoryCache[?, ?]` (generic class — latent probe bug unmasked once the AIOOBE crash was fixed). No
+  `src/main` scope creep; documented in `30-03-SUMMARY.md`.
+- Pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty` — surfaces on the full
+  `OkHttpClient.Builder().build()` closure, unrelated to CORRUPT-01/02, routed to Phase 34 / v1.5. The
+  `OkHttpConsumerProofTest` Builder probe does not assert `result.success`; its 3 unconditional
+  `assertFalse`s (no AIOOBE / no `WebSocketListener` diagnostic / no `is broken`) all pass.
+- The phase's `evidence/` `.txt` files embed volatile JUnit `@TempDir` paths; expect churn on reruns.
 
 ## Session Continuity
 
-Last session: 2026-09-09T19:00:00.000Z
+Last session: 2026-09-09T22:30:00.000Z
 Resume file: None
-Stopped at: Completed 30-01-PLAN.md (commits 0971c0c, f880b45, b3021b1). Next: execute 30-02-PLAN.md.
+Stopped at: Completed 30-03-PLAN.md (commits 05b415c, 4fa83e0). Next: execute 30-04-PLAN.md (closing).
