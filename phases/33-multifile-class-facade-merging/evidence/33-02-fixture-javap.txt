@@ -1,0 +1,137 @@
+# 33-02 Task 1 -- the multifileFixture jar's real compiled shape, measured via javap -v -p
+
+## Commands and exit codes (run sequentially, in order)
+
+$ ./gradlew :kettle-testkit:multifileFixtureJar
+BUILD SUCCESSFUL in 25s
+exit code: 0
+
+$ unzip -l kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+exit code: 0
+
+$ mkdir -p /tmp/mf-extract && unzip -o -q <jar> -d /tmp/mf-extract
+exit code: 0
+
+$ javap -v -p -cp /tmp/mf-extract kettle/multifile/Merged
+$ javap -v -p -cp /tmp/mf-extract kettle/multifile/Merged__MergeAKt
+$ javap -v -p -cp /tmp/mf-extract kettle/multifile/Merged__MergeBKt
+exit code: 0 (each)
+
+## Full jar entry list
+
+```
+     0  META-INF/
+    25  META-INF/MANIFEST.MF
+    92  META-INF/dev.kettle_kettle-testkit_multifileFixture.kotlin_module
+     0  kettle/
+     0  kettle/multifile/
+   904  kettle/multifile/Merged.class
+  1191  kettle/multifile/Merged__MergeAKt.class
+  1358  kettle/multifile/Merged__MergeBKt.class
+```
+
+Exactly ONE facade classfile (`Merged.class`) and exactly TWO part classfiles
+(`Merged__MergeAKt.class`, `Merged__MergeBKt.class`) -- the real kotlinc `<Facade>__<Part>` naming
+convention 33-GROUND-TRUTH.md already measured against the real kotlinx-datetime-jvm jar, reproduced here
+in miniature by a brand-new, genuinely colliding, plain-kotlinc pair.
+
+## Per-class @Metadata facts (javap -v -p, RuntimeVisibleAnnotations block, kotlin.Metadata(...))
+
+### kettle/multifile/Merged (the FACADE)
+
+```
+public final class kettle.multifile.Merged
+  flags: (0x0031) ACC_PUBLIC, ACC_FINAL, ACC_SUPER
+  interfaces: 0, fields: 0, methods: 4, attributes: 1
+  (no SourceFile attribute -- the facade classfile carries none, exactly like the real
+   kotlinx/datetime/LocalDateTimeKt facade measured in 33-GROUND-TRUTH.md)
+
+RuntimeVisibleAnnotations:
+  kotlin.Metadata(
+    mv=[2,4,0]
+    k=4
+    xi=48
+    d1=["kettle/multifile/Merged__MergeAKt","kettle/multifile/Merged__MergeBKt"]
+  )
+```
+xs = (absent -- k=4 facades carry no xs, matching the real jar's own shape)
+
+Methods (all four are pure INVOKESTATIC forwarders onto a part, mirroring the real jar's own facade
+forwarding measured in 33-01's Method 3):
+```
+public static final java.lang.String render(int);
+    1: invokestatic  #11   // Method kettle/multifile/Merged__MergeAKt.render:(I)Ljava/lang/String;
+public static final java.lang.String getCommonTag();
+    0: invokestatic  #17   // Method kettle/multifile/Merged__MergeAKt.getCommonTag:()Ljava/lang/String;
+public static final java.lang.String render(java.lang.String);
+    1: invokestatic  #22   // Method kettle/multifile/Merged__MergeBKt.render:(Ljava/lang/String;)Ljava/lang/String;
+public static final java.lang.String getJvmTag();
+    0: invokestatic  #27   // Method kettle/multifile/Merged__MergeBKt.getJvmTag:()Ljava/lang/String;
+```
+
+### kettle/multifile/Merged__MergeAKt (PART A)
+
+```
+final class kettle.multifile.Merged__MergeAKt
+  Compiled from "MergeA.kt"
+  flags: (0x1030) ACC_FINAL, ACC_SUPER, ACC_SYNTHETIC
+  interfaces: 0, fields: 1, methods: 3, attributes: 3
+SourceFile: "MergeA.kt"
+
+RuntimeVisibleAnnotations:
+  kotlin.Metadata(
+    mv=[2,4,0]
+    k=5
+    xi=48
+    d1=[NOTE: an opaque MethodTypeTable byte blob -- kotlinc's own binary encoding of the part's
+        return/param generic signatures. NOT reproduced byte-for-byte here: javap renders several of its
+        bytes as raw, non-printable control characters, which corrupted an earlier draft of this evidence
+        file with real NUL bytes when pasted verbatim. d2 immediately below (the READABLE name table) is
+        the load-bearing signal MultiFileFacadeFixtureTest's Method 1 actually reads via
+        kotlin-metadata-jvm's real KotlinClassMetadata decoder, and is quoted here in full.]
+    d2=["render","","n","","commonTag","getCommonTag","()Ljava/lang/String;","dev.kettle:kettle-testkit_multifileFixture"]
+    xs="kettle/multifile/Merged"
+  )
+```
+
+Methods: `public static final java.lang.String render(int)` (desc `(I)Ljava/lang/String;`),
+`public static final java.lang.String getCommonTag()`, plus `<clinit>`.
+
+### kettle/multifile/Merged__MergeBKt (PART B)
+
+```
+final class kettle.multifile.Merged__MergeBKt
+  Compiled from "MergeB.kt"
+  flags: (0x1030) ACC_FINAL, ACC_SUPER, ACC_SYNTHETIC
+  interfaces: 0, fields: 1, methods: 3, attributes: 3
+SourceFile: "MergeB.kt"
+
+RuntimeVisibleAnnotations:
+  kotlin.Metadata(
+    mv=[2,4,0]
+    k=5
+    xi=48
+    d1=[NOTE: same opaque MethodTypeTable byte blob caveat as Part A above -- not reproduced byte-for-byte;
+        d2 below is the load-bearing readable signal.]
+    d2=["render","","s","jvmTag","getJvmTag","()Ljava/lang/String;","dev.kettle:kettle-testkit_multifileFixture"]
+    xs="kettle/multifile/Merged"
+  )
+```
+
+Methods: `public static final java.lang.String render(java.lang.String)` (desc
+`(Ljava/lang/String;)Ljava/lang/String;`), `public static final java.lang.String getJvmTag()`, plus
+`<clinit>`.
+
+## Summary table
+
+| internalName | k | xi | xs | SourceFile | own methods (name+desc) |
+|---|---|---|---|---|---|
+| kettle/multifile/Merged | 4 | 48 | (none) | (none) | render(I)Ljava/lang/String; -> forwards; getCommonTag()Ljava/lang/String; -> forwards; render(Ljava/lang/String;)Ljava/lang/String; -> forwards; getJvmTag()Ljava/lang/String; -> forwards |
+| kettle/multifile/Merged__MergeAKt | 5 | 48 | kettle/multifile/Merged | MergeA.kt | render(I)Ljava/lang/String;, getCommonTag()Ljava/lang/String; |
+| kettle/multifile/Merged__MergeBKt | 5 | 48 | kettle/multifile/Merged | MergeB.kt | render(Ljava/lang/String;)Ljava/lang/String;, getJvmTag()Ljava/lang/String; |
+
+## VERDICT
+
+facade (k=4): kettle/multifile/Merged
+parts (k=5): kettle/multifile/Merged__MergeAKt, kettle/multifile/Merged__MergeBKt with xs=kettle/multifile/Merged
+both parts declare a member named `render`: yes -- Merged__MergeAKt.render(I)Ljava/lang/String; and Merged__MergeBKt.render(Ljava/lang/String;)Ljava/lang/String; (SAME simple name `render`, different JVM descriptor)
