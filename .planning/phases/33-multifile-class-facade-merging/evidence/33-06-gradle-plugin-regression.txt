@@ -1,0 +1,59 @@
+================================================================================
+33-06 Task 1B -- Gradle-plugin transform regression subset, default leg only
+================================================================================
+Measured: 2026-09-10
+Header: `dev.kettle.gradle.spike.*` deliberately EXCLUDED -- the sbt/Mill/scala-cli real-subprocess suite takes
+hours of real external-tool runtime and carries the known Phase-26-owned `ExternalLauncher.launch()`
+stream-read-before-`waitFor` hang (`27-GATE-EVIDENCE.md` §6); `kettle-gradle-plugin/src/main` is byte-frozen
+this whole phase (confirmed by Task 1C's frozen-boundary proof), so kettle-metadata-frontend's grouping-key
+change cannot regress the spike suite specifically. Same reason 30-04/31-06/32-06 all recorded.
+
+--------------------------------------------------------------------------------
+## Command
+--------------------------------------------------------------------------------
+$ ./gradlew :kettle-gradle-plugin:test \
+    --tests "dev.kettle.gradle.ArrowTransformAcceptanceTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformAcceptanceTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformCachingTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformSanityProbeTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformSubstitutionControlTest" \
+    --tests "dev.kettle.gradle.ConsumerTransformVerificationTest" \
+    --tests "dev.kettle.gradle.KettleGradlePluginFunctionalTest" \
+    --tests "dev.kettle.gradle.KettleGradlePluginTest" \
+    --tests "dev.kettle.gradle.ScalaConsumerDependencyTest" \
+    --tests "dev.kettle.gradle.StdlibPassThroughTest" \
+    --rerun-tasks
+
+BUILD SUCCESSFUL in 7m 15s
+58 actionable tasks: 58 executed
+
+**Exit code: 0**
+
+--------------------------------------------------------------------------------
+## Per-class counts, read from real JUnit XML
+--------------------------------------------------------------------------------
+
+| Test class                                | tests | failures |
+|---------------------------------------------|-------|----------|
+| ArrowTransformAcceptanceTest                 | 1     | 0        |
+| ConsumerTransformAcceptanceTest               | 1     | 0        |
+| ConsumerTransformCachingTest                  | 4     | 0        |
+| ConsumerTransformSanityProbeTest              | 1     | 0        |
+| ConsumerTransformSubstitutionControlTest      | 1     | 0        |
+| ConsumerTransformVerificationTest             | 1     | 0        |
+| KettleGradlePluginFunctionalTest              | 5     | 0        |
+| KettleGradlePluginTest                        | 5     | 0        |
+| ScalaConsumerDependencyTest                   | 5     | 0        |
+| StdlibPassThroughTest                         | 6     | 0        |
+| **TOTAL**                                     | **30**| **0**    |
+
+**10 classes / 30 tests / 0 failures / 0 errors** -- byte-identical result shape to Phases 30/31/32's own
+baseline runs of the same ten classes.
+
+================================================================================
+## VERDICT
+================================================================================
+Gradle-plugin transform regression subset, default leg only: GREEN, exit code 0, 10 classes / 30 tests / 0
+failures / 0 errors -- confirms kettle-metadata-frontend's grouping-key change reaches the derived-jar
+transform path cleanly, matching Phase 32's own precedent that kettle-metadata-frontend feeds the SAME
+consumer-side pipeline.

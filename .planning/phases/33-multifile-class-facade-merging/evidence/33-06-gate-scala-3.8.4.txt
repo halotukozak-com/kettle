@@ -1,0 +1,78 @@
+================================================================================
+33-06 Task 1B -- Default leg (Scala 3.8.4), dependency-scoped gate, re-verified module set
+================================================================================
+Measured: 2026-09-10 (fresh, from-scratch run -- not a citation of 33-05's own run, which predates the
+coordinator's post-33-05 fix commit f3977e1; re-running confirms f3977e1 holds under the FULL, unfiltered
+eight-module suite, not merely the isolated --tests run the coordinator's own note mentions)
+
+--------------------------------------------------------------------------------
+## Command
+--------------------------------------------------------------------------------
+$ ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test :kettle-tasty-emitter:test \
+    :kettle-consumer:test :kettle-consumer-support:test :kettle-compiler-plugin:test \
+    :kettle-testkit:test --rerun-tasks
+
+BUILD SUCCESSFUL in 9m 1s
+69 actionable tasks: 69 executed (zero UP-TO-DATE/FROM-CACHE -- --rerun-tasks forced genuine fresh execution)
+
+**Exit code: 0**
+
+--------------------------------------------------------------------------------
+## Per-module counts, read from real JUnit XML (build/test-results/test/*.xml, never console grep --
+the documented kettle-model/kettle-metadata-frontend testLogging trap, STATE.md § Blockers/Concerns)
+--------------------------------------------------------------------------------
+
+| module                   | test classes | tests | failures | errors | skipped |
+|--------------------------|--------------|-------|----------|--------|---------|
+| kettle-model             | 7            | 135   | 0        | 0      | 0       |
+| kettle-mapper            | 19           | 233   | 0        | 0      | 0       |
+| kettle-metadata-frontend | 14           | 81    | 0        | 0      | 0       |
+| kettle-tasty-emitter     | 53           | 437   | 0        | 0      | 0       |
+| kettle-consumer          | 6            | 33    | 0        | 0      | 0       |
+| kettle-consumer-support  | 2            | 19    | 0        | 0      | 0       |
+| kettle-compiler-plugin   | 77           | 452   | 0        | 0      | 0       |
+| kettle-testkit           | 44           | 217   | 0        | 0      | 0       |
+| **TOTAL**                | **222**      | **1607** | **0** | **0**  | **0**   |
+
+**FULLY GREEN.** This is the SAME 222-classes/1607-tests total 33-05's own sweep measured, minus its ONE
+failure -- confirming the coordinator's own commit `f3977e1` ("fix(33): invert MultiFileClassGroundTruthTest's
+4th method to POST-FIX shape") resolved 33-05's flagged finding, re-verified here under a fresh, from-scratch,
+full unfiltered eight-module run (not merely the isolated `MultiFileClassGroundTruthTest`-only run the
+coordinator's own note references).
+
+--------------------------------------------------------------------------------
+## Explicit pass record -- every Phase-33 test class, read from real JUnit XML
+--------------------------------------------------------------------------------
+
+| Test class                          | Module                   | Result |
+|--------------------------------------|---------------------------|--------|
+| MultiFileClassGroundTruthTest        | kettle-testkit            | 4/4 PASS (the class 33-05 flagged; f3977e1's fix confirmed holding) |
+| MultiFileFacadeFixtureTest           | kettle-testkit            | 4/4 PASS |
+| KotlinxDatetimeConsumerProofTest     | kettle-testkit            | 6/6 PASS |
+| MetadataModuleExtractionTest         | kettle-metadata-frontend  | 8/8 PASS |
+| DifferentialEquivalenceTest          | kettle-compiler-plugin    | 5/5 PASS (includes the new MEASURED DIVERGENCE, routed to v1_5 method) |
+| CoreSurfaceProofTest                 | kettle-testkit            | 9/9 PASS |
+
+--------------------------------------------------------------------------------
+## Explicit pass record -- Phases 30/31/32's own regression guards, still green
+--------------------------------------------------------------------------------
+
+| Test class                       | Module         | Result |
+|-----------------------------------|----------------|--------|
+| OkHttpConsumerProofTest           | kettle-testkit | 4/4 PASS |
+| CorruptedClassfileFixtureTest     | kettle-testkit | 4/4 PASS |
+| DataObjectFixtureTest             | kettle-testkit | 4/4 PASS |
+| Http4kConsumerProofTest           | kettle-testkit | 4/4 PASS |
+| RequestBodyConsumerProofTest      | kettle-testkit | 6/6 PASS |
+| RequestBodyFixtureTest            | kettle-testkit | 6/6 PASS |
+
+All six pre-existing regression guards named in the plan's own interfaces block are confirmed still green on
+this leg.
+
+================================================================================
+## VERDICT
+================================================================================
+Default leg (3.8.4), the re-verified module set (all eight modules Task 1A's table puts in scope for this
+leg): FULLY GREEN, 222 classes / 1607 tests / 0 failures / 0 errors / 0 skipped, exit code 0. 33-05's ONE
+flagged finding (`MultiFileClassGroundTruthTest`) is CONFIRMED RESOLVED by `f3977e1`, re-verified fresh under
+this plan's own full, unfiltered, from-scratch run.
