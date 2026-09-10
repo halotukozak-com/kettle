@@ -20,7 +20,8 @@ import com.sun.net.httpserver.{HttpExchange, HttpHandler, HttpServer}
 import java.net.{InetSocketAddress, URI}
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.nio.charset.StandardCharsets
-import java.time.{LocalDateTime, ZoneId}
+import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
+import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
 
@@ -71,24 +72,47 @@ object ArrowSection:
       s"Option: greet(kettle)=$o1, greet(nope)=$o2 | " +
       s"Ior: combineScores([])=$ior1, combineScores([3,4])=$ior2, combineScores([3,-1,4])=$ior3"
 
-// === 2. Date/time -- plain java.time =======================================================================
+// === 2. Date/time -- real kotlinx-datetime =================================================================
 //
-// NOT kotlinx-datetime, despite that being the original plan: a real, measured Kettle engine gap (not this
-// example's bug) makes it impossible to depend on today -- see README.md "What this found" for the full
-// finding (every kotlinx-datetime JVM type that has its own JVM-specific source file alongside a common
-// one -- LocalDate, LocalDateTime, DayOfWeek, and likely more -- derives into TWO conflicting top-level
-// Scala definitions in the same jar, because Kotlin's own JVM multi-file-class merging across
-// common+JVM source sets isn't handled by Kettle's metadata extractor). java.time is a pure JDK library
-// (zero Kotlin, zero Kettle involvement) standing in for it here so the event service's own logic still
-// works end to end.
+// kotlinx-datetime is now real (org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0, Phase 33's MULTIFILE-01/02
+// fix) -- Event's own domain date/time type below is genuinely kotlinx.datetime.LocalDateTime, not a JDK
+// stand-in. See README.md "What this found" for the still-residual constraints this file navigates around
+// (kotlinx-datetime's idiomatic Clock-based, instant-to-local-time "now" conversion path, and a couple of
+// specific cross-facade-colliding members) -- unrelated to the multi-file-class gap this phase's fix closes.
 
 object DateTimeSection:
   def zone(): ZoneId = ZoneId.systemDefault()
 
-  def now(): LocalDateTime = LocalDateTime.now(zone())
+  /** Bridges java.time's "now" into kotlinx.datetime.LocalDateTime via the proven all-Int factory
+   *  constructor (34-RESEARCH.md Architecture Patterns #2) -- kotlinx-datetime's own idiomatic
+   *  Clock-based, instant-to-local-time conversion path is blocked today (Phase 33's OverloadMarker +
+   *  cross-facade collision findings; see README.md "What this found"). */
+  def nowKx(): KxLocalDateTime =
+    val n = JLocalDateTime.now(zone())
+    KxLocalDateTime(n.getYear, n.getMonthValue, n.getDayOfMonth, n.getHour, n.getMinute, n.getSecond, n.getNano)
+
+  /** Same bridge, for parsing an incoming JSON date/time string. JSON payloads stay java.time-formatted
+   *  (see HttpSection, unchanged this plan); the server re-parses them into the kotlinx-datetime domain
+   *  type at this one boundary. */
+  def parseKx(s: String): KxLocalDateTime =
+    val n = JLocalDateTime.parse(s)
+    KxLocalDateTime(n.getYear, n.getMonthValue, n.getDayOfMonth, n.getHour, n.getMinute, n.getSecond, n.getNano)
+
+  /** MULTIFILE-01/02 proof: the COMMON-part 7-Int factory and the JVM-part java.time.Month factory both
+   *  resolve to the SAME merged top-level LocalDateTime -- the exact shape
+   *  KotlinxDatetimeConsumerProofTest's "LocalDateTime compiles and executes, exercising both merged
+   *  halves" method already proves against the real jar. Expected: "2024-01-01T00:00|2024-01-01T00:00". */
+  def describeMerge(): String =
+    val common = KxLocalDateTime(2024, 1, 1, 0, 0, 0, 0)
+    val jvm = KxLocalDateTime(2024, java.time.Month.JANUARY, 1, 0, 0, 0, 0)
+    common.toString + "|" + jvm.toString
+
+  /** DayOfWeek via the PROVEN factory form -- never property access (34-RESEARCH.md Open Question 2 /
+   *  Pitfall 4). Expected: "MONDAY". */
+  def describeDayOfWeek(): String = KxDayOfWeek(1).toString
 
   def describe(): String =
-    s"now in ${zone()} -> ${now()}"
+    s"now in ${zone()} -> ${nowKx()} | merge proof: ${describeMerge()} | DayOfWeek proof: ${describeDayOfWeek()}"
 
 // === 3. A real small domain: an in-memory event-scheduling service =======================================
 //
@@ -102,17 +126,17 @@ object DateTimeSection:
 enum EventStatus:
   case Upcoming, Ongoing, Past
 
-final case class Event(id: Int, name: String, startsAt: LocalDateTime, endsAt: LocalDateTime)
+final case class Event(id: Int, name: String, startsAt: KxLocalDateTime, endsAt: KxLocalDateTime)
 
 object EventValidation:
   /** Two independent, real failure modes -- not a single trivial check. */
-  def validate(name: String, startsAt: LocalDateTime, endsAt: LocalDateTime): Either[String, Event] =
+  def validate(name: String, startsAt: KxLocalDateTime, endsAt: KxLocalDateTime): Either[String, Event] =
     if name.trim.isEmpty then Either.Left("name must not be blank")
     else if startsAt.compareTo(endsAt) >= 0 then Either.Left("startsAt must be before endsAt")
     else Either.Right(Event(0, name.trim, startsAt, endsAt)) // id assigned by the store on insert
 
 object EventStatusLogic:
-  def statusOf(event: Event, now: LocalDateTime): EventStatus =
+  def statusOf(event: Event, now: KxLocalDateTime): EventStatus =
     if now.compareTo(event.startsAt) < 0 then EventStatus.Upcoming
     else if now.compareTo(event.endsAt) < 0 then EventStatus.Ongoing
     else EventStatus.Past
@@ -122,7 +146,7 @@ final class EventStore:
   private val nextId = new AtomicInteger(1)
   private val events = mutable.LinkedHashMap.empty[Int, Event]
 
-  def create(name: String, startsAt: LocalDateTime, endsAt: LocalDateTime): Either[String, Event] =
+  def create(name: String, startsAt: KxLocalDateTime, endsAt: KxLocalDateTime): Either[String, Event] =
     EventValidation.validate(name, startsAt, endsAt) match
       case Either.Left(reason) => Either.Left(reason)
       case Either.Right(draft) =>
@@ -172,7 +196,7 @@ object EventApi:
   private val store = new EventStore()
 
   private def render(e: Event): String =
-    Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.now()))
+    Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.nowKx()))
 
   private def respond(exchange: HttpExchange, status: Int, body: String): Unit =
     val bytes = body.getBytes(StandardCharsets.UTF_8)
@@ -186,8 +210,8 @@ object EventApi:
   private def handleCreate(exchange: HttpExchange, body: String): Unit =
     (Json.field(body, "name"), Json.field(body, "startsAt"), Json.field(body, "endsAt")) match
       case (Some(name), Some(startsAtStr), Some(endsAtStr)) =>
-        val startsAt = LocalDateTime.parse(startsAtStr)
-        val endsAt = LocalDateTime.parse(endsAtStr)
+        val startsAt = DateTimeSection.parseKx(startsAtStr)
+        val endsAt = DateTimeSection.parseKx(endsAtStr)
         store.create(name, startsAt, endsAt) match
           case Either.Left(reason) => respond(exchange, 400, Json.error(reason))
           case Either.Right(event) => respond(exchange, 201, render(event))
@@ -199,7 +223,7 @@ object EventApi:
     val filtered = statusFilter match
       case None => all
       case Some(wanted) =>
-        all.filter(e => EventStatusLogic.statusOf(e, DateTimeSection.now()).toString.equalsIgnoreCase(wanted))
+        all.filter(e => EventStatusLogic.statusOf(e, DateTimeSection.nowKx()).toString.equalsIgnoreCase(wanted))
     respond(exchange, 200, filtered.map(render).mkString("[", ",", "]"))
 
   private def handleGet(exchange: HttpExchange, idStr: String): Unit =
@@ -275,7 +299,7 @@ object HttpSection:
         post("/events", """{"name":"Kettle demo","startsAt":"2026-09-12T10:00:00","endsAt":"2026-09-12T11:00:00"}""")
       results += s"POST /events (valid)              -> $createCode $createBody"
 
-      val future = LocalDateTime.now().plusDays(1)
+      val future = JLocalDateTime.now().plusDays(1)
       val (create2Code, create2Body) =
         post("/events", s"""{"name":"Upcoming sync","startsAt":"$future","endsAt":"${future.plusMinutes(30)}"}""")
       results += s"POST /events (valid, upcoming)    -> $create2Code $create2Body"
@@ -300,7 +324,7 @@ object Main:
     println("=== Arrow (real arrow-core-jvm): Either, Option, Ior ===")
     println(ArrowSection.describe())
     println()
-    println("=== date/time (plain java.time -- see README.md for why not kotlinx-datetime) ===")
+    println("=== date/time (real org.jetbrains.kotlinx:kotlinx-datetime-jvm) ===")
     println(DateTimeSection.describe())
     println()
     println("=== Event service: Arrow-validated REST API (plain JDK HttpServer + HttpClient) ===")
