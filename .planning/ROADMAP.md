@@ -448,7 +448,20 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
      common and JVM-specific halves.
   4. kotlinx-datetime-jvm's public surface is spot-checked more broadly than just the three named types, real
      scalac-compiled and real-JVM-executed, not just the minimum three-type bar.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 33-01-PLAN.md — Wave-0 ground-truth gate (SC1): kotlinxDatetimeProbe + MultiFileEvidence recorder,
+  MultiFileClassGroundTruthTest (real ASM/@Metadata measurement against the real jar), 33-GROUND-TRUTH.md
+- [ ] 33-02-PLAN.md — SC2's synthetic half: a new name-colliding two-part @JvmMultifileClass fixture
+  (kettle.multifile.Merged) + MultiFileFacadeFixtureTest, RED by design on the real dotc diagnostic
+- [ ] 33-03-PLAN.md — MULTIFILE-02's real-library half: KotlinxDatetimeConsumerProofTest against real
+  kotlinx-datetime-jvm:0.8.0, RED by design; resolves Open Question 2 (DayOfWeek); commits the pre-fix
+  engine baseline + measured dependency-scoped gate scope for 33-06
+- [ ] 33-04-PLAN.md — THE FIX: one grouping-key change in MetadataModuleExtractor.kt's MultiFileClassPart
+  branch, plus the three pre-identified downstream test edits; both RED bars turn GREEN
+- [ ] 33-05-PLAN.md — the broad regression sweep: every OTHER test class in kettle-compiler-plugin and
+  kettle-testkit confirmed green post-fix, diffed against 33-03's pre-fix baseline
+- [ ] 33-06-PLAN.md — closing: the dependency-scoped gate's second and last use, 33-GATE-EVIDENCE.md (all
+  four SCs), frozen-boundary proof, MULTIFILE-01/02 ticked
 
 ### Phase 34: Milestone Acceptance — Real-Library Consumer Showcase
 
@@ -547,7 +560,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
+| 33. Multi-File-Class Facade Merging               | v1.4      | 0/6            | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
