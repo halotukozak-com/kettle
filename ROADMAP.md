@@ -166,7 +166,10 @@ specific real-world failure is gone — never typecheck-only proof.
   "everything holds together" milestone-acceptance proof; 35's whole purpose is a full-matrix re-gate.
   **Phase 32 was this rule's FIRST use** (32-06, 2026-09-10) — see `32-GATE-EVIDENCE.md` § "Dependency-scoped
   gate" for the measured per-module once-vs-both-legs basis (`grep -c scalaOracle`); Phase 33 is the rule's
-  second and last user and should not have to re-measure.
+  second and last user and should not have to re-measure. **Phase 33 WAS its second and last use** (33-06,
+  2026-09-10) — see `33-GATE-EVIDENCE.md` § "Dependency-scoped gate" for the re-verified per-module table
+  (re-verified against 33-03's own proposal, MATCHES exactly). Phase 34 reverts to the full blanket
+  both-legs gate, as already documented above.
 
 - [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
@@ -181,9 +184,10 @@ specific real-world failure is gone — never typecheck-only proof.
   diagnosed bugs sharing the same real triggering library/class shape (`okhttp3.RequestBody`'s overloaded
   `create(...)` factory cluster) — **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 —
   completed 2026-09-10
-- [ ] **Phase 33: Multi-File-Class Facade Merging** — the most architecturally involved fix: Kotlin's own
+- [x] **Phase 33: Multi-File-Class Facade Merging** — the most architecturally involved fix: Kotlin's own
   `@JvmMultifileClass`/`@JvmName` merging is not replicated by the metadata-extraction front-end, a genuinely
-  new capability rather than a validation-check relaxation — **Requirements**: MULTIFILE-01, MULTIFILE-02
+  new capability rather than a validation-check relaxation — **Requirements**: MULTIFILE-01, MULTIFILE-02 —
+  completed 2026-09-10
 - [ ] **Phase 34: Milestone Acceptance — Real-Library Consumer Showcase** — `examples/consumer-showcase/`
   drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
   a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
@@ -523,9 +527,23 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   33-04's three already-routed findings and from the four pre-identified downstream edits in
   `33-GROUND-TRUTH.md` (this test is never named there). Zero `src/main`/`src/test` changes; no requirement
   ticked. Commit 12def8e. **33-06 must resolve this finding before it can cite a clean sweep.**
-- [ ] 33-06-PLAN.md — closing: the dependency-scoped gate's second and last use, 33-GATE-EVIDENCE.md (all
-  four SCs), frozen-boundary proof, MULTIFILE-01/02 ticked. MUST FIRST resolve 33-05's ONE flagged finding
-  (`MultiFileClassGroundTruthTest`'s 4th method still asserts the pre-fix split shape) before proceeding.
+- [x] 33-06-PLAN.md — closing: the dependency-scoped gate's second and last use, 33-GATE-EVIDENCE.md (all
+  four SCs), frozen-boundary proof, MULTIFILE-01/02 ticked.
+  **DONE 2026-09-10**: re-verified 33-03's proposed gate-scope table (fresh grep-based re-run, MATCHES
+  exactly, no discrepancy). 33-05's ONE flagged finding was already resolved by the coordinator's commit
+  `f3977e1` (a fix, not a new plan) before this plan started; this plan's own fresh, full, unfiltered
+  eight-module default-leg run independently re-confirmed `MultiFileClassGroundTruthTest` 4/4 GREEN on
+  BOTH matrix legs. Default leg (all 8 in-scope modules): BUILD SUCCESSFUL, 222 classes / 1607 tests / 0
+  failures / 0 errors / 0 skipped — FULLY GREEN. LTS leg (3 scalac-invoking modules): BUILD SUCCESSFUL, 171
+  classes / 1091 tests / 0 failures / 3 pre-existing skips (unchanged reason). Gradle-plugin transform
+  regression subset: BUILD SUCCESSFUL, 10 classes / 30 tests / 0 failures. Frozen boundary independently
+  re-derived over the FULL 33-01-through-33-06 range against git-log anchor `07980e34`: exactly ONE
+  `src/main` file changed anywhere in the repository (`MetadataModuleExtractor.kt`). Wrote
+  `33-GATE-EVIDENCE.md` (four `## Verdict: PASS` sections, the re-verified scoped-gate table, 33-05's
+  DELTA ACCOUNTING cited as blast-radius proof, three findings routed to v1.5 by name). MULTIFILE-01/02
+  ticked Validated (Coverage 10/13) — the ONLY requirement IDs this phase ticked. No `gsd-tools`
+  state-mutating subcommand invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md hand-edited.
+  Commits c358765 (Task 1 gate run), d26f178 (Task 2 gate document), plus this closing docs commit (Task 3).
 
 ### Phase 34: Milestone Acceptance — Real-Library Consumer Showcase
 
@@ -588,7 +606,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-32 complete, 33-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-33 complete, 34-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -624,7 +642,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 33. Multi-File-Class Facade Merging               | v1.4      | 2/6            | In progress | -          |
+| 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
