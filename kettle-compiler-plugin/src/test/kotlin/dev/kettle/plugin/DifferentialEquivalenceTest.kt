@@ -63,12 +63,24 @@ class DifferentialEquivalenceTest {
         metadata = MetadataModuleExtractor.extractFrom(result.outputDirectoryPath, listOf(kotlinStdlibJar))
     }
 
+    /**
+     * MULTIFILE-01 (Phase 33) merges multi-file-class parts by their shared facade on the METADATA path only
+     * -- `kettle-compiler-plugin/src/main`'s `IrModuleExtractor` (the ORACLE here) is FROZEN this phase and
+     * still groups per source file. This test's own equality check therefore folds the oracle's own
+     * split-per-part `KFileDecl`s the SAME way the metadata front-end now groups them BEFORE comparing, so
+     * the two front ends can still be compared field-for-field on everything else. The divergence this
+     * compensates for is REAL, DELIBERATE and PINNED by
+     * `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`
+     * below -- routed to v1.5, not fixed here (kettle-compiler-plugin/src/main is frozen this phase; ROADMAP
+     * Phase 33 unfreezes kettle-metadata-frontend/src/main only).
+     */
     @Test
     fun `the IR oracle and the metadata front-end produce structurally equal KModules for the same compile`() {
-        val normalizedOracle = KModuleNormalizer.normalize(oracle)
+        val mergedOracle = mergeMultifileFacades(oracle)
+        val normalizedOracle = KModuleNormalizer.normalize(mergedOracle)
         val normalizedMetadata = KModuleNormalizer.normalize(metadata.module)
         if (normalizedOracle != normalizedMetadata) {
-            val diff = KModuleNormalizer.describe(oracle, metadata.module)
+            val diff = KModuleNormalizer.describe(mergedOracle, metadata.module)
             throw AssertionError("metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"))
         }
     }
@@ -97,16 +109,36 @@ class DifferentialEquivalenceTest {
         assertClassesEqual("Registry")
         assertClassesEqual("Widget")
 
-        // 5. multifile facade (UtilsA.kt/UtilsB.kt) -- compare the reconstructed KFileDecls directly, since
-        // the facade's identity IS file-level (jvmFacadeInternalName + topLevelFunctions/topLevelProperties).
-        assertFilesEqual("UtilsA.kt")
-        assertFilesEqual("UtilsB.kt")
+        // 5. multifile facade (Utils.kt) -- MULTIFILE-01 (Phase 33): the parts are now compared as ONE merged
+        // facade, folding the oracle's own still-per-source-file UtilsA.kt/UtilsB.kt split the same way the
+        // metadata front-end now groups them, since the facade's identity IS file-level
+        // (jvmFacadeInternalName + topLevelFunctions/topLevelProperties).
+        assertFilesEqual("Utils.kt")
+    }
+
+    /**
+     * MEASURED, PRE-EXISTING-IR-behaviour divergence created by Phase 33's metadata-front-end fix:
+     * `kettle-compiler-plugin/src/main` is frozen this phase, so the IR path keeps its per-source-file
+     * grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
+     * objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. Routed to v1.5 by
+     * name. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
+     * -- not the divergence -- should be removed.
+     */
+    @Test
+    fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
+        val oracleUtilsFiles =
+            oracle.files.filter { it.jvmFacadeInternalName == "kettle/core/Utils" }.map { it.fileName }.toSet()
+        assertEquals(setOf("UtilsA.kt", "UtilsB.kt"), oracleUtilsFiles)
+
+        val metadataUtilsFiles =
+            metadata.module.files.filter { it.jvmFacadeInternalName == "kettle/core/Utils" }.map { it.fileName }.toSet()
+        assertEquals(setOf("Utils.kt"), metadataUtilsFiles)
     }
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
         val perturbed = renameFunction(metadata.module, "kettle.core", "Shapes.kt", "Point", oldName = "sum", newName = "sum2")
-        val diff = KModuleNormalizer.describe(oracle, perturbed)
+        val diff = KModuleNormalizer.describe(mergeMultifileFacades(oracle), perturbed)
         assertEquals(
             1,
             diff.size,
@@ -126,8 +158,11 @@ class DifferentialEquivalenceTest {
         assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
     }
 
+    /** Always folds the oracle's own multifile parts (MULTIFILE-01, Phase 33) before comparing --
+     * `mergeMultifileFacades` is a no-op for every file with an empty `jvmFacadeInternalName`, so this is
+     * safe for both non-multifile and multifile file-level comparisons alike. */
     private fun assertFilesEqual(fileName: String) {
-        val expected = fileIn(KModuleNormalizer.normalize(oracle), fileName)
+        val expected = fileIn(KModuleNormalizer.normalize(mergeMultifileFacades(oracle)), fileName)
         val actual = fileIn(KModuleNormalizer.normalize(metadata.module), fileName)
         assertEquals(expected, actual, "file $fileName diverges between the IR oracle and the metadata path")
     }
@@ -193,4 +228,34 @@ class DifferentialEquivalenceTest {
                     }
                 },
         )
+}
+
+/**
+ * MULTIFILE-01 (Phase 33): folds every `KFileDecl` sharing one non-empty `jvmFacadeInternalName` into a
+ * single group keyed exactly the way `MetadataModuleExtractor`'s `MultiFileClassPart` branch now keys them
+ * (`facade.substringAfterLast('/') + ".kt"`), concatenating members in stable order. Applied to the IR
+ * ORACLE side only, so the two front ends can still be compared field-for-field on everything else. The
+ * divergence this compensates for is REAL, DELIBERATE and PINNED by
+ * `the IR oracle still groups multifile parts per source file` below -- routed to v1.5, not fixed here
+ * (kettle-compiler-plugin/src/main is frozen this phase; ROADMAP Phase 33 unfreezes
+ * kettle-metadata-frontend/src/main only).
+ */
+private fun mergeMultifileFacades(module: KModule): KModule {
+    val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName.isNotEmpty() }
+    val merged =
+        multifile
+            .groupBy { it.packageName to it.jvmFacadeInternalName }
+            .map { (key, parts) ->
+                val (packageName, facade) = key
+                KFileDecl(
+                    packageName = packageName,
+                    fileName = facade.substringAfterLast('/') + ".kt",
+                    classes = parts.flatMap { it.classes },
+                    topLevelFunctions = parts.flatMap { it.topLevelFunctions },
+                    topLevelProperties = parts.flatMap { it.topLevelProperties },
+                    jvmFacadeInternalName = facade,
+                    topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
+                )
+            }
+    return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName }, { it.fileName })))
 }

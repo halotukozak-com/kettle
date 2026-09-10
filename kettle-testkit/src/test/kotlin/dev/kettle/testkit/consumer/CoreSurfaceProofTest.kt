@@ -313,6 +313,11 @@ class CoreSurfaceProofTest {
      * `TopLevelAndObjectAcceptanceTest`: the consumer SOURCE must never name Kotlin's own facade
      * (`"Utils"`) nor Scala's synthesized module (`"$package"`) — a test that only checked "the call
      * compiles" could pass while quietly naming one.
+     *
+     * MULTIFILE-01 (Phase 33): the two halves' members now resolve through ONE merged `$package` module
+     * instead of two independently emitted ones — this test's assertions are the anti-regression value of
+     * that merge and are left byte-unchanged; `alpha(1) + beta(3) + alphaTag.length == 13` must still hold
+     * exactly as before through the merged facade.
      */
     @Test
     fun `the JvmMultifileClass facade resolves through a bare wildcard import -- UtilsA UtilsB`(
@@ -350,15 +355,16 @@ class CoreSurfaceProofTest {
     }
 
     /**
-     * The load-bearing new risk this plan carries (`20-06-PLAN.md` Task 2): two independently emitted units
-     * (`UtilsA$package`, `UtilsB$package`) whose top-level members BOTH target the SAME single
-     * `kettle/core/Utils` facade host class. Asserts the measured [dev.kettle.emitter.classfile.TastyAttributionPass.Report]
-     * explicitly and records it verbatim for the SUMMARY — Phase 21's real assembler inherits this exact
-     * shape. The IR path already ships this exact shape (Arrow's `EitherKt` facade with many parts, Phase
-     * 8), so a collision here would indicate a metadata-path modelling error, not a v1.0 gap.
+     * The load-bearing new risk this plan carries (`20-06-PLAN.md` Task 2): before Phase 33 this asserted two
+     * independently emitted units (`UtilsA$package`, `UtilsB$package`), both targeting the SAME single
+     * `kettle/core/Utils` facade host class. MULTIFILE-01 (Phase 33) merges the two multi-file-class parts
+     * into ONE `KFileDecl` at extraction time, so exactly ONE `Utils$package` unit is now emitted, whose
+     * members all still target the same host; the real `Utils.class` facade itself is still never patched.
+     * Asserts the measured [dev.kettle.emitter.classfile.TastyAttributionPass.Report] explicitly and records
+     * it verbatim for the SUMMARY — Phase 21's real assembler inherits this exact shape.
      */
     @Test
-    fun `assembleReporting -- the measured Report for the whole core fixture, both multifile parts backed without conflict`(
+    fun `assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict`(
         @TempDir tmp: Path,
     ) {
         val extracted = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
@@ -397,14 +403,19 @@ class CoreSurfaceProofTest {
             assertTrue(patchedNames.contains(name), "expected $name to be patched, patched was: $patchedNames")
         }
 
-        // Both multifile parts' own synthesized $package module classes are backed -- each with a thin
-        // INVOKESTATIC forwarder onto the SAME real kettle/core/Utils host class -- without conflict
-        // (the real Utils.class itself is never patched; only the two synthetic module classes are).
+        // MULTIFILE-01's merge: ONE synthesized $package module class is backed -- a thin INVOKESTATIC
+        // forwarder onto the SAME real kettle/core/Utils host class -- and NEITHER per-part module class
+        // exists any more (the real Utils.class itself is still never patched; only the one synthetic module
+        // class is).
         val backedNames = report.runtimeBacking.backed.map { it.fileName.toString() }
         assertTrue(
-            backedNames.contains($$"UtilsA$package$.class") && backedNames.contains($$"UtilsB$package$.class"),
-            "expected BOTH UtilsA\$package and UtilsB\$package module classes to be backed against the " +
-                "shared kettle/core/Utils host without conflict, runtimeBacking.backed was: $backedNames",
+            backedNames.contains($$"Utils$package$.class"),
+            "expected the single merged Utils\$package module class to be backed against the shared " +
+                "kettle/core/Utils host, runtimeBacking.backed was: $backedNames",
+        )
+        assertTrue(
+            backedNames.none { it == $$"UtilsA$package$.class" || it == $$"UtilsB$package$.class" },
+            "expected NO per-part \$package module classes after MULTIFILE-01's merge, backed was: $backedNames",
         )
     }
 }
