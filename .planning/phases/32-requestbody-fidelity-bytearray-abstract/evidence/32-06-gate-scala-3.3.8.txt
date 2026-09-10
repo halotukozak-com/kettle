@@ -1,0 +1,110 @@
+================================================================================
+32-06 Task 1, Step 2 -- DEPENDENCY-SCOPED gate, LTS leg (Scala 3.3.8), ONLY the three scalac-invoking
+modules -- the dependency-scoped saving, justified by 32-02's measurement (evidence/32-02-gate-scope.txt)
+================================================================================
+Measured: 2026-09-10 (RETRY run). This is the leg where the prior run of this plan hit a genuine RED in
+RequestBodyConsumerProofTest (2 methods) -- the two "MediaType blocker" pinning assertions string-matched
+only "okhttp3/MediaType.tasty" (3.8.4's diagnostic wording); real dotc 3.3.8 names the same underlying
+scala.MatchError: 162 entry "okhttp3/MediaType.class" instead -- the same cross-version diagnostic-wording
+phenomenon already documented for Phase 30's Handshake finding. The orchestrator root-caused and fixed this
+in commit 190bcc7 ("fix(32): broaden MediaType APPLIEDtpt/162 diagnostic match across Scala matrix legs"),
+broadening the match to accept either suffix, and verified real-green on BOTH legs (6/6 each) before handing
+this plan back for a clean re-run. This file is that re-run, from scratch, on the SAME commit (190bcc7).
+
+Command (exact):
+  ./gradlew :kettle-tasty-emitter:test :kettle-compiler-plugin:test :kettle-testkit:test \
+      --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Result: BUILD SUCCESSFUL in 15m 30s
+53 actionable tasks: 53 executed (all forced fresh by --rerun-tasks; zero UP-TO-DATE/FROM-CACHE)
+
+--------------------------------------------------------------------------------
+Per-module counts (read from each module's build/test-results/test/*.xml, summed)
+--------------------------------------------------------------------------------
+| module                 | classes | tests | failures | errors | skipped |
+|------------------------|---------|-------|----------|--------|---------|
+| kettle-tasty-emitter   | 53      | 437   | 0        | 0      | 0       |
+| kettle-compiler-plugin | 77      | 451   | 0        | 0      | 3       |
+| kettle-testkit         | 41      | 203   | 0        | 0      | 0       |
+| **TOTAL (3 modules)**  | **171** | **1091** | **0** | **0**  | **3**   |
+
+3.3.8-leg class/test counts are IDENTICAL to the 3.8.4-leg counts for these same three modules
+(53/437, 77/451, 41/203) -- the widened test surface (RequestBodyFixtureTest, RequestBodyConsumerProofTest,
+AbstractFlagGroundTruthTest, plus 32-03/32-04's mapper/model additions folded into the default-leg-only
+modules) carries through symmetrically; only the SKIP count differs (0 vs 3), explained below.
+
+--------------------------------------------------------------------------------
+Did the 3.3.8 skip set grow? NO -- same pre-existing skip, same reason as Phase 30/31
+--------------------------------------------------------------------------------
+$ grep -rl 'skipped="[1-9]' kettle-tasty-emitter/build/test-results/test kettle-compiler-plugin/build/test-results/test kettle-testkit/build/test-results/test
+kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest.xml
+
+Exactly 3 skips, all in `dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest` (kettle-compiler-plugin),
+Scala-version-gated (`@Enabled` only on the 3.8.x line) -- the SAME pre-existing suite Phase 30's own
+30-04-PLAN.md and Phase 31's own 31-06-PLAN.md both recorded as their 3.3.8-leg skip baseline
+(`31-GATE-EVIDENCE.md` § "Both-legs gate": "The 3 skipped tests on the 3.3.8 leg ... confirmed to be the
+SAME pre-existing suite as Phase 30's own 3-skip baseline"). Phase 32 did NOT grow this skip set for a new
+reason -- the placeholder-rhs/explicit-ABSTRACT-flag change touches none of `ExtensionAmbiguityAcceptanceTest`'s
+own `@Enabled`-gated scenarios.
+
+--------------------------------------------------------------------------------
+Explicit pass record: the NEW Phase-32 scalac-invoking test classes, THIS LEG
+--------------------------------------------------------------------------------
+| Test class                   | Module               | Result (from TEST-*.xml)           |
+|-------------------------------|----------------------|-------------------------------------|
+| RequestBodyFixtureTest        | kettle-testkit        | tests="6" failures="0" errors="0" skipped="0" |
+| RequestBodyConsumerProofTest  | kettle-testkit        | tests="6" failures="0" errors="0" skipped="0" |
+| AbstractFlagGroundTruthTest   | kettle-tasty-emitter  | tests="13" failures="0" errors="0" skipped="0" |
+
+RequestBodyConsumerProofTest 6/6 GREEN on the 3.3.8 leg -- this is the exact test class + leg combination
+the prior run of this plan found genuinely RED (2 methods, the MediaType blocker's diagnostic-wording
+mismatch). Commit 190bcc7's fix holds: both matcher branches (`.tasty` suffix for 3.8.4's wording,
+`.class` suffix for 3.3.8's wording) now correctly pin the SAME underlying `scala.MatchError: 162` /
+`APPLIEDtpt` blocker on `okhttp3.MediaType`, regardless of which Scala version's diagnostic text names it.
+
+--------------------------------------------------------------------------------
+Explicit pass record: Phase 30/31's own regression guards, THIS LEG
+--------------------------------------------------------------------------------
+| Test class                   | Module         | Result (from TEST-*.xml)           |
+|-------------------------------|----------------|-------------------------------------|
+| OkHttpConsumerProofTest       | kettle-testkit | tests="4" failures="0" errors="0" skipped="0" |
+| CorruptedClassfileFixtureTest | kettle-testkit | tests="4" failures="0" errors="0" skipped="0" |
+| DataObjectFixtureTest         | kettle-testkit | tests="4" failures="0" errors="0" skipped="0" |
+| Http4kConsumerProofTest       | kettle-testkit | tests="4" failures="0" errors="0" skipped="0" |
+
+All four remain fully green on the LTS leg too, unmodified.
+
+================================================================================
+## The FIVE module suites deliberately NOT run on this leg, and the measured one-line reason for each
+================================================================================
+Per 32-02's MEASUREMENT (evidence/32-02-gate-scope.txt, `grep -c scalaOracle` per module's build.gradle.kts):
+
+| module                   | scalaOracle refs | reason (measured, not assumed) |
+|---------------------------|-------------------|----------------------------------|
+| kettle-model              | 0                 | pure Kettle-output unit suite: no scalac invoked (0 scalaOracle refs); its output bytes do not depend on the consumer's scalac version |
+| kettle-mapper             | 0                 | pure Kettle-output unit suite: no scalac invoked (0 scalaOracle refs) |
+| kettle-metadata-frontend  | 0                 | pure Kettle-output / metadata-extraction unit suite: no scalac invoked (0 scalaOracle refs) |
+| kettle-consumer           | 0                 | drives the real DerivedJarAssembler but invokes NO scalac (0 scalaOracle refs); pure Kettle-output -- corrects the rule text's own parenthetical, which had named kettle-consumer as scalac-invoking |
+| kettle-consumer-support   | 0                 | standalone module, no scalac, no inter-module dependency on kettle-model |
+
+$ grep -c scalaOracle kettle-model/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-mapper/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-metadata-frontend/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-consumer/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-consumer-support/build.gradle.kts
+0
+
+These five modules run ONLY on the default leg (see evidence/32-06-gate-scala-3.8.4.txt); their per-module
+counts there are unchanged from 32-02's own pre-fix baseline shape (module-by-module test-class/test counts
+grew only where 32-03/32-04 added coverage -- kettle-model 131->135, kettle-mapper 199->233 -- never because
+of any scalac-version sensitivity, since none of these five modules resolves the scalaOracle configuration
+at all).
+
+This is exactly the per-module once-vs-both-legs table the dependency-scoped-gate rule requires GATE-EVIDENCE
+to list, applied for the first time in this project's history (32-GATE-EVIDENCE.md § "Dependency-scoped
+gate" carries the full table + the measured basis + what the rule actually saved).
