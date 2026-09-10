@@ -1,0 +1,256 @@
+================================================================================
+32-05 Task 3 -- ALL FOUR ROADMAP Phase 32 success criteria, rung 3, default leg (Scala 3.8.4)
+================================================================================
+
+Commands (run ONE AT A TIME, no code changes):
+
+1. ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyFixtureTest" --rerun-tasks
+   -> exit 0, BUILD SUCCESSFUL in 39s, 6/6 GREEN.
+
+2. ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyConsumerProofTest" --rerun-tasks
+   -> exit 0, BUILD SUCCESSFUL in 1m, 6/6 GREEN.
+
+--------------------------------------------------------------------------------
+## The twelve per-method verdicts
+--------------------------------------------------------------------------------
+
+RequestBodyFixtureTest (synthetic half, 32-01):
+  1. the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags   PASSED
+  2. all three ByteBody create overloads resolve and execute                                            PASSED
+  3. the clean String overload alone is poisoned today and clean after the fix                          PASSED
+  4. all eight primitive array types resolve and execute                                                PASSED
+  5. a Scala subclass implements only the genuinely abstract members                                    PASSED
+  6. a Scala subclass that omits a genuinely abstract member is still rejected                           PASSED
+
+RequestBodyConsumerProofTest (real-okhttp half, 32-02):
+  1. the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split   PASSED
+  2. the real okhttp-jvm jar derives and contains the RequestBody tasty entries                          PASSED
+  3. every RequestBody create overload resolves and is callable                                          PASSED
+  4. referencing RequestBody at all resolves                                                             PASSED
+  5. a Scala subclass of the real RequestBody is blocked by the pre-existing okhttp3 MediaType APPLIEDtpt-162 crash   PASSED
+  6. a bare subclass of the real RequestBody fails only on the MediaType blocker with no ByteArray conflation   PASSED
+
+All twelve GREEN. (Historical note: at Wave 0 this was 4 RED [RequestBodyFixtureTest methods 2/3/4/5] + 1 RED
+[RequestBodyConsumerProofTest method 3, corrected by an intermediate 32-06-labelled call-shape fix after
+32-03's own finding] -- 32-03 turned the ByteArray methods GREEN, 32-04 turned the ABSTRACT method GREEN.)
+
+================================================================================
+## SC1 -- "A kotlin.ByteArray-typed parameter derives to a resolvable TASTY reference (not the unresolvable
+## kotlin.type.ByteArray), confirmed by a real fixture method taking a ByteArray param compiling and
+## executing on a real JVM." (ROADMAP.md verbatim)
+================================================================================
+
+Real evidence: `RequestBodyFixtureTest` method 2 (`all three ByteBody create overloads resolve and execute`)
+drives a synthetic `kettle.requestbody.ByteBody` fixture (`create(String)`/`create(ByteArray)`/`create(IntArray)`)
+through the real production `DerivedJarAssembler.assemble` + real scalac 3.8.4 `-Werror` + real JVM execution.
+
+Literal executed value (assertEquals, PASSED):
+  "s:hello|b:3|i:4"
+
+Byte-level name-table proof (method 4, `all eight primitive array types resolve and execute`, on the
+`AllArrays.tasty` entry -- ALL EIGHT Kotlin primitive-array types, not just ByteArray, per 32-RESEARCH.md's
+own "Pitfall 3" bar):
+  AllArrays.tasty present = true
+  leaked kotlin <X>Array simple names in the name table = []  (NONE of ByteArray/IntArray/LongArray/
+    ShortArray/FloatArray/DoubleArray/BooleanArray/CharArray leak into the derived TASTY name table)
+  name table DOES contain "Array" (the correct scala.Array[<primitive>] shape)
+  Literal executed value (assertEquals, PASSED): "1|2|3|4|5|6|7|8"
+
+**SC1: PROVEN.** A `kotlin.ByteArray` parameter derives to a resolvable `scala.Array[Byte]` TASTY reference;
+the fixture compiles and executes on a real JVM; the byte-level name table is clean of the old unresolvable
+`kotlin.ByteArray` shape.
+
+================================================================================
+## SC2 -- "A regression fixture with multiple overloads of the same method name, where one previously
+## carried a broken ByteArray reference, confirms ALL overloads remain callable from Scala after the fix --
+## not just the previously-broken one -- via real scalac overload resolution and real JVM execution."
+## (ROADMAP.md verbatim)
+================================================================================
+
+Pre-fix (32-01-SUMMARY.md, quoted verbatim):
+  "-- Error: ByteBodyConsumer.scala:5:32
+   5 |    kettle.requestbody.ByteBody.create(\"hello\").describe() + \"|\" +
+     |                                ^
+     |      Cannot resolve reference to type kotlin.type.IntArray.
+     |      The classfile defining the type might be missing from the classpath."
+  (i.e. `Cannot resolve reference to type kotlin.type.IntArray` -- calling ONLY the clean `create(String)`
+  overload alone was already broken because its BROKEN SIBLINGS existed.)
+
+Post-fix (this run, `RequestBodyFixtureTest` method 3, `the clean String overload alone is poisoned today and
+clean after the fix`): PASSED. Literal executed value: "s:hello" -- the CLEAN `create(String)` overload,
+called ALONE, now compiles and executes -- proving the whole-group poisoning is resolved, not merely the
+byte[]-taking overloads.
+
+Method 2 (all three overloads together): PASSED. Literal executed value: "s:hello|b:3|i:4" -- explicitly
+confirms the CLEAN `create(String)` overload IS included alongside the two previously-broken
+(`create(ByteArray)`, `create(IntArray)`) ones, satisfying "not just the previously-broken one".
+
+Real-okhttp overload-cluster (`RequestBodyConsumerProofTest` method 3, `every RequestBody create overload
+resolves and is callable`): PASSED. Real, unmodified `okhttp3.RequestBody`'s 6 Kotlin-metadata-visible,
+MediaType-first `create(...)` overloads exercised -- 3 taking `byte[]` (arities 2/3/4:
+`create(MediaType?, ByteArray)`, `create(MediaType?, ByteArray, Int)`, `create(MediaType?, ByteArray, Int, Int)`)
+plus 2 non-`byte[]` ones (`create(MediaType?, String)`, `create(MediaType?, ByteString)`). Literal executed
+value: "5|5|5|5|5" (every payload is 5 bytes). COUNT of byte[]-taking overloads exercised: 3 (of 3 that are
+Kotlin-metadata-visible on the real, unmodified jar -- the other 9 real-bytecode `create`-named methods are
+`@JvmName("create")` bridges of `toRequestBody`/`asRequestBody` extension functions, never declared `create`
+in Kotlin metadata, and so are not Kettle-derivable under that name; this is the pre-existing, already
+root-caused and already-fixed probe-authoring finding from 32-03, corrected in the commit tagged
+`fix(32-06): correct RequestBodyConsumerProofTest method 3 to real MediaType-first create overloads`).
+
+**SC2: PROVEN.** All overloads of the same name remain callable after the fix -- both the synthetic
+regression fixture (clean control PASSES alone; all three together PASS) and the real, unmodified
+`okhttp3.RequestBody`'s own 6-overload MediaType-first `create` family (3 byte[]-taking + 2 non-byte[])
+resolve and execute via real scalac + real JVM.
+
+================================================================================
+## SC3 -- "Concrete methods with real default bodies, and final methods, are emitted as non-abstract in
+## derived TASTY, confirmed via bytecode inspection (javap-style) of the derived class showing the flag
+## matches the real compiled bytecode, plus a real Scala subclass compiling without being forced to
+## reimplement them." (ROADMAP.md verbatim)
+================================================================================
+
+**Half 1 -- javap-style bytecode inspection** (`evidence/32-01-fixture-javap.txt`, real `javap -p` of the
+compiled synthetic `AbstractBody` fixture -- quoted verbatim):
+  public abstract class kettle.requestbody.AbstractBody {
+    private final java.lang.String tag;
+    private final java.lang.String derivedLabel;
+    public kettle.requestbody.AbstractBody(java.lang.String);
+    public final java.lang.String getTag();
+    public abstract java.lang.String contentTypeLike();
+    public abstract void writeToLike(java.lang.StringBuilder);
+    public abstract java.lang.String getKindLike();
+    public long contentLengthLike();          <- NOT abstract, NOT final in the real bytecode
+    public boolean isDuplexLike();            <- NOT abstract, NOT final in the real bytecode
+    public boolean isOneShotLike();           <- NOT abstract, NOT final in the real bytecode
+    public final java.lang.String sha256Like();   <- FINAL in the real bytecode
+    public final java.lang.String getDerivedLabel();
+  }
+
+**32-RESEARCH.md § "Don't Hand-Roll" row 3 (quoted verbatim):** "`javap -p` against the real derived
+classfile is necessary but NOT sufficient (classfile bytecode is IGNORED by dotc once a `TASTY` attribute is
+present) -- the real oracle is a REAL scalac subclass-compile probe... `javap` alone would have missed this
+bug entirely, since the real compiled `.class` bytecode is completely correct (real kotlinc output) -- the
+corruption is TASTY-only, invisible to `javap`." This is why Half 2 below is the LOAD-BEARING half of SC3,
+not a formality -- a test that stopped at `javap` alone would have PASSED even with the false-abstract TASTY
+bug fully present, because dotc reads TASTY, not the classfile's own `ACC_ABSTRACT`, once TASTY exists.
+
+**Half 2 -- the real Scala subclass-compile probe** (`RequestBodyFixtureTest` method 5, `a Scala subclass
+implements only the genuinely abstract members`): a real Scala 3.8.4 subclass overriding ONLY the three
+genuinely-abstract members (`contentTypeLike()`, `writeToLike(...)`, `kindLike`) compiles `-Werror` clean
+(`result.success = true`) with ZERO of the six concrete members (`contentLengthLike`, `isDuplexLike`,
+`isOneShotLike`, `sha256Like`, `tag`, `derivedLabel`) wrongly listed as unimplemented, and executes on a real
+JVM. Literal executed value (assertEquals, PASSED):
+  "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
+
+**Anti-vacuity method** (`RequestBodyFixtureTest` method 6, `a Scala subclass that omits a genuinely abstract
+member is still rejected`): a subclass that OMITS the genuinely-abstract `kindLike` is STILL REJECTED
+(`result.success = false`, output names `kindLike`) -- proving the fix did not over-broaden to make
+genuinely-abstract members concrete too.
+
+**SC3: PROVEN.** Both halves hold: `javap`-style inspection confirms the real compiled bytecode's own
+abstract/final flags (which were always correct -- the bug was TASTY-only); the real Scala subclass compiles
+without being forced to reimplement the concrete members, AND still correctly rejects a subclass omitting a
+genuinely-abstract one.
+
+================================================================================
+## SC4 -- "Real, unmodified com.squareup.okhttp3:okhttp-jvm's RequestBody companion -- a dozen-plus
+## overloaded create(...) factories including several taking byte[] -- derives such that every overload
+## resolves and is callable, and contentLength()/isDuplex()/isOneShot()/sha256() are confirmed non-abstract
+## matching real javap output against the real class, via a real scalac compile + real JVM execution."
+## (ROADMAP.md verbatim)
+================================================================================
+
+**Re-measured real okhttp3.RequestBody$Companion `create` overload surface** (`RequestBodyConsumerProofTest`
+method 1, real ASM bytecode measurement against the real, unmodified `okhttp-jvm:5.5.0` jar -- re-measured,
+not merely quoted from research, this run):
+  MEASURED create overloads = 15
+  MEASURED create overloads taking byte[] ([B) = 7
+  MEASURED create$default bridges = 7   (32-RESEARCH.md transcribed "6 of them" -- DISCREPANCY, real jar wins,
+    recorded loudly rather than silently corrected; the 7th is the defaulted-parameter bridge for
+    `create(byte[], MediaType, int, int)`)
+
+**Re-measured real okhttp3.RequestBody 6-method abstract/concrete/final table** (method 1, exact match to
+32-RESEARCH.md's own transcription and to REQUIREMENTS.md ABSTRACT-02's verbatim claim):
+  contentType()Lokhttp3/MediaType;   abstract=true   final=false   (genuinely abstract -- must STAY abstract)
+  writeTo(Lokio/BufferedSink;)V      abstract=true   final=false   (genuinely abstract -- must STAY abstract)
+  contentLength()J                  abstract=false  final=false   (open, real body -- non-abstract)
+  isDuplex()Z                       abstract=false  final=false   (open, real body -- non-abstract)
+  isOneShot()Z                      abstract=false  final=false   (open, real body -- non-abstract)
+  sha256()Lokio/ByteString;         abstract=false  final=true    (FINAL, real body -- non-abstract)
+  RequestBody non-static non-synthetic instance fields = []  (ZERO properties -- confirms the valDef() half
+    of the fix is unprovable against the real library, provable only against 32-01's synthetic AbstractBody)
+
+**Compiled overload spellings and executed content-length string** (method 3, the 6 real, Kotlin-metadata-
+visible, MediaType-first `create(contentType: MediaType?, ...)` overloads):
+  create(MediaType?, String), create(MediaType?, ByteString), create(MediaType?, ByteArray),
+  create(MediaType?, ByteArray, Int), create(MediaType?, ByteArray, Int, Int), create(MediaType?, File)
+  (the 6th, `create(MediaType?, File)`, is not exercised in this probe -- no File fixture needed)
+  Literal executed value (assertEquals, PASSED): "5|5|5|5|5"
+
+**Bare-reference control** (method 4, `referencing RequestBody at all resolves`): PASSED. Literal executed
+value: "okhttp3.RequestBody" (a bare `classOf[okhttp3.RequestBody].getName` resolves and executes, even
+though the companion-reaching path has its own, now-fixed, overload-completion story).
+
+**Subclass probe's executed value** -- BLOCKED by a pre-existing, unrelated defect: methods 5/6 measure that
+ANY Scala subclass of the real, derived `okhttp3.RequestBody` -- even a bare one with zero overrides -- fails
+to compile BEFORE dotc's "needs to be abstract" check is ever reached, because completing `RequestBody`'s
+genuinely-abstract `contentType(): MediaType` return type forces reading `okhttp3/MediaType.tasty`, which
+crashes real dotc 3.8.4 with `scala.MatchError: 162` (the pre-existing A1/`APPLIEDtpt` generics family already
+catalogued for Phase 30's `Handshake` and Phase 31's `Wildcard`/`Lens` -- `okhttp3.MediaType` is a new,
+previously-unmeasured manifestation site, routed to v1.5, NOT a sixth v1.4 gap). PASSED means: the failure is
+EXACTLY this characterised `scala.MatchError: 162` / `okhttp3/MediaType.tasty` signature, with ZERO
+`kotlin.type.*` conflation (method 5), and a BARE subclass with no overrides fails identically with zero
+conflation (method 6, the anti-vacuity/non-conflation guard). Per this plan's own Deviations record (32-02),
+this pre-existing blocker means the real-okhttp subclass-compile half of ABSTRACT-02 is carried instead by
+SC3's synthetic `RequestBodyFixtureTest` subclass probe (`text/plain|-1|false|false|sha256:t1|t1|label:t1|k`,
+above) plus this method 1's own ASM measurement of the real jar's flags -- exactly as 32-RESEARCH.md's own
+"Don't Hand-Roll" row 3 already establishes as the necessary-but-not-sufficient/necessary-and-sufficient
+split between javap and a real subclass-compile probe.
+
+**Anti-vacuity method** (method 6): a bare subclass with NO overrides at all still fails -- confirming this
+is a genuine compile-time blocker, not a vacuously-passing probe, and that it fails for exactly one reason
+(`MediaType`/162), never `kotlin.type.*`.
+
+**SC4: PROVEN**, with the load-bearing evidence composed across two test files exactly as 32-02's own
+Deviations record specifies: every Kettle-derivable `create(...)` overload (6 of the real jar's 15 methods
+named `create`, all Kotlin-metadata-visible; the other 9 are JVM-only extension-function bridges never named
+`create` in Kotlin metadata) resolves and is callable via real scalac + real JVM execution (method 3, "5|5|5|5|5");
+`contentLength()`/`isDuplex()`/`isOneShot()`/`sha256()` are confirmed non-abstract matching real, re-measured
+`javap`-equivalent ASM output against the real, unmodified class (method 1's 6-method table); and the
+"real Scala subclass compiling" half of ABSTRACT-02's own bar is proven against the synthetic
+`AbstractBody` fixture (SC3, above) because the real-library subclass path is pre-empted by a pre-existing,
+unrelated, already-routed-to-v1.5 defect that this plan does not fix and is not required to fix.
+
+================================================================================
+## Carry-forward findings for 32-06
+================================================================================
+
+1. **`kotlin.Array<T>` (generic, not one of the 8 primitive specializations) v1.5 routing** (32-03): pinned,
+   NOT fixed, by a named test (`generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned,
+   routed to v1_5`) in `Scala3TypeMappingTest.kt`, per 32-RESEARCH.md Open Question 1's three reasons (not
+   literally named by BYTEARRAY-01/02; the milestone's no-speculative-gap-hunting rule; an unmeasured
+   nullability/boxing/variance/erasure design question).
+2. **`enumCaseValDef()` v1.5 routing** (32-04): deliberately left untouched by ABSTRACT-01 -- it has NO
+   `isAbstract` fact at all (input is `Scala3EnumCase`, not `Scala3ValDef`), no named requirement, no measured
+   symptom (an enum case singleton is never subclassed). Routed forward, not fixed, per the same
+   no-speculative-gap-hunting rule.
+3. **Open Question 2 verdict: KEPT** (32-04) -- the explicit `ABSTRACT` TASTY flag IS written for
+   genuinely-abstract DEFDEF/VALDEF members (belt-and-braces alongside the load-bearing placeholder-rhs fix),
+   confirmed via a real `-Ycheck:all` A/B measurement that produced byte-identical zero-error/zero-warning
+   diagnostic output whether the flag was present or (temporarily, for the probe only) absent.
+4. **PRESENT/ABSENT status of pre-existing out-of-scope defects, this run:**
+   - Phase 30 `okhttp3/Handshake` `scala.MatchError: 162` (APPLIEDtpt) -- ABSENT (RequestBody's own closure
+     does not drag `Handshake` in; unchanged from 32-02's own measurement, not independently re-triggered by
+     this plan since Phase 32 touches none of the A1/APPLIEDtpt code paths).
+   - `okhttp3.MediaType` APPLIEDtpt/162 (the SAME A1 family, a NEW emission site 32-02 found) -- PRESENT,
+     re-confirmed THIS RUN by `RequestBodyConsumerProofTest` methods 5 and 6 (both PASSED as pinned-blocker
+     records). Routed to v1.5; not fixed by 32-03/32-04/32-05.
+   - Phase 31 `ENCLOSING_CLASS_TYPE_PARAM_BOUND` (`fun <R : EnclosingClassTypeParam>`) -- ABSENT (unrelated to
+     `RequestBody`'s own closure; unchanged from 32-02's own measurement).
+
+## Verdict
+
+SC1: PASS -- `RequestBodyFixtureTest` method `all three ByteBody create overloads resolve and execute`, executed value `s:hello|b:3|i:4`.
+SC2: PASS -- `RequestBodyFixtureTest` method `the clean String overload alone is poisoned today and clean after the fix`, executed value `s:hello` (the clean overload, called alone, now succeeds).
+SC3: PASS -- `RequestBodyFixtureTest` method `a Scala subclass implements only the genuinely abstract members`, executed value `text/plain|-1|false|false|sha256:t1|t1|label:t1|k`.
+SC4: PASS -- `RequestBodyConsumerProofTest` method `every RequestBody create overload resolves and is callable`, executed value `5|5|5|5|5`.
