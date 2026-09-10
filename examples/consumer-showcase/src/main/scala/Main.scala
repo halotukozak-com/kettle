@@ -15,11 +15,12 @@ package kettle.consumer.showcase
 
 import arrow.core.{Either, Ior}
 import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
-import com.sun.net.httpserver.{HttpExchange, HttpHandler, HttpServer}
+import org.http4k.core.{MemoryBody, MemoryResponse, Method, Request, Response, Status}
+import org.http4k.server.SunHttp
+import org.http4k.server.asServer
 
-import java.net.{InetSocketAddress, URI}
+import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
-import java.nio.charset.StandardCharsets
 import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
 import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
 import java.util.concurrent.atomic.AtomicInteger
@@ -177,77 +178,97 @@ object Json:
     val pattern = ("\"" + java.util.regex.Pattern.quote(name) + "\"\\s*:\\s*\"([^\"]*)\"").r
     pattern.findFirstMatchIn(body).map(_.group(1))
 
-object QueryString:
-  /** Hand-parsed for the same "no extra dependency, keep it simple" reason as [Json]. */
-  def parse(raw: String): Map[String, String] =
-    raw
-      .split("&")
-      .filter(_.nonEmpty)
-      .map(_.split("=", 2))
-      .collect {
-        case Array(k, v) => k -> v
-        case Array(k) => k -> ""
-      }
-      .toMap
+/** DATAOBJ-01/02 proof: `BodyMode.Memory`/`.Stream` are real Kotlin `data object` singletons -- exercised
+ *  here via the exact pattern-match shape `Http4kConsumerProofTest`'s own probe already hard-asserts GREEN
+ *  against the real jar. A small standalone demonstration, deliberately separate from EventApi's own
+ *  dispatch, the same way `ArrowSection`/`DateTimeSection` are their own small demonstration sections. */
+object BodyModeDemo:
+  private def describe(m: org.http4k.core.BodyMode): String = m match
+    case org.http4k.core.BodyMode.Memory => "memory"
+    case org.http4k.core.BodyMode.Stream => "stream"
+  def run(): String = describe(org.http4k.core.BodyMode.Memory) + "|" + describe(org.http4k.core.BodyMode.Stream)
 
-/** The REST layer -- a plain `com.sun.net.httpserver.HttpServer` (JDK, zero Kotlin dependency; see
- *  README.md "Why not http4k?" for why a real Kotlin HTTP toolkit isn't used for the server side here). */
+/** The REST layer -- real `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp` (http4k's
+ *  own zero-extra-dependency backend). Dispatch is a HAND-ROLLED `Request`/`Method` pattern matcher, NOT
+ *  http4k's `bind`/`routes` DSL: `34-ROUTING-SPIKE.md` measured `org.http4k.routing.RoutingHttpHandler`
+ *  hitting the same A1/`APPLIEDtpt`-162 tag-confusion family as `Wildcard`/`Handshake`/`MediaType` (a real
+ *  `scala.MatchError: 162` reading `RoutingHttpHandler.tasty`) -- VERDICT: RED, so this mirrors the previous
+ *  JDK version's own `segments match { ... }` structure instead, retargeted at `Request`/`Response`. Never
+ *  references the typed-`Lens` API under `org.http4k.lens` (refused at derivation) or http4k's own
+ *  `Wildcard` route-range type (A1-family risk), per 34-CONTEXT.md's known residual constraints --
+ *  ordinary `req.uri.path`/`req.query(...)`/`req.bodyString()` string parsing is used instead. */
 object EventApi:
   private val store = new EventStore()
+
+  // Real, measured Kettle engine finding (this plan): http4k-core's named Status constants (`Status.OK`,
+  // `.CREATED`, `.BAD_REQUEST`, `.NOT_FOUND`, ...) are `@JvmField`-hoisted PUBLIC STATIC FIELDS declared
+  // directly on the `Status` CLASS itself (confirmed via `javap` -- no corresponding getter method exists
+  // on `Status$Companion` for any of them), not ordinary companion-object members -- but the derived TASTY
+  // models them as companion-object METHODS, so referencing them by name compiles but throws a real
+  // `java.lang.NoSuchMethodError: org.http4k.core.Status org.http4k.core.Status$.OK()` at runtime. Routed
+  // around here (not fixed -- out of this frozen phase's `src/main` boundary) by using the proven, genuine
+  // companion METHOD `Status.fromCode(Int)` instead, which IS backed correctly.
+  private val OK = Status.fromCode(200)
+  private val CREATED = Status.fromCode(201)
+  private val BAD_REQUEST = Status.fromCode(400)
+  private val NOT_FOUND = Status.fromCode(404)
 
   private def render(e: Event): String =
     Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.nowKx()))
 
-  private def respond(exchange: HttpExchange, status: Int, body: String): Unit =
-    val bytes = body.getBytes(StandardCharsets.UTF_8)
-    exchange.getResponseHeaders.add("Content-Type", "application/json; charset=utf-8")
-    exchange.sendResponseHeaders(status, bytes.length.toLong)
-    exchange.getResponseBody.write(bytes)
+  // Real, measured Kettle engine finding (this plan): NEITHER the bare `Response(status, version)`
+  // invoke-style call NOR `Response.create(...)`/`Response.Companion.create(...)` is usable -- the first
+  // compiles but throws a real `java.lang.NoSuchMethodError` at runtime (the derived TASTY declares an
+  // `apply` alias with no matching classfile backing, confirmed via the real `sbt compile`/`javap`
+  // evidence this plan captured); the second two don't even compile (`Response`/`Response.Companion`'s
+  // real, backed `create(...)` methods are not exposed under either name from Scala). Routed around here
+  // (not fixed -- out of this frozen phase's `src/main` boundary) via the PROVEN-working path instead: the
+  // concrete `MemoryResponse` data class's real, genuinely case-class-derived `apply`, exactly the same
+  // DATAOBJ-proof-adjacent case-class support this milestone already exercises elsewhere.
+  private def jsonResponse(status: Status, body: String): Response =
+    val emptyBody = MemoryBody(java.nio.ByteBuffer.allocate(0))
+    MemoryResponse(status, java.util.Collections.emptyList(), emptyBody, "HTTP/1.1")
+      .header("Content-Type", "application/json; charset=utf-8")
+      .body(body)
 
-  private def readBody(exchange: HttpExchange): String =
-    new String(exchange.getRequestBody.readAllBytes(), StandardCharsets.UTF_8)
-
-  private def handleCreate(exchange: HttpExchange, body: String): Unit =
+  private def handleCreate(body: String): Response =
     (Json.field(body, "name"), Json.field(body, "startsAt"), Json.field(body, "endsAt")) match
       case (Some(name), Some(startsAtStr), Some(endsAtStr)) =>
         val startsAt = DateTimeSection.parseKx(startsAtStr)
         val endsAt = DateTimeSection.parseKx(endsAtStr)
         store.create(name, startsAt, endsAt) match
-          case Either.Left(reason) => respond(exchange, 400, Json.error(reason))
-          case Either.Right(event) => respond(exchange, 201, render(event))
+          case Either.Left(reason) => jsonResponse(BAD_REQUEST, Json.error(reason))
+          case Either.Right(event) => jsonResponse(CREATED, render(event))
       case _ =>
-        respond(exchange, 400, Json.error("missing field: name, startsAt, or endsAt"))
+        jsonResponse(BAD_REQUEST, Json.error("missing field: name, startsAt, or endsAt"))
 
-  private def handleList(exchange: HttpExchange, statusFilter: Option[String]): Unit =
+  private def handleList(statusFilter: Option[String]): Response =
     val all = store.list()
     val filtered = statusFilter match
       case None => all
       case Some(wanted) =>
         all.filter(e => EventStatusLogic.statusOf(e, DateTimeSection.nowKx()).toString.equalsIgnoreCase(wanted))
-    respond(exchange, 200, filtered.map(render).mkString("[", ",", "]"))
+    jsonResponse(OK, filtered.map(render).mkString("[", ",", "]"))
 
-  private def handleGet(exchange: HttpExchange, idStr: String): Unit =
+  private def handleGet(idStr: String): Response =
     idStr.toIntOption match
-      case None => respond(exchange, 400, Json.error("id must be an integer"))
+      case None => jsonResponse(BAD_REQUEST, Json.error("id must be an integer"))
       case Some(id) =>
         store.get(id) match
-          case Some(event) => respond(exchange, 200, render(event))
-          case None => respond(exchange, 404, Json.error("no event with id " + id))
+          case Some(event) => jsonResponse(OK, render(event))
+          case None => jsonResponse(NOT_FOUND, Json.error("no event with id " + id))
 
-  val handler: HttpHandler = (exchange: HttpExchange) =>
-    try
-      val segments = exchange.getRequestURI.getPath.split("/").filter(_.nonEmpty).toList
-      (exchange.getRequestMethod, segments) match
-        case ("GET", List("health")) => respond(exchange, 200, "OK")
-        case ("POST", List("events")) => handleCreate(exchange, readBody(exchange))
-        case ("GET", List("events")) =>
-          val query = Option(exchange.getRequestURI.getQuery).getOrElse("")
-          handleList(exchange, QueryString.parse(query).get("status"))
-        case ("GET", List("events", idStr)) => handleGet(exchange, idStr)
-        case _ => respond(exchange, 404, Json.error("no such route"))
-    finally exchange.close()
+  val handler: Request => Response = { req =>
+    val segments = req.uri.path.split("/").filter(_.nonEmpty).toList
+    (req.method, segments) match
+      case (Method.GET, List("health")) => jsonResponse(OK, "OK")
+      case (Method.POST, List("events")) => handleCreate(req.bodyString())
+      case (Method.GET, List("events")) => handleList(Option(req.query("status")))
+      case (Method.GET, List("events", idStr)) => handleGet(idStr)
+      case _ => jsonResponse(NOT_FOUND, Json.error("no such route"))
+  }
 
-// === 4. The JDK HttpServer above + a real OkHttp client exercising EventApi end-to-end ===================
+// === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
 /** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
  *  `okhttp3.RequestBody` for request-body construction. See README.md "What this found" for why a real
@@ -260,10 +281,11 @@ object EventApi:
  *  transport library is different; request bodies are real, derived `okhttp3.RequestBody` instances. */
 object HttpSection:
   def run(port: Int): List[String] =
-    val server = HttpServer.create(new InetSocketAddress(port), 0)
-    server.createContext("/", EventApi.handler)
-    server.setExecutor(null)
-    server.start()
+    // `asServer` is a real Kotlin top-level extension function on `Function1<Request, Response>` --
+    // Kettle derives it as a genuine Scala 3 `extension` method, whose SAM-conversion only applies to a
+    // LAMBDA LITERAL at the call site, not to an already-built `scala.Function1` value -- wrapping
+    // `EventApi.handler` in a fresh literal here is what makes it eligible.
+    val server = ((req: Request) => EventApi.handler(req)).asServer(SunHttp(port)).start()
     try
       val client = HttpClient.newHttpClient()
       val base = s"http://localhost:$port"
@@ -317,7 +339,7 @@ object HttpSection:
       results += s"GET  /events/9999                 -> $missingCode $missingBody"
 
       results.toList
-    finally server.stop(0)
+    finally server.stop()
 
 object Main:
   def main(args: Array[String]): Unit =
@@ -327,7 +349,10 @@ object Main:
     println("=== date/time (real org.jetbrains.kotlinx:kotlinx-datetime-jvm) ===")
     println(DateTimeSection.describe())
     println()
-    println("=== Event service: Arrow-validated REST API (plain JDK HttpServer + HttpClient) ===")
+    println("=== data object proof (BodyMode.Memory/.Stream via real http4k-core) ===")
+    println(BodyModeDemo.run())
+    println()
+    println("=== Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===")
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- Arrow above is a real, unmodified jar straight from Maven Central, substituted with a")
