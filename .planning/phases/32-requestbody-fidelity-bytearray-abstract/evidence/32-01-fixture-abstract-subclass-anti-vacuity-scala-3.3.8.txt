@@ -1,0 +1,28 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+skipped (0): []
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source (omits the genuinely-abstract kindLike):
+package kettle.consumer.requestbody
+
+class MyBodyMissingKind extends kettle.requestbody.AbstractBody("t2") {
+  override def contentTypeLike(): String = "text/plain"
+  override def writeToLike(sink: java.lang.StringBuilder): Unit = { sink.append("w"); () }
+}
+
+result.success = false
+result.errorCount = 1
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src3345122645778897739/MyBodyMissingKind.scala:3:6 
+3 |class MyBodyMissingKind extends kettle.requestbody.AbstractBody("t2") {
+  |      ^^^^^^^^^^^^^^^^^
+  |class MyBodyMissingKind needs to be abstract, since val kindLike: String in class AbstractBody in package kettle.requestbody is not defined 
+1 error found
+
