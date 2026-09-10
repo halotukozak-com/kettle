@@ -548,6 +548,17 @@ val okhttpProbe =
         isCanBeConsumed = false
     }
 
+// Phase 33 / 33-01 (MULTIFILE-01/02): a resolvable, non-consumable configuration exposing the REAL
+// published org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 plus kotlin-stdlib (MEASURED: its POM's
+// ONLY <dependency> is org.jetbrains.kotlin:kotlin-stdlib, compile scope -- no kotlinx-serialization).
+// Nothing in this project builds kotlinx-datetime; this is a pure Maven-Central resolve. 0.8.0 is the
+// exact version 33-RESEARCH.md reproduced the "Toplevel definition" collision against; do NOT float it.
+val kotlinxDatetimeProbe =
+    configurations.create("kotlinxDatetimeProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -611,6 +622,10 @@ dependencies {
     // Phase 31 / 31-01: the REAL published http4k-core jar, resolved (never built) for DATAOBJ-02's gate.
     "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
     "http4kProbe"(kotlin("stdlib"))
+    // Phase 33 / 33-01: the REAL published kotlinx-datetime-jvm jar, resolved (never built), for
+    // MULTIFILE-02's gate.
+    "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0")
+    "kotlinxDatetimeProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -637,6 +652,7 @@ tasks.test {
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
+    inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -684,6 +700,11 @@ tasks.test {
                 "-Dkettle.requestBodyEvidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/32-requestbody-fidelity-bytearray-abstract/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.kotlinxDatetimeJvm.files=${kotlinxDatetimeProbe.asPath}",
+                "-Dkettle.multifileEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/33-multifile-class-facade-merging/evidence")
                         .asFile.absolutePath,
             )
         },
