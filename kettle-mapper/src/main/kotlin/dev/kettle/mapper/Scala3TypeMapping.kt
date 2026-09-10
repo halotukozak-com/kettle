@@ -114,8 +114,70 @@ object Scala3TypeMapping {
             "kotlin.Double" to Scala3TypeRef("java.lang", "Double"),
         )
 
+    /**
+     * BYTEARRAY-01 (Phase 32): Kotlin's 8 JVM-primitive-array types (`ByteArray`, `IntArray`, `LongArray`,
+     * `ShortArray`, `FloatArray`, `DoubleArray`, `CharArray`, `BooleanArray`) map to `scala.Array[<element>]`.
+     *
+     * WHY THIS TABLE EXISTS. Each is a Kotlin-compiler "magic" type with NO physical `.class` file on any
+     * classpath — the same class of type `kettle-metadata-frontend`'s `MetadataTypeMapper`
+     * `KOTLIN_BUILTIN_CLASSIFIERS` set already lists as known-unbacked builtins, and the same shape FIDELITY-07
+     * fixed once for `kotlin.FunctionN` (see [isKotlinFunctionType]). Extraction reports
+     * `packageName="kotlin", simpleName="ByteArray"` correctly; without an entry here [toScala3] fell through
+     * its generic tail and pickled a `TYPEREF ByteArray -> TERMREFpkg kotlin` reference to a class real dotc
+     * cannot resolve (`Cannot resolve reference to type kotlin.type.ByteArray`).
+     *
+     * THE OVERLOAD CONSEQUENCE (measured against real `okhttp3.RequestBody`). One unresolvable candidate makes
+     * real dotc's OWN overload-completion machinery throw for the WHOLE `create` name — all 15 overloads, not
+     * just the 7 taking `byte[]` — because dotc must complete every alternative's signature to rank them.
+     * `unrepresentableReason` already returns `null` for `kotlin.ByteArray`, so the broken overload was always
+     * emitted like every other; the fix is purely "make every candidate resolvable" and dotc's own semantics
+     * then do the right thing. **No sibling-overload protection logic exists or is needed** (32-RESEARCH.md
+     * § "Overload-poisoning mechanism", empirically confirmed at rung 3).
+     *
+     * WHY A SEPARATE TABLE FROM [BUILTINS]. A [BUILTINS] value has its mapped type ARGUMENTS re-attached
+     * (`it.copy(typeArguments = mappedArguments)`), whereas a primitive-array's Scala target already carries
+     * its element as its own single type argument — mixing them would produce `scala.Array[Byte][...]`.
+     *
+     * WHY ALL EIGHT AND NOT JUST `ByteArray` (32-RESEARCH.md Pitfall 3). The seven siblings are the identical
+     * missing-row instance of the same defect; scoping to one row would leave seven near-identical latent bugs
+     * for the next real library to trip over.
+     *
+     * WHY GENERIC `kotlin.Array<T>` IS DELIBERATELY NOT HERE (32-RESEARCH.md Open Question 1 — routed to v1.5,
+     * pinned by `Scala3TypeMappingTest`'s `generic kotlin Array is deliberately NOT primitive-array-mapped`
+     * test):
+     *  (1) it is not named by BYTEARRAY-01 or BYTEARRAY-02's text — the eight primitive-array types ARE the
+     *      identical missing-table-row instance of the root cause the requirement names, whereas `Array<T>` is
+     *      a genuinely distinct shape;
+     *  (2) ROADMAP's v1.4 rule "No speculative gap-hunting: if a sixth gap surfaces during v1.4's own work it
+     *      becomes a v1.5 candidate, not silently folded into this milestone";
+     *  (3) unlike the eight fixed rows, `Array<T>` carries a real UNMEASURED design question — its element is
+     *      a full recursive `KTypeRef`, not a fixed primitive, so nullability/boxing, variance, and the
+     *      `[Ljava/lang/Object;`-vs-`[Ljava/lang/String;` erasure choice all need their own ground-truth
+     *      measurement, which 32-RESEARCH.md explicitly did NOT do (its confidence for OQ1 is MEDIUM, the only
+     *      non-HIGH claim in that file).
+     *
+     * The Scala-side target reuses [Scala3TypeRef.array], proven unchanged since Phase 4/v1.0 by
+     * `EnumSynthesis.companionMembers`' `values(): Array[T]` member; [JvmErasure] / `JvmDescriptors`' `Array`
+     * special cases were already correct and were simply never being handed an `Array` shape before this fix
+     * (which is why the runtime-backing `skipped` list also shrinks — one root cause, two symptoms, one fix).
+     */
+    private val PRIMITIVE_ARRAY_ELEMENTS: Map<String, Scala3TypeRef> =
+        mapOf(
+            "kotlin.ByteArray" to Scala3TypeRef("scala", "Byte"),
+            "kotlin.IntArray" to Scala3TypeRef("scala", "Int"),
+            "kotlin.LongArray" to Scala3TypeRef("scala", "Long"),
+            "kotlin.ShortArray" to Scala3TypeRef("scala", "Short"),
+            "kotlin.FloatArray" to Scala3TypeRef("scala", "Float"),
+            "kotlin.DoubleArray" to Scala3TypeRef("scala", "Double"),
+            "kotlin.CharArray" to Scala3TypeRef("scala", "Char"),
+            "kotlin.BooleanArray" to Scala3TypeRef("scala", "Boolean"),
+        )
+
     /** Exposed for the test that pins every row of the table. */
     internal val builtinNames: Set<String> get() = BUILTINS.keys
+
+    /** Exposed for the test that pins every row of the primitive-array table (BYTEARRAY-01). */
+    internal val primitiveArrayNames: Set<String> get() = PRIMITIVE_ARRAY_ELEMENTS.keys
 
     /**
      * A plain Kotlin/Scala identifier segment. Shared with `KotlinToScala3Mapper`'s own declaration-name
@@ -351,6 +413,10 @@ object Scala3TypeMapping {
             NULLABLE_PRIMITIVE_BOXES[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         }
         BUILTINS[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
+        // BYTEARRAY-01: one of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the
+        // already-proven Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array
+        // target already carries its element as its own single type argument (see PRIMITIVE_ARRAY_ELEMENTS).
+        PRIMITIVE_ARRAY_ELEMENTS[ref.dottedName]?.let { return Scala3TypeRef.array(it) }
         return Scala3TypeRef(
             packageName = ref.packageName,
             simpleName = ref.simpleName,

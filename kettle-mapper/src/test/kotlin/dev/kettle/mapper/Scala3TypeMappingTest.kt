@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 
 class Scala3TypeMappingTest {
     @Test
@@ -383,5 +385,130 @@ class Scala3TypeMappingTest {
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
             Scala3TypeMapping.unrepresentableConstruct(result),
         )
+    }
+
+    // BYTEARRAY-01 (Phase 32): Kotlin's 8 JVM-primitive-array types are compiler "magic" types with no
+    // `.class` file anywhere -- without a mapping entry they pickled a `TYPEREF <X>Array -> TERMREFpkg kotlin`
+    // reference real dotc cannot resolve, which poisoned EVERY overload of a same-named method group (real
+    // dotc overload-completion semantics -- 32-RESEARCH.md § Bug 1). They now map to `scala.Array[<element>]`
+    // via the already-proven Scala3TypeRef.array factory. Driven from a single table so a future ninth entry
+    // cannot be added without a test (32-RESEARCH.md Pitfall 3 -- all eight, not one).
+
+    @ParameterizedTest
+    @MethodSource("primitiveArrayTable")
+    fun `every Kotlin primitive-array type maps to scala Array of its element primitive`(
+        kotlinSimpleName: String,
+        elementSimpleName: String,
+        @Suppress("UNUSED_PARAMETER") descriptor: String,
+    ) {
+        val result = Scala3TypeMapping.toScala3(KTypeRef("kotlin", kotlinSimpleName))
+        assertEquals(
+            Scala3TypeRef("scala", "Array", typeArguments = listOf(Scala3TypeRef("scala", elementSimpleName))),
+            result,
+            "kotlin.$kotlinSimpleName should map to scala.Array[scala.$elementSimpleName]",
+        )
+        assertEquals("Array", result.simpleName)
+        assertEquals("scala", result.packageName)
+        assertTrue(result.isApplied)
+        assertEquals(Scala3TypeRef.array(Scala3TypeRef("scala", elementSimpleName)), result)
+    }
+
+    @ParameterizedTest
+    @MethodSource("primitiveArrayTable")
+    fun `every Kotlin primitive-array type erases to its exact bracketed JVM descriptor`(
+        kotlinSimpleName: String,
+        @Suppress("UNUSED_PARAMETER") elementSimpleName: String,
+        descriptor: String,
+    ) {
+        val mapped = Scala3TypeMapping.toScala3(KTypeRef("kotlin", kotlinSimpleName))
+        assertEquals(descriptor, JvmErasure.descriptorOf(mapped), "kotlin.$kotlinSimpleName erasure")
+    }
+
+    @ParameterizedTest
+    @MethodSource("primitiveArrayTable")
+    fun `no primitive-array type gains a new unrepresentableReason refusal`(
+        kotlinSimpleName: String,
+        @Suppress("UNUSED_PARAMETER") elementSimpleName: String,
+        @Suppress("UNUSED_PARAMETER") descriptor: String,
+    ) {
+        assertNull(Scala3TypeMapping.unrepresentableReason(KTypeRef("kotlin", kotlinSimpleName)))
+    }
+
+    @Test
+    fun `the primitive-array table has exactly the eight JVM-primitive-array names`() {
+        assertEquals(
+            setOf(
+                "kotlin.ByteArray", "kotlin.IntArray", "kotlin.LongArray", "kotlin.ShortArray",
+                "kotlin.FloatArray", "kotlin.DoubleArray", "kotlin.CharArray", "kotlin.BooleanArray",
+            ),
+            Scala3TypeMapping.primitiveArrayNames,
+            "the primitive-array table drifted",
+        )
+    }
+
+    @Test
+    fun `pre-existing mappings are unchanged - a primitive scalar is not array-mapped`() {
+        // kotlin.Byte is the SCALAR, distinct from kotlin.ByteArray.
+        assertEquals(Scala3TypeRef("scala", "Byte"), Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Byte")))
+        assertEquals(Scala3TypeRef("java.lang", "String"), Scala3TypeMapping.toScala3(KTypeRef("kotlin", "String")))
+        val listOfString =
+            Scala3TypeMapping.toScala3(
+                KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String"))),
+            )
+        assertEquals("java.util.List", listOfString.dottedName)
+        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), listOfString.typeArguments)
+        assertEquals(
+            Scala3TypeRef("java.lang", "Integer"),
+            Scala3TypeMapping.toScala3(KTypeRef("kotlin", "Int", isNullable = true)),
+        )
+    }
+
+    @Test
+    fun `a type named like a primitive array but in another package is not array-mapped`() {
+        // The lookup is keyed on the full dottedName, not the simple name.
+        assertEquals(
+            Scala3TypeRef("com.example", "ByteArray"),
+            Scala3TypeMapping.toScala3(KTypeRef("com.example", "ByteArray")),
+        )
+    }
+
+    // 32-RESEARCH.md Open Question 1 -- generic `kotlin.Array<T>` is a genuinely distinct shape from the
+    // eight primitive specializations and is DELIBERATELY not primitive-array-mapped this phase. Reasons:
+    // (1) not named by BYTEARRAY-01/02's text; (2) ROADMAP v1.4 "no speculative gap-hunting" routes a new
+    // gap to v1.5; (3) its element is a full recursive KTypeRef, so nullability/boxing, variance and the
+    // [Ljava/lang/Object;-vs-[Ljava/lang/String; erasure choice all need their own ground-truth measurement
+    // 32-RESEARCH.md did NOT do (its OQ1 confidence is MEDIUM). This test PINS today's behaviour so the
+    // routing is a measured fact, not an assumption -- it is a known gap, not a desired behaviour.
+    @Test
+    fun `generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned, routed to v1_5`() {
+        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        val threeReasons =
+            "kotlin.Array<T> is out of Phase 32 scope: (1) not named by BYTEARRAY-01/02; " +
+                "(2) ROADMAP v1.4 'no speculative gap-hunting' -> v1.5 candidate; " +
+                "(3) generic element carries an UNMEASURED nullability/variance/erasure design question."
+        // MEASURED current behaviour: kotlin.Array is not in PRIMITIVE_ARRAY_ELEMENTS and not in BUILTINS,
+        // so it falls through toScala3's generic tail to an identity-shaped reference with its argument
+        // mapped recursively. This is the v1.5-routed known gap.
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref), threeReasons)
+        val result = Scala3TypeMapping.toScala3(ref)
+        assertEquals("kotlin", result.packageName, threeReasons)
+        assertEquals("Array", result.simpleName, threeReasons)
+        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments, threeReasons)
+        assertFalse("kotlin.Array" in Scala3TypeMapping.primitiveArrayNames, threeReasons)
+    }
+
+    companion object {
+        @JvmStatic
+        fun primitiveArrayTable(): List<Array<Any>> =
+            listOf(
+                arrayOf("ByteArray", "Byte", "[B"),
+                arrayOf("IntArray", "Int", "[I"),
+                arrayOf("LongArray", "Long", "[J"),
+                arrayOf("ShortArray", "Short", "[S"),
+                arrayOf("FloatArray", "Float", "[F"),
+                arrayOf("DoubleArray", "Double", "[D"),
+                arrayOf("CharArray", "Char", "[C"),
+                arrayOf("BooleanArray", "Boolean", "[Z"),
+            )
     }
 }
