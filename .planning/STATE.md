@@ -2,29 +2,49 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 33 (Multi-File-Class Facade Merging) COMPLETE, 6/6 plans. Closed 2026-09-10 via 33-06. The
-  dependency-scoped gate (this project's SECOND and LAST use of the v1.4 rule) is green: default leg
-  (3.8.4, all 8 in-scope modules) 222 classes / 1607 tests / 0 failures — FULLY GREEN, independently
-  re-confirming the coordinator's own fix commit f3977e1 (which inverted MultiFileClassGroundTruthTest's
-  4th method to the post-fix shape, closing out 33-05's one flagged finding) holds under a fresh,
-  full, unfiltered run; LTS leg (3.3.8, 3 scalac-invoking modules) 171 classes / 1091 tests / 0 failures
-  / 3 pre-existing skips (ExtensionAmbiguityAcceptanceTest, unchanged reason); Gradle-plugin transform
-  regression subset 10 classes / 30 tests / 0 failures. Gate scope independently re-verified against
-  33-03's own proposed table (fresh grep-based re-run): MATCHES exactly, no discrepancy. Frozen boundary
-  independently re-derived over the FULL 33-01-through-33-06 range against git-log anchor 07980e34:
-  nine other src/main trees byte-unchanged, exactly ONE engine file changed anywhere in the repository —
-  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt (one
-  grouping-key change in one when branch). 33-GATE-EVIDENCE.md backs all four ROADMAP Phase 33 success
-  criteria with real quoted evidence (int:1|str:x|common|jvm; 2024-01-01T00:00|2024-01-01T00:00;
-  JANUARY|2024-01-01T10:15:30) and cites 33-05's own DELTA ACCOUNTING/Verdict as the blast-radius proof.
-  Three findings routed to v1.5 by name: the IR-vs-metadata multifile divergence (kettle-compiler-plugin's
-  IrModuleExtractor still groups per source file, frozen this phase — not a sixth v1.4 gap), a
-  cross-facade top-level name collision (UtcOffsetKt/UtcOffsetJvmKt, LocalDateTimeKt/TimeZoneKt), and
-  Kotlin's internal OverloadMarker default-parameter bridge not exposed to Scala. MULTIFILE-01/02 ticked
-  Validated in REQUIREMENTS.md (Coverage now Validated: 10/13). No gsd-tools state-mutating subcommand
-  was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md all hand-edited. Next: Phase 34 (Milestone Acceptance
-  — Real-Library Consumer Showcase) — EXAMPLE-01."
-stopped_at: "Completed 33-06-PLAN.md — Phase 33's closing plan. Task 1: re-verified 33-03's proposed
+status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 1/5 plans. 34-01
+  (Wave-0 routing spike + build.sbt wiring) COMPLETE 2026-09-10. VERDICT: RED — a real, throwaway
+  compile-only probe against the real, unmodified org.http4k:http4k-core:6.58.0.0 jar shows
+  org.http4k.routing.{bind,routes} hits the same A1/APPLIEDtpt-162 tag-confusion family already
+  confirmed for Wildcard/Handshake/MediaType (real scala.MatchError: 162 reading
+  org/http4k/routing/RoutingHttpHandler.tasty). Recorded in 34-ROUTING-SPIKE.md; the throwaway probe
+  file was deleted, kettle-testkit/ tree left byte-unchanged. 34-02's EventApi will use a hand-rolled
+  Request/Response/Method dispatcher instead of the bind/routes DSL. Also wired the three real Phase-34
+  library coordinates (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0, okhttp-jvm:5.5.0) into
+  examples/consumer-showcase/build.sbt and proved via a full, captured ./run.sh baseline (evidence/
+  34-01-run-sh-baseline.txt) that Kettle's sbt classpath substitution derives all three real jars
+  cleanly and the pre-existing v1.3 JDK-based Main.scala still compiles and runs unchanged — zero
+  Main.scala changes this plan. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it,
+  per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating
+  subcommand invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 02 (DateTimeSection +
+  domain-model swap onto kotlinx.datetime.LocalDateTime, then EventApi rewired onto real http4k using
+  the hand-rolled dispatcher the RED verdict dictates)."
+stopped_at: "Completed 34-01-PLAN.md — Phase 34's Wave-0 spike + build.sbt wiring plan (2 tasks). Task 1:
+  created a throwaway Kotlin JUnit spike (kettle-testkit/.../consumer/scratch/RoutingDslSpike.kt),
+  drove the real production DerivedJarAssembler over the real, unmodified http4k-core:6.58.0.0 jar (via
+  the already-configured http4kProbe), compiled 34-RESEARCH.md's exact Pitfall-2 snippet against the
+  derived jar via ConsumerJarOracle.compileAgainst. Captured output showed the decisive failure:
+  `import org.http4k.routing.{bind, routes}` fails because dotc cannot read
+  org/http4k/routing/RoutingHttpHandler.tasty — UnpicklingError, root-caused by
+  `scala.MatchError: 162 (of class java.lang.Integer)`, the exact literal signature already measured
+  for Wildcard (31-02)/Handshake (30-02)/MediaType (32-02). Wrote 34-ROUTING-SPIKE.md (exact compiled
+  source, verbatim captured output, analysis distinguishing the decisive import failure from its three
+  cascading \"not found\" consequences, VERDICT: RED). Deleted the throwaway probe file + confirmed
+  `git status --porcelain kettle-testkit/` empty. Task 2: replaced build.sbt's `// NOT here: ...`
+  comment block with the three real coordinates (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0,
+  okhttp-jvm:5.5.0); scalaVersion/name/version/Compile-run-fork/Compile-mainClass confirmed
+  byte-unchanged via git diff. Ran the full three-step ./run.sh (publish Kettle modules → publish
+  kettle-sbt-plugin → sbt run) with Main.scala STILL the pre-existing v1.3 JDK-based implementation,
+  unchanged — succeeded end-to-end, all three new dependencies (+ okio-jvm transitive) auto-derived by
+  KettleClasspathOverride, old Main.scala executed correctly ending with the expected
+  \"Done -- Arrow above is a real, unmodified jar ...\" line. Captured the full 535-line transcript to
+  evidence/34-01-run-sh-baseline.txt (no BUILD FAILED). Wrote 34-01-SUMMARY.md, self-check PASSED (5
+  files + 2 commits verified present). Zero Main.scala changes; no gsd-tools state-mutating subcommand
+  invoked; ROADMAP.md/STATE.md hand-edited; EXAMPLE-01 NOT ticked (only 34-05 may tick it). Commits:
+  9a7fb29 (Task 1, 34-ROUTING-SPIKE.md), b2f02ed (Task 2, build.sbt + evidence file), plus this closing
+  docs commit. Next: Phase 34 plan 02 (DateTimeSection + domain model swap onto
+  kotlinx.datetime.LocalDateTime, EventApi rewired onto real http4k with a hand-rolled dispatcher).
+  // PRIOR: Completed 33-06-PLAN.md — Phase 33's closing plan. Task 1: re-verified 33-03's proposed
   gate-scope table (fresh grep -rn 'project(\":kettle-metadata-frontend\")' and grep -c scalaOracle
   re-run) -- MATCHES exactly, no discrepancy. Ran the dependency-scoped gate (this project's SECOND and
   LAST use of the v1.4 rule), strictly sequentially: default leg (3.8.4, all 8 in-scope modules,
@@ -240,8 +260,18 @@ stopped_at: "Completed 33-06-PLAN.md — Phase 33's closing plan. Task 1: re-ver
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T21:30:00.000Z"
-last_activity: "2026-09-10 — completed 33-06-PLAN.md (Phase 33's closing plan, 3 tasks). Re-verified
+last_updated: "2026-09-10T22:25:00.000Z"
+last_activity: "2026-09-10 — completed 34-01-PLAN.md (Phase 34's Wave-0 spike + build.sbt wiring plan,
+  2 tasks). Task 1: real, throwaway compile-only probe against the real, unmodified
+  org.http4k:http4k-core:6.58.0.0 jar reproduced scala.MatchError: 162 reading
+  org/http4k/routing/RoutingHttpHandler.tasty — VERDICT: RED, recorded in 34-ROUTING-SPIKE.md, probe
+  file deleted (kettle-testkit/ tree byte-unchanged). Task 2: wired the three real Phase-34 coordinates
+  into examples/consumer-showcase/build.sbt (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0,
+  okhttp-jvm:5.5.0), ran the full ./run.sh baseline with Main.scala unchanged — succeeded end-to-end,
+  captured to evidence/34-01-run-sh-baseline.txt. EXAMPLE-01 stays unticked (only 34-05 may tick it).
+  No gsd-tools state-mutating subcommand invoked; ROADMAP.md/STATE.md hand-edited. Commits: 9a7fb29,
+  b2f02ed, plus this closing docs commit. Next: Phase 34 plan 02.
+  // PRIOR: 2026-09-10 — completed 33-06-PLAN.md (Phase 33's closing plan, 3 tasks). Re-verified
   33-03's proposed gate-scope table (MATCHES exactly); ran the dependency-scoped gate's second and last
   use both legs strictly sequentially (default 222c/1607t/0f FULLY GREEN, independently re-confirming
   f3977e1's fix holds; LTS 171c/1091t/0f/3-skip unchanged reason) plus the Gradle-plugin subset
