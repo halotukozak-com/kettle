@@ -463,8 +463,18 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   blocks against 33-RESEARCH.md, Open Question 2 (`DayOfWeek`) carried forward to 33-03, four downstream
   test-edit sites pre-identified for 33-04. Zero `src/main` changes; no requirement ticked.
   Commits 7f1dd1a, 4518e37, 579f486
-- [ ] 33-02-PLAN.md — SC2's synthetic half: a new name-colliding two-part @JvmMultifileClass fixture
-  (kettle.multifile.Merged) + MultiFileFacadeFixtureTest, RED by design on the real dotc diagnostic
+- [x] 33-02-PLAN.md — SC2's synthetic half: a new name-colliding two-part @JvmMultifileClass fixture
+  (kettle.multifile.Merged) + MultiFileFacadeFixtureTest, RED by design on the real dotc diagnostic.
+  **DONE 2026-09-10**: `kettle.multifile.MergeA.kt`/`MergeB.kt` — a genuinely colliding two-part
+  `@JvmMultifileClass` pair (`@file:JvmName("Merged")`), both parts declaring top-level `render` at
+  different arity, the exact shape the Phase-20 `Utils` pair (disjoint names) does NOT have; `javap -v -p`
+  confirmed exactly ONE `k=4` facade + exactly TWO `k=5` parts, both declaring `render`. `build.gradle.kts`
+  wired (`multifileFixture` source set + `multifileFixtureJar` task, mirroring `requestBodyFixture`
+  verbatim). `MultiFileFacadeFixtureTest` (4 `@Test`) run: `4 tests completed, 2 failed` — EXACTLY methods
+  2 (`KFileDecl` extraction) and 3 (rung-3 real scalac+JVM), methods 1 and 4 (anti-vacuity guards) PASSED.
+  The real dotc `Toplevel definition render is defined in ... and also in ...` diagnostic reproduced
+  synthetically end-to-end for the first time. Zero `src/main` changes; `coreFixture` byte-unchanged; no
+  requirement ticked. Commits fcb6f68, 2318572
 - [ ] 33-03-PLAN.md — MULTIFILE-02's real-library half: KotlinxDatetimeConsumerProofTest against real
   kotlinx-datetime-jvm:0.8.0, RED by design; resolves Open Question 2 (DayOfWeek); commits the pre-fix
   engine baseline + measured dependency-scoped gate scope for 33-06
@@ -572,7 +582,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 33. Multi-File-Class Facade Merging               | v1.4      | 0/6            | Not started | -          |
+| 33. Multi-File-Class Facade Merging               | v1.4      | 2/6            | In progress | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
