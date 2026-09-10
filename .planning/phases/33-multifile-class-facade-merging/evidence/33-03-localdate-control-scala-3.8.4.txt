@@ -5,7 +5,7 @@ resolved kettle.kotlinxDatetimeJvm.files:
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
 derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
-report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+report: patched=56 created=0 alreadyAttributed=22 runtimeBacking.backed=94 runtimeBacking.skipped=7
 frontEndDiagnostics.size = 217
 skipped.size = 7
 mapperUnsupported.size = 23

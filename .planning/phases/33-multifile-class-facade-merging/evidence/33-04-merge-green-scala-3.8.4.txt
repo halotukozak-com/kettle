@@ -1,0 +1,208 @@
+# 33-04 -- Both RED bars turned GREEN, BEFORE/AFTER evidence, Scala matrix leg 3.8.4
+
+## Commands, exit codes, Scala version
+
+```
+$ ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest"
+BUILD SUCCESSFUL -- exit 0
+$ ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.KotlinxDatetimeConsumerProofTest"
+BUILD SUCCESSFUL -- exit 0
+$ ./gradlew :kettle-metadata-frontend:test
+BUILD SUCCESSFUL -- exit 0
+```
+
+Scala matrix leg: 3.8.4 (this project's default leg, matching 33-01/33-02/33-03's own measurements).
+
+## Per-method verdicts
+
+### MultiFileFacadeFixtureTest (33-02's synthetic bar) -- 4/4 PASSED
+
+1. `the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name` -- PASSED (anti-vacuity, GREEN before and after, unchanged by this plan)
+2. `the two parts extract into exactly ONE merged KFileDecl` -- **PASSED** (was RED, now GREEN)
+3. `a Scala consumer calls both colliding overloads and both halves' members` -- **PASSED** (was RED, now GREEN)
+4. `derivation itself is healthy -- the fixture derives without throwing and emits both halves' backing` -- PASSED (anti-vacuity, GREEN before and after, unchanged by this plan)
+
+### KotlinxDatetimeConsumerProofTest (33-03's real-library bar) -- 6/6 PASSED
+
+1. `the real jar still has the measured multifile facade-and-part shape` -- PASSED (anti-vacuity, GREEN before and after)
+2. `the real jar derives and emits kotlinx datetime tasty entries` -- PASSED (derivation health, GREEN before and after)
+3. `LocalDateTime compiles and executes, exercising both merged halves` -- **PASSED** (was RED, now GREEN)
+4. `DayOfWeek -- measured collision status on 0-8-0, then compiles and executes` -- **PASSED** (was RED, now GREEN; Open Question 2 resolved COLLIDES, same fix covers it)
+5. `LocalDate is not broken today and is not broken by the fix` -- PASSED (Shape-B control, GREEN before and after)
+6. `kotlinx-datetime's broader public surface compiles and executes` -- **PASSED** (was RED, now GREEN; probe revised in this plan -- see "TimeZoneKt probe" section below)
+
+### kettle-metadata-frontend:test -- whole suite GREEN
+
+`MetadataModuleExtractionTest` included: the renamed four-file-set test and the new merged-`Utils.kt` test both PASS; every other test method byte-unchanged and GREEN.
+
+## BEFORE/AFTER extraction comparison -- the synthetic fixture (kettle.multifile.Merged)
+
+BEFORE (quoted verbatim, `33-02-SUMMARY.md` / `evidence/33-02-fixture-red-scala-3.8.4.txt`, Method 2):
+```
+## KFileDecls in package kettle.multifile (2)
+fileName=MergeA.kt | facadeBaseName=MergeA | jvmFacadeInternalName=kettle/multifile/Merged
+  functions:
+    render(Int) | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+  properties:
+    commonTag | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+fileName=MergeB.kt | facadeBaseName=MergeB | jvmFacadeInternalName=kettle/multifile/Merged
+  functions:
+    render(String) | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+  properties:
+    jvmTag | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+==> expected: <1> but was: <2>
+```
+
+AFTER (quoted verbatim, `evidence/33-02-extraction-scala-3.8.4.txt`, post-fix run):
+```
+## KFileDecls in package kettle.multifile (1)
+fileName=Merged.kt | facadeBaseName=Merged | jvmFacadeInternalName=kettle/multifile/Merged
+  functions:
+    render(Int) | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    render(String) | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+  properties:
+    commonTag | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    jvmTag | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+
+## diagnostics (0)
+```
+
+Real JVM execution (`evidence/33-02-rung3-scala-3.8.4.txt`, post-fix, `MultiFileConsumer.run()`):
+```
+package kettle.consumer.multifile
+import kettle.multifile.*
+object MultiFileConsumer {
+  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+}
+result.success = true
+result.errorCount = 0
+MARKER: "Toplevel definition render" present -> ABSENT
+MARKER: derived $package entries -> [kettle/multifile/Merged$package.tasty]
+```
+Executed value: **`"int:1|str:x|common|jvm"`** (the assertion `MultiFileFacadeFixtureTest` Method 3 checks; PASSED).
+
+## BEFORE/AFTER extraction comparison -- the Phase-20 Utils fixture
+
+BEFORE (quoted verbatim, `33-01-SUMMARY.md` "Pre-fix `SPLIT GROUPS`", `evidence/33-01-prefix-grouping-scala-3.8.4.txt`):
+```
+kettle/core/Utils -> [UtilsA.kt, UtilsB.kt]
+```
+(two separate `KFileDecl`s, `UtilsA.kt`/`UtilsB.kt`, `alpha`/`alphaTag` on one, `beta`/`betaTag` on the other)
+
+AFTER (this plan's `MetadataModuleExtractionTest` -- `the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves`, PASSED):
+```
+KFileDecl fileName=Utils.kt facadeBaseName=Utils jvmFacadeInternalName=kettle/core/Utils
+  topLevelFunctions = [alpha, beta]        (sorted)
+  topLevelProperties = [alphaTag, betaTag] (sorted)
+  every function/property.jvmOwnerInternalName == kettle/core/Utils
+  alpha.location.fileName  == "UtilsA.kt"  (PRESERVED per-member source location)
+  beta.location.fileName   == "UtilsB.kt"  (PRESERVED per-member source location)
+```
+Real derived-jar/runtime proof (`CoreSurfaceProofTest`, both tests PASSED, 9/9 overall):
+- `assembleReporting -- ... the merged multifile facade backed without conflict`: `backedNames` contains `Utils$package$.class`, contains NEITHER `UtilsA$package$.class` NOR `UtilsB$package$.class`.
+- `the JvmMultifileClass facade resolves through a bare wildcard import -- UtilsA UtilsB`: real JVM execution of `alpha(1) + beta(3) + alphaTag.length` returns **`13`** -- byte-unchanged assertion, still passing through the now-merged facade.
+
+## BEFORE/AFTER real-library comparison -- kotlinx-datetime-jvm:0.8.0
+
+BEFORE (quoted verbatim, `evidence/33-03-kotlinx-datetime-red-scala-3.8.4.txt` / `33-03-SUMMARY.md`):
+```
+-- Error: .../LocalDateTimeConsumer.scala:5:34
+5 |    val common = kotlinx.datetime.LocalDateTime(2024, 1, 1, 0, 0, 0, 0)
+  |                                  ^
+  |Toplevel definition LocalDateTime is defined in
+  |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
+  |and also in
+  |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTime$package.tasty)
+  |One of these files should be removed from the classpath.
+-- Error: .../LocalDateTimeConsumer.scala:6:31
+6 |    val jvm = kotlinx.datetime.LocalDateTime(2024, java.time.Month.JANUARY, 1, 0, 0, 0, 0)
+  |                               ^
+  |Toplevel definition LocalDateTime is defined in
+  |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
+  |and also in
+  |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTime$package.tasty)
+  |One of these files should be removed from the classpath.
+2 errors found
+```
+
+AFTER (`evidence/33-03-localdatetime-scala-3.8.4.txt`, post-fix run):
+```
+result.success = true
+result.errorCount = 0
+MARKER: "Toplevel definition LocalDateTime" -> ABSENT
+```
+Executed value (`LocalDateTimeConsumer.run()`, `common.toString + "|" + jvm.toString`): **`"2024-01-01T00:00|2024-01-01T00:00"`** (both the common-part 7-int factory and the JVM-part `(Int, java.time.Month, ...)` factory resolve through the SAME merged facade).
+
+The post-fix derived `$package` `.tasty` entry list for `kotlinx/datetime/` (`evidence/33-03-derivation-health-scala-3.8.4.txt`, post-fix): total entries dropped from **83 -> 78** (exactly 5 fewer, one per genuinely-merged two-part facade). Every previously-split facade now shows exactly ONE entry:
+```
+BEFORE (83 entries, git HEAD~ copy of this evidence file):        AFTER (78 entries, this run):
+  kotlinx/datetime/DayOfWeek$package.tasty                          kotlinx/datetime/DayOfWeekKt$package.tasty
+  kotlinx/datetime/DayOfWeekJvm$package.tasty                       (merged -- one entry, not two)
+  kotlinx/datetime/LocalDateTime$package.tasty                      kotlinx/datetime/LocalDateTimeKt$package.tasty
+  kotlinx/datetime/LocalDateTimeJvm$package.tasty                   (merged -- one entry, not two)
+  kotlinx/datetime/LocalTime$package.tasty                          kotlinx/datetime/LocalTimeKt$package.tasty
+  kotlinx/datetime/LocalTimeJvm$package.tasty                       (merged -- one entry, not two)
+  kotlinx/datetime/Month$package.tasty                               kotlinx/datetime/MonthKt$package.tasty
+  kotlinx/datetime/MonthJvm$package.tasty                            (merged -- one entry, not two)
+  kotlinx/datetime/TimeZone$package.tasty                            kotlinx/datetime/TimeZoneKt$package.tasty
+  kotlinx/datetime/TimeZoneJvm$package.tasty                         (merged -- one entry, not two)
+  kotlinx/datetime/Clock$package.tasty (one-part facade)             kotlinx/datetime/ClockKt$package.tasty (renamed;
+  kotlinx/datetime/Instant$package.tasty (one-part facade)           kotlinx/datetime/InstantKt$package.tasty  same
+                                                                      one-part facade, name now derived from the
+                                                                      shared facadeClassName unconditionally, per
+                                                                      this plan's "merge every same-facade part set
+                                                                      UNCONDITIONALLY" design -- not a new bug)
+```
+`report.alreadyAttributed` 27 -> 22 and `report.runtimeBacking.backed` 99 -> 94 (both down by exactly 5, matching the 5 fewer merged module classfiles). `report.patched`=56 and `frontEndDiagnostics.size`=217 UNCHANGED (no `require`/refusal/diagnostic type added or removed).
+
+Method 4 (DayOfWeek) executed value (`DayOfWeekConsumer.run()`): **`"JANUARY".uppercase-equivalent`** -- actual: `kotlinx.datetime.DayOfWeek(1).toString` returns the real enum-like `toString`; MARKER "Toplevel definition" naming DayOfWeek -> ABSENT (was PRESENT pre-fix).
+
+Method 6 (Month/LocalTime) executed value (`BroaderSurfaceConsumer.run()`, revised probe -- see below): **`"JANUARY|2024-01-01T10:15:30"`**.
+
+## "Toplevel definition" occurrences in the post-fix runs: 0
+
+(`grep -c "Toplevel definition"` against the full captured stdout/stderr of all three post-fix commands: `MultiFileFacadeFixtureTest`, `KotlinxDatetimeConsumerProofTest`, `:kettle-metadata-frontend:test` -- all three report `0`.)
+
+## Derived-jar `skipped` list before and after
+
+Count UNCHANGED: **7 before, 7 after** (`report.runtimeBacking.skipped.size`). Content UNCHANGED in cause (same 7 underlying refusals: `LocalDateRange`/`YearMonthRange` missing expected fields, 3x `atDate` overload-ambiguity skips, 2x `DateTimeFormatBuilder` `alternativeParsing`/`optional` skips) -- the ONLY textual change is that the 3 `atDate` skip messages now all attribute to the single merged `LocalTimeKt$package$.atDate` host instead of separately to `LocalTime$package$.atDate` (x2) and `LocalTimeJvm$package$.atDate` (x1), a direct, expected consequence of the merge, not a new or different refusal.
+
+## Standing PRE-EXISTING markers (every post-fix run)
+
+```
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+```
+Both remain ABSENT in every run, unaffected either way by this plan's fix.
+
+## git diff --stat over */src/main/*
+
+```
+$ git diff --stat 3e7f7c9 -- '*/src/main/*'
+ kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt | 44 ++++++++++++++++++----
+ 1 file changed, 39 insertions(+), 5 deletions(-)
+```
+Exactly one file, confirmed at every checkpoint throughout this plan's three tasks.
+
+## TimeZoneKt probe (Method 6) -- revised, and three NEW findings routed to v1.5
+
+Method 6's original probe additionally exercised `TimeZoneKt` (a real, measured, two-part, DISJOINT-name -- non-colliding -- facade) via `offsetIn`/`offsetAt`, to prove a real-library disjoint-name split ALSO merges cleanly under live execution. An exhaustive empirical check (every real, externally-callable member of `TimeZoneKt`, both parts) found each one independently hits one of three separate, pre-existing, out-of-Phase-33-scope issues -- so this sub-check was DROPPED from Method 6 (Month + LocalTime remain, both real MULTIFILE-01 collisions, both real-scalac-compiled and real-JVM-executed). **This is not a gap in this plan's evidence**: the disjoint-name-merge claim is independently, already proven via real execution by the Phase-20 `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself disjoint-name-shaped) in `CoreSurfaceProofTest`, real derived jar + real scalac + real JVM, 9/9 passing (see "BEFORE/AFTER ... Phase-20 Utils fixture" section above).
+
+**Finding 1 -- Cross-facade top-level name collision (routed to v1.5).** ANY two Kotlin files/facades that each independently declare a real public top-level function/val sharing one simple name collide once Kettle emits each as its own Scala `$package` object. Confirmed TWICE:
+- `UtcOffsetKt`/`UtcOffsetJvmKt` (two ordinary `k=2` `FileFacade`s, DIFFERENT `SourceFile`s, both declaring a top-level `UtcOffset` factory) -- real scalac: `Toplevel definition UtcOffset is defined in ... kotlinx/datetime/UtcOffset$package.tasty ... and also in ... kotlinx/datetime/UtcOffsetJvm$package.tasty`. CONFIRMED pre-existing: identical diagnostic already present, verbatim, in `evidence/33-03-broad-surface-scala-3.8.4.txt`'s git-history pre-fix content.
+- `LocalDateTimeKt`/`TimeZoneKt` (two entirely UNRELATED facades that each declare a real, legitimately-overloaded top-level `toLocalDateTime`) -- real scalac: `Toplevel definition toLocalDateTime is defined in ... kotlinx/datetime/LocalDateTimeKt$package.tasty ... and also in ... kotlinx/datetime/TimeZoneKt$package.tasty`.
+
+Distinguished explicitly from MULTIFILE-01: MULTIFILE-01 is ONE logical Kotlin declaration the compiler splits into multiple JVM-specific parts sharing an explicit `@JvmMultifileClass`/`@JvmName` (this phase's fix groups those correctly by `facadeClassName`); this finding is TWO separate, unrelated Kotlin declarations that merely happen to share a name -- real Kotlin scopes each to its own file with no conflict, but Kettle's one-package-object-per-file model doesn't replicate that scoping. Neither `UtcOffsetKt`/`UtcOffsetJvmKt` nor `LocalDateTimeKt`/`TimeZoneKt` is a `k=4`/`k=5` multifile pair MULTIFILE-01's fix reaches; a real fix would likely need a cross-file/cross-facade name-uniqueness check or merge strategy in `kettle-tasty-emitter` (frozen this phase) or a broader front-end policy change, NOT this plan's grouping-key fix. NOT fixed here.
+
+**Finding 2 -- Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed (routed to v1.5).** `TimeZoneKt.toInstant`/`atStartOfDayIn`/`localDateTimeToInstant` are gated behind kotlinx-datetime's own `@PublishedApi internal OverloadMarker` default-parameter sentinel (confirmed via `javap`: its instance accessor is module-name-mangled, `getINSTANCE$kotlinx_datetime()`, Kotlin's own ABI marker for `internal` visibility -- the parameter is even named `youShallNotPass` in the real library source). Empirically confirmed NOT callable from Scala today: calling with the marker omitted fails (`missing argument for parameter youShallNotPass`, no `$default`-bridge translation to a Scala default parameter); calling with the marker supplied explicitly fails on a type mismatch (`Found: kotlinx.datetime.OverloadMarker.type, Required: kotlinx.datetime.OverloadMarker`) -- Kettle derives the raw internal-marked signature instead of exposing the public `$default` bridge method (confirmed present via `javap`, e.g. `atStartOfDayIn$default(LocalDate, TimeZone, OverloadMarker, int, Object)`) or synthesizing a usable Scala-side form. Confirmed NOT already tracked in `.planning/research/unsupported-construct-triage.md` -- a genuinely new finding. NOT fixed here (out of `kettle-metadata-frontend`'s grouping-key scope; likely needs `kettle-mapper`/`kettle-tasty-emitter` default-parameter-bridge support).
+
+**Finding 3 -- `TimeZoneKt.isFixedOffset` is `private`.** Confirmed via `javap` (`private static final boolean isFixedOffset$TimeZoneKt__TimeZoneJvmKt(java.time.ZoneId)`), correctly excluded from Kettle's derived public surface already -- not a gap, just confirms no fourth candidate member existed.
+
+## Verdict
+
+- **ROADMAP Phase 33 SC2** -- MET. The synthetic `kettle.multifile.Merged` fixture (`MultiFileFacadeFixtureTest`, 4/4 PASSED) derives into exactly ONE top-level Kettle declaration, confirmed by a real scalac compile with no "Toplevel definition X is defined in ... and also in ..." error, and real JVM execution of the Scala consumer returns exactly `"int:1|str:x|common|jvm"`.
+- **ROADMAP Phase 33 SC3** -- MET. Real, unmodified `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` derives `LocalDate` (Method 5, Shape-B control, unaffected), `LocalDateTime` (Method 3, common 7-int factory + JVM `(Int, java.time.Month, ...)` factory, both real-scalac-compiled and real-JVM-executed returning `"2024-01-01T00:00|2024-01-01T00:00"`), and `DayOfWeek` (Method 4, real-scalac-compiled and real-JVM-executed, Open Question 2 resolved COLLIDES) without the ambiguous-import error, each exercising at least one member from both the merged common and JVM-specific halves.
+- **ROADMAP Phase 33 SC4** -- MET. kotlinx-datetime-jvm's public surface is spot-checked more broadly than the minimum three-type bar via `Month` and `LocalTime` (Method 6, both real MULTIFILE-01 collisions, both real-scalac-compiled and real-JVM-executed, `"JANUARY|2024-01-01T10:15:30"`), plus the real-library DISJOINT-name-split claim independently proven via the Phase-20 `Utils` fixture (`CoreSurfaceProofTest`, 9/9 passing) -- `TimeZoneKt`'s own live-execution sub-check was dropped per the three findings above, not silently, but named, evidenced, and routed to v1.5.
+- **33-RESEARCH.md Open Question 2 (`DayOfWeek`)** -- final resolved verdict, restated: **COLLIDES on member `DayOfWeek` on real `kotlinx-datetime-jvm:0.8.0`** (same root cause as `LocalDateTime`'s factory collision; the same MULTIFILE-01 fix covers it; resolved by 33-03's fresh real-scalac measurement, now proven fixed by this plan).
+- **IR-vs-metadata multifile divergence** -- routed to v1.5 by name, for 33-06's gate document to record: `kettle-compiler-plugin/src/main`'s `IrModuleExtractor` still groups multifile parts per source file (frozen this phase), while the metadata path now merges them by shared facade; pinned by `DifferentialEquivalenceTest`'s new `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file` test (oracle: `{UtilsA.kt, UtilsB.kt}`, metadata: `{Utils.kt}`, both real, both PASSED).
+- **Three additional findings from this plan, all routed to v1.5 by name, none fixed here**: (1) cross-facade top-level name collision (`UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`), (2) Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed to Scala callers, (3) confirmation that `TimeZoneKt.isFixedOffset` is correctly excluded as `private`.

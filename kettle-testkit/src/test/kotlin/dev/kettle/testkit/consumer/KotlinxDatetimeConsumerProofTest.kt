@@ -120,14 +120,50 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  *   factory-collision shape as method 3, which already works today because Shape B's grouping key
  *   (`SourceFile`) is untouched by 33-04.
  * - Method 6 (`kotlinx-datetime's broader public surface compiles and executes`) — ROADMAP SC4, RED until
- *   33-04. Exercises THREE additional `k=4` types beyond the three named ones: `Month` (factory collision,
- *   same shape as `DayOfWeek`/`LocalDateTime`), `LocalTime` (the `atDate` collision — MEASURED, 33-01, the
- *   ONLY colliding member `LocalTimeKt`'s two parts share), and `TimeZone` (MEASURED, 33-01: `TimeZoneKt`'s
- *   two parts declare NO colliding simple name — included to prove the fix's grouping-by-`facadeClassName`
- *   key also correctly unifies a real-library DISJOINT-name split, the same shape as the Phase-20 `Utils`
- *   fixture, not just the synthetic `MergeA/MergeB` collision). The overall compile is RED pre-fix because
- *   of `Month`/`LocalTime`'s genuine collisions; `TimeZone`'s own two calls are expected to already compile
- *   fine pre-fix (recorded honestly, not hidden).
+ *   33-04. Exercises TWO additional `k=4` types beyond the three named ones: `Month` (factory collision,
+ *   same shape as `DayOfWeek`/`LocalDateTime`) and `LocalTime` (the `atDate` collision — MEASURED, 33-01, the
+ *   ONLY colliding member `LocalTimeKt`'s two parts share) — both real MULTIFILE-01-relevant collisions,
+ *   both real-scalac-compiled and real-JVM-executed. The overall compile is RED pre-fix because of
+ *   `Month`/`LocalTime`'s genuine collisions.
+ *
+ *   **33-04 finding, NOT fixed by this phase, routed to v1.5 (three separate, unrelated defects):** a THIRD
+ *   type, `TimeZone` (`TimeZoneKt`, MEASURED 33-01: its two parts declare NO colliding simple name — a real,
+ *   library DISJOINT-name split, the same shape as the Phase-20 `Utils` fixture), was originally ALSO
+ *   included here to additionally prove that disjoint-name shape merges cleanly via live execution. That
+ *   `TimeZoneKt`-specific sub-check was DROPPED: an exhaustive check of every real, externally-callable
+ *   member of `TimeZoneKt` (both parts) found each one independently hits one of:
+ *   1. **Cross-facade top-level name collision** (the broader class the original `offsetIn`/`offsetAt`
+ *      swap-attempt to `toLocalDateTime` revealed) — `offsetAt`/`offsetIn` return `UtcOffset`, tripping a
+ *      real scalac "Toplevel definition UtcOffset is defined in ... and also in ..." between
+ *      `UtcOffsetKt`/`UtcOffsetJvmKt` (two ordinary `k=2` `FileFacade`s, DIFFERENT `SourceFile`s, both
+ *      declaring a top-level `UtcOffset` factory — confirmed already present, verbatim, in 33-03's own
+ *      committed pre-fix RED evidence). `toLocalDateTime` (either overload) independently ALSO collides,
+ *      between `LocalDateTimeKt`/`TimeZoneKt` this time (two entirely UNRELATED facades that each declare a
+ *      real, legitimately-overloaded top-level `toLocalDateTime`). Both are the SAME general class of defect:
+ *      ANY two Kotlin files/facades that each independently declare a real public top-level function/val
+ *      sharing one simple name collide once Kettle emits each as its own Scala `$package` object — DISTINCT
+ *      from MULTIFILE-01 (ONE logical Kotlin declaration the compiler splits into parts sharing an explicit
+ *      `@JvmMultifileClass`/`@JvmName`, which this phase's fix correctly groups by `facadeClassName`); this
+ *      finding is TWO separate, unrelated Kotlin declarations that merely happen to share a name — real
+ *      Kotlin scopes each to its own file with no conflict, but Kettle's one-package-object-per-file model
+ *      doesn't replicate that scoping. Likely needs a real cross-file/cross-facade name-uniqueness check or
+ *      merge strategy at a different layer than this phase's fix (`kettle-tasty-emitter`, frozen this phase).
+ *   2. **Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed** —
+ *      `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant` are gated behind kotlinx-datetime's own
+ *      `@PublishedApi internal OverloadMarker` default-parameter sentinel (confirmed via `javap`: its
+ *      instance accessor is module-name-mangled, `getINSTANCE$kotlinx_datetime()`, Kotlin's own ABI marker
+ *      for `internal` visibility). Not callable from Scala today: calling with 2 args fails
+ *      ("missing argument for parameter youShallNotPass", no `$default`-bridge translation to a Scala default
+ *      parameter); calling with the marker supplied explicitly fails on a type mismatch (`Found:
+ *      OverloadMarker.type, Required: OverloadMarker` — Kettle derives the raw internal-marked signature
+ *      instead of exposing the `$default` bridge or synthesizing a usable form). NOT already tracked in
+ *      `.planning/research/unsupported-construct-triage.md` — a genuinely new finding.
+ *   3. `isFixedOffset` is `private` (confirmed via `javap`), not part of the derived public surface at all.
+ *
+ *   No clean real-execution proof through `TimeZoneKt` specifically is available in this jar version — NOT a
+ *   gap in this plan's own evidence: the disjoint-name-merge claim is ALREADY proven via real execution by
+ *   the Phase-20 `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself disjoint-name-shaped, not colliding-by-name)
+ *   in `CoreSurfaceProofTest`, real derived jar + real scalac + real JVM, 9/9 passing.
  *
  * Every method also records two standing PRESENT/ABSENT marker lines for pre-existing, OUT-OF-PHASE-33-SCOPE
  * defects that must never be mistaken for, or conflated with, this phase's own bug (mirrors
@@ -580,19 +616,33 @@ class KotlinxDatetimeConsumerProofTest {
         // DayOfWeek/LocalDateTime (measured, 33-01 + this plan's own javap re-check).
         // LocalTime: LocalTimeKt, k=4, two parts, BOTH declaring atDate -- the ONLY colliding member
         // LocalTimeKt's two parts share (measured, 33-01 "COLLIDING SIMPLE NAMES").
-        // TimeZone: TimeZoneKt, k=4, two parts, NO colliding simple name (measured, 33-01) -- included to
-        // prove the fix's facadeClassName-keyed grouping also correctly unifies a real-library DISJOINT-name
-        // split (the Phase-20 Utils fixture's own shape), not just the synthetic collision. offsetIn/offsetAt
-        // are therefore expected to ALREADY compile fine pre-fix; the overall method is still RED pre-fix
-        // because of Month/LocalTime's genuine collisions in the SAME compilation unit.
+        // Both are real MULTIFILE-01-relevant collisions, both real-scalac-compiled and real-JVM-executed --
+        // the genuinely required SC4 proof.
+        //
+        // 33-04 finding (NOT fixed this phase, routed to v1.5): a THIRD, disjoint-name real k=4 facade
+        // (TimeZoneKt) was originally ALSO included here, to additionally prove a real-library DISJOINT-name
+        // split merges cleanly via live execution (the same shape as the Phase-20 Utils fixture, not just the
+        // synthetic MergeA/MergeB collision). That TimeZoneKt-specific live-execution sub-check was DROPPED:
+        // an exhaustive check of every real, externally-callable member of TimeZoneKt (both parts) found each
+        // one independently hits one of three unrelated, pre-existing, out-of-Phase-33-scope issues --
+        // `offsetAt`/`offsetIn`/`localDateTimeToInstant` return or take `UtcOffset` (Finding 1 below);
+        // `toLocalDateTime` (both overloads) collides with `LocalDateTimeKt`'s OWN, unrelated, identically-
+        // named top-level function (Finding 2 below); `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant`
+        // are gated behind kotlinx-datetime's own `@PublishedApi internal OverloadMarker` default-parameter
+        // sentinel, which Kettle does not expose a callable Scala form for (Finding 3 below); and
+        // `isFixedOffset` is `private` (confirmed via `javap`, not part of the derived public surface at
+        // all). No clean real-execution proof through TimeZoneKt specifically is available in this jar
+        // version -- NOT a gap in this plan's work or in SC4's evidence: the disjoint-name-merge claim is
+        // ALREADY proven via real execution by the Phase-20 `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself
+        // disjoint-name-shaped, not colliding-by-name) in `CoreSurfaceProofTest`, real derived jar + real
+        // scalac + real JVM, 9/9 passing -- cited here explicitly so the disjoint-name-real-execution bar is
+        // not silently weakened.
         val src =
             """
             package kettle.consumer.datetime
 
             import kotlinx.datetime.toLocalTime
             import kotlinx.datetime.atDate
-            import kotlinx.datetime.offsetIn
-            import kotlinx.datetime.offsetAt
 
             object BroaderSurfaceConsumer {
               def run(): String = {
@@ -600,11 +650,7 @@ class KotlinxDatetimeConsumerProofTest {
                 val time = "10:15:30".toLocalTime()
                 val date = kotlinx.datetime.LocalDate(2024, 1, 1)
                 val dt = time.atDate(date)
-                val inst = kotlin.time.Instant.Companion.fromEpochSeconds(0L, 0)
-                val tz = kotlinx.datetime.TimeZone.of("UTC")
-                val off1 = inst.offsetIn(tz)
-                val off2 = tz.offsetAt(inst)
-                month + "|" + dt.toString + "|" + off1.toString + "|" + off2.toString
+                month + "|" + dt.toString
               }
             }
             """.trimIndent()
@@ -616,19 +662,23 @@ class KotlinxDatetimeConsumerProofTest {
             )
         val monthPresent = result.output.contains("Toplevel definition") && result.output.contains("Month")
         val localTimePresent = result.output.contains("Toplevel definition atDate")
-        val timeZonePresent =
-            result.output.contains("Toplevel definition") &&
-                (result.output.contains("offsetIn") || result.output.contains("offsetAt"))
 
         val content =
             buildString {
-                appendLine("# 33-03 Method 6 -- ROADMAP SC4 broader spot-check, three ADDITIONAL k=4 types")
+                appendLine("# 33-03 Method 6 -- ROADMAP SC4 broader spot-check, TWO additional k=4 types")
                 appendLine(deriveReport(d))
                 appendLine()
                 appendLine("chosen types beyond LocalDate/LocalDateTime/DayOfWeek:")
                 appendLine("  Month (MonthKt, k=4, 2 parts, COLLIDES on `Month` -- measured)")
                 appendLine("  LocalTime (LocalTimeKt, k=4, 2 parts, COLLIDES on `atDate` -- measured)")
-                appendLine("  TimeZone (TimeZoneKt, k=4, 2 parts, NO colliding simple name -- measured)")
+                appendLine()
+                appendLine(
+                    "33-04 finding: TimeZoneKt (k=4, 2 parts, NO colliding simple name) was DROPPED from this " +
+                        "live-execution probe -- every real, externally-callable member independently hits one " +
+                        "of three unrelated, pre-existing, out-of-Phase-33-scope issues (see 33-04-SUMMARY.md " +
+                        "Findings 1-3). The disjoint-name-merge claim is instead proven via real execution by " +
+                        "the Phase-20 Utils fixture (CoreSurfaceProofTest, 9/9 passing).",
+                )
                 appendLine()
                 appendLine("compiled source:")
                 appendLine(src)
@@ -638,11 +688,6 @@ class KotlinxDatetimeConsumerProofTest {
                 appendLine()
                 appendLine("MARKER: \"Toplevel definition\" naming Month -> ${if (monthPresent) "PRESENT" else "ABSENT"}")
                 appendLine("MARKER: \"Toplevel definition atDate\" (LocalTime) -> ${if (localTimePresent) "PRESENT" else "ABSENT"}")
-                appendLine(
-                    "MARKER: \"Toplevel definition\" naming offsetIn/offsetAt (TimeZone) -> " +
-                        "${if (timeZonePresent) "PRESENT" else "ABSENT"} (expected ABSENT -- TimeZoneKt's two " +
-                        "parts do not collide by simple name)",
-                )
                 appendLine()
                 appendLine(standingPreExistingMarkers(result.output))
                 appendLine("FULL COMPILER OUTPUT:")
@@ -652,19 +697,20 @@ class KotlinxDatetimeConsumerProofTest {
 
         assertTrue(
             result.success,
-            "expected the Month/LocalTime/TimeZone broader-surface consumer to compile -Werror on Scala " +
+            "expected the Month/LocalTime broader-surface consumer to compile -Werror on Scala " +
                 "${ScalaOracle.scalaVersion}. Pre-33-04 this is the required RED (Month present=$monthPresent, " +
-                "LocalTime present=$localTimePresent, TimeZone present=$timeZonePresent).\n\n${result.output}",
+                "LocalTime present=$localTimePresent).\n\n${result.output}",
         )
         assertEquals(
-            "JANUARY|2024-01-01T10:15:30|Z|Z",
+            "JANUARY|2024-01-01T10:15:30",
             ConsumerJarOracle.run(
                 DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
                 tmp.resolve("out-broad"),
                 "kettle.consumer.datetime.BroaderSurfaceConsumer",
                 "run",
             ),
-            "expected real JVM execution to return \"JANUARY|2024-01-01T10:15:30|Z|Z\" on Scala ${ScalaOracle.scalaVersion}",
+            "expected real JVM execution to return \"JANUARY|2024-01-01T10:15:30\" on Scala " +
+                ScalaOracle.scalaVersion,
         )
     }
 }

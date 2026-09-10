@@ -9,7 +9,7 @@ resolved kettle.kotlinxDatetimeJvm.files:
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
   /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
 derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
-report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+report: patched=56 created=0 alreadyAttributed=22 runtimeBacking.backed=94 runtimeBacking.skipped=7
 frontEndDiagnostics.size = 217
 skipped.size = 7
 mapperUnsupported.size = 23
@@ -22,10 +22,10 @@ object DayOfWeekConsumer {
   def run(): String = kotlinx.datetime.DayOfWeek(1).toString
 }
 
-result.success = false
-result.errorCount = 1
+result.success = true
+result.errorCount = 0
 
-MARKER: "Toplevel definition" naming DayOfWeek -> PRESENT
+MARKER: "Toplevel definition" naming DayOfWeek -> ABSENT
 
 OPEN QUESTION 2 VERDICT: COLLIDES on member DayOfWeek (same root cause as LocalDateTime; the same fix covers it)
 
@@ -33,13 +33,4 @@ MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> 
 MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src4366471147460271274/DayOfWeekConsumer.scala:4:39 
-4 |  def run(): String = kotlinx.datetime.DayOfWeek(1).toString
-  |                                       ^
-  |Toplevel definition DayOfWeek is defined in
-  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14810153956090718159/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/DayOfWeek$package.tasty)
-  |and also in
-  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14810153956090718159/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/DayOfWeekJvm$package.tasty)
-  |One of these files should be removed from the classpath.
-1 error found
 
