@@ -1,0 +1,535 @@
+== 1/3: publishing Kettle to the build-local test repo ==
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer-support:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources UP-TO-DATE
+> Task :kettle-consumer-support:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-consumer-support:compileJava NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-consumer-support:processResources NO-SOURCE
+> Task :kettle-consumer-support:classes UP-TO-DATE
+> Task :kettle-consumer-support:jar UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-consumer-support:generateMetadataFileForMavenPublication
+> Task :kettle-model:generateMetadataFileForMavenPublication
+> Task :kettle-consumer:generatePomFileForMavenPublication
+> Task :kettle-consumer-support:generatePomFileForMavenPublication
+> Task :kettle-model:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForKettleConsumerPluginMarkerMavenPublication
+> Task :kettle-gradle-plugin:publishKettleConsumerPluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer-support:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForKettlePluginMarkerMavenPublication
+> Task :kettle-gradle-plugin:publishKettlePluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:generatePomFileForMavenPublication
+> Task :kettle-tasty-emitter:generatePomFileForMavenPublication
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-consumer:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:generateMetadataFileForMavenPublication
+> Task :kettle-metadata-frontend:generateMetadataFileForMavenPublication
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-gradle-plugin:compileJava NO-SOURCE
+> Task :kettle-gradle-plugin:kettleVersionResource UP-TO-DATE
+> Task :kettle-consumer:jar UP-TO-DATE
+> Task :kettle-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :kettle-gradle-plugin:processResources UP-TO-DATE
+> Task :kettle-gradle-plugin:classes UP-TO-DATE
+> Task :kettle-gradle-plugin:jar UP-TO-DATE
+> Task :kettle-gradle-plugin:generateMetadataFileForPluginMavenPublication
+> Task :kettle-tasty-emitter:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForPluginMavenPublication
+> Task :kettle-mapper:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishPluginMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-consumer:generateMetadataFileForMavenPublication
+> Task :kettle-compiler-plugin:generatePomFileForMavenPublication
+> Task :kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes UP-TO-DATE
+> Task :kettle-compiler-plugin:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:generateMetadataFileForMavenPublication
+> Task :kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+
+BUILD SUCCESSFUL in 2s
+48 actionable tasks: 28 executed, 20 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+== 2/3: publishing kettle-sbt-plugin itself (real sbt publish) ==
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading global plugins from /Users/bartlomiejkozak/.sbt/1.0/plugins
+[info] loading settings for project kettle-sbt-plugin-build from plugins.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/project
+[info] loading settings for project kettle-sbt-plugin from build.sbt...
+[info] set current project to kettle-sbt-plugin (in build file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/)
+[info] Wrote /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/target/scala-2.12/sbt-1.0/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.pom
+[info] Wrote /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/target/scala-2.12/sbt-1.0/kettle-sbt-plugin-0.1.0-SNAPSHOT.pom
+[info] compiling 3 Scala sources to /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/target/scala-2.12/sbt-1.0/classes ...
+[info] done compiling
+[warn] versionScheme setting is empty; set `ThisBuild / versionScheme := Some("early-semver")`, `Some("semver-spec")` or `Some("pvp")`
+[warn] so tooling can use it for eviction errors etc - https://www.scala-sbt.org/1.x/docs/Publishing.html
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT-javadoc.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT-sources.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT-javadoc.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT.pom
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT-sources.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.pom
+[success] Total time: 9 s, completed Sep 10, 2026, 10:18:28 PM
+== 3/3: resolving real Arrow / kotlinx-datetime / http4k / OkHttp, substituting, compiling, running ==
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading global plugins from /Users/bartlomiejkozak/.sbt/1.0/plugins
+[info] loading settings for project consumer-showcase-build-build-build from metals.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project/project/project
+[info] loading settings for project consumer-showcase-build-build from metals.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project/project
+[info] downloading https://repo1.maven.org/maven2/org/jetbrains/scala/sbt-structure-extractor_2.12_1.3/2026.2.5/sbt-structure-extractor_2.12_1.3-2026.2.5.pom
+[info] downloaded https://repo1.maven.org/maven2/org/jetbrains/scala/sbt-structure-extractor_2.12_1.3/2026.2.5/sbt-structure-extractor_2.12_1.3-2026.2.5.pom
+[info] downloading https://repo1.maven.org/maven2/org/jetbrains/scala/sbt-structure-extractor_2.12_1.3/2026.2.5/sbt-structure-extractor_2.12_1.3-2026.2.5.jar
+[info] downloaded https://repo1.maven.org/maven2/org/jetbrains/scala/sbt-structure-extractor_2.12_1.3/2026.2.5/sbt-structure-extractor_2.12_1.3-2026.2.5.jar
+[success] Generated .bloop/consumer-showcase-build-build.json
+[success] Total time: 4 s, completed Sep 10, 2026, 10:18:42 PM
+[info] loading settings for project consumer-showcase-build from metals.sbt, plugins.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project
+[success] Generated .bloop/consumer-showcase-build.json
+[success] Total time: 2 s, completed Sep 10, 2026, 10:18:44 PM
+[info] loading settings for project consumer-showcase from build.sbt...
+[info] set current project to kettle-consumer-showcase (in build file:/Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/)
+[info] Kettle: cache hit [compile] arrow-core-jvm-2.2.3.jar -> a2d334ad01cf22cc534ff254788d1877e4df1564fd2b1101736a6c0e8d9a7a47-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-core-jvm-2.2.3.jar -> a2d334ad01cf22cc534ff254788d1877e4df1564fd2b1101736a6c0e8d9a7a47-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: deriving [compile] http4k-core-6.58.0.0.jar (cache miss key=c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb)
+[info] Kettle: deriving [runtime] http4k-core-6.58.0.0.jar (cache miss key=c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb)
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/target/kettle-derived/c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb-0.1.0-SNAPSHOT-3.3.8.jar — patched=154 created=0 backed=298 skipped=107
+Kettle: skipped kettle: org/http4k/client/JavaHttpClient$.invoke expected org/http4k/client/JavaHttpClient.invoke(Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Ljava/net/http/HttpRequest$Builder;)Ljava/net/http/HttpRequest$Builder;]
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke(Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/client/URLConnectionHttpClient$.invoke expected org/http4k/client/URLConnectionHttpClient.invoke()Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Lorg/http4k/core/BodyMode;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/Request;)Lorg/http4k/core/Response;]
+Kettle: skipped kettle: org/http4k/client/URLConnectionHttpClient$.invoke expected org/http4k/client/URLConnectionHttpClient.invoke(Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;)Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Lorg/http4k/core/BodyMode;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/Request;)Lorg/http4k/core/Response;]
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke$default(Lorg/http4k/client/URLConnectionHttpClient;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke$default(Lorg/http4k/client/URLConnectionHttpClient;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke()Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke(Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/lang/String;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/nio/ByteBuffer;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/io/InputStream;Ljava/lang/Long;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.EMPTY expected org/http4k/core/Body$Companion.getEMPTY()Lorg/http4k/core/Body;, but that host declares under 'getEMPTY': []
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke$default(Lorg/http4k/core/Body$Companion;Ljava/io/InputStream;Ljava/lang/Long;ILjava/lang/Object;)Lorg/http4k/core/Body;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/lang/String;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/nio/ByteBuffer;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/io/InputStream;Ljava/lang/Long;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Http$package$.with expected org/http4k/core/HttpKt.with(Ljava/lang/Object;[Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;, but that host declares under 'with': [with(Lorg/http4k/core/HttpMessage;[Lkotlin/jvm/functions/Function1;)Lorg/http4k/core/HttpMessage;, with(Lorg/http4k/lens/WebForm;[Lkotlin/jvm/functions/Function1;)Lorg/http4k/lens/WebForm;]
+Kettle: skipped kettle: org/http4k/core/HttpMessage$.HTTP_1_1 expected org/http4k/core/HttpMessage$Companion.getHTTP_1_1()Ljava/lang/String;, but that host declares under 'getHTTP_1_1': []
+Kettle: skipped kettle: org/http4k/core/HttpMessage$.HTTP_2 expected org/http4k/core/HttpMessage$Companion.getHTTP_2()Ljava/lang/String;, but that host declares under 'getHTTP_2': []
+Kettle: skipped kettle: org/http4k/core/Request$.invoke expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;)Lorg/http4k/core/Request;, invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;]
+Kettle: skipped kettle: org/http4k/core/Request$.invoke expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;)Lorg/http4k/core/Request;, invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;]
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/RequestContexts.invoke(Lorg/http4k/core/RequestContext;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Response$.invoke expected org/http4k/core/Response$Companion.invoke(Lorg/http4k/core/Status;Ljava/lang/String;)Lorg/http4k/core/Response;, but that host declares under 'invoke': []
+Kettle: skipped kettle: expected org/http4k/core/Response$Companion.invoke$default(Lorg/http4k/core/Response$Companion;Lorg/http4k/core/Status;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Response;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Response$Companion.invoke(Lorg/http4k/core/Status;Ljava/lang/String;)Lorg/http4k/core/Response;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Status$.CONTINUE expected org/http4k/core/Status$Companion.getCONTINUE()Lorg/http4k/core/Status;, but that host declares under 'getCONTINUE': []
+Kettle: skipped kettle: org/http4k/core/Status$.SWITCHING_PROTOCOLS expected org/http4k/core/Status$Companion.getSWITCHING_PROTOCOLS()Lorg/http4k/core/Status;, but that host declares under 'getSWITCHING_PROTOCOLS': []
+Kettle: skipped kettle: org/http4k/core/Status$.OK expected org/http4k/core/Status$Companion.getOK()Lorg/http4k/core/Status;, but that host declares under 'getOK': []
+Kettle: skipped kettle: org/http4k/core/Status$.CREATED expected org/http4k/core/Status$Companion.getCREATED()Lorg/http4k/core/Status;, but that host declares under 'getCREATED': []
+Kettle: skipped kettle: org/http4k/core/Status$.ACCEPTED expected org/http4k/core/Status$Companion.getACCEPTED()Lorg/http4k/core/Status;, but that host declares under 'getACCEPTED': []
+Kettle: skipped kettle: org/http4k/core/Status$.NON_AUTHORITATIVE_INFORMATION expected org/http4k/core/Status$Companion.getNON_AUTHORITATIVE_INFORMATION()Lorg/http4k/core/Status;, but that host declares under 'getNON_AUTHORITATIVE_INFORMATION': []
+Kettle: skipped kettle: org/http4k/core/Status$.NO_CONTENT expected org/http4k/core/Status$Companion.getNO_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getNO_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.RESET_CONTENT expected org/http4k/core/Status$Companion.getRESET_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getRESET_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.PARTIAL_CONTENT expected org/http4k/core/Status$Companion.getPARTIAL_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getPARTIAL_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.MULTIPLE_CHOICES expected org/http4k/core/Status$Companion.getMULTIPLE_CHOICES()Lorg/http4k/core/Status;, but that host declares under 'getMULTIPLE_CHOICES': []
+Kettle: skipped kettle: org/http4k/core/Status$.MOVED_PERMANENTLY expected org/http4k/core/Status$Companion.getMOVED_PERMANENTLY()Lorg/http4k/core/Status;, but that host declares under 'getMOVED_PERMANENTLY': []
+Kettle: skipped kettle: org/http4k/core/Status$.FOUND expected org/http4k/core/Status$Companion.getFOUND()Lorg/http4k/core/Status;, but that host declares under 'getFOUND': []
+Kettle: skipped kettle: org/http4k/core/Status$.SEE_OTHER expected org/http4k/core/Status$Companion.getSEE_OTHER()Lorg/http4k/core/Status;, but that host declares under 'getSEE_OTHER': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_MODIFIED expected org/http4k/core/Status$Companion.getNOT_MODIFIED()Lorg/http4k/core/Status;, but that host declares under 'getNOT_MODIFIED': []
+Kettle: skipped kettle: org/http4k/core/Status$.USE_PROXY expected org/http4k/core/Status$Companion.getUSE_PROXY()Lorg/http4k/core/Status;, but that host declares under 'getUSE_PROXY': []
+Kettle: skipped kettle: org/http4k/core/Status$.TEMPORARY_REDIRECT expected org/http4k/core/Status$Companion.getTEMPORARY_REDIRECT()Lorg/http4k/core/Status;, but that host declares under 'getTEMPORARY_REDIRECT': []
+Kettle: skipped kettle: org/http4k/core/Status$.PERMANENT_REDIRECT expected org/http4k/core/Status$Companion.getPERMANENT_REDIRECT()Lorg/http4k/core/Status;, but that host declares under 'getPERMANENT_REDIRECT': []
+Kettle: skipped kettle: org/http4k/core/Status$.BAD_REQUEST expected org/http4k/core/Status$Companion.getBAD_REQUEST()Lorg/http4k/core/Status;, but that host declares under 'getBAD_REQUEST': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNSATISFIABLE_PARAMETERS expected org/http4k/core/Status$Companion.getUNSATISFIABLE_PARAMETERS()Lorg/http4k/core/Status;, but that host declares under 'getUNSATISFIABLE_PARAMETERS': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNAUTHORIZED expected org/http4k/core/Status$Companion.getUNAUTHORIZED()Lorg/http4k/core/Status;, but that host declares under 'getUNAUTHORIZED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PAYMENT_REQUIRED expected org/http4k/core/Status$Companion.getPAYMENT_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPAYMENT_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.FORBIDDEN expected org/http4k/core/Status$Companion.getFORBIDDEN()Lorg/http4k/core/Status;, but that host declares under 'getFORBIDDEN': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_FOUND expected org/http4k/core/Status$Companion.getNOT_FOUND()Lorg/http4k/core/Status;, but that host declares under 'getNOT_FOUND': []
+Kettle: skipped kettle: org/http4k/core/Status$.METHOD_NOT_ALLOWED expected org/http4k/core/Status$Companion.getMETHOD_NOT_ALLOWED()Lorg/http4k/core/Status;, but that host declares under 'getMETHOD_NOT_ALLOWED': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_ACCEPTABLE expected org/http4k/core/Status$Companion.getNOT_ACCEPTABLE()Lorg/http4k/core/Status;, but that host declares under 'getNOT_ACCEPTABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.PROXY_AUTHENTICATION_REQUIRED expected org/http4k/core/Status$Companion.getPROXY_AUTHENTICATION_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPROXY_AUTHENTICATION_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_TIMEOUT expected org/http4k/core/Status$Companion.getREQUEST_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.CONFLICT expected org/http4k/core/Status$Companion.getCONFLICT()Lorg/http4k/core/Status;, but that host declares under 'getCONFLICT': []
+Kettle: skipped kettle: org/http4k/core/Status$.GONE expected org/http4k/core/Status$Companion.getGONE()Lorg/http4k/core/Status;, but that host declares under 'getGONE': []
+Kettle: skipped kettle: org/http4k/core/Status$.LENGTH_REQUIRED expected org/http4k/core/Status$Companion.getLENGTH_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getLENGTH_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PRECONDITION_FAILED expected org/http4k/core/Status$Companion.getPRECONDITION_FAILED()Lorg/http4k/core/Status;, but that host declares under 'getPRECONDITION_FAILED': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_ENTITY_TOO_LARGE expected org/http4k/core/Status$Companion.getREQUEST_ENTITY_TOO_LARGE()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_ENTITY_TOO_LARGE': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_URI_TOO_LONG expected org/http4k/core/Status$Companion.getREQUEST_URI_TOO_LONG()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_URI_TOO_LONG': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNSUPPORTED_MEDIA_TYPE expected org/http4k/core/Status$Companion.getUNSUPPORTED_MEDIA_TYPE()Lorg/http4k/core/Status;, but that host declares under 'getUNSUPPORTED_MEDIA_TYPE': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUESTED_RANGE_NOT_SATISFIABLE expected org/http4k/core/Status$Companion.getREQUESTED_RANGE_NOT_SATISFIABLE()Lorg/http4k/core/Status;, but that host declares under 'getREQUESTED_RANGE_NOT_SATISFIABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.EXPECTATION_FAILED expected org/http4k/core/Status$Companion.getEXPECTATION_FAILED()Lorg/http4k/core/Status;, but that host declares under 'getEXPECTATION_FAILED': []
+Kettle: skipped kettle: org/http4k/core/Status$.I_M_A_TEAPOT expected org/http4k/core/Status$Companion.getI_M_A_TEAPOT()Lorg/http4k/core/Status;, but that host declares under 'getI_M_A_TEAPOT': []
+Kettle: skipped kettle: org/http4k/core/Status$.MISDIRECTED_REQUEST expected org/http4k/core/Status$Companion.getMISDIRECTED_REQUEST()Lorg/http4k/core/Status;, but that host declares under 'getMISDIRECTED_REQUEST': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNPROCESSABLE_ENTITY expected org/http4k/core/Status$Companion.getUNPROCESSABLE_ENTITY()Lorg/http4k/core/Status;, but that host declares under 'getUNPROCESSABLE_ENTITY': []
+Kettle: skipped kettle: org/http4k/core/Status$.LOCKED expected org/http4k/core/Status$Companion.getLOCKED()Lorg/http4k/core/Status;, but that host declares under 'getLOCKED': []
+Kettle: skipped kettle: org/http4k/core/Status$.FAILED_DEPENDENCY expected org/http4k/core/Status$Companion.getFAILED_DEPENDENCY()Lorg/http4k/core/Status;, but that host declares under 'getFAILED_DEPENDENCY': []
+Kettle: skipped kettle: org/http4k/core/Status$.TOO_EARLY expected org/http4k/core/Status$Companion.getTOO_EARLY()Lorg/http4k/core/Status;, but that host declares under 'getTOO_EARLY': []
+Kettle: skipped kettle: org/http4k/core/Status$.UPGRADE_REQUIRED expected org/http4k/core/Status$Companion.getUPGRADE_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getUPGRADE_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PRECONDITION_REQUIRED expected org/http4k/core/Status$Companion.getPRECONDITION_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPRECONDITION_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.TOO_MANY_REQUESTS expected org/http4k/core/Status$Companion.getTOO_MANY_REQUESTS()Lorg/http4k/core/Status;, but that host declares under 'getTOO_MANY_REQUESTS': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_HEADER_FIELDS_TOO_LARGE expected org/http4k/core/Status$Companion.getREQUEST_HEADER_FIELDS_TOO_LARGE()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_HEADER_FIELDS_TOO_LARGE': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNAVAILABLE_FOR_LEGAL_REASONS expected org/http4k/core/Status$Companion.getUNAVAILABLE_FOR_LEGAL_REASONS()Lorg/http4k/core/Status;, but that host declares under 'getUNAVAILABLE_FOR_LEGAL_REASONS': []
+Kettle: skipped kettle: org/http4k/core/Status$.INTERNAL_SERVER_ERROR expected org/http4k/core/Status$Companion.getINTERNAL_SERVER_ERROR()Lorg/http4k/core/Status;, but that host declares under 'getINTERNAL_SERVER_ERROR': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_IMPLEMENTED expected org/http4k/core/Status$Companion.getNOT_IMPLEMENTED()Lorg/http4k/core/Status;, but that host declares under 'getNOT_IMPLEMENTED': []
+Kettle: skipped kettle: org/http4k/core/Status$.BAD_GATEWAY expected org/http4k/core/Status$Companion.getBAD_GATEWAY()Lorg/http4k/core/Status;, but that host declares under 'getBAD_GATEWAY': []
+Kettle: skipped kettle: org/http4k/core/Status$.SERVICE_UNAVAILABLE expected org/http4k/core/Status$Companion.getSERVICE_UNAVAILABLE()Lorg/http4k/core/Status;, but that host declares under 'getSERVICE_UNAVAILABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.CONNECTION_REFUSED expected org/http4k/core/Status$Companion.getCONNECTION_REFUSED()Lorg/http4k/core/Status;, but that host declares under 'getCONNECTION_REFUSED': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNKNOWN_HOST expected org/http4k/core/Status$Companion.getUNKNOWN_HOST()Lorg/http4k/core/Status;, but that host declares under 'getUNKNOWN_HOST': []
+Kettle: skipped kettle: org/http4k/core/Status$.GATEWAY_TIMEOUT expected org/http4k/core/Status$Companion.getGATEWAY_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getGATEWAY_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.CLIENT_TIMEOUT expected org/http4k/core/Status$Companion.getCLIENT_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getCLIENT_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.HTTP_VERSION_NOT_SUPPORTED expected org/http4k/core/Status$Companion.getHTTP_VERSION_NOT_SUPPORTED()Lorg/http4k/core/Status;, but that host declares under 'getHTTP_VERSION_NOT_SUPPORTED': []
+Kettle: skipped kettle: org/http4k/filter/AllowAllOriginPolicy$.invoke expected org/http4k/filter/AllowAllOriginPolicy.invoke(Ljava/lang/String;)Z, but that host declares under 'invoke': [invoke(Ljava/lang/String;)Ljava/lang/Boolean;, invoke(Ljava/lang/Object;)Ljava/lang/Object;]
+Kettle: skipped kettle: expected org/http4k/filter/AllowAllOriginPolicy.invoke(Ljava/lang/String;)Z, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/filter/FlashAttributesFilter$package$.FLASH_COOKIE expected org/http4k/filter/FlashAttributesFilterKt.getFLASH_COOKIE()Ljava/lang/String;, but that host declares under 'getFLASH_COOKIE': []
+Kettle: skipped kettle: org/http4k/filter/ZipkinTraces$.invoke expected org/http4k/filter/ZipkinTraces$Companion.invoke(Lorg/http4k/filter/ZipkinTraces;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/HttpMessage;)Lorg/http4k/filter/ZipkinTraces;, invoke(Lorg/http4k/filter/ZipkinTraces;Lorg/http4k/core/HttpMessage;)Lorg/http4k/core/HttpMessage;]
+Kettle: skipped kettle: expected org/http4k/filter/ZipkinTraces$Companion.invoke(Lorg/http4k/filter/ZipkinTraces;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/lens/BiDiMapping.invoke(Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/Header$package$.contentType expected org/http4k/lens/HeaderKt.contentType(Ljava/lang/Object;Lorg/http4k/core/ContentType;)Ljava/lang/Object;, but that host declares under 'contentType': [contentType(Lorg/http4k/core/HttpMessage;)Lorg/http4k/core/ContentType;, contentType(Lorg/http4k/core/HttpMessage;Lorg/http4k/core/ContentType;)Lorg/http4k/core/HttpMessage;]
+Kettle: skipped kettle: expected org/http4k/lens/StringBiDiMappings.csv$default(Lorg/http4k/lens/StringBiDiMappings;Lorg/http4k/lens/BiDiMapping;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/lens/BiDiMapping;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: org/http4k/lens/Values4kExtensions$package$.ofOrLensFailure expected org/http4k/lens/Values4kExtensionsKt.ofOrLensFailure(Lorg/http4k/lens/Lens;Ldev/forkhandles/values/ValueFactory;Ljava/lang/String;)Ljava/lang/Object;, but that host declares under 'ofOrLensFailure': [ofOrLensFailure(Lorg/http4k/lens/Lens;Ldev/forkhandles/values/ValueFactory;Ljava/lang/String;)Ldev/forkhandles/values/Value;]
+Kettle: skipped kettle: org/http4k/lens/WebForm$package$.webForm expected org/http4k/lens/WebFormKt.webForm(Ljava/lang/Object;Lorg/http4k/lens/WebForm;)Ljava/lang/Object;, but that host declares under 'webForm': [webForm(Lorg/http4k/core/HttpMessage;Lorg/http4k/lens/WebForm;)Lorg/http4k/core/HttpMessage;, webForm(Lorg/http4k/core/Body$Companion;Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;)Lorg/http4k/lens/BiDiBodyLensSpec;, webForm(Lorg/http4k/core/Body$Companion;Lorg/http4k/lens/Validator;Lorg/http4k/lens/ContentNegotiation;[Lorg/http4k/lens/Lens;)Lorg/http4k/lens/BiDiBodyLensSpec;, webForm$lambda$1(Lorg/http4k/core/Body;)Ljava/lang/String;, webForm$lambda$2(Ljava/lang/String;)Lorg/http4k/core/Body;, webForm$lambda$3(Ljava/lang/String;)Lorg/http4k/lens/WebForm;, webForm$lambda$4(Lorg/http4k/lens/WebForm;)Ljava/lang/String;, webForm$lambda$5(Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;Lorg/http4k/lens/WebForm;)Lorg/http4k/lens/WebForm;, webForm$lambda$6(Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;Lorg/http4k/lens/WebForm;)Lorg/http4k/lens/WebForm;]
+Kettle: skipped kettle: org/http4k/routing/RoutedMessage$.X_URI_TEMPLATE expected org/http4k/routing/RoutedMessage$Companion.getX_URI_TEMPLATE()Ljava/lang/String;, but that host declares under 'getX_URI_TEMPLATE': []
+Kettle: skipped kettle: expected org/http4k/routing/Router$Companion.invoke$default(Lorg/http4k/routing/Router$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lorg/http4k/core/Status;ILjava/lang/Object;)Lorg/http4k/routing/Router;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/routing/SpaKt.singlePageApp$default([Lkotlin/Pair;Lorg/http4k/routing/ResourceLoader;ILjava/lang/Object;)Lorg/http4k/routing/RoutingHttpHandler;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/routing/StaticKt.static$default([Lkotlin/Pair;Lorg/http4k/routing/ResourceLoader;ILjava/lang/Object;)Lorg/http4k/routing/RoutingHttpHandler;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=ext.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=BodyMode.kt)
+Kettle: MetadataDiagnostic(subject=org/http4k/core/ContentEncodingName, reason=out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class, location=ContentEncoding.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=Http4k.kt)
+Kettle: MetadataDiagnostic(subject=NoOp, reason=extension property (has a receiver type) is not representable here, location=Http4k.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=Uri.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved supertype classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/AbstractValue, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Map, reason=unresolved supertype classifier on the classpath, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=containsKey, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=containsValue, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=get, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=isEmpty, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=entries, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=keys, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=size, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=values, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=OriginPolicy.kt)
+Kettle: MetadataDiagnostic(subject=ALLOW, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_CHARSET, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_ENCODING, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=CONTENT_ENCODING, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_LANGUAGE, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=CONTENT_LANGUAGE, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/result4k/Result, reason=unresolved classifier on the classpath, location=extensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Iterable, reason=unresolved supertype classifier on the classpath, location=lens.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=extractInject.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=routing.kt)
+Kettle: MetadataDiagnostic(subject=bodyString, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=close, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=header, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headerValues, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=queries, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=query, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=toMessage, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=body, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headers, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=method, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=source, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=uri, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=version, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=static.kt)
+Kettle: MetadataDiagnostic(subject=bodyString, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=close, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=header, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headerValues, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=toMessage, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=body, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headers, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=status, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=version, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RoutingHandler.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function0, reason=unresolved supertype classifier on the classpath, location=CredentialsProvider.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=CredentialsProvider.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpHandler, reason=unresolved supertype classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RecordingEvents.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Iterable, reason=unresolved supertype classifier on the classpath, location=RecordingEvents.kt)
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/target/kettle-derived/c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb-0.1.0-SNAPSHOT-3.3.8.jar — patched=154 created=0 backed=298 skipped=107
+Kettle: skipped kettle: org/http4k/client/JavaHttpClient$.invoke expected org/http4k/client/JavaHttpClient.invoke(Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Ljava/net/http/HttpRequest$Builder;)Ljava/net/http/HttpRequest$Builder;]
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke$default(Lorg/http4k/client/JavaHttpClient;Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/JavaHttpClient.invoke(Ljava/net/http/HttpClient;Lorg/http4k/core/BodyMode;Lorg/http4k/core/BodyMode;Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/client/URLConnectionHttpClient$.invoke expected org/http4k/client/URLConnectionHttpClient.invoke()Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Lorg/http4k/core/BodyMode;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/Request;)Lorg/http4k/core/Response;]
+Kettle: skipped kettle: org/http4k/client/URLConnectionHttpClient$.invoke expected org/http4k/client/URLConnectionHttpClient.invoke(Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;)Lkotlin/jvm/functions/Function1;, but that host declares under 'invoke': [invoke$lambda$0(Lorg/http4k/core/BodyMode;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/Request;)Lorg/http4k/core/Response;]
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke$default(Lorg/http4k/client/URLConnectionHttpClient;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke$default(Lorg/http4k/client/URLConnectionHttpClient;Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;ILjava/lang/Object;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke()Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/client/URLConnectionHttpClient.invoke(Ljava/time/Duration;Ljava/time/Duration;Lorg/http4k/core/BodyMode;)Lkotlin/jvm/functions/Function1;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/lang/String;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/nio/ByteBuffer;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.invoke expected org/http4k/core/Body$Companion.invoke(Ljava/io/InputStream;Ljava/lang/Long;)Lorg/http4k/core/Body;, but that host declares under 'invoke': []
+Kettle: skipped kettle: org/http4k/core/Body$.EMPTY expected org/http4k/core/Body$Companion.getEMPTY()Lorg/http4k/core/Body;, but that host declares under 'getEMPTY': []
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke$default(Lorg/http4k/core/Body$Companion;Ljava/io/InputStream;Ljava/lang/Long;ILjava/lang/Object;)Lorg/http4k/core/Body;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/lang/String;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/nio/ByteBuffer;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Body$Companion.invoke(Ljava/io/InputStream;Ljava/lang/Long;)Lorg/http4k/core/Body;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Http$package$.with expected org/http4k/core/HttpKt.with(Ljava/lang/Object;[Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;, but that host declares under 'with': [with(Lorg/http4k/core/HttpMessage;[Lkotlin/jvm/functions/Function1;)Lorg/http4k/core/HttpMessage;, with(Lorg/http4k/lens/WebForm;[Lkotlin/jvm/functions/Function1;)Lorg/http4k/lens/WebForm;]
+Kettle: skipped kettle: org/http4k/core/HttpMessage$.HTTP_1_1 expected org/http4k/core/HttpMessage$Companion.getHTTP_1_1()Ljava/lang/String;, but that host declares under 'getHTTP_1_1': []
+Kettle: skipped kettle: org/http4k/core/HttpMessage$.HTTP_2 expected org/http4k/core/HttpMessage$Companion.getHTTP_2()Ljava/lang/String;, but that host declares under 'getHTTP_2': []
+Kettle: skipped kettle: org/http4k/core/Request$.invoke expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;)Lorg/http4k/core/Request;, invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;]
+Kettle: skipped kettle: org/http4k/core/Request$.invoke expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;)Lorg/http4k/core/Request;, invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/UriTemplate;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;]
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke$default(Lorg/http4k/core/Request$Companion;Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Request;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Lorg/http4k/core/Uri;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/Request$Companion.invoke(Lorg/http4k/core/Method;Ljava/lang/String;Ljava/lang/String;)Lorg/http4k/core/Request;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/core/RequestContexts.invoke(Lorg/http4k/core/RequestContext;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Response$.invoke expected org/http4k/core/Response$Companion.invoke(Lorg/http4k/core/Status;Ljava/lang/String;)Lorg/http4k/core/Response;, but that host declares under 'invoke': []
+Kettle: skipped kettle: expected org/http4k/core/Response$Companion.invoke$default(Lorg/http4k/core/Response$Companion;Lorg/http4k/core/Status;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/core/Response;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/core/Response$Companion.invoke(Lorg/http4k/core/Status;Ljava/lang/String;)Lorg/http4k/core/Response;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/core/Status$.CONTINUE expected org/http4k/core/Status$Companion.getCONTINUE()Lorg/http4k/core/Status;, but that host declares under 'getCONTINUE': []
+Kettle: skipped kettle: org/http4k/core/Status$.SWITCHING_PROTOCOLS expected org/http4k/core/Status$Companion.getSWITCHING_PROTOCOLS()Lorg/http4k/core/Status;, but that host declares under 'getSWITCHING_PROTOCOLS': []
+Kettle: skipped kettle: org/http4k/core/Status$.OK expected org/http4k/core/Status$Companion.getOK()Lorg/http4k/core/Status;, but that host declares under 'getOK': []
+Kettle: skipped kettle: org/http4k/core/Status$.CREATED expected org/http4k/core/Status$Companion.getCREATED()Lorg/http4k/core/Status;, but that host declares under 'getCREATED': []
+Kettle: skipped kettle: org/http4k/core/Status$.ACCEPTED expected org/http4k/core/Status$Companion.getACCEPTED()Lorg/http4k/core/Status;, but that host declares under 'getACCEPTED': []
+Kettle: skipped kettle: org/http4k/core/Status$.NON_AUTHORITATIVE_INFORMATION expected org/http4k/core/Status$Companion.getNON_AUTHORITATIVE_INFORMATION()Lorg/http4k/core/Status;, but that host declares under 'getNON_AUTHORITATIVE_INFORMATION': []
+Kettle: skipped kettle: org/http4k/core/Status$.NO_CONTENT expected org/http4k/core/Status$Companion.getNO_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getNO_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.RESET_CONTENT expected org/http4k/core/Status$Companion.getRESET_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getRESET_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.PARTIAL_CONTENT expected org/http4k/core/Status$Companion.getPARTIAL_CONTENT()Lorg/http4k/core/Status;, but that host declares under 'getPARTIAL_CONTENT': []
+Kettle: skipped kettle: org/http4k/core/Status$.MULTIPLE_CHOICES expected org/http4k/core/Status$Companion.getMULTIPLE_CHOICES()Lorg/http4k/core/Status;, but that host declares under 'getMULTIPLE_CHOICES': []
+Kettle: skipped kettle: org/http4k/core/Status$.MOVED_PERMANENTLY expected org/http4k/core/Status$Companion.getMOVED_PERMANENTLY()Lorg/http4k/core/Status;, but that host declares under 'getMOVED_PERMANENTLY': []
+Kettle: skipped kettle: org/http4k/core/Status$.FOUND expected org/http4k/core/Status$Companion.getFOUND()Lorg/http4k/core/Status;, but that host declares under 'getFOUND': []
+Kettle: skipped kettle: org/http4k/core/Status$.SEE_OTHER expected org/http4k/core/Status$Companion.getSEE_OTHER()Lorg/http4k/core/Status;, but that host declares under 'getSEE_OTHER': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_MODIFIED expected org/http4k/core/Status$Companion.getNOT_MODIFIED()Lorg/http4k/core/Status;, but that host declares under 'getNOT_MODIFIED': []
+Kettle: skipped kettle: org/http4k/core/Status$.USE_PROXY expected org/http4k/core/Status$Companion.getUSE_PROXY()Lorg/http4k/core/Status;, but that host declares under 'getUSE_PROXY': []
+Kettle: skipped kettle: org/http4k/core/Status$.TEMPORARY_REDIRECT expected org/http4k/core/Status$Companion.getTEMPORARY_REDIRECT()Lorg/http4k/core/Status;, but that host declares under 'getTEMPORARY_REDIRECT': []
+Kettle: skipped kettle: org/http4k/core/Status$.PERMANENT_REDIRECT expected org/http4k/core/Status$Companion.getPERMANENT_REDIRECT()Lorg/http4k/core/Status;, but that host declares under 'getPERMANENT_REDIRECT': []
+Kettle: skipped kettle: org/http4k/core/Status$.BAD_REQUEST expected org/http4k/core/Status$Companion.getBAD_REQUEST()Lorg/http4k/core/Status;, but that host declares under 'getBAD_REQUEST': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNSATISFIABLE_PARAMETERS expected org/http4k/core/Status$Companion.getUNSATISFIABLE_PARAMETERS()Lorg/http4k/core/Status;, but that host declares under 'getUNSATISFIABLE_PARAMETERS': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNAUTHORIZED expected org/http4k/core/Status$Companion.getUNAUTHORIZED()Lorg/http4k/core/Status;, but that host declares under 'getUNAUTHORIZED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PAYMENT_REQUIRED expected org/http4k/core/Status$Companion.getPAYMENT_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPAYMENT_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.FORBIDDEN expected org/http4k/core/Status$Companion.getFORBIDDEN()Lorg/http4k/core/Status;, but that host declares under 'getFORBIDDEN': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_FOUND expected org/http4k/core/Status$Companion.getNOT_FOUND()Lorg/http4k/core/Status;, but that host declares under 'getNOT_FOUND': []
+Kettle: skipped kettle: org/http4k/core/Status$.METHOD_NOT_ALLOWED expected org/http4k/core/Status$Companion.getMETHOD_NOT_ALLOWED()Lorg/http4k/core/Status;, but that host declares under 'getMETHOD_NOT_ALLOWED': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_ACCEPTABLE expected org/http4k/core/Status$Companion.getNOT_ACCEPTABLE()Lorg/http4k/core/Status;, but that host declares under 'getNOT_ACCEPTABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.PROXY_AUTHENTICATION_REQUIRED expected org/http4k/core/Status$Companion.getPROXY_AUTHENTICATION_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPROXY_AUTHENTICATION_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_TIMEOUT expected org/http4k/core/Status$Companion.getREQUEST_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.CONFLICT expected org/http4k/core/Status$Companion.getCONFLICT()Lorg/http4k/core/Status;, but that host declares under 'getCONFLICT': []
+Kettle: skipped kettle: org/http4k/core/Status$.GONE expected org/http4k/core/Status$Companion.getGONE()Lorg/http4k/core/Status;, but that host declares under 'getGONE': []
+Kettle: skipped kettle: org/http4k/core/Status$.LENGTH_REQUIRED expected org/http4k/core/Status$Companion.getLENGTH_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getLENGTH_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PRECONDITION_FAILED expected org/http4k/core/Status$Companion.getPRECONDITION_FAILED()Lorg/http4k/core/Status;, but that host declares under 'getPRECONDITION_FAILED': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_ENTITY_TOO_LARGE expected org/http4k/core/Status$Companion.getREQUEST_ENTITY_TOO_LARGE()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_ENTITY_TOO_LARGE': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_URI_TOO_LONG expected org/http4k/core/Status$Companion.getREQUEST_URI_TOO_LONG()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_URI_TOO_LONG': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNSUPPORTED_MEDIA_TYPE expected org/http4k/core/Status$Companion.getUNSUPPORTED_MEDIA_TYPE()Lorg/http4k/core/Status;, but that host declares under 'getUNSUPPORTED_MEDIA_TYPE': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUESTED_RANGE_NOT_SATISFIABLE expected org/http4k/core/Status$Companion.getREQUESTED_RANGE_NOT_SATISFIABLE()Lorg/http4k/core/Status;, but that host declares under 'getREQUESTED_RANGE_NOT_SATISFIABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.EXPECTATION_FAILED expected org/http4k/core/Status$Companion.getEXPECTATION_FAILED()Lorg/http4k/core/Status;, but that host declares under 'getEXPECTATION_FAILED': []
+Kettle: skipped kettle: org/http4k/core/Status$.I_M_A_TEAPOT expected org/http4k/core/Status$Companion.getI_M_A_TEAPOT()Lorg/http4k/core/Status;, but that host declares under 'getI_M_A_TEAPOT': []
+Kettle: skipped kettle: org/http4k/core/Status$.MISDIRECTED_REQUEST expected org/http4k/core/Status$Companion.getMISDIRECTED_REQUEST()Lorg/http4k/core/Status;, but that host declares under 'getMISDIRECTED_REQUEST': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNPROCESSABLE_ENTITY expected org/http4k/core/Status$Companion.getUNPROCESSABLE_ENTITY()Lorg/http4k/core/Status;, but that host declares under 'getUNPROCESSABLE_ENTITY': []
+Kettle: skipped kettle: org/http4k/core/Status$.LOCKED expected org/http4k/core/Status$Companion.getLOCKED()Lorg/http4k/core/Status;, but that host declares under 'getLOCKED': []
+Kettle: skipped kettle: org/http4k/core/Status$.FAILED_DEPENDENCY expected org/http4k/core/Status$Companion.getFAILED_DEPENDENCY()Lorg/http4k/core/Status;, but that host declares under 'getFAILED_DEPENDENCY': []
+Kettle: skipped kettle: org/http4k/core/Status$.TOO_EARLY expected org/http4k/core/Status$Companion.getTOO_EARLY()Lorg/http4k/core/Status;, but that host declares under 'getTOO_EARLY': []
+Kettle: skipped kettle: org/http4k/core/Status$.UPGRADE_REQUIRED expected org/http4k/core/Status$Companion.getUPGRADE_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getUPGRADE_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.PRECONDITION_REQUIRED expected org/http4k/core/Status$Companion.getPRECONDITION_REQUIRED()Lorg/http4k/core/Status;, but that host declares under 'getPRECONDITION_REQUIRED': []
+Kettle: skipped kettle: org/http4k/core/Status$.TOO_MANY_REQUESTS expected org/http4k/core/Status$Companion.getTOO_MANY_REQUESTS()Lorg/http4k/core/Status;, but that host declares under 'getTOO_MANY_REQUESTS': []
+Kettle: skipped kettle: org/http4k/core/Status$.REQUEST_HEADER_FIELDS_TOO_LARGE expected org/http4k/core/Status$Companion.getREQUEST_HEADER_FIELDS_TOO_LARGE()Lorg/http4k/core/Status;, but that host declares under 'getREQUEST_HEADER_FIELDS_TOO_LARGE': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNAVAILABLE_FOR_LEGAL_REASONS expected org/http4k/core/Status$Companion.getUNAVAILABLE_FOR_LEGAL_REASONS()Lorg/http4k/core/Status;, but that host declares under 'getUNAVAILABLE_FOR_LEGAL_REASONS': []
+Kettle: skipped kettle: org/http4k/core/Status$.INTERNAL_SERVER_ERROR expected org/http4k/core/Status$Companion.getINTERNAL_SERVER_ERROR()Lorg/http4k/core/Status;, but that host declares under 'getINTERNAL_SERVER_ERROR': []
+Kettle: skipped kettle: org/http4k/core/Status$.NOT_IMPLEMENTED expected org/http4k/core/Status$Companion.getNOT_IMPLEMENTED()Lorg/http4k/core/Status;, but that host declares under 'getNOT_IMPLEMENTED': []
+Kettle: skipped kettle: org/http4k/core/Status$.BAD_GATEWAY expected org/http4k/core/Status$Companion.getBAD_GATEWAY()Lorg/http4k/core/Status;, but that host declares under 'getBAD_GATEWAY': []
+Kettle: skipped kettle: org/http4k/core/Status$.SERVICE_UNAVAILABLE expected org/http4k/core/Status$Companion.getSERVICE_UNAVAILABLE()Lorg/http4k/core/Status;, but that host declares under 'getSERVICE_UNAVAILABLE': []
+Kettle: skipped kettle: org/http4k/core/Status$.CONNECTION_REFUSED expected org/http4k/core/Status$Companion.getCONNECTION_REFUSED()Lorg/http4k/core/Status;, but that host declares under 'getCONNECTION_REFUSED': []
+Kettle: skipped kettle: org/http4k/core/Status$.UNKNOWN_HOST expected org/http4k/core/Status$Companion.getUNKNOWN_HOST()Lorg/http4k/core/Status;, but that host declares under 'getUNKNOWN_HOST': []
+Kettle: skipped kettle: org/http4k/core/Status$.GATEWAY_TIMEOUT expected org/http4k/core/Status$Companion.getGATEWAY_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getGATEWAY_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.CLIENT_TIMEOUT expected org/http4k/core/Status$Companion.getCLIENT_TIMEOUT()Lorg/http4k/core/Status;, but that host declares under 'getCLIENT_TIMEOUT': []
+Kettle: skipped kettle: org/http4k/core/Status$.HTTP_VERSION_NOT_SUPPORTED expected org/http4k/core/Status$Companion.getHTTP_VERSION_NOT_SUPPORTED()Lorg/http4k/core/Status;, but that host declares under 'getHTTP_VERSION_NOT_SUPPORTED': []
+Kettle: skipped kettle: org/http4k/filter/AllowAllOriginPolicy$.invoke expected org/http4k/filter/AllowAllOriginPolicy.invoke(Ljava/lang/String;)Z, but that host declares under 'invoke': [invoke(Ljava/lang/String;)Ljava/lang/Boolean;, invoke(Ljava/lang/Object;)Ljava/lang/Object;]
+Kettle: skipped kettle: expected org/http4k/filter/AllowAllOriginPolicy.invoke(Ljava/lang/String;)Z, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/filter/FlashAttributesFilter$package$.FLASH_COOKIE expected org/http4k/filter/FlashAttributesFilterKt.getFLASH_COOKIE()Ljava/lang/String;, but that host declares under 'getFLASH_COOKIE': []
+Kettle: skipped kettle: org/http4k/filter/ZipkinTraces$.invoke expected org/http4k/filter/ZipkinTraces$Companion.invoke(Lorg/http4k/filter/ZipkinTraces;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'invoke': [invoke(Lorg/http4k/core/HttpMessage;)Lorg/http4k/filter/ZipkinTraces;, invoke(Lorg/http4k/filter/ZipkinTraces;Lorg/http4k/core/HttpMessage;)Lorg/http4k/core/HttpMessage;]
+Kettle: skipped kettle: expected org/http4k/filter/ZipkinTraces$Companion.invoke(Lorg/http4k/filter/ZipkinTraces;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: expected org/http4k/lens/BiDiMapping.invoke(Ljava/lang/Object;)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/DelegatedProperties$package$.of expected org/http4k/lens/DelegatedPropertiesKt.of(Ljava/lang/Object;)Lorg/http4k/lens/DelegatedPropertyLensSpec;, but that host declares under 'of': []
+Kettle: skipped kettle: org/http4k/lens/Header$package$.contentType expected org/http4k/lens/HeaderKt.contentType(Ljava/lang/Object;Lorg/http4k/core/ContentType;)Ljava/lang/Object;, but that host declares under 'contentType': [contentType(Lorg/http4k/core/HttpMessage;)Lorg/http4k/core/ContentType;, contentType(Lorg/http4k/core/HttpMessage;Lorg/http4k/core/ContentType;)Lorg/http4k/core/HttpMessage;]
+Kettle: skipped kettle: expected org/http4k/lens/StringBiDiMappings.csv$default(Lorg/http4k/lens/StringBiDiMappings;Lorg/http4k/lens/BiDiMapping;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/lens/BiDiMapping;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: org/http4k/lens/Values4kExtensions$package$.ofOrLensFailure expected org/http4k/lens/Values4kExtensionsKt.ofOrLensFailure(Lorg/http4k/lens/Lens;Ldev/forkhandles/values/ValueFactory;Ljava/lang/String;)Ljava/lang/Object;, but that host declares under 'ofOrLensFailure': [ofOrLensFailure(Lorg/http4k/lens/Lens;Ldev/forkhandles/values/ValueFactory;Ljava/lang/String;)Ldev/forkhandles/values/Value;]
+Kettle: skipped kettle: org/http4k/lens/WebForm$package$.webForm expected org/http4k/lens/WebFormKt.webForm(Ljava/lang/Object;Lorg/http4k/lens/WebForm;)Ljava/lang/Object;, but that host declares under 'webForm': [webForm(Lorg/http4k/core/HttpMessage;Lorg/http4k/lens/WebForm;)Lorg/http4k/core/HttpMessage;, webForm(Lorg/http4k/core/Body$Companion;Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;)Lorg/http4k/lens/BiDiBodyLensSpec;, webForm(Lorg/http4k/core/Body$Companion;Lorg/http4k/lens/Validator;Lorg/http4k/lens/ContentNegotiation;[Lorg/http4k/lens/Lens;)Lorg/http4k/lens/BiDiBodyLensSpec;, webForm$lambda$1(Lorg/http4k/core/Body;)Ljava/lang/String;, webForm$lambda$2(Ljava/lang/String;)Lorg/http4k/core/Body;, webForm$lambda$3(Ljava/lang/String;)Lorg/http4k/lens/WebForm;, webForm$lambda$4(Lorg/http4k/lens/WebForm;)Ljava/lang/String;, webForm$lambda$5(Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;Lorg/http4k/lens/WebForm;)Lorg/http4k/lens/WebForm;, webForm$lambda$6(Lorg/http4k/lens/Validator;[Lorg/http4k/lens/Lens;Lorg/http4k/lens/WebForm;)Lorg/http4k/lens/WebForm;]
+Kettle: skipped kettle: org/http4k/routing/RoutedMessage$.X_URI_TEMPLATE expected org/http4k/routing/RoutedMessage$Companion.getX_URI_TEMPLATE()Ljava/lang/String;, but that host declares under 'getX_URI_TEMPLATE': []
+Kettle: skipped kettle: expected org/http4k/routing/Router$Companion.invoke$default(Lorg/http4k/routing/Router$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lorg/http4k/core/Status;ILjava/lang/Object;)Lorg/http4k/routing/Router;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/routing/SpaKt.singlePageApp$default([Lkotlin/Pair;Lorg/http4k/routing/ResourceLoader;ILjava/lang/Object;)Lorg/http4k/routing/RoutingHttpHandler;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: skipped kettle: expected org/http4k/routing/StaticKt.static$default([Lkotlin/Pair;Lorg/http4k/routing/ResourceLoader;ILjava/lang/Object;)Lorg/http4k/routing/RoutingHttpHandler;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=ext.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=BodyMode.kt)
+Kettle: MetadataDiagnostic(subject=org/http4k/core/ContentEncodingName, reason=out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class, location=ContentEncoding.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=Http4k.kt)
+Kettle: MetadataDiagnostic(subject=NoOp, reason=extension property (has a receiver type) is not representable here, location=Http4k.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=Uri.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved supertype classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/AbstractValue, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Map, reason=unresolved supertype classifier on the classpath, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=containsKey, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=containsValue, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=get, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=isEmpty, reason=MemberKind.DELEGATION function, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=entries, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=keys, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=size, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=values, reason=MemberKind.DELEGATION property, not a declared member, location=WwwAuthenticate.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=events.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=events.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=OriginPolicy.kt)
+Kettle: MetadataDiagnostic(subject=ALLOW, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_CHARSET, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_ENCODING, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=CONTENT_ENCODING, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=ACCEPT_LANGUAGE, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=CONTENT_LANGUAGE, reason=extension property (has a receiver type) is not representable here, location=contentNegotiationHeaders.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/result4k/Result, reason=unresolved classifier on the classpath, location=extensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Iterable, reason=unresolved supertype classifier on the classpath, location=lens.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=extractInject.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/Value, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=dev/forkhandles/values/ValueFactory, reason=unresolved classifier on the classpath, location=values4kExtensions.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=routing.kt)
+Kettle: MetadataDiagnostic(subject=bodyString, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=close, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=header, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headerValues, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=queries, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=query, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=toMessage, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=body, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headers, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=method, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=source, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=uri, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=version, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=static.kt)
+Kettle: MetadataDiagnostic(subject=bodyString, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=close, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=header, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headerValues, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=toMessage, reason=MemberKind.DELEGATION function, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=body, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=headers, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=status, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=version, reason=MemberKind.DELEGATION property, not a declared member, location=messages.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RoutingHandler.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=invoke, reason=MemberKind.DELEGATION function, not a declared member, location=RouteMatcher.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function0, reason=unresolved supertype classifier on the classpath, location=CredentialsProvider.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=CredentialsProvider.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpHandler, reason=unresolved supertype classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=com/sun/net/httpserver/HttpExchange, reason=unresolved classifier on the classpath, location=HttpExchangeHandler.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/Function1, reason=unresolved supertype classifier on the classpath, location=RecordingEvents.kt)
+Kettle: MetadataDiagnostic(subject=kotlin/collections/Iterable, reason=unresolved supertype classifier on the classpath, location=RecordingEvents.kt)
+[info] Kettle: cache hit [runtime] kotlinx-datetime-jvm-0.8.0.jar -> ee44b51f8977c2f51d575299a4fc6782ab3700eba4cfc7fad548cced1543936a-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] kotlinx-datetime-jvm-0.8.0.jar -> ee44b51f8977c2f51d575299a4fc6782ab3700eba4cfc7fad548cced1543936a-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] okhttp-jvm-5.5.0.jar -> 234194a04aac54858df0a750d243af7b2e39df5e4eb86e9912043ad33a9f9a52-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] okhttp-jvm-5.5.0.jar -> 234194a04aac54858df0a750d243af7b2e39df5e4eb86e9912043ad33a9f9a52-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-atomic-jvm-2.2.3.jar -> 9605a129250898db4a8e1011fb6faab1f1ade1dea290dae467eae2e60289f755-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-atomic-jvm-2.2.3.jar -> 9605a129250898db4a8e1011fb6faab1f1ade1dea290dae467eae2e60289f755-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-annotations-jvm-2.2.3.jar -> 5db812b43458d694a2d676491bdcd6eca04a44f3ae6336db3c71fce67be8e1bc-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-exception-utils-jvm-2.2.3.jar -> 1a6604e1dbe1af48a743ed1923f4754b389933c9ef3ec8aad6b7543418196796-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-annotations-jvm-2.2.3.jar -> 5db812b43458d694a2d676491bdcd6eca04a44f3ae6336db3c71fce67be8e1bc-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-exception-utils-jvm-2.2.3.jar -> 1a6604e1dbe1af48a743ed1923f4754b389933c9ef3ec8aad6b7543418196796-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] okio-jvm-3.18.1.jar -> b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] okio-jvm-3.18.1.jar -> b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be-0.1.0-SNAPSHOT-3.3.8.jar
+[info] compiling 1 Scala source to /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/target/scala-3.3.8/classes ...
+[info] done compiling
+[info] running (fork) kettle.consumer.showcase.Main 
+[info] === Arrow (real arrow-core-jvm): Either, Option, Ior ===
+[info] Either: parsePositive(42)=Right(42), parsePositive(-7)=Left(negative: -7), Right(99).swap()=Left(99) | Option: greet(kettle)=Some(Hello from Kettle!), greet(nope)=None | Ior: combineScores([])=Left(no scores provided), combineScores([3,4])=Right(7), combineScores([3,-1,4])=Both(some scores were negative,6)
+[info] === date/time (plain java.time -- see README.md for why not kotlinx-datetime) ===
+[info] now in Europe/Warsaw -> 2026-09-10T22:19:05.440050
+[info] === Event service: Arrow-validated REST API (plain JDK HttpServer + HttpClient) ===
+[info] GET  /health                      -> 200 OK
+[info] POST /events (blank name)         -> 400 {"error":"name must not be blank"}
+[info] POST /events (endsAt<startsAt)    -> 400 {"error":"startsAt must be before endsAt"}
+[info] POST /events (valid)              -> 201 {"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Upcoming"}
+[info] POST /events (valid, upcoming)    -> 201 {"id":2,"name":"Upcoming sync","startsAt":"2026-09-11T22:19:06.160410","endsAt":"2026-09-11T22:49:06.160410","status":"Upcoming"}
+[info] GET  /events                      -> 200 [{"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Upcoming"},{"id":2,"name":"Upcoming sync","startsAt":"2026-09-11T22:19:06.160410","endsAt":"2026-09-11T22:49:06.160410","status":"Upcoming"}]
+[info] GET  /events?status=Upcoming      -> 200 [{"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Upcoming"},{"id":2,"name":"Upcoming sync","startsAt":"2026-09-11T22:19:06.160410","endsAt":"2026-09-11T22:49:06.160410","status":"Upcoming"}]
+[info] GET  /events/1                    -> 200 {"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Upcoming"}
+[info] GET  /events/9999                 -> 404 {"error":"no event with id 9999"}
+[info] Done -- Arrow above is a real, unmodified jar straight from Maven Central, substituted with a
+[info] Kettle-derived TASTY-carrying jar by ONE addSbtPlugin line. See README.md "What this found"
+[info] for the five real Kettle engine gaps this example found trying to add three more real libraries.
+[success] Total time: 18 s, completed Sep 10, 2026, 10:19:06 PM

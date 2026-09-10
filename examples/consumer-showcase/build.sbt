@@ -18,11 +18,14 @@ libraryDependencies ++= Seq(
   // which scalac must see as a Java-interop class. KotlinJarClassifier passes this jar through
   // byte-unchanged, it does not derive it.
   "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0",
-  // NOT here: org.http4k:http4k-core, org.jetbrains.kotlinx:kotlinx-datetime-jvm, com.squareup.okhttp3:okhttp-jvm.
-  // Three SEPARATE, real, measured Kettle engine gaps (not this example's bug) make all three impossible
-  // to depend on today -- see README.md "What this found" for the full list (five distinct findings).
-  // The REST server AND client below both use plain JDK APIs (com.sun.net.httpserver.HttpServer,
-  // java.net.http.HttpClient) instead; date/time logic uses plain java.time.
+  // Phase 34 (v1.4): the three real libraries the four Phase 30-33 engine fixes make usable again --
+  // data object (DATAOBJ-01/02, Phase 31), kotlinx-datetime multi-file-class merge (MULTIFILE-01/02,
+  // Phase 33), ByteArray overloads + wrongly-abstract flags (BYTEARRAY-01/02 + ABSTRACT-01/02, Phase 32).
+  // See README.md "What this found" for what's fixed vs still residual (the A1 family + Phase 33's two
+  // new findings, both pre-existing and unrelated to these four fixes, routed to v1.5).
+  "org.http4k" % "http4k-core" % "6.58.0.0",
+  "org.jetbrains.kotlinx" % "kotlinx-datetime-jvm" % "0.8.0",
+  "com.squareup.okhttp3" % "okhttp-jvm" % "5.5.0",
 )
 
 // Forces a genuinely separate JVM for `run` -- rung-3 evidence, not a Kettle requirement, mirroring
