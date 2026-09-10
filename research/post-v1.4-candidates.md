@@ -148,6 +148,44 @@ reference for comment style but its core target is documents, not per-line code 
 
 ---
 
+## Thread 6 — cross-file top-level name collisions + unexposed Kotlin default-param bridge (v1.5, found Phase 33)
+
+Two more real, measured gaps found building Phase 33 (Multi-File-Class Facade Merging) against real
+`org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0`, both deliberately left unfixed (out of Phase 33's scope,
+routed by the executor + coordinator via checkpoint during `33-04-PLAN.md`'s Task 3):
+
+**6a. Cross-facade top-level name collision** — broader than, and distinct from, MULTIFILE-01/02. MULTIFILE
+is ONE logical Kotlin declaration the compiler splits into multiple JVM-specific parts sharing an explicit
+`@JvmMultifileClass`/`@JvmName` (Phase 33's fix groups those correctly by `facadeClassName`). This is a
+DIFFERENT shape: TWO separate, unrelated Kotlin files/facades that each independently declare a real public
+top-level function/val sharing the same simple name — real Kotlin scopes each to its own file/facade with no
+conflict, but Kettle emits each file-facade as its own Scala `$package` object, so referencing either
+collides once dotc needs to resolve the shared name. Confirmed twice on the real jar:
+- `UtcOffsetKt`/`UtcOffsetJvmKt` (two ordinary `k=2` FileFacades, `SourceFile`s `UtcOffset.kt`/
+  `UtcOffsetJvm.kt`) both declare a top-level `UtcOffset(...)` factory.
+- `LocalDateTimeKt`/`TimeZoneKt` both declare a real, legitimately-overloaded top-level `toLocalDateTime`.
+
+Real dotc diagnostic (same `Toplevel definition X is defined in ... and also in ...` shape as MULTIFILE-01's
+own bug, but a structurally different root cause — confirmed present in Phase 33's pre-fix evidence
+(`33-03-broad-surface-scala-3.8.4.txt`) and STILL present after Phase 33's fix landed). Likely needs a real
+cross-file/cross-facade name-uniqueness check or merge strategy at a different layer than
+`MetadataModuleExtractor.kt`'s per-file grouping (possibly `kettle-tasty-emitter`, or a naming/namespacing
+policy change) — bigger and more architecturally involved than MULTIFILE-01 was.
+
+**6b. Kotlin's internal default-parameter bridge (`$default`/`OverloadMarker`) not exposed to Scala callers**
+— functions using Kotlin's internal default-parameter overload-bridging convention (an `@PublishedApi
+internal` sentinel parameter, e.g. real kotlinx-datetime's `TimeZoneKt.atStartOfDayIn`/`toInstant`/
+`localDateTimeToInstant`) derive to a Scala signature requiring that internal sentinel value as a mandatory
+argument — but the sentinel's own accessor is Kotlin-`internal` (name-mangled, e.g.
+`OverloadMarker.getINSTANCE$kotlinx_datetime()`), so no legitimate external caller can construct it. Kettle
+derives the raw internal-marked signature instead of recognizing the `$default` bridge convention and
+exposing a caller-usable form (real default value, or a synthesized no-marker overload). Not previously
+tracked anywhere in this project's gap-tracking; a genuinely new finding. Likely affects any Kotlin API using
+default parameters compiled with the standard `-Xno-param-assertions`-style `$default`/marker ABI pattern —
+possibly a wide-reaching gap once surveyed, not necessarily kotlinx-datetime-specific.
+
+---
+
 ## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
 
 `SCALACLI-02` (true scala-cli-native wrapper), `DOCTOR-01` (uniform `kettle doctor`/`--dry-run`), publishing
