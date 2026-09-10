@@ -21,7 +21,28 @@ status: "Phase 32 (RequestBody Fidelity) COMPLETE, 6/6 plans. Closed 2026-09-10 
   Validated in REQUIREMENTS.md (Coverage now Validated: 8/13). No gsd-tools state-mutating subcommand
   was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md all hand-edited. Next: Phase 33 (Multi-File-Class
   Facade Merging) — MULTIFILE-01/02."
-stopped_at: "Completed 32-06-PLAN.md — Phase 32's closing plan (RETRY). Ran the dependency-scoped gate
+stopped_at: "Completed 33-01-PLAN.md — Phase 33 Wave-0 ground-truth gate (SC1). Task 1: wired
+  kotlinxDatetimeProbe (mirrors okhttpProbe/http4kProbe verbatim, count unchanged at 6) resolving the real
+  org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 + kotlin-stdlib:2.4.0 from Maven Central (no
+  kotlinx-serialization dependency, confirmed), plus MultiFileEvidence.kt (fourth structural twin of
+  CorruptEvidence/DataObjectEvidence/RequestBodyEvidence). Task 2: MultiFileClassGroundTruthTest.kt (4
+  @Test, all GREEN first run, record-before-assert): real jar's k=4/k=5 shape (8 facades measured; 5
+  genuinely two-part with real name collisions -- DayOfWeekKt/LocalDateTimeKt/LocalTimeKt/MonthKt/
+  TimeZoneKt -- 3 one-part -- ClockKt/InstantJvmKt/InstantKt, narrowing 33-RESEARCH.md's seven-facade
+  claim), LocalDate Shape-B pin (two k=2 FileFacades, no xs, not this bug), facade->part INVOKESTATIC
+  forwarding confirmed, and the real production MetadataModuleExtractor's PRE-FIX split KFileDecl grouping
+  pinned for both the real jar (5 split groups) and the Phase-20 Utils fixture. Task 3: wrote
+  33-GROUND-TRUTH.md (509 lines) -- SC1's gate document, quoting every measured fact verbatim, the root
+  cause at its exact MetadataModuleExtractor.kt source line, the chosen merge key
+  (group MultiFileClassPart by facadeClassName) plus two rejected alternatives, two `> CORRECTION:` blocks
+  against 33-RESEARCH.md (facade part-counts; LocalDateJvmKt carries no JvmName classfile annotation),
+  Open Question 2 (DayOfWeek) carried forward unresolved to 33-03, and four pre-identified downstream
+  test-edit sites across three files for 33-04. Zero src/main changes; no requirement ticked
+  (MULTIFILE-01/02 stay unchecked until 33-06). No gsd-tools state-mutating subcommand invoked; STATE.md/
+  ROADMAP.md hand-edited. Commits: 7f1dd1a (Task 1 probe + evidence recorder), 4518e37 (Task 2 ground-truth
+  test + 4 evidence files), 579f486 (Task 3 gate document). Next: Phase 33 plan 02 (SC2's synthetic
+  colliding-name fixture, MultiFileFacadeFixtureTest).
+  // PRIOR: Completed 32-06-PLAN.md — Phase 32's closing plan (RETRY). Ran the dependency-scoped gate
   (this project's FIRST use of the v1.4 rule) from scratch on commit 190bcc7 (the orchestrator's fix for
   the prior run's genuine 3.3.8-leg RED in RequestBodyConsumerProofTest, a cross-leg okhttp3/MediaType
   diagnostic-wording mismatch, the same phenomenon as Phase 30's Handshake finding): default leg (3.8.4,
@@ -72,8 +93,36 @@ stopped_at: "Completed 32-06-PLAN.md — Phase 32's closing plan (RETRY). Ran th
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T09:30:00.000Z"
-last_activity: "2026-09-10 — executed 32-06-PLAN.md (Phase 32's closing plan, RETRY, 3 tasks). Task 1:
+last_updated: "2026-09-10T10:15:00.000Z"
+last_activity: "2026-09-10 — executed 33-01-PLAN.md (Phase 33 Wave-0 ground-truth gate, 3 tasks). Task 1:
+  wired kotlinxDatetimeProbe (four additive edits to kettle-testkit/build.gradle.kts mirroring
+  okhttpProbe/http4kProbe exactly, no pre-existing line touched, okhttpProbe count unchanged at 6) resolving
+  the real kotlinx-datetime-jvm:0.8.0 jar + kotlin-stdlib:2.4.0 from Maven Central; created
+  MultiFileEvidence.kt (kettle.multifileEvidence.dir); ran compileTestKotlin (exit 0) and
+  `dependencies --configuration kotlinxDatetimeProbe`, saved to evidence/33-01-probe-resolution.txt.
+  Task 2: created MultiFileClassGroundTruthTest.kt (4 @Test, each @Timeout 20m, record-before-assert):
+  method 1 dumped all 437 real-jar .class entries' raw @Metadata (k/xi/xs/SourceFile) plus decoded
+  KotlinClassMetadata, derived k=4 FACADES / k=5 PARTS / FACADE->PARTS / SourceFile-divergence /
+  classfile-level-annotation-presence (JvmMultifileClass absent on all 16 measured k=4/k=5 classfiles) /
+  per-part member inventory / colliding-simple-names sections -- ALL FOUR assertions passed against the
+  real jar unmodified. Method 2 pinned LocalDate as Shape B. Method 3 confirmed LocalDateTimeKt's facade
+  methods are pure INVOKESTATIC forwarders onto its own d1 parts. Method 4 drove the real production
+  MetadataModuleExtractor twice (real jar + Phase-20 coreFixture), pinning today's pre-fix SPLIT GROUPS (5
+  in the real jar, kettle/core/Utils -> [UtilsA.kt, UtilsB.kt] in the fixture) and MEMBER-NAME COLLISIONS.
+  All four evidence files committed under evidence/. Task 3: wrote 33-GROUND-TRUTH.md (509 lines, 12
+  sections), quoting every fact verbatim from the committed evidence, the root cause quoted directly from
+  MetadataModuleExtractor.kt's MultiFileClassPart branch, the chosen merge key
+  (facadeClassName-keyed grouping) and two rejected alternatives (post-hoc merge pass; classfile-name
+  heuristic), two `> CORRECTION:` blocks against 33-RESEARCH.md (ClockKt/InstantJvmKt/InstantKt measured
+  one-part not two-part; LocalDateJvmKt carries no classfile-level JvmName annotation), Open Question 2
+  (DayOfWeek's real scalac collision) carried forward unresolved to 33-03 with the metadata-level
+  DayOfWeek-name-duplication measured but not scalac-confirmed, isoDayNumber's pre-existing extension-
+  property refusal routed to v1.5, and four pre-identified downstream test-edit sites across
+  MetadataModuleExtractionTest.kt (x2)/DifferentialEquivalenceTest.kt/CoreSurfaceProofTest.kt for 33-04.
+  Wrote 33-01-SUMMARY.md, self-check PASSED (all 9 files + 3 commits verified present). Zero src/main
+  changes anywhere; no gsd-tools state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no
+  requirement ticked (MULTIFILE-01/02 stay unchecked until 33-06). Commits: 7f1dd1a, 4518e37, 579f486.
+  // PRIOR: executed 32-06-PLAN.md (Phase 32's closing plan, RETRY, 3 tasks). Task 1:
   ran the dependency-scoped gate (this project's first use of the v1.4 rule) from scratch on commit
   190bcc7 — default leg (3.8.4, all 8 modules) exit 0, 219 classes / 1592 tests / 0 failures; LTS leg
   (3.3.8, kettle-tasty-emitter/kettle-compiler-plugin/kettle-testkit) exit 0, 171 classes / 1091 tests /
