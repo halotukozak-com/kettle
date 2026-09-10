@@ -225,13 +225,15 @@ object EventApi:
 
 // === 4. The JDK HttpServer above + a real OkHttp client exercising EventApi end-to-end ===================
 
-/** The client side -- deliberately plain `java.net.http.HttpClient` (JDK, zero Kotlin dependency; see
- *  README.md "What this found" for why the original plan, a real OkHttp client, doesn't work today:
- *  `okhttp3.OkHttpClient` cannot even be referenced -- its derived jar carries a corrupted
- *  `WebSocketListener.class`, transitively pulled in by `OkHttpClient.Builder`, that scalac's own
- *  classfile reader rejects outright with an `ArrayIndexOutOfBoundsException`). The server's five routes
- *  (including query-string filtering) and the full success/failure exercise below are unchanged from the
- *  original OkHttp-based design -- only the client library is different. */
+/** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
+ *  `okhttp3.RequestBody` for request-body construction. See README.md "What this found" for why a real
+ *  `okhttp3.OkHttpClient` still can't be used as the transport itself: constructing and using one (via
+ *  `OkHttpClient.Builder().build()`'s reachable closure) hits a `scala.MatchError: 162` (TASTY tag
+ *  `APPLIEDtpt`) reading `okhttp3.Handshake` -- a known, already-routed engine finding (the "A1" tag-
+ *  confusion family, distinct from and unrelated to the `WebSocketListener` classfile-corruption bug v1.4
+ *  Phase 30 already fixed). The server's five routes (including query-string filtering) and the full
+ *  success/failure exercise below are unchanged from the original OkHttp-based design -- only the HTTP
+ *  transport library is different; request bodies are real, derived `okhttp3.RequestBody` instances. */
 object HttpSection:
   def run(port: Int): List[String] =
     val server = HttpServer.create(new InetSocketAddress(port), 0)
