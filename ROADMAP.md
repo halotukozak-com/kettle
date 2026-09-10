@@ -571,7 +571,19 @@ gap-hunting" cross-cutting rule)
   4. The example runs green under the project's own automated gate (matching the acceptance-bar precedent set
      by every prior milestone's own real-library validation phase — v1.0 Phase 8 Arrow, v1.2 Phase 24 Arrow,
      v1.3's per-plugin Arrow validation).
-**Plans**: TBD
+**Plans**: 5 plans
+- [ ] 34-01-PLAN.md — Wave-0 http4k routing-DSL spike (VERDICT recorded) + build.sbt wired with the three
+  real coordinates (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0, okhttp-jvm:5.5.0), proven by a
+  baseline `./run.sh` with the pre-existing JDK-based Main.scala unchanged
+- [ ] 34-02-PLAN.md — DateTimeSection + domain model swap onto kotlinx.datetime.LocalDateTime (merge +
+  DayOfWeek runtime proof), then EventApi rewired onto real http4k (Request/Response/SunHttp,
+  BodyMode.Memory/.Stream runtime proof)
+- [ ] 34-03-PLAN.md — HttpSection wired onto real okhttp3.RequestBody construction (ByteArray overload +
+  previously-abstract-method runtime proof), then README.md's "What this found" rewritten disclosure-first
+- [ ] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
+  mapping all four ROADMAP SCs to real captured evidence
+- [ ] 34-05-PLAN.md — closing: full blanket both-legs engine gate (reverting from the dependency-scoped
+  rule), 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked
 
 ### Phase 35: Scala 3.9 LTS Matrix Bump
 
@@ -643,7 +655,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/5            | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
