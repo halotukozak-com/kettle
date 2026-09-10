@@ -361,9 +361,21 @@ at extraction time rather than mis-mapped downstream)
   6 methods, 4 RED (methods 2/3/4 `kotlin.type.IntArray`/`kotlin.ByteArray`; method 5 six concrete members
   wrongly unimplemented), methods 1+6 (anti-vacuity guards) GREEN. `okhttpProbe` count unchanged at 6;
   zero `src/main` changes; no requirement ticked. Commits 50356ac, 6b5230e, 5c54f87
-- [ ] 32-02-PLAN.md — Wave-0 real-library half: `RequestBodyConsumerProofTest` against real unmodified
-  `okhttp-jvm:5.5.0` (SC4, both halves, RED), plus the pre-fix engine baseline and the MEASURED
-  dependency-scoped gate split (which suites actually invoke the Scala oracle)
+- [x] 32-02-PLAN.md — Wave-0 real-library half: `RequestBodyConsumerProofTest` against real unmodified
+  `okhttp-jvm:5.5.0` (SC4), plus the pre-fix engine baseline and the MEASURED dependency-scoped gate split.
+  **DONE 2026-09-10**: 6 @Test, exit 1, method 3 RED for BYTEARRAY-02 (`kotlin.type.ByteArray` x5, clean —
+  incl. the non-byte[] `create` overloads = real-dotc overload-group poisoning; GREEN with 32-03). Method 1
+  re-measures the real jar with ASM: 15 `create` overloads / 7 taking `byte[]` MATCH research;
+  `create$default` bridges 7 not 6 (research prose miss); the 6-method abstract/concrete/final table an
+  EXACT match; zero properties. Method 4 = measured refinement (bare `RequestBody` type ref resolves).
+  **SC4's abstract half against real okhttp is BLOCKED** by a pre-existing `okhttp3.MediaType`
+  `APPLIEDtpt`/162 crash (A1 family, same as Handshake/Wildcard, new emission site) — NOT a sixth gap,
+  routed to v1.5; methods 5 & 6 re-cast as pinned-blocker records (GREEN). ABSTRACT-02 carried in v1.4 by
+  method 1's ASM measurement + the synthetic `RequestBodyFixtureTest` (32-01). Pre-fix engine baseline
+  177 cls / 1338 tests / 0 fail (default leg, exit 0) + measured gate split (BOTH LEGS:
+  tasty-emitter/compiler-plugin/testkit; DEFAULT ONLY: model/mapper/metadata-frontend/consumer/
+  consumer-support). okhttpProbe reused verbatim; `OkHttpConsumerProofTest.kt` + `build.gradle.kts`
+  byte-unchanged; zero src/main; no requirement ticked. Commits 557db7f, f1d8a57
 - [ ] 32-03-PLAN.md — BYTEARRAY-01/02's whole fix: an 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table + one lookup
   line in `Scala3TypeMapping.toScala3`, reusing the proven `Scala3TypeRef.array` factory; rung-3
   re-measurement with a byte-level name-table proof. Generic `kotlin.Array<T>` pinned and routed to v1.5
@@ -505,7 +517,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
-| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
+| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 2/6            | In progress | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
