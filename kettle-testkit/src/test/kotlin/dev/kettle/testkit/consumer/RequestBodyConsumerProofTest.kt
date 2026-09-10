@@ -580,9 +580,12 @@ class RequestBodyConsumerProofTest {
                 tmp.resolve("out-subclass"),
                 listOf(d.jar) + okhttpSiblingJars,
             )
+        // Real dotc's own diagnostic wording for the same underlying failure differs across matrix legs --
+        // 3.8.4 names the entry "okhttp3/MediaType.tasty", 3.3.8 names it "okhttp3/MediaType.class" (same
+        // phenomenon as Phase 30's own Handshake finding routing across legs) -- accept either.
         val mediaType162 =
             result.output.contains("scala.MatchError: 162") &&
-                result.output.contains("okhttp3/MediaType.tasty")
+                (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class"))
         RequestBodyEvidence.record(
             "32-02-okhttp-abstract-subclass",
             buildString {
@@ -690,7 +693,8 @@ class RequestBodyConsumerProofTest {
                 "APPLIEDtpt/162). If it now compiles, the A1 blocker was fixed.\n\n${result.output}",
         )
         assertTrue(
-            result.output.contains("scala.MatchError: 162") && result.output.contains("okhttp3/MediaType.tasty"),
+            result.output.contains("scala.MatchError: 162") &&
+                (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class")),
             "the bare subclass must fail with the characterised pre-existing okhttp3/MediaType " +
                 "`scala.MatchError: 162`.\n\n${result.output}",
         )

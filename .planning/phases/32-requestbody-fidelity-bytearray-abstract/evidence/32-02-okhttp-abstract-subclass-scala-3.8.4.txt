@@ -46,11 +46,11 @@ MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> PRESENT: [MediaType] 
 MARKER: Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (31-RESEARCH.md; routed to v1.5)
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16003710788163999092/MyRequestBodyOnlyWriteTo.scala:4:39 
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src1618537157851177426/MyRequestBodyOnlyWriteTo.scala:4:39 
 4 |class MyRequestBodyOnlyWriteTo extends okhttp3.RequestBody {
   |                                       ^
-  |Could not read definition method contentType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10992840129362104373/okhttp-jvm-derived.jar(okhttp3/RequestBody.tasty). Caused by the following exception:
-  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class MediaType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10992840129362104373/okhttp-jvm-derived.jar(okhttp3/MediaType.tasty). Caused by the following exception:
+  |Could not read definition method contentType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15613831054200891862/okhttp-jvm-derived.jar(okhttp3/RequestBody.tasty). Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class MediaType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15613831054200891862/okhttp-jvm-derived.jar(okhttp3/MediaType.tasty). Caused by the following exception:
   |scala.MatchError: 162 (of class java.lang.Integer)
   |
   |Run with -Ydebug-unpickling to see full stack trace.
