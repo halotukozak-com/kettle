@@ -45,8 +45,21 @@ import java.util.zip.ZipFile
  *   and after every fix. (MEASURED: the companion lives inside `okhttp3/RequestBody.tasty`; there is no
  *   separate `$Companion.tasty` entry, and it is reached from Scala as `okhttp3.RequestBody.create(...)`.)
  * - method 3 (`every RequestBody create overload resolves and is callable`) -- BYTEARRAY-02, ROADMAP SC4's
- *   ByteArray half. RED now with `Cannot resolve reference to type kotlin.type.ByteArray` (5x, clean);
- *   goes GREEN with **32-03**'s 8-entry `Scala3TypeMapping` primitive-array table.
+ *   ByteArray half. RED before 32-03 with `Cannot resolve reference to type kotlin.type.ByteArray` (5x,
+ *   clean); goes GREEN with **32-03**'s 8-entry `Scala3TypeMapping` primitive-array table.
+ *   CORRECTED (32-06, post-32-03 finding): the probe's own call shapes must be the 6 real,
+ *   Kotlin-metadata-visible, MediaType-FIRST `create(contentType: MediaType?, ...)` overloads --
+ *   `create(MediaType?, String)`, `create(MediaType?, ByteString)`, `create(MediaType?, ByteArray)`,
+ *   `create(MediaType?, ByteArray, Int)`, `create(MediaType?, ByteArray, Int, Int)`, `create(MediaType?, File)`
+ *   -- all six declared `@Deprecated(level = DeprecationLevel.WARNING)` in real okhttp-jvm:5.5.0's own
+ *   `RequestBody.kt`, but WARNING-level deprecation is fully metadata-visible (Kettle has no
+ *   deprecation-based filtering) so all six are genuinely Kettle-derivable. The OTHER 9 real-bytecode
+ *   `create`-named methods are `@JvmName("create")`-stamped bridges of Kotlin extension functions
+ *   declared `toRequestBody`/`asRequestBody` (receiver-i.e.-value-FIRST at the JVM level) -- their real
+ *   Kotlin metadata name is NOT `create`, so no metadata-driven derivation ever surfaces them under that
+ *   name. The probe originally (32-02) called the value-first spellings (`create(bs, null)` etc.), which
+ *   happen to look plausible but target that second, differently-named family -- a probe-authoring
+ *   mistake, not a Kettle bug (root-caused in 32-03, corrected here in 32-06).
  * - method 4 (`referencing RequestBody at all resolves`) -- MEASURED REFINEMENT: a bare `classOf` type
  *   reference to `okhttp3.RequestBody` RESOLVES today despite the broken `create` overloads -- BYTEARRAY-01's
  *   "referencing RequestBody at all fails" clause is companion-reaching-path specific. GREEN now.
@@ -357,7 +370,12 @@ class RequestBodyConsumerProofTest {
 
     // ---------------------------------------------------------------------------------------------------
     // Method 3 -- ROADMAP SC4, ByteArray half (BYTEARRAY-02). At least three byte[]-taking overloads at
-    // different arities + at least two non-byte[] ones (the poisoning control). RED until 32-03.
+    // different arities + at least two non-byte[] ones (the poisoning control). RED until 32-03; the call
+    // shapes themselves were CORRECTED in 32-06 (see the class KDoc bullet above and the 32-03 FINDING) --
+    // the six calls below are the real, Kotlin-metadata-visible, MediaType-FIRST `create(...)` overloads,
+    // NOT the value-first `@JvmName("create")` extension-function bridges (those are declared
+    // `toRequestBody`/`asRequestBody` in Kotlin metadata, never `create`, so no metadata-driven derivation
+    // can ever reach them under that name).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -365,12 +383,17 @@ class RequestBodyConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        // 3 byte[]-taking overloads at arities 1/2/4, plus 2 non-byte[] ones (String, okio.ByteString).
+        // 3 byte[]-taking overloads at arities 2/3/4 (MediaType, byte[]{, offset}{, byteCount}), plus 2
+        // non-byte[] ones (MediaType, String) and (MediaType, ByteString) -- the poisoning control. These
+        // are the 6 real, Kotlin-metadata-visible `create(contentType: MediaType?, ...)` overloads
+        // (javap + real Kotlin source cross-checked against okhttp-jvm:5.5.0, see the class KDoc above);
+        // the 7th "MediaType, File" candidate is not exercised here (no File fixture needed for this probe).
         // The companion is reached as `okhttp3.RequestBody.create(...)` (MEASURED: no `.Companion` selector).
         // `MediaType` is passed as a bare `null` and NEVER has a member selected on it, so this probe does
         // NOT force reading `okhttp3/MediaType.tasty` (which independently hits the pre-existing APPLIEDtpt/162
         // A1-family crash -- see the markers recorded below). Every call's contentLength() is 5: "hello" == 5
-        // bytes, encodeUtf8("world") == 5, the 5-element byte array with offset=0 byteCount=5. Expected = "5|5|5|5|5".
+        // bytes, encodeUtf8("world") == 5, the 5-element byte array with offset=0 byteCount=5 (byteCount
+        // defaulted to content.size for the 3-arg call). Expected = "5|5|5|5|5".
         val src =
             """
             package kettle.consumer.requestbody
@@ -378,11 +401,11 @@ class RequestBodyConsumerProofTest {
             object RequestBodyCreateConsumer {
               def run(): String = {
                 val bs = Array[Byte](1, 2, 3, 4, 5)
-                val a = okhttp3.RequestBody.create("hello", null)                        // non-byte[], String, 2-arg
-                val b = okhttp3.RequestBody.create(okio.ByteString.encodeUtf8("world"), null) // non-byte[], ByteString, 2-arg
-                val c = okhttp3.RequestBody.create(bs, null)                             // byte[], 2-arg
-                val e = okhttp3.RequestBody.create(bs, null, 0, 5)                       // byte[], 4-arg
-                val f = okhttp3.RequestBody.create(bs)                                   // byte[], 1-arg
+                val a = okhttp3.RequestBody.create(null, "hello")                        // non-byte[], MediaType?,String, 2-arg
+                val b = okhttp3.RequestBody.create(null, okio.ByteString.encodeUtf8("world")) // non-byte[], MediaType?,ByteString, 2-arg
+                val c = okhttp3.RequestBody.create(null, bs)                             // byte[], MediaType?,ByteArray, 2-arg
+                val e = okhttp3.RequestBody.create(null, bs, 0, 5)                       // byte[], MediaType?,ByteArray,Int,Int, 4-arg
+                val f = okhttp3.RequestBody.create(null, bs, 0)                          // byte[], MediaType?,ByteArray,Int, 3-arg (byteCount defaulted)
                 "" + a.contentLength() + "|" + b.contentLength() + "|" + c.contentLength() + "|" +
                   e.contentLength() + "|" + f.contentLength()
               }
@@ -423,8 +446,8 @@ class RequestBodyConsumerProofTest {
         assertTrue(
             result.success,
             "expected the real RequestBody.Companion.create(...) cluster (3 byte[]-taking overloads at arities " +
-                "1/2/4 + 2 non-byte[] ones) to compile -Werror on Scala ${ScalaOracle.scalaVersion}. Pre-32-03 this " +
-                "is the required Wave-0 RED with signature: ${missingType ?: "<not matched>"}\n\n${result.output}",
+                "2/3/4, MediaType-first + 2 non-byte[] ones) to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
+                "Pre-32-03 this is the required Wave-0 RED with signature: ${missingType ?: "<not matched>"}\n\n${result.output}",
         )
         assertEquals(
             "5|5|5|5|5",
