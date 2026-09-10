@@ -536,9 +536,55 @@ class Scala3TreePickler(
                 }
             }
 
+        // ABSTRACT-01 (Phase 32, 32-04): a minimal placeholder rhs, written strictly between the
+        // return-type `tpt` and the flags block -- the byte-order contract `TreeUnpickler.createMemberSymbol`
+        // reads (name -> params -> tpt -> rhs (MAY be empty) -> modifiers). It is a single `UNITconst` byte
+        // (TASTY tag 2, a "simple tree tag" needing no length framing), the absolute minimal legal non-empty
+        // rhs term (verified: real scalac 3.3.8/3.8.4 accepts it and real JVM execution still dispatches
+        // correctly to kotlinc's real compiled bytecode via runtime backing -- the placeholder is
+        // compile-time-only scaffolding, NEVER executed).
+        //
+        // WHY a placeholder is needed at all: real dotc's `TreeUnpickler.normalizeFlags` computes the
+        // `Deferred` (abstract) flag PURELY from rhs ABSENCE (`rhsIsEmpty`, i.e. `nothingButMods(end)` --
+        // true iff the NEXT byte after `tpt` is already a modifier tag), never from any explicit flags byte,
+        // for any non-constructor, non-`PARAM`-tagged term member:
+        //   `if (lacksDefinition && tag != PARAM) flags |= Deferred`
+        // Kettle has never written a body for any member (the BODY-01 convention -- dispatch happens via
+        // runtime-backing bytecode patches, never via a pickled tree), so EVERY derived method looked
+        // abstract to dotc regardless of the real Kotlin source, until this placeholder existed.
+        //
+        // Written ONLY when `!def.isAbstract` -- a genuinely-abstract member's rhs stays empty, exactly as
+        // today, and dotc's own `Deferred` inference then correctly still applies.
+        val rhs =
+            plain(
+                if (!def.isAbstract) {
+                    buffer { it.writeByte(TastyFormat.UNITconst()) }
+                } else {
+                    ByteArray(0)
+                },
+            )
+
+        // The explicit `ABSTRACT` TASTY flag (Open Question 2, 32-RESEARCH.md): written for a genuinely
+        // abstract member, BEFORE the existing `EXTENSION` byte -- symmetry with `pickleClass`'s own
+        // already-correct class-level `ABSTRACT` write. This is belt-and-braces, NOT the fix: dotc's own
+        // `rhsIsEmpty`-driven inference above already handles the semantic on its own (an explicit flag
+        // write ALONE, with no rhs change, would be a complete no-op for the false-abstract direction --
+        // 32-RESEARCH.md Pitfall 1). It removes any future doubt about which mechanism is load-bearing.
+        //
+        // Deliberately untouched siblings, each for its own measured reason (32-RESEARCH.md / 32-04-PLAN.md
+        // `<constraints>`): [primaryConstructor]/[moduleConstructor] are constructor-named, structurally
+        // exempt from `normalizeFlags`' `Deferred` inference (`!name.isConstructorName`); [moduleValue]
+        // already writes a real initializer ([constructorApply]), so its rhs was never empty; [caseAccessor]
+        // uses the TASTY `PARAM` tag, which `normalizeFlags`' own `tag != PARAM` guard structurally exempts
+        // regardless of flags (this is WHY case classes have always worked, v1.0-v1.3, and is NOT part of
+        // this bug); [enumCaseValDef] is an enum case's companion `val`, deliberately body-less since Phase 4
+        // with its own measured `CASE, STATIC, ENUM` flag set -- it has no `isAbstract` fact at all (its
+        // input is a [Scala3EnumCase], not a [Scala3ValDef]), no named requirement, and no measured symptom
+        // (objects are never subclassed); routed forward as a v1.5 candidate, not fixed here.
         val flags =
             plain(
                 buffer {
+                    if (def.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
                     if (def.isExtension) it.writeByte(TastyFormat.EXTENSION())
                 },
             )
@@ -563,6 +609,7 @@ class Scala3TreePickler(
                         splitClause,
                         clause,
                         selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
+                        rhs,
                         flags,
                     ),
             )
@@ -573,6 +620,20 @@ class Scala3TreePickler(
         return lengthFramedPicked(TastyFormat.DEFDEF(), content)
     }
 
+    /**
+     * ABSTRACT-01 (Phase 32, 32-04): the identical placeholder-rhs mechanism [defDef] carries, applied to a
+     * `VALDEF` — see that function's own KDoc for the full `normalizeFlags`/`rhsIsEmpty` rationale, quoted
+     * there in full, and for the reasoning behind each of the five deliberately-untouched sibling writers.
+     * The placeholder (`TastyFormat.UNITconst()`, a single byte, no length framing) is written strictly
+     * between `tpt` and the `MUTABLE` byte, exactly when `!value.isAbstract`; a genuinely-abstract property's
+     * rhs stays empty, exactly as today. The explicit `ABSTRACT` flag (Open Question 2) is written for a
+     * genuinely-abstract property BEFORE the existing `MUTABLE` byte — belt-and-braces, not the fix; dotc's
+     * own rhs-absence inference already handles the semantic on its own.
+     *
+     * Only matters for a PLAIN-class constructor `val`/class-body property pickled through THIS path — a
+     * `data class` constructor accessor routes through [caseAccessor]'s `PARAM` tag instead, structurally
+     * exempt (see [Scala3ValDef.isAbstract]'s own KDoc).
+     */
     private fun valDef(
         value: Scala3ValDef,
         owner: Scala3ClassDef?,
@@ -580,7 +641,13 @@ class Scala3TreePickler(
         lengthFramed(
             TastyFormat.VALDEF(),
             buffer { it.writeNat(names.utf8(value.name)) } + tpt(value.type, owner) +
-                buffer { if (value.isMutable) it.writeByte(TastyFormat.MUTABLE()) },
+                buffer {
+                    if (!value.isAbstract) it.writeByte(TastyFormat.UNITconst())
+                } +
+                buffer {
+                    if (value.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
+                    if (value.isMutable) it.writeByte(TastyFormat.MUTABLE())
+                },
         )
 
     /**
@@ -609,6 +676,10 @@ class Scala3TreePickler(
         val content =
             buffer { it.writeNat(nameRef) } + param +
                 typeRef(Scala3TypeRef.UNIT, owner = null) +
+                // ABSTRACT-01 (Phase 32, 32-04): unconditional placeholder rhs -- this synthetic setter is
+                // Kettle-synthesized and never abstract by construction (see [defDef]'s own KDoc for the
+                // full mechanism this placeholder exists for).
+                buffer { it.writeByte(TastyFormat.UNITconst()) } +
                 buffer {
                     it.writeByte(TastyFormat.MUTABLE())
                     it.writeByte(TastyFormat.FIELDaccessor())

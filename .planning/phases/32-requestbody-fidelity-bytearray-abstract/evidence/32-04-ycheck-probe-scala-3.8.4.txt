@@ -1,0 +1,123 @@
+32-04 Task 2, Open Question 2 (32-RESEARCH.md): should the explicit ABSTRACT/Deferred TASTY flag ALSO be
+written for genuinely-abstract members? -- the pre-specified real -Ycheck:all measurement gating that
+decision, plus the RequestBodyFixtureTest full-suite result the same task requires.
+
+=====================================================================================================
+1. ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyFixtureTest"
+=====================================================================================================
+
+exit code: 0 (BUILD SUCCESSFUL)
+
+RequestBodyFixtureTest > the clean String overload alone is poisoned today and clean after the fix(Path) PASSED
+RequestBodyFixtureTest > a Scala subclass implements only the genuinely abstract members(Path) PASSED
+RequestBodyFixtureTest > all eight primitive array types resolve and execute(Path) PASSED
+RequestBodyFixtureTest > the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags() PASSED
+RequestBodyFixtureTest > all three ByteBody create overloads resolve and execute(Path) PASSED
+RequestBodyFixtureTest > a Scala subclass that omits a genuinely abstract member is still rejected(Path) PASSED
+
+RequestBodyFixtureTest: 6/6 GREEN (was 4 failed / 2 passed at 32-01 close; methods 2/3/4 turned GREEN by
+32-03's ByteArray fix; method 5 -- "a Scala subclass implements only the genuinely abstract members" --
+turns GREEN by THIS plan's isAbstract threading + placeholder-rhs emission). Method 5's own assertion
+(unconditional, over the 6 concrete members `contentLengthLike`/`isDuplexLike`/`isOneShotLike`/
+`sha256Like`/`tag`/`derivedLabel`) now passes: none of them appear in dotc's "needs to be abstract" block,
+and the executed value is `text/plain|-1|false|false|sha256:t1|t1|label:t1|k` (per the committed test's own
+assertion). Method 6 (the anti-vacuity guard -- a subclass omitting the genuinely-abstract `kindLike` is
+still correctly rejected) stays GREEN, proving the fix did not over-broaden to genuinely-abstract members
+too.
+
+=====================================================================================================
+2. THE -Ycheck:all GATING MEASUREMENT (Open Question 2)
+=====================================================================================================
+
+Method: a throwaway harness (`ThrowawayYcheckProbeTest.kt`, kettle-testkit, NOT committed -- deleted
+immediately after this measurement) reusing RequestBodyFixtureTest's own `derive()` shape over the
+`requestBodyFixture` jar, compiling the SAME real subclass source method 5 uses
+(`MyBody extends kettle.requestbody.AbstractBody("t1")`, overriding only `contentTypeLike`/`writeToLike`/
+`kindLike`) via `ConsumerJarOracle.compileAgainst(..., options = listOf("-Werror", "-Ycheck:all"))`.
+
+--- LEG A: explicit ABSTRACT flag WRITTEN (the code as committed by this plan's Task 2) ---
+
+success = true
+
+checking .../AbstractBodyConsumer.scala after phase typer
+checking .../AbstractBodyConsumer.scala after phase inlinedPositions
+checking .../AbstractBodyConsumer.scala after phase posttyper
+checking .../AbstractBodyConsumer.scala after phase unrollDefs
+checking .../AbstractBodyConsumer.scala after phase pickler
+checking .../AbstractBodyConsumer.scala after phase inlining
+checking .../AbstractBodyConsumer.scala after phase postInlining
+checking .../AbstractBodyConsumer.scala after phase staging
+checking .../AbstractBodyConsumer.scala after phase splicing
+checking .../AbstractBodyConsumer.scala after phase pickleQuotes
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{crossVersionChecks, firstTransform, checkReentrant, elimPackagePrefixes, cookComments, checkLoopingImplicits, betaReduce, inlineVals, expandSAMs, elimRepeated, refchecks, dropForMap}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{protectedAccessors, extmethods, uncacheGivenAliases, checkStatic, elimByName, hoistSuperArgs, forwardDepChecks, specializeApplyMethods, tryCatchPatterns, patternMatcher}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{elimOpaque, explicitOuter, explicitSelf, interpolators, dropBreaks}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{pruneErasedDefs, uninitialized, inlinePatterns, vcInlineMethods, seqLiterals, intercepted, getters, specializeFunctions, specializeTuples, collectNullableFields, elimOuterSelect, resolveSuper, functionXXLForwarders, paramForwarding, genericTuples, letOverApply, arrayConstructors}
+checking .../AbstractBodyConsumer.scala after phase erasure
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{elimErasedValueType, pureStats, vcElideAllocations, etaReduce, arrayApply, elimPolyFunction, tailrec, completeJavaEnums, mixin, lazyVals, memoize, nonLocalReturns, capturedVars}
+checking .../AbstractBodyConsumer.scala after phase constructors
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{lambdaLift, elimStaticThis, countOuterAccesses}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{dropOuterAccessors, dropParentRefinements, checkNoSuperThis, flatten, transformWildcards, moveStatic, expandPrivate, restoreScopes, selectStatic, Collect entry points, repeatableAnnotations}
+checking .../AbstractBodyConsumer.scala after phase genBCode
+
+22 "checking ... after phase X" lines (-Ycheck:all's own routine per-phase tree-consistency trace, not a
+diagnostic), ZERO errors, ZERO warnings. `-Werror` alone confirms this (a build with any warning would have
+failed under `-Werror`; it did not).
+
+--- LEG B: explicit ABSTRACT flag REMOVED (both `defDef()`'s and `valDef()`'s `if (def.isAbstract) /
+if (value.isAbstract) it.writeByte(TastyFormat.ABSTRACT())` lines temporarily commented out; the
+placeholder-rhs halves (Task 2 steps A/B/C) left UNTOUCHED) ---
+
+success = true
+
+checking .../AbstractBodyConsumer.scala after phase typer
+checking .../AbstractBodyConsumer.scala after phase inlinedPositions
+checking .../AbstractBodyConsumer.scala after phase posttyper
+checking .../AbstractBodyConsumer.scala after phase unrollDefs
+checking .../AbstractBodyConsumer.scala after phase pickler
+checking .../AbstractBodyConsumer.scala after phase inlining
+checking .../AbstractBodyConsumer.scala after phase postInlining
+checking .../AbstractBodyConsumer.scala after phase staging
+checking .../AbstractBodyConsumer.scala after phase splicing
+checking .../AbstractBodyConsumer.scala after phase pickleQuotes
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{crossVersionChecks, firstTransform, checkReentrant, elimPackagePrefixes, cookComments, checkLoopingImplicits, betaReduce, inlineVals, expandSAMs, elimRepeated, refchecks, dropForMap}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{protectedAccessors, extmethods, uncacheGivenAliases, checkStatic, elimByName, hoistSuperArgs, forwardDepChecks, specializeApplyMethods, tryCatchPatterns, patternMatcher}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{elimOpaque, explicitOuter, explicitSelf, interpolators, dropBreaks}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{pruneErasedDefs, uninitialized, inlinePatterns, vcInlineMethods, seqLiterals, intercepted, getters, specializeFunctions, specializeTuples, collectNullableFields, elimOuterSelect, resolveSuper, functionXXLForwarders, paramForwarding, genericTuples, letOverApply, arrayConstructors}
+checking .../AbstractBodyConsumer.scala after phase erasure
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{elimErasedValueType, pureStats, vcElideAllocations, etaReduce, arrayApply, elimPolyFunction, tailrec, completeJavaEnums, mixin, lazyVals, memoize, nonLocalReturns, capturedVars}
+checking .../AbstractBodyConsumer.scala after phase constructors
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{lambdaLift, elimStaticThis, countOuterAccesses}
+checking .../AbstractBodyConsumer.scala after phase MegaPhase{dropOuterAccessors, dropParentRefinements, checkNoSuperThis, flatten, transformWildcards, moveStatic, expandPrivate, restoreScopes, selectStatic, Collect entry points, repeatableAnnotations}
+checking .../AbstractBodyConsumer.scala after phase genBCode
+
+IDENTICAL 22-line phase-trace shape, ZERO errors, ZERO warnings.
+
+--- A/B comparison ---
+
+Leg A diagnostic set (errors + warnings): {} (empty)
+Leg B diagnostic set (errors + warnings): {} (empty)
+Symmetric difference: {} (empty)
+
+new diagnostics attributable to the explicit ABSTRACT flag: NONE
+
+executed value (both legs, same real JVM execution path as RequestBodyFixtureTest method 5):
+  text/plain|-1|false|false|sha256:t1|t1|label:t1|k
+
+## Open Question 2 verdict
+
+DECISION: KEEP the explicit ABSTRACT flag write (Task 2 step D, as committed).
+
+Per the plan's own pre-specified revert criterion ("if the -Ycheck:all probe surfaces ANY diagnostic --
+error OR warning -- that is absent when the explicit-ABSTRACT-flag half of step D is removed ... then
+REMOVE step D entirely"): Leg A (flag present) and Leg B (flag absent) produced BYTE-IDENTICAL diagnostic
+output -- zero errors, zero warnings, the same 22-line -Ycheck:all phase trace, `success=true` under
+`-Werror` in both legs. There is no diagnostic in Leg A that is absent in Leg B (both sets are empty), so
+the criterion for reverting is not met. The explicit flag is retained for the reason 32-RESEARCH.md's own
+Open Question 2 recommendation gives: symmetry with `pickleClass`'s own already-correct class-level
+`ABSTRACT` write, and removing any future doubt about which mechanism is load-bearing (dotc's own
+`rhsIsEmpty`-driven inference remains the actual fix; the flag is belt-and-braces, per Pitfall 1).
+
+Throwaway harness (`ThrowawayYcheckProbeTest.kt`) deleted after this measurement; `git status --porcelain`
+confirmed clean of it before the Task 2 commit. `Scala3TreePickler.kt` was restored byte-for-byte to its
+Leg-A (flag-present) state via `diff` against a pre-edit backup before continuing -- confirmed identical.
