@@ -58,7 +58,7 @@ class Scala3TreePicklerTest {
     // ---- golden bytes -------------------------------------------------------------------------
 
     @Test
-    fun `pickling the golden Box unit returns exactly the measured 86 ASTs bytes`() {
+    fun `pickling the golden Box unit returns exactly the measured 88 ASTs bytes`() {
         val (asts, names) = pickle(BOX_UNIT)
         assertArrayEquals(GOLDEN_BOX_ASTS, asts) {
             "expected golden Box bytes, got:\n" + AstDecoder.render(asts)
@@ -1425,12 +1425,26 @@ class Scala3TreePicklerTest {
                     ),
             )
 
-        /** The measured 86-byte ASTs section for [BOX_UNIT] (03-03-PLAN.md `<ground_truth>`). */
+        /**
+         * The measured 86-byte ASTs section for [BOX_UNIT] (03-03-PLAN.md `<ground_truth>`).
+         *
+         * Phase 32 / 32-05 (2026-09-10): ABSTRACT-01 (32-04) made `defDef()`/`valDef()` emit a one-byte
+         * `UNITconst` placeholder immediately after the return/value type node for every NON-abstract
+         * member. `BOX_UNIT`'s `get(): A` (DEFDEF) and `stored: A` (VALDEF) are both concrete
+         * (`isAbstract` defaults to `false`), so each gained exactly one such byte — 86 -> 88 bytes total.
+         * This constant is a Kettle-self-measured regression golden (frozen pickler output captured once),
+         * NOT a real-scalac ground-truth measurement, so there is no "closer/further to real scalac"
+         * relationship to (re)state here (contrast `AuxConstructorGroundTruthTest`'s constants, which ARE
+         * scalac-measured). Re-measured via a real `Scala3TreePickler(NameTableWriter()).pickle(BOX_UNIT)`
+         * call and decoded with `AstDecoder` to confirm the ONLY diff vs the prior 86-byte array is the two
+         * inserted `UNITconst(2)` bytes, one on `get()`'s DEFDEF and one on `stored`'s VALDEF, each
+         * immediately following that member's own type node -- see `32-GOLDEN-MOVEMENT.md`.
+         */
         private val GOLDEN_BOX_ASTS: ByteArray =
             hexToBytes(
-                "80 d4 40 83 83 d0 84 9c cd 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
-                    "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8b 91 2d 6f " +
-                    "85 75 85 5a 75 84 40 83 81 8a 92 6f 85 75 85 5a 75 84 40 83",
+                "80 d6 40 83 83 d2 84 9c cf 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
+                    "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8c 91 2d 6f " +
+                    "85 75 85 5a 75 84 40 83 02 81 8b 92 6f 85 75 85 5a 75 84 40 83 02",
             )
 
         // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
@@ -1527,12 +1541,21 @@ class Scala3TreePicklerTest {
          * The [SOLO] ASTs section as pickled immediately before 04-06 Task 2 (enum companion support)
          * was added — captured the same way [GOLDEN_BOX_ASTS] freezes the class half, proving
          * `obj.enumCases`/`obj.typeAliases` being empty is a true no-op for a plain object.
+         *
+         * Phase 32 / 32-05 (2026-09-10): 72 -> 73 bytes. `SOLO`'s `greet(): String` method (DEFDEF) is
+         * concrete (`isAbstract` defaults to `false`), so it gained the identical one-byte `UNITconst`
+         * placeholder [GOLDEN_BOX_ASTS] gained, immediately after its own return-type node. `SOLO`'s module
+         * VALDEF (the companion value itself) and the module class's own primary-constructor DEFDEF
+         * (`STABLE`-flagged) are BOTH unchanged — the structurally-exempt writers
+         * `AbstractFlagGroundTruthTest` pins. Re-measured and decoded with `AstDecoder`; the only diff vs
+         * the prior 72-byte array is one inserted `UNITconst(2)` byte on `greet()`'s own DEFDEF — see
+         * `32-GOLDEN-MOVEMENT.md`. Kettle-self-measured golden, not a real-scalac ground-truth constant.
          */
         private val SOLO_PRE_ENUM_ASTS: ByteArray =
             hexToBytes(
-                "80 c6 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 aa 85 9c " +
-                    "a6 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
-                    "86 93 2d 75 94 40 8c 13",
+                "80 c7 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ab 85 9c " +
+                    "a7 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
+                    "87 93 2d 75 94 40 8c 02 13",
             )
 
         /**

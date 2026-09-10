@@ -1,0 +1,110 @@
+================================================================================
+32-05 Task 1 -- POST-FIX full eight-module engine suite (default leg, Scala 3.8.4)
+================================================================================
+command (identical both runs):
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+            :kettle-metadata-frontend:test :kettle-consumer:test \
+            :kettle-consumer-support:test :kettle-testkit:test :kettle-compiler-plugin:test \
+            --rerun-tasks
+
+HEAD at time of both runs: a45d86b (docs(32-04): complete RequestBody Fidelity -- ABSTRACT fix plan)
+matrix leg: DEFAULT ONLY (Scala 3.8.4)
+
+--------------------------------------------------------------------------------
+## FIRST run -- exit code 1, RED (the raw input to Task 1 step B, not a plan failure)
+--------------------------------------------------------------------------------
+result: BUILD FAILED in 20m 10s (67 actionable tasks: 67 executed)
+failure: "Execution failed for task ':kettle-tasty-emitter:test'. There were failing tests."
+
+Per-module counts (from <module>/build/test-results/test/*.xml, this run):
+
+| module                   | classes | tests | fail | err | skip |
+|--------------------------|---------|-------|------|-----|------|
+| kettle-model             | 7       | 135   | 0    | 0   | 0    |
+| kettle-mapper            | 19      | 233   | 0    | 0   | 0    |
+| kettle-tasty-emitter     | 53      | 437   | 9    | 0   | 0    |
+| kettle-metadata-frontend | 14      | 81    | 0    | 0   | 0    |
+| kettle-consumer          | 6       | 33    | 0    | 0   | 0    |
+| kettle-consumer-support  | 2       | 19    | 0    | 0   | 0    |
+| kettle-testkit           | 41      | 203   | 0    | 0   | 0    |
+| kettle-compiler-plugin   | 77      | 451   | 0    | 0   | 0    |
+
+The 9 kettle-tasty-emitter failures, ALL in `Scala3TreePicklerTest` (grep 'FAILED' on the raw console log
+returns exactly these 9 lines and no others, in any module):
+
+  1. GOLDEN_BOX_ASTS is still byte-identical after enum-root support was added()
+  2. an isCase false class with empty ctorParams still pickles the golden Box bytes byte-for-byte()
+  3. pickling the golden Box unit returns exactly the measured 86 ASTs bytes()
+  4. a top-level class's own type-parameter self-reference is byte-identical to before this task()
+  5. SOLO_PRE_ENUM_ASTS is still byte-identical after extension support was added()
+  6. SOLO_PRE_ENUM_ASTS is still byte-identical after contextual-clause support was added()
+  7. an object with empty enumCases and empty typeAliases pickles byte-identically to before this task()
+  8. GOLDEN_BOX_ASTS is still byte-identical after extension support was added()
+  9. GOLDEN_BOX_ASTS is still byte-identical after contextual-clause support was added()
+
+Each failure's AssertionFailedError: "array lengths differ, expected: <86> but was: <88>" (the 6 tests
+comparing against `GOLDEN_BOX_ASTS`) or "expected: <72> but was: <73>" (the 3 tests comparing against
+`SOLO_PRE_ENUM_ASTS`) -- see `32-GOLDEN-MOVEMENT.md` for the full individual classification of each.
+
+--------------------------------------------------------------------------------
+## Delta vs 32-02's recorded baseline (evidence/32-02-prefix-baseline.txt)
+--------------------------------------------------------------------------------
+
+| module                   | baseline (32-02) | post-fix (this run) | delta | explanation |
+|--------------------------|-------------------|----------------------|-------|-------------|
+| kettle-model             | 7c / 131t / 0f    | 7c / 135t / 0f       | +4t   | 32-04: `Scala3TreeTest` gained 4 new tests pinning `Scala3DefDef.isAbstract`/`Scala3ValDef.isAbstract`'s default value, copy- and equality-semantics (kettle-model/.../Scala3Tree.kt's new field). |
+| kettle-mapper            | 19c / 199t / 0f   | 19c / 233t / 0f      | +34t  | 32-03: `Scala3TypeMappingTest` gained the 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table's parameterized + discrete coverage. 32-04: `KotlinToScala3MapperTest` gained `isAbstract`-threading coverage (`mapFunction`/`mapProperty`, plus synthesized-member `isAbstract==false` pins). No pre-existing mapper test class count changed (19c both before and after); all growth is added `@Test`/`@ParameterizedTest` methods on the two pre-existing files. |
+| kettle-tasty-emitter     | 52c / 424t / 0f   | 53c / 437t / 9f (FIRST run) -> 0f (post-audit) | +1c / +13t | 32-04: new file `AbstractFlagGroundTruthTest.kt` (13 `@Test` methods, its own byte-equality guards for the 5 structurally-exempt writers). The 9 failures are ALL in the PRE-EXISTING `Scala3TreePicklerTest` (0 new/removed tests there) -- see `32-GOLDEN-MOVEMENT.md`, resolved by this plan's Task 1D updates. |
+| kettle-metadata-frontend | 14c / 81t / 0f    | 14c / 81t / 0f       | 0     | Untouched: Phase 32 confirmed (32-RESEARCH.md) this module needs no change; zero test file touched. |
+| kettle-consumer          | 6c / 33t / 0f     | 6c / 33t / 0f        | 0     | Untouched: not in Phase 32's fix scope. |
+| kettle-consumer-support  | 2c / 19t / 0f     | 2c / 19t / 0f        | 0     | Untouched: delivery-layer-adjacent, frozen boundary. |
+| kettle-compiler-plugin   | 77c / 451t / 0f   | 77c / 451t / 0f      | 0     | Zero test/class delta AND zero failures despite depending on the widened ABSTRACT-byte surface through real derive+scalac+JVM round-trips -- its acceptance suite asserts BEHAVIOR (compiles, executes, matches expected values), never a literal TASTY byte array or `Scala3TreePickler(` call directly (confirmed: `grep -rl 'Scala3TreePickler(\|byteArrayOf' kettle-compiler-plugin/src/test/` returns nothing), so a harmless placeholder byte cannot move any of its assertions. |
+| **TOTAL (7 baseline modules)** | **177c / 1338t / 0f** | **178c / 1398t / 9f (FIRST) -> 0f (post-audit)** | **+1c / +60t** | Sum of the six explained per-module deltas above. |
+| kettle-testkit (excluded from 32-02's baseline) | not measured (deliberately RED at Wave 0) | 41c / 203t / 0f | n/a | EXPECTED per 32-02-prefix-baseline.txt's own note: "32-01/32-02 added tests to kettle-testkit that are INTENTIONALLY RED at Wave 0 ... re-measured at the phase gate once 32-03/32-04 have turned those RED methods GREEN." `RequestBodyFixtureTest` (6 tests) and `RequestBodyConsumerProofTest` (6 tests) -- the "twelve new methods" the baseline doc names -- are now both 6/6 GREEN (confirmed independently in Task 3's own evidence file). |
+
+--------------------------------------------------------------------------------
+## Between the two runs: the ONLY change made
+--------------------------------------------------------------------------------
+`kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt` -- the two literal golden
+byte-array constants (`GOLDEN_BOX_ASTS`: 86 -> 88 bytes; `SOLO_PRE_ENUM_ASTS`: 72 -> 73 bytes) updated to the
+new, individually classified, individually explained values recorded in `32-GOLDEN-MOVEMENT.md`, plus the one
+test method name and two KDoc blocks that explicitly encoded the old byte counts. Zero `src/main` file
+touched by this plan (confirmed: `git diff <baseline> --name-only -- '*/src/main/*'` unchanged from the four
+files 32-03/32-04 already touched). Zero test files OTHER than `Scala3TreePicklerTest.kt` touched.
+
+--------------------------------------------------------------------------------
+## Post-audit re-run
+--------------------------------------------------------------------------------
+result: BUILD SUCCESSFUL in 20m 9s (67 actionable tasks: 67 executed) -- exit code 0.
+
+Per-module counts (from <module>/build/test-results/test/*.xml, this run):
+
+| module                   | classes | tests | fail | err | skip |
+|--------------------------|---------|-------|------|-----|------|
+| kettle-model             | 7       | 135   | 0    | 0   | 0    |
+| kettle-mapper            | 19      | 233   | 0    | 0   | 0    |
+| kettle-tasty-emitter     | 53      | 437   | 0    | 0   | 0    |
+| kettle-metadata-frontend | 14      | 81    | 0    | 0   | 0    |
+| kettle-consumer          | 6       | 33    | 0    | 0   | 0    |
+| kettle-consumer-support  | 2       | 19    | 0    | 0   | 0    |
+| kettle-testkit           | 41      | 203   | 0    | 0   | 0    |
+| kettle-compiler-plugin   | 77      | 451   | 0    | 0   | 0    |
+| **TOTAL (8 modules)**    | **219** | **1592** | **0** | **0** | **0** |
+
+Identical to the FIRST run's own per-module counts in every column except `kettle-tasty-emitter`'s `fail`
+column (9 -> 0). Every non-zero delta vs 32-02's baseline is the same, already-explained set from the table
+above -- nothing NEW moved between the first and second run; only the 9 already-classified
+`Scala3TreePicklerTest` failures were resolved by updating their two golden constants to the new,
+individually-explained values.
+
+The command exited 0. This is the number the phase's default-leg gate now stands on.
+
+--------------------------------------------------------------------------------
+## Cleanup discipline (matching 32-03/32-04's own established protocol)
+--------------------------------------------------------------------------------
+Both full-suite runs transiently regenerated 13 evidence files belonging to Phases 30/31/32's own
+record-before-assert consumer-proof tests (`OkHttpConsumerProofTest`, `Http4kConsumerProofTest`,
+`RequestBodyFixtureTest`, `RequestBodyConsumerProofTest` all write their own evidence on every run). Each
+time, after capturing the measurements THIS task needed, those 13 files were `git checkout`-restored to their
+originally-committed content; confirmed via `git status --porcelain` clean except this plan's own intended
+file (`Scala3TreePicklerTest.kt`).
