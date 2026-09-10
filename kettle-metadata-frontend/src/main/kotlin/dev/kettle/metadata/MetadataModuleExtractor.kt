@@ -134,11 +134,35 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     }
                     val location = KSourceLocation(fileName, 0)
                     val facadeInternalName = metadata.facadeClassName
-                    // ONE KFileDecl per part -- parts are NEVER merged with each other, each keeping its OWN
-                    // SourceFile-derived fileName; only the FACADE's internal name (never the part's own),
-                    // is recorded as jvmFacadeInternalName / every member's jvmOwnerInternalName (Audit 1's
-                    // facade-vs-part distinction).
-                    val group = groupFor(packageNameOf(internalName), fileName)
+                    // MULTIFILE-01 (Phase 33): real Kotlin merges every `@file:JvmMultifileClass` part sharing
+                    // one `@file:JvmName` facade into ONE logical file at compile time; the parts' own
+                    // `SourceFile`s deliberately DIFFER (one per multiplatform source set, e.g.
+                    // `LocalDateTime.kt` vs `LocalDateTimeJvm.kt`), so keying on `SourceFile` split one Kotlin
+                    // facade into two Scala `$package` objects, and dotc reported `Toplevel definition X is
+                    // defined in ... and also in ...` whenever both halves declared the same simple name
+                    // (measured verbatim against real `kotlinx-datetime-jvm:0.8.0`, `33-GROUND-TRUTH.md`).
+                    // The key is `@Metadata`'s own `xs` field
+                    // (`KotlinClassMetadata.MultiFileClassPart.facadeClassName`), which this branch ALREADY
+                    // read and simply never used as the grouping key -- the authoritative signal. A
+                    // `<Facade>__<Part>` classfile-name heuristic or a `"Kt"`-suffix strip would be wrong: an
+                    // explicit `@file:JvmName` can rename either half arbitrarily (`kettle/core/Utils` is this
+                    // repo's own example).
+                    // The merge is UNCONDITIONAL rather than collision-triggered: real Kotlin always merges
+                    // same-facade parts; the Phase-20 `Utils` pair has disjoint names and must still merge.
+                    // The resulting `KFileDecl.fileName` is a synthetic string, and that is safe: the ONLY
+                    // consumer of its shape is `KFileDecl.facadeBaseName`
+                    // (`kettle-model/.../KotlinDecls.kt:499`), which uppercases the stem to name the emitted
+                    // `<Base>$package` module; nothing parses it structurally.
+                    // Per-member `KSourceLocation` still uses each part's OWN `fileName`: grouping changed,
+                    // diagnostic location quality did not.
+                    // The empty-`facadeInternalName` fallback keeps today's `SourceFile` behaviour for
+                    // malformed/obfuscated metadata rather than collapsing into one bogus group; no new
+                    // diagnostic type is introduced.
+                    // The `FileFacade` branch above is deliberately NOT changed (33-RESEARCH.md Pitfall 3:
+                    // `LocalDate`'s two ordinary `k=2` facades are a different, already-working mechanism).
+                    val groupKey =
+                        if (facadeInternalName.isEmpty()) fileName else facadeInternalName.substringAfterLast('/') + ".kt"
+                    val group = groupFor(packageNameOf(internalName), groupKey)
                     group.facadeInternalName = facadeInternalName
                     group.functions +=
                         metadata.kmPackage.functions.mapNotNull {
@@ -196,8 +220,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     }
 
     /** One reconstructed `KFileDecl`-in-progress, keyed by (packageName, fileName) -- accumulated across
-     * possibly-several separate `.class` entries that all share the same ASM `SourceFile` attribute (e.g.
-     * several top-level classes compiled from the same `.kt` file). */
+     * possibly-several separate `.class` entries. Two real keying rules apply (MULTIFILE-01, Phase 33):
+     * ordinary classes and `k=2` file facades key on their own ASM `SourceFile` attribute (e.g. several
+     * top-level classes compiled from the same `.kt` file); `k=5` multi-file-class parts key on their SHARED
+     * `facadeClassName`'s simple name + `".kt"`, so every part of one `@file:JvmMultifileClass` facade lands
+     * in the SAME group regardless of each part's own, differing `SourceFile`. */
     private class FileGroup(val packageName: String, val fileName: String) {
         val classes = mutableListOf<KClassDecl>()
         val functions = mutableListOf<KFunctionDecl>()
