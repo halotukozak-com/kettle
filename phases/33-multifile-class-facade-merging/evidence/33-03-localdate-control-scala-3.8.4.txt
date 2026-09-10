@@ -1,0 +1,37 @@
+# 33-03 Method 5 -- LocalDate Shape-B control, GREEN before AND after 33-04
+Scala matrix leg: 3.8.4
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+frontEndDiagnostics.size = 217
+skipped.size = 7
+mapperUnsupported.size = 23
+
+
+member used from LocalDateKt (common): LocalDate(Int,Int,Int)
+member used from LocalDateJvmKt (jvm): LocalDate(Int,java.time.Month,Int)
+
+compiled source:
+package kettle.consumer.datetime
+
+object LocalDateConsumer {
+  def run(): String = {
+    val common = kotlinx.datetime.LocalDate(2024, 1, 1)
+    val jvm = kotlinx.datetime.LocalDate(2024, java.time.Month.JANUARY, 1)
+    common.toString + "|" + jvm.toString
+  }
+}
+
+result.success = true
+result.errorCount = 0
+
+33-RESEARCH.md Pitfall 3's guard: LocalDate is a DIFFERENT, already-working mechanism (two ordinary k=2 FileFacades sharing one SourceFile) and must not be conflated with, or regressed by, the MultiFileClassPart change 33-04 makes.
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
+FULL COMPILER OUTPUT:
+

@@ -1,0 +1,147 @@
+# 33-03 Method 2 -- derivation health over the real kotlinx-datetime-jvm:0.8.0 jar
+Scala matrix leg: 3.8.4
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+frontEndDiagnostics.size = 217
+skipped.size = 7
+mapperUnsupported.size = 23
+
+total .tasty entries in the derived jar = 83
+kotlinx/datetime/ .tasty entries (83):
+  kotlinx/datetime/Clock$package.tasty
+  kotlinx/datetime/Converters$package.tasty
+  kotlinx/datetime/DatePeriod.tasty
+  kotlinx/datetime/DateTimeArithmeticException.tasty
+  kotlinx/datetime/DateTimePeriod$package.tasty
+  kotlinx/datetime/DateTimePeriod.tasty
+  kotlinx/datetime/DateTimeUnit.tasty
+  kotlinx/datetime/DayOfWeek$package.tasty
+  kotlinx/datetime/DayOfWeek.tasty
+  kotlinx/datetime/DayOfWeekJvm$package.tasty
+  kotlinx/datetime/DeprecatedClock$package.tasty
+  kotlinx/datetime/DeprecatedInstant$package.tasty
+  kotlinx/datetime/FixedOffsetTimeZone.tasty
+  kotlinx/datetime/IllegalTimeZoneException.tasty
+  kotlinx/datetime/Instant$package.tasty
+  kotlinx/datetime/LocalDate$package.tasty
+  kotlinx/datetime/LocalDate.tasty
+  kotlinx/datetime/LocalDateProgression.tasty
+  kotlinx/datetime/LocalDateRange$package.tasty
+  kotlinx/datetime/LocalDateRange.tasty
+  kotlinx/datetime/LocalDateTime$package.tasty
+  kotlinx/datetime/LocalDateTime.tasty
+  kotlinx/datetime/LocalDateTimeJvm$package.tasty
+  kotlinx/datetime/LocalIsoWeekDate$package.tasty
+  kotlinx/datetime/LocalIsoWeekDate.tasty
+  kotlinx/datetime/LocalTime$package.tasty
+  kotlinx/datetime/LocalTime.tasty
+  kotlinx/datetime/LocalTimeJvm$package.tasty
+  kotlinx/datetime/Month$package.tasty
+  kotlinx/datetime/Month.tasty
+  kotlinx/datetime/MonthJvm$package.tasty
+  kotlinx/datetime/OverloadMarker.tasty
+  kotlinx/datetime/TimeZone$package.tasty
+  kotlinx/datetime/TimeZone.tasty
+  kotlinx/datetime/TimeZoneJvm$package.tasty
+  kotlinx/datetime/UtcOffset$package.tasty
+  kotlinx/datetime/UtcOffset.tasty
+  kotlinx/datetime/UtcOffsetJvm$package.tasty
+  kotlinx/datetime/YearMonth$package.tasty
+  kotlinx/datetime/YearMonth.tasty
+  kotlinx/datetime/YearMonthJvm$package.tasty
+  kotlinx/datetime/YearMonthProgression.tasty
+  kotlinx/datetime/YearMonthRange$package.tasty
+  kotlinx/datetime/YearMonthRange.tasty
+  kotlinx/datetime/format/AmPmMarker.tasty
+  kotlinx/datetime/format/DateTimeComponents$package.tasty
+  kotlinx/datetime/format/DateTimeComponents.tasty
+  kotlinx/datetime/format/DateTimeFormat.tasty
+  kotlinx/datetime/format/DateTimeFormatBuilder$package.tasty
+  kotlinx/datetime/format/DateTimeFormatBuilder.tasty
+  kotlinx/datetime/format/DayOfWeekNames.tasty
+  kotlinx/datetime/format/MonthNames.tasty
+  kotlinx/datetime/format/Padding.tasty
+  kotlinx/datetime/format/Unicode$package.tasty
+  kotlinx/datetime/serializers/DateBasedDateTimeUnitSerializer.tasty
+  kotlinx/datetime/serializers/DatePeriodComponentSerializer.tasty
+  kotlinx/datetime/serializers/DatePeriodIso8601Serializer.tasty
+  kotlinx/datetime/serializers/DateTimePeriodComponentSerializer.tasty
+  kotlinx/datetime/serializers/DateTimePeriodIso8601Serializer.tasty
+  kotlinx/datetime/serializers/DateTimeUnitSerializer.tasty
+  kotlinx/datetime/serializers/DayBasedDateTimeUnitSerializer.tasty
+  kotlinx/datetime/serializers/DayOfWeekSerializer.tasty
+  kotlinx/datetime/serializers/FixedOffsetTimeZoneSerializer.tasty
+  kotlinx/datetime/serializers/FormattedInstantSerializer.tasty
+  kotlinx/datetime/serializers/FormattedLocalDateSerializer.tasty
+  kotlinx/datetime/serializers/FormattedLocalDateTimeSerializer.tasty
+  kotlinx/datetime/serializers/FormattedLocalTimeSerializer.tasty
+  kotlinx/datetime/serializers/FormattedUtcOffsetSerializer.tasty
+  kotlinx/datetime/serializers/FormattedYearMonthSerializer.tasty
+  kotlinx/datetime/serializers/LocalDateComponentSerializer.tasty
+  kotlinx/datetime/serializers/LocalDateIso8601Serializer.tasty
+  kotlinx/datetime/serializers/LocalDateTimeComponentSerializer.tasty
+  kotlinx/datetime/serializers/LocalDateTimeIso8601Serializer.tasty
+  kotlinx/datetime/serializers/LocalTimeComponentSerializer.tasty
+  kotlinx/datetime/serializers/LocalTimeIso8601Serializer.tasty
+  kotlinx/datetime/serializers/MonthBasedDateTimeUnitSerializer.tasty
+  kotlinx/datetime/serializers/MonthSerializer.tasty
+  kotlinx/datetime/serializers/TimeBasedDateTimeUnitSerializer.tasty
+  kotlinx/datetime/serializers/TimeZoneSerializer.tasty
+  kotlinx/datetime/serializers/UtcOffsetIso8601Serializer.tasty
+  kotlinx/datetime/serializers/UtcOffsetSerializer.tasty
+  kotlinx/datetime/serializers/YearMonthComponentSerializer.tasty
+  kotlinx/datetime/serializers/YearMonthIso8601Serializer.tasty
+
+skipped (7):
+  kettle: kotlinx/datetime/LocalDateRange has none of its expected fields or getter methods ([start, endInclusive, endExclusive]); runtime backing skipped
+  kettle: kotlinx/datetime/LocalTime$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;IIIV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/LocalTime$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;IV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/LocalTimeJvm$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/YearMonthRange has none of its expected fields or getter methods ([start, endInclusive, endExclusive]); runtime backing skipped
+  kettle: kotlinx/datetime/format/DateTimeFormatBuilder$package$.alternativeParsing expected kotlinx/datetime/format/DateTimeFormatBuilderKt.alternativeParsing(Ljava/lang/Object;[Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V, but that host declares under 'alternativeParsing': [alternativeParsing(Lkotlinx/datetime/format/DateTimeFormatBuilder;[Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V]
+  kettle: kotlinx/datetime/format/DateTimeFormatBuilder$package$.optional expected kotlinx/datetime/format/DateTimeFormatBuilderKt.optional(Ljava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V, but that host declares under 'optional': [optional(Lkotlinx/datetime/format/DateTimeFormatBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V, optional$default(Lkotlinx/datetime/format/DateTimeFormatBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V]
+
+mapperUnsupported (23):
+  secondary constructor kotlinx.datetime.DatePeriod: its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one constructor per class and secondary constructors are not represented; call the primary constructor, or supply every parameter through a factory function [at DateTimePeriod.kt] [default argument; tracked as FIDELITY-01]
+  sealed class kotlinx.datetime.DateTimePeriod: its subclass kotlinx.datetime.DateTimePeriodImpl cannot itself be mapped to Scala 3 (kotlinx.datetime.DateTimePeriodImpl is not public); a Scala 3 consumer must never see a sealed hierarchy whose @Child points at a declaration Kettle does not emit, so it is emitted as an ordinary open type instead [at DateTimePeriod.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  extension function DateTimePeriod.toDateTimePeriod: kotlin.time.Duration is a @JvmInline value class; its real compiled ABI (a private/synthetic constructor, parameter-position name mangling) is not representable [at DateTimePeriod.kt] [@JvmInline value class; tracked as FUTURE-05]
+  property kotlinx.datetime.TimeBased.duration: kotlin.time.Duration is a @JvmInline value class; its real compiled ABI (a private/synthetic constructor, parameter-position name mangling) is not representable [at DateTimeUnit.kt] [@JvmInline value class; tracked as FUTURE-05]
+  sealed class kotlinx.datetime.DateBased: its subclass(es) kotlinx.datetime.DateTimeUnit.DayBased, kotlinx.datetime.DateTimeUnit.MonthBased are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeUnit.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at LocalDate.kt] [nested class; tracked as v1 representability limit]
+  object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at LocalDateTimeJvm.kt] [nested class; tracked as v1 representability limit]
+  secondary constructor kotlinx.datetime.LocalDateTime: its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one constructor per class and secondary constructors are not represented; call the primary constructor, or supply every parameter through a factory function [at LocalDateTimeJvm.kt] [default argument; tracked as FIDELITY-01]
+  secondary constructor kotlinx.datetime.LocalDateTime: its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one constructor per class and secondary constructors are not represented; call the primary constructor, or supply every parameter through a factory function [at LocalDateTimeJvm.kt] [default argument; tracked as FIDELITY-01]
+  secondary constructor kotlinx.datetime.LocalDateTime: its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one constructor per class and secondary constructors are not represented; call the primary constructor, or supply every parameter through a factory function [at LocalDateTimeJvm.kt] [default argument; tracked as FIDELITY-01]
+  object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at LocalTimeJvm.kt] [nested class; tracked as v1 representability limit]
+  secondary constructor kotlinx.datetime.LocalTime: its defaulted parameters cannot be omitted from Scala: Kettle emits exactly one constructor per class and secondary constructors are not represented; call the primary constructor, or supply every parameter through a factory function [at LocalTimeJvm.kt] [default argument; tracked as FIDELITY-01]
+  object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at UtcOffsetJvm.kt] [nested class; tracked as v1 representability limit]
+  object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at YearMonthJvm.kt] [nested class; tracked as v1 representability limit]
+  object kotlinx.datetime.format.Formats: a Kotlin object nested in a class body is not representable; only a nested (non-inner) class/interface is, via the outer's companion object [at DateTimeComponents.kt] [nested class; tracked as v1 representability limit]
+  sealed interface kotlinx.datetime.format.DateTimeFormat: its subclass kotlinx.datetime.format.AbstractDateTimeFormat cannot itself be mapped to Scala 3 (kotlinx.datetime.format.AbstractDateTimeFormat is not public); a Scala 3 consumer must never see a sealed hierarchy whose @Child points at a declaration Kettle does not emit, so it is emitted as an ordinary open type instead [at DateTimeFormat.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithYearMonth: its subclass(es) kotlinx.datetime.format.DateTimeFormatBuilder.WithDate are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithDate: its subclass(es) kotlinx.datetime.format.DateTimeFormatBuilder.WithDateTime are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithTime: its subclass(es) kotlinx.datetime.format.DateTimeFormatBuilder.WithDateTime are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithDateTime: its subclass(es) kotlinx.datetime.format.DateTimeFormatBuilder.WithDateTimeComponents are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithUtcOffset: its subclass(es) kotlinx.datetime.format.DateTimeFormatBuilder.WithDateTimeComponents are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.WithDateTimeComponents: its subclass(es) kotlinx.datetime.format.DateTimeComponentsFormat.Builder are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+  sealed interface kotlinx.datetime.format.DateTimeFormatBuilder: its subclass kotlinx.datetime.format.AbstractDateTimeFormatBuilder cannot itself be mapped to Scala 3 (kotlinx.datetime.format.AbstractDateTimeFormatBuilder is not public); a Scala 3 consumer must never see a sealed hierarchy whose @Child points at a declaration Kettle does not emit, so it is emitted as an ordinary open type instead [at DateTimeFormatBuilder.kt] [sealed hierarchy with an unemittable child; tracked as SEALED-01]
+
+extension property (has a receiver type) is not representable here -- refusals (10), PRE-EXISTING, OUT OF PHASE-33 SCOPE (the isoDayNumber refusal, 33-RESEARCH.md Pitfall 4 / 33-GROUND-TRUTH.md "Routed forward"):
+  MetadataDiagnostic(subject=isoDayNumber, reason=extension property (has a receiver type) is not representable here, location=DayOfWeekJvm.kt)
+  MetadataDiagnostic(subject=isoDayNumber, reason=extension property (has a receiver type) is not representable here, location=DayOfWeek.kt)
+  MetadataDiagnostic(subject=number, reason=extension property (has a receiver type) is not representable here, location=MonthJvm.kt)
+  MetadataDiagnostic(subject=number, reason=extension property (has a receiver type) is not representable here, location=Month.kt)
+  MetadataDiagnostic(subject=isFixedOffset, reason=extension property (has a receiver type) is not representable here, location=TimeZoneJvm.kt)
+  MetadataDiagnostic(subject=yearMonth, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+  MetadataDiagnostic(subject=prolepticMonth, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+  MetadataDiagnostic(subject=MAX, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+  MetadataDiagnostic(subject=MIN, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+  MetadataDiagnostic(subject=sizeUnsafe, reason=extension property (has a receiver type) is not representable here, location=math.kt)
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
