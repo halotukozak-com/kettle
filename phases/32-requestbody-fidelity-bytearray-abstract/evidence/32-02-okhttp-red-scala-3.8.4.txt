@@ -1,0 +1,217 @@
+================================================================================
+32-02 -- RequestBodyConsumerProofTest: the REAL, unmodified okhttp-jvm:5.5.0
+half of ROADMAP Phase 32 SC4 (BYTEARRAY-02 + ABSTRACT-02)
+================================================================================
+command : ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyConsumerProofTest"
+exit    : 1  (BUILD FAILED -- method 3 is the required Wave-0 RED; 5 of 6 methods PASS)
+scala   : 3.8.4 (default leg)
+measured: 2026-09-10   HEAD = e910857   src/main byte-unchanged everywhere
+
+--------------------------------------------------------------------------------
+PER-METHOD VERDICT (6 @Test)
+--------------------------------------------------------------------------------
+1. the real okhttp RequestBody surface still has the measured 15 create overloads
+   and 6-method abstractness split .............................................. PASSED
+2. the real okhttp-jvm jar derives and contains the RequestBody tasty entries .... PASSED
+3. every RequestBody create overload resolves and is callable .................... FAILED  <-- required Wave-0 RED (BYTEARRAY-02); turns GREEN with 32-03
+4. referencing RequestBody at all resolves ...................................... PASSED   <-- MEASURED REFINEMENT (see below)
+5. a Scala subclass of the real RequestBody is blocked by the pre-existing
+   okhttp3 MediaType APPLIEDtpt-162 crash ....................................... PASSED   <-- pinned-blocker record (see ABSTRACT-02 note)
+6. a bare subclass of the real RequestBody fails only on the MediaType blocker
+   with no ByteArray conflation ................................................. PASSED   <-- non-conflation guard
+
+Expected end state per 32-02-PLAN.md verification step 1: "exactly THREE failures
+(methods 3,4,5), or TWO if method 4 passes". MEASURED: ONE failure (method 3).
+Reason: BOTH the method-4-passes refinement AND a method-5/6 re-cast apply --
+see the two notes below. Method 3 alone carries the Wave-0 RED (BYTEARRAY-02).
+
+--------------------------------------------------------------------------------
+RESOLVED kettle.okhttpJvm.files  (the pre-existing okhttpProbe, 30-01, reused verbatim)
+--------------------------------------------------------------------------------
+  .../com.squareup.okhttp3/okhttp-jvm/5.5.0/.../okhttp-jvm-5.5.0.jar     <- derived plainJar
+  .../com.squareup.okio/okio-jvm/3.18.1/.../okio-jvm-3.18.1.jar          <- resolve-only classpath
+  .../org.jetbrains.kotlin/kotlin-stdlib/2.4.0/.../kotlin-stdlib-2.4.0.jar
+  .../org.jetbrains/annotations/13.0/.../annotations-13.0.jar
+
+kettle-testkit/build.gradle.kts : BYTE-UNCHANGED (git diff --name-only == empty).
+OkHttpConsumerProofTest.kt       : BYTE-UNCHANGED (Phase 30's closed regression guard, untouched).
+*/src/main/*                     : BYTE-UNCHANGED (git diff --name-only == empty).
+
+--------------------------------------------------------------------------------
+RE-MEASURED real `okhttp3.RequestBody$Companion` `create` cluster
+(ASM, from the REAL UNMODIFIED okhttp-jvm-5.5.0.jar -- method 1, NOT trusted from research)
+--------------------------------------------------------------------------------
+32-RESEARCH.md § "Real Library Investigation" transcription : 15 create overloads / 7 taking byte[] / "6" create$default bridges
+MEASURED                                                    : 15 create overloads / 7 taking byte[] / 7 create$default bridges
+
+  ==> 15 and 7 MATCH research exactly (the load-bearing numbers).
+  ==> create$default bridge count: research transcribed 6, MEASURED 7 -- MINOR DISCREPANCY.
+      The real jar is the truth; method 1 asserts the MEASURED 7. The 7th bridge is
+      `create$default(RequestBody$Companion, MediaType, byte[], int,int,int, Object)`
+      -- research's prose list omitted one of the two byte[]-first defaulted overloads.
+
+15 create descriptors (ASM, verbatim):
+  (Ljava/io/File;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Ljava/io/FileDescriptor;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Ljava/io/File;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Ljava/lang/String;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Lokio/ByteString;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;[B)Lokhttp3/RequestBody;                <- byte[]
+  (Lokhttp3/MediaType;[BI)Lokhttp3/RequestBody;               <- byte[]
+  (Lokhttp3/MediaType;[BII)Lokhttp3/RequestBody;              <- byte[]
+  (Lokio/ByteString;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  ([B)Lokhttp3/RequestBody;                                   <- byte[]
+  ([BLokhttp3/MediaType;)Lokhttp3/RequestBody;                <- byte[]
+  ([BLokhttp3/MediaType;I)Lokhttp3/RequestBody;               <- byte[]
+  ([BLokhttp3/MediaType;II)Lokhttp3/RequestBody;              <- byte[]   (7 total taking [B)
+
+7 create$default descriptors (ASM, verbatim):
+  (Lokhttp3/RequestBody$Companion;Ljava/io/File;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Ljava/io/FileDescriptor;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Ljava/lang/String;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokhttp3/MediaType;[BIIILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokio/ByteString;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;[BLokhttp3/MediaType;IIILjava/lang/Object;)Lokhttp3/RequestBody;
+
+--------------------------------------------------------------------------------
+RE-MEASURED real `okhttp3.RequestBody` 6-method ABSTRACT-02 table
+(ASM, from the REAL UNMODIFIED jar -- method 1; the javap-side of ABSTRACT-02)
+--------------------------------------------------------------------------------
+32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot
+                open-with-body; sha256 final.  MEASURED -- EXACT MATCH:
+
+  contentLength()J                  abstract=false  final=false     (open, real body -- must stay NON-abstract)
+  contentType()Lokhttp3/MediaType;  abstract=true   final=false     (genuinely abstract -- must STAY abstract)
+  isDuplex()Z                       abstract=false  final=false     (open, real body -- must stay NON-abstract)
+  isOneShot()Z                      abstract=false  final=false     (open, real body -- must stay NON-abstract)
+  sha256()Lokio/ByteString;         abstract=false  final=true      (FINAL, real body -- must stay NON-abstract)
+  writeTo(Lokio/BufferedSink;)V     abstract=true   final=false     (genuinely abstract -- must STAY abstract)
+
+RequestBody non-static non-synthetic instance fields: []  (ZERO properties -- confirms
+the valDef() half of 32-04's fix is unprovable against the real library and provable
+only against 32-01's synthetic AbstractBody fixture).
+
+--------------------------------------------------------------------------------
+PRE-FIX real okhttp-jvm DERIVATION REPORT (method 2)
+--------------------------------------------------------------------------------
+report: patched=130  created=0  alreadyAttributed=14  runtimeBacking.backed=186  runtimeBacking.skipped=261
+frontEndDiagnostics.size = 26
+skipped.size = 261
+mapperUnsupported.size = 24
+total .tasty entries in the derived jar = 144
+RequestBody tasty entries present: okhttp3/RequestBody.tasty
+  (MEASURED: there is NO separate okhttp3/RequestBody$Companion.tasty -- the companion
+   lives inside okhttp3/RequestBody.tasty and is reached from Scala as
+   `okhttp3.RequestBody.create(...)`, no `.Companion` selector.)
+
+`skipped` entries mentioning RequestBody -- the runtime-backing attribution pass
+SEEING the same BYTEARRAY-01 defect the dotc unpickler sees (one root cause, two symptoms):
+  kettle: okhttp3/RequestBody$.create expected
+    okhttp3/RequestBody$Companion.create(Lokhttp3/MediaType;Lkotlin/ByteArray;II)Lokhttp3/RequestBody;
+    but that host declares under 'create': [... create([BLokhttp3/MediaType;II) ..., create([B) ...]
+    ^^^ Kettle emitted `Lkotlin/ByteArray;` (an unresolvable class) where the real bytecode has `[B`.
+  kettle: okhttp3/RequestBody$.toRequestBody expected
+    okhttp3/RequestBody$Companion.toRequestBody(Lkotlin/ByteArray;Lokhttp3/MediaType;II)Lokhttp3/RequestBody;
+  kettle: expected okhttp3/RequestBody$Companion.create$default(... Lkotlin/ByteArray; ...), but that
+    host declares no such member (the real $default method genuinely does not exist ...); skipped
+
+--------------------------------------------------------------------------------
+ROOT-CAUSED SIGNATURE 1 -- BYTEARRAY-02 (method 3), verbatim from real scalac 3.8.4
+--------------------------------------------------------------------------------
+The consumer source (companion reached as `okhttp3.RequestBody.create(...)`; MediaType
+passed as bare `null` so `okhttp3/MediaType.tasty` is NOT read -- see note below):
+
+  object RequestBodyCreateConsumer {
+    def run(): String = {
+      val bs = Array[Byte](1, 2, 3, 4, 5)
+      val a = okhttp3.RequestBody.create("hello", null)                          // non-byte[], String, 2-arg
+      val b = okhttp3.RequestBody.create(okio.ByteString.encodeUtf8("world"), null) // non-byte[], ByteString, 2-arg
+      val c = okhttp3.RequestBody.create(bs, null)                               // byte[], 2-arg
+      val e = okhttp3.RequestBody.create(bs, null, 0, 5)                         // byte[], 4-arg
+      val f = okhttp3.RequestBody.create(bs)                                     // byte[], 1-arg
+      "" + a.contentLength() + "|" + b.contentLength() + "|" + c.contentLength() + "|" +
+        e.contentLength() + "|" + f.contentLength()
+    }
+  }
+
+3 byte[]-taking overloads at arities 1 / 2 / 4, plus 2 non-byte[] ones (String, okio.ByteString).
+result.success = false, 5 errors -- ALL FIVE are, verbatim:
+
+  Cannot resolve reference to type kotlin.type.ByteArray.
+  The classfile defining the type might be missing from the classpath.
+
+(one per `create` call, including the non-byte[] String/ByteString ones -- confirming
+the real-dotc overload-group-completion poisoning 32-RESEARCH.md § Bug 1 measured:
+one poisoned `create` alternative throws for the WHOLE `create` name.) NO other error.
+NO `scala.MatchError: 162`. Turns GREEN with 32-03's PRIMITIVE_ARRAY_ELEMENTS table.
+
+--------------------------------------------------------------------------------
+ROOT-CAUSED SIGNATURE 2 -- ABSTRACT-02 "needs to be abstract"
+--------------------------------------------------------------------------------
+The exact RED signature ABSTRACT-02 owns (32-RESEARCH.md § Bug 2, measured) is:
+
+  class <Sub> needs to be abstract, since it has N unimplemented members.
+    def contentLength(): Long = ???
+    def isDuplex(): Boolean = ???
+    def isOneShot(): Boolean = ???
+    def sha256(): okio.ByteString = ???
+
+*** Against the REAL okhttp-jvm this signature is NOT REACHABLE in v1.4. ***
+ANY Scala subclass of the real derived `okhttp3.RequestBody` -- even a bare
+`class X extends okhttp3.RequestBody` with no overrides and no mention of MediaType
+-- fails to compile BEFORE dotc's abstract-member check, because completing
+RequestBody's genuinely-abstract `contentType(): MediaType` reads
+`okhttp3/MediaType.tasty`, which crashes real dotc with:
+
+  Could not read definition method contentType in okhttp-jvm-derived.jar(okhttp3/RequestBody.tasty).
+  Caused by: dotty.tools.dotc.core.UnpicklingError: Could not read definition class MediaType
+  in okhttp-jvm-derived.jar(okhttp3/MediaType.tasty).
+  Caused by: scala.MatchError: 162 (of class java.lang.Integer)
+
+162 == `APPLIEDtpt` (tree tag). This is a PRE-EXISTING member of the A1 / APPLIEDtpt-162
+generics family already catalogued in .planning/research/unsupported-construct-triage.md
+§ A1 and .planning/research/post-v1.4-candidates.md § A -- the SAME family as Phase 30's
+`okhttp3/Handshake` and Phase 31's `Wildcard`/`Lens`. `okhttp3.MediaType` is a
+PREVIOUSLY-UNMEASURED emission site of it -- NOT a sixth v1.4 gap, NOT fixed by
+32-04's `isAbstract` threading, ROUTED TO v1.5 exactly as Wildcard was (31-02:
+recorded-not-fixed). See 32-02-SUMMARY.md § Deviations for the full write-up.
+
+HOW ABSTRACT-02 IS CARRIED AT RUNG 3 IN v1.4:
+  * javap-side (real bytecode flags) -- method 1 above, ASM against the REAL jar:
+    contentLength/isDuplex/isOneShot NON-abstract, sha256 FINAL, contentType/writeTo abstract.
+  * real-scalac-subclass side -- RequestBodyFixtureTest (32-01) method
+    `a Scala subclass implements only the genuinely abstract members`: a real scalac
+    subclass of a real-`RequestBody`-shaped Kotlin fixture (AbstractBody), compiled
+    + executed clean, no MediaType-style blocker. RED now (six concrete members
+    wrongly listed); GREEN with 32-04.
+  * methods 5 & 6 here PIN the real-okhttp MediaType/162 blocker: method 5 asserts a
+    writeTo-only subclass fails EXACTLY with the characterised okhttp3/MediaType
+    scala.MatchError: 162 and with NO `kotlin.type.*` conflation; method 6 does the
+    same for a bare no-override subclass. If either ever COMPILES, the v1.5 A1 fix
+    landed and these must be re-opened as the full ABSTRACT-02 real-library bar.
+
+--------------------------------------------------------------------------------
+PRE-EXISTING OUT-OF-SCOPE okhttp defects -- PRESENT/ABSENT this run
+--------------------------------------------------------------------------------
+* Phase 30 okhttp3/Handshake  scala.MatchError: 162 (APPLIEDtpt) ...... ABSENT in every method's
+  compiler output (RequestBody's reachable closure does not drag Handshake in -- 32-CONTEXT.md's
+  "different reachable closure" expectation confirmed for Handshake). PRE-EXISTING, routed to v1.5.
+* APPLIEDtpt/162 family on ANOTHER okhttp class .................... PRESENT: okhttp3/MediaType
+  (methods 5 & 6). SAME pre-existing A1 family, DIFFERENT emission site, PRE-EXISTING (the engine
+  is byte-identical to Phase 30/31's), OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
+* Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) ... ABSENT.
+  PRE-EXISTING, routed to v1.5.
+
+--------------------------------------------------------------------------------
+FULL PER-METHOD RECORDINGS
+--------------------------------------------------------------------------------
+Individual RequestBodyEvidence recordings (record-before-assert, full compiler output each):
+  32-02-okhttp-surface-measurement-scala-3.8.4.txt   (method 1)
+  32-02-okhttp-derivation-scala-3.8.4.txt            (method 2)
+  32-02-okhttp-create-cluster-scala-3.8.4.txt        (method 3 -- BYTEARRAY-02 RED, full output)
+  32-02-okhttp-ref-control-scala-3.8.4.txt           (method 4 -- measured refinement, full output)
+  32-02-okhttp-abstract-subclass-scala-3.8.4.txt     (method 5 -- MediaType/162 pinned, full output)
+  32-02-okhttp-abstract-anti-vacuity-scala-3.8.4.txt (method 6 -- non-conflation, full output)

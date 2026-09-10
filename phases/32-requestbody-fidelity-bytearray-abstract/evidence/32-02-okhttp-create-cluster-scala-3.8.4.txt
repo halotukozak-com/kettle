@@ -1,0 +1,81 @@
+Scala matrix leg: 3.8.4
+resolved kettle.okhttpJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/okhttp-jvm/5.5.0/cefe1eb26408176d30511420b7e36b065e38bca0/okhttp-jvm-5.5.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/okhttp-jvm/5.5.0/cefe1eb26408176d30511420b7e36b065e38bca0/okhttp-jvm-5.5.0.jar
+report: patched=130 created=0 alreadyAttributed=14 runtimeBacking.backed=186 runtimeBacking.skipped=261
+frontEndDiagnostics.size = 26
+skipped.size = 261
+skipped entries mentioning RequestBody:
+  kettle: okhttp3/RequestBody$.toRequestBody expected okhttp3/RequestBody$Companion.toRequestBody(Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, but that host declares under 'toRequestBody': []
+  kettle: okhttp3/RequestBody$.toRequestBody expected okhttp3/RequestBody$Companion.toRequestBody(Lokio/ByteString;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, but that host declares under 'toRequestBody': []
+  kettle: okhttp3/RequestBody$.toRequestBody expected okhttp3/RequestBody$Companion.toRequestBody(Ljava/io/FileDescriptor;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, but that host declares under 'toRequestBody': []
+  kettle: okhttp3/RequestBody$.toRequestBody expected okhttp3/RequestBody$Companion.toRequestBody(Lkotlin/ByteArray;Lokhttp3/MediaType;II)Lokhttp3/RequestBody;, but that host declares under 'toRequestBody': []
+  kettle: okhttp3/RequestBody$.asRequestBody expected okhttp3/RequestBody$Companion.asRequestBody(Ljava/io/File;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, but that host declares under 'asRequestBody': []
+  kettle: okhttp3/RequestBody$.asRequestBody expected okhttp3/RequestBody$Companion.asRequestBody(Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, but that host declares under 'asRequestBody': []
+  kettle: okhttp3/RequestBody$.create expected okhttp3/RequestBody$Companion.create(Lokhttp3/MediaType;Lkotlin/ByteArray;II)Lokhttp3/RequestBody;, but that host declares under 'create': [create(Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Ljava/lang/String;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;, create(Lokio/ByteString;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Lokio/ByteString;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;, create(Ljava/io/FileDescriptor;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Ljava/io/FileDescriptor;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;, create([BLokhttp3/MediaType;II)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;[BLokhttp3/MediaType;IIILjava/lang/Object;)Lokhttp3/RequestBody;, create(Ljava/io/File;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Ljava/io/File;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;, create(Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;Ljava/lang/String;)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;Lokio/ByteString;)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;[BII)Lokhttp3/RequestBody;, create$default(Lokhttp3/RequestBody$Companion;Lokhttp3/MediaType;[BIIILjava/lang/Object;)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;Ljava/io/File;)Lokhttp3/RequestBody;, create([BLokhttp3/MediaType;I)Lokhttp3/RequestBody;, create([BLokhttp3/MediaType;)Lokhttp3/RequestBody;, create([B)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;[BI)Lokhttp3/RequestBody;, create(Lokhttp3/MediaType;[B)Lokhttp3/RequestBody;]
+  kettle: okhttp3/RequestBody$.EMPTY expected okhttp3/RequestBody$Companion.getEMPTY()Lokhttp3/RequestBody;, but that host declares under 'getEMPTY': []
+  kettle: expected okhttp3/RequestBody$Companion.create$default(Lokhttp3/RequestBody$Companion;Lokhttp3/MediaType;Lkotlin/ByteArray;IIILjava/lang/Object;)Lokhttp3/RequestBody;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+  kettle: expected okhttp3/RequestBody$Companion.create$default(Lokhttp3/RequestBody$Companion;Lokhttp3/MediaType;Lkotlin/ByteArray;IIILjava/lang/Object;)Lokhttp3/RequestBody;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+  kettle: okhttp3/internal/http/HttpMethod$.requiresRequestBody expected okhttp3/internal/http/HttpMethod.requiresRequestBody(Ljava/lang/String;)Z to be an instance method, but it is static; skipped
+  kettle: okhttp3/internal/http/HttpMethod$.permitsRequestBody expected okhttp3/internal/http/HttpMethod.permitsRequestBody(Ljava/lang/String;)Z to be an instance method, but it is static; skipped
+mapperUnsupported.size = 24
+total .tasty entries in the derived jar = 144
+RequestBody tasty entries present:
+  okhttp3/RequestBody.tasty
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+object RequestBodyCreateConsumer {
+  def run(): String = {
+    val bs = Array[Byte](1, 2, 3, 4, 5)
+    val a = okhttp3.RequestBody.create("hello", null)                        // non-byte[], String, 2-arg
+    val b = okhttp3.RequestBody.create(okio.ByteString.encodeUtf8("world"), null) // non-byte[], ByteString, 2-arg
+    val c = okhttp3.RequestBody.create(bs, null)                             // byte[], 2-arg
+    val e = okhttp3.RequestBody.create(bs, null, 0, 5)                       // byte[], 4-arg
+    val f = okhttp3.RequestBody.create(bs)                                   // byte[], 1-arg
+    "" + a.contentLength() + "|" + b.contentLength() + "|" + c.contentLength() + "|" +
+      e.contentLength() + "|" + f.contentLength()
+  }
+}
+
+result.success = false
+result.errorCount = 5
+root-caused signature: kotlin.type.ByteArray
+
+MARKER: Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (30-RESEARCH.md Open Question 2; routed to v1.5)
+MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> ABSENT -- SAME pre-existing A1 generics family (30-RESEARCH.md Open Question 2), a DIFFERENT emission site than Handshake; PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
+MARKER: Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (31-RESEARCH.md; routed to v1.5)
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16648968251632579630/RequestBodyCreateConsumer.scala:6:32 
+6 |    val a = okhttp3.RequestBody.create("hello", null)                        // non-byte[], String, 2-arg
+  |                                ^
+  |      Cannot resolve reference to type kotlin.type.ByteArray.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16648968251632579630/RequestBodyCreateConsumer.scala:7:32 
+7 |    val b = okhttp3.RequestBody.create(okio.ByteString.encodeUtf8("world"), null) // non-byte[], ByteString, 2-arg
+  |                                ^
+  |      Cannot resolve reference to type kotlin.type.ByteArray.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16648968251632579630/RequestBodyCreateConsumer.scala:8:32 
+8 |    val c = okhttp3.RequestBody.create(bs, null)                             // byte[], 2-arg
+  |                                ^
+  |      Cannot resolve reference to type kotlin.type.ByteArray.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16648968251632579630/RequestBodyCreateConsumer.scala:9:32 
+9 |    val e = okhttp3.RequestBody.create(bs, null, 0, 5)                       // byte[], 4-arg
+  |                                ^
+  |      Cannot resolve reference to type kotlin.type.ByteArray.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16648968251632579630/RequestBodyCreateConsumer.scala:10:32 
+10 |    val f = okhttp3.RequestBody.create(bs)                                   // byte[], 1-arg
+   |                                ^
+   |    Cannot resolve reference to type kotlin.type.ByteArray.
+   |    The classfile defining the type might be missing from the classpath.
+5 errors found
+

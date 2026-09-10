@@ -1,0 +1,42 @@
+Scala matrix leg: 3.8.4
+source jar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/com.squareup.okhttp3/okhttp-jvm/5.5.0/cefe1eb26408176d30511420b7e36b065e38bca0/okhttp-jvm-5.5.0.jar
+
+=== okhttp3.RequestBody$Companion `create` cluster (re-measured from the real jar) ===
+32-RESEARCH.md transcription: 15 create overloads, 7 taking byte[], 6 create$default bridges
+MEASURED create overloads = 15
+MEASURED create overloads taking byte[] ([B) = 7
+MEASURED create$default bridges = 7
+create descriptors:
+  (Ljava/io/File;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Ljava/io/FileDescriptor;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Ljava/io/File;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Ljava/lang/String;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;Lokio/ByteString;)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;[B)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;[BI)Lokhttp3/RequestBody;
+  (Lokhttp3/MediaType;[BII)Lokhttp3/RequestBody;
+  (Lokio/ByteString;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  (Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;)Lokhttp3/RequestBody;
+  ([B)Lokhttp3/RequestBody;
+  ([BLokhttp3/MediaType;)Lokhttp3/RequestBody;
+  ([BLokhttp3/MediaType;I)Lokhttp3/RequestBody;
+  ([BLokhttp3/MediaType;II)Lokhttp3/RequestBody;
+create$default descriptors:
+  (Lokhttp3/RequestBody$Companion;Ljava/io/File;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Ljava/io/FileDescriptor;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Ljava/lang/String;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokhttp3/MediaType;[BIIILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokio/ByteString;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;Lokio/Path;Lokio/FileSystem;Lokhttp3/MediaType;ILjava/lang/Object;)Lokhttp3/RequestBody;
+  (Lokhttp3/RequestBody$Companion;[BLokhttp3/MediaType;IIILjava/lang/Object;)Lokhttp3/RequestBody;
+
+=== okhttp3.RequestBody 6-method abstract/concrete/final split (ABSTRACT-02 table) ===
+32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot open-with-body; sha256 final
+  contentLength()J  abstract=false final=false
+  contentType()Lokhttp3/MediaType;  abstract=true final=false
+  isDuplex()Z  abstract=false final=false
+  isOneShot()Z  abstract=false final=false
+  sha256()Lokio/ByteString;  abstract=false final=true
+  writeTo(Lokio/BufferedSink;)V  abstract=true final=false
+RequestBody non-static non-synthetic instance fields (expected NONE -- zero properties): []
