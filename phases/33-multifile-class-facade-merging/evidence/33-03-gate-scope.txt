@@ -1,0 +1,173 @@
+================================================================================
+33-03 Task 2B -- MEASURED dependency-scoped gate scope for Phase 33
+================================================================================
+Measured: 2026-09-10 (Scala default leg 3.8.4)
+Purpose: 33-05's own verification and 33-06's closing gate apply this scope; this file is the MEASURED,
+module-specific basis, not a transplanted Phase-32 assumption.
+Rule under measurement: ROADMAP.md § Constraints, "Dependency-scoped closing gate for Phases 32-33" (user
+decision 2026-09-09) -- VERBATIM:
+
+  "Module scope: run :test for the module(s) this phase edited src/main in + their build-graph
+   reverse-dependencies + kettle-testkit; a module the frozen-boundary proof shows byte-unchanged AND with no
+   changed dependency may be skipped, and GATE-EVIDENCE.md must list exactly which suites ran / were skipped
+   and why. Matrix scope: scalac-version-sensitive suites (anything invoking the real Scala oracle --
+   kettle-testkit consumer-proof / oracle tests, kettle-consumer) run on BOTH legs (3.3.8 + 3.8.4)
+   sequentially; pure Kettle-output unit suites (kettle-model / kettle-mapper / kettle-tasty-emitter
+   golden-byte + tree-shape tests, no scalac invocation) run ONCE on the default leg."
+
+ROADMAP.md also notes: "Phase 33 is the rule's second and last user and should not have to re-measure" --
+this refers strictly to the per-module `scalaOracle` SENSITIVITY basis (which modules invoke real scalac at
+all), NOT the MODULE SCOPE, which is phase-specific: Phase 32 changed `kettle-model`/`kettle-mapper`/
+`kettle-tasty-emitter` `src/main`; Phase 33 changes ONLY `kettle-metadata-frontend` `src/main` (33-04). These
+are DIFFERENT changed modules with DIFFERENT reverse-dependency sets, so the MODULE-scope table is re-derived
+here even though the raw `scalaOracle` counts themselves are re-confirmed (not re-discovered) to be identical
+to Phase 32's own measurement.
+
+--------------------------------------------------------------------------------
+## 1. RAW MEASUREMENT -- `grep -c scalaOracle`, per module, ALL NINE listed modules
+--------------------------------------------------------------------------------
+$ grep -c scalaOracle kettle-model/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-mapper/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-metadata-frontend/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-tasty-emitter/build.gradle.kts
+7
+$ grep -c scalaOracle kettle-compiler-plugin/build.gradle.kts
+7
+$ grep -c scalaOracle kettle-consumer/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-consumer-support/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-testkit/build.gradle.kts
+7
+$ grep -c scalaOracle kettle-gradle-plugin/build.gradle.kts
+7
+
+Classification (count of 0 => DEFAULT LEG ONLY, no real scalac invoked; non-zero => BOTH LEGS,
+scalac-version-sensitive):
+
+| module                   | scalaOracle | classification    |
+|--------------------------|-------------|--------------------|
+| kettle-model             | 0           | DEFAULT LEG ONLY   |
+| kettle-mapper            | 0           | DEFAULT LEG ONLY   |
+| kettle-metadata-frontend | 0           | DEFAULT LEG ONLY   |
+| kettle-tasty-emitter     | 7           | BOTH LEGS          |
+| kettle-compiler-plugin   | 7           | BOTH LEGS          |
+| kettle-consumer          | 0           | DEFAULT LEG ONLY   |
+| kettle-consumer-support  | 0           | DEFAULT LEG ONLY   |
+| kettle-testkit           | 7           | BOTH LEGS          |
+| kettle-gradle-plugin     | 7           | BOTH LEGS          |
+
+These counts are IDENTICAL to Phase 32's own `32-02-gate-scope.txt` measurement for the eight modules that
+document shared (kettle-gradle-plugin was not separately listed by 32-02, since it was out of Phase 32's own
+module scope; measured here for completeness because this plan's own Task 2 instruction lists it explicitly)
+-- consistent with ROADMAP.md's note that the `scalaOracle` SENSITIVITY basis itself needs no re-discovery.
+
+--------------------------------------------------------------------------------
+## 2. Reverse-dependency set of :kettle-metadata-frontend (the module 33-04 changes `src/main` in)
+--------------------------------------------------------------------------------
+$ grep -rn 'project(":kettle-metadata-frontend")' --include=build.gradle.kts .
+
+build.gradle.kts:39:        // implementation(project(":kettle-metadata-frontend")) becomes a real Maven <dependency> once
+kettle-tasty-emitter/build.gradle.kts:41:    testImplementation(project(":kettle-metadata-frontend"))
+kettle-consumer/build.gradle.kts:15:    implementation(project(":kettle-metadata-frontend"))
+kettle-testkit/build.gradle.kts:610:    testImplementation(project(":kettle-metadata-frontend"))
+kettle-compiler-plugin/build.gradle.kts:54:    testImplementation(project(":kettle-metadata-frontend"))
+
+The root `build.gradle.kts:39` hit is a COMMENT (`// implementation(project(...)) becomes a real Maven
+<dependency> once ...`), not a real dependency declaration -- excluded.
+
+| depending module       | configuration      | real build-graph reverse-dep? |
+|-------------------------|--------------------|--------------------------------|
+| kettle-tasty-emitter    | testImplementation | YES -- its own test suites (*GroundTruthTest etc.) compile against kettle-metadata-frontend's test classpath |
+| kettle-consumer         | implementation     | YES -- production dependency; DerivedJarAssembler's whole pipeline runs the real MetadataModuleExtractor |
+| kettle-testkit          | testImplementation | YES -- already unconditionally in scope per the rule's own "+ kettle-testkit" clause |
+| kettle-compiler-plugin  | testImplementation | YES -- its own consumer-proof / extension tests compile against kettle-metadata-frontend's test classpath |
+
+Transitive reach check -- does any OTHER module depend on kettle-metadata-frontend only THROUGH one of these
+four (a second-order reverse-dep)? Checked every module's own `project(":...")` lines:
+
+$ grep -n 'project(":kettle-' kettle-gradle-plugin/build.gradle.kts
+    implementation(project(":kettle-model"))
+    implementation(project(":kettle-consumer-support"))
+    testImplementation(project(":kettle-testkit"))
+
+kettle-gradle-plugin depends on kettle-model, kettle-consumer-support (both `implementation`) and
+kettle-testkit (`testImplementation` ONLY, for its own test fixtures) -- it does NOT depend on kettle-consumer
+or kettle-metadata-frontend, directly or transitively via an `implementation`/`api` chain. Its
+`testImplementation(project(":kettle-testkit"))` pulls in kettle-testkit's published TEST-artifact jar only
+(Gradle's `testImplementation`-of-another-project's-test-output does not further expose THAT project's own
+transitive `testImplementation` dependencies to a THIRD project) -- so kettle-gradle-plugin is genuinely NOT a
+reverse-dependency of kettle-metadata-frontend, even though it IS one of kettle-model (Phase 32's own
+finding).
+
+$ grep -n 'project(":kettle-' kettle-mapper/build.gradle.kts
+    api(project(":kettle-model"))
+
+kettle-mapper depends only on kettle-model -- NOT a reverse-dep of kettle-metadata-frontend.
+
+kettle-model and kettle-consumer-support declare no `project(":kettle-...")` dependencies at all -- neither is
+a reverse-dep of anything.
+
+--------------------------------------------------------------------------------
+## 3. Proposed per-module gate table for 33-06
+--------------------------------------------------------------------------------
+In scope = kettle-metadata-frontend (the changed module) + its measured reverse-deps (kettle-consumer,
+kettle-tasty-emitter, kettle-compiler-plugin) + kettle-testkit (always included per the rule's own clause;
+also already a measured reverse-dep independently).
+
+| module                   | in scope? | once or both legs? | measured reason |
+|--------------------------|-----------|---------------------|------------------|
+| kettle-model             | NO        | (skipped)           | not a reverse-dep of kettle-metadata-frontend (no `project(":kettle-metadata-frontend")` reference anywhere in its own or its dependents' graph reaching it); byte-unchanged candidate |
+| kettle-mapper             | NO        | (skipped)           | depends only on kettle-model (`api`); no path to kettle-metadata-frontend; byte-unchanged candidate |
+| kettle-metadata-frontend | YES       | ONCE (default leg)  | the CHANGED module itself (33-04's `src/main` edit); `grep -c scalaOracle` = 0, no real scalac invoked by its own suite |
+| kettle-tasty-emitter     | YES       | BOTH LEGS           | measured reverse-dep (`testImplementation`); `grep -c scalaOracle` = 7, its `*GroundTruthTest` suites compile real Scala |
+| kettle-compiler-plugin   | YES       | BOTH LEGS           | measured reverse-dep (`testImplementation`); `grep -c scalaOracle` = 7, its consumer-proof/extension tests compile real Scala |
+| kettle-consumer          | YES       | ONCE (default leg)  | measured reverse-dep (`implementation`, production); `grep -c scalaOracle` = 0, drives DerivedJarAssembler but invokes no scalac |
+| kettle-consumer-support  | NO        | (skipped)           | no `project(":...")` dependencies at all; no path to kettle-metadata-frontend; byte-unchanged candidate |
+| kettle-testkit           | YES       | BOTH LEGS           | always in scope per the rule's own clause, AND independently a measured reverse-dep; `grep -c scalaOracle` = 7, the consumer-proof/oracle harness itself (this plan's own KotlinxDatetimeConsumerProofTest lives here) |
+| kettle-gradle-plugin     | NO        | (skipped)           | measured NOT a reverse-dep of kettle-metadata-frontend (depends on kettle-model/kettle-consumer-support/kettle-testkit(test) only, no path to kettle-consumer or kettle-metadata-frontend); frozen delivery-layer module all of v1.4 regardless; byte-unchanged candidate |
+
+**Proposed SKIP list**: kettle-model, kettle-mapper, kettle-consumer-support, kettle-gradle-plugin.
+**Exact justification** (both conjuncts required, per the rule): (a) byte-unchanged `src/main` -- none of
+these four modules' `src/main` is touched anywhere in Phase 33 (33-04 is scoped exclusively to
+`kettle-metadata-frontend/src/main`, per `33-CONTEXT.md`'s own frozen-boundary statement); AND (b) no changed
+dependency -- none of the four has any `project(":...")` edge, direct or transitive, reaching
+`kettle-metadata-frontend`. 33-06 MUST re-verify conjunct (a) against its own frozen-boundary
+`git diff --name-only -- '*/src/main/*'` proof (this measurement only establishes conjunct (b), the
+build-graph half) before actually honouring the skip.
+
+**Proposed RUN list**: kettle-metadata-frontend (once, default leg), kettle-consumer (once, default leg),
+kettle-tasty-emitter (both legs), kettle-compiler-plugin (both legs), kettle-testkit (both legs).
+
+--------------------------------------------------------------------------------
+## 4. Why Phase 32's own table is NOT transferable
+--------------------------------------------------------------------------------
+Phase 32 changed `src/main` in kettle-model, kettle-mapper AND kettle-tasty-emitter (32-03's
+`Scala3TypeMapping` primitive-array table, 32-04's `isAbstract` field + placeholder-rhs write). Because
+kettle-model sits at the ROOT of this project's dependency graph, ITS reverse-dependency set is nearly the
+WHOLE project -- Phase 32's own `32-02-gate-scope.txt` measured that set as "every module except
+kettle-consumer-support", i.e. all 8 gated modules ran.
+
+Phase 33 changes `src/main` in `kettle-metadata-frontend` ONLY -- a module in the MIDDLE of the graph
+(depends on kettle-model; is depended on by kettle-consumer/kettle-tasty-emitter(test)/
+kettle-compiler-plugin(test)/kettle-testkit(test), but NOT by kettle-mapper, kettle-model itself,
+kettle-consumer-support, or kettle-gradle-plugin). This is a STRICTLY SMALLER, DIFFERENT reverse-dependency
+set than Phase 32's -- four modules (kettle-model, kettle-mapper, kettle-consumer-support,
+kettle-gradle-plugin) that Phase 32 had to run are proposed for SKIP here. This is exactly why the rule says
+MEASURED, not assumed, even though the underlying `scalaOracle` SENSITIVITY basis (which modules invoke real
+scalac at all) does not need re-discovery: the sensitivity basis is a property of each module's OWN
+`build.gradle.kts` (does not change between phases); the MODULE SCOPE is a property of WHICH module's
+`src/main` the CURRENT phase changed (changes every phase).
+
+--------------------------------------------------------------------------------
+## Notes
+--------------------------------------------------------------------------------
+- This measurement is dependency-graph analysis only -- no `:test` task was run for this table (Task 2A's
+  seven-module baseline run is the actual pre-fix `:test` execution, covering five of the five
+  DEFAULT-LEG-ONLY-classified modules already, plus kettle-tasty-emitter and kettle-compiler-plugin on the
+  default leg only; 33-06 is responsible for the BOTH-LEGS re-run of the three BOTH-LEGS in-scope modules).
+- No source file was changed to produce this file: `git diff --name-only -- '*/src/main/*'` and
+  `-- '*/src/test/*'` both print nothing (verified below).

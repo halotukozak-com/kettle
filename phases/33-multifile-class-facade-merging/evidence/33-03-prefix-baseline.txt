@@ -1,0 +1,82 @@
+================================================================================
+33-03 Task 2A -- Pre-fix engine baseline (DEFAULT leg, seven modules)
+================================================================================
+Measured: 2026-09-10 (Scala default leg 3.8.4; no -PscalaTestVersion override)
+Purpose: the number 33-05 (THE FIX's own verification) and 33-06 (the closing gate) compare against. Any
+post-fix movement in these counts must be explained, never silently absorbed.
+
+kettle-testkit is DELIBERATELY EXCLUDED from this baseline -- 33-02 (MultiFileFacadeFixtureTest, methods 2/3)
+and 33-03 (KotlinxDatetimeConsumerProofTest, methods 3/4/6) made it intentionally RED as part of this phase's
+own regression-bar authoring. Its own pre-fix expected-RED state is recorded in
+`evidence/33-03-kotlinx-datetime-red-scala-3.8.4.txt` and `evidence/33-02-fixture-red-scala-3.8.4.txt`, not
+here.
+
+--------------------------------------------------------------------------------
+## Command, exit code, wall time
+--------------------------------------------------------------------------------
+$ ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test :kettle-tasty-emitter:test \
+    :kettle-consumer:test :kettle-consumer-support:test :kettle-compiler-plugin:test --rerun-tasks
+
+Started:   2026-09-10T14:50:37Z
+Finished:  2026-09-10T14:59:37Z
+
+BUILD SUCCESSFUL in 8m 59s
+55 actionable tasks: 55 executed
+Exit code: 0
+
+**This baseline is GREEN.** Per this plan's own STOP-AND-REPORT clause ("A pre-existing failure before the
+fix invalidates every later attribution"): no STOP condition was triggered.
+
+--------------------------------------------------------------------------------
+## Aggregate counts (read from the real JUnit XML under <module>/build/test-results/test/*.xml,
+## NOT console grep -- kettle-model and kettle-metadata-frontend have no
+## testLogging { exceptionFormat = FULL }, a documented trap per STATE.md § Blockers/Concerns)
+--------------------------------------------------------------------------------
+Total test classes (XML report files) across all seven modules: 178
+Total tests:    1389
+Total failures: 0
+Total errors:   0
+Total skipped:  0
+
+--------------------------------------------------------------------------------
+## Per-module breakdown
+--------------------------------------------------------------------------------
+| module                   | test XML files (classes) | tests | failures | errors | skipped |
+|--------------------------|---------------------------|-------|----------|--------|---------|
+| kettle-model             | 7                         | 135   | 0        | 0      | 0       |
+| kettle-mapper            | 19                        | 233   | 0        | 0      | 0       |
+| kettle-metadata-frontend | 14                        | 81    | 0        | 0      | 0       |
+| kettle-tasty-emitter     | 53                        | 437   | 0        | 0      | 0       |
+| kettle-consumer          | 6                         | 33    | 0        | 0      | 0       |
+| kettle-consumer-support  | 2                         | 19    | 0        | 0      | 0       |
+| kettle-compiler-plugin   | 77                        | 451   | 0        | 0      | 0       |
+| **TOTAL**                | **178**                  | **1389** | **0**  | **0**  | **0**   |
+
+Measurement method (per-module, reproducible):
+
+    python3 -c "
+    import glob, xml.etree.ElementTree as ET
+    files = glob.glob('<module>/build/test-results/test/TEST-*.xml')
+    tests = failures = errors = skipped = 0
+    for f in files:
+        root = ET.parse(f).getroot()
+        tests += int(root.attrib.get('tests', 0))
+        failures += int(root.attrib.get('failures', 0))
+        errors += int(root.attrib.get('errors', 0))
+        skipped += int(root.attrib.get('skipped', 0))
+    print(len(files), tests, failures, errors, skipped)
+    "
+
+--------------------------------------------------------------------------------
+## Notes
+--------------------------------------------------------------------------------
+- All seven modules' test suites are GREEN pre-fix -- zero failures, zero errors, zero skipped, read from the
+  real JUnit XML (never console output) for kettle-model and kettle-metadata-frontend specifically, which
+  carry no `testLogging { exceptionFormat = FULL }` and would otherwise silently truncate console-based
+  counting.
+- `kettle-metadata-frontend` (the module 33-04 will change `src/main` in) is itself part of this baseline and
+  is fully GREEN pre-fix (81 tests, 14 classes, zero failures) -- 33-04's fix must not regress this count
+  without an explained, expected reason (the four pre-identified downstream test edits named in
+  `33-GROUND-TRUTH.md` § "Known, expected downstream test edits").
+- This run used `--rerun-tasks` (never cached) on the DEFAULT leg only (no `-PscalaTestVersion` override), per
+  this plan's own Task 2A instruction.
