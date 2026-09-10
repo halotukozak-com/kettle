@@ -1,0 +1,175 @@
+# 33-02 Task 2 -- MultiFileFacadeFixtureTest, RED BY DESIGN, captured verbatim
+
+## Command and exit code
+
+$ ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest"
+exit code: 1 (BUILD FAILED -- "There were failing tests")
+
+Scala matrix leg: 3.8.4 (this project's default leg)
+
+## Per-method verdicts (4 tests completed, 2 failed -- EXACTLY methods 2 and 3, as required)
+
+1. `the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name` -- PASSED
+   (anti-vacuity guard, GREEN from the start, per design)
+2. `the two parts extract into exactly ONE merged KFileDecl` -- FAILED
+   (RED until 33-04, per design)
+3. `a Scala consumer calls both colliding overloads and both halves' members` -- FAILED
+   (RED until 33-04, per design)
+4. `derivation itself is healthy -- the fixture derives without throwing and emits both halves' backing` -- PASSED
+   (anti-vacuity guard, GREEN from the start, per design)
+
+`4 tests completed, 2 failed` -- exactly methods 2 and 3, exactly as required. Methods 2/3 did NOT
+unexpectedly PASS (which would have meant STOP-AND-REPORT per this plan's own constraint) -- both failed
+for precisely the pre-identified reason.
+
+## Method 2's pre-fix two-KFileDecl shape, quoted in full
+
+```
+MultiFileFacadeFixtureTest > the two parts extract into exactly ONE merged KFileDecl() FAILED
+    org.opentest4j.AssertionFailedError: expected exactly ONE KFileDecl in package kettle.multifile post-fix; observed=[MergeA.kt, MergeB.kt]. RED until 33-04's `MultiFileClassPart` grouping-key change; pre-fix this yields two KFileDecls (MergeA.kt, MergeB.kt) -- see 33-GROUND-TRUTH.md § 'What Kettle does today'.
+
+    # 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar
+    fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+
+    ## KFileDecls in package kettle.multifile (2)
+    fileName=MergeA.kt | facadeBaseName=MergeA | jvmFacadeInternalName=kettle/multifile/Merged
+      functions:
+        render(Int) | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+      properties:
+        commonTag | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    fileName=MergeB.kt | facadeBaseName=MergeB | jvmFacadeInternalName=kettle/multifile/Merged
+      functions:
+        render(String) | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+      properties:
+        jvmTag | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+
+    ## diagnostics (0)
+     ==> expected: <1> but was: <2>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest.the two parts extract into exactly ONE merged KFileDecl(MultiFileFacadeFixtureTest.kt:241)
+```
+
+Both parts already carry the CORRECT `jvmFacadeInternalName == "kettle/multifile/Merged"` (the front-end
+already reads `metadata.facadeClassName` correctly) -- the bug is EXCLUSIVELY that the grouping-map KEY
+passed to `groupFor(...)` is each part's own `SourceFile`-derived `fileName` (`MergeA.kt`/`MergeB.kt`),
+never the shared `facadeInternalName`, so the two parts land in two separate `KFileDecl`s instead of one.
+Exactly the mechanism 33-GROUND-TRUTH.md names at `MetadataModuleExtractor.kt`'s `MultiFileClassPart`
+branch, reproduced here synthetically end-to-end for the first time (33-01 only measured the SPLIT, never
+authored a genuinely colliding pair -- 33-RESEARCH.md Open Question 3).
+
+## Method 3's real dotc diagnostic, quoted verbatim
+
+```
+MultiFileFacadeFixtureTest > a Scala consumer calls both colliding overloads and both halves' members(Path) FAILED
+    org.opentest4j.AssertionFailedError: expected the Scala consumer to compile -Werror on Scala 3.8.4. Pre-33-04 this is the required RED, with the real dotc `Toplevel definition render` diagnostic (present=true).
+
+    -- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src10335686321291552187/MultiFileConsumer.scala:4:22
+    4 |  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+      |                      ^
+      |Toplevel definition render is defined in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10241598633341453710/multifile-derived.jar(kettle/multifile/MergeA$package.tasty)
+      |and also in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10241598633341453710/multifile-derived.jar(kettle/multifile/MergeB$package.tasty)
+      |One of these files should be removed from the classpath.
+    1 error found
+     ==> expected: <true> but was: <false>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+        at app//org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+        at app//org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+        at app//dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest.a Scala consumer calls both colliding overloads and both halves' members(MultiFileFacadeFixtureTest.kt:359)
+```
+
+This is the SAME real dotc diagnostic shape 33-RESEARCH.md quotes verbatim against the real
+kotlinx-datetime-jvm `LocalDateTime` collision, reproduced here synthetically against this plan's own
+brand-new fixture -- `render` in place of `LocalDateTime`, `kettle/multifile/MergeA$package.tasty` /
+`kettle/multifile/MergeB$package.tasty` in place of `LocalDateTimeJvm$package.tasty` /
+`LocalDateTime$package.tasty` (both are the SAME two independently-emitted `$package` Scala units, one per
+pre-fix-split `KFileDecl`, exactly the mechanism Method 2 measured directly against the front-end).
+
+Note the derived jar's `$package` entries are named after the SPLIT `KFileDecl`s' own `facadeBaseName`
+(`MergeA`, `MergeB` -- pre-fix), NOT after the shared Kotlin facade (`Merged`) -- confirming the collision
+originates in the front-end's `KFileDecl` split (Method 2), not anywhere downstream in the mapper or
+emitter (both of which are UNCHANGED by this plan and by 33-04's fix, per 33-GROUND-TRUTH.md).
+
+## Full console `:kettle-testkit:test` output (verbatim, this run)
+
+```
+> Task :kettle-testkit:test
+
+MultiFileFacadeFixtureTest > the two parts extract into exactly ONE merged KFileDecl() FAILED
+    org.opentest4j.AssertionFailedError: expected exactly ONE KFileDecl in package kettle.multifile post-fix; observed=[MergeA.kt, MergeB.kt]. RED until 33-04's `MultiFileClassPart` grouping-key change; pre-fix this yields two KFileDecls (MergeA.kt, MergeB.kt) -- see 33-GROUND-TRUTH.md § 'What Kettle does today'.
+
+    # 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar
+    fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+
+    ## KFileDecls in package kettle.multifile (2)
+    fileName=MergeA.kt | facadeBaseName=MergeA | jvmFacadeInternalName=kettle/multifile/Merged
+      functions:
+        render(Int) | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+      properties:
+        commonTag | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    fileName=MergeB.kt | facadeBaseName=MergeB | jvmFacadeInternalName=kettle/multifile/Merged
+      functions:
+        render(String) | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+      properties:
+        jvmTag | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+
+    ## diagnostics (0)
+     ==> expected: <1> but was: <2>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest.the two parts extract into exactly ONE merged KFileDecl(MultiFileFacadeFixtureTest.kt:241)
+
+MultiFileFacadeFixtureTest > derivation itself is healthy -- the fixture derives without throwing and emits both halves' backing(Path) PASSED
+
+MultiFileFacadeFixtureTest > a Scala consumer calls both colliding overloads and both halves' members(Path) FAILED
+    org.opentest4j.AssertionFailedError: expected the Scala consumer to compile -Werror on Scala 3.8.4. Pre-33-04 this is the required RED, with the real dotc `Toplevel definition render` diagnostic (present=true).
+
+    -- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src10335686321291552187/MultiFileConsumer.scala:4:22
+    4 |  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+      |                      ^
+      |Toplevel definition render is defined in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10241598633341453710/multifile-derived.jar(kettle/multifile/MergeA$package.tasty)
+      |and also in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10241598633341453710/multifile-derived.jar(kettle/multifile/MergeB$package.tasty)
+      |One of these files should be removed from the classpath.
+    1 error found
+     ==> expected: <true> but was: <false>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+        at app//org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+        at app//org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+        at app//dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest.a Scala consumer calls both colliding overloads and both halves' members(MultiFileFacadeFixtureTest.kt:359)
+
+MultiFileFacadeFixtureTest > the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name() PASSED
+
+4 tests completed, 2 failed
+
+> Task :kettle-testkit:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-testkit:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+```
+
+## Cross-reference to per-method evidence files (33-02, this run, Scala 3.8.4 leg)
+
+- `33-02-fixture-shape-scala-3.8.4.txt` -- Method 1's full recorded shape (anti-vacuity guard)
+- `33-02-extraction-scala-3.8.4.txt` -- Method 2's full recorded extraction (RED)
+- `33-02-rung3-scala-3.8.4.txt` -- Method 3's full recorded compile+run report (RED)
+- `33-02-derivation-health-scala-3.8.4.txt` -- Method 4's full recorded derivation report (anti-vacuity guard)
