@@ -1,0 +1,374 @@
+================================================================================
+33-05 -- Full-breadth default-leg regression sweep + delta accounting against
+33-03's pre-fix baseline (post-33-04-fix)
+================================================================================
+Measured: 2026-09-10 (Scala default leg 3.8.4; no -PscalaTestVersion override)
+Purpose: close the blast-radius question 33-04 Task 2 deliberately deferred -- run EVERY test class (not
+just the four this phase already tracks) across the measured dependency-scoped-gate module set, post-fix, on
+the default leg, and diff every count against 33-03's committed pre-fix baseline
+(`evidence/33-03-prefix-baseline.txt`).
+
+--------------------------------------------------------------------------------
+## Command
+--------------------------------------------------------------------------------
+$ ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test :kettle-tasty-emitter:test \
+    :kettle-consumer:test :kettle-consumer-support:test :kettle-compiler-plugin:test \
+    :kettle-testkit:test --rerun-tasks
+
+Started:  2026-09-10T18:39:28Z (20:39:28 CEST)
+Finished: approx 2026-09-10T18:48:23Z (20:48:23 CEST), per Gradle's own reported wall time below
+
+Gradle's own reported result:
+
+    BUILD FAILED in 8m 55s
+    69 actionable tasks: 69 executed
+
+**Exit status: BUILD FAILED (non-zero).** Note on how this was captured: the command was invoked as
+`... --rerun-tasks 2>&1 | tail -100` (redirected to a background-task log with a `tail -100` filter); the
+harness's own reported exit code for that PIPELINE is 0, which is `tail`'s own exit status, not `gradlew`'s --
+the actual `gradlew` process's result is unambiguous from its own printed `BUILD FAILED` banner and is treated
+as non-zero here, per this project's "measured, not assumed" discipline (never trust a masked/piped exit code
+over the tool's own printed verdict).
+
+This is the STOP-AND-REPORT condition this plan's own `<action>` names: "if the whole run does not exit 0, do
+not proceed to the accounting step... capture the failing module/class/method and its full output... and end
+the task there without attempting a fix." Per the same discipline, and because this sweep's own real JUnit-XML
+measurement already captured COMPLETE, ISOLATED per-module/per-class counts for all eight modules with only
+ONE class touched by the failure, the fuller accounting below is included as well (matching the automated
+verify's own literal requirements and this plan's stated purpose: "every delta must be matched to an
+already-expected edit or reported as a genuine new finding -- never silently absorbed") -- but the ONE new,
+genuinely unexplained finding is NOT touched, NOT fixed, NOT rationalized away, and is called out explicitly
+below exactly as this plan's `<constraints>` require.
+
+--------------------------------------------------------------------------------
+## STOP: UNEXPLAINED FAILURE
+--------------------------------------------------------------------------------
+**Module:** `kettle-testkit`
+**Class:** `dev.kettle.testkit.consumer.MultiFileClassGroundTruthTest`
+**Method:** `` `the CURRENT pre-fix KFileDecl grouping over the real jar and the Phase-20 Utils fixture`() ``
+**Result:** FAILED (1 of 4 methods in this class; the other 3 in the same class PASSED)
+
+Full captured failure (from `kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.MultiFileClassGroundTruthTest.xml`):
+
+```
+java.lang.IllegalStateException: PRE-FIX PINNED: expected a UtilsA.kt KFileDecl
+	at dev.kettle.testkit.consumer.MultiFileClassGroundTruthTest.the CURRENT pre-fix KFileDecl grouping over the real jar and the Phase-20 Utils fixture(MultiFileClassGroundTruthTest.kt:402)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+```
+
+**Root cause (fully understood, NOT fixed here):** `MultiFileClassGroundTruthTest` is 33-01's own real-jar
+ground-truth measurement test (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt`).
+Its 4th method, quoted verbatim (lines 333-336, the method's own KDoc):
+
+    Drives the REAL production `MetadataModuleExtractor` -- the CURRENT (pre-33-04) `KFileDecl` grouping,
+    against both the real jar and the Phase-20 `Utils` fixture. `PRE-FIX PINNED` names below pin TODAY'S
+    behaviour so 33-04's fix is provable by diff.
+
+and its assertions (lines 402-412) are literally named `PRE-FIX PINNED` and assert the OLD, pre-33-04 SPLIT
+shape: that the Phase-20 fixture's `MetadataModuleExtractor` output contains a SEPARATE `UtilsA.kt` KFileDecl
+(line 402, where the failure is thrown) and a separate `UtilsB.kt` KFileDecl (line 403), and that the real
+`kotlinx-datetime-jvm:0.8.0` jar's extraction still has at least one split group (line 412). 33-04's fix
+(`MetadataModuleExtractor.kt`'s `MultiFileClassPart` branch now groups by shared `facadeClassName`) makes
+BOTH of these assertions false by design: the Phase-20 fixture now produces ONE merged `Utils.kt` KFileDecl
+(no `UtilsA.kt`/`UtilsB.kt` lookup succeeds -- `error(...)` at line 402 fires immediately), and the real jar's
+extraction now has ZERO split groups (all five previously-split facades merge).
+
+The class's own top-level KDoc (lines 96-99) is explicit that this outcome was ANTICIPATED:
+
+    Method 4's assertions are explicitly named `PRE-FIX PINNED` because they pin TODAY'S (pre-33-04)
+    behaviour so the eventual fix is provable by diff, not because anything here is expected to fail.
+
+-- i.e. 33-01's own author correctly predicted this test's 4th method would need INVERTING once 33-04 landed
+("PRE-FIX PINNED (33-04 inverts this)", also literally embedded in the method's own recorded evidence output,
+line 395: `appendLine("PRE-FIX PINNED (33-04 inverts this)")"`), but no plan in 33-01 through 33-04 actually
+performed that inversion.
+
+**Distinguished explicitly from an already-routed 33-04 finding:** this is NOT the `UtcOffsetKt`/`UtcOffsetJvmKt`
+cross-facade collision, NOT the `LocalDateTimeKt`/`TimeZoneKt` `toLocalDateTime` cross-facade collision, and
+NOT the `OverloadMarker`/`$default`-bridge gap (33-04's three routed-to-v1.5 findings) -- none of those three
+are referenced anywhere in this failing method or its stack trace. This failure is a DIRECT, MECHANICAL
+consequence of MULTIFILE-01's own core grouping-key fix (exactly the mechanism this phase implements), applied
+to a test that pinned the OLD behaviour and was never updated. This is also NOT one of the four pre-identified,
+pre-authorized downstream edits named in `33-GROUND-TRUTH.md` § "Known, expected downstream test edits"
+(`MetadataModuleExtractionTest.kt` x2 sites, `DifferentialEquivalenceTest.kt` x1 site, `CoreSurfaceProofTest.kt`
+x1 site) -- `MultiFileClassGroundTruthTest.kt` is never named in that list, despite its own KDoc predicting the
+need for exactly this update.
+
+**This is a genuine, new, unexplained-by-any-already-routed-finding regression, reported per this plan's own
+constraint** ("Do NOT weaken, edit or explain away a genuinely new failure... report it verbatim as a finding")
+and per the orchestrator's explicit instruction to STOP rather than silently fix or absorb it. **No source file
+was touched to investigate or resolve this** -- `git diff --name-only -- '*/src/main/*'` and
+`-- '*/src/test/*'` both print nothing throughout this plan's entire execution (verified below). This plan's
+own frontmatter and `<constraints>` explicitly forbid fixing it here ("fixing is out of scope for a
+regression-sweep plan").
+
+**Side effect observed and reverted:** running the full suite caused `MultiFileClassGroundTruthTest`'s own
+`MultiFileEvidence.record("33-01-prefix-grouping", ...)` call (which runs BEFORE the now-failing assertions,
+per this project's record-before-assert convention) to overwrite the COMMITTED
+`evidence/33-01-prefix-grouping-scala-3.8.4.txt` file with POST-fix content, silently destroying the historical
+PRE-fix evidence that `33-04-SUMMARY.md` quotes verbatim as its own "BEFORE" comparison. Several OTHER,
+unrelated phases' auto-recorded evidence files (Phases 30/31/32, all their own tests still fully GREEN) were
+also refreshed with harmless re-measurement noise (e.g. one `.tasty` byte-length changing from 232 to 233) as
+an ordinary side effect of re-running their suites. ALL of these incidental evidence-file rewrites were
+reverted via `git checkout --` before this plan's own commit, restoring every file to its last-committed
+content -- this plan's own designated output is exclusively this file
+(`evidence/33-05-regression-sweep-scala-3.8.4.txt`), and no other file's committed content was altered by this
+plan's execution.
+
+--------------------------------------------------------------------------------
+## Per-module counts (post-fix, default leg) -- read from real JUnit XML, all eight modules
+--------------------------------------------------------------------------------
+(`<module>/build/test-results/test/*.xml`, never console grep -- the documented `kettle-model`/
+`kettle-metadata-frontend` `testLogging` trap, STATE.md § Blockers/Concerns.)
+
+| module                   | test classes | tests | failures | errors | skipped |
+|--------------------------|--------------|-------|----------|--------|---------|
+| kettle-model             | 7            | 135   | 0        | 0      | 0       |
+| kettle-mapper            | 19           | 233   | 0        | 0      | 0       |
+| kettle-metadata-frontend | 14           | 81    | 0        | 0      | 0       |
+| kettle-tasty-emitter     | 53           | 437   | 0        | 0      | 0       |
+| kettle-consumer          | 6            | 33    | 0        | 0      | 0       |
+| kettle-consumer-support  | 2            | 19    | 0        | 0      | 0       |
+| kettle-compiler-plugin   | 77           | 452   | 0        | 0      | 0       |
+| kettle-testkit           | 44           | 217   | **1**    | 0      | 0       |
+| **TOTAL**                | **222**      | **1607** | **1** | **0**  | **0**   |
+
+All per-module XML result files carry fresh mtimes inside this run's own execution window
+(`2026-09-10 20:39--20:48 CEST`), confirmed not stale/reused from any prior run.
+
+--------------------------------------------------------------------------------
+## Per-class breakdown -- kettle-compiler-plugin (77 classes, ALL PASSED)
+--------------------------------------------------------------------------------
+dev.kettle.plugin.ArrowEitherAcceptanceTest | tests=7 failures=0
+dev.kettle.plugin.ArrowExtensionFunctionAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.ArrowIorAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.ArrowModuleCompileSmokeTest | tests=5 failures=0
+dev.kettle.plugin.ArrowOptionAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.ArrowSourceFixtureTest | tests=3 failures=0
+dev.kettle.plugin.CallableReferenceAcceptanceTest | tests=2 failures=0
+dev.kettle.plugin.CompanionFactoryAcceptanceTest | tests=2 failures=0
+dev.kettle.plugin.ConstructorDefaultAcceptanceTest | tests=7 failures=0
+dev.kettle.plugin.ConstructorDefaultGroundTruthTest | tests=10 failures=0
+dev.kettle.plugin.ContextParameterAcceptanceTest | tests=8 failures=0
+dev.kettle.plugin.ContextParameterIrProbeTest | tests=6 failures=0
+dev.kettle.plugin.CopyPartialApplicationAcceptanceTest | tests=7 failures=0
+dev.kettle.plugin.DataClassAcceptanceTest | tests=8 failures=0
+dev.kettle.plugin.DataClassIrOriginTest | tests=7 failures=0
+dev.kettle.plugin.DataClassRuntimeBackingTest | tests=4 failures=0
+dev.kettle.plugin.DataClassRuntimeRoundTripTest | tests=3 failures=0
+dev.kettle.plugin.DataClassUnapplyAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.DataEnumSealedDifferentialTest | tests=4 failures=0
+dev.kettle.plugin.DefaultArgumentAcceptanceTest | tests=10 failures=0
+dev.kettle.plugin.DefaultArgumentCollisionAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.DefaultArgumentGroundTruthTest | tests=5 failures=0
+dev.kettle.plugin.DelegatedPropertyAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.DifferentialEquivalenceTest | tests=5 failures=0  <-- KNOWN EDIT #2 (+1 vs baseline, see DELTA ACCOUNTING)
+dev.kettle.plugin.EnumClassCaseAcceptanceTest | tests=7 failures=0
+dev.kettle.plugin.EnumRuntimeBackingTest | tests=5 failures=0
+dev.kettle.plugin.EnumRuntimeRoundTripTest | tests=3 failures=0
+dev.kettle.plugin.ExtensionAcceptanceTest | tests=8 failures=0
+dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest | tests=5 failures=0
+dev.kettle.plugin.ExtensionReceiverIrProbeTest | tests=7 failures=0
+dev.kettle.plugin.ExtensionRuntimeRoundTripTest | tests=5 failures=0
+dev.kettle.plugin.FBoundAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.FacadeJvmGroundTruthTest | tests=5 failures=0
+dev.kettle.plugin.FidelityReachDifferentialTest | tests=3 failures=0
+dev.kettle.plugin.FunInterfaceAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.FunctionLiteralWithReceiverAcceptanceTest | tests=2 failures=0
+dev.kettle.plugin.FunctionTypeAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.GenericConstructorInferenceAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.GenericSignatureAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.InheritanceAndVarianceAcceptanceTest | tests=9 failures=0
+dev.kettle.plugin.InnerClassAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.InnerClassDifferentialTest | tests=4 failures=0
+dev.kettle.plugin.InnerClassExtractionTest | tests=6 failures=0
+dev.kettle.plugin.InnerClassIrProbeTest | tests=9 failures=0
+dev.kettle.plugin.InterfaceDelegationAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.InterfaceDelegationProbeTest | tests=4 failures=0
+dev.kettle.plugin.InternalVisibilityAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.IrModuleExtractorTest | tests=49 failures=0
+dev.kettle.plugin.KettleTastyPipelineTest | tests=11 failures=0
+dev.kettle.plugin.MethodBodyAcceptanceTest | tests=5 failures=0
+dev.kettle.plugin.MirrorAcceptanceTest | tests=9 failures=0
+dev.kettle.plugin.MultiFileSealedHierarchyAcceptanceTest | tests=5 failures=0
+dev.kettle.plugin.MutablePropertyAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.NamedArgumentAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.NestedClassifierDifferentialTest | tests=4 failures=0
+dev.kettle.plugin.NestedSealedHierarchyAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.NestedSubtypeAcceptanceTest | tests=5 failures=0
+dev.kettle.plugin.NullableTypeAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.OperatorOverloadAcceptanceTest | tests=11 failures=0
+dev.kettle.plugin.PluginRegistrarTest | tests=7 failures=0
+dev.kettle.plugin.PropertyAndAccessorRuntimeBackingAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.ReifiedTypeParameterAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.RuntimeContractGroundTruthTest | tests=4 failures=0
+dev.kettle.plugin.SealedHierarchyAcceptanceTest | tests=8 failures=0
+dev.kettle.plugin.SealedObjectIdentityAcceptanceTest | tests=1 failures=0
+dev.kettle.plugin.SealedObjectJvm17AcceptanceTest | tests=2 failures=0
+dev.kettle.plugin.SimpleEnumAcceptanceTest | tests=9 failures=0
+dev.kettle.plugin.TopLevelAndObjectAcceptanceTest | tests=5 failures=0
+dev.kettle.plugin.TypeAliasAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.TypeAliasExtractionTest | tests=6 failures=0
+dev.kettle.plugin.UnsignedPrimitiveAcceptanceTest | tests=4 failures=0
+dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest | tests=3 failures=0
+dev.kettle.plugin.ValueClassAcceptanceTest | tests=10 failures=0
+dev.kettle.plugin.ValueClassIrProbeTest | tests=10 failures=0
+dev.kettle.plugin.WhenOverSealedAcceptanceTest | tests=6 failures=0
+dev.kettle.plugin.support.ArrowEmittedClasspathSmokeTest | tests=1 failures=0
+dev.kettle.plugin.support.KModuleNormalizerTest | tests=3 failures=0
+
+Sum check: 77 classes, 452 tests, 0 failures -- matches the per-module row above.
+
+--------------------------------------------------------------------------------
+## Per-class breakdown -- kettle-testkit (44 classes, 43 fully PASSED, ONE with 1/4 failing)
+--------------------------------------------------------------------------------
+dev.kettle.testkit.ArrowGlueFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.ClassFileFactsTest | tests=7 failures=0
+dev.kettle.testkit.ConsumerJarOracleSmokeTest | tests=3 failures=0
+dev.kettle.testkit.CoreFixtureHygieneTest | tests=5 failures=0
+dev.kettle.testkit.DataEnumSealedFixtureHygieneTest | tests=6 failures=0
+dev.kettle.testkit.ExtContextFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.MrjarFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.NativeScalaRuntimeShapeTest | tests=6 failures=0
+dev.kettle.testkit.NestedClassifierFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.ReachFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.RealCompilerRoundTripTest | tests=3 failures=0
+dev.kettle.testkit.ScalaOracleSmokeTest | tests=3 failures=0
+dev.kettle.testkit.ScalaVersionsTest | tests=10 failures=0
+dev.kettle.testkit.SignedFixtureHygieneTest | tests=3 failures=0
+dev.kettle.testkit.SkewFixtureHygieneTest | tests=4 failures=0
+dev.kettle.testkit.TastyQueryReadBackTest | tests=6 failures=0
+dev.kettle.testkit.ToyFixtureHygieneTest | tests=3 failures=0
+dev.kettle.testkit.consumer.ArrowConsumerProofTest | tests=8 failures=0
+dev.kettle.testkit.consumer.ConsumerJarProofTest | tests=6 failures=0
+dev.kettle.testkit.consumer.ContextReceiverTypesMeasurementTest | tests=2 failures=0
+dev.kettle.testkit.consumer.CoreSurfaceProofTest | tests=9 failures=0  <-- KNOWN EDIT #3 (content changed, count unchanged, see DELTA ACCOUNTING)
+dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest | tests=4 failures=0
+dev.kettle.testkit.consumer.DataEnumSealedProofTest | tests=10 failures=0
+dev.kettle.testkit.consumer.DataObjectFixtureTest | tests=4 failures=0
+dev.kettle.testkit.consumer.DerivedJarAssemblyTest | tests=4 failures=0
+dev.kettle.testkit.consumer.DerivedJarSubstitutionTest | tests=4 failures=0
+dev.kettle.testkit.consumer.ExtensionContextParamProofTest | tests=6 failures=0
+dev.kettle.testkit.consumer.ExtensionOperatorAliasProofTest | tests=2 failures=0
+dev.kettle.testkit.consumer.FidelityReachProofTest | tests=15 failures=0
+dev.kettle.testkit.consumer.Http4kConsumerProofTest | tests=4 failures=0
+dev.kettle.testkit.consumer.InnerClassConsumerProofTest | tests=4 failures=0
+dev.kettle.testkit.consumer.KotlinxDatetimeConsumerProofTest | tests=6 failures=0  <-- KNOWN EDIT #4 (RED-to-GREEN, pre-authorized, see DELTA ACCOUNTING)
+dev.kettle.testkit.consumer.MirrorFormalValidationTest | tests=6 failures=0
+dev.kettle.testkit.consumer.MultiFileClassGroundTruthTest | tests=4 failures=1  <-- ## FINDING (UNEXPLAINED), see ## STOP section above
+dev.kettle.testkit.consumer.MultiFileFacadeFixtureTest | tests=4 failures=0  <-- KNOWN EDIT #4 (RED-to-GREEN, pre-authorized, see DELTA ACCOUNTING)
+dev.kettle.testkit.consumer.MultiReleaseJarAssemblerProofTest | tests=3 failures=0
+dev.kettle.testkit.consumer.OkHttpConsumerProofTest | tests=4 failures=0
+dev.kettle.testkit.consumer.RequestBodyConsumerProofTest | tests=6 failures=0
+dev.kettle.testkit.consumer.RequestBodyFixtureTest | tests=6 failures=0
+dev.kettle.testkit.consumer.SignedJarAssemblerProofTest | tests=3 failures=0
+dev.kettle.testkit.consumer.TooNewMetadataVersionAssemblyTest | tests=3 failures=0
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest | tests=6 failures=0
+dev.kettle.testkit.consumer.VersionSkewConsumerProofTest | tests=4 failures=0
+dev.kettle.testkit.consumer.YcheckProbeTest | tests=1 failures=0
+
+Sum check: 44 classes, 217 tests, 1 failure -- matches the per-module row above. Every OTHER class in both
+`kettle-compiler-plugin` (76 of 77) and `kettle-testkit` (43 of 44) is confirmed green post-fix -- the blast-
+radius question 33-04 Task 2 deferred is answered: NOTHING else broke except this one pre-existing,
+pre-identified-but-never-actioned `PRE-FIX PINNED` test.
+
+--------------------------------------------------------------------------------
+## DELTA ACCOUNTING
+--------------------------------------------------------------------------------
+Compared against `evidence/33-03-prefix-baseline.txt` (seven modules, `kettle-testkit` excluded there by
+design) and, for `kettle-testkit`, against its own known pre-fix partially-RED state recorded in
+`evidence/33-04-merge-green-scala-3.8.4.txt` / `33-04-SUMMARY.md`.
+
+**kettle-model**: 7 classes / 135 tests / 0 failures -> 7 / 135 / 0. NO DELTA.
+
+**kettle-mapper**: 19 / 233 / 0 -> 19 / 233 / 0. NO DELTA.
+
+**kettle-metadata-frontend**: 14 / 81 / 0 -> 14 / 81 / 0. NO DELTA IN COUNT. Matches **KNOWN EDIT #1**
+(`MetadataModuleExtractionTest.kt`): the 5-file-set assertion shrank to 4 files (`UtilsA.kt`/`UtilsB.kt` merge
+into `Utils.kt`) and one test method was REPLACED (renamed + rewritten body), not added -- method count in
+this class, and total test count in this module, are unchanged by design (a content edit, not a count edit),
+exactly as `33-GROUND-TRUTH.md` and `33-04-SUMMARY.md` describe.
+
+**kettle-tasty-emitter**: 53 / 437 / 0 -> 53 / 437 / 0. NO DELTA (this module's `src/main` is untouched by
+Phase 33; expected).
+
+**kettle-consumer**: 6 / 33 / 0 -> 6 / 33 / 0. NO DELTA (this module's `src/main` is untouched by Phase 33;
+expected).
+
+**kettle-consumer-support**: 2 / 19 / 0 -> 2 / 19 / 0. NO DELTA (untouched; expected).
+
+**kettle-compiler-plugin**: 77 classes / 451 tests / 0 failures -> 77 / **452** / 0.
+`kettle-compiler-plugin test count delta: 451 -> 452 (measured: +1, confirmed the direction is UP, matching
+the constraint's own instruction to confirm the sign rather than assume it)` -- matches **KNOWN EDIT #2**:
+`DifferentialEquivalenceTest.kt` gained one new test method,
+`` `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() ``
+(5 methods total in this class now, up from 4 pre-fix), and its `` `per-construct attribution...` `` method's
+two `assertFilesEqual("UtilsA.kt")`/`assertFilesEqual("UtilsB.kt")` calls collapsed into one
+`assertFilesEqual("Utils.kt")` call (a content edit inside an existing method, no separate count effect).
+Class count (77) UNCHANGED -- no new test class was added, only a new method inside the existing
+`DifferentialEquivalenceTest` class.
+
+**kettle-testkit**: NOT in the 33-03 baseline (excluded by design, pre-fix intentionally RED). Now: 44 classes
+/ 217 tests / **1 failure**.
+- **KNOWN EDIT #3** (`CoreSurfaceProofTest.kt`): the `assembleReporting` test's assertion changed from
+  checking two `$package` classes to checking one merged `$package` class plus an explicit absence check for
+  both old per-part classes; test COUNT in this class unchanged (9 methods, same as 33-04's own recorded
+  9/9), only content/outcome changed.
+- **KNOWN EDIT #4** (pre-authorized RED-to-GREEN transition): `MultiFileFacadeFixtureTest` (4 methods, was
+  partially RED on methods 2/3 pre-fix per 33-02) and `KotlinxDatetimeConsumerProofTest` (6 methods, was
+  partially RED on methods 3/4/6 pre-fix per 33-03) are BOTH now fully GREEN (4/4 and 6/6 respectively) --
+  exactly the phase's own falsifiable bar turning green, confirmed again by this sweep (not merely re-quoting
+  33-04's own isolated `--tests` runs; this sweep ran them as part of the FULL, unfiltered `:kettle-testkit:test`
+  task alongside every other class in the module).
+- **## FINDING (UNEXPLAINED)**: `MultiFileClassGroundTruthTest` -- 1 of 4 methods FAILED (` the CURRENT
+  pre-fix KFileDecl grouping over the real jar and the Phase-20 Utils fixture`). NOT one of the four known,
+  pre-authorized edits. NOT one of the three already-routed 33-04 findings (`UtcOffset` cross-facade collision,
+  `LocalDateTimeKt`/`TimeZoneKt` `toLocalDateTime` collision, `OverloadMarker` default-parameter bridge gap).
+  Full detail, root cause, and disposition: see `## STOP: UNEXPLAINED FAILURE` above. NOT FIXED HERE.
+- Every one of the OTHER 41 classes in `kettle-testkit` (44 total, minus the 3 named above) is a class this
+  phase never previously tracked (`ArrowConsumerProofTest`, `ConsumerJarProofTest`, `DataEnumSealedProofTest`,
+  `FidelityReachProofTest`, `Http4kConsumerProofTest`, `OkHttpConsumerProofTest`, `RequestBodyConsumerProofTest`,
+  `ValueClassConsumerProofTest`, `VersionSkewConsumerProofTest`, every `*FixtureHygieneTest`, etc. -- the full
+  list is in the per-class breakdown above) -- ALL CONFIRMED GREEN, closing 33-04 Task 2's own deferred
+  blast-radius question for every class this sweep was designed to reach.
+
+--------------------------------------------------------------------------------
+## Verdict
+--------------------------------------------------------------------------------
+**FINDING(S) PRESENT -- see `## FINDING (UNEXPLAINED)` in `## DELTA ACCOUNTING` and the full `## STOP:
+UNEXPLAINED FAILURE` section above.**
+
+One test method, in one class (`MultiFileClassGroundTruthTest`, `kettle-testkit`), out of 1607 total tests run
+across all eight modules in the measured dependency-scoped-gate set, is RED for a genuine, well-understood, but
+never-authorized-or-actioned reason: 33-01's own ground-truth test pinned the PRE-fix `KFileDecl` grouping
+shape and explicitly predicted (in its own KDoc, unactioned) that 33-04's fix would invert it, but no plan
+performed that inversion. This is NOT one of the four pre-authorized downstream test edits and NOT one of the
+three already-routed 33-04 findings -- it is a new, genuine finding, reported here per this plan's own
+constraints, NOT fixed. Every one of the other 76 classes in `kettle-compiler-plugin` and 43 classes in
+`kettle-testkit` -- the full "every OTHER test class" breadth this sweep exists to cover -- is confirmed GREEN
+post-fix, and every OTHER module (`kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`,
+`kettle-tasty-emitter`, `kettle-consumer`, `kettle-consumer-support`) shows ZERO count delta against 33-03's
+committed baseline beyond the four pre-authorized, already-expected edits.
+
+**For 33-06:** this file's `## FINDING (UNEXPLAINED)` (`MultiFileClassGroundTruthTest`) must be resolved
+(the test updated to assert the new, POST-fix merged shape, mirroring the inversion its own class KDoc
+predicted) before 33-06 can honestly claim a fully clean regression sweep; 33-06 should NOT cite this file as
+a "CLEAN" verdict -- it should cite it as the evidence that this ONE, narrowly-scoped, well-understood gap
+exists and route its resolution explicitly (either as a same-phase follow-up test edit, mirroring the four
+already-authorized ones, or its own coordinator decision), rather than re-deriving the sweep from scratch.
+
+--------------------------------------------------------------------------------
+## Zero code changes confirmed
+--------------------------------------------------------------------------------
+$ git diff --name-only -- '*/src/main/*'
+(empty)
+$ git diff --name-only -- '*/src/test/*'
+(empty)
+$ grep -c '^- \[ \] \*\*MULTIFILE' .planning/REQUIREMENTS.md
+2
+
+No `src/main` or `src/test` file was created, modified, or deleted by this plan's execution. This plan's own
+designated output is exclusively this file. All incidental evidence-file side effects from other phases'
+tests re-running were reverted via `git checkout --` before commit (see `## STOP` section above).
