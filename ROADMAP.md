@@ -506,10 +506,26 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   (`UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`), Kotlin's internal `OverloadMarker`
   default-parameter bridge not exposed to Scala, confirmed-private `TimeZoneKt.isFixedOffset`. Exactly one
   `src/main` file changed; no requirement ticked. Commits f9a873d, e6277ee, 521351d
-- [ ] 33-05-PLAN.md — the broad regression sweep: every OTHER test class in kettle-compiler-plugin and
-  kettle-testkit confirmed green post-fix, diffed against 33-03's pre-fix baseline
+- [x] 33-05-PLAN.md — the broad regression sweep: every OTHER test class in kettle-compiler-plugin and
+  kettle-testkit confirmed green post-fix, diffed against 33-03's pre-fix baseline.
+  **DONE 2026-09-10 (FINDING PRESENT, not CLEAN)**: eight-module default-leg sweep (33-03's own
+  seven-module baseline command plus `kettle-testkit`, `--rerun-tasks`) — BUILD FAILED, 222 classes / 1607
+  tests / 1 failure. Every count delta against 33-03's baseline matched to one of the four already-known,
+  pre-authorized 33-01-through-33-04 edits (`kettle-compiler-plugin` 451->452 tests, confirmed +1, the new
+  `MEASURED DIVERGENCE` method; `kettle-metadata-frontend` 81->81 content-only edit; `kettle-testkit`'s
+  `CoreSurfaceProofTest` 9/9 content-only edit; `MultiFileFacadeFixtureTest` 4/4 +
+  `KotlinxDatetimeConsumerProofTest` 6/6 pre-authorized RED-to-GREEN). Every OTHER class in
+  `kettle-compiler-plugin` (76/77) and `kettle-testkit` (43/44) confirmed GREEN. ONE genuine, unexplained
+  finding reported, NOT fixed (out of this plan's own scope): `MultiFileClassGroundTruthTest` (33-01's own
+  real-jar ground-truth test) has a 4th method literally named `PRE-FIX PINNED` in its own KDoc ("33-04
+  inverts this") still asserting the OLD, pre-fix split-`KFileDecl` shape — 33-04's fix makes it fail by
+  design, exactly as the test's own KDoc predicted, but no plan ever performed the inversion. Distinct from
+  33-04's three already-routed findings and from the four pre-identified downstream edits in
+  `33-GROUND-TRUTH.md` (this test is never named there). Zero `src/main`/`src/test` changes; no requirement
+  ticked. Commit 12def8e. **33-06 must resolve this finding before it can cite a clean sweep.**
 - [ ] 33-06-PLAN.md — closing: the dependency-scoped gate's second and last use, 33-GATE-EVIDENCE.md (all
-  four SCs), frozen-boundary proof, MULTIFILE-01/02 ticked
+  four SCs), frozen-boundary proof, MULTIFILE-01/02 ticked. MUST FIRST resolve 33-05's ONE flagged finding
+  (`MultiFileClassGroundTruthTest`'s 4th method still asserts the pre-fix split shape) before proceeding.
 
 ### Phase 34: Milestone Acceptance — Real-Library Consumer Showcase
 
