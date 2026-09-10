@@ -502,6 +502,30 @@ val dataObjectFixtureElements =
     }
 artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 
+// Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
+// kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
+// real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
+// okhttp3.RequestBody.Companion's own 15-overload shape, a method-per-primitive-array-type cluster
+// (32-RESEARCH.md Pitfall 3 -- all EIGHT types, not just ByteArray), and an abstract/open/final/property
+// cluster mirroring okhttp3.RequestBody's own measured javap shape.
+// Phases 19-24's, Phase 30's and Phase 31's fixture source sets are frozen evidence and are NOT edited.
+val requestBodyFixture: SourceSet = sourceSets.create("requestBodyFixture")
+
+val requestBodyFixtureJar =
+    tasks.register<Jar>("requestBodyFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc RequestBody-shaped fixture (kettle.requestbody.*) Phase 32 consumes."
+        archiveClassifier.set("request-body-fixture")
+        from(requestBodyFixture.output)
+    }
+
+val requestBodyFixtureElements =
+    configurations.create("requestBodyFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(requestBodyFixtureElements.name, requestBodyFixtureJar)
+
 // Phase 31 / 31-01 (DATAOBJ-02): a resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive -- 31-RESEARCH.md § Standard Stack).
@@ -571,6 +595,7 @@ dependencies {
     "reachFixtureImplementation"(kotlin("stdlib"))
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
+    "requestBodyFixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -611,6 +636,7 @@ tasks.test {
     inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
+    inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -652,6 +678,12 @@ tasks.test {
                 "-Dkettle.dataObjectEvidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/31-data-object-derivation/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.requestBodyFixture.jar=" +
+                    requestBodyFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.requestBodyEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/32-requestbody-fidelity-bytearray-abstract/evidence")
                         .asFile.absolutePath,
             )
         },
