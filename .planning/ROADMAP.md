@@ -575,9 +575,11 @@ gap-hunting" cross-cutting rule)
 - [x] 34-01-PLAN.md — Wave-0 http4k routing-DSL spike (VERDICT: RED recorded) + build.sbt wired with the three
   real coordinates (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0, okhttp-jvm:5.5.0), proven by a
   baseline `./run.sh` with the pre-existing JDK-based Main.scala unchanged — completed 2026-09-10
-- [ ] 34-02-PLAN.md — DateTimeSection + domain model swap onto kotlinx.datetime.LocalDateTime (merge +
+- [x] 34-02-PLAN.md — DateTimeSection + domain model swap onto kotlinx.datetime.LocalDateTime (merge +
   DayOfWeek runtime proof), then EventApi rewired onto real http4k (Request/Response/SunHttp,
-  BodyMode.Memory/.Stream runtime proof)
+  BodyMode.Memory/.Stream runtime proof) — completed 2026-09-10; uncovered and routed around two NEW
+  real http4k-core engine gaps (Status's @JvmField constants, Response's unbacked invoke-apply), both
+  disclosed for 34-05 to route forward, neither a src/main fix this frozen phase
 - [ ] 34-03-PLAN.md — HttpSection wired onto real okhttp3.RequestBody construction (ByteArray overload +
   previously-abstract-method runtime proof), then README.md's "What this found" rewritten disclosure-first
 - [ ] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
@@ -655,7 +657,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 1/5            | In progress | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 2/5            | In progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
