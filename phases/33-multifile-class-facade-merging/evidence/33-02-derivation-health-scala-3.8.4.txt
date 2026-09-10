@@ -1,8 +1,8 @@
 # 33-02 Method 4 -- derivation-health anti-vacuity guard
 Scala matrix leg: 3.8.4
 fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
-derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-18087125718728657325/multifile-derived-health.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10268855360148444369/multifile-derived-health.jar
 skipped (0): []
-derived .tasty entries: [kettle/multifile/MergeA$package.tasty, kettle/multifile/MergeB$package.tasty]
-kettle/multifile/ .tasty entries: [kettle/multifile/MergeA$package.tasty, kettle/multifile/MergeB$package.tasty]
+derived .tasty entries: [kettle/multifile/Merged$package.tasty]
+kettle/multifile/ .tasty entries: [kettle/multifile/Merged$package.tasty]
 kettle/multifile/ skipped entries: []
