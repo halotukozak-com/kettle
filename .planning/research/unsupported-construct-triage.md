@@ -69,6 +69,15 @@ These crash or mis-emit rather than cleanly refuse, OR refuse only because of a 
 
 **A4. Cross-facade top-level name collision — found v1.4 Phase 33.** Distinct from A1's tag-confusion family and from MULTIFILE-01/02 (which is about ONE logical Kotlin declaration split into multiple JVM-specific parts sharing an explicit `@JvmMultifileClass`/`@JvmName`, fixed in Phase 33). This is TWO separate, unrelated Kotlin files/facades that each independently declare a real public top-level function/val sharing the same simple name — real Kotlin scopes each to its own file with no conflict, but Kettle emits each file-facade as its own Scala `$package` object, so the shared name collides once dotc resolves it. Confirmed twice on real `kotlinx-datetime-jvm:0.8.0`: `UtcOffsetKt`/`UtcOffsetJvmKt` (both declare `UtcOffset(...)`); `LocalDateTimeKt`/`TimeZoneKt` (both declare `toLocalDateTime`). Same `Toplevel definition X is defined in ... and also in ...` dotc diagnostic shape as MULTIFILE-01's bug, but a structurally different root cause — confirmed still present after Phase 33's fix landed (deliberately out of that phase's `MetadataModuleExtractor.kt`-only scope). Likely needs a real cross-file/cross-facade name-uniqueness check or merge/namespacing strategy, probably touching `kettle-tasty-emitter` — bigger and more architecturally involved than MULTIFILE-01 was. See `.planning/research/post-v1.4-candidates.md` Thread 6a for full detail.
 
+**A5. Companion-surface backing gaps — found v1.4 Phase 34.** Two related real bugs on real
+`http4k-core:6.58.0.0`: `@JvmField`-hoisted static constants (`Status.OK`/etc.) derive as companion GETTER
+methods with no backing (`NoSuchMethodError` at runtime, compiles clean); Kotlin invoke-style companion
+factories (`Response(status, version)`) derive as an `apply(...)` member with no backing (`NoSuchMethodError`
+at runtime), while the REAL, correctly-backed companion factories (`Response.create(...)`) aren't reachable
+under any name Kettle exposes (fails to COMPILE). Likely one broader pattern: Kettle's companion-surface
+derivation doesn't always verify a member has real classfile backing reachable from Scala before exposing
+it. See `.planning/research/post-v1.4-candidates.md` Thread 7 for full detail.
+
 ### Bucket B — deliberate tradeoffs, revisitable (medium value, medium effort)
 
 **B1. `VALUE_CLASS` deep cuts (`FUTURE-05`).** Today: a narrow allowlist ships (VALCLASS-01/02 — primitive/String underlying in simple positions, + the 4 unsigned primitives). Refused: non-primitive underlying, nullable position, generic position, `Any` position, value class implementing an interface, `kotlin.Result<T>`. The blocker is reproducing kotlinc's undocumented parameter-position name-mangling + the box/unbox protocol for boxed cases. Scala 3 `opaque type` is the natural target. **Hard but doable** — needs real mangling-scheme reverse-engineering (partly done in v1.1 Phase 17's `17-VALUE-CLASS-VERDICT.md`). High real-world impact (value classes are common in modern Kotlin).
