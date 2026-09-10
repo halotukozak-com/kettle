@@ -11,20 +11,22 @@ import java.util.zip.ZipFile
 
 /**
  * Proves `MetadataModuleExtractor` -- the front-end's public entry point -- against the real Phase-20 core
- * fixture jar: correct per-source-file `KFileDecl` grouping (reconstructed from the ASM `SourceFile`
- * attribute), companion reachable only through `nested`, multifile-facade routing (Audit 1's facade-vs-part
- * distinction), deterministic ordering, exploded-directory parity with the jar, and a located (never
- * thrown) refusal for a stripped-`@Metadata` class.
+ * fixture jar: correct `KFileDecl` grouping -- per-source-file for ordinary classes and ordinary file facades
+ * (reconstructed from the ASM `SourceFile` attribute), per-shared-facade for multi-file-class parts
+ * (MULTIFILE-01, Phase 33: reconstructed from `@Metadata`'s own `facadeClassName`) -- companion reachable
+ * only through `nested`, multifile-facade routing (Audit 1's facade-vs-part distinction), deterministic
+ * ordering, exploded-directory parity with the jar, and a located (never thrown) refusal for a stripped-
+ * `@Metadata` class.
  */
 class MetadataModuleExtractionTest {
     private fun extractCoreFixture(): MetadataExtractionResult = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
 
     @Test
-    fun `extract returns exactly the five fixture source files, no facade or companion-derived file`() {
+    fun `extract returns exactly the four fixture file groups, no facade or companion-derived file`() {
         val result = extractCoreFixture()
 
-        assertEquals(setOf("Shapes.kt", "Variance.kt", "Registry.kt", "UtilsA.kt", "UtilsB.kt"), result.module.files.map { it.fileName }.toSet())
-        assertEquals(5, result.module.files.size)
+        assertEquals(setOf("Shapes.kt", "Variance.kt", "Registry.kt", "Utils.kt"), result.module.files.map { it.fileName }.toSet())
+        assertEquals(4, result.module.files.size)
     }
 
     @Test
@@ -49,22 +51,36 @@ class MetadataModuleExtractionTest {
         assertTrue(widget.nested.any { it.simpleName == "Companion" && it.isCompanion })
     }
 
+    /**
+     * MULTIFILE-01 (Phase 33) changed this deliberately: before the fix this fixture produced TWO
+     * `KFileDecl`s (`UtilsA.kt`, `UtilsB.kt`), one per part's own ASM `SourceFile` -- which is the BUG, not
+     * the contract, per `33-GROUND-TRUTH.md`. The two `@file:JvmMultifileClass` parts (`UtilsA.kt`/
+     * `UtilsB.kt`, both `@file:JvmName("Utils")`) now merge into ONE `Utils.kt` `KFileDecl` carrying both
+     * halves' members, grouped by the shared `facadeClassName`. The fixture SOURCES themselves are
+     * byte-unchanged.
+     */
     @Test
-    fun `UtilsA kt carries alpha, alphaTag, and the FACADE jvmOwnerInternalName on both members`() {
+    fun `the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves`() {
         val result = extractCoreFixture()
 
-        val utilsA = result.module.files.single { it.fileName == "UtilsA.kt" }
-        assertEquals(listOf("alpha"), utilsA.topLevelFunctions.map { it.name })
-        assertEquals(listOf("alphaTag"), utilsA.topLevelProperties.map { it.name })
-        assertEquals("kettle/core/Utils", utilsA.jvmFacadeInternalName)
-        assertEquals("kettle/core/Utils", utilsA.topLevelFunctions.single().jvmOwnerInternalName)
-        assertEquals("kettle/core/Utils", utilsA.topLevelProperties.single().jvmOwnerInternalName)
+        val utils = result.module.files.single { it.fileName == "Utils.kt" }
+        assertEquals(listOf("alpha", "beta"), utils.topLevelFunctions.map { it.name }.sorted())
+        assertEquals(listOf("alphaTag", "betaTag"), utils.topLevelProperties.map { it.name }.sorted())
+        assertEquals("kettle/core/Utils", utils.jvmFacadeInternalName)
+        assertEquals("Utils", utils.facadeBaseName)
+        for (function in utils.topLevelFunctions) {
+            assertEquals("kettle/core/Utils", function.jvmOwnerInternalName)
+        }
+        for (property in utils.topLevelProperties) {
+            assertEquals("kettle/core/Utils", property.jvmOwnerInternalName)
+        }
 
-        val utilsB = result.module.files.single { it.fileName == "UtilsB.kt" }
-        assertEquals(listOf("beta"), utilsB.topLevelFunctions.map { it.name })
-        assertEquals(listOf("betaTag"), utilsB.topLevelProperties.map { it.name })
-        assertEquals("kettle/core/Utils", utilsB.jvmFacadeInternalName)
-        assertEquals("kettle/core/Utils", utilsB.topLevelFunctions.single().jvmOwnerInternalName)
+        // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
+        // location quality did not.
+        val alpha = utils.topLevelFunctions.single { it.name == "alpha" }
+        val beta = utils.topLevelFunctions.single { it.name == "beta" }
+        assertEquals("UtilsA.kt", alpha.location.fileName)
+        assertEquals("UtilsB.kt", beta.location.fileName)
     }
 
     @Test
