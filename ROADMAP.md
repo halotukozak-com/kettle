@@ -491,8 +491,21 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   than Phase 32's `kettle-model`-rooted table (`kettle-model`/`kettle-mapper`/`kettle-consumer-support`/
   `kettle-gradle-plugin` proposed for skip). Zero `src/main` changes; no requirement ticked.
   Commits d82b28d, adf1dbb
-- [ ] 33-04-PLAN.md — THE FIX: one grouping-key change in MetadataModuleExtractor.kt's MultiFileClassPart
-  branch, plus the three pre-identified downstream test edits; both RED bars turn GREEN
+- [x] 33-04-PLAN.md — THE FIX: one grouping-key change in MetadataModuleExtractor.kt's MultiFileClassPart
+  branch, plus the three pre-identified downstream test edits; both RED bars turn GREEN.
+  **DONE 2026-09-10**: `MetadataModuleExtractor.kt`'s `MultiFileClassPart` branch now groups by
+  `facadeClassName.substringAfterLast('/') + ".kt"` instead of each part's own `SourceFile` — the whole
+  fix, plus `FileGroup`'s KDoc; `MetadataModuleExtractionTest.kt`, `DifferentialEquivalenceTest.kt`
+  (new `mergeMultifileFacades` helper + `MEASURED DIVERGENCE, routed to v1_5` test) and
+  `CoreSurfaceProofTest.kt` updated deliberately. `MultiFileFacadeFixtureTest` 4/4 PASSED,
+  `KotlinxDatetimeConsumerProofTest` 6/6 PASSED — Method 6's `TimeZoneKt` live-execution sub-check dropped
+  (every real, externally-callable member independently hits one of three unrelated, pre-existing,
+  out-of-scope issues; `Month`+`LocalTime` kept; the disjoint-name-merge claim proven instead by the
+  already-passing Phase-20 `Utils` fixture, `CoreSurfaceProofTest` 9/9). `:kettle-metadata-frontend:test`
+  fully green. Three NEW findings routed to v1.5 by name: cross-facade top-level name collision
+  (`UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`), Kotlin's internal `OverloadMarker`
+  default-parameter bridge not exposed to Scala, confirmed-private `TimeZoneKt.isFixedOffset`. Exactly one
+  `src/main` file changed; no requirement ticked. Commits f9a873d, e6277ee, 521351d
 - [ ] 33-05-PLAN.md — the broad regression sweep: every OTHER test class in kettle-compiler-plugin and
   kettle-testkit confirmed green post-fix, diffed against 33-03's pre-fix baseline
 - [ ] 33-06-PLAN.md — closing: the dependency-scoped gate's second and last use, 33-GATE-EVIDENCE.md (all
