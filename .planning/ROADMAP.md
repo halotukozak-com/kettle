@@ -475,9 +475,22 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   The real dotc `Toplevel definition render is defined in ... and also in ...` diagnostic reproduced
   synthetically end-to-end for the first time. Zero `src/main` changes; `coreFixture` byte-unchanged; no
   requirement ticked. Commits fcb6f68, 2318572
-- [ ] 33-03-PLAN.md — MULTIFILE-02's real-library half: KotlinxDatetimeConsumerProofTest against real
+- [x] 33-03-PLAN.md — MULTIFILE-02's real-library half: KotlinxDatetimeConsumerProofTest against real
   kotlinx-datetime-jvm:0.8.0, RED by design; resolves Open Question 2 (DayOfWeek); commits the pre-fix
-  engine baseline + measured dependency-scoped gate scope for 33-06
+  engine baseline + measured dependency-scoped gate scope for 33-06.
+  **DONE 2026-09-10**: `KotlinxDatetimeConsumerProofTest` (6 `@Test`, real `DerivedJarAssembler` over the
+  real, unmodified `kotlinx-datetime-jvm:0.8.0`) run: `6 tests completed, 3 failed` — EXACTLY methods 3
+  (`LocalDateTime`), 4 (`DayOfWeek`) and 6 (SC4 broader spot-check: `Month`/`LocalTime`/`TimeZone`) RED,
+  methods 1/2/5 (surface anti-vacuity, derivation health, `LocalDate` Shape-B control) PASSED. The real dotc
+  `Toplevel definition X is defined in ... and also in ...` diagnostic reproduced against the REAL jar for
+  the first time in this project. Open Question 2 RESOLVED by fresh measurement: `DayOfWeek` COLLIDES on
+  0.8.0, same root cause as `LocalDateTime`. Pre-fix seven-module engine baseline (default leg,
+  `--rerun-tasks`): BUILD SUCCESSFUL, 178 classes / 1389 tests / 0 failures. MEASURED dependency-scoped gate
+  scope for 33-06: `kettle-metadata-frontend`'s real reverse-dependency set (`kettle-consumer`,
+  `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-testkit`) — a DIFFERENT, smaller module scope
+  than Phase 32's `kettle-model`-rooted table (`kettle-model`/`kettle-mapper`/`kettle-consumer-support`/
+  `kettle-gradle-plugin` proposed for skip). Zero `src/main` changes; no requirement ticked.
+  Commits d82b28d, adf1dbb
 - [ ] 33-04-PLAN.md — THE FIX: one grouping-key change in MetadataModuleExtractor.kt's MultiFileClassPart
   branch, plus the three pre-identified downstream test edits; both RED bars turn GREEN
 - [ ] 33-05-PLAN.md — the broad regression sweep: every OTHER test class in kettle-compiler-plugin and

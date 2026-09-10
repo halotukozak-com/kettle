@@ -21,7 +21,34 @@ status: "Phase 32 (RequestBody Fidelity) COMPLETE, 6/6 plans. Closed 2026-09-10 
   Validated in REQUIREMENTS.md (Coverage now Validated: 8/13). No gsd-tools state-mutating subcommand
   was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md all hand-edited. Next: Phase 33 (Multi-File-Class
   Facade Merging) — MULTIFILE-01/02."
-stopped_at: "Completed 33-02-PLAN.md — Phase 33 Wave-0 synthetic colliding-name fixture (SC2). Task 1:
+stopped_at: "Completed 33-03-PLAN.md — Phase 33 real-library bar (SC3/SC4) + pre-fix baseline + gate
+  scope. Task 1: KotlinxDatetimeConsumerProofTest.kt (6 @Test, real unmodified kotlinx-datetime-jvm:0.8.0
+  via kotlinxDatetimeProbe reused verbatim) — exit 1, 6 tests completed 3 failed EXACTLY as the class KDoc's
+  own roster predicted: methods 1/2/5 (surface anti-vacuity, derivation health, LocalDate Shape-B control)
+  PASSED; methods 3/4/6 (LocalDateTime, DayOfWeek, SC4 broader spot-check) FAILED, reproducing the real dotc
+  \"Toplevel definition X is defined in ... and also in ...\" diagnostic against the REAL jar for the first
+  time in this project. Resolved 33-RESEARCH.md Open Question 2 by fresh measurement (not reused from
+  33-01): DayOfWeek COLLIDES on 0.8.0 (same root cause as LocalDateTime, same 33-04 fix covers it). SC4's
+  three additional types: Month + LocalTime (genuine collisions) + TimeZone (measured NON-colliding,
+  included to prove the fix's facadeClassName-keyed grouping also unifies a disjoint-name real-library
+  split). One self-caught-and-fixed authoring mistake (Rule 1, never committed broken): TimeZone.Companion.of(...)
+  is not how Kettle-derived companions are reached (fixed to TimeZone.of(...), matching
+  RequestBodyConsumerProofTest's own documented no-.Companion-selector precedent; kotlin.time.Instant, an
+  UNDEVRIVED kotlin-stdlib class, correctly kept its .Companion form). Task 2: seven-module pre-fix engine
+  baseline (kettle-model/mapper/metadata-frontend/tasty-emitter/consumer/consumer-support/compiler-plugin,
+  default leg, --rerun-tasks) — BUILD SUCCESSFUL, 178 test classes / 1389 tests / 0 failures/errors/skipped,
+  read from real JUnit XML (never console grep); kettle-testkit deliberately excluded (intentionally RED).
+  MEASURED the dependency-scoped gate scope for 33-06 (grep -c scalaOracle, all nine modules, IDENTICAL
+  counts to Phase 32's own measurement) plus kettle-metadata-frontend's real reverse-dependency set
+  (kettle-consumer implementation; kettle-tasty-emitter/kettle-compiler-plugin/kettle-testkit
+  testImplementation) — a DIFFERENT, smaller module scope than Phase 32's kettle-model-rooted table:
+  kettle-model/kettle-mapper/kettle-consumer-support/kettle-gradle-plugin proposed for skip (none reaches
+  kettle-metadata-frontend via any project(...) edge). Zero src/main changes anywhere; no gsd-tools
+  state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no requirement ticked (MULTIFILE-01/02
+  stay unchecked until 33-06). Commits: d82b28d (Task 1 test + 6 per-method evidence + combined RED
+  evidence), adf1dbb (Task 2 baseline + gate-scope evidence), 6be1b98 (SUMMARY closing docs commit). Next:
+  Phase 33 plan 04 (THE FIX — kettle-metadata-frontend's MultiFileClassPart grouping key).
+  // PRIOR: Completed 33-02-PLAN.md — Phase 33 Wave-0 synthetic colliding-name fixture (SC2). Task 1:
   authored a NEW, plain-kotlinc, genuinely name-colliding two-part @JvmMultifileClass fixture
   (kettle.multifile.MergeA.kt/MergeB.kt, facade @file:JvmName(\"Merged\")), both parts declaring a
   top-level `render` of the SAME simple name at different arity -- the exact shape real kotlinx-datetime's
@@ -118,8 +145,42 @@ stopped_at: "Completed 33-02-PLAN.md — Phase 33 Wave-0 synthetic colliding-nam
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T12:30:00.000Z"
-last_activity: "2026-09-10 — executed 33-02-PLAN.md (Phase 33 synthetic colliding-name fixture, SC2, 2
+last_updated: "2026-09-10T16:50:00.000Z"
+last_activity: "2026-09-10 — executed 33-03-PLAN.md (Phase 33 real-library bar SC3/SC4 + pre-fix baseline +
+  gate scope, 2 tasks). Task 1: created KotlinxDatetimeConsumerProofTest.kt (6 @Test, each @Timeout 20m,
+  record-before-assert, drives the REAL production DerivedJarAssembler over the REAL unmodified
+  kotlinx-datetime-jvm:0.8.0 via kotlinxDatetimeProbe reused verbatim, no build.gradle.kts edit). Ran
+  ./gradlew :kettle-testkit:test --tests KotlinxDatetimeConsumerProofTest — exit 1, `6 tests completed, 3
+  failed`: methods 1 (real surface, ASM re-measured, LocalDateTimeKt confirmed k=4/2-part/differing
+  SourceFile, LocalDateKt/LocalDateJvmKt confirmed ordinary k=2 FileFacades), 2 (derivation health, 83
+  kotlinx/datetime/ tasty entries, 10 extension-property refusals recorded PRE-EXISTING) and 5 (LocalDate
+  Shape-B control, LocalDateKt(2024,1,1) + LocalDateJvmKt(2024,Month.JANUARY,1) both \"2024-01-01\") PASSED;
+  methods 3 (LocalDateTime, real `Toplevel definition LocalDateTime is defined in ...
+  LocalDateTimeJvm$package.tasty ... and also in ... LocalDateTime$package.tasty` reproduced against the
+  real jar for the FIRST time in this project), 4 (DayOfWeek, fresh ASM re-measurement THIS plan performed
+  resolved 33-RESEARCH.md Open Question 2: COLLIDES on member DayOfWeek, same root cause as LocalDateTime)
+  and 6 (SC4 broader spot-check: Month + LocalTime`atDate` genuinely collide, TimeZone measured
+  NON-colliding and included anyway to prove the fix also unifies a disjoint-name real-library split) FAILED
+  — EXACTLY the class KDoc's own predicted roster, no STOP-AND-REPORT condition triggered. One self-caught
+  authoring mistake (Rule 1, never committed broken): `TimeZone.Companion.of(...)` isn't how Kettle-derived
+  companions are reached (fixed to `TimeZone.of(...)`, matching RequestBodyConsumerProofTest's documented
+  precedent). Committed the combined RED evidence file plus all six per-method MultiFileEvidence recordings.
+  Task 2: ran the seven-module pre-fix engine baseline (kettle-model/mapper/metadata-frontend/tasty-emitter/
+  consumer/consumer-support/compiler-plugin, default leg, --rerun-tasks, kettle-testkit deliberately
+  excluded) — BUILD SUCCESSFUL in 8m 59s, 178 test classes / 1389 tests / 0 failures/errors/skipped, counts
+  read from real JUnit XML (never console grep, per the documented kettle-model/kettle-metadata-frontend
+  testLogging trap). MEASURED the dependency-scoped gate scope for 33-06: raw `grep -c scalaOracle` for all
+  nine modules (identical counts to Phase 32's own measurement — kettle-tasty-emitter/kettle-compiler-plugin/
+  kettle-testkit/kettle-gradle-plugin = 7, both legs; the other five = 0, default leg only) plus
+  kettle-metadata-frontend's REAL reverse-dependency set (kettle-consumer implementation;
+  kettle-tasty-emitter/kettle-compiler-plugin/kettle-testkit testImplementation) — explicitly confirmed
+  kettle-gradle-plugin and kettle-mapper have NO path to kettle-metadata-frontend (a DIFFERENT, smaller
+  module scope than Phase 32's kettle-model-rooted table, which DID include kettle-gradle-plugin). Wrote
+  33-03-SUMMARY.md, self-check PASSED (10 files + 2 commits verified present). Zero src/main changes
+  anywhere; no gsd-tools state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no requirement
+  ticked (MULTIFILE-01/02 stay unchecked until 33-06). Commits: d82b28d, adf1dbb, 6be1b98. Next: Phase 33
+  plan 04 (THE FIX).
+  // PRIOR: executed 33-02-PLAN.md (Phase 33 synthetic colliding-name fixture, SC2, 2
   tasks). Task 1: authored kettle.multifile.MergeA.kt/MergeB.kt (a NEW, genuinely colliding two-part
   @JvmMultifileClass pair, @file:JvmName(\"Merged\"), both parts declaring top-level `render` at different
   arity -- the LocalDateTime shape the Phase-20 Utils pair's disjoint alpha/beta names do NOT reproduce);
@@ -277,8 +338,8 @@ last_activity: "2026-09-10 — executed 33-02-PLAN.md (Phase 33 synthetic collid
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 16
-  completed_plans: 16
+  total_plans: 17
+  completed_plans: 17
   percent: 50
 ---
 
@@ -369,12 +430,14 @@ Prior (Phase 31 close, for context): full engine gate green on BOTH Scala matrix
   in REQUIREMENTS.md** (Coverage now `Validated: 4/13`) — the ONLY requirement IDs this phase ticked. No
   `gsd-tools` state-mutating subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md were all
   hand-edited.
-Last activity: 2026-09-10 — executed 32-06-PLAN.md (Phase 32's closing plan, RETRY): dependency-scoped
-  gate green on both legs from scratch on commit 190bcc7 (219c/1592t/0f default; 171c/1091t/0f/3-skip
-  LTS); 32-GATE-EVIDENCE.md written; BYTEARRAY-01/02 + ABSTRACT-01/02 ticked Validated (Coverage 8/13).
+Last activity: 2026-09-10 — executed 33-03-PLAN.md (Phase 33 real-library bar SC3/SC4 + pre-fix baseline +
+  gate scope): KotlinxDatetimeConsumerProofTest 6 tests completed 3 failed exactly as predicted (methods
+  3/4/6 RED, real `Toplevel definition` diagnostic reproduced against the real jar for the first time,
+  Open Question 2 resolved — DayOfWeek COLLIDES); seven-module pre-fix baseline green (178c/1389t/0f);
+  MEASURED gate scope for 33-06 (kettle-metadata-frontend's own reverse-dep set, different from Phase 32's).
 
 Progress: [█████░░░░░] 50% (3/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; Phase 32
-  done, 6 plans; 16 plans total across v1.4 so far). Phase count
+  done, 6 plans; Phase 33 in progress, 3 plans so far; 17 plans total across v1.4 so far). Phase count
   5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
   2026-09-09 by user decision — a dedicated closing infra phase after the five engine fixes, not folded into
   any of them. See ROADMAP.md § Phase 35.
@@ -405,8 +468,9 @@ Progress: [█████░░░░░] 50% (3/6 phases complete; Phase 30 do
 | 32    | 32-06 | ~1h      | 3     | 6     | RETRY (prior run hit a genuine 3.3.8-leg RED in RequestBodyConsumerProofTest, cross-leg MediaType diagnostic-wording mismatch, fixed by orchestrator commit 190bcc7). Closing: dependency-scoped gate green both legs from scratch (219c/1592t/0f default; 171c/1091t/0f/3-skip LTS); 32-GATE-EVIDENCE.md (4 SC verdicts); frozen-boundary proof (4 engine files); BYTEARRAY-01/02 + ABSTRACT-01/02 ticked |
 | 33    | 33-01 | ~55 min  | 3     | 5     | Wave-0 ground-truth gate (SC1): kotlinxDatetimeProbe + MultiFileEvidence; MultiFileClassGroundTruthTest (4/4 GREEN, measurement-only) against real kotlinx-datetime-jvm:0.8.0; 33-GROUND-TRUTH.md (chosen merge key: group MultiFileClassPart by facadeClassName) |
 | 33    | 33-02 | ~50 min  | 2     | 7     | Synthetic colliding-name fixture (SC2): kettle.multifile.MergeA/MergeB (genuine render/render collision); MultiFileFacadeFixtureTest (4/4 test, 2 RED by design -- extraction + rung-3 real scalac/JVM); real dotc `Toplevel definition render` reproduced end-to-end for the first time |
+| 33    | 33-03 | ~110 min | 2     | 10    | Real-library bar (SC3/SC4): KotlinxDatetimeConsumerProofTest (6 @Test vs real kotlinx-datetime-jvm:0.8.0) -- methods 3/4/6 RED, real `Toplevel definition` diagnostic reproduced end-to-end for the first time; Open Question 2 resolved (DayOfWeek COLLIDES). Pre-fix 7-module baseline (178c/1389t/0f) + MEASURED gate-scope table for 33-06 (kettle-metadata-frontend's own reverse-dep set) |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 6 plans, 16 tasks; Phase 33 = 2 plans (in progress), 5 tasks so far.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 6 plans, 16 tasks; Phase 33 = 3 plans (in progress), 7 tasks so far.
 
 ## Accumulated Context
 
@@ -587,27 +651,41 @@ v1.4 decisions made during Phase 31 execution:
 
 ## Session Continuity
 
-Last session: 2026-09-10T08:00:00.000Z
+Last session: 2026-09-10T16:50:00.000Z
 Resume file: None
-Stopped at: Completed 32-06-PLAN.md — Phase 32's closing plan (RETRY). A prior run of this same plan hit a
-  genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest` (2 methods) — the two "MediaType
-  blocker" pinning assertions string-matched only `"okhttp3/MediaType.tasty"` (3.8.4's diagnostic wording);
-  real dotc 3.3.8 names the same underlying `scala.MatchError: 162` entry `"okhttp3/MediaType.class"`
-  instead — same cross-version diagnostic-wording phenomenon as Phase 30's `Handshake` finding. That prior
-  run correctly stopped without fixing anything (ZERO CODE CHANGES constraint) and reported it; the
-  orchestrator diagnosed and fixed it in commit `190bcc7`, verified real-green on both legs (6/6 each), and
-  this plan then re-ran the FULL gate from scratch.
-  RESULT: default leg (3.8.4, all 8 modules) exit 0, 219 classes / 1592 tests / 0 failures; LTS leg (3.3.8,
-  the 3 scalac-invoking modules) exit 0, 171 classes / 1091 tests / 0 failures / 3 pre-existing skips
-  (`ExtensionAmbiguityAcceptanceTest`, unchanged reason); `RequestBodyConsumerProofTest` 6/6 GREEN on BOTH
-  legs, confirming `190bcc7`'s fix holds. Gradle-plugin regression subset exit 0, 10 classes / 30 tests / 0
-  failures. Frozen boundary proven against git-log anchor `9a28460da`: eight `src/main` paths
-  byte-unchanged, exactly four engine files changed and named. `32-GATE-EVIDENCE.md` written: four PASS
-  verdicts quoting real evidence, the dependency-scoped gate's per-module table (this project's FIRST use
-  of the v1.4 rule), the golden-byte-movement section (`UNEXPECTED: 0`), the cross-phase KettlePadding
-  interaction, five deviations, four routed-forward findings. REQUIREMENTS.md hand-edited: BYTEARRAY-01/02
-  + ABSTRACT-01/02 ticked Validated, Coverage `8/13`. ROADMAP.md hand-edited: Phase 32 `[x]` complete with
-  six real plan outcomes, Progress row `6/6 Complete`, dependency-scoped-gate bullet notes Phase 32 as
-  first use. STATE.md (this file) hand-edited. Commits: 66c855e, aed01a8, a82ae4e, plus this closing docs
-  commit. No `gsd-tools` state-mutating subcommand invoked. Next: Phase 33 (Multi-File-Class Facade
-  Merging) — MULTIFILE-01/02.
+Stopped at: Completed 33-03-PLAN.md — Phase 33's real-library bar (MULTIFILE-02, ROADMAP SC3/SC4) plus the
+  pre-fix engine baseline and the measured dependency-scoped gate scope for 33-06.
+  Task 1: `KotlinxDatetimeConsumerProofTest.kt` (6 `@Test`, real production `DerivedJarAssembler` over the
+  real, unmodified `kotlinx-datetime-jvm:0.8.0` via `kotlinxDatetimeProbe` reused verbatim). RESULT: exit 1,
+  `6 tests completed, 3 failed` — EXACTLY the class KDoc's own predicted roster: methods 1/2/5 (surface
+  anti-vacuity, derivation health, `LocalDate` Shape-B control) PASSED; methods 3/4/6 (`LocalDateTime`,
+  `DayOfWeek`, SC4's broader spot-check) FAILED, reproducing the real dotc `Toplevel definition X is defined
+  in ... and also in ...` diagnostic against the REAL, unmodified jar for the FIRST time in this project
+  (33-02 only reproduced it synthetically). 33-RESEARCH.md Open Question 2 RESOLVED by fresh, real
+  measurement (this plan's own Method 4, not reused from 33-01): `DayOfWeek` COLLIDES on 0.8.0, identically
+  to `LocalDateTime` — the same 33-04 fix covers both. SC4's three additional types: `Month` and `LocalTime`
+  (genuine `atDate` collision) drive the required RED; `TimeZone` (measured NON-colliding) was deliberately
+  included to prove the fix's `facadeClassName`-keyed grouping also correctly unifies a real-library
+  DISJOINT-name split, not only the synthetic `MergeA`/`MergeB` collision. One self-caught-and-fixed
+  authoring mistake (Rule 1, never committed broken): `TimeZone.Companion.of(...)` is not how Kettle-derived
+  companions are reached (fixed to `TimeZone.of(...)`, matching `RequestBodyConsumerProofTest`'s own
+  documented no-`.Companion`-selector precedent for `okhttp3.RequestBody.create(...)`; `kotlin.time.Instant`,
+  an UNDEVRIVED `kotlin-stdlib` class reached via plain bytecode-level Java interop, correctly kept its
+  `.Companion` form). Committed the combined RED evidence file plus all six per-method evidence recordings.
+  Task 2: seven-module pre-fix engine baseline (`kettle-model`/`mapper`/`metadata-frontend`/`tasty-emitter`/
+  `consumer`/`consumer-support`/`compiler-plugin`, default leg, `--rerun-tasks`; `kettle-testkit` deliberately
+  excluded — intentionally RED since 33-02/33-03) — BUILD SUCCESSFUL in 8m 59s, 178 test classes / 1389
+  tests / 0 failures/errors/skipped, read from the real JUnit XML (never console grep, per the documented
+  `kettle-model`/`kettle-metadata-frontend` `testLogging` trap). MEASURED the dependency-scoped gate scope
+  for 33-06: raw `grep -c scalaOracle` for all nine listed modules (counts identical to Phase 32's own
+  measurement) plus `kettle-metadata-frontend`'s REAL reverse-dependency set (`kettle-consumer`
+  implementation; `kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-testkit` testImplementation) —
+  explicitly confirmed `kettle-gradle-plugin` and `kettle-mapper` have NO build-graph path to
+  `kettle-metadata-frontend`, a DIFFERENT and smaller module scope than Phase 32's `kettle-model`-rooted
+  table (which DID include `kettle-gradle-plugin`); proposed skip list: `kettle-model`, `kettle-mapper`,
+  `kettle-consumer-support`, `kettle-gradle-plugin` (pending 33-06's own frozen-boundary re-verification).
+  Zero `src/main` changes anywhere; no `gsd-tools` state-mutating subcommand invoked; STATE.md/ROADMAP.md
+  hand-edited; no requirement ticked (MULTIFILE-01/02 stay unchecked until 33-06). Commits: `d82b28d` (Task
+  1 test + 6 per-method evidence + combined RED evidence), `adf1dbb` (Task 2 baseline + gate-scope
+  evidence), `6be1b98` (SUMMARY closing docs commit). Next: Phase 33 plan 04 (THE FIX —
+  `kettle-metadata-frontend`'s `MultiFileClassPart` grouping key).
