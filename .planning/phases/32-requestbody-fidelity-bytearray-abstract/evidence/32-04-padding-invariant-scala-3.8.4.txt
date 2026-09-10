@@ -1,0 +1,107 @@
+32-04 Task 3: re-asserting Phase 30's [ASTs, KettlePadding] invariant over the whole derived okhttp jar,
+under Phase 32's newly-widened explicit-ABSTRACT-byte surface.
+
+Command:
+  ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.CorruptedClassfileFixtureTest" \
+                                   --tests "dev.kettle.testkit.consumer.OkHttpConsumerProofTest"
+
+Exit code: 0 (BUILD SUCCESSFUL)
+
+=====================================================================================================
+Per-method verdicts (4/4 + 4/4)
+=====================================================================================================
+
+CorruptedClassfileFixtureTest (Phase 30's own synthetic ABSTRACT-tag-at-EOF guard, from 30-01, UNMODIFIED):
+  the synthetic fixture's derived ASTs section ends on the TASTY ABSTRACT tag                          PASSED
+  the synthetic fixture's derived tasty carries a trailing zero-length non-standard section            PASSED
+  the synthetic fixture's derived tasty file no longer ends on a lookahead-sensitive modifier byte     PASSED
+  a Scala 3 consumer loads and executes the ABSTRACT-terminated fixture through real scalac            PASSED
+
+OkHttpConsumerProofTest (Phase 30's own whole-jar sweep over the real okhttp-jvm jar, UNMODIFIED):
+  the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries              PASSED
+  every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section PASSED
+  real scalac loads and executes all three ABSTRACT-terminated okhttp classes                           PASSED
+  referencing OkHttpClient Builder no longer crashes the classfile reader                                PASSED
+
+BOTH fully GREEN, 4/4 each. Neither test file was edited by this plan (`git diff --name-only -- kettle-testkit`
+is empty; confirmed below).
+
+=====================================================================================================
+The [ASTs, KettlePadding] whole-jar sweep numbers (from OkHttpConsumerProofTest's own
+"every derived tasty ... carries the trailing zero-length KettlePadding section" method, re-run against
+THIS plan's Scala3TreePickler.kt with the member-level placeholder-rhs + explicit-ABSTRACT-flag change)
+=====================================================================================================
+
+Total derived `.tasty` entries (SC4 denominator): 144 (unchanged from Phase 30's own recorded 144 -- this
+plan adds no new derived unit, only changes bytes within existing ones).
+
+`.tasty` entries whose ASTs section ends on 0x09 (== TastyFormat.ABSTRACT), i.e. the exact hazard shape
+Phase 30 root-caused:
+  count = 3 (UNCHANGED from Phase 30's own recorded 3)
+    okhttp3/WebSocketListener.tasty
+    okhttp3/internal/concurrent/Task.tasty
+    okhttp3/internal/dns/MemoryCache.tasty
+
+DELTA versus Phase 30's recorded 3: +0 (the count did NOT grow for this okhttp derivation).
+
+WHY IT DIDN'T GROW (measured, not assumed -- per the plan's own instruction to say which of the two
+possibilities applies): the explicit ABSTRACT flag half of Task 2 was NOT reverted (32-04-ycheck-probe
+recorded the KEEP decision) -- the count staying at 3 is explained by WHERE each 0x09 byte physically
+lands, not by the flag's absence. `Scala3TreePickler.pickleClass`'s own CLASS-level ABSTRACT flag is
+written in the TYPEDEF's `flags` slot, AFTER the whole `template` (`concatPicked(listOf(nameRef, template,
+flags, annotations))`) -- i.e. for `WebSocketListener`/`Task`/`MemoryCache` (each an abstract Kotlin class
+with no companion/trailing annotation), that CLASS-level flag byte is the genuinely LAST byte of the
+entire ASTs section, exactly as it already was before this plan. This plan's NEW byte is a MEMBER-level
+ABSTRACT flag, written inside each abstract member's own DEFDEF/VALDEF, which is always nested INSIDE
+`template` -- strictly before the class-level flags byte in file order. So for a class whose OWN
+class-level ABSTRACT flag is already what terminates the file (Phase 30's original 3), a member-level
+ABSTRACT byte on one of that class's abstract members can never become the new final byte: the
+class-level flag byte still comes after it. The member-level flag DOES appear at new positions deeper
+inside these files' ASTs sections (mid-file, never section-terminal) -- confirmed indirectly by
+`32-03-bytearray-green-scala-3.8.4.txt`'s sibling `AbstractNoCompanion.tasty` byte-length delta
+(232 -> 233 bytes, +1, the synthetic fixture's OWN abstract-class regression file, re-measured during this
+task's run) -- i.e. the byte IS being written; it simply never lands at the physical end of these three
+specific files. This is the plan's second named alternative ("okhttp's abstract members were already the
+only ones ending that way") refined with the actual mechanism: it is specifically the CLASS-level flag,
+not any member's, that was and remains the terminal byte for these three.
+
+Confirmation every entry's own TASTY section list is exactly [ASTs, KettlePadding] with a zero-length
+trailing section, and NO entry's FINAL PHYSICAL byte is 0x09: both are asserted UNCONDITIONALLY, over ALL
+144 entries (not just the 3 named ones), by `OkHttpConsumerProofTest`'s own
+"every derived tasty ... carries the trailing zero-length KettlePadding section" method -- and that method
+PASSED. (`sectionViolations` must be empty; `stillAbstractTerminated`, computed from the PHYSICAL last byte
+of the whole file post-KettlePadding, must be empty -- both empty, confirmed by the green result above.)
+
+## Verdict
+
+Phase 30's fix (the unconditional trailing zero-length `KettlePadding` section) still fully holds under
+Phase 32's newly-widened explicit-ABSTRACT-byte surface: both of Phase 30's own closed regression guards
+(`CorruptedClassfileFixtureTest`, the synthetic ABSTRACT-tag-at-EOF probe; `OkHttpConsumerProofTest`, the
+real-okhttp whole-jar sweep) are fully green, unmodified, 4/4 each. The 0x09-terminated-ASTs-section count
+over the real okhttp-jvm jar stayed at 3 (delta +0) -- NOT because the explicit-ABSTRACT-flag half was
+reverted (it was kept, per `32-04-ycheck-probe-scala-3.8.4.txt`'s verdict), but because okhttp's own three
+already-hazardous classes are terminated by their CLASS-level ABSTRACT flag (`pickleClass`'s pre-existing,
+untouched write), which always comes after any member-level flag this plan adds. Zero derived `.tasty`
+file's physical final byte is 0x09 in either case: Phase 30's own unconditional `KettlePadding` section
+makes both the pre-existing class-level hazard and this plan's newly-added member-level hazard equally
+safe. Phase 32 has NOT re-opened Phase 30's closed bug.
+
+=====================================================================================================
+Byte-unchanged confirmation
+=====================================================================================================
+
+`git diff --name-only -- kettle-testkit` -- empty (OkHttpConsumerProofTest.kt, CorruptedClassfileFixtureTest.kt
+and all of kettle-testkit are byte-unchanged by this plan).
+`git diff --name-only -- '*/src/main/*'` (vs the pre-Task-1 baseline commit 8bd2c03) -- exactly four files:
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+  kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+Phase 30's own evidence files (`30-01-fixture-consumer-scala-3.8.4.txt`,
+`30-02-okhttp-abstract-terminated-scala-3.8.4.txt`, `30-02-okhttp-builder-probe-scala-3.8.4.txt`,
+`30-02-okhttp-derivation-scala-3.8.4.txt`) were transiently regenerated by re-running
+`OkHttpConsumerProofTest`/`CorruptedClassfileFixtureTest` (both tests record-before-assert into Phase 30's
+own `CorruptEvidence` recorder) and then `git checkout`-restored to their originally-committed content --
+this plan does not own those files; the measurements they would have shown are reproduced here instead.
+`git status --porcelain` confirmed clean of them before this task's own commit.
