@@ -449,8 +449,20 @@ multiple classfiles sharing a JVM facade name into one logical declaration befor
   4. kotlinx-datetime-jvm's public surface is spot-checked more broadly than just the three named types, real
      scalac-compiled and real-JVM-executed, not just the minimum three-type bar.
 **Plans**: 6 plans
-- [ ] 33-01-PLAN.md — Wave-0 ground-truth gate (SC1): kotlinxDatetimeProbe + MultiFileEvidence recorder,
-  MultiFileClassGroundTruthTest (real ASM/@Metadata measurement against the real jar), 33-GROUND-TRUTH.md
+- [x] 33-01-PLAN.md — Wave-0 ground-truth gate (SC1): kotlinxDatetimeProbe + MultiFileEvidence recorder,
+  MultiFileClassGroundTruthTest (real ASM/@Metadata measurement against the real jar), 33-GROUND-TRUTH.md.
+  **DONE 2026-09-10**: `kotlinxDatetimeProbe` resolves real `kotlinx-datetime-jvm:0.8.0` from Maven Central
+  (`okhttpProbe`/`http4kProbe` counts unchanged); `MultiFileClassGroundTruthTest` 4/4 GREEN — measured 8
+  real `k=4` facades (5 genuinely two-part with real name collisions: `DayOfWeekKt`/`LocalDateTimeKt`/
+  `LocalTimeKt`/`MonthKt`/`TimeZoneKt`; 3 one-part: `ClockKt`/`InstantJvmKt`/`InstantKt`, narrowing
+  33-RESEARCH.md's seven-facade claim), `LocalDate` pinned as Shape B (not the bug), facade->part
+  `INVOKESTATIC` forwarding confirmed, and the real `MetadataModuleExtractor`'s pre-fix split `KFileDecl`
+  grouping pinned for both the real jar (5 split groups) and the Phase-20 `Utils` fixture. `33-GROUND-TRUTH.md`
+  (509 lines) written: root cause quoted at its exact source line, chosen merge key
+  (group `MultiFileClassPart` by `facadeClassName`) plus two rejected alternatives, two `> CORRECTION:`
+  blocks against 33-RESEARCH.md, Open Question 2 (`DayOfWeek`) carried forward to 33-03, four downstream
+  test-edit sites pre-identified for 33-04. Zero `src/main` changes; no requirement ticked.
+  Commits 7f1dd1a, 4518e37, 579f486
 - [ ] 33-02-PLAN.md — SC2's synthetic half: a new name-colliding two-part @JvmMultifileClass fixture
   (kettle.multifile.Merged) + MultiFileFacadeFixtureTest, RED by design on the real dotc diagnostic
 - [ ] 33-03-PLAN.md — MULTIFILE-02's real-library half: KotlinxDatetimeConsumerProofTest against real
