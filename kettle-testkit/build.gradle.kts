@@ -526,6 +526,29 @@ val requestBodyFixtureElements =
     }
 artifacts.add(requestBodyFixtureElements.name, requestBodyFixtureJar)
 
+// Phase 33 / 33-02 (MULTIFILE-01): a FOURTEENTH, PARALLEL plain-kotlinc fixture (package kettle.multifile,
+// distinct from every prior fixture package) carrying this phase's real triggering shape: a two-part
+// @JvmMultifileClass facade (@file:JvmName("Merged")) whose two parts declare the SAME top-level simple
+// name `render`. Phases 19-24's, 30's, 31's and 32's fixture source sets are frozen evidence and are NOT
+// edited -- in particular coreFixture's UtilsA.kt/UtilsB.kt, whose member names are disjoint and therefore
+// do NOT reproduce the collision (33-RESEARCH.md Pitfall 2 / Open Question 3).
+val multifileFixture: SourceSet = sourceSets.create("multifileFixture")
+
+val multifileFixtureJar =
+    tasks.register<Jar>("multifileFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc colliding multifile-facade fixture (kettle.multifile.*) Phase 33 consumes."
+        archiveClassifier.set("multifile-fixture")
+        from(multifileFixture.output)
+    }
+
+val multifileFixtureElements =
+    configurations.create("multifileFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(multifileFixtureElements.name, multifileFixtureJar)
+
 // Phase 31 / 31-01 (DATAOBJ-02): a resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive -- 31-RESEARCH.md § Standard Stack).
@@ -607,6 +630,7 @@ dependencies {
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
+    "multifileFixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -653,6 +677,7 @@ tasks.test {
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
+    inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -706,6 +731,8 @@ tasks.test {
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/33-multifile-class-facade-merging/evidence")
                         .asFile.absolutePath,
+                "-Dkettle.multifileFixture.jar=" +
+                    multifileFixtureJar.get().archiveFile.get().asFile.absolutePath,
             )
         },
     )
