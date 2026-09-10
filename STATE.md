@@ -2,24 +2,56 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 1/5 plans. 34-01
-  (Wave-0 routing spike + build.sbt wiring) COMPLETE 2026-09-10. VERDICT: RED — a real, throwaway
-  compile-only probe against the real, unmodified org.http4k:http4k-core:6.58.0.0 jar shows
-  org.http4k.routing.{bind,routes} hits the same A1/APPLIEDtpt-162 tag-confusion family already
-  confirmed for Wildcard/Handshake/MediaType (real scala.MatchError: 162 reading
-  org/http4k/routing/RoutingHttpHandler.tasty). Recorded in 34-ROUTING-SPIKE.md; the throwaway probe
-  file was deleted, kettle-testkit/ tree left byte-unchanged. 34-02's EventApi will use a hand-rolled
-  Request/Response/Method dispatcher instead of the bind/routes DSL. Also wired the three real Phase-34
-  library coordinates (http4k-core:6.58.0.0, kotlinx-datetime-jvm:0.8.0, okhttp-jvm:5.5.0) into
-  examples/consumer-showcase/build.sbt and proved via a full, captured ./run.sh baseline (evidence/
-  34-01-run-sh-baseline.txt) that Kettle's sbt classpath substitution derives all three real jars
-  cleanly and the pre-existing v1.3 JDK-based Main.scala still compiles and runs unchanged — zero
-  Main.scala changes this plan. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it,
-  per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating
-  subcommand invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 02 (DateTimeSection +
-  domain-model swap onto kotlinx.datetime.LocalDateTime, then EventApi rewired onto real http4k using
-  the hand-rolled dispatcher the RED verdict dictates)."
-stopped_at: "Completed 34-01-PLAN.md — Phase 34's Wave-0 spike + build.sbt wiring plan (2 tasks). Task 1:
+status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 2/5 plans. 34-02
+  (DateTimeSection + EventApi real-library rewrite) COMPLETE 2026-09-10. Task 1: Event/EventValidation/
+  EventStatusLogic/EventStore's domain date/time type swapped to real kotlinx.datetime.LocalDateTime
+  (aliased KxLocalDateTime) end-to-end; DateTimeSection demonstrably exercises MULTIFILE-01/02 at
+  runtime (common+jvm LocalDateTime factory merge -> 2024-01-01T00:00|2024-01-01T00:00; DayOfWeek(1) ->
+  MONDAY). Task 2: EventApi rewired onto real org.http4k.core.{Request,Response,Status,Method} served by
+  org.http4k.server.SunHttp, dispatching via a HAND-ROLLED Request/Method matcher per 34-ROUTING-SPIKE.md's
+  measured VERDICT: RED (never org.http4k.routing.{bind,routes}, org.http4k.lens.*, or Wildcard);
+  BodyModeDemo demonstrably exercises DATAOBJ-01/02 at runtime (BodyMode.Memory/.Stream -> memory|stream).
+  The pre-existing eight-request client exercise (still plain java.net.http.HttpClient, untouched) passes
+  end to end against the new server with the identical 200/400/400/201/201/200/200/200/404 status
+  sequence. Uncovered and routed around TWO NEW real http4k-core engine findings (out of this frozen
+  phase's src/main boundary, navigated not fixed): (1) Status's named constants (OK/CREATED/BAD_REQUEST/
+  NOT_FOUND/...) are @JvmField-hoisted static fields on the Status class with no companion getter, but
+  derived TASTY models them as companion methods -- compiles, throws NoSuchMethodError at runtime; routed
+  around via the genuine, correctly-backed Status.fromCode(Int). (2) Response's invoke-style
+  Response(status,version) compiles but is unbacked at runtime (NoSuchMethodError); Response.create(...)/
+  Response.Companion.create(...) don't even compile; routed around via the concrete MemoryResponse data
+  class's real case-class-derived apply plus proven .header(...)/.body(...) instance methods. Two full,
+  captured ./run.sh transcripts (evidence/34-02-run-sh-datetime.txt, evidence/34-02-run-sh-http4k.txt), no
+  BUILD FAILED. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it, per this project's
+  multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating subcommand invoked;
+  ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 03 (OkHttp RequestBody rewrite for HttpSection's
+  client)."
+stopped_at: "Completed 34-02-PLAN.md — Phase 34's DateTimeSection + EventApi real-library rewrite plan (2
+  tasks). Task 1: rewired DateTimeSection/Event/EventValidation/EventStatusLogic/EventStore onto real
+  kotlinx.datetime.LocalDateTime (aliased KxLocalDateTime; java.time kept only for HttpSection's own
+  now/parse bridge, aliased JLocalDateTime); DateTimeSection.describeMerge()/describeDayOfWeek() print the
+  proven MULTIFILE-01/02 literals (2024-01-01T00:00|2024-01-01T00:00; MONDAY). A stale
+  ~/.kettle/consumer-cache kotlinx-datetime-jvm derived jar (predating 33-04's fix under an unbumped
+  0.1.0-SNAPSHOT version string) caused a real \"Toplevel definition LocalDateTime is defined in ... and
+  also in ...\" error unrelated to this plan's own edits -- cleared, re-derived correctly. Captured
+  ./run.sh to evidence/34-02-run-sh-datetime.txt (1805 lines, no BUILD FAILED). Task 2: replaced
+  com.sun.net.httpserver with org.http4k.core.{Request,Response,Status,Method} + org.http4k.server.SunHttp;
+  EventApi.handler is now a hand-rolled Request=>Response matcher (34-ROUTING-SPIKE.md's RED verdict);
+  BodyModeDemo added (prints memory|stream); HttpSection's server start/stop swapped to
+  ((req: Request) => EventApi.handler(req)).asServer(SunHttp(port)).start()/.stop() (asServer needed a
+  fresh lambda literal at the call site for Kotlin-extension-function SAM conversion, not an already-built
+  Function1 value). Found and routed around two NEW real http4k-core engine gaps (Status's @JvmField
+  constants; Response's unbacked invoke-apply) using Status.fromCode(Int) and the concrete MemoryResponse
+  data class's proven case-class apply, respectively -- both confirmed via real javap + the Kettle
+  derivation log's own skip messages, neither is a src/main fix. Captured ./run.sh to
+  evidence/34-02-run-sh-http4k.txt (165 lines, no BUILD FAILED; eight-request status sequence
+  200/400/400/201/201/200/200/200/404 unchanged from the README's own documented sequence). Wrote
+  34-02-SUMMARY.md, self-check PASSED (5 files + 2 commits verified present). EXAMPLE-01 NOT ticked (only
+  34-05 may tick it). No gsd-tools state-mutating subcommand invoked; ROADMAP.md/STATE.md hand-edited.
+  Commits: ed0acb6 (Task 1), c56e21b (Task 2), plus this closing docs commit. Next: Phase 34 plan 03
+  (OkHttp RequestBody rewrite for HttpSection's client, per 34-CONTEXT.md's constraint that this plan does
+  not touch HttpSection's own transport).
+  // PRIOR: Completed 34-01-PLAN.md — Phase 34's Wave-0 spike + build.sbt wiring plan (2 tasks). Task 1:
   created a throwaway Kotlin JUnit spike (kettle-testkit/.../consumer/scratch/RoutingDslSpike.kt),
   drove the real production DerivedJarAssembler over the real, unmodified http4k-core:6.58.0.0 jar (via
   the already-configured http4kProbe), compiled 34-RESEARCH.md's exact Pitfall-2 snippet against the
@@ -260,8 +292,22 @@ stopped_at: "Completed 34-01-PLAN.md — Phase 34's Wave-0 spike + build.sbt wir
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T22:25:00.000Z"
-last_activity: "2026-09-10 — completed 34-01-PLAN.md (Phase 34's Wave-0 spike + build.sbt wiring plan,
+last_updated: "2026-09-10T22:56:30.000Z"
+last_activity: "2026-09-10 — completed 34-02-PLAN.md (Phase 34's DateTimeSection + EventApi
+  real-library rewrite plan, 2 tasks). Task 1: Event's domain date/time type swapped to real
+  kotlinx.datetime.LocalDateTime; DateTimeSection demonstrably exercises MULTIFILE-01/02 at runtime
+  (2024-01-01T00:00|2024-01-01T00:00 merge proof; MONDAY DayOfWeek proof). Task 2: EventApi rewired onto
+  real org.http4k.core.{Request,Response,Status,Method} served by org.http4k.server.SunHttp via a
+  hand-rolled dispatcher (34-ROUTING-SPIKE.md's RED verdict); BodyModeDemo demonstrably exercises
+  DATAOBJ-01/02 at runtime (memory|stream); the pre-existing eight-request client exercise passes
+  end-to-end unchanged. Found and routed around two NEW real http4k-core engine gaps (Status's @JvmField
+  constants; Response's unbacked invoke-apply) via Status.fromCode(Int) and MemoryResponse's proven
+  case-class apply — neither a src/main fix, both disclosed for 34-05 to route forward. Two full
+  ./run.sh transcripts captured (evidence/34-02-run-sh-datetime.txt, evidence/34-02-run-sh-http4k.txt).
+  EXAMPLE-01 stays unticked (only 34-05 may tick it). No gsd-tools state-mutating subcommand invoked;
+  ROADMAP.md/STATE.md hand-edited. Commits: ed0acb6, c56e21b, plus this closing docs commit. Next: Phase
+  34 plan 03 (OkHttp RequestBody rewrite for HttpSection's client).
+  // PRIOR: 2026-09-10 — completed 34-01-PLAN.md (Phase 34's Wave-0 spike + build.sbt wiring plan,
   2 tasks). Task 1: real, throwaway compile-only probe against the real, unmodified
   org.http4k:http4k-core:6.58.0.0 jar reproduced scala.MatchError: 162 reading
   org/http4k/routing/RoutingHttpHandler.tasty — VERDICT: RED, recorded in 34-ROUTING-SPIKE.md, probe
