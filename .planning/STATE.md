@@ -2,65 +2,58 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 31 (Data Object Derivation) IN PROGRESS (5/6 plans). 31-05 (kettle-mapper
-  enclosing-class-type-parameter refuse) has landed: new UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND;
-  mapFunction/mapTypeParam/mapObjectDef thread enclosingClassTypeParamNames through every class/interface/
-  enum/companion/nested-sealed-child owner call site, refusing a method/constructor type parameter whose
-  bound references an ENCLOSING CLASS type parameter (http4k's real `fun <R : OUT>` in
-  `LensInjector<IN,OUT>`) instead of crashing Scala3TreePickler and aborting the whole jar; the method's own
-  type-param names are subtracted first so a shadowing name never misfires. 10 new mapper tests (4
-  positive incl. the real LensInjector shape + a nested-in-type-argument bound; 6 negative incl. Arrow's
-  real Atomic.update<V,U:V,R> sibling-bound shape). Http4kConsumerProofTest is now FULLY GREEN (4/4) against
-  the real, unmodified http4k-core:6.58.0.0 — ROADMAP Phase 31 SC3 MET: all 207 units now emit (up from
-  204/207), the refusal set reduces to exactly {LensExtractor,LensInjector,BiDiLens}, BodyMode.Memory/.Stream
-  real-scalac-compile + real-JVM-execute to \"memory|stream\" (REQUIRED, hard-asserted), and the whole-jar
-  real-dotc TASTY sweep is 0/207 failures. TWO findings surfaced mid-plan and were each explicitly
-  coordinator-authorized rather than silently fixed: (1) a pre-existing test typo (Wildcard's real package
-  is org.http4k.core, not .routing — javap-confirmed) was corrected; (2) a SECOND, independent,
-  previously-unmeasured kettle-tasty-emitter defect was found (Wildcard's own `implements SimpleRange<Object>`
-  hits the SAME APPLIEDtpt(162)/APPLIEDtype(161) tag-confusion family as the already-documented
-  CLASS_LEVEL_APPLIED_FBOUND, but at a class's PARENT-type position rather than a type-parameter bound) —
-  NOT fixed (kettle-tasty-emitter/src/main stays frozen this plan), routed to v1.5, Wildcard's own execution
-  sub-probe recorded-not-asserted (OkHttpConsumerProofTest/30-02 precedent). No requirement ticked yet
-  (DATAOBJ-01/02 owned exclusively by 31-06). Next up: 31-06 (closing plan: both-legs gate, GATE-EVIDENCE,
-  frozen-boundary proof, v1.5 routings incl. BOTH the generics bug and the new APPLIEDtpt-family finding,
-  DATAOBJ-01/02 ticked)."
-stopped_at: "Completed 31-05-PLAN.md — kettle-mapper enclosing-class-type-parameter refuse.
-  Http4kConsumerProofTest fully green (4/4) against real http4k-core:6.58.0.0; ROADMAP Phase 31 SC3 met.
-  Two findings routed forward this session (Wildcard package typo, fixed; a second, independent
-  APPLIEDtpt/162-family kettle-tasty-emitter defect on Wildcard's class-parent position, NOT fixed, routed
-  to v1.5)."
-last_updated: "2026-09-10T02:30:00.000Z"
-last_activity: "2026-09-10 — executed 31-05-PLAN.md (kettle-mapper enclosing-class-type-parameter refuse).
-  Task 1: new UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND (kettle-model); mapFunction/
-  mapTypeParam/mapObjectDef thread a new enclosingClassTypeParamNames set through every owner call site
-  (class/interface/enum/companion/nested-sealed-child; file-facade keeps the empty default); the guard
-  fires only for ownerIsMethod, checks root-or-nested-in-type-argument bound references, and subtracts the
-  method's own type-param names first to prevent shadowing false positives; a new
-  referencedEnclosingClassTypeParam predicate kept separate from boundReferencesTypeParam (byte-unchanged).
-  EnclosingClassTypeParamBoundRefusalTest: 10 tests. kettle-model:test, kettle-mapper:test,
-  kettle-tasty-emitter:test all green. Task 2: re-running Http4kConsumerProofTest surfaced two successive
-  findings, each stopped-and-reported rather than force-fixed: (1) Wildcard's real package is
-  org.http4k.core not .routing (javap-confirmed, matches 31-RESEARCH.md's own correct citation) —
-  coordinator-authorized 2-reference fix; (2) after that fix, Wildcard's own execution still failed with a
-  NEW symptom (scala.MatchError: 162 / an ambiguous-implicit-extension-method fallback) — isolated via a
-  throwaway, never-committed scratch probe to Wildcard's own `implements SimpleRange<Object>` (an applied
-  interface in the class's PARENT position) hitting the SAME APPLIEDtpt/162 tag-confusion family
-  CLASS_LEVEL_APPLIED_FBOUND already documents, at a previously-unmeasured emission site — coordinator
-  decided: route to v1.5, do not touch kettle-tasty-emitter, split the Wildcard probe into a
-  record-not-assert sub-probe (OkHttpConsumerProofTest/30-02 precedent) while keeping BodyMode.Memory/
-  .Stream (ROADMAP SC3's own literal example) required and hard-asserted. Http4kConsumerProofTest now
-  4/4 PASS; full :kettle-testkit:test (191 tests, incl. Arrow proofs) and :kettle-metadata-frontend:test
-  both green. Evidence: evidence/31-05-http4k-green-scala-3.8.4.txt (new) + refreshed
-  evidence/31-02-http4k-*-scala-3.8.4.txt. Confirmed zero byte-diff across kettle-tasty-emitter and all 5
-  delivery-layer modules + kettle-metadata-frontend/src/main across the whole plan span. Commits: f4e8bcf
-  (Task 1), 96d44af + bab7b66 + 6df5dfd (Task 2, three coordinator-authorized steps)."
+status: "Phase 31 (Data Object Derivation) COMPLETE (6/6 plans). 31-06 (closing plan) has landed: full
+  engine gate green on BOTH Scala matrix legs, run strictly sequentially — 3.8.4: 216 classes / 1529 tests /
+  0 failures; 3.3.8: same + 3 pre-existing version-gated skips (ExtensionAmbiguityAcceptanceTest, unrelated
+  to Phase 31). All six Phase-31 test classes pass on both legs. DerivedTastyLoadSweep resolved the SAME
+  dotc reader entry point on both legs; whole-jar http4k sweep 207/0 failures on both legs. Gradle-transform
+  regression subset (30-04's identical 10-class list): 10 classes / 30 tests / 0 failures. Frozen boundary
+  proven against git-log anchor b1f9245 (parent of Phase 31's first commit): five delivery-layer modules +
+  kettle-metadata-frontend byte-unchanged; exactly kettle-model (3 files), kettle-mapper (2 files),
+  kettle-tasty-emitter (2 files) changed. 31-GATE-EVIDENCE.md backs all three ROADMAP SC verdicts with
+  verbatim-quoted evidence, corrects SC3's own GzipCompressionMode$Memory factual error, cites the
+  kettle-tasty-emitter unfreeze as an authorization-cited deviation, and routes both v1.5 findings forward
+  by name (the fun<R:EnclosingClassTypeParam> generics bug with its Phase-34 Lens-API cost, and the
+  Wildcard APPLIEDtpt/162 parent-position finding). DATAOBJ-01 and DATAOBJ-02 ticked Validated in
+  REQUIREMENTS.md (Coverage now 4/13); they are the ONLY requirement IDs this phase ticked. No
+  `gsd-tools` state-mutating subcommand was invoked; ROADMAP.md/STATE.md/REQUIREMENTS.md all hand-edited.
+  Next up: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02)."
+stopped_at: "Completed 31-06-PLAN.md — Phase 31 closing plan. Full engine gate green on both Scala matrix
+  legs (3.8.4 + 3.3.8), Gradle-transform regression subset green, frozen boundary proven (only
+  kettle-model/kettle-mapper/kettle-tasty-emitter changed, 7 real files), 31-GATE-EVIDENCE.md written
+  backing all three ROADMAP Phase 31 success criteria, DATAOBJ-01/02 ticked Validated. Phase 31 COMPLETE
+  (6/6 plans). Next: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02)."
+last_updated: "2026-09-10T03:15:00.000Z"
+last_activity: "2026-09-10 — executed 31-06-PLAN.md (Phase 31's closing plan). Task 1: ran the full engine
+  gate on both Scala matrix legs strictly sequentially (3.8.4 then 3.3.8, --rerun-tasks forcing genuine
+  fresh execution) — both exit 0, 216 classes / 1529 tests / 0 failures each (3.3.8 carries 3 pre-existing
+  version-gated skips, unchanged from Phase 30's own baseline). All six Phase-31 test classes
+  (DataObjectFixtureTest, Http4kConsumerProofTest, DataObjectRequireTest, MetadataDataObjectExtractionTest,
+  NestedObjectSealedChildTest, EnclosingClassTypeParamBoundRefusalTest) pass on both legs.
+  DerivedTastyLoadSweep resolved the same dotc TastyPrinter.main static-forwarder entry point on both legs;
+  whole-jar http4k-core sweep 207 entries / 0 failures on both legs. Ran the Gradle-transform regression
+  subset (30-04's identical 10-class list, spike.* excluded) — 10 classes / 30 tests / 0 failures. Derived
+  the frozen-boundary anchor from git log (b1f9245, parent of Phase 31's first commit): five delivery-layer
+  modules + kettle-metadata-frontend byte-unchanged; exactly kettle-model/kettle-mapper/kettle-tasty-emitter
+  changed (7 real content files, named). Task 2: wrote 31-GATE-EVIDENCE.md — three `## Verdict: PASS`
+  sections quoting ROADMAP's SC wording verbatim and real evidence (hi from BareSingleton; dot|line(3) and
+  mem|str; memory|stream plus the 207/0-failure whole-jar sweep), a correction sub-section for SC3's own
+  GzipCompressionMode$Memory error, a bounded-skip-set sub-section, the both-legs gate table, the frozen-
+  boundary section, three Deviations (the emitter unfreeze cited against 31-CONTEXT.md's own conditional
+  clause + 31-NESTED-OBJECT-VERDICT.md's measurement; the 3-code-change vs 1-line-guard scope correction;
+  the spike.* exclusion), and a Routed-forward section naming both v1.5 findings plus the case-object
+  fidelity deferral. Task 3: hand-edited REQUIREMENTS.md (DATAOBJ-01/02 ticked, DATAOBJ-02's wording
+  corrected in place, Traceability rows Pending->Validated, Coverage 4/13), ROADMAP.md (Phase 31 [x] with
+  completion date, 31-06-PLAN.md line [x] with real outcome, Progress row 6/6 Complete, execution-order
+  line updated), and STATE.md (this file) — all hand-edited, re-read to confirm YAML frontmatter parses; no
+  `gsd-tools` state-mutating subcommand invoked anywhere. Commits: c9d96ed (Task 1 evidence), 9099486
+  (Task 2 gate document), plus this closing docs commit (Task 3)."
 progress:
   total_phases: 6
-  completed_phases: 1
-  total_plans: 6
-  completed_plans: 5
-  percent: 17
+  completed_phases: 2
+  total_plans: 10
+  completed_plans: 10
+  percent: 33
 ---
 
 # Project State
@@ -82,41 +75,43 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 31 (Data Object Derivation) — IN PROGRESS, 5/6 plans.
-Next: 31-06-PLAN.md — closing plan: both-legs gate (3.8.4 + 3.3.8), `31-GATE-EVIDENCE.md`, frozen-boundary
-  proof, v1.5 routings (the `fun <R:OUT>` generics bug AND the newly-found `APPLIEDtpt`/162 class-parent
-  finding), DATAOBJ-01/02 ticked Validated.
-Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31's Wave-0 scaffolding
-  (31-01, 31-02), THE `kettle-model` fix (31-03), the nested sealed-child object route (31-04), and the
-  enclosing-class-type-parameter refuse (31-05) are all complete. 31-05 added
-  `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND` and threaded `enclosingClassTypeParamNames`
-  through every `kettle-mapper` owner call site, so a method/constructor type parameter bounded by its
-  ENCLOSING CLASS's own type parameter (`fun <R : OUT>` in real `LensInjector<IN,OUT>`) is refused per
-  member instead of crashing `Scala3TreePickler` and aborting the whole jar — pinned by 10 new mapper
-  tests including Arrow's real `Atomic.update<V,U:V,R>` sibling-bound shape. `Http4kConsumerProofTest` is
-  now FULLY GREEN (4/4) against the real, unmodified `org.http4k:http4k-core:6.58.0.0` — **ROADMAP Phase
-  31 SC3 is MET**: all 207 units emit (up from 204/207), the refusal set reduces to exactly
-  `{LensExtractor, LensInjector, BiDiLens}`, `BodyMode.Memory`/`.Stream` real-scalac-compile + real-JVM-
-  execute to `"memory|stream"` (required, hard-asserted), and the whole-jar real-dotc TASTY sweep is
-  0 failures out of 207 entries. TWO findings surfaced mid-plan, each stopped-and-reported rather than
-  silently fixed: (1) a pre-existing test typo — `Wildcard`'s real package is `org.http4k.core`, not
-  `.routing` (`javap`-confirmed) — corrected with coordinator authorization; (2) a SECOND, independent,
-  previously-unmeasured `kettle-tasty-emitter` defect — `Wildcard`'s own `implements SimpleRange<Object>`
-  hits the SAME `APPLIEDtpt`(162)/`APPLIEDtype`(161) tag-confusion family the already-documented
-  `CLASS_LEVEL_APPLIED_FBOUND` names, but at a class's PARENT-type position rather than a type-parameter's
-  own bound — diagnosed via a throwaway, never-committed scratch probe, NOT fixed (kettle-tasty-emitter
-  stays frozen this plan), routed to v1.5 by explicit coordinator decision, `Wildcard`'s own execution
-  sub-probe now recorded-not-asserted (mirrors `OkHttpConsumerProofTest`/30-02's exact precedent for the
-  pre-existing `okhttp3/Handshake` finding). Two `src/main` files changed this plan (`UnsupportedFeature.kt`,
-  `KotlinToScala3Mapper.kt`); zero byte-diff confirmed across `kettle-tasty-emitter` + all 5 delivery-layer
-  modules + `kettle-metadata-frontend/src/main`; no requirement ticked (DATAOBJ-01/02 owned exclusively by
-  the closing plan, 31-06).
-Last activity: 2026-09-10 — executed 31-05-PLAN.md (see `last_activity` in frontmatter for full detail).
+Phase: 31 (Data Object Derivation) — COMPLETE, 6/6 plans.
+Next: Phase 32 (RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags) —
+  BYTEARRAY-01/02, ABSTRACT-01/02.
+Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
+  closed 2026-09-09 via 31-06. Full engine gate green on BOTH Scala matrix legs, run strictly sequentially:
+  3.8.4 — 216 classes / 1529 tests / 0 failures; 3.3.8 — same + 3 pre-existing version-gated skips
+  (`ExtensionAmbiguityAcceptanceTest`, unrelated to Phase 31). All six Phase-31 test classes
+  (`DataObjectFixtureTest`, `Http4kConsumerProofTest`, `DataObjectRequireTest`,
+  `MetadataDataObjectExtractionTest`, `NestedObjectSealedChildTest`,
+  `EnclosingClassTypeParamBoundRefusalTest`) pass on both legs. `DerivedTastyLoadSweep` resolved the SAME
+  dotc reader entry point on both legs; whole-jar http4k-core sweep 207 entries / 0 failures on both legs.
+  Gradle-transform regression subset (30-04's identical 10-class list, `spike.*` excluded): 10 classes / 30
+  tests / 0 failures. Frozen boundary proven against git-log anchor `b1f9245` (parent of Phase 31's first
+  commit): five delivery-layer modules + `kettle-metadata-frontend` byte-unchanged; exactly `kettle-model`
+  (3 files), `kettle-mapper` (2 files), `kettle-tasty-emitter` (2 files) changed across the WHOLE phase
+  (31-01 through 31-06), enumerated by name in `31-GATE-EVIDENCE.md`. `31-GATE-EVIDENCE.md` backs all three
+  ROADMAP Phase 31 success criteria with a `## Verdict: PASS` section each, quoting real committed evidence
+  verbatim: SC1 (`"hi from BareSingleton"`), SC2 (top-level-sibling `"dot|line(3)"` + class-body-nested
+  `"mem|str"`, http4k's own real `BodyMode` shape), SC3 (`"memory|stream"` + the 207/0-failure whole-jar
+  sweep). SC3's own `GzipCompressionMode$Memory` factual error is corrected (`javap`-measured — it is NOT a
+  `data object`; the real nested `data object`s are `BodyMode.Memory`/`.Stream`, `ParamMeta.FileParam`,
+  `ServerConfig.StopMode.Immediate`, plus the bare top-level `routing.Wildcard`). The `kettle-tasty-emitter`
+  unfreeze is surfaced as an authorization-cited Deviation (31-CONTEXT.md's own conditional clause, measured
+  true by `31-NESTED-OBJECT-VERDICT.md`). Two findings routed forward to v1.5 by name: the
+  `fun <R:EnclosingClassTypeParam>` generics bug (with its known Phase-34 Lens-API downstream cost) and the
+  `Wildcard` applied-type PARENT-position `APPLIEDtpt`/162 finding (already folded into the shared v1.5
+  triage documents by the orchestrator, commit `4beb131`) — plus the `case object`/`Mirror.Singleton`
+  fidelity deferral with its full measured spec on record. **DATAOBJ-01 and DATAOBJ-02 are ticked Validated
+  in REQUIREMENTS.md** (Coverage now `Validated: 4/13`) — the ONLY requirement IDs this phase ticked. No
+  `gsd-tools` state-mutating subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md were all
+  hand-edited.
+Last activity: 2026-09-10 — executed 31-06-PLAN.md (see `last_activity` in frontmatter for full detail).
 
-Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 done, 4 plans; Phase 31 in progress, 5/6 plans).
-  Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added 2026-09-09 by user decision —
-  a dedicated closing infra phase after the five engine fixes, not folded into any of them. See ROADMAP.md
-  § Phase 35.
+Progress: [███░░░░░░░] 33% (2/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; 10 plans
+  total across v1.4 so far). Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
+  2026-09-09 by user decision — a dedicated closing infra phase after the five engine fixes, not folded into
+  any of them. See ROADMAP.md § Phase 35.
 
 ## Performance Metrics
 
@@ -135,8 +130,9 @@ Progress: [██░░░░░░░░] 17% (1/6 phases complete; Phase 30 do
 | 31    | 31-03 | ~40 min  | 2     | 12    | THE FIX: KClassDecl.init's two data-class guards relaxed (2-line diff); DataObjectFixtureTest bare/sealed-sibling GREEN at rung 3; nested-sealed + Http4kConsumerProofTest re-measured, each RED for a new, later, independent, pre-existing blocker, handed to 31-04/31-05 |
 | 31    | 31-04 | ~45 min  | 3     | 11    | Nested sealed-child object route: 31-NESTED-OBJECT-VERDICT.md (native dotc TASTY ground truth, plain-object decision) + kettle-model/kettle-mapper/kettle-tasty-emitter route; DataObjectFixtureTest nested-sealed GREEN at rung 3 ("mem|str"); Http4kConsumerProofTest still RED but confirmed exclusively the separate fun<R:OUT> blocker (BodyMode itself maps cleanly) |
 | 31    | 31-05 | ~3h      | 2     | 8     | Enclosing-class-type-parameter refuse: new UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND + threaded enclosingClassTypeParamNames; Http4kConsumerProofTest FULLY GREEN (4/4) against real http4k-core:6.58.0.0 — SC3 MET (207/207 units emit, exactly 3 refused types, "memory|stream" required-pass, 0/207 TASTY-sweep failures); 2 mid-plan findings coordinator-routed (Wildcard package typo fixed; a second APPLIEDtpt/162-family kettle-tasty-emitter defect on Wildcard's class-parent position found + routed to v1.5, not fixed) |
+| 31    | 31-06 | ~2.5h    | 3     | 4     | Closing: both-legs engine gate green (3.8.4 + 3.3.8, 1529 tests / 0 fail each, 3 pre-existing skips on 3.3.8), Gradle-plugin regression subset (10/30/0), 31-GATE-EVIDENCE.md (3 SC verdicts), frozen-boundary proof (only kettle-model/kettle-mapper/kettle-tasty-emitter, 7 files), DATAOBJ-01/02 ticked |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 (in progress) = 5 plans, 12 tasks.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks.
 
 ## Accumulated Context
 
@@ -181,13 +177,28 @@ v1.4 decisions made during Phase 30 execution:
   closing the whole bug class (any pickled tree ending on a lookahead-sensitive byte) rather than the one
   `WebSocketListener` instance. (`30-RESEARCH.md` Open Question 1; `30-GATE-EVIDENCE.md` § SC4.)
 
+v1.4 decisions made during Phase 31 execution:
+
+- A Kotlin `data object` (top-level OR nested-sealed-child) is emitted as a PLAIN Scala 3 `object`, never a
+  `case object` — measured against real native dotc TASTY for both variants (`31-NESTED-OBJECT-VERDICT.md`):
+  the `@Child` TERM-argument shape that gives exhaustiveness is byte-identical between the two, so
+  case-ness buys nothing any Phase 31 success criterion requires; `case object` fidelity (`Product`/
+  `Serializable`/`Singleton` parents + 6 synthesized methods) is deferred to v1.5 with its full measured
+  spec on record. (`31-NESTED-OBJECT-VERDICT.md` § "Verdict: emitted shape"; `31-GATE-EVIDENCE.md` §
+  "Routed forward" item 3.)
+- A nested sealed-child `object`/`data object` (http4k's real `BodyMode.Memory`/`.Stream` shape) is routed
+  through the parent's companion via the SAME machinery `kettle-mapper` already uses for nested `data class`
+  children, discriminated from an orphaned case-class companion by `Scala3DefDef.operatorAlias == null` on
+  any `"apply"`-named method (not method name alone) — a real false positive was found and fixed mid-31-04
+  (http4k's own `BodyMode.Memory.invoke` operator-alias forwarder). (`31-04-SUMMARY.md`.)
+- A method/constructor type parameter bounded by its ENCLOSING CLASS's own type parameter
+  (`fun <R : OUT>` in `LensInjector<IN,OUT>`) is REFUSED per-member (new
+  `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`), not fixed at the generics level — the real fix
+  (thread `owner` into `defDef`'s type-param-bound pickling) is a v1.5 candidate, per the 2026-09-09 user
+  decision. (`31-05-SUMMARY.md`; `.planning/research/post-v1.4-candidates.md` § "Thread 2".)
+
 ### Pending Todos
 
-- **31-06 starting point (closing plan):** `Http4kConsumerProofTest` is now fully green (4/4) — 31-05's
-  own job is done. 31-06 needs: both-legs gate (3.8.4 + 3.3.8), `31-GATE-EVIDENCE.md`, frozen-boundary
-  proof (confirm zero byte-diff across `kettle-tasty-emitter`/delivery-layer/`kettle-metadata-frontend`
-  across ALL of 31-01..31-05, not just this plan), v1.5 routing of BOTH open findings (see Blockers/
-  Concerns below), and DATAOBJ-01/02 ticked Validated in REQUIREMENTS.md.
 - **Phase 32 (ABSTRACT-01) starting point:** `Scala3TreePickler.defDef`'s own `flags` block
   (`kettle-tasty-emitter/.../pickle/Scala3TreePickler.kt:539-544`) writes ONLY `EXTENSION` — it never
   writes `ABSTRACT`/`Deferred` for a method at all. Concrete entry point for ABSTRACT-01's method-level
@@ -213,28 +224,30 @@ v1.4 decisions made during Phase 30 execution:
   `30-GATE-EVIDENCE.md` § 7. The `OkHttpConsumerProofTest` Builder probe does not assert `result.success`;
   its 3 unconditional `assertFalse`s (no AIOOBE / no `WebSocketListener` diagnostic / no `is broken`) all
   pass on both legs — CORRUPT-01/02's own symptom is closed.
-- **KNOWN, ROUTED FORWARD, NOT FIXED (31-05)** — the `fun <R : ClassTypeParam>` generics bug itself
-  (`Scala3TreePickler.defDef` calling `selfAwareConstructorLevelTypeParam(owner=null)`) is refused (not
-  fixed) per the 2026-09-09 user decision — the real fix (thread `owner` into `defDef`'s type-param-bound
-  pickling, plus a per-unit `try/catch` in `DerivedJarAssembler`'s emit loop) stays a **v1.5 candidate**.
-  Known downstream cost: Phase 34's showcase gets no typed http4k `Lens` API (`LensExtractor`/
-  `LensInjector`/`BiDiLens` each lose their generic accessor methods). See
-  `.planning/research/post-v1.4-candidates.md` § "Thread 2" and `31-05-SUMMARY.md`.
-- **KNOWN, ROUTED FORWARD, NOT FIXED (31-05)** — a SECOND, independent, previously-unmeasured
-  `kettle-tasty-emitter` defect: `org.http4k.core.Wildcard`'s own `implements SimpleRange<Object>` (an
-  applied interface in the class's PARENT position) hits the SAME `APPLIEDtpt`(162)/`APPLIEDtype`(161)
-  tag-confusion family the already-documented `UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND` names for
-  a type-parameter's own bound — a previously-unmeasured emission site (a class's PARENT-type reference).
-  Two measured symptoms of the identical crash: a plain `Wildcard.toString` reference degrades to dotc's
-  implicit-extension-method fallback ("Required: ?{ toString: ? }"); an explicit upcast
-  (`Wildcard: AnyRef`) instead throws the literal `scala.MatchError: 162`. Fixing the pickler's tag-
-  selection logic is `kettle-tasty-emitter/src/main` work, outside 31-05's `kettle-mapper`-only scope —
-  routed to **v1.5** by explicit coordinator decision, to be folded into
-  `.planning/research/post-v1.4-candidates.md` § "Thread 1" / `unsupported-construct-triage.md`'s bucket-A
-  "APPLIEDtpt family". `Http4kConsumerProofTest`'s Wildcard sub-probe does not assert `wildcardResult.success`
-  (mirrors the `Handshake` precedent immediately above); `BodyMode.Memory`/`.Stream` — ROADMAP SC3's own
-  literal example — remain a required, hard-asserted pass. See `31-05-SUMMARY.md` and
-  `evidence/31-05-http4k-green-scala-3.8.4.txt`.
+- **KNOWN, ROUTED FORWARD, NOT FIXED (31-05, closed out by 31-06)** — the `fun <R : ClassTypeParam>`
+  generics bug itself (`Scala3TreePickler.defDef` calling `selfAwareConstructorLevelTypeParam(owner=null)`)
+  is refused (not fixed) per the 2026-09-09 user decision — the real fix (thread `owner` into `defDef`'s
+  type-param-bound pickling, plus a per-unit `try/catch` in `DerivedJarAssembler`'s emit loop) stays a
+  **v1.5 candidate**. Known downstream cost: Phase 34's showcase gets no typed http4k `Lens` API
+  (`LensExtractor`/`LensInjector`/`BiDiLens` each lose their generic accessor methods). See
+  `.planning/research/post-v1.4-candidates.md` § "Thread 2", `31-05-SUMMARY.md`, and
+  `31-GATE-EVIDENCE.md` § "Routed forward" item 1 (the phase's final citation of this finding).
+- **KNOWN, ROUTED FORWARD, NOT FIXED (31-05, closed out by 31-06)** — a SECOND, independent,
+  previously-unmeasured `kettle-tasty-emitter` defect: `org.http4k.core.Wildcard`'s own `implements
+  SimpleRange<Object>` (an applied interface in the class's PARENT position) hits the SAME
+  `APPLIEDtpt`(162)/`APPLIEDtype`(161) tag-confusion family the already-documented
+  `UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND` names for a type-parameter's own bound — a
+  previously-unmeasured emission site (a class's PARENT-type reference). Two measured symptoms of the
+  identical crash: a plain `Wildcard.toString` reference degrades to dotc's implicit-extension-method
+  fallback ("Required: ?{ toString: ? }"); an explicit upcast (`Wildcard: AnyRef`) instead throws the
+  literal `scala.MatchError: 162`. Fixing the pickler's tag-selection logic is `kettle-tasty-emitter/src/main`
+  work, outside 31-05's `kettle-mapper`-only scope — routed to **v1.5** by explicit coordinator decision,
+  already folded into `.planning/research/post-v1.4-candidates.md` § "Thread 1" sibling finding /
+  `unsupported-construct-triage.md` § A1 by the orchestrator (commit `4beb131`).
+  `Http4kConsumerProofTest`'s Wildcard sub-probe does not assert `wildcardResult.success` (mirrors the
+  `Handshake` precedent immediately above); `BodyMode.Memory`/`.Stream` — ROADMAP SC3's own literal example
+  — remain a required, hard-asserted pass. See `31-05-SUMMARY.md`,
+  `evidence/31-05-http4k-green-scala-3.8.4.txt`, and `31-GATE-EVIDENCE.md` § "Routed forward" item 2.
 - The phase's `evidence/` `.txt` files embed volatile JUnit `@TempDir` paths; expect churn on reruns.
 - `kettle-model` and `kettle-metadata-frontend`'s `tasks.test` blocks carry no `testLogging {
   exceptionFormat = FULL }` (only `kettle-testkit`'s does) — a failing test's console output there shows
@@ -244,11 +257,15 @@ v1.4 decisions made during Phase 30 execution:
 
 ## Session Continuity
 
-Last session: 2026-09-10T02:30:00.000Z
+Last session: 2026-09-10T03:15:00.000Z
 Resume file: None
-Stopped at: Completed 31-05-PLAN.md — kettle-mapper enclosing-class-type-parameter refuse.
-  Http4kConsumerProofTest fully green (4/4) against real, unmodified http4k-core:6.58.0.0; ROADMAP Phase
-  31 SC3 met. Two findings routed forward this session: a pre-existing Wildcard package typo (fixed) and
-  a second, independent APPLIEDtpt/162-family kettle-tasty-emitter defect on Wildcard's own class-parent
-  position (NOT fixed, routed to v1.5). Next: 31-06-PLAN.md (closing plan: both-legs gate,
-  31-GATE-EVIDENCE.md, frozen-boundary proof, v1.5 routings, DATAOBJ-01/02 ticked).
+Stopped at: Completed 31-06-PLAN.md — Phase 31's closing plan. Full engine gate green on both Scala matrix
+  legs (3.8.4 + 3.3.8, run strictly sequentially), Gradle-transform regression subset green, frozen boundary
+  proven against git-log anchor b1f9245 (only kettle-model/kettle-mapper/kettle-tasty-emitter, 7 real
+  files), 31-GATE-EVIDENCE.md written backing all three ROADMAP Phase 31 success criteria with verbatim
+  quoted evidence, SC3's own GzipCompressionMode$Memory error corrected, the kettle-tasty-emitter unfreeze
+  cited as an authorization-cited deviation, both v1.5 findings routed forward by name (the
+  fun<R:EnclosingClassTypeParam> generics bug with its Phase-34 Lens-API cost, and the Wildcard
+  APPLIEDtpt/162 parent-position finding), DATAOBJ-01/02 ticked Validated in REQUIREMENTS.md (Coverage
+  4/13). Phase 31 COMPLETE (6/6 plans). No gsd-tools state-mutating subcommand invoked; all bookkeeping
+  hand-edited. Next: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02).

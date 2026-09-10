@@ -169,9 +169,11 @@ specific real-world failure is gone — never typecheck-only proof.
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
   TASTY-representation gap); root-caused and fixed FIRST since its lesson may inform the other four —
   **Requirements**: CORRUPT-01, CORRUPT-02 — completed 2026-09-09
-- [ ] **Phase 31: Data Object Derivation** — the smallest, most contained fix: a one-line `require` guard in
-  `KotlinDecls.kt:404` doesn't account for `kind == KDeclKind.OBJECT`, aborting a Kotlin `data object`
-  singleton's WHOLE containing jar — **Requirements**: DATAOBJ-01, DATAOBJ-02
+- [x] **Phase 31: Data Object Derivation** — three code changes, not a one-line `require` guard: two
+  `KotlinDecls.kt` `require`s (`:404` + `:408`) relaxed for `kind == KDeclKind.OBJECT`, a nested-sealed-child
+  object route across `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`, and a narrow `kettle-mapper`
+  refusal for a method type parameter bounded by an enclosing class type parameter —
+  **Requirements**: DATAOBJ-01, DATAOBJ-02 — completed 2026-09-09
 - [ ] **Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags** — two independently
   diagnosed bugs sharing the same real triggering library/class shape (`okhttp3.RequestBody`'s overloaded
   `create(...)` factory cluster) — **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02
@@ -316,9 +318,13 @@ measurement, 31-02). All five delivery-layer modules stay frozen.
   PARENT-type position rather than a type-parameter bound) — NOT fixed, routed to v1.5, `Wildcard`'s own
   execution recorded-not-asserted (mirrors `OkHttpConsumerProofTest`/30-02's `okhttp3/Handshake`
   precedent) (see `31-05-SUMMARY.md`)
-- [ ] 31-06-PLAN.md — closing plan: both-legs gate, `31-GATE-EVIDENCE.md`, frozen-boundary proof, v1.5
+- [x] 31-06-PLAN.md — closing plan: both-legs gate, `31-GATE-EVIDENCE.md`, frozen-boundary proof, v1.5
   routings (BOTH the `fun<R:OUT>` generics bug and the newly-found `APPLIEDtpt`/162 class-parent finding),
-  DATAOBJ-01/02 ticked Validated
+  DATAOBJ-01/02 ticked Validated — done 2026-09-09, full engine gate green on BOTH Scala matrix legs
+  (3.8.4: 216 classes / 1529 tests / 0 failures; 3.3.8: same + 3 pre-existing version-gated skips), run
+  strictly sequentially; Gradle-transform subset 10 classes / 30 tests / 0 failures; frozen-boundary proven
+  against git-log anchor `b1f9245` (only `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`, 7 real
+  files); DATAOBJ-01/02 ticked Validated (see `31-GATE-EVIDENCE.md`)
 
 ### Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags
 
@@ -439,7 +445,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30 complete, 31 in progress (5/6 plans), 32-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-31 complete, 32-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -473,7 +479,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 5/6            | In progress | -          |
+| 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 0/TBD          | Not started | -          |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
