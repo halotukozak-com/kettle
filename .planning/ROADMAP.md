@@ -353,11 +353,14 @@ at extraction time rather than mis-mapped downstream)
      is callable, and `contentLength()`/`isDuplex()`/`isOneShot()`/`sha256()` are confirmed non-abstract
      matching real `javap` output against the real class, via a real scalac compile + real JVM execution.
 **Plans**: 6 plans
-- [ ] 32-01-PLAN.md — Wave-0 synthetic half: `requestBodyFixture` source set (package `kettle.requestbody`;
+- [x] 32-01-PLAN.md — Wave-0 synthetic half: `requestBodyFixture` source set (package `kettle.requestbody`;
   a 3-overload String/ByteArray/IntArray `create(...)` cluster, an all-8-primitive-array cluster, and an
   abstract/open/final/property cluster mirroring real `RequestBody`'s `javap`), build wiring reusing
   `okhttpProbe` verbatim, `RequestBodyEvidence`, and `RequestBodyFixtureTest` — lands RED for both
-  root-caused reasons
+  root-caused reasons. **DONE 2026-09-10**: fixture jar builds, javap-measured; `RequestBodyFixtureTest`
+  6 methods, 4 RED (methods 2/3/4 `kotlin.type.IntArray`/`kotlin.ByteArray`; method 5 six concrete members
+  wrongly unimplemented), methods 1+6 (anti-vacuity guards) GREEN. `okhttpProbe` count unchanged at 6;
+  zero `src/main` changes; no requirement ticked. Commits 50356ac, 6b5230e, 5c54f87
 - [ ] 32-02-PLAN.md — Wave-0 real-library half: `RequestBodyConsumerProofTest` against real unmodified
   `okhttp-jvm:5.5.0` (SC4, both halves, RED), plus the pre-fix engine baseline and the MEASURED
   dependency-scoped gate split (which suites actually invoke the Scala oracle)
