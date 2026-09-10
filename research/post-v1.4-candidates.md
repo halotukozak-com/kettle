@@ -186,6 +186,37 @@ possibly a wide-reaching gap once surveyed, not necessarily kotlinx-datetime-spe
 
 ---
 
+## Thread 7 — two `@JvmField`/companion-factory backing gaps (v1.5, found Phase 34)
+
+Two more real, measured `http4k-core:6.58.0.0` gaps found building Phase 34's real-http4k rewrite of
+`examples/consumer-showcase` — real Kettle engine bugs, compile clean but throw `NoSuchMethodError` at
+runtime, both navigated around (not fixed, `src/main` frozen this phase):
+
+**7a. `@JvmField`-hoisted static constants modeled as companion getters.** `org.http4k.core.Status`'s named
+constants (`OK`/`CREATED`/`BAD_REQUEST`/`NOT_FOUND`/etc.) are `@JvmField`-hoisted PUBLIC STATIC FIELDS
+declared directly on the `Status` class itself — no corresponding getter exists on `Status$Companion` for
+any of them (confirmed via `javap` against both the real and Kettle-derived jars; the derivation log itself
+records `Kettle: skipped kettle: org/http4k/core/Status$.OK expected org/http4k/core/Status$Companion.getOK()`).
+Kettle's derived TASTY nonetheless models them as companion-object getter METHODS, so `Status.OK` etc.
+compile cleanly but throw `java.lang.NoSuchMethodError` the first time a route actually executes. Routed
+around via the genuinely-backed `Status.fromCode(Int)` instead.
+
+**7b. Kotlin invoke-style companion `apply`/`create` factories not backed.** `Response(status, version)`
+(Kotlin's `operator fun invoke` sugar) compiles — derived TASTY declares an `apply(status, version)` member
+on the merged object — but throws `NoSuchMethodError` at runtime (no classfile backing generated; derivation
+log: `Kettle: skipped kettle: org/http4k/core/Response$.invoke expected
+org/http4k/core/Response$Companion.invoke(...)`). The REAL, correctly-backed companion factories
+(`Response$Companion.create(Status, String)`/`create(Status)`, confirmed present via `javap`) are not
+reachable under EITHER `Response.create(...)` nor `Response.Companion.create(...)` — both fail to COMPILE
+("not a member of object"). Routed around via the concrete `MemoryResponse` data class's own real,
+case-class-derived `apply(...)`.
+
+Both are likely instances of the SAME broader pattern: Kettle's derivation of a Kotlin class's companion
+surface doesn't always distinguish "this member has real classfile backing reachable from Scala" from "this
+member exists in Kotlin metadata" — worth investigating together as one research pass rather than two
+separate point-fixes. See `.planning/research/unsupported-construct-triage.md` Bucket A5 for the internal
+tracking entry.
+
 ## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
 
 `SCALACLI-02` (true scala-cli-native wrapper), `DOCTOR-01` (uniform `kettle doctor`/`--dry-run`), publishing
