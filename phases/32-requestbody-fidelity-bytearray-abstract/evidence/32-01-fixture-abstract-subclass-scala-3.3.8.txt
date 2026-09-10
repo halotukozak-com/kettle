@@ -1,0 +1,39 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+skipped (0): []
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+class MyBody extends kettle.requestbody.AbstractBody("t1") {
+  override def contentTypeLike(): String = "text/plain"
+  override def writeToLike(sink: java.lang.StringBuilder): Unit = { sink.append("w"); () }
+  override val kindLike: String = "k"
+}
+
+object AbstractBodyConsumer {
+  def run(): String = {
+    val b = new MyBody
+    b.contentTypeLike() + "|" + b.contentLengthLike() + "|" + b.isDuplexLike() + "|" +
+      b.isOneShotLike() + "|" + b.sha256Like() + "|" + b.tag + "|" + b.derivedLabel + "|" + b.kindLike
+  }
+}
+
+result.success = true
+result.errorCount = 0
+
+needs to be abstract block:
+<not present>
+
+unimplemented members dotc listed:
+
+CONCRETE members wrongly listed as unimplemented (must be empty post-32-04): []
+
+FULL COMPILER OUTPUT:
+
