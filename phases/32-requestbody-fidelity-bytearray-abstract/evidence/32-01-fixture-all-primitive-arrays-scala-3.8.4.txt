@@ -1,0 +1,49 @@
+Scala matrix leg: 3.8.4
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=10
+skipped (10): [kettle: kettle/requestbody/AllArrays$.bytes expected kettle/requestbody/AllArrays.bytes(Lkotlin/ByteArray;)I, but that host declares under 'bytes': [bytes([B)I], kettle: kettle/requestbody/AllArrays$.ints expected kettle/requestbody/AllArrays.ints(Lkotlin/IntArray;)I, but that host declares under 'ints': [ints([I)I], kettle: kettle/requestbody/AllArrays$.longs expected kettle/requestbody/AllArrays.longs(Lkotlin/LongArray;)I, but that host declares under 'longs': [longs([J)I], kettle: kettle/requestbody/AllArrays$.shorts expected kettle/requestbody/AllArrays.shorts(Lkotlin/ShortArray;)I, but that host declares under 'shorts': [shorts([S)I], kettle: kettle/requestbody/AllArrays$.floats expected kettle/requestbody/AllArrays.floats(Lkotlin/FloatArray;)I, but that host declares under 'floats': [floats([F)I], kettle: kettle/requestbody/AllArrays$.doubles expected kettle/requestbody/AllArrays.doubles(Lkotlin/DoubleArray;)I, but that host declares under 'doubles': [doubles([D)I], kettle: kettle/requestbody/AllArrays$.booleans expected kettle/requestbody/AllArrays.booleans(Lkotlin/BooleanArray;)I, but that host declares under 'booleans': [booleans([Z)I], kettle: kettle/requestbody/AllArrays$.chars expected kettle/requestbody/AllArrays.chars(Lkotlin/CharArray;)I, but that host declares under 'chars': [chars([C)I], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/ByteArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/IntArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]]
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+object AllArraysConsumer {
+  def run(): String = {
+    val o = kettle.requestbody.AllArrays
+    o.bytes(Array[Byte](1)).toString + "|" +
+    o.ints(Array[Int](1, 2)).toString + "|" +
+    o.longs(Array[Long](1L, 2L, 3L)).toString + "|" +
+    o.shorts(Array[Short](1, 2, 3, 4)).toString + "|" +
+    o.floats(Array[Float](1f, 2f, 3f, 4f, 5f)).toString + "|" +
+    o.doubles(Array[Double](1d, 2d, 3d, 4d, 5d, 6d)).toString + "|" +
+    o.booleans(Array[Boolean](true, false, true, false, true, false, true)).toString + "|" +
+    o.chars(Array[Char]('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h')).toString
+  }
+}
+
+result.success = false
+result.errorCount = 1
+root-caused signature: unresolvable reference kotlin.ByteArray
+
+AllArrays.tasty present = true
+AllArrays.tasty printable runs: [Kettle 0.1.0 (TASTY 28.3-0), ASTs, kettle, requestbody, AllArrays, <init>, java, lang, Object, Unit, scala, ByteArray, kotlin, bytes, Int, IntArray, ints, LongArray, longs, ShortArray, shorts, FloatArray, floats, DoubleArray, doubles, BooleanArray, booleans, CharArray, chars, KettlePadding]
+leaked kotlin <X>Array simple names in the name table: [ByteArray, IntArray, LongArray, ShortArray, FloatArray, DoubleArray, BooleanArray, CharArray]
+
+FULL COMPILER OUTPUT:
+-- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src6731133505169378440/AllArraysConsumer.scala:6:12 
+6 |    o.bytes(Array[Byte](1)).toString + "|" +
+  |            ^^^^^^^^^^^^^^
+  |       Found:    Array[Byte]
+  |       Required: kotlin.ByteArray
+  |
+  |       Note that I could not resolve reference kotlin.ByteArray.
+  |       The classfile defining the type might be missing from the classpath
+  |                        
+  |
+  | longer explanation available when compiling with `-explain`
+1 error found
+
