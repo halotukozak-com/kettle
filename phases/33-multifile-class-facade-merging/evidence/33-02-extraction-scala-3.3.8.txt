@@ -1,0 +1,13 @@
+# 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+
+## KFileDecls in package kettle.multifile (1)
+fileName=Merged.kt | facadeBaseName=Merged | jvmFacadeInternalName=kettle/multifile/Merged
+  functions:
+    render(Int) | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    render(String) | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+  properties:
+    commonTag | location=MergeA.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+    jvmTag | location=MergeB.kt:0 | jvmOwnerInternalName=kettle/multifile/Merged
+
+## diagnostics (0)

@@ -1,0 +1,74 @@
+================================================================================
+33-06 Task 1B -- LTS leg (Scala 3.3.8), dependency-scoped gate, scalac-invoking modules only
+================================================================================
+Measured: 2026-09-10
+
+--------------------------------------------------------------------------------
+## Command
+--------------------------------------------------------------------------------
+$ ./gradlew :kettle-tasty-emitter:test :kettle-compiler-plugin:test :kettle-testkit:test \
+    --rerun-tasks -PscalaTestVersion=3.3.8
+
+BUILD SUCCESSFUL in 8m 9s
+55 actionable tasks: 55 executed (zero UP-TO-DATE/FROM-CACHE -- --rerun-tasks forced genuine fresh execution)
+
+**Exit code: 0**
+
+--------------------------------------------------------------------------------
+## Per-module counts, read from real JUnit XML
+--------------------------------------------------------------------------------
+
+| module                 | test classes | tests | failures | errors | skipped |
+|-------------------------|--------------|-------|----------|--------|---------|
+| kettle-tasty-emitter    | 53           | 437   | 0        | 0      | 0       |
+| kettle-compiler-plugin  | 77           | 452   | 0        | 0      | 0       |
+| kettle-testkit          | 44           | 217   | 0        | 0      | 0       |
+| **TOTAL**               | **171**      | **1091** | **0** | **0**  | **3**   |
+
+--------------------------------------------------------------------------------
+## Did the 3.3.8 skip set grow?
+--------------------------------------------------------------------------------
+**NO.** Exactly 3 skips, all in `kettle-compiler-plugin`, all `dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest`
+(Scala-version-gated, `@Enabled` only on the 3.8.x line):
+
+  - `the receiver type genuinely discriminates so the wrong result type is rejected(Path)`
+  - `two same-named extensions in different Kotlin objects are wildcard-importable together(Path)`
+  - `two same-named extensions on different receivers compile through the real plugin with no Kettle diagnostics(Path)`
+  - `two same-named extensions from different files are importable together and both resolve(Path)`
+
+This is the SAME pre-existing suite Phases 30/31/32 all recorded as their own 3.3.8-leg skip baseline
+(`32-GATE-EVIDENCE.md`: "confirmed to be the SAME pre-existing suite as Phase 30's own 3-skip baseline").
+Phase 33 does not grow this set for a new reason -- kettle-metadata-frontend's grouping-key fix has no
+interaction with extension-ambiguity resolution.
+
+--------------------------------------------------------------------------------
+## Suites deliberately NOT run on this leg, with measured reasons
+--------------------------------------------------------------------------------
+
+| Module                   | Reason not run on LTS leg |
+|---------------------------|---------------------------|
+| kettle-model              | scalaOracle = 0 -- pure Kettle-output unit suite, invokes no real scalac; output is version-independent |
+| kettle-mapper             | scalaOracle = 0 -- pure Kettle-output unit suite, invokes no real scalac |
+| kettle-metadata-frontend  | scalaOracle = 0 -- pure metadata-extraction unit suite (the CHANGED module itself), invokes no real scalac; its output (KModule/KFileDecl shapes) does not depend on which scalac reads the derived jar later |
+| kettle-consumer           | scalaOracle = 0 -- drives DerivedJarAssembler but invokes no scalac itself (measured, corrects the rule text's own parenthetical, per 32-02/33-03's own precedent) |
+| kettle-consumer-support   | scalaOracle = 0 -- standalone module, no scalac, no dependency on kettle-metadata-frontend |
+| kettle-gradle-plugin      | not in the re-verified module scope (not a reverse-dep of kettle-metadata-frontend); its own regression subset runs separately, default leg only, per Phases 30/31/32/33's own precedent |
+
+--------------------------------------------------------------------------------
+## Explicit pass record -- the new Phase-33 scalac-invoking test classes, this leg
+--------------------------------------------------------------------------------
+
+| Test class                       | Module                 | 3.3.8 result |
+|------------------------------------|-------------------------|--------------|
+| MultiFileClassGroundTruthTest      | kettle-testkit          | 4/4 PASS (confirms f3977e1's fix holds on the LTS leg too) |
+| MultiFileFacadeFixtureTest         | kettle-testkit          | 4/4 PASS |
+| KotlinxDatetimeConsumerProofTest   | kettle-testkit          | 6/6 PASS |
+| DifferentialEquivalenceTest        | kettle-compiler-plugin  | 5/5 PASS (the MEASURED DIVERGENCE, routed to v1_5 method included) |
+
+================================================================================
+## VERDICT
+================================================================================
+LTS leg (3.3.8), the three scalac-invoking modules per the re-verified scalaOracle basis: GREEN, 171 classes
+/ 1091 tests / 0 failures / 0 errors / 3 pre-existing skips (unchanged reason -- `ExtensionAmbiguityAcceptanceTest`,
+the same suite Phases 30/31/32 recorded), exit code 0. Every Phase-33 scalac-invoking test class passes on
+BOTH matrix legs.

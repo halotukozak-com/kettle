@@ -1,0 +1,23 @@
+# 33-02 Method 3 -- rung-3 real-scalac/real-JVM round trip
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8562669872778318047/multifile-derived.jar
+report: patched=0 created=0 alreadyAttributed=1 runtimeBacking.backed=1 runtimeBacking.skipped=0
+skipped (0): []
+derived .tasty entries: [kettle/multifile/Merged$package.tasty]
+
+compiled source:
+package kettle.consumer.multifile
+import kettle.multifile.*
+object MultiFileConsumer {
+  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+}
+
+result.success = true
+result.errorCount = 0
+
+MARKER: "Toplevel definition render" present -> ABSENT
+MARKER: derived $package entries -> [kettle/multifile/Merged$package.tasty]
+
+FULL COMPILER OUTPUT:
+

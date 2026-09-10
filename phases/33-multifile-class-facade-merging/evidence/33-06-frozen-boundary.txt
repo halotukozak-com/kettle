@@ -1,0 +1,73 @@
+================================================================================
+33-06 Task 1C -- independently re-derived frozen-boundary proof, FULL phase range
+(33-01 through 33-06, including the coordinator's own post-33-05 commit f3977e1)
+================================================================================
+Measured: 2026-09-10
+
+--------------------------------------------------------------------------------
+## 1. Anchor derivation (git-log-derived, never a hardcoded SHA)
+--------------------------------------------------------------------------------
+$ FIRST=$(git log --format=%H --reverse -- .planning/phases/33-multifile-class-facade-merging/ | head -1)
+$ echo $FIRST
+a4da9d6b6460166af06e22a972240178971ce413
+$ git log --oneline -1 a4da9d6b6460166af06e22a972240178971ce413
+a4da9d6 docs(33): research phase domain
+
+This is the FIRST commit anywhere in the repository to touch
+.planning/phases/33-multifile-class-facade-merging/ -- Phase 33's own research-phase-domain commit
+(pre-33-01, the 33-RESEARCH.md-authoring commit), confirmed as the earliest by --reverse.
+
+$ ANCHOR=$(git rev-parse a4da9d6b6460166af06e22a972240178971ce413^)
+$ echo $ANCHOR
+07980e34418b4c4786229ae9d09e0bb8c1319645
+$ git log --oneline -1 07980e34418b4c4786229ae9d09e0bb8c1319645
+07980e3 docs(32-06): complete RequestBody Fidelity -- closing plan (RETRY) summary
+
+**Anchor: `07980e34418b4c4786229ae9d09e0bb8c1319645`** -- the parent of Phase 33's own first commit, i.e.
+Phase 32's own final closing-docs commit. This anchor covers the FULL Phase 33 range end-to-end: 33-01
+through 33-05, PLUS the coordinator's own post-33-05, pre-33-06 fix commit `f3977e1` ("fix(33): invert
+MultiFileClassGroundTruthTest's 4th method to POST-FIX shape"), PLUS this closing plan (33-06) itself.
+
+--------------------------------------------------------------------------------
+## 2. CHECK 1 -- the nine OTHER src/main trees must show an EMPTY diff
+--------------------------------------------------------------------------------
+$ git diff --stat 07980e34..HEAD -- \
+    kettle-consumer/src/main kettle-consumer-support/src/main kettle-gradle-plugin/src/main \
+    kettle-sbt-plugin/src/main kettle-mill-plugin/src/main kettle-compiler-plugin/src/main \
+    kettle-model/src/main kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-testkit/src/main
+(no output)
+
+EMPTY, as required. Note `kettle-testkit/src/main` (there is none -- kettle-testkit has no src/main
+directory; the check is scoped correctly per the plan's own path list) and `kettle-compiler-plugin/src/main`
+(the IR oracle, deliberately frozen this phase per the IR-vs-metadata divergence finding, see
+33-GATE-EVIDENCE.md § Deviations) both confirmed untouched.
+
+--------------------------------------------------------------------------------
+## 3. CHECK 2 -- belt-and-braces global sweep: EXACTLY one file, anywhere
+--------------------------------------------------------------------------------
+$ git diff --name-only 07980e34..HEAD -- '*/src/main/*'
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+
+EXACTLY one file. Matches the must-have's own required literal path exactly:
+`kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt`.
+
+--------------------------------------------------------------------------------
+## 4. Full commit list contributing to this diff (context, not a separate check)
+--------------------------------------------------------------------------------
+$ git log --oneline 07980e34..HEAD -- kettle-metadata-frontend/src/main
+f9a873d feat(33-04): grouping-key fix -- MultiFileClassPart groups by shared facadeClassName
+
+Exactly ONE commit touches this one file across the whole phase (33-04 Task 1). No other plan --
+33-01/02/03/05/06, nor the coordinator's own f3977e1 fix (kettle-testkit/src/test only) -- touches any
+src/main file anywhere in the repository.
+
+================================================================================
+## VERDICT
+================================================================================
+The frozen boundary holds, independently re-derived over the FULL 33-01-through-33-06 range against a
+git-log-derived anchor (never hardcoded): the ONLY src/main file changed anywhere in the repository since
+Phase 33 began is `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt`.
+All nine other named src/main trees (five delivery-layer modules + kettle-model + kettle-mapper +
+kettle-tasty-emitter + kettle-compiler-plugin) are byte-unchanged. This independently CONFIRMS 33-03's
+gate-scope proposal's own conjunct (a) ("byte-unchanged src/main") for every one of its proposed skip
+candidates (kettle-model, kettle-mapper, kettle-consumer-support, kettle-gradle-plugin).
