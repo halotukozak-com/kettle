@@ -47,21 +47,26 @@ Phase 22 — because that boundary is exactly where all five bugs live.
 
 ### ByteArray Overload Resolution
 
-- [ ] **BYTEARRAY-01**: A `kotlin.ByteArray`-typed parameter no longer produces an unresolvable
+- [x] **BYTEARRAY-01**: A `kotlin.ByteArray`-typed parameter no longer produces an unresolvable
   `kotlin.type.ByteArray` reference in derived TASTY, and — critically — a broken reference on one overload
   no longer poisons Scala's overload resolution for the WHOLE method name (today, once one candidate is
   broken, EVERY overload becomes uncallable, and even subclassing to avoid the companion entirely fails).
-- [ ] **BYTEARRAY-02**: A real regression test against real `com.squareup.okhttp3:okhttp-jvm`'s
+- [x] **BYTEARRAY-02**: A real regression test against real `com.squareup.okhttp3:okhttp-jvm`'s
   `RequestBody` companion (a dozen-plus overloaded `create(...)` factories, several taking `byte[]`)
   confirms every overload resolves and is callable, and that referencing the `RequestBody` type at all no
-  longer fails.
+  longer fails. [Measured 2026-09-10 — exactly 15 `create(...)` overloads on the real, unmodified
+  `okhttp-jvm:5.5.0` jar, 7 of them taking `byte[]`, plus 7 `create$default` bridges (32-02
+  `RequestBodyConsumerProofTest`, ASM measurement against the real jar; 32-RESEARCH.md's own prose
+  transcribed "6" bridges — the real jar corrects it to 7). Of the 15, 6 are Kotlin-metadata-visible and
+  Kettle-derivable (3 taking `byte[]`); the other 9 are JVM-only `toRequestBody`/`asRequestBody`
+  extension-function bridges never declared `create` in Kotlin metadata.]
 
 ### Abstract/Concrete Method Flags
 
-- [ ] **ABSTRACT-01**: Concrete Kotlin methods with real default bodies, and `final` methods, are correctly
+- [x] **ABSTRACT-01**: Concrete Kotlin methods with real default bodies, and `final` methods, are correctly
   marked non-abstract in derived TASTY — matching the real compiled bytecode (confirmed via `javap`), not
   forcing unnecessary reimplementation when a Scala subclass overrides only the methods it actually needs to.
-- [ ] **ABSTRACT-02**: A real regression test confirms `okhttp3.RequestBody.contentLength()`/`.isDuplex()`/
+- [x] **ABSTRACT-02**: A real regression test confirms `okhttp3.RequestBody.contentLength()`/`.isDuplex()`/
   `.isOneShot()` (ordinary open, real default bodies) and `.sha256()` (`final`) are all non-abstract in
   Kettle's derived TASTY, matching the real class.
 
@@ -147,10 +152,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 | DATAOBJ-02 | Phase 31 | Validated |
 | MULTIFILE-01 | Phase 33 | Pending |
 | MULTIFILE-02 | Phase 33 | Pending |
-| BYTEARRAY-01 | Phase 32 | Pending |
-| BYTEARRAY-02 | Phase 32 | Pending |
-| ABSTRACT-01 | Phase 32 | Pending |
-| ABSTRACT-02 | Phase 32 | Pending |
+| BYTEARRAY-01 | Phase 32 | Validated |
+| BYTEARRAY-02 | Phase 32 | Validated |
+| ABSTRACT-01 | Phase 32 | Validated |
+| ABSTRACT-02 | Phase 32 | Validated |
 | CORRUPT-01 | Phase 30 | Validated |
 | CORRUPT-02 | Phase 30 | Validated |
 | EXAMPLE-01 | Phase 34 | Pending |
@@ -161,10 +166,22 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
 - Mapped to phases: 13/13 ✓
 - Unmapped: 0
-- Validated: 4/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31, 2026-09-09)
-- Pending: 9/13
+- Validated: 8/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+  2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10)
+- Pending: 5/13
 
 ---
 *Requirements defined: 2026-09-09*
 *Last updated: 2026-09-09 — Phase 30 closed: CORRUPT-01 / CORRUPT-02 ticked Validated, evidence `.planning/phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; only `kettle-tasty-emitter/src/main` changed). SCALA39-01/02 added (user decision) → Phase 35, a new dedicated closing phase for the Scala 3.9.0 LTS matrix bump; milestone now 13 requirements / 6 phases (30-35).*
 *Phase 31 closed 2026-09-09: DATAOBJ-01 / DATAOBJ-02 ticked Validated, evidence `.planning/phases/31-data-object-derivation/31-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; exactly `kettle-model`, `kettle-mapper`, and `kettle-tasty-emitter` `src/main` changed — the emitter unfreeze an authorization-cited deviation). Two findings routed to v1.5 by name: the `fun <R : EnclosingClassTypeParam>` generics bug (known Phase-34 Lens-API downstream cost) and the `Wildcard` applied-type PARENT-position `APPLIEDtpt`/162 finding.*
+*Phase 32 closed 2026-09-10: BYTEARRAY-01 / BYTEARRAY-02 / ABSTRACT-01 / ABSTRACT-02 ticked Validated,
+evidence `.planning/phases/32-requestbody-fidelity-bytearray-abstract/32-GATE-EVIDENCE.md` (the
+DEPENDENCY-SCOPED gate's first use in this project — three scalac-invoking modules `kettle-tasty-emitter`/
+`kettle-compiler-plugin`/`kettle-testkit` green on both Scala matrix legs 3.8.4 + 3.3.8, five modules
+`kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`/`kettle-consumer`/`kettle-consumer-support`
+default-leg-only per 32-02's measured `scalaOracle` basis). Exactly `kettle-model` (1 file), `kettle-mapper`
+(2 files), and `kettle-tasty-emitter` (1 file) `src/main` changed; `kettle-metadata-frontend` needed NO
+change (a measured narrowing, not an omission). Four findings routed to v1.5 by name: `okhttp3.MediaType`'s
+`APPLIEDtpt`/162 crash (the same A1 family as Phase 30's `Handshake`/Phase 31's `Wildcard`), generic
+`kotlin.Array<T>`, `enumCaseValDef()`'s body-less enum-case VALDEF, and Open Question 2's explicit-`ABSTRACT`-
+flag verdict (KEPT, per a real `-Ycheck:all` A/B measurement).*

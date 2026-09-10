@@ -164,6 +164,9 @@ specific real-world failure is gone — never typecheck-only proof.
   `kettle-tasty-emitter` golden-byte + tree-shape tests, no scalac invocation) run ONCE on the default leg.
   **Phases 31, 34 and 35 keep the FULL blanket both-legs gate** — 31 was already planned that way; 34 is the
   "everything holds together" milestone-acceptance proof; 35's whole purpose is a full-matrix re-gate.
+  **Phase 32 was this rule's FIRST use** (32-06, 2026-09-10) — see `32-GATE-EVIDENCE.md` § "Dependency-scoped
+  gate" for the measured per-module once-vs-both-legs basis (`grep -c scalaOracle`); Phase 33 is the rule's
+  second and last user and should not have to re-measure.
 
 - [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
@@ -174,9 +177,10 @@ specific real-world failure is gone — never typecheck-only proof.
   object route across `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`, and a narrow `kettle-mapper`
   refusal for a method type parameter bounded by an enclosing class type parameter —
   **Requirements**: DATAOBJ-01, DATAOBJ-02 — completed 2026-09-09
-- [ ] **Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags** — two independently
+- [x] **Phase 32: RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags** — two independently
   diagnosed bugs sharing the same real triggering library/class shape (`okhttp3.RequestBody`'s overloaded
-  `create(...)` factory cluster) — **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02
+  `create(...)` factory cluster) — **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 —
+  completed 2026-09-10
 - [ ] **Phase 33: Multi-File-Class Facade Merging** — the most architecturally involved fix: Kotlin's own
   `@JvmMultifileClass`/`@JvmName` merging is not replicated by the metadata-extraction front-end, a genuinely
   new capability rather than a validation-check relaxation — **Requirements**: MULTIFILE-01, MULTIFILE-02
@@ -334,10 +338,13 @@ concrete/final methods are correctly marked non-abstract in derived TASTY.
 the same real triggering library/class shape and are grouped into one phase since a Scala subclass consuming
 `RequestBody` needs both fixes together to be genuinely usable)
 **Requirements**: BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02
-**Unfrozen this phase**: `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main` (whichever module actually
-owns the `kotlin.ByteArray` type-reference mapping and the abstract/concrete flag decision — determined by
-investigation; `kettle-metadata-frontend/src/main` also in scope if the flag/type-reference facts are missing
-at extraction time rather than mis-mapped downstream)
+**Unfrozen this phase**: `kettle-model/src/main`, `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main`
+changed (32-RESEARCH.md's measurement confirmed `kettle-model` DOES need a change — a new `isAbstract` field
+on `Scala3DefDef`/`Scala3ValDef` — beyond the two modules originally predicted near-certain).
+`kettle-metadata-frontend/src/main` was IN CONDITIONAL SCOPE and needed NO CHANGE — measured, not assumed:
+the abstract/final fact is already correctly extracted at both front ends
+(`MetadataMemberExtractor.kt`/`IrModuleExtractor.kt`); `kettle-metadata-frontend/src/main` is byte-unchanged
+across the whole phase (`32-GATE-EVIDENCE.md` § "Frozen boundary").
 **Success Criteria** (what must be TRUE):
   1. A `kotlin.ByteArray`-typed parameter derives to a resolvable TASTY reference (not the unresolvable
      `kotlin.type.ByteArray`), confirmed by a real fixture method taking a `ByteArray` param compiling and
@@ -376,20 +383,42 @@ at extraction time rather than mis-mapped downstream)
   tasty-emitter/compiler-plugin/testkit; DEFAULT ONLY: model/mapper/metadata-frontend/consumer/
   consumer-support). okhttpProbe reused verbatim; `OkHttpConsumerProofTest.kt` + `build.gradle.kts`
   byte-unchanged; zero src/main; no requirement ticked. Commits 557db7f, f1d8a57
-- [ ] 32-03-PLAN.md — BYTEARRAY-01/02's whole fix: an 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table + one lookup
+- [x] 32-03-PLAN.md — BYTEARRAY-01/02's whole fix: an 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table + one lookup
   line in `Scala3TypeMapping.toScala3`, reusing the proven `Scala3TypeRef.array` factory; rung-3
-  re-measurement with a byte-level name-table proof. Generic `kotlin.Array<T>` pinned and routed to v1.5
-- [ ] 32-04-PLAN.md — ABSTRACT-01/02's fix across three modules: `isAbstract` on
+  re-measurement with a byte-level name-table proof. Generic `kotlin.Array<T>` pinned and routed to v1.5.
+  **DONE 2026-09-10**: `RequestBodyFixtureTest` methods 2/3/4 RED->GREEN (`s:hello|b:3|i:4`,
+  `s:hello` clean-overload control, `1|2|3|4|5|6|7|8` all eight primitive-array types); real okhttp's
+  `skipped` list 261->255 (zero `create` entries remain). Exactly one `src/main` file changed
+  (`Scala3TypeMapping.kt`, +66/-0). Commits a8f3710, 7893c7e
+- [x] 32-04-PLAN.md — ABSTRACT-01/02's fix across three modules: `isAbstract` on
   `Scala3DefDef`/`Scala3ValDef` (`kettle-model`), threaded by `mapFunction`/`mapProperty`
   (`kettle-mapper`), consumed by `defDef()`/`valDef()`/`mutableSetterDefDef()`'s conditional placeholder
   rhs (`kettle-tasty-emitter`); explicit `ABSTRACT` flag gated on a pre-specified `-Ycheck:all`
-  measurement; Phase 30's `[ASTs, KettlePadding]` invariant re-proven
-- [ ] 32-05-PLAN.md — the golden-byte-movement audit: every moved test expectation individually classified
+  measurement; Phase 30's `[ASTs, KettlePadding]` invariant re-proven. **DONE 2026-09-10**:
+  `RequestBodyFixtureTest` 6/6 GREEN (`text/plain|-1|false|false|sha256:t1|t1|label:t1|k`); Open
+  Question 2 KEPT (byte-identical `-Ycheck:all` diagnostics with/without the explicit flag); the
+  0x09-terminated `.tasty` count over the real okhttp jar stayed at 3 (delta +0). Three more
+  `src/main` files changed (`Scala3Tree.kt`, `KotlinToScala3Mapper.kt`, `Scala3TreePickler.kt`).
+  Commits 1aee389, b185a7b, ed5cd79
+- [x] 32-05-PLAN.md — the golden-byte-movement audit: every moved test expectation individually classified
   and explained (`32-GOLDEN-MOVEMENT.md`, `UNEXPECTED: 0`), uniformity mechanically verified, full engine
-  suite green on the default leg, all four SCs green at rung 3
-- [ ] 32-06-PLAN.md — closing: the DEPENDENCY-SCOPED gate (first use of the v1.4 rule; five suites once,
+  suite green on the default leg, all four SCs green at rung 3. **DONE 2026-09-10**: 9 movements, all
+  `PLACEHOLDER_RHS_INSERTED`, `UNEXPECTED: 0`, all in one file (`Scala3TreePicklerTest.kt`); full 8-module
+  default-leg suite green (219 classes / 1592 tests / 0 failures); all four SCs PASS at rung 3. Commits
+  0e18095, dd04f1e
+- [x] 32-06-PLAN.md — closing: the DEPENDENCY-SCOPED gate (first use of the v1.4 rule; five suites once,
   three scalac-invoking suites both legs), `32-GATE-EVIDENCE.md` (all four SCs), tick
-  BYTEARRAY-01/02 + ABSTRACT-01/02 (the ONLY plan that touches REQUIREMENTS.md)
+  BYTEARRAY-01/02 + ABSTRACT-01/02 (the ONLY plan that touches REQUIREMENTS.md). **DONE 2026-09-10**
+  (RETRY — the first run hit a genuine RED on the 3.3.8 leg in `RequestBodyConsumerProofTest`, a
+  cross-leg `okhttp3/MediaType` diagnostic-wording mismatch the same phenomenon as Phase 30's
+  `Handshake`; fixed by the orchestrator in commit `190bcc7`, then this plan re-ran the full gate
+  from scratch): default leg (3.8.4, all 8 modules) 219 classes / 1592 tests / 0 failures; LTS leg
+  (3.3.8, 3 scalac-invoking modules) 171 classes / 1091 tests / 0 failures / 3 pre-existing skips
+  (unchanged reason); Gradle-plugin regression subset 10 classes / 30 tests / 0 failures; frozen
+  boundary proven against git-log anchor `9a28460da` (eight paths byte-unchanged, exactly four
+  engine files changed). Four findings routed to v1.5: `okhttp3.MediaType` `APPLIEDtpt`/162, generic
+  `kotlin.Array<T>`, `enumCaseValDef()`, Open Question 2 (KEPT). BYTEARRAY-01/02 + ABSTRACT-01/02
+  ticked Validated. Commits 66c855e, aed01a8, a82ae4e
 
 ### Phase 33: Multi-File-Class Facade Merging
 
@@ -482,7 +511,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-31 complete, 32-35 planned).
+30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-32 complete, 33-35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -517,7 +546,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
 | 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
-| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 2/6            | In progress | -          |
+| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 0/TBD          | Not started | -          |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 0/TBD          | Not started | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
