@@ -217,6 +217,40 @@ member exists in Kotlin metadata" — worth investigating together as one resear
 separate point-fixes. See `.planning/research/unsupported-construct-triage.md` Bucket A5 for the internal
 tracking entry.
 
+---
+
+## Thread 8 — a FOURTH A1-family emission site: `okio.ByteString implements Comparable<ByteString>` (v1.5, found Phase 34)
+
+A fourth real emission site in the SAME `APPLIEDtpt`/162 tag-confusion family as `okhttp3.Handshake`
+(Phase 30), `org.http4k.routing.Wildcard` (Phase 31), and `okhttp3.MediaType` (Phase 32), found building
+Phase 34's `examples/consumer-showcase` real-`RequestBody` proof (`34-03-PLAN.md` Task 1): real
+`okio.ByteString` (a transitive dependency of `okhttp-jvm:5.5.0`) implements `Comparable<ByteString>` — an
+applied-type interface in a class's own PARENT position, the exact same shape as `Wildcard`'s
+`SimpleRange<*>`. Because `okio-jvm` independently carries real Kotlin metadata, `kettle-sbt-plugin`'s
+classpath override derives it unconditionally alongside `okhttp-jvm` — and merely RESOLVING (never calling a
+member of) any overload of the real, correctly-backed `okhttp3.RequestBody.Companion.create(...)` cluster
+forces dotc to complete every candidate overload's parameter types (Scala overload resolution needs each
+alternative's full parameter-type denotation to filter applicability), including the one 6-overload cluster
+member typed `(MediaType, ByteString)` — crashing on the Kettle-derived `okio/ByteString.tasty` with
+`scala.MatchError: 162` even though the call site never names `ByteString` and passes only a `String`/`byte[]`
+argument. `RequestBodyConsumerProofTest`'s own isolated testkit harness (32-02) never measured this: it
+derives ONLY the `okhttp-jvm` jar via `DerivedJarAssembler.assemble`, deliberately keeping `okio-jvm` as the
+real, unmodified sibling jar on its probe classpath (`okhttpSiblingJars`) — a shape a real end-to-end
+consumer build (which must derive EVERY Kotlin-metadata-carrying jar on its classpath, transitive or not)
+cannot reproduce. Confirmed standalone via `scalac`/`scala` directly against the exact derived
+`okhttp-jvm`/`okio-jvm` jar pair (compiles and crashes identically outside sbt).
+
+Navigated around (not fixed — `src/main` frozen this phase) at the CONSUMER build level, not the Kettle
+engine level: `examples/consumer-showcase/build.sbt` excludes `okio-jvm` from `okhttp-jvm`'s own managed Ivy
+resolution and re-resolves it into a hidden `OkioReal` Ivy configuration, merged back into `unmanagedJars` —
+`KettleClasspathOverride.substitute` only rewrites `externalDependencyClasspath`/`managedClasspath`, never
+`unmanagedJars`, so this reproduces the exact real-`okio` shape `RequestBodyConsumerProofTest` already
+relies on, without touching any Kettle module. A real engine-level fix belongs with Thread 1's family A (the
+same `APPLIEDtpt`-vs-`APPLIEDtype` root cause); this fourth site broadens A1's own known real emission list
+to: `Handshake` (type-reference position), `Wildcard` (applied-type parent), `Lens*` (method type-param bound
+referencing enclosing class param), `MediaType` (subclass-completion path), `ByteString` (this — companion
+overload-set completion path, reachable WITHOUT subclassing or naming the offending type at the call site).
+
 ## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
 
 `SCALACLI-02` (true scala-cli-native wrapper), `DOCTOR-01` (uniform `kettle doctor`/`--dry-run`), publishing
