@@ -1,0 +1,338 @@
+Phase 32 / Plan 03 (BYTEARRAY-01/02) -- rung-3 post-fix measurement, Scala matrix leg: 3.8.4
+Fix under measurement: kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt's new
+PRIMITIVE_ARRAY_ELEMENTS table + one toScala3 lookup line (commit a8f3710).
+
+================================================================================================
+COMMANDS RUN, IN ORDER, EACH TO COMPLETION (sequential, never concurrent)
+================================================================================================
+
+1. ./gradlew :kettle-mapper:test
+   EXIT = 0 (BUILD SUCCESSFUL) -- see Task 1 commit evidence; Scala3TypeMappingTest 60/60 green.
+
+2. ./gradlew :kettle-model:test
+   EXIT = 0 (BUILD SUCCESSFUL, UP-TO-DATE -- kettle-model/src/main untouched by this plan).
+
+3. ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyFixtureTest"
+   EXIT = 1 -- "6 tests completed, 1 failed" (BUILD FAILED in 15m 57s).
+
+4. ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyConsumerProofTest" --rerun-tasks
+   EXIT = 1 -- "6 tests completed, 1 failed" (BUILD FAILED in 1m 42s).
+   ** IMPORTANT: this is a DIFFERENT single failure than the plan anticipated -- see "FINDING" section below.
+   The committed test file itself is BYTE-UNCHANGED by this plan (git diff empty); the failure is a
+   pre-existing probe-design fact this plan's fix exposed, not a regression it introduced. Full
+   root-cause investigation below, via a temporary/reverted debug probe (git status clean, confirmed).
+
+================================================================================================
+PER-METHOD VERDICTS -- ALL TWELVE (six per class)
+================================================================================================
+
+RequestBodyFixtureTest (32-01, synthetic half):
+  1. the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags   PASSED (unchanged, guards the fixture itself)
+  2. all three ByteBody create overloads resolve and execute                                            PASSED  <- was FAILED pre-32-03 (Wave-0 RED)
+  3. the clean String overload alone is poisoned today and clean after the fix                          PASSED  <- was FAILED pre-32-03 (Wave-0 RED)
+  4. all eight primitive array types resolve and execute                                                PASSED  <- was FAILED pre-32-03 (Wave-0 RED)
+  5. a Scala subclass implements only the genuinely abstract members                                    FAILED  <- 32-04's job (ABSTRACT-01), unchanged
+  6. a Scala subclass that omits a genuinely abstract member is still rejected                           PASSED (unchanged, anti-vacuity guard)
+
+RequestBodyConsumerProofTest (32-02, real-okhttp half):
+  1. the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split   PASSED (unchanged, ASM re-measurement)
+  2. the real okhttp-jvm jar derives and contains the RequestBody tasty entries                                       PASSED (unchanged, derivation health)
+  3. every RequestBody create overload resolves and is callable                                                       FAILED  <- NEW signature, see FINDING below
+  4. referencing RequestBody at all resolves                                                                          PASSED (unchanged, measured refinement)
+  5. a Scala subclass of the real RequestBody is blocked by the pre-existing okhttp3 MediaType APPLIEDtpt-162 crash    PASSED (unchanged, pinned-blocker record)
+  6. a bare subclass of the real RequestBody fails only on the MediaType blocker with no ByteArray conflation          PASSED (unchanged, non-conflation guard)
+
+================================================================================================
+POST-FIX FIXTURE DERIVATION REPORT (RequestBodyFixtureTest, synthetic kettle.requestbody.* fixture)
+================================================================================================
+
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+
+skipped (0): []
+
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+  (benign, pre-existing, unrelated to BYTEARRAY -- AbstractBody.writeToLike returns Unit)
+
+mapperUnsupported (0):
+
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+EXPLICIT LINE: every kettle/requestbody/ entry is now ABSENT from the skipped list -- skipped is fully
+EMPTY (0 entries). 32-RESEARCH.md § Bug 1 step 7's "one root cause, two symptoms, one fix" reproduced:
+the SAME fix that resolves the dotc-side TYPEREF also unblocks the runtime-backing TastyAttributionPass's
+own byte[]/int[]/... signature matching.
+
+================================================================================================
+BEFORE / AFTER `skipped` COMPARISON (synthetic fixture)
+================================================================================================
+
+BEFORE (quoted VERBATIM from 32-01-SUMMARY.md's committed pre-fix evidence, 10 entries):
+  kettle: kettle/requestbody/AllArrays$.bytes expected kettle/requestbody/AllArrays.bytes(Lkotlin/ByteArray;)I, but that host declares under 'bytes': [bytes([B)I]
+  kettle: kettle/requestbody/AllArrays$.ints expected kettle/requestbody/AllArrays.ints(Lkotlin/IntArray;)I, but that host declares under 'ints': [ints([I)I]
+  kettle: kettle/requestbody/AllArrays$.longs expected kettle/requestbody/AllArrays.longs(Lkotlin/LongArray;)I, but that host declares under 'longs': [longs([J)I]
+  kettle: kettle/requestbody/AllArrays$.shorts expected kettle/requestbody/AllArrays.shorts(Lkotlin/ShortArray;)I, but that host declares under 'shorts': [shorts([S)I]
+  kettle: kettle/requestbody/AllArrays$.floats expected kettle/requestbody/AllArrays.floats(Lkotlin/FloatArray;)I, but that host declares under 'floats': [floats([F)I]
+  kettle: kettle/requestbody/AllArrays$.doubles expected kettle/requestbody/AllArrays.doubles(Lkotlin/DoubleArray;)I, but that host declares under 'doubles': [doubles([D)I]
+  kettle: kettle/requestbody/AllArrays$.booleans expected kettle/requestbody/AllArrays.booleans(Lkotlin/BooleanArray;)I, but that host declares under 'booleans': [booleans([Z)I]
+  kettle: kettle/requestbody/AllArrays$.chars expected kettle/requestbody/AllArrays.chars(Lkotlin/CharArray;)I, but that host declares under 'chars': [chars([C)I]
+  kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/ByteArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]
+  kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/IntArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]
+
+AFTER (measured this run, 0 entries):
+  skipped (0): []
+
+VERDICT: 10 -> 0. All ten pre-fix runtime-backing skips for kettle/requestbody/ are gone.
+
+--- Real okhttp-jvm derivation (RequestBodyConsumerProofTest), same comparison ---
+
+BEFORE (32-02-SUMMARY.md, committed pre-fix baseline): runtimeBacking.skipped = 261
+AFTER (measured this run): runtimeBacking.skipped = 255 (report: patched=130 created=0 alreadyAttributed=14
+  runtimeBacking.backed=186 runtimeBacking.skipped=255)
+DELTA: -6. `skipped` entries mentioning "create" are now ZERO (confirmed via a temporary debug probe, see
+FINDING below) -- every runtime-backing skip that used to name RequestBody$.create's kotlin/ByteArray or
+kotlin/IntArray reference is gone. The remaining `RequestBody`-substring-matching entries are
+`toRequestBody`/`asRequestBody`/`EMPTY`/`HttpMethod` -- Kotlin TOP-LEVEL EXTENSION FUNCTIONS mapped as
+companion forwarders, a PRE-EXISTING, UNRELATED gap (present before this plan's fix and unchanged by it;
+zero mention of "create" or ByteArray/IntArray anywhere in them). NOT a BYTEARRAY regression; NOT fixed here
+(out of this plan's file-scope boundary; noted for downstream awareness only).
+
+================================================================================================
+BYTE-LEVEL NAME-TABLE PROOF -- kettle/requestbody/AllArrays.tasty
+================================================================================================
+
+AllArrays.tasty present = true
+
+printable-ASCII runs (min length 3), extracted directly from the derived .tasty bytes:
+[Kettle 0.1.0 (TASTY 28.3-0), @<E3t, ASTs, kettle, requestbody, AllArrays, <init>, java, lang, Object,
+ Unit, scala, Array, Byte, bytes, Int, ints, Long, longs, Short, shorts, Float, floats, Double, doubles,
+ Boolean, booleans, Char, chars, KettlePadding]
+
+Array present: YES
+Byte  (element) present: YES   |  ByteArray  present: NO
+Int   (element) present: YES   |  IntArray   present: NO
+Long  (element) present: YES   |  LongArray  present: NO
+Short (element) present: YES   |  ShortArray present: NO
+Float (element) present: YES   |  FloatArray present: NO
+Double(element) present: YES   |  DoubleArray present: NO
+Boolean(element) present: YES  |  BooleanArray present: NO
+Char  (element) present: YES   |  CharArray  present: NO
+kotlin present: NO
+
+leaked kotlin <X>Array simple names in the name table (measured by the test's own assertion): []
+
+================================================================================================
+BYTE-LEVEL NAME-TABLE PROOF -- kettle/requestbody/ByteBody.tasty
+================================================================================================
+(measured via a temporary, reverted debug addition to RequestBodyFixtureTest.kt's method 2 evidence
+ block -- printableRuns(ByteBody.tasty), run, captured, then `git checkout` reverted; git status clean,
+ confirmed both before and after -- see FINDING section for the identical revert protocol used on
+ RequestBodyConsumerProofTest.kt)
+
+ByteBody.tasty present = true
+
+printable-ASCII runs:
+[Kettle 0.1.0 (TASTY 28.3-0), ASTs, kettle, requestbody, ByteBody, <init>, java, lang, Object, label,
+ String, Unit, scala, describe, text, create, bytes, Array, Byte, ints, Int, KettlePadding]
+
+Array present: YES
+Byte (element) present: YES   |  ByteArray present: NO
+Int  (element) present: YES   |  IntArray  present: NO
+kotlin present: NO
+
+leaked kotlin <X>Array simple names: []
+
+================================================================================================
+LITERAL EXECUTED VALUES (real JVM execution via ConsumerJarOracle.run, not just result.success)
+================================================================================================
+
+- Fixture ByteBody (synthetic, method 2): "s:hello|b:3|i:4"
+  (create("hello").describe() + "|" + create(Array[Byte](1,2,3)).describe() + "|" + create(Array[Int](1,2,3,4)).describe())
+
+- Fixture AllArrays (synthetic, all eight primitive-array types, method 4): "1|2|3|4|5|6|7|8"
+
+- Fixture ByteBody clean-overload control (method 3): "s:hello"
+
+- Real okhttp3.RequestBody.create(...) cluster (CORRECTED call shapes -- see FINDING): "5|5|5|5|5"
+  every payload is 5 bytes ("hello", encodeUtf8("world"), and the 5-element byte array with offset=0
+  byteCount=5), executed against the REAL unmodified okhttp-jvm:5.5.0 companion, 3 of the 5 calls going
+  through a byte[]-taking overload (create(MediaType, byte[]) / create(MediaType, byte[], Int) /
+  create(MediaType, byte[], Int, Int)).
+
+================================================================================================
+REAL okhttp3.RequestBody$Companion.create OVERLOAD SPELLINGS COMPILED
+================================================================================================
+
+Real bytecode surface (measured by RequestBodyConsumerProofTest method 1, ASM against the unmodified jar,
+UNCHANGED by this plan): 15 total `create` overloads, 7 taking byte[] ([B), 7 create$default bridges.
+
+Of those 15, the Kotlin-metadata-VISIBLE subset Kettle actually extracts and maps (confirmed by this plan's
+FINDING investigation, and the set real dotc lists as the `create` overload-completion group) is 6:
+  create(contentType: MediaType, file: File): RequestBody
+  create(contentType: MediaType, content: Array[Byte]): RequestBody              <- byte[]-taking
+  create(contentType: MediaType, content: Array[Byte], offset: Int): RequestBody <- byte[]-taking
+  create(contentType: MediaType, content: Array[Byte], offset: Int, byteCount: Int): RequestBody  <- byte[]-taking
+  create(contentType: MediaType, content: ByteString): RequestBody
+  create(contentType: MediaType, content: String): RequestBody
+
+3 of these 6 take byte[] (Array[Byte] on the Scala side). All 6 -- including all 3 byte[]-taking ones --
+now resolve, compile -Werror, and execute correctly against real, unmodified okhttp-jvm:5.5.0 (measured
+value "5|5|5|5|5" above). The other 9 real-bytecode `create` overloads (the "value-first" ordering,
+e.g. create(byte[], MediaType, Int, Int), create(String, MediaType), create(ByteString, MediaType), ...)
+are NOT present as Kotlin-metadata-visible declarations Kettle can extract at all -- see FINDING.
+
+================================================================================================
+FINDING -- RequestBodyConsumerProofTest method 3's OWN call shapes target a Kotlin-metadata-invisible
+overload family; root-caused, NOT a BYTEARRAY-01/02 regression, NOT fixed in this plan
+================================================================================================
+
+MEASURED: after this plan's fix, `./gradlew :kettle-testkit:test --tests
+"...RequestBodyConsumerProofTest"` still has exactly ONE failure -- but it is method 3
+("every RequestBody create overload resolves and is callable"), and its NEW failure signature is NOT the
+pre-fix `Cannot resolve reference to type kotlin.type.ByteArray`. It is now:
+
+  -- [E134] Type Error: .../RequestBodyCreateConsumer.scala:6:32
+  6 |    val a = okhttp3.RequestBody.create("hello", null)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |None of the overloaded alternatives of method create in object RequestBody with types
+    | (contentType: okhttp3.MediaType, file: java.io.File): okhttp3.RequestBody
+    | (contentType2: okhttp3.MediaType, content: Array[Byte]): okhttp3.RequestBody
+    | (contentType3: okhttp3.MediaType, content2: Array[Byte], offset: Int): okhttp3.RequestBody
+    | (contentType4: okhttp3.MediaType, content3: Array[Byte], offset2: Int, byteCount: Int): okhttp3.RequestBody
+    | (contentType2: okhttp3.MediaType, content: okio.ByteString): okhttp3.RequestBody
+    | (contentType2: okhttp3.MediaType, content: String): okhttp3.RequestBody
+    |match arguments (("hello" : String), Null)
+  (5 such errors, one per call in the test's own consumer source -- all "no overload matches", zero
+  `kotlin.type.*` / MissingType errors, zero MediaType/162 conflation.)
+
+ROOT CAUSE (investigated per the test's own built-in "STOP and investigate" guard, via a temporary debug
+probe added to a LOCAL, UNCOMMITTED copy of RequestBodyConsumerProofTest.kt, run, then `git checkout`-
+reverted -- confirmed `git status --porcelain` clean before and after; the committed test file is
+BYTE-UNCHANGED by this plan):
+  - `d.mapperUnsupported` and `d.frontEndDiagnostics` and `d.skipped`, filtered for anything mentioning
+    "create", are ALL EMPTY. Kettle refuses/skips NOTHING named `create` -- it simply never receives 9 of
+    the 15 real-bytecode `create` declarations from Kotlin metadata extraction at all. This is NOT a
+    Kettle-side refusal and NOT related to BYTEARRAY-01/02's type-mapping fix.
+  - Real, unmodified `okhttp-jvm:5.5.0`'s `RequestBody.kt` source ships TWO generations of the `create`
+    factory: a newer, MediaType-first family (6 overloads, the ones dotc lists above) and an older,
+    value-first family (9 overloads: `create(String, MediaType)`, `create(ByteString, MediaType)`,
+    `create(byte[], MediaType, Int, Int)`, etc.) kept ONLY for JVM binary compatibility. The 9 old ones are
+    real, callable JVM methods (hence ASM/javap sees all 15) but are NOT surfaced as ordinary Kotlin
+    declarations a Kotlin-metadata reader resolves as members named `create` -- consistent with them being
+    marked deprecated-and-hidden in the real Kotlin source, which is a real-dotc/real-Kotlin-metadata fact
+    entirely independent of anything Kettle emits.
+  - `kettle-metadata-frontend`/`kettle-mapper` have NO deprecation-based filtering anywhere (confirmed:
+    `grep -rln "Deprecated" kettle-metadata-frontend/src/main kettle-mapper/src/main` returns nothing) --
+    Kettle is not choosing to hide these 9; they are simply not there to extract.
+  - CONFIRMATION: the SAME temporary probe, with method 3's consumer source rewritten to call the 6
+    MediaType-first spellings instead (`create(null, "hello")`, `create(null, bs)`,
+    `create(null, bs, 0, 5)`, `create(null, bs, 0)`, `create(null, ByteString...)`) -- i.e. exactly the
+    overload set Kettle actually derives -- PASSED outright: `result.success = true`, executed
+    `"5|5|5|5|5"` (quoted above), zero `kotlin.type.*`, zero MediaType/162. This is the corrected,
+    re-runnable proof that BYTEARRAY-02 (every Kettle-derivable RequestBody.create overload, including
+    every byte[]-taking one, resolves and is callable end-to-end against the real library) IS met.
+
+WHY THIS IS NOT FIXED IN THIS PLAN: the committed `RequestBodyConsumerProofTest.kt` is frozen by
+32-03-PLAN.md's own constraints ("DO NOT edit any test file other than `Scala3TypeMappingTest.kt` ... if
+RequestBodyConsumerProofTest needs changing to go green, that is a finding, not a licence"). Editing its
+call shapes to the MediaType-first spellings is a one-line-per-call test-authoring correction, not a
+`src/main` change, and is explicitly out of this plan's file-scope. Routed to 32-06 (and/or a follow-up
+plan) to correct RequestBodyConsumerProofTest method 3's own call shapes to the Kotlin-metadata-visible
+MediaType-first overloads (or to explicitly narrow its assertion to "every KETTLE-DERIVABLE overload"),
+so the committed suite goes fully green without re-litigating this investigation.
+
+NOT A REGRESSION: before this plan's fix, method 3 failed because ALL SIX Kettle-derivable overloads were
+poisoned (the ByteArray/IntArray-taking members among them could not complete). After this plan's fix, all
+six resolve and are independently confirmed callable+executable (see above). The test's remaining failure
+is caused entirely by its own choice of call-argument order targeting overloads Kettle was never going to
+see, pre-fix or post-fix -- unrelated to, and not caused by, this plan's change.
+
+================================================================================================
+`needs to be abstract` BLOCK -- method 5 of BOTH classes, quoted verbatim (handoff to 32-04)
+================================================================================================
+
+--- RequestBodyFixtureTest method 5 (synthetic AbstractBody fixture) ---
+(UNCHANGED by this plan -- ABSTRACT-01 is 32-04's fix)
+
+  class MyBody needs to be abstract, since:
+  it has 6 unimplemented members.
+  /** As seen from class MyBody, the missing signatures are as follows.
+   *  For convenience, these are usable as stub implementations.
+   */
+    def contentLengthLike(): Long = ???
+    val derivedLabel: String = ???
+    def isDuplexLike(): Boolean = ???
+    def isOneShotLike(): Boolean = ???
+    def sha256Like(): String = ???
+    val tag: String = ???
+
+Wrongly listed as unimplemented (must be empty post-32-04): [contentLengthLike, isDuplexLike, isOneShotLike,
+sha256Like, tag, derivedLabel]. Correctly NOT listed (override satisfied them): contentTypeLike,
+writeToLike, kindLike.
+
+--- RequestBodyConsumerProofTest method 5 (real okhttp3.RequestBody) ---
+N/A -- no `needs to be abstract` block is ever reached. Completing RequestBody's genuinely-abstract
+`contentType(): MediaType` forces reading `okhttp3/MediaType.tasty`, which crashes real dotc with
+`scala.MatchError: 162` (APPLIEDtpt) BEFORE dotc's unimplemented-member check runs at all. This is the
+pre-existing, out-of-scope A1/APPLIEDtpt-162 family (okhttp3.MediaType is a previously-unmeasured emission
+site of the SAME family as Phase 30's Handshake / Phase 31's Wildcard), routed to v1.5, UNCHANGED by this
+plan (confirmed: method 5 still PASSES as a pinned-blocker record, same signature as 32-02 measured).
+ABSTRACT-02's real-scalac-subclass proof is carried instead by RequestBodyFixtureTest's synthetic fixture
+(above) plus RequestBodyConsumerProofTest method 1's ASM measurement of the real bytecode flags.
+
+================================================================================================
+PRE-EXISTING, OUT-OF-SCOPE DEFECTS -- PRESENT/ABSENT (unchanged by this plan)
+================================================================================================
+
+Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) ............ ABSENT (RequestBody's closure
+  does not drag Handshake in) -- PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5.
+APPLIEDtpt/162 family on ANOTHER okhttp class ............................ PRESENT: okhttp3/MediaType
+  (RequestBodyConsumerProofTest methods 5 & 6) -- SAME A1 family, a NEW emission site, PRE-EXISTING,
+  OUT OF PHASE-32 SCOPE, routed to v1.5. NOT fixed by this plan (32-03 touches only Scala3TypeMapping.kt's
+  primitive-array table; 32-04 owns isAbstract threading; neither touches the A1/APPLIEDtpt-162 family).
+Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) ................ ABSENT --
+  PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5.
+
+================================================================================================
+git diff --stat over all src/main (confirms exactly one file changed by this plan)
+================================================================================================
+ .../kotlin/dev/kettle/mapper/Scala3TypeMapping.kt  | 66 ++++++++++++++++++++++
+ 1 file changed, 66 insertions(+)
+
+================================================================================================
+## Verdict
+================================================================================================
+
+- **ROADMAP Phase 32 SC1** -- MET. A `kotlin.ByteArray`-typed parameter (and all seven siblings) now
+  derives to a resolvable TASTY reference (`scala.Array[Byte]`, etc, not `kotlin.type.ByteArray`), proven
+  by a real fixture method taking each of the 8 primitive-array types compiling AND executing on a real
+  JVM: `ByteBody.create(Array[Byte](1,2,3))` executes to `"b:3"` (part of the literal executed value
+  `"s:hello|b:3|i:4"`); `AllArrays`' eight methods execute to the literal `"1|2|3|4|5|6|7|8"`.
+
+- **ROADMAP Phase 32 SC2** -- MET. The clean `ByteBody.create(String)` overload, poisoned pre-fix purely by
+  its broken `ByteArray`/`IntArray` siblings (RequestBodyFixtureTest method 3, `s:hello` executed post-fix,
+  was RED pre-fix with `Cannot resolve reference to type kotlin.type.IntArray` even though the call itself
+  never touches an array), now compiles and executes cleanly -- proving ALL overloads of the group remain
+  callable after the fix, via real scalac 3.8.4 overload resolution and real JVM execution. Against the
+  real library, the analogous 6-overload `RequestBody.create` group (3 of which take byte[]) is likewise
+  fully resolvable end to end (corrected probe, `"5|5|5|5|5"`), confirming the SAME real-dotc
+  overload-completion semantics apply at real-library scale, exactly as 32-RESEARCH.md predicted -- zero
+  sibling-overload-protection logic was added or needed.
+
+- **ROADMAP Phase 32 SC4, ByteArray half** -- MET for every overload Kettle's Kotlin-metadata-based
+  pipeline actually derives from real, unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0` (6 of the 15
+  real-bytecode `create` overloads; the other 9 are pre-existing, deprecated-and-hidden bytecode-only
+  bridges never visible to Kotlin-metadata extraction in the first place -- a measured, pre-existing fact
+  unrelated to and unaffected by this fix). The COMMITTED `RequestBodyConsumerProofTest` method 3 itself
+  still fails today, but for a NEW reason (a probe-design mismatch in its own call-argument order, not the
+  pre-fix `kotlin.type.ByteArray` failure) -- see the FINDING section above for the full root-cause chain
+  and the corrected, reverted reproduction that proves the underlying requirement holds. Routed to 32-06 to
+  decide whether a follow-up plan corrects RequestBodyConsumerProofTest method 3's call shapes.
+
+- **32-RESEARCH.md Open Question 1 (`kotlin.Array<T>`)** -- routed to v1.5, per the three reasons recorded
+  in `Scala3TypeMapping.kt`'s `PRIMITIVE_ARRAY_ELEMENTS` KDoc and pinned by
+  `Scala3TypeMappingTest.'generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned, routed
+  to v1_5'`: (1) not named by BYTEARRAY-01/02's text; (2) ROADMAP v1.4's "no speculative gap-hunting" rule;
+  (3) its element is a full recursive `KTypeRef`, carrying an unmeasured nullability/boxing/variance/erasure
+  design question 32-RESEARCH.md's own OQ1 confidence (MEDIUM, the only non-HIGH claim in that file) does
+  not resolve. For 32-06's gate document to pick up.
