@@ -320,6 +320,27 @@ data class Scala3DefDef(
      * underlying types.
      */
     val valueClassMangledHost: Boolean = false,
+    /**
+     * ABSTRACT-01 (Phase 32): true when the real Kotlin method is genuinely abstract
+     * (`KFunctionDecl.isAbstract`, already captured correctly at BOTH extraction front ends —
+     * `MetadataMemberExtractor.kt` and `IrModuleExtractor.kt`).
+     *
+     * Why the Scala-side tree needs this fact at all: real dotc's `TreeUnpickler.normalizeFlags` computes
+     * the `Deferred` (abstract) flag PURELY from rhs (body) ABSENCE in the unpickled tree — never from any
+     * explicit flags byte — for any non-constructor, non-`PARAM`-tagged term member:
+     * `if (lacksDefinition && tag != PARAM) flags |= Deferred`, where `lacksDefinition` is driven by
+     * `rhsIsEmpty`. Kettle has never written a body for any member (the BODY-01 convention — dispatch
+     * happens via runtime-backing bytecode patches, never via a pickled tree), so EVERY derived method
+     * looked abstract to dotc regardless of the real Kotlin source. `Scala3TreePickler.defDef()` reads this
+     * field to decide whether to emit a minimal placeholder rhs.
+     *
+     * Defaults to `false`, deliberately: every Kettle-SYNTHESIZED `Scala3DefDef` (a `copy`/`apply`/
+     * `unapply`/`values()`/default-forward/operator-alias/constructor overload) is never abstract, and the
+     * default preserves every existing and synthesized construction site's behaviour byte-for-byte,
+     * following this file's own established defaulted-extra-field evolution pattern (see
+     * [receiverParam]/[defaultForward]/[copyOverload] above).
+     */
+    val isAbstract: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -405,6 +426,23 @@ data class Scala3ValDef(
      * `FIELDaccessor` — [Scala3TreePickler.classDef] emits that second DEFDEF only when this is true.
      */
     val isMutable: Boolean = false,
+    /**
+     * ABSTRACT-01 (Phase 32): true when the real Kotlin property is genuinely abstract
+     * (`KPropertyDecl.isAbstract`, already captured correctly at BOTH extraction front ends — same
+     * mechanism as [Scala3DefDef.isAbstract]; see that field's KDoc for the full `normalizeFlags`
+     * rationale, quoted there in full: `if (lacksDefinition && tag != PARAM) flags |= Deferred`).
+     * `Scala3TreePickler.valDef()` reads this field to decide whether to emit a minimal placeholder rhs.
+     *
+     * Defaults to `false`, deliberately, preserving every existing and synthesized construction site
+     * (mirrors [Scala3DefDef.isAbstract]'s own default rationale).
+     *
+     * Only matters for a PLAIN-class constructor `val`/class-body property pickled through THIS
+     * `VALDEF`-tagged path. A `data class` constructor accessor is NOT affected — it routes through
+     * `Scala3ClassDef.caseAccessors` and the TASTY `PARAM` tag instead, which `normalizeFlags`' own
+     * `tag != PARAM` guard structurally exempts regardless of flags (this is why case classes have always
+     * worked correctly, v1.0-v1.3, and is not itself part of this bug).
+     */
+    val isAbstract: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

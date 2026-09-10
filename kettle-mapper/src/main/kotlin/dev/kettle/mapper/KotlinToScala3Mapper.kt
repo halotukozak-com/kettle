@@ -804,6 +804,10 @@ class KotlinToScala3Mapper {
                 if (!param.hasDefault) break
                 trailingDefaultRun++
             }
+            // ABSTRACT-01 (Phase 32): `isAbstract` stays at its default `false` here, deliberately --
+            // constructors are structurally exempt from dotc's `Deferred` inference
+            // (`!name.isConstructorName` in `TreeUnpickler.normalizeFlags`), and 32-RESEARCH.md's own probe
+            // wrote a placeholder rhs on EVERY DEFDEF unconditionally and real scalac accepted it at rung 3.
             val ctorTemplate =
                 Scala3DefDef(
                     name = CONSTRUCTOR_NAME,
@@ -1402,6 +1406,10 @@ class KotlinToScala3Mapper {
                 jvmOwnerInternalName = fn.jvmOwnerInternalName,
                 jvmOwnerIsStatic = jvmOwnerIsStatic,
                 valueClassMangledHost = valueClassMangledHost,
+                // ABSTRACT-01 (Phase 32): `fn.isAbstract` was ALREADY read a few lines below (to gate
+                // default-argument-overload synthesis) but was never threaded into the constructed
+                // Scala3DefDef itself -- this is that threading.
+                isAbstract = fn.isAbstract,
             )
 
         // FIDELITY-01's default-value overloads stay scoped as before: non-abstract, no extension
@@ -1517,6 +1525,9 @@ class KotlinToScala3Mapper {
             jvmOwnerInternalName = prop.jvmOwnerInternalName,
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             isMutable = prop.isMutable,
+            // ABSTRACT-01 (Phase 32): `prop.isAbstract` was NOT read anywhere in this mapper before this
+            // change -- thread it into the constructed Scala3ValDef.
+            isAbstract = prop.isAbstract,
         )
     }
 
