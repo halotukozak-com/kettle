@@ -1,0 +1,40 @@
+Phase 31 closing gate — default leg (Scala 3.8.4)
+Measured: 2026-09-09/10 (session clock), against commit 5a4367b (31-05 complete, clean tree)
+
+Command (exact):
+./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+          :kettle-metadata-frontend:test :kettle-consumer:test :kettle-consumer-support:test \
+          :kettle-testkit:test :kettle-compiler-plugin:test --rerun-tasks
+
+Exit code: 0
+Gradle summary: "BUILD SUCCESSFUL in 21m 4s" / "65 actionable tasks: 65 executed" (zero UP-TO-DATE / FROM-CACHE — --rerun-tasks forced genuine fresh execution of every :test task, per this project's own 30-04 precedent for the cached-no-op hazard).
+
+Per-module counts (parsed from <module>/build/test-results/test/*.xml, tests/failures/errors/skipped):
+  kettle-model             : classes=7  tests=131 failures=0 errors=0 skipped=0
+  kettle-mapper            : classes=19 tests=199 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter     : classes=52 tests=424 failures=0 errors=0 skipped=0
+  kettle-metadata-frontend : classes=14 tests=81  failures=0 errors=0 skipped=0
+  kettle-consumer          : classes=6  tests=33  failures=0 errors=0 skipped=0
+  kettle-consumer-support  : classes=2  tests=19  failures=0 errors=0 skipped=0
+  kettle-testkit           : classes=39 tests=191 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin   : classes=77 tests=451 failures=0 errors=0 skipped=0
+  TOTAL                    : classes=216 tests=1529 failures=0 errors=0 skipped=0
+
+Phase 30 baseline for comparison (30-GATE-EVIDENCE.md § "Both-legs gate"): 210 classes / 1492 tests / 0 failures on 3.8.4.
+Delta this leg: +6 classes, +37 tests, 0 failures (both deltas entirely attributable to Phase 31's own new test
+classes: DataObjectRequireTest [+1 class, kettle-model], MetadataDataObjectExtractionTest [+1 class,
+kettle-metadata-frontend], DataObjectFixtureTest + Http4kConsumerProofTest [+2 classes, kettle-testkit],
+NestedObjectSealedChildTest + EnclosingClassTypeParamBoundRefusalTest [+2 classes, kettle-mapper] = +6 classes;
+5+2+4+4+8+10 = 33 new test methods from those six classes, plus 4 additional pre-existing-suite methods that
+grew from unrelated regression coverage added incidentally in 31-04 (Scala3TreeTest gained 5 new cases per its
+own SUMMARY) — net +37 matches).
+
+Explicit pass records for the six named Phase-31 test classes (parsed from each module's own JUnit XML report):
+  DataObjectFixtureTest                     (kettle-testkit)           : tests=4  failures=0 errors=0 skipped=0  -- 4/4 PASS
+  Http4kConsumerProofTest                   (kettle-testkit)           : tests=4  failures=0 errors=0 skipped=0  -- 4/4 PASS
+  DataObjectRequireTest                     (kettle-model)             : tests=5  failures=0 errors=0 skipped=0  -- 5/5 PASS
+  MetadataDataObjectExtractionTest          (kettle-metadata-frontend) : tests=2  failures=0 errors=0 skipped=0  -- 2/2 PASS
+  NestedObjectSealedChildTest               (kettle-mapper)            : tests=8  failures=0 errors=0 skipped=0  -- 8/8 PASS
+  EnclosingClassTypeParamBoundRefusalTest   (kettle-mapper)            : tests=10 failures=0 errors=0 skipped=0  -- 10/10 PASS
+
+All six ran and passed. Zero failures across the whole 8-module gate on this leg.

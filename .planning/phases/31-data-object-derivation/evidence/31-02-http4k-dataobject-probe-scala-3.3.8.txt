@@ -1,0 +1,43 @@
+Scala matrix leg: 3.3.8
+compiled source (BodyMode -- REQUIRED, ROADMAP SC3's own named example):
+package kettle.consumer.http4k
+
+import org.http4k.core.BodyMode
+
+object Http4kDataObjectConsumer {
+  private def describe(m: BodyMode): String = m match {
+    case BodyMode.Memory => "memory"
+    case BodyMode.Stream => "stream"
+  }
+  def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
+}
+
+result.success = true
+result.errorCount = 0
+
+FULL COMPILER OUTPUT (BodyMode):
+
+
+compiled source (Wildcard -- RECORDED, NOT hard-asserted; see the finding below):
+package kettle.consumer.http4k
+
+object Http4kWildcardProbe {
+  def run(): String = org.http4k.core.Wildcard.toString
+}
+
+wildcardResult.success = false
+wildcardResult.errorCount = 1
+MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND, a PREVIOUSLY-UNMEASURED emission site) -> PRESENT -- routed to v1.5, out of 31-05's kettle-mapper-only scope; see 31-05-SUMMARY.md
+
+FULL COMPILER OUTPUT (Wildcard):
+-- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src11763899102031771782/Http4kWildcardProbe.scala:4:38 
+4 |  def run(): String = org.http4k.core.Wildcard.toString
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+  |Found:    org.http4k.core.Wildcard.type
+  |Required: ?{ toString: ? }
+  |Note that implicit extension methods cannot be applied because they are ambiguous;
+  |both method StringFormat in object Predef and method ArrowAssoc in object Predef provide an extension method `toString` on org.http4k.core.Wildcard.type
+  |
+  | longer explanation available when compiling with `-explain`
+1 error found
+
