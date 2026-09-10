@@ -509,6 +509,104 @@ class KotlinToScala3MapperTest {
         assertEquals(Scala3TypeRef("scala", "Int"), valDef.type)
     }
 
+    // -- ABSTRACT-01 (Phase 32, 32-04): isAbstract threading ---------------------------------
+
+    @Test
+    fun `mapFunction over an abstract KFunctionDecl produces a Scala3DefDef with isAbstract true`() {
+        val fn = KFunctionDecl("render", INT_REF, isAbstract = true)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, isAbstract = true, superClass = ANY_REF, functions = listOf(fn))
+        val unit = mapOne(decl)
+        val method = unit.classDef!!.methods.single { it.name == "render" }
+        assertTrue(method.isAbstract)
+    }
+
+    @Test
+    fun `mapFunction over a concrete KFunctionDecl produces a Scala3DefDef with isAbstract false`() {
+        val fn = KFunctionDecl("render", INT_REF, isAbstract = false)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
+        val unit = mapOne(decl)
+        val method = unit.classDef!!.methods.single { it.name == "render" }
+        assertFalse(method.isAbstract)
+    }
+
+    @Test
+    fun `mapProperty over an abstract KPropertyDecl produces a Scala3ValDef with isAbstract true`() {
+        val prop = KPropertyDecl("tag", INT_REF, isAbstract = true)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, isAbstract = true, superClass = ANY_REF, properties = listOf(prop))
+        val unit = mapOne(decl)
+        val valDef = unit.classDef!!.values.single { it.name == "tag" }
+        assertTrue(valDef.isAbstract)
+    }
+
+    @Test
+    fun `mapProperty over a concrete KPropertyDecl produces a Scala3ValDef with isAbstract false`() {
+        val prop = KPropertyDecl("tag", INT_REF, isAbstract = false)
+        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, properties = listOf(prop))
+        val unit = mapOne(decl)
+        val valDef = unit.classDef!!.values.single { it.name == "tag" }
+        assertFalse(valDef.isAbstract)
+    }
+
+    @Test
+    fun `an abstract function still gets no default-argument-overload forwarders and no operator alias`() {
+        // Pins the pre-existing `fn.isAbstract` gate (unchanged by ABSTRACT-01's threading): an abstract
+        // function with a trailing-defaulted parameter gets NO extra forwarder, and an abstract `operator`
+        // function gets NO extra symbolic alias -- both because there is no real body to own one.
+        val abstractDefaulted =
+            KFunctionDecl(
+                "withDefault",
+                INT_REF,
+                isAbstract = true,
+                valueParameters = listOf(KValueParam("a", INT_REF), KValueParam("b", INT_REF, hasDefault = true)),
+            )
+        val abstractOperator = KFunctionDecl("plus", INT_REF, isAbstract = true, isOperator = true, valueParameters = listOf(KValueParam("other", INT_REF)))
+        val decl =
+            KClassDecl(
+                PKG,
+                "Widget",
+                KDeclKind.CLASS,
+                isAbstract = true,
+                superClass = ANY_REF,
+                functions = listOf(abstractDefaulted, abstractOperator),
+            )
+        val unit = mapOne(decl)
+        val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == "withDefault" }
+        assertEquals(1, withDefaultOverloads.size)
+        assertTrue(withDefaultOverloads.single().isAbstract)
+        val plusMethods = unit.classDef!!.methods.filter { it.name == "plus" || it.operatorAlias == "plus" }
+        assertEquals(1, plusMethods.size, "an abstract operator function must get no extra symbolic alias")
+        assertTrue(plusMethods.single().isAbstract)
+    }
+
+    @Test
+    fun `synthesized members - a constructor overload and a default-argument forwarder - keep isAbstract false`() {
+        val fn =
+            KFunctionDecl(
+                "withDefault",
+                INT_REF,
+                isAbstract = false,
+                valueParameters = listOf(KValueParam("a", INT_REF), KValueParam("b", INT_REF, hasDefault = true)),
+            )
+        val decl =
+            KClassDecl(
+                PKG,
+                "Widget",
+                KDeclKind.CLASS,
+                superClass = ANY_REF,
+                functions = listOf(fn),
+                primaryConstructorParams = listOf(KValueParam("x", INT_REF, hasDefault = true)),
+            )
+        val unit = mapOne(decl)
+        // the default-argument forwarder (the reduced-arity overload of withDefault)
+        val forwarders = unit.classDef!!.methods.filter { it.name == "withDefault" && it.defaultForward != null }
+        assertTrue(forwarders.isNotEmpty(), "expected at least one synthesized default-argument forwarder")
+        assertTrue(forwarders.all { !it.isAbstract })
+        // the synthesized constructor overload (dropping the trailing defaulted ctor param)
+        val ctorOverloads = unit.classDef!!.methods.filter { it.name == "<init>" && it.defaultForward != null }
+        assertTrue(ctorOverloads.isNotEmpty(), "expected at least one synthesized constructor overload")
+        assertTrue(ctorOverloads.all { !it.isAbstract })
+    }
+
     // -- invariants -------------------------------------------------------------------------
 
     @Test

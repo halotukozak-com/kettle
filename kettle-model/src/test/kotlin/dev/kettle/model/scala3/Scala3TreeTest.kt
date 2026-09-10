@@ -684,4 +684,34 @@ class Scala3TreeTest {
         val cls = classDef("Plain2")
         assertNull(cls.owner)
     }
+
+    // --- ABSTRACT-01 (Phase 32, 32-04): Scala3DefDef.isAbstract / Scala3ValDef.isAbstract ---
+
+    @Test
+    fun `Scala3DefDef without isAbstract defaults to false, preserving every existing construction site`() {
+        val defDef = Scala3DefDef(name = "f", returnType = Scala3TypeRef.OBJECT)
+        assertFalse(defDef.isAbstract)
+    }
+
+    @Test
+    fun `Scala3DefDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
+        val defDef = Scala3DefDef(name = "f", returnType = Scala3TypeRef.OBJECT)
+        val abstractCopy = defDef.copy(isAbstract = true)
+        assertTrue(abstractCopy.isAbstract)
+        assertFalse(defDef == abstractCopy)
+    }
+
+    @Test
+    fun `Scala3ValDef without isAbstract defaults to false, preserving every existing construction site`() {
+        val valDef = Scala3ValDef("x", Scala3TypeRef.INT)
+        assertFalse(valDef.isAbstract)
+    }
+
+    @Test
+    fun `Scala3ValDef copy with isAbstract true reports isAbstract true and is not equal to the original`() {
+        val valDef = Scala3ValDef("x", Scala3TypeRef.INT)
+        val abstractCopy = valDef.copy(isAbstract = true)
+        assertTrue(abstractCopy.isAbstract)
+        assertFalse(valDef == abstractCopy)
+    }
 }
