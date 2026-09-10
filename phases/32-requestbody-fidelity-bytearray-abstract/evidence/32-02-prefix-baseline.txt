@@ -1,0 +1,77 @@
+================================================================================
+32-02 Task 2B -- PRE-FIX engine-suite baseline (the number 32-05's golden-byte-
+movement audit diffs its post-fix run against)
+================================================================================
+command:
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+            :kettle-metadata-frontend:test :kettle-consumer:test \
+            :kettle-consumer-support:test :kettle-compiler-plugin:test --rerun-tasks
+
+exit code: 0
+result:    BUILD SUCCESSFUL in 18m 58s  (55 actionable tasks: 55 executed -- genuine fresh run, --rerun-tasks)
+matrix leg: DEFAULT ONLY (Scala 3.8.4) -- per the dependency-scoped-gate MATRIX-scope
+            half; the pre-fix baseline for the golden-byte audit is a default-leg number.
+measured:   2026-09-10  (HEAD = e910857, "docs(32-01): complete ... Wave-0 synthetic scaffolding plan")
+            src/main byte-identical to what Phases 30/31 shipped -- 32-01 and 32-02 add
+            test code only, zero src/main changes anywhere.
+
+--------------------------------------------------------------------------------
+:kettle-testkit:test IS DELIBERATELY EXCLUDED from this baseline command
+--------------------------------------------------------------------------------
+32-01 (RequestBodyFixtureTest) and 32-02 (RequestBodyConsumerProofTest) added tests
+to kettle-testkit that are INTENTIONALLY RED at Wave 0 (RequestBodyFixtureTest: 4
+RED; RequestBodyConsumerProofTest: 1 RED -- method 3, BYTEARRAY-02). Its suite is
+therefore not a clean baseline. kettle-testkit is re-measured at the phase gate
+(32-06) once 32-03/32-04 have turned those RED methods GREEN.
+
+--------------------------------------------------------------------------------
+Per-module counts (from <module>/build/test-results/test/*.xml, this run)
+--------------------------------------------------------------------------------
+| module                   | test classes | tests | failures | errors | skipped |
+|--------------------------|--------------|-------|----------|--------|---------|
+| kettle-model             | 7            | 131   | 0        | 0      | 0       |
+| kettle-mapper            | 19           | 199   | 0        | 0      | 0       |
+| kettle-tasty-emitter     | 52           | 424   | 0        | 0      | 0       |
+| kettle-metadata-frontend | 14           | 81    | 0        | 0      | 0       |
+| kettle-consumer          | 6            | 33    | 0        | 0      | 0       |
+| kettle-consumer-support  | 2            | 19    | 0        | 0      | 0       |
+| kettle-compiler-plugin   | 77           | 451   | 0        | 0      | 0       |
+| TOTAL (7 modules)        | 177          | 1338  | 0        | 0      | 0       |
+
+Cross-check: identical to Phase 31's own 31-GATE-EVIDENCE.md per-module figures
+(kettle-model 7/131, kettle-mapper 19/199, kettle-tasty-emitter 52/424,
+kettle-metadata-frontend 14/81, kettle-consumer 6/33, kettle-consumer-support 2/19,
+kettle-compiler-plugin 77/451) -- Phase 32 has changed no src/main yet, so the
+engine suite is expected to be byte-for-byte the same, and it is. Zero failures,
+zero errors, zero skips on the default leg.
+
+(Note: 31-GATE-EVIDENCE.md recorded a "3-skip" figure for a Scala-version-gated
+ExtensionAmbiguityAcceptanceTest under its BOTH-legs 3.3.8 run; on this DEFAULT-leg
+3.8.4 --rerun-tasks run that suite reports 0 skips. 32-05's post-fix diff is
+default-leg vs default-leg, so 0 is the number to compare against.)
+
+The command MUST exit 0 -- and it did. This is the PRE-fix state; nothing Phase 32
+has done so far touches src/main. No module is red; nothing unrelated to Phase 32
+is broken.
+
+--------------------------------------------------------------------------------
+## What 32-05 must diff against
+--------------------------------------------------------------------------------
+32-05's golden-byte-movement audit compares its post-fix (32-03 + 32-04) DEFAULT-leg
+run of these SEVEN modules against the per-module counts above:
+
+  kettle-model             7 classes / 131 tests / 0 fail / 0 err / 0 skip
+  kettle-mapper            19 classes / 199 tests / 0 fail / 0 err / 0 skip
+  kettle-tasty-emitter     52 classes / 424 tests / 0 fail / 0 err / 0 skip
+  kettle-metadata-frontend 14 classes / 81 tests / 0 fail / 0 err / 0 skip
+  kettle-consumer          6 classes / 33 tests / 0 fail / 0 err / 0 skip
+  kettle-consumer-support  2 classes / 19 tests / 0 fail / 0 err / 0 skip
+  kettle-compiler-plugin   77 classes / 451 tests / 0 fail / 0 err / 0 skip
+
+New test classes/methods added by 32-03/32-04 (the mapper PRIMITIVE_ARRAY_ELEMENTS
+table tests, the model isAbstract-field tests, the emitter placeholder-rhs
+golden-byte tests) are EXPECTED additions and must be enumerated in
+32-GOLDEN-MOVEMENT.md, not silently absorbed.
+
+*"Any test that moves between this baseline and 32-05's post-fix run must be
+individually classified and explained; a batch-accepted diff is a plan violation."*

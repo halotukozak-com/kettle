@@ -1,0 +1,146 @@
+================================================================================
+32-02 Task 2A -- MEASURED dependency-scoped gate split for Phase 32
+================================================================================
+Measured: 2026-09-10  (Scala default leg 3.8.4; matrix legs 3.8.4 + 3.3.8)
+Purpose: 32-06's closing gate applies this split; 32-05's golden-byte audit relies on it.
+Rule under measurement: ROADMAP.md / PROJECT.md § Constraints, "Dependency-scoped
+closing gate for Phases 32-33" (user decision 2026-09-09) -- VERBATIM:
+
+  "Module scope: run :test for the module(s) this phase edited src/main in + their
+   build-graph reverse-dependencies + kettle-testkit; a module the frozen-boundary
+   proof shows byte-unchanged AND with no changed dependency may be skipped, and
+   GATE-EVIDENCE.md must list exactly which suites ran / were skipped and why.
+   Matrix scope: scalac-version-sensitive suites (anything invoking the real Scala
+   oracle -- kettle-testkit consumer-proof / oracle tests, kettle-consumer) run on
+   BOTH legs (3.3.8 + 3.8.4) sequentially; pure Kettle-output unit suites
+   (kettle-model / kettle-mapper / kettle-tasty-emitter golden-byte + tree-shape
+   tests, no scalac invocation) run ONCE on the default leg."
+
+--------------------------------------------------------------------------------
+RAW MEASUREMENT -- `grep -c` of the real Scala-oracle wiring, per module
+--------------------------------------------------------------------------------
+$ grep -c scalaOracle kettle-model/build.gradle.kts
+0
+$ grep -c scalaTestVersion kettle-model/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-mapper/build.gradle.kts
+0
+$ grep -c scalaTestVersion kettle-mapper/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-tasty-emitter/build.gradle.kts
+7
+$ grep -c scalaTestVersion kettle-tasty-emitter/build.gradle.kts
+8
+$ grep -c scalaOracle kettle-metadata-frontend/build.gradle.kts
+0
+$ grep -c scalaTestVersion kettle-metadata-frontend/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-compiler-plugin/build.gradle.kts
+7
+$ grep -c scalaTestVersion kettle-compiler-plugin/build.gradle.kts
+7
+$ grep -c scalaOracle kettle-consumer/build.gradle.kts
+0
+$ grep -c scalaTestVersion kettle-consumer/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-consumer-support/build.gradle.kts
+0
+$ grep -c scalaTestVersion kettle-consumer-support/build.gradle.kts
+0
+$ grep -c scalaOracle kettle-testkit/build.gradle.kts
+7
+$ grep -c scalaTestVersion kettle-testkit/build.gradle.kts
+8
+
+Corroborating detail -- the scalaOracle configuration + `-D` injection is the SAME
+shape in all three modules that carry it (kettle-tasty-emitter / kettle-compiler-
+plugin / kettle-testkit):
+
+  val scalaOracle = configurations.create("scalaOracle") { isCanBeResolved = true; ... }
+  add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
+  add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
+  inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+  "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}"
+  "-Dkettle.scalaOracle.version=$scalaTestVersion"
+
+kettle-consumer's test suite (DeterministicAssemblyTest, DerivedJarAssemblerTest,
+ConsumerMainTest, SealedRefusalTest, MultiReleaseJarSupportTest, SignedJarHygiene-
+Test) drives the REAL DerivedJarAssembler but invokes NO scalac -- 0 scalaOracle
+refs, no -Dkettle.scalaOracle.classpath, no scala3-compiler_3 on any test config.
+The string "scala"/"tasty" in those test files is Kettle-output inspection
+(.tasty entry names, sealed-refusal checks), not a compiler invocation.
+
+--------------------------------------------------------------------------------
+## Correction to 32-VALIDATION.md's stated assumption
+--------------------------------------------------------------------------------
+32-VALIDATION.md § "Dependency-Scoped Gate -- how it applies to THIS phase" (as
+approved 2026-09-10) already carries a planner-flagged CORRECTION note stating
+kettle-tasty-emitter "DOES resolve the Scala oracle (~7 scalaOracle refs)". This
+measurement CONFIRMS that correction with raw proof:
+
+  kettle-tasty-emitter/build.gradle.kts : grep -c scalaOracle == 7  (NOT 0)
+
+Therefore kettle-tasty-emitter:test is NOT "pure Kettle-output, no scalac invoked"
+-- its *GroundTruthTest suites (EnumGroundTruthTest, CaseClassGroundTruthTest, and
+siblings) compile real Scala with real scalac and compare -- and it MUST run on
+BOTH matrix legs at the phase gate, alongside kettle-testkit and
+kettle-compiler-plugin.
+
+32-VALIDATION.md is an approved, dated artifact and is NOT edited by this plan.
+32-06's 32-GATE-EVIDENCE.md carries the corrected per-module table.
+
+A SECOND correction to the rule text's own parenthetical: the rule names
+"kettle-consumer" as a scalac-invoking suite. MEASURED: kettle-consumer resolves
+NO scalaOracle (0 refs) and invokes no scalac -- it is DEFAULT-LEG-ONLY. The
+scalac-invoking engine/test modules are kettle-tasty-emitter, kettle-compiler-
+plugin and kettle-testkit.
+
+--------------------------------------------------------------------------------
+## Measured gate split for Phase 32
+--------------------------------------------------------------------------------
+| module                   | scalaOracle | matrix scope        | reason (derived strictly from the measurement) |
+|--------------------------|-------------|---------------------|-----------------------------------------------|
+| kettle-model             | 0           | DEFAULT LEG ONLY    | pure Kettle-output unit suite: no scalac invoked (0 scalaOracle refs) |
+| kettle-mapper            | 0           | DEFAULT LEG ONLY    | pure Kettle-output unit suite: no scalac invoked (0 scalaOracle refs) |
+| kettle-tasty-emitter     | 7           | BOTH LEGS           | resolves the real Scala oracle: *GroundTruthTest suites compile real Scala; output depends on the consumer's scalac version |
+| kettle-metadata-frontend | 0           | DEFAULT LEG ONLY    | pure Kettle-output / metadata-extraction unit suite: no scalac invoked (0 scalaOracle refs) |
+| kettle-compiler-plugin   | 7           | BOTH LEGS           | resolves the real Scala oracle: consumer-proof / extension tests compile real Scala; output depends on the consumer's scalac version |
+| kettle-consumer          | 0           | DEFAULT LEG ONLY    | drives DerivedJarAssembler but invokes NO scalac (0 scalaOracle refs); pure Kettle-output |
+| kettle-consumer-support  | 0           | DEFAULT LEG ONLY    | standalone module, no scalac, no inter-module dep on kettle-model |
+| kettle-testkit           | 7           | BOTH LEGS           | the consumer-proof / oracle harness itself: every *ConsumerProofTest / *FixtureTest compiles + executes real Scala; output depends on the consumer's scalac version |
+
+BOTH LEGS  (3.8.4 default + 3.3.8): kettle-tasty-emitter, kettle-compiler-plugin, kettle-testkit
+DEFAULT LEG ONLY (3.8.4)          : kettle-model, kettle-mapper, kettle-metadata-frontend, kettle-consumer, kettle-consumer-support
+
+--------------------------------------------------------------------------------
+## Module-scope half of the rule -- reverse-dependency analysis
+--------------------------------------------------------------------------------
+Inter-module `project(":...")` dependencies (from each module's build.gradle.kts):
+
+  kettle-model              -> (none)
+  kettle-mapper             -> kettle-model
+  kettle-metadata-frontend  -> kettle-model
+  kettle-tasty-emitter      -> kettle-model, kettle-mapper, kettle-metadata-frontend, kettle-testkit(test)
+  kettle-consumer           -> kettle-mapper, kettle-metadata-frontend, kettle-tasty-emitter
+  kettle-compiler-plugin    -> kettle-model, kettle-mapper, kettle-metadata-frontend, kettle-tasty-emitter, kettle-testkit(test)
+  kettle-testkit            -> kettle-model, kettle-mapper, kettle-metadata-frontend, kettle-tasty-emitter, kettle-consumer
+  kettle-gradle-plugin      -> kettle-model, kettle-consumer-support, kettle-testkit(test)
+  kettle-consumer-support   -> (none)
+
+Phase 32 edits `src/main` in kettle-model (new isAbstract field on Scala3DefDef /
+Scala3ValDef -- 32-04), kettle-mapper (PRIMITIVE_ARRAY_ELEMENTS table + isAbstract
+threading -- 32-03/32-04) and kettle-tasty-emitter (placeholder-rhs write -- 32-04).
+
+Because kettle-model is touched, its transitive reverse-dependency set is
+{kettle-mapper, kettle-metadata-frontend, kettle-tasty-emitter, kettle-consumer,
+kettle-compiler-plugin, kettle-testkit, kettle-gradle-plugin} -- i.e. every module
+except kettle-consumer-support. So the MODULE-scope half of the rule excludes
+almost nothing (only kettle-consumer-support, and only if its frozen-boundary
+proof shows it byte-unchanged with no changed dependency -- it has no dependency
+on kettle-model, so it genuinely qualifies for skip).
+
+**The genuine saving for Phase 32 is the MATRIX-scope half**: the five DEFAULT-LEG-
+ONLY modules above run once instead of twice. kettle-gradle-plugin is a delivery
+plugin (frozen all of v1.4) and is covered by the frozen-boundary byte-unchanged
+proof, not this gate. 32-GATE-EVIDENCE.md (32-06) must state this per-module
+once-vs-both-legs table with the measured reasons, per the rule's own requirement.
