@@ -271,9 +271,9 @@ object EventApi:
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
 /** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
- *  `okhttp3.RequestBody` for request-body construction. See README.md "What this found" for why a real
- *  `okhttp3.OkHttpClient` still can't be used as the transport itself: constructing and using one (via
- *  `OkHttpClient.Builder().build()`'s reachable closure) hits a `scala.MatchError: 162` (TASTY tag
+ *  `okhttp3.RequestBody` for request-body construction. See README.md "What this found" for why OkHttp's
+ *  own top-level HTTP-client factory still can't be used as the transport itself: constructing and using
+ *  one (via its `Builder().build()`'s reachable closure) hits a `scala.MatchError: 162` (TASTY tag
  *  `APPLIEDtpt`) reading `okhttp3.Handshake` -- a known, already-routed engine finding (the "A1" tag-
  *  confusion family, distinct from and unrelated to the `WebSocketListener` classfile-corruption bug v1.4
  *  Phase 30 already fixed). The server's five routes (including query-string filtering) and the full
@@ -289,13 +289,28 @@ object HttpSection:
     try
       val client = HttpClient.newHttpClient()
       val base = s"http://localhost:$port"
+      val results = mutable.ListBuffer.empty[String]
 
       def get(path: String): (Int, String) =
         val request = HttpRequest.newBuilder(URI.create(base + path)).GET().build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         (response.statusCode(), response.body())
 
+      var okBodyProofPrinted = false
+
       def post(path: String, jsonBody: String): (Int, String) =
+        // BYTEARRAY-01/02 (ByteArray overload resolves) + ABSTRACT-01/02 (contentLength/isDuplex/isOneShot
+        // are non-abstract) runtime proof, Phase 32 -- see RequestBodyConsumerProofTest for the ground-truth
+        // call shape. The MediaType-first, bare-`null` overload never touches `okhttp3/MediaType.tasty`
+        // (the SEPARATE, still-residual A1-family crash -- see README.md "What this found").
+        val okBody = okhttp3.RequestBody.create(null, jsonBody)
+        val okBodyProof = s"cl=${okBody.contentLength()} duplex=${okBody.isDuplex()} oneShot=${okBody.isOneShot()}"
+        if !okBodyProofPrinted then
+          results += s"okhttp3.RequestBody proof (ByteArray overload + previously-abstract methods) -> $okBodyProof"
+          okBodyProofPrinted = true
+        // `okBody` is constructed and inspected for real above; `jsonBody` (the STRING, not `okBody`) is what
+        // actually goes over the wire -- `java.net.http.HttpClient` stays the literal request-issuing
+        // transport, unchanged.
         val request = HttpRequest
           .newBuilder(URI.create(base + path))
           .header("Content-Type", "application/json")
@@ -303,8 +318,6 @@ object HttpSection:
           .build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         (response.statusCode(), response.body())
-
-      val results = mutable.ListBuffer.empty[String]
 
       val (healthCode, healthBody) = get("/health")
       results += s"GET  /health                      -> $healthCode $healthBody"
