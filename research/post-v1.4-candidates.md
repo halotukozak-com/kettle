@@ -68,6 +68,20 @@ ROADMAP's own literal wording), routed to v1.5, folded into Thread 1's family A 
 from "any applied class-level upper BOUND" to "any applied-type position at class-definition scope, parents
 included." See `.planning/research/unsupported-construct-triage.md` § A1 for the updated framing.
 
+**Third manifestation, found in v1.4 Phase 32** (`RequestBodyConsumerProofTest`, same session): `okhttp3.MediaType`
+crashes real scalac with `scala.MatchError: 162` (`APPLIEDtpt`) on read — ANY Scala subclass of the real derived
+`okhttp3.RequestBody` fails here, because `RequestBody`'s genuinely-abstract `contentType(): MediaType` forces
+dotc to read `MediaType.tasty` before it even reaches the "needs to be abstract" check. `okhttp3.MediaType` is
+another previously-unmeasured emission site in the SAME 162-vs-161 A1 family (engine byte-identical to what
+Phases 30/31 shipped — unambiguously pre-existing, just never probed). Same handling as `Wildcard`: NOT a
+sixth v1.4 gap, routed to v1.5; Phase 32 records-not-asserts it in `RequestBodyConsumerProofTest` methods 5/6
+(they PASS by pinning the failure to *exactly* this blocker, with no `kotlin.type.*` / ByteArray conflation),
+and ABSTRACT-02's real-library proof is instead carried by method 1's ASM measurement of the real jar's flags
+plus `RequestBodyFixtureTest`'s synthetic-`RequestBody`-shaped subclass (no MediaType in its closure). `Handshake`
+stayed absent from `RequestBody`'s reachable closure, as 32-CONTEXT.md predicted. So A1's known real emission
+sites are now: `Handshake` (type-reference position), `Wildcard` (applied-type parent), `Lens*` (method
+type-param bound referencing enclosing class param), `MediaType` (this) — one coherent fix family for v1.5.
+
 ---
 
 ## Thread 3 — `METALS-01`: BSP/IDE visibility of derived symbols (was "the leading v1.5 candidate")
