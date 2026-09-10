@@ -18,17 +18,20 @@ Phase 22 — because that boundary is exactly where all five bugs live.
 
 ### Data Object Support
 
-- [ ] **DATAOBJ-01**: A Kotlin `data object` (the zero-constructor-parameter singleton variant of `data
+- [x] **DATAOBJ-01**: A Kotlin `data object` (the zero-constructor-parameter singleton variant of `data
   class`, Kotlin 1.9+) derives successfully instead of aborting the WHOLE containing jar's derivation. Root
   cause: `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt:404`'s `require(!isData
   || primaryConstructorParams.isNotEmpty())` doesn't account for `kind == KDeclKind.OBJECT` — a `data object`
   legitimately has `isData=true` and zero constructor params. A bare `data object` and one nested inside a
   sealed hierarchy (matching http4k's own shape, e.g. a `sealed interface` with `data object` cases) both
   need a real fixture and test.
-- [ ] **DATAOBJ-02**: A real regression test against real, unmodified `org.http4k:http4k-core:6.58.0.0`
-  (Maven Central) — which contains real `data object` singletons (`BodyMode$Memory`,
-  `GzipCompressionMode$Memory`) nested in sealed hierarchies — confirms the jar now derives cleanly
-  end-to-end, not just that a synthetic fixture passes.
+- [x] **DATAOBJ-02**: A real regression test against real, unmodified `org.http4k:http4k-core:6.58.0.0`
+  (Maven Central) — which contains real `data object` singletons (`BodyMode.Memory`/`.Stream`,
+  `ParamMeta.FileParam`, `ServerConfig.StopMode.Immediate`, plus the bare top-level `routing.Wildcard`)
+  nested in sealed hierarchies — confirms the jar now derives cleanly end-to-end, not just that a synthetic
+  fixture passes. [Corrected 2026-09-09 — GzipCompressionMode$Memory is NOT a data object (javap-measured,
+  31-RESEARCH.md § Pitfall 3); the real nested data objects are BodyMode.Memory/.Stream, ParamMeta.FileParam,
+  ServerConfig.StopMode.Immediate, plus the bare top-level routing.Wildcard.]
 
 ### Multi-File-Class Facade Merging
 
@@ -140,8 +143,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATAOBJ-01 | Phase 31 | Pending |
-| DATAOBJ-02 | Phase 31 | Pending |
+| DATAOBJ-01 | Phase 31 | Validated |
+| DATAOBJ-02 | Phase 31 | Validated |
 | MULTIFILE-01 | Phase 33 | Pending |
 | MULTIFILE-02 | Phase 33 | Pending |
 | BYTEARRAY-01 | Phase 32 | Pending |
@@ -158,9 +161,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
 - Mapped to phases: 13/13 ✓
 - Unmapped: 0
-- Validated: 2/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09)
-- Pending: 11/13
+- Validated: 4/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31, 2026-09-09)
+- Pending: 9/13
 
 ---
 *Requirements defined: 2026-09-09*
 *Last updated: 2026-09-09 — Phase 30 closed: CORRUPT-01 / CORRUPT-02 ticked Validated, evidence `.planning/phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; only `kettle-tasty-emitter/src/main` changed). SCALA39-01/02 added (user decision) → Phase 35, a new dedicated closing phase for the Scala 3.9.0 LTS matrix bump; milestone now 13 requirements / 6 phases (30-35).*
+*Phase 31 closed 2026-09-09: DATAOBJ-01 / DATAOBJ-02 ticked Validated, evidence `.planning/phases/31-data-object-derivation/31-GATE-EVIDENCE.md` (full engine gate green on both Scala matrix legs 3.8.4 + 3.3.8; exactly `kettle-model`, `kettle-mapper`, and `kettle-tasty-emitter` `src/main` changed — the emitter unfreeze an authorization-cited deviation). Two findings routed to v1.5 by name: the `fun <R : EnclosingClassTypeParam>` generics bug (known Phase-34 Lens-API downstream cost) and the `Wildcard` applied-type PARENT-position `APPLIEDtpt`/162 finding.*
