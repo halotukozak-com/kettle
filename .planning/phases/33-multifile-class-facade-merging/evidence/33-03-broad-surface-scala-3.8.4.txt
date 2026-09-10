@@ -1,0 +1,73 @@
+# 33-03 Method 6 -- ROADMAP SC4 broader spot-check, three ADDITIONAL k=4 types
+Scala matrix leg: 3.8.4
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+frontEndDiagnostics.size = 217
+skipped.size = 7
+mapperUnsupported.size = 23
+
+
+chosen types beyond LocalDate/LocalDateTime/DayOfWeek:
+  Month (MonthKt, k=4, 2 parts, COLLIDES on `Month` -- measured)
+  LocalTime (LocalTimeKt, k=4, 2 parts, COLLIDES on `atDate` -- measured)
+  TimeZone (TimeZoneKt, k=4, 2 parts, NO colliding simple name -- measured)
+
+compiled source:
+package kettle.consumer.datetime
+
+import kotlinx.datetime.toLocalTime
+import kotlinx.datetime.atDate
+import kotlinx.datetime.offsetIn
+import kotlinx.datetime.offsetAt
+
+object BroaderSurfaceConsumer {
+  def run(): String = {
+    val month = kotlinx.datetime.Month(1).toString
+    val time = "10:15:30".toLocalTime()
+    val date = kotlinx.datetime.LocalDate(2024, 1, 1)
+    val dt = time.atDate(date)
+    val inst = kotlin.time.Instant.Companion.fromEpochSeconds(0L, 0)
+    val tz = kotlinx.datetime.TimeZone.of("UTC")
+    val off1 = inst.offsetIn(tz)
+    val off2 = tz.offsetAt(inst)
+    month + "|" + dt.toString + "|" + off1.toString + "|" + off2.toString
+  }
+}
+
+result.success = false
+result.errorCount = 3
+
+MARKER: "Toplevel definition" naming Month -> PRESENT
+MARKER: "Toplevel definition atDate" (LocalTime) -> PRESENT
+MARKER: "Toplevel definition" naming offsetIn/offsetAt (TimeZone) -> ABSENT (expected ABSENT -- TimeZoneKt's two parts do not collide by simple name)
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15016764698000167716/BroaderSurfaceConsumer.scala:4:7 
+4 |import kotlinx.datetime.atDate
+  |       ^
+  |Toplevel definition atDate is defined in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12930436570434545819/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalTimeJvm$package.tasty)
+  |and also in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12930436570434545819/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalTime$package.tasty)
+  |One of these files should be removed from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15016764698000167716/BroaderSurfaceConsumer.scala:10:33 
+10 |    val month = kotlinx.datetime.Month(1).toString
+   |                                 ^
+   |Toplevel definition Month is defined in
+   |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12930436570434545819/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/Month$package.tasty)
+   |and also in
+   |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12930436570434545819/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/MonthJvm$package.tasty)
+   |One of these files should be removed from the classpath.
+-- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15016764698000167716/BroaderSurfaceConsumer.scala:13:18 
+13 |    val dt = time.atDate(date)
+   |             ^^^^^^^^^^^
+   |             value atDate is not a member of kotlinx.datetime.LocalTime
+3 errors found
+

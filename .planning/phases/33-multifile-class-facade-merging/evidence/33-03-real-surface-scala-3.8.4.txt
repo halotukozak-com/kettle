@@ -1,0 +1,39 @@
+# 33-03 Method 1 -- real kotlinx-datetime-jvm:0.8.0 facade/part shape, fresh measurement
+jar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+
+## k=4 FACADES (8)
+kotlinx/datetime/ClockKt | parts=[kotlinx/datetime/ClockKt__ClockKt] | partCount=1
+kotlinx/datetime/DayOfWeekKt | parts=[kotlinx/datetime/DayOfWeekKt__DayOfWeekJvmKt, kotlinx/datetime/DayOfWeekKt__DayOfWeekKt] | partCount=2
+kotlinx/datetime/InstantJvmKt | parts=[kotlinx/datetime/InstantJvmKt__InstantKt] | partCount=1
+kotlinx/datetime/InstantKt | parts=[kotlinx/datetime/InstantKt__InstantKt] | partCount=1
+kotlinx/datetime/LocalDateTimeKt | parts=[kotlinx/datetime/LocalDateTimeKt__LocalDateTimeJvmKt, kotlinx/datetime/LocalDateTimeKt__LocalDateTimeKt] | partCount=2
+kotlinx/datetime/LocalTimeKt | parts=[kotlinx/datetime/LocalTimeKt__LocalTimeJvmKt, kotlinx/datetime/LocalTimeKt__LocalTimeKt] | partCount=2
+kotlinx/datetime/MonthKt | parts=[kotlinx/datetime/MonthKt__MonthJvmKt, kotlinx/datetime/MonthKt__MonthKt] | partCount=2
+kotlinx/datetime/TimeZoneKt | parts=[kotlinx/datetime/TimeZoneKt__TimeZoneJvmKt, kotlinx/datetime/TimeZoneKt__TimeZoneKt] | partCount=2
+
+## FACADE -> PARTS (with each part's SourceFile)
+kotlinx/datetime/ClockKt:
+  kotlinx/datetime/ClockKt__ClockKt | SourceFile=Clock.kt
+kotlinx/datetime/DayOfWeekKt:
+  kotlinx/datetime/DayOfWeekKt__DayOfWeekJvmKt | SourceFile=DayOfWeekJvm.kt
+  kotlinx/datetime/DayOfWeekKt__DayOfWeekKt | SourceFile=DayOfWeek.kt
+kotlinx/datetime/InstantJvmKt:
+  kotlinx/datetime/InstantJvmKt__InstantKt | SourceFile=Instant.kt
+kotlinx/datetime/InstantKt:
+  kotlinx/datetime/InstantKt__InstantKt | SourceFile=Instant.kt
+kotlinx/datetime/LocalDateTimeKt:
+  kotlinx/datetime/LocalDateTimeKt__LocalDateTimeJvmKt | SourceFile=LocalDateTimeJvm.kt
+  kotlinx/datetime/LocalDateTimeKt__LocalDateTimeKt | SourceFile=LocalDateTime.kt
+kotlinx/datetime/LocalTimeKt:
+  kotlinx/datetime/LocalTimeKt__LocalTimeJvmKt | SourceFile=LocalTimeJvm.kt
+  kotlinx/datetime/LocalTimeKt__LocalTimeKt | SourceFile=LocalTime.kt
+kotlinx/datetime/MonthKt:
+  kotlinx/datetime/MonthKt__MonthJvmKt | SourceFile=MonthJvm.kt
+  kotlinx/datetime/MonthKt__MonthKt | SourceFile=Month.kt
+kotlinx/datetime/TimeZoneKt:
+  kotlinx/datetime/TimeZoneKt__TimeZoneJvmKt | SourceFile=TimeZoneJvm.kt
+  kotlinx/datetime/TimeZoneKt__TimeZoneKt | SourceFile=TimeZone.kt
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+

@@ -1,0 +1,142 @@
+# 33-03 -- KotlinxDatetimeConsumerProofTest RED-by-design run (real, unmodified kotlinx-datetime-jvm:0.8.0)
+
+## Command and exit code
+
+$ ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.KotlinxDatetimeConsumerProofTest"
+Scala matrix leg: 3.8.4 (this project's default leg)
+Git commit this ran at: b157407e844a1c6d818c2144c14a64054b02a968 (33-02's last commit; 33-03 has not yet committed)
+
+RESULT: 6 tests completed, 3 failed
+BUILD FAILED
+Task :kettle-testkit:test -- exit code NON-ZERO (1)
+
+This is the REQUIRED, expected RED-by-design state per this plan's own constraint: "RED BY DESIGN is expected.
+The merge-dependent methods MUST fail at the end of this plan."
+
+## All six per-method verdicts
+
+1. `the real jar still has the measured multifile facade-and-part shape` -- **PASSED** (anti-vacuity surface guard, GREEN before AND after 33-04)
+2. `the real jar derives and emits kotlinx datetime tasty entries` -- **PASSED** (derivation health, GREEN before AND after 33-04)
+3. `LocalDateTime compiles and executes, exercising both merged halves` -- **FAILED** (RED until 33-04, as required)
+4. `DayOfWeek -- measured collision status on 0-8-0, then compiles and executes` -- **FAILED** (RED, per the measured Open Question 2 verdict: DayOfWeek COLLIDES on 0.8.0 -- see below)
+5. `LocalDate is not broken today and is not broken by the fix` -- **PASSED** (Shape-B control, GREEN before AND after 33-04)
+6. `kotlinx-datetime's broader public surface compiles and executes` -- **FAILED** (RED until 33-04, as required -- SC4 broader spot-check)
+
+Matches this class's own KDoc roster EXACTLY: "EXPECTED STATE UNTIL 33-04 LANDS: methods 3, 4 and 6 are RED
+(or, for method 4, RED-or-GREEN as measured -- see Open Question 2); methods 1, 2 and 5 are GREEN." Measured:
+method 4 is RED (DayOfWeek collides). No method passed or failed contrary to this prediction --
+no STOP-AND-REPORT condition was triggered.
+
+## The verbatim real dotc "Toplevel definition LocalDateTime" block (Method 3)
+
+    -- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15964606391529210526/LocalDateTimeConsumer.scala:5:34
+    5 |    val common = kotlinx.datetime.LocalDateTime(2024, 1, 1, 0, 0, 0, 0)
+      |                                  ^
+      |Toplevel definition LocalDateTime is defined in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12665579737214701254/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
+      |and also in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12665579737214701254/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTime$package.tasty)
+      |One of these files should be removed from the classpath.
+    -- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15964606391529210526/LocalDateTimeConsumer.scala:6:31
+    6 |    val jvm = kotlinx.datetime.LocalDateTime(2024, java.time.Month.JANUARY, 1, 0, 0, 0, 0)
+      |                               ^
+      |Toplevel definition LocalDateTime is defined in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12665579737214701254/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
+      |and also in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12665579737214701254/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTime$package.tasty)
+      |One of these files should be removed from the classpath.
+    2 errors found
+
+Both `$package.tasty` entry names quoted verbatim: `kotlinx/datetime/LocalDateTimeJvm$package.tasty` and
+`kotlinx/datetime/LocalDateTime$package.tasty` -- this is the SAME real v1.3 diagnostic 33-CONTEXT.md's own
+bug description names (`LocalDateTime$package.class` / `LocalDateTimeJvm$package.class`, .tasty rather than
+.class since this project's derivation target is TASTY), now reproduced end to end against the current
+published 0.8.0 jar for the first time in this project (33-02 only reproduced it synthetically).
+
+## The verbatim real dotc "Toplevel definition DayOfWeek" block (Method 4)
+
+    -- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src4366471147460271274/DayOfWeekConsumer.scala:4:39
+    4 |  def run(): String = kotlinx.datetime.DayOfWeek(1).toString
+      |                                       ^
+      |Toplevel definition DayOfWeek is defined in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14810153956090718159/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/DayOfWeek$package.tasty)
+      |and also in
+      |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14810153956090718159/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/DayOfWeekJvm$package.tasty)
+      |One of these files should be removed from the classpath.
+    1 error found
+
+## OPEN QUESTION 2 VERDICT
+
+**COLLIDES on member DayOfWeek (same root cause as LocalDateTime; the same fix covers it).**
+
+Fresh, real measurement (this plan's own Method 4, NOT reused from 33-01): `DayOfWeekKt` is k=4 with exactly
+two parts (`DayOfWeekKt__DayOfWeekJvmKt`, `DayOfWeekKt__DayOfWeekKt`); both parts declare a function named
+`DayOfWeek` -- the raw-metadata-level colliding member set is `{DayOfWeek}`. Real scalac 3.8.4 reproduces the
+literal `Toplevel definition DayOfWeek is defined in ... and also in ...` diagnostic against the real 0.8.0
+jar, naming `kotlinx/datetime/DayOfWeek$package.tasty` and `kotlinx/datetime/DayOfWeekJvm$package.tasty`.
+This resolves 33-RESEARCH.md Open Question 2 by real measurement: DayOfWeek's collision manifests
+IDENTICALLY to LocalDateTime's, on the SAME root cause (metadata.facadeClassName never used as the
+grouping key), so 33-04's single fix covers both. (`isoDayNumber`, the OTHER member both DayOfWeek parts
+declare, is a SEPARATE, PRE-EXISTING, unrelated front-end refusal -- "extension property (has a receiver
+type) is not representable here" -- routed to v1.5, NOT asserted here per this plan's own constraint.)
+
+## The chosen SC4 (Method 6) type list, with rationale
+
+Three ADDITIONAL types beyond the three named (LocalDate/LocalDateTime/DayOfWeek), all confirmed k=4 against
+the real 0.8.0 jar (not transcribed from research):
+
+- **Month** (`MonthKt`, k=4, 2 parts) -- COLLIDES on member `Month` (the top-level factory, same shape as
+  DayOfWeek/LocalDateTime: `MonthKt__MonthKt.Month(Int): kotlinx.datetime.Month` and
+  `MonthKt__MonthJvmKt.Month(Int): java.time.Month`, same simple name, different return type).
+- **LocalTime** (`LocalTimeKt`, k=4, 2 parts) -- COLLIDES on member `atDate` (the ONLY colliding simple name
+  LocalTimeKt's two parts share, per 33-01's raw-metadata measurement).
+- **TimeZone** (`TimeZoneKt`, k=4, 2 parts) -- measured to have NO colliding simple name (33-01: TimeZoneKt's
+  two parts declare disjoint members) -- included specifically to prove the fix's `facadeClassName`-keyed
+  grouping ALSO correctly unifies a real-library DISJOINT-name split (the same shape as the Phase-20 `Utils`
+  fixture), not only the synthetic collision. `offsetIn`/`offsetAt` compiled and resolved fine on their own;
+  the overall Method 6 run is RED pre-fix purely because of Month's and LocalTime's own genuine collisions in
+  the SAME compilation unit (Scala compiles per-file; any error in the unit fails the whole compile).
+
+Per-type measured PRESENT/ABSENT (this run): Month PRESENT, LocalTime (`atDate`) PRESENT, TimeZone ABSENT --
+exactly as predicted by the 33-01 raw-metadata collision measurement, re-confirmed here by a real scalac run.
+
+## Full derivation report (kotlinx-datetime-jvm:0.8.0, real, unmodified)
+
+Scala matrix leg: 3.8.4
+resolved kettle.kotlinxDatetimeJvm.files:
+  kotlinx-datetime-jvm-0.8.0.jar (org.jetbrains.kotlinx)
+  kotlin-stdlib-2.4.0.jar (org.jetbrains.kotlin)
+  annotations-13.0.jar (org.jetbrains, kotlin-stdlib's own transitive)
+derived plainJar: kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=27 runtimeBacking.backed=99 runtimeBacking.skipped=7
+frontEndDiagnostics.size = 217
+skipped.size = 7
+mapperUnsupported.size = 23
+total .tasty entries in the derived jar = 83
+kotlinx/datetime/ .tasty entries = 83 (all derived .tasty entries in this jar live under kotlinx/datetime/)
+
+extension property (has a receiver type) is not representable here -- refusals: 10 total, PRE-EXISTING, OUT
+OF PHASE-33 SCOPE (33-RESEARCH.md Pitfall 4 / 33-GROUND-TRUTH.md "Routed forward"). Includes the named
+isoDayNumber refusal (both DayOfWeek.kt and DayOfWeekJvm.kt) and Month's own `number` extension property
+(both Month.kt and MonthJvm.kt) plus five more (isFixedOffset/TimeZoneJvm.kt, yearMonth/prolepticMonth/
+MAX/MIN on YearMonth.kt, sizeUnsafe on math.kt) -- all the SAME unrelated front-end limitation, never
+asserted as a MULTIFILE symptom anywhere in this file.
+
+Full report: `.planning/phases/33-multifile-class-facade-merging/evidence/33-03-derivation-health-scala-3.8.4.txt`.
+
+## Both standing PRESENT/ABSENT marker lines (every method; this run, all methods)
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
+Neither pre-existing, out-of-scope defect appeared anywhere in this run -- every RED result above is
+attributable EXCLUSIVELY to the MULTIFILE-01/02 collision this phase owns.
+
+## Per-method evidence files (all under .planning/phases/33-multifile-class-facade-merging/evidence/)
+
+- 33-03-real-surface-scala-3.8.4.txt (Method 1)
+- 33-03-derivation-health-scala-3.8.4.txt (Method 2)
+- 33-03-localdatetime-scala-3.8.4.txt (Method 3)
+- 33-03-dayofweek-scala-3.8.4.txt (Method 4)
+- 33-03-localdate-control-scala-3.8.4.txt (Method 5)
+- 33-03-broad-surface-scala-3.8.4.txt (Method 6)
