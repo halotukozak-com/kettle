@@ -1,11 +1,12 @@
 package kettle.consumer.showcase
 
-// One real, unmodified, already-published Kotlin library (Arrow), consumed from Scala 3 with ZERO Kettle
-// involvement anywhere in how it was built -- no vendored source, no producer-side step, no custom Kotlin
-// module of our own. The ONE line in project/plugins.sbt is the entire "Kettle" footprint of this project.
-// See README.md "What this found" for the FIVE separate real Kettle engine gaps found while trying to add
-// three MORE popular Kotlin libraries (http4k, kotlinx-datetime, OkHttp) -- all genuine, all disclosed,
-// none hidden. The REST server and client both use plain JDK APIs instead; date/time uses plain java.time.
+// FOUR real, unmodified, already-published Kotlin/Java-interop libraries (Arrow, http4k, kotlinx-datetime,
+// OkHttp), consumed from Scala 3 with ZERO Kettle involvement anywhere in how they were built -- no vendored
+// source, no producer-side step, no custom Kotlin module of our own. The ONE line in project/plugins.sbt is
+// the entire "Kettle" footprint of this project. See README.md "What this found" for the FIVE original real
+// Kettle engine gaps this example surfaced (v1.3) -- all five now fixed (v1.4, Phases 30-33) -- plus the
+// separate, still-residual constraints (the A1 tag-confusion family; Phase 33's two cross-facade findings)
+// this file navigates around rather than hits. All disclosed, none hidden.
 //
 // Arrow's Option/Some/None are ALIASED (not imported bare) because plain scala.Option/Some/None is used
 // pervasively below (JSON field extraction, map lookups, String.toIntOption) -- aliasing avoids silently
@@ -368,6 +369,7 @@ object Main:
     println("=== Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===")
     HttpSection.run(8089).foreach(println)
     println()
-    println("Done -- Arrow above is a real, unmodified jar straight from Maven Central, substituted with a")
-    println("Kettle-derived TASTY-carrying jar by ONE addSbtPlugin line. See README.md \"What this found\"")
-    println("for the five real Kettle engine gaps this example found trying to add three more real libraries.")
+    println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
+    println("substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line. See README.md")
+    println("\"What this found\" for the five original real Kettle engine gaps this example found (all now")
+    println("fixed, v1.4 Phases 30-33) and the separate, still-residual constraints navigated around above.")
