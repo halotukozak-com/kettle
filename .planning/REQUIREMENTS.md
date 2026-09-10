@@ -35,15 +35,20 @@ Phase 22 — because that boundary is exactly where all five bugs live.
 
 ### Multi-File-Class Facade Merging
 
-- [ ] **MULTIFILE-01**: Kotlin's own JVM multi-file-class merging (`@JvmMultifileClass`/`@JvmName`) is
+- [x] **MULTIFILE-01**: Kotlin's own JVM multi-file-class merging (`@JvmMultifileClass`/`@JvmName`) is
   replicated by Kettle's metadata extraction: a type with BOTH a common-source declaration and a
   JVM-specific one merges into ONE Kettle-derived top-level declaration, not two conflicting `.class` facades
   claiming the same top-level Scala name (the current failure: `Toplevel definition X is defined in ... and
   also in ...`).
-- [ ] **MULTIFILE-02**: A real regression test against real `org.jetbrains.kotlinx:kotlinx-datetime-jvm`
+- [x] **MULTIFILE-02**: A real regression test against real `org.jetbrains.kotlinx:kotlinx-datetime-jvm`
   confirms `LocalDate`, `LocalDateTime`, and `DayOfWeek` (all independently confirmed broken during v1.3) —
   and ideally kotlinx-datetime-jvm's public surface more broadly — compile and execute correctly through
-  Kettle, not just that the ambiguous-import error is gone for one type.
+  Kettle, not just that the ambiguous-import error is gone for one type. [Measured 2026-09-10 — beyond the
+  three named types, `Month` and `LocalTime` were also confirmed genuinely broken pre-fix and fixed (33-03
+  `KotlinxDatetimeConsumerProofTest`, real scalac + real JVM, `JANUARY|2024-01-01T10:15:30`); `TimeZone`'s
+  disjoint-name-merge claim is proven via the already-passing Phase-20 `Utils` fixture rather than a direct
+  `TimeZoneKt` live-execution probe, after three unrelated, pre-existing, out-of-scope issues were found
+  blocking every other `TimeZoneKt` member and routed to v1.5 (33-GATE-EVIDENCE.md § Routed forward).]
 
 ### ByteArray Overload Resolution
 
@@ -150,8 +155,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 |-------------|-------|--------|
 | DATAOBJ-01 | Phase 31 | Validated |
 | DATAOBJ-02 | Phase 31 | Validated |
-| MULTIFILE-01 | Phase 33 | Pending |
-| MULTIFILE-02 | Phase 33 | Pending |
+| MULTIFILE-01 | Phase 33 | Validated |
+| MULTIFILE-02 | Phase 33 | Validated |
 | BYTEARRAY-01 | Phase 32 | Validated |
 | BYTEARRAY-02 | Phase 32 | Validated |
 | ABSTRACT-01 | Phase 32 | Validated |
@@ -166,9 +171,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
 - Mapped to phases: 13/13 ✓
 - Unmapped: 0
-- Validated: 8/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
-  2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10)
-- Pending: 5/13
+- Validated: 10/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+  2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10; MULTIFILE-01,
+  MULTIFILE-02 — Phase 33, 2026-09-10)
+- Pending: 3/13
 
 ---
 *Requirements defined: 2026-09-09*
@@ -185,3 +191,18 @@ change (a measured narrowing, not an omission). Four findings routed to v1.5 by 
 `APPLIEDtpt`/162 crash (the same A1 family as Phase 30's `Handshake`/Phase 31's `Wildcard`), generic
 `kotlin.Array<T>`, `enumCaseValDef()`'s body-less enum-case VALDEF, and Open Question 2's explicit-`ABSTRACT`-
 flag verdict (KEPT, per a real `-Ycheck:all` A/B measurement).*
+*Phase 33 closed 2026-09-10: MULTIFILE-01 / MULTIFILE-02 ticked Validated, evidence
+`.planning/phases/33-multifile-class-facade-merging/33-GATE-EVIDENCE.md` (the DEPENDENCY-SCOPED gate's
+second and last use in this project — three scalac-invoking modules `kettle-tasty-emitter`/
+`kettle-compiler-plugin`/`kettle-testkit` green on both Scala matrix legs 3.8.4 + 3.3.8, five modules
+`kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`/`kettle-consumer`/`kettle-consumer-support`
+default-leg-only per the re-verified `scalaOracle` basis, `kettle-gradle-plugin` covered separately by its
+own ten-class transform regression subset). Exactly ONE `src/main` file changed anywhere in the repository
+across the whole phase:
+`kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt` — one
+grouping-key change in one `when` branch, replicating Kotlin's own `@JvmMultifileClass`/`@JvmName` merging
+that was already being decoded but never used as the extraction grouping key. Three findings routed to
+v1.5 by name: the IR-vs-metadata multifile divergence (`kettle-compiler-plugin/src/main`'s `IrModuleExtractor`
+still groups multifile parts per source file, frozen this phase — not a sixth v1.4 gap), a cross-facade
+top-level name collision (`UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`), and Kotlin's
+internal `OverloadMarker` default-parameter bridge not exposed to Scala callers.*
