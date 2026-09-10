@@ -352,7 +352,29 @@ at extraction time rather than mis-mapped downstream)
      `create(...)` factories including several taking `byte[]` — derives such that every overload resolves and
      is callable, and `contentLength()`/`isDuplex()`/`isOneShot()`/`sha256()` are confirmed non-abstract
      matching real `javap` output against the real class, via a real scalac compile + real JVM execution.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 32-01-PLAN.md — Wave-0 synthetic half: `requestBodyFixture` source set (package `kettle.requestbody`;
+  a 3-overload String/ByteArray/IntArray `create(...)` cluster, an all-8-primitive-array cluster, and an
+  abstract/open/final/property cluster mirroring real `RequestBody`'s `javap`), build wiring reusing
+  `okhttpProbe` verbatim, `RequestBodyEvidence`, and `RequestBodyFixtureTest` — lands RED for both
+  root-caused reasons
+- [ ] 32-02-PLAN.md — Wave-0 real-library half: `RequestBodyConsumerProofTest` against real unmodified
+  `okhttp-jvm:5.5.0` (SC4, both halves, RED), plus the pre-fix engine baseline and the MEASURED
+  dependency-scoped gate split (which suites actually invoke the Scala oracle)
+- [ ] 32-03-PLAN.md — BYTEARRAY-01/02's whole fix: an 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table + one lookup
+  line in `Scala3TypeMapping.toScala3`, reusing the proven `Scala3TypeRef.array` factory; rung-3
+  re-measurement with a byte-level name-table proof. Generic `kotlin.Array<T>` pinned and routed to v1.5
+- [ ] 32-04-PLAN.md — ABSTRACT-01/02's fix across three modules: `isAbstract` on
+  `Scala3DefDef`/`Scala3ValDef` (`kettle-model`), threaded by `mapFunction`/`mapProperty`
+  (`kettle-mapper`), consumed by `defDef()`/`valDef()`/`mutableSetterDefDef()`'s conditional placeholder
+  rhs (`kettle-tasty-emitter`); explicit `ABSTRACT` flag gated on a pre-specified `-Ycheck:all`
+  measurement; Phase 30's `[ASTs, KettlePadding]` invariant re-proven
+- [ ] 32-05-PLAN.md — the golden-byte-movement audit: every moved test expectation individually classified
+  and explained (`32-GOLDEN-MOVEMENT.md`, `UNEXPECTED: 0`), uniformity mechanically verified, full engine
+  suite green on the default leg, all four SCs green at rung 3
+- [ ] 32-06-PLAN.md — closing: the DEPENDENCY-SCOPED gate (first use of the v1.4 rule; five suites once,
+  three scalac-invoking suites both legs), `32-GATE-EVIDENCE.md` (all four SCs), tick
+  BYTEARRAY-01/02 + ABSTRACT-01/02 (the ONLY plan that touches REQUIREMENTS.md)
 
 ### Phase 33: Multi-File-Class Facade Merging
 
