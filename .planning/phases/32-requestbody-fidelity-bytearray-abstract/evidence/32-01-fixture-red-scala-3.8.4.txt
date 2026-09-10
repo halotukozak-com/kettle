@@ -1,0 +1,127 @@
+Phase 32 / 32-01 Task 3 -- RequestBodyFixtureTest Wave-0 RED evidence (synthetic half)
+
+COMMAND:   ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.RequestBodyFixtureTest"
+EXIT CODE: 1  (BUILD FAILED -- "There were failing tests")
+SCALA MATRIX LEG: 3.8.4 (default / kettleScalaLatestVersion)
+DATE: 2026-09-10
+
+================================================================================
+PER-METHOD VERDICT (6 @Test methods, all @Timeout(20, MINUTES))
+================================================================================
+1. the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags   PASSED
+2. all three ByteBody create overloads resolve and execute                                            FAILED
+3. the clean String overload alone is poisoned today and clean after the fix                          FAILED
+4. all eight primitive array types resolve and execute                                                FAILED
+5. a Scala subclass implements only the genuinely abstract members                                    FAILED
+6. a Scala subclass that omits a genuinely abstract member is still rejected                           PASSED
+
+4 tests failed (methods 2, 3, 4, 5) -- exactly matches 32-01-PLAN.md § verification step 3.
+Methods 1 and 6 (the two anti-vacuity guards) PASS from day one, by design.
+
+================================================================================
+PRE-FIX DERIVATION REPORT (real production DerivedJarAssembler.assemble over the requestBodyFixture jar)
+================================================================================
+Derivation does NOT throw (32-RESEARCH.md § Bug 1 step 7 -- the MissingType is thrown only when a
+consumer forces completion, never at derive time).
+
+report: patched=3  created=0  alreadyAttributed=0  runtimeBacking.backed=4  runtimeBacking.skipped=10
+
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+  -- benign: kotlin.Unit is a known unbacked builtin (writeToLike(...) returns Unit); derivation completes.
+
+mapperUnsupported (0)
+
+derived .tasty entries (3):
+  kettle/requestbody/AbstractBody.tasty
+  kettle/requestbody/AllArrays.tasty
+  kettle/requestbody/ByteBody.tasty
+
+skipped (10) -- the runtime-backing TastyAttributionPass cannot match the emitted `Lkotlin/<X>Array;`
+parameter descriptors against the real compiled `([X)` bytecode until 32-03 lands ("one root cause, two
+symptoms" -- 32-RESEARCH.md § Bug 1 step 7). 32-03 must drive these to empty for the kettle/requestbody/
+entries:
+
+  kettle: kettle/requestbody/AllArrays$.bytes expected kettle/requestbody/AllArrays.bytes(Lkotlin/ByteArray;)I, but that host declares under 'bytes': [bytes([B)I]
+  kettle: kettle/requestbody/AllArrays$.ints expected kettle/requestbody/AllArrays.ints(Lkotlin/IntArray;)I, but that host declares under 'ints': [ints([I)I]
+  kettle: kettle/requestbody/AllArrays$.longs expected kettle/requestbody/AllArrays.longs(Lkotlin/LongArray;)I, but that host declares under 'longs': [longs([J)I]
+  kettle: kettle/requestbody/AllArrays$.shorts expected kettle/requestbody/AllArrays.shorts(Lkotlin/ShortArray;)I, but that host declares under 'shorts': [shorts([S)I]
+  kettle: kettle/requestbody/AllArrays$.floats expected kettle/requestbody/AllArrays.floats(Lkotlin/FloatArray;)I, but that host declares under 'floats': [floats([F)I]
+  kettle: kettle/requestbody/AllArrays$.doubles expected kettle/requestbody/AllArrays.doubles(Lkotlin/DoubleArray;)I, but that host declares under 'doubles': [doubles([D)I]
+  kettle: kettle/requestbody/AllArrays$.booleans expected kettle/requestbody/AllArrays.booleans(Lkotlin/BooleanArray;)I, but that host declares under 'booleans': [booleans([Z)I]
+  kettle: kettle/requestbody/AllArrays$.chars expected kettle/requestbody/AllArrays.chars(Lkotlin/CharArray;)I, but that host declares under 'chars': [chars([C)I]
+  kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/ByteArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]
+  kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/IntArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]
+
+================================================================================
+RED SIGNATURE 1 -- BYTEARRAY-01 (methods 2, 3, 4)
+================================================================================
+Method 2 (all three overloads) -- real scalac 3.8.4, the overload-group completion surface:
+
+  -- Error: ByteBodyConsumer.scala:5:32
+  5 |    kettle.requestbody.ByteBody.create("hello").describe() + "|" +
+    |                                ^
+    |      Cannot resolve reference to type kotlin.type.IntArray.
+    |      The classfile defining the type might be missing from the classpath.
+
+Method 3 (CLEAN create(String) call ONLY) -- the SC2 poisoning control: calling ONLY the clean overload
+STILL fails, purely because its broken ByteArray/IntArray siblings exist in the same `create` overload
+group (dotc must complete every alternative to rank them):
+
+  -- Error: ByteBodyCleanConsumer.scala:4:50
+  4 |  def run(): String = kettle.requestbody.ByteBody.create("hello").describe()
+    |                                                  ^
+    |      Cannot resolve reference to type kotlin.type.IntArray.
+    |      The classfile defining the type might be missing from the classpath.
+
+Method 4 (eight non-overloaded AllArrays methods) -- the SAME missing Scala3TypeMapping.BUILTINS entry,
+surfaced by dotc as a parameter TYPE MISMATCH because the call is not overloaded so resolution gets
+further (measured this session; recorded explicitly per the plan's "confirm, do not assume" -- 32-RESEARCH.md's
+own repro used the overloaded cluster):
+
+  -- [E007] Type Mismatch Error: AllArraysConsumer.scala:6:12
+  6 |    o.bytes(Array[Byte](1)).toString + "|" +
+    |            ^^^^^^^^^^^^^^
+    |       Found:    Array[Byte]
+    |       Required: kotlin.ByteArray
+    |       Note that I could not resolve reference kotlin.ByteArray.
+    |       The classfile defining the type might be missing from the classpath
+
+================================================================================
+RED SIGNATURE 2 -- ABSTRACT-01 (method 5)
+================================================================================
+Method 5 -- a Scala 3 subclass overriding EXACTLY the three genuinely-abstract members
+(contentTypeLike / writeToLike / kindLike) is wrongly told it must ALSO implement all SIX concrete
+members. This is the exact assertion 32-04 must turn green.
+
+  -- Error: AbstractBodyConsumer.scala:3:6
+  3 |class MyBody extends kettle.requestbody.AbstractBody("t1") {
+    |      ^^^^^^
+    |     class MyBody needs to be abstract, since:
+    |     it has 6 unimplemented members.
+    |     /** As seen from class MyBody, the missing signatures are as follows.
+    |      *  For convenience, these are usable as stub implementations.
+    |      */
+    |       def contentLengthLike(): Long = ???
+    |       val derivedLabel: String = ???
+    |       def isDuplexLike(): Boolean = ???
+    |       def isOneShotLike(): Boolean = ???
+    |       def sha256Like(): String = ???
+    |       val tag: String = ???
+
+Wrongly listed as unimplemented: [contentLengthLike, isDuplexLike, isOneShotLike, sha256Like, tag, derivedLabel]
+Correctly NOT listed (the override satisfied them): contentTypeLike, writeToLike, kindLike
+
+Method 6 (anti-vacuity) PASSES: a subclass that OMITS the genuinely-abstract `kindLike` is still
+rejected with `kindLike` named -- so a future over-broad 32-04 fix (making genuinely-abstract members
+concrete) is caught.
+
+================================================================================
+Per-method recorded evidence files (RequestBodyEvidence, this same dir):
+  32-01-fixture-shape-guard-scala-3.8.4.txt
+  32-01-fixture-bytebody-overloads-scala-3.8.4.txt
+  32-01-fixture-bytebody-clean-control-scala-3.8.4.txt
+  32-01-fixture-all-primitive-arrays-scala-3.8.4.txt
+  32-01-fixture-abstract-subclass-scala-3.8.4.txt
+  32-01-fixture-abstract-subclass-anti-vacuity-scala-3.8.4.txt
+================================================================================

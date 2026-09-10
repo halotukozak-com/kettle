@@ -1,0 +1,71 @@
+Scala matrix leg: 3.8.4
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=10
+skipped (10): [kettle: kettle/requestbody/AllArrays$.bytes expected kettle/requestbody/AllArrays.bytes(Lkotlin/ByteArray;)I, but that host declares under 'bytes': [bytes([B)I], kettle: kettle/requestbody/AllArrays$.ints expected kettle/requestbody/AllArrays.ints(Lkotlin/IntArray;)I, but that host declares under 'ints': [ints([I)I], kettle: kettle/requestbody/AllArrays$.longs expected kettle/requestbody/AllArrays.longs(Lkotlin/LongArray;)I, but that host declares under 'longs': [longs([J)I], kettle: kettle/requestbody/AllArrays$.shorts expected kettle/requestbody/AllArrays.shorts(Lkotlin/ShortArray;)I, but that host declares under 'shorts': [shorts([S)I], kettle: kettle/requestbody/AllArrays$.floats expected kettle/requestbody/AllArrays.floats(Lkotlin/FloatArray;)I, but that host declares under 'floats': [floats([F)I], kettle: kettle/requestbody/AllArrays$.doubles expected kettle/requestbody/AllArrays.doubles(Lkotlin/DoubleArray;)I, but that host declares under 'doubles': [doubles([D)I], kettle: kettle/requestbody/AllArrays$.booleans expected kettle/requestbody/AllArrays.booleans(Lkotlin/BooleanArray;)I, but that host declares under 'booleans': [booleans([Z)I], kettle: kettle/requestbody/AllArrays$.chars expected kettle/requestbody/AllArrays.chars(Lkotlin/CharArray;)I, but that host declares under 'chars': [chars([C)I], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/ByteArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/IntArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]]
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+class MyBody extends kettle.requestbody.AbstractBody("t1") {
+  override def contentTypeLike(): String = "text/plain"
+  override def writeToLike(sink: java.lang.StringBuilder): Unit = { sink.append("w"); () }
+  override val kindLike: String = "k"
+}
+
+object AbstractBodyConsumer {
+  def run(): String = {
+    val b = new MyBody
+    b.contentTypeLike() + "|" + b.contentLengthLike() + "|" + b.isDuplexLike() + "|" +
+      b.isOneShotLike() + "|" + b.sha256Like() + "|" + b.tag + "|" + b.derivedLabel + "|" + b.kindLike
+  }
+}
+
+result.success = false
+result.errorCount = 1
+
+needs to be abstract block:
+needs to be abstract, since:
+  |     it has 6 unimplemented members.
+  |     /** As seen from class MyBody, the missing signatures are as follows.
+  |      *  For convenience, these are usable as stub implementations.
+  |      */
+  |       def contentLengthLike(): Long = ???
+  |       val derivedLabel: String = ???
+  |       def isDuplexLike(): Boolean = ???
+  |       def isOneShotLike(): Boolean = ???
+  |       def sha256Like(): String = ???
+  |       val tag: String = ???
+1 error found
+
+unimplemented members dotc listed:
+  |       def contentLengthLike(): Long = ???
+  |       val derivedLabel: String = ???
+  |       def isDuplexLike(): Boolean = ???
+  |       def isOneShotLike(): Boolean = ???
+  |       def sha256Like(): String = ???
+  |       val tag: String = ???
+
+CONCRETE members wrongly listed as unimplemented (must be empty post-32-04): [contentLengthLike, isDuplexLike, isOneShotLike, sha256Like, tag, derivedLabel]
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src14733806547824878599/AbstractBodyConsumer.scala:3:6 
+3 |class MyBody extends kettle.requestbody.AbstractBody("t1") {
+  |      ^^^^^^
+  |     class MyBody needs to be abstract, since:
+  |     it has 6 unimplemented members.
+  |     /** As seen from class MyBody, the missing signatures are as follows.
+  |      *  For convenience, these are usable as stub implementations.
+  |      */
+  |       def contentLengthLike(): Long = ???
+  |       val derivedLabel: String = ???
+  |       def isDuplexLike(): Boolean = ???
+  |       def isOneShotLike(): Boolean = ???
+  |       def sha256Like(): String = ???
+  |       val tag: String = ???
+1 error found
+
