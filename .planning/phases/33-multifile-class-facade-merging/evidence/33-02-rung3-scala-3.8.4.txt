@@ -1,0 +1,32 @@
+# 33-02 Method 3 -- rung-3 real-scalac/real-JVM round trip
+Scala matrix leg: 3.8.4
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9578138163694492686/multifile-derived.jar
+report: patched=0 created=0 alreadyAttributed=2 runtimeBacking.backed=2 runtimeBacking.skipped=0
+skipped (0): []
+derived .tasty entries: [kettle/multifile/MergeA$package.tasty, kettle/multifile/MergeB$package.tasty]
+
+compiled source:
+package kettle.consumer.multifile
+import kettle.multifile.*
+object MultiFileConsumer {
+  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+}
+
+result.success = false
+result.errorCount = 1
+
+MARKER: "Toplevel definition render" present -> PRESENT
+MARKER: derived $package entries -> [kettle/multifile/MergeA$package.tasty, kettle/multifile/MergeB$package.tasty]
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src13689002834032051934/MultiFileConsumer.scala:4:22 
+4 |  def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
+  |                      ^
+  |Toplevel definition render is defined in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9578138163694492686/multifile-derived.jar(kettle/multifile/MergeA$package.tasty)
+  |and also in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9578138163694492686/multifile-derived.jar(kettle/multifile/MergeB$package.tasty)
+  |One of these files should be removed from the classpath.
+1 error found
+
