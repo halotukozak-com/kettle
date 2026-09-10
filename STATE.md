@@ -18,13 +18,46 @@ status: "Phase 31 (Data Object Derivation) COMPLETE (6/6 plans). 31-06 (closing 
   REQUIREMENTS.md (Coverage now 4/13); they are the ONLY requirement IDs this phase ticked. No
   `gsd-tools` state-mutating subcommand was invoked; ROADMAP.md/STATE.md/REQUIREMENTS.md all hand-edited.
   Next up: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02)."
-stopped_at: "Completed 31-06-PLAN.md — Phase 31 closing plan. Full engine gate green on both Scala matrix
-  legs (3.8.4 + 3.3.8), Gradle-transform regression subset green, frozen boundary proven (only
-  kettle-model/kettle-mapper/kettle-tasty-emitter changed, 7 real files), 31-GATE-EVIDENCE.md written
-  backing all three ROADMAP Phase 31 success criteria, DATAOBJ-01/02 ticked Validated. Phase 31 COMPLETE
-  (6/6 plans). Next: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02)."
-last_updated: "2026-09-10T03:15:00.000Z"
-last_activity: "2026-09-10 — executed 31-06-PLAN.md (Phase 31's closing plan). Task 1: ran the full engine
+stopped_at: "Completed 32-01-PLAN.md — Phase 32 Wave-0 synthetic scaffolding. New plain-kotlinc
+  requestBodyFixture source set (package kettle.requestbody: ByteBody 3-overload create cluster, AllArrays
+  8-primitive-array cluster, AbstractBody abstract/open/final/property cluster), build wiring in
+  kettle-testkit/build.gradle.kts reusing okhttpProbe verbatim (count unchanged at 6), RequestBodyEvidence
+  recorder, and RequestBodyFixtureTest (6 @Test methods). Test lands RED as designed: methods 2/3/4 fail
+  with `Cannot resolve reference to type kotlin.type.IntArray` / `Required: kotlin.ByteArray` (BYTEARRAY-01,
+  fixed by 32-03); method 5 fails with dotc listing all 6 concrete members (contentLengthLike, isDuplexLike,
+  isOneShotLike, sha256Like, tag, derivedLabel) as unimplemented (ABSTRACT-01, fixed by 32-04); methods 1+6
+  (anti-vacuity guards) GREEN. Derivation does NOT throw; skipped non-empty (10 kettle/requestbody entries).
+  Zero src/main changes anywhere; kettle-metadata-frontend untouched; NO requirement ticked (BYTEARRAY-01/02
+  + ABSTRACT-01/02 stay unchecked until 32-06). No gsd-tools state-mutating subcommand invoked; ROADMAP.md
+  and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
+  5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
+  real okhttp-jvm half)."
+last_updated: "2026-09-10T05:00:00.000Z"
+last_activity: "2026-09-10 — executed 32-01-PLAN.md (Phase 32 Wave-0 synthetic scaffolding, 3 tasks).
+  Task 1: created the requestBodyFixture plain-kotlinc source set (kettle/requestbody/ByteBody.kt,
+  AllArrays.kt, AbstractBody.kt), wired it into kettle-testkit/build.gradle.kts (SourceSet + Jar +
+  consumable elements + `requestBodyFixtureImplementation`(kotlin(\"stdlib\")) + inputs.files +
+  two -D properties kettle.requestBodyFixture.jar / kettle.requestBodyEvidence.dir), okhttpProbe reused
+  verbatim (grep -c unchanged at 6, captured before editing), no pre-existing entry edited/reordered;
+  built the jar and recorded javap -p of all three classes to evidence/32-01-fixture-javap.txt (three
+  create descriptors String/byte[]/int[]; all 8 primitive-array param types; abstract on
+  contentTypeLike/writeToLike/getKindLike, concrete on contentLengthLike/isDuplexLike/isOneShotLike,
+  final on sha256Like/getTag/getDerivedLabel). Task 2: RequestBodyEvidence.kt — structural twin of
+  DataObjectEvidence, reads kettle.requestBodyEvidence.dir, bakes ScalaOracle.scalaVersion into the file
+  name; CorruptEvidence/DataObjectEvidence byte-unchanged; :kettle-testkit:compileTestKotlin exits 0.
+  Task 3: RequestBodyFixtureTest.kt (589 lines, 6 @Test methods each @Timeout 20m, record-before-assert,
+  drives the REAL DerivedJarAssembler.assemble + ConsumerJarOracle.compileAgainst/run, never
+  assertRoundTrips). Ran it: exit 1, exactly 4 failures (methods 2/3/4/5), methods 1+6 PASS — matches the
+  plan's verification step 3. Recorded evidence/32-01-fixture-red-scala-3.8.4.txt (command+exit, six
+  verdicts, full pre-fix derivation report incl. the exact 10-entry skipped list, both RED signatures, the
+  full `needs to be abstract` block) plus six per-method RequestBodyEvidence recordings. Deviations: (1)
+  method 5's Scala subclass overrides `kindLike` as `override val` not `override def` — the derived TASTY
+  models the Kotlin property as a Scala val (Rule 1, the plan's snippet was `override def`); (2) method 4's
+  dotc surface is a `Required: kotlin.ByteArray` type-mismatch not the `kotlin.type.<X>Array` MissingType
+  wording (non-overloaded call resolves further) — same missing BUILTINS entry, recorded explicitly per the
+  plan's own \"confirm, do not assume\" instruction, signature matcher broadened to accept both forms.
+  Zero src/main changes; no gsd-tools state mutation; ROADMAP.md + STATE.md hand-edited. Commits: 50356ac,
+  6b5230e, 5c54f87. // PRIOR (31-06): executed 31-06-PLAN.md (Phase 31's closing plan). Task 1: ran the full engine
   gate on both Scala matrix legs strictly sequentially (3.8.4 then 3.3.8, --rerun-tasks forcing genuine
   fresh execution) — both exit 0, 216 classes / 1529 tests / 0 failures each (3.3.8 carries 3 pre-existing
   version-gated skips, unchanged from Phase 30's own baseline). All six Phase-31 test classes
