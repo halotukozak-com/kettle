@@ -21,7 +21,36 @@ status: "Phase 32 (RequestBody Fidelity) COMPLETE, 6/6 plans. Closed 2026-09-10 
   Validated in REQUIREMENTS.md (Coverage now Validated: 8/13). No gsd-tools state-mutating subcommand
   was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md all hand-edited. Next: Phase 33 (Multi-File-Class
   Facade Merging) — MULTIFILE-01/02."
-stopped_at: "Completed 33-04-PLAN.md — Phase 33's THE FIX (MULTIFILE-01's whole fix). Task 1: one
+stopped_at: "Executed 33-05-PLAN.md — Phase 33's full-breadth default-leg regression sweep against 33-03's
+  pre-fix baseline, post-33-04-fix. Ran the eight-module dependency-scoped-gate command (33-03's own
+  seven-module baseline plus kettle-testkit, --rerun-tasks, default leg): BUILD FAILED, 222 classes / 1607
+  tests / 1 failure across all eight modules. Every OTHER class in kettle-compiler-plugin (76/77) and
+  kettle-testkit (43/44) confirmed GREEN; every module's count delta against 33-03's baseline matched to one
+  of the four already-known, pre-authorized 33-01-through-33-04 edits (kettle-metadata-frontend 14/81 ->
+  14/81 unchanged-count content edit; kettle-compiler-plugin 77/451 -> 77/452, confirmed +1, the new MEASURED
+  DIVERGENCE test; kettle-testkit's CoreSurfaceProofTest 9/9 content-only edit; MultiFileFacadeFixtureTest
+  4/4 + KotlinxDatetimeConsumerProofTest 6/6, the pre-authorized RED-to-GREEN transition). ONE genuine,
+  unexplained finding surfaced and is reported, per this plan's own STOP-AND-REPORT constraint, NOT fixed:
+  MultiFileClassGroundTruthTest (33-01's own real-jar ground-truth test) has a 4th method literally named
+  `PRE-FIX PINNED` in its own KDoc (\"33-04 inverts this\") that asserts the OLD, pre-33-04 split-KFileDecl
+  shape (a separate UtilsA.kt/UtilsB.kt, at least one split group in the real jar) — 33-04's fix makes both
+  assertions false by design, exactly as the test's own class KDoc predicted, but no plan in 33-01 through
+  33-04 ever performed the inversion the KDoc names. Distinguished explicitly from 33-04's three
+  already-routed findings (UtcOffsetKt/UtcOffsetJvmKt collision, LocalDateTimeKt/TimeZoneKt toLocalDateTime
+  collision, OverloadMarker default-parameter bridge gap) — none of those three appear anywhere in this
+  failure. Also distinguished from the four pre-identified downstream edits in 33-GROUND-TRUTH.md —
+  MultiFileClassGroundTruthTest.kt is never named in that list. Incidental evidence-file rewrites from other
+  phases' tests re-running (Phases 30/31/32, all still green; plus 33-01's own prefix-grouping evidence,
+  silently overwritten with post-fix content by the same failing test's record-before-assert step) were
+  reverted via `git checkout --` before commit — this plan's sole designated, committed output is
+  `evidence/33-05-regression-sweep-scala-3.8.4.txt`. Zero src/main or src/test changes anywhere; no
+  gsd-tools state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no requirement ticked
+  (MULTIFILE-01/02 stay unchecked until 33-06). Commit: 12def8e (evidence file + STOP-AND-REPORT finding).
+  Next: Phase 33 plan 06 (closing plan) — CANNOT cite this sweep as a clean/CLEAN verdict; must first resolve
+  MultiFileClassGroundTruthTest's flagged finding (update its 4th method to assert the new, post-fix merged
+  shape, mirroring the inversion its own KDoc predicted) before closing the phase and ticking
+  MULTIFILE-01/02.
+  // PRIOR: Completed 33-04-PLAN.md — Phase 33's THE FIX (MULTIFILE-01's whole fix). Task 1: one
   grouping-key change in MetadataModuleExtractor.kt's MultiFileClassPart branch (group by the shared
   facadeClassName, not each part's own SourceFile) + MetadataModuleExtractionTest's merged-Utils
   assertions. Task 2: DifferentialEquivalenceTest (new file-private mergeMultifileFacades helper applied
@@ -177,8 +206,42 @@ stopped_at: "Completed 33-04-PLAN.md — Phase 33's THE FIX (MULTIFILE-01's whol
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T18:18:14.000Z"
-last_activity: "2026-09-10 — executed 33-04-PLAN.md (Phase 33's THE FIX, 3 tasks). Task 1: changed
+last_updated: "2026-09-10T18:50:00.000Z"
+last_activity: "2026-09-10 — executed 33-05-PLAN.md (Phase 33's full-breadth regression sweep, 1 task).
+  Ran the eight-module default-leg sweep (`:kettle-model:test :kettle-mapper:test
+  :kettle-metadata-frontend:test :kettle-tasty-emitter:test :kettle-consumer:test
+  :kettle-consumer-support:test :kettle-compiler-plugin:test :kettle-testkit:test --rerun-tasks`) — BUILD
+  FAILED in 8m 55s, 222 classes / 1607 tests / 1 failure. Read every module's real JUnit XML (never console
+  grep). All 178 baseline-tracked classes across the original seven modules stayed at their 33-03 baseline
+  counts except kettle-compiler-plugin (451 -> 452 tests, confirmed +1, matching DifferentialEquivalenceTest's
+  new MEASURED DIVERGENCE method) and kettle-metadata-frontend (81 -> 81, content-only MetadataModuleExtractionTest
+  edit, count unchanged). kettle-testkit (44 classes / 217 tests, newly includable post-fix): CoreSurfaceProofTest
+  9/9 (content-only edit), MultiFileFacadeFixtureTest 4/4 and KotlinxDatetimeConsumerProofTest 6/6 (both the
+  pre-authorized RED-to-GREEN transition, re-confirmed running inside the FULL unfiltered :kettle-testkit:test
+  task, not just 33-04's own isolated --tests runs) — all matched to the four known, pre-authorized edits.
+  ONE genuine new finding: MultiFileClassGroundTruthTest's 4th method (`the CURRENT pre-fix KFileDecl grouping
+  over the real jar and the Phase-20 Utils fixture`) failed with `IllegalStateException: PRE-FIX PINNED:
+  expected a UtilsA.kt KFileDecl` — this 33-01 test explicitly pins the OLD split-KFileDecl shape and its own
+  class KDoc predicted (\"33-04 inverts this\") that 33-04's fix would require updating it, but no plan ever
+  did. Not one of 33-04's three already-routed findings (UtcOffset collision, cross-facade toLocalDateTime
+  collision, OverloadMarker bridge gap); not one of the four pre-identified downstream edits in
+  33-GROUND-TRUTH.md. Per this plan's own constraints (\"fixing is out of scope for a regression-sweep
+  plan\") and the orchestrator's explicit STOP-rather-than-silently-fix instruction, this was reported
+  verbatim in evidence/33-05-regression-sweep-scala-3.8.4.txt under a `## STOP: UNEXPLAINED FAILURE` heading
+  plus the full `## DELTA ACCOUNTING`/`## Verdict` sections (`FINDING(S) PRESENT`), and NOT fixed — no
+  src/main or src/test file touched. Running the full suite also caused several OTHER, unrelated phases'
+  auto-recorded (record-before-assert) evidence files to be silently overwritten with fresh re-measurement
+  noise (Phases 30/31/32, all still green) and, more significantly, caused 33-01's own committed
+  `evidence/33-01-prefix-grouping-scala-3.8.4.txt` to be overwritten with POST-fix content by the same
+  failing test's own record-before-assert step (destroying the historical PRE-fix evidence 33-04-SUMMARY.md
+  quotes verbatim) — all such incidental rewrites were reverted via `git checkout --` before this plan's
+  commit; this plan's sole committed output is the regression-sweep evidence file itself. No gsd-tools
+  state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no requirement ticked (MULTIFILE-01/02
+  stay unchecked until 33-06). Commit: 12def8e. Next: Phase 33 plan 06 (closing plan) must first resolve
+  this ONE flagged finding (update MultiFileClassGroundTruthTest's 4th method to assert the post-fix merged
+  shape) before it can honestly close the phase and tick MULTIFILE-01/02 — this sweep's verdict is
+  `FINDING(S) PRESENT`, not `CLEAN`.
+  // PRIOR: 2026-09-10 — executed 33-04-PLAN.md (Phase 33's THE FIX, 3 tasks). Task 1: changed
   MetadataModuleExtractor.kt's MultiFileClassPart branch grouping key from each part's own ASM SourceFile
   to the shared @Metadata facadeClassName (group by facadeInternalName.substringAfterLast('/') + \".kt\",
   falling back to fileName only when facadeInternalName is empty) — the ENTIRE fix, one branch, plus
@@ -423,8 +486,12 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 32 (RequestBody Fidelity — ByteArray Overloads & Abstract/Concrete Flags) — COMPLETE, 6/6 plans.
-Next: Phase 33 (Multi-File-Class Facade Merging) — MULTIFILE-01/02.
+Phase: 33 (Multi-File-Class Facade Merging) — 5/6 plans complete, IN PROGRESS. 33-05's full-breadth
+  regression sweep found ONE genuine, unexplained finding (MultiFileClassGroundTruthTest, see stopped_at)
+  that must be resolved before 33-06 (the closing plan) can tick MULTIFILE-01/02.
+Next: Phase 33 plan 06 (closing plan) — must first resolve 33-05's ONE flagged finding, then run its own
+  gate execution (matrix-leg split per 33-03's evidence/33-03-gate-scope.txt) and write the closing gate
+  document before ticking MULTIFILE-01/02.
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
