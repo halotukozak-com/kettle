@@ -34,10 +34,15 @@ matrix scope = scalac-invoking suites run BOTH legs, pure Kettle-output unit sui
 
 **This phase touches `kettle-model/src/main`** (a new `isAbstract` field on `Scala3DefDef`/`Scala3ValDef`), so
 its reverse-dependency set is nearly the WHOLE project — the module-scope half of the rule saves little here.
-The genuine savings come from the MATRIX-scope half: `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`'s
-own golden-byte/tree-shape unit suites run ONCE (default leg only, no scalac invoked), while `kettle-testkit`
-(and `kettle-consumer` if touched) run BOTH legs. `32-GATE-EVIDENCE.md` must state explicitly which suites ran
-once vs. both legs and why, per the rule's own requirement.
+The genuine savings come from the MATRIX-scope half.
+
+**CORRECTION (found by the planner, to be re-measured and recorded by 32-02):** `kettle-tasty-emitter`'s own
+test suite DOES resolve the Scala oracle (`kettle-tasty-emitter/build.gradle.kts` has ~7 `scalaOracle` refs)
+— so it is NOT "pure Kettle-output, no scalac invoked" and must run on BOTH matrix legs, alongside
+`kettle-testkit` and `kettle-compiler-plugin`. Only `kettle-model` and `kettle-mapper` (and
+`kettle-metadata-frontend`, `kettle-consumer`, `kettle-consumer-support`, delivery plugins) genuinely run
+once, default-leg-only. 32-02 measures the real split with raw proof and 32-06 applies it; `32-GATE-EVIDENCE.md`
+must state the per-module once-vs-both-legs table with measured reasons, per the rule's own requirement.
 
 ---
 
