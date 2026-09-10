@@ -1,0 +1,72 @@
+Phase 31 closing gate — frozen-boundary proof
+Measured: 2026-09-10, against commit 5a4367b (31-05 complete, clean tree)
+
+ANCHOR DERIVATION (git-log-derived, never a hardcoded SHA):
+
+$ git log --format=%H --reverse -- .planning/phases/31-data-object-derivation/ | head -1
+d541b2399102da874a32a3010b24dbe80018d57e   ("docs(31): phase context -- Data Object Derivation")
+
+$ git rev-parse d541b2399102da874a32a3010b24dbe80018d57e^
+b1f9245be01f818ec9b4fb927ed9cc338ca0bef3   ("docs(v1.4): add Phase 35 -- Scala 3.9 LTS matrix bump (user decision)")
+
+Resolution method: the FIRST commit touching this phase's own `.planning/phases/31-data-object-derivation/`
+directory (found via `git log --format=%H --reverse`, i.e. oldest-first) is this phase's own first commit
+(its phase-context commit); that commit's PARENT (`^`) is the anchor — the last commit before Phase 31
+started any work. This is the identical method 30-04-PLAN.md used for Phase 30's own frozen-boundary check.
+
+ANCHOR: b1f9245be01f818ec9b4fb927ed9cc338ca0bef3
+
+CHECK 1 — the six frozen `src/main` paths (five delivery-layer modules + `kettle-metadata-frontend`, which
+31-02 exonerated by measurement) must print NOTHING:
+
+$ git diff --stat b1f9245be01f818ec9b4fb927ed9cc338ca0bef3..HEAD -- \
+    kettle-consumer/src/main kettle-consumer-support/src/main kettle-gradle-plugin/src/main \
+    kettle-sbt-plugin/src/main kettle-mill-plugin/src/main kettle-metadata-frontend/src/main
+(no output)
+
+CONFIRMED: byte-unchanged across the whole phase (31-01 through 31-05). All five delivery-layer modules
+remain frozen (v1.4's own cross-cutting rule); `kettle-metadata-frontend/src/main` was never touched
+(31-02's own measurement confirmed the front end already extracts a `data object`'s `isData`/`kind`
+correctly — no fix needed there).
+
+CHECK 2 — the three engine modules 31-CONTEXT.md's own conditional clause put IN scope
+(`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`) must list the files 31-03/31-04/31-05 changed:
+
+$ git diff --stat b1f9245be01f818ec9b4fb927ed9cc338ca0bef3..HEAD -- \
+    kettle-model/src/main kettle-mapper/src/main kettle-tasty-emitter/src/main
+ .../src/main/kotlin/dev/kettle/mapper/.gitkeep     |   0
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      | 185 ++++++++++++++++++---
+ .../dev/kettle/mapper/SealedHierarchySynthesis.kt  |  32 +++-
+ .../src/main/kotlin/dev/kettle/model/.gitkeep      |   0
+ .../dev/kettle/model/intermediate/KotlinDecls.kt   |  13 +-
+ .../model/intermediate/UnsupportedFeature.kt       |  21 +++
+ .../kotlin/dev/kettle/model/scala3/Scala3Tree.kt   |  57 ++++++-
+ .../src/main/kotlin/dev/kettle/emitter/.gitkeep    |   0
+ .../kettle/emitter/classfile/RuntimeBackingSpec.kt |  42 ++++-
+ .../dev/kettle/emitter/pickle/Scala3TreePickler.kt |  20 ++-
+ 10 files changed, 335 insertions(+), 35 deletions(-)
+
+Named file-by-file (real content changes only, 7 files):
+  kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt          (31-03: the 2-line data-object require relaxation, +13/-2 incl. comment)
+  kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt   (31-05: new ENCLOSING_CLASS_TYPE_PARAM_BOUND constant, +21)
+  kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt                 (31-04: Scala3ObjectDef.init nestedObjects/nestedClasses partition, +57/-...)
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt            (31-04 nested-sealed-child route + 31-05 enclosingClassTypeParamNames threading, +185/-...)
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt        (31-04: owner-qualified TERM @Child for nested object children, +32/-...)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt   (31-04: standaloneNestedModuleSpecsFor, +42/-...)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt       (31-04: moduleClass emits standalone nestedObjects entries, +20/-...)
+
+The 3 `.gitkeep` entries (0 bytes each, `delete mode 100644`) are harmless housekeeping: git no longer
+tracks an empty-directory placeholder once real source files exist in that same package directory
+(`kettle-model/.../model/`, `kettle-mapper/.../mapper/`, `kettle-tasty-emitter/.../emitter/` each already
+had other files before this phase, so these particular `.gitkeep`s were pre-existing empty-package markers
+for a DIFFERENT, deeper sub-package that gained a real file and was cleaned up incidentally — verified via
+`git diff --summary`, each shows `delete mode 100644 .../.gitkeep`, 0 insertions/deletions, no content).
+Not a code change; not counted among the 7 real content files above.
+
+SUMMARY: exactly three modules changed `src/main` this whole phase — `kettle-model` (3 files),
+`kettle-mapper` (2 files), `kettle-tasty-emitter` (2 files) — exactly matching 31-CONTEXT.md's own
+conditional-scope prediction (certain: kettle-model; IN scope only if research/measurement showed the
+representation path genuinely broken downstream: kettle-mapper + kettle-tasty-emitter — both conditions
+were met, per 31-NESTED-OBJECT-VERDICT.md's own measurement, and are surfaced as an explicit deviation in
+31-GATE-EVIDENCE.md). All six other modules (5 delivery-layer + kettle-metadata-frontend) are byte-identical
+to the pre-phase anchor.

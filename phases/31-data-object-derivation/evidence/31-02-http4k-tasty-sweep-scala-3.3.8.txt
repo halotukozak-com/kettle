@@ -1,0 +1,4 @@
+Scala matrix leg: 3.3.8
+reader: dotty.tools.dotc.core.tasty.TastyPrinter.main(String[]) [static forwarder] on scala 3.3.8
+total .tasty entries (denominator) = 207
+failure count = 0

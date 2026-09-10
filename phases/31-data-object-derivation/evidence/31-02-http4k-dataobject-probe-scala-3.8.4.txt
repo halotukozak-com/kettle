@@ -30,13 +30,13 @@ wildcardResult.errorCount = 1
 MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND, a PREVIOUSLY-UNMEASURED emission site) -> PRESENT -- routed to v1.5, out of 31-05's kettle-mapper-only scope; see 31-05-SUMMARY.md
 
 FULL COMPILER OUTPUT (Wildcard):
--- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src4736990830165078799/Http4kWildcardProbe.scala:4:38 
+-- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src3375463563825423365/Http4kWildcardProbe.scala:4:38 
 4 |  def run(): String = org.http4k.core.Wildcard.toString
   |                      ^^^^^^^^^^^^^^^^^^^^^^^^
   |Found:    org.http4k.core.Wildcard.type
   |Required: ?{ toString: ? }
   |Note that implicit extension methods cannot be applied because they are ambiguous;
-  |both method StringFormat in object Predef and method Ensuring in object Predef provide an extension method `toString` on org.http4k.core.Wildcard.type
+  |both method ArrowAssoc in object Predef and method Ensuring in object Predef provide an extension method `toString` on org.http4k.core.Wildcard.type
   |
   | longer explanation available when compiling with `-explain`
 1 error found
