@@ -1,0 +1,53 @@
+================================================================================
+32-06 Task 1, Step 3 -- Gradle-plugin transform regression subset (default leg only, Scala 3.8.4)
+================================================================================
+Measured: 2026-09-10 (RETRY run)
+
+`dev.kettle.gradle.spike.*` is EXCLUDED from this ten-class subset -- same reason 30-04 and 31-06 recorded:
+the sbt/Mill/scala-cli real-subprocess suite takes hours of real external-tool runtime and carries the known
+Phase-26-owned `ExternalLauncher.launch()` stream-read-before-`waitFor` hang (`27-GATE-EVIDENCE.md` §6).
+`kettle-gradle-plugin/src/main` is byte-frozen this whole phase (see evidence/32-06-frozen-boundary.txt), so
+a `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` change cannot regress the spike suite specifically;
+the ten included real-GradleRunner derived-jar/transform classes below are the genuine regression surface for
+Phase 32's tree-content change (a new UNITconst placeholder + explicit ABSTRACT byte on essentially every
+non-abstract member) and its runtime-backing-adjacent implications, exercised end to end.
+
+Command (exact):
+  ./gradlew :kettle-gradle-plugin:test \
+      --tests "dev.kettle.gradle.ArrowTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformCachingTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSanityProbeTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSubstitutionControlTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformVerificationTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginFunctionalTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginTest" \
+      --tests "dev.kettle.gradle.ScalaConsumerDependencyTest" \
+      --tests "dev.kettle.gradle.StdlibPassThroughTest"
+
+Exit code: 0
+Result: BUILD SUCCESSFUL in 8m 13s
+58 actionable tasks: 32 executed, 26 up-to-date
+
+--------------------------------------------------------------------------------
+Per-class counts
+--------------------------------------------------------------------------------
+| Test class                                | tests | failures | errors |
+|---------------------------------------------|-------|----------|--------|
+| ArrowTransformAcceptanceTest                 | 1     | 0        | 0      |
+| ConsumerTransformAcceptanceTest              | 1     | 0        | 0      |
+| ConsumerTransformCachingTest                 | 4     | 0        | 0      |
+| ConsumerTransformSanityProbeTest             | 1     | 0        | 0      |
+| ConsumerTransformSubstitutionControlTest     | 1     | 0        | 0      |
+| ConsumerTransformVerificationTest            | 1     | 0        | 0      |
+| KettleGradlePluginFunctionalTest             | 5     | 0        | 0      |
+| KettleGradlePluginTest                       | 5     | 0        | 0      |
+| ScalaConsumerDependencyTest                  | 5     | 0        | 0      |
+| StdlibPassThroughTest                        | 6     | 0        | 0      |
+| **TOTAL**                                    | **30**| **0**    | **0**  |
+
+**10 classes / 30 tests / 0 failures / 0 errors** -- byte-identical result shape to Phase 31's own baseline
+run of the same ten classes (`31-GATE-EVIDENCE.md` § "Both-legs gate": "10 classes / 30 tests / 0 failures").
+`kettle-gradle-plugin/src/main` is confirmed byte-unchanged by this whole phase (frozen-boundary check), so
+this green result is the expected outcome of an unchanged delivery-layer plugin correctly consuming Phase
+32's widened engine output.

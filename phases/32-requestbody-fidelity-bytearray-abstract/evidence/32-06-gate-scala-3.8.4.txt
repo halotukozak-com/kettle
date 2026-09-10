@@ -1,0 +1,76 @@
+================================================================================
+32-06 Task 1, Step 1 -- DEPENDENCY-SCOPED gate, default leg (Scala 3.8.4), ALL EIGHT modules
+================================================================================
+Measured: 2026-09-10 (RETRY run, after commit 190bcc7 fixed the cross-leg MediaType diagnostic-wording
+assertion the prior run of this plan found genuinely RED on the 3.3.8 leg -- see 32-06-gate-scala-3.3.8.txt
+for that leg's own record. This file is the DEFAULT-LEG run, re-run from scratch per this retry's own
+instruction not to reuse partial evidence.)
+
+Command (exact):
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+            :kettle-metadata-frontend:test :kettle-consumer:test :kettle-consumer-support:test \
+            :kettle-testkit:test :kettle-compiler-plugin:test --rerun-tasks
+
+Exit code: 0
+Result: BUILD SUCCESSFUL in 21m 9s
+67 actionable tasks: 67 executed (all forced fresh by --rerun-tasks; zero UP-TO-DATE/FROM-CACHE)
+
+--------------------------------------------------------------------------------
+Per-module counts (read from each module's build/test-results/test/*.xml, summed)
+--------------------------------------------------------------------------------
+| module                   | classes | tests | failures | errors | skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             | 7       | 135   | 0        | 0      | 0       |
+| kettle-mapper            | 19      | 233   | 0        | 0      | 0       |
+| kettle-tasty-emitter     | 53      | 437   | 0        | 0      | 0       |
+| kettle-metadata-frontend | 14      | 81    | 0        | 0      | 0       |
+| kettle-consumer          | 6       | 33    | 0        | 0      | 0       |
+| kettle-consumer-support  | 2       | 19    | 0        | 0      | 0       |
+| kettle-testkit           | 41      | 203   | 0        | 0      | 0       |
+| kettle-compiler-plugin   | 77      | 451   | 0        | 0      | 0       |
+| **TOTAL (8 modules)**    | **219** | **1592** | **0** | **0**  | **0**   |
+
+Matches 32-05-SUMMARY.md's own "post-audit re-run TOTAL (8 modules): 219 classes / 1592 tests / 0 failures /
+0 errors / 0 skips" exactly -- this retry's from-scratch run reproduces that same green state, confirming
+32-05's close and 190bcc7's fix did not disturb the default leg.
+
+--------------------------------------------------------------------------------
+Explicit pass record: the six NEW Phase-32 test classes
+--------------------------------------------------------------------------------
+| Test class                     | Module               | Result (from TEST-*.xml)          |
+|---------------------------------|----------------------|------------------------------------|
+| RequestBodyFixtureTest          | kettle-testkit        | tests="6" failures="0" errors="0" |
+| RequestBodyConsumerProofTest    | kettle-testkit        | tests="6" failures="0" errors="0" |
+| AbstractFlagGroundTruthTest     | kettle-tasty-emitter  | tests="13" failures="0" errors="0"|
+| Scala3TypeMappingTest           | kettle-mapper         | tests="60" failures="0" errors="0"|
+| KotlinToScala3MapperTest        | kettle-mapper         | tests="34" failures="0" errors="0"|
+| Scala3TreeTest                  | kettle-model          | tests="66" failures="0" errors="0"|
+
+RequestBodyConsumerProofTest 6/6 GREEN on this leg confirms commit 190bcc7's broadened MediaType
+APPLIEDtpt/162 diagnostic match (which the prior run of this plan discovered was needed on the 3.3.8 leg)
+did not regress the 3.8.4 leg -- both matcher branches (`.tasty` suffix and `.class` suffix) coexist safely.
+
+--------------------------------------------------------------------------------
+Explicit pass record: Phases 30/31's own regression guards (this phase changed the emitted shape of
+essentially every member -- their continued greenness is a load-bearing regression fact, not a formality)
+--------------------------------------------------------------------------------
+| Test class                     | Module        | Result (from TEST-*.xml)          |
+|---------------------------------|---------------|------------------------------------|
+| OkHttpConsumerProofTest         | kettle-testkit | tests="4" failures="0" errors="0" |
+| CorruptedClassfileFixtureTest   | kettle-testkit | tests="4" failures="0" errors="0" |
+| DataObjectFixtureTest           | kettle-testkit | tests="4" failures="0" errors="0" |
+| Http4kConsumerProofTest         | kettle-testkit | tests="4" failures="0" errors="0" |
+
+All four Phase-30/31 regression guards remain fully green, unmodified, under Phase 32's widened
+placeholder-rhs + explicit-ABSTRACT-flag byte surface. Phase 30's [ASTs, KettlePadding] invariant is
+additionally re-proven directly in evidence/32-04-padding-invariant-scala-3.8.4.txt (0x09-terminated count
+stayed at 3, delta +0).
+
+--------------------------------------------------------------------------------
+Golden-byte-movement audit cross-check (32-05's own committed conclusion, re-confirmed by this run's
+identical 219c/1592t/0f total)
+--------------------------------------------------------------------------------
+32-GOLDEN-MOVEMENT.md's 9 PLACEHOLDER_RHS_INSERTED movements were already folded into the committed
+Scala3TreePicklerTest.kt golden constants (GOLDEN_BOX_ASTS 88 bytes, SOLO_PRE_ENUM_ASTS 73 bytes) before this
+retry began -- this run's zero-failure result over the whole suite confirms those constants are still
+correct and no further movement occurred since 32-05 closed.

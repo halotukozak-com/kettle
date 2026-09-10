@@ -1,0 +1,89 @@
+================================================================================
+32-06 Task 1, Step 4 -- Frozen-boundary check, git-log-derived anchor
+================================================================================
+Measured: 2026-09-10 (RETRY run)
+
+--------------------------------------------------------------------------------
+Anchor derivation (git-log-derived, never a hardcoded SHA)
+--------------------------------------------------------------------------------
+$ FIRST=$(git log --format=%H --reverse -- .planning/phases/32-requestbody-fidelity-bytearray-abstract/ | head -1)
+$ echo $FIRST
+d5a04963c799c6991d0943e55fa41690b37ebd1a
+$ git log -1 --format='%H %s' d5a04963c799c6991d0943e55fa41690b37ebd1a
+d5a04963c799c6991d0943e55fa41690b37ebd1a docs(32): phase context -- RequestBody Fidelity: ByteArray Overloads & Abstract/Concrete Flags
+
+$ ANCHOR=$(git rev-parse d5a04963c799c6991d0943e55fa41690b37ebd1a^)
+$ echo $ANCHOR
+9a28460da1542274600cdae3d266c86f41e556ae
+$ git log -1 --format='%H %s' 9a28460da1542274600cdae3d266c86f41e556ae
+9a28460da1542274600cdae3d266c86f41e556ae docs(31): verification PASSED (3/3 SCs) -- independent re-check of gate evidence
+
+**Anchor: `9a28460da1542274600cdae3d266c86f41e556ae`** -- the parent of Phase 32's own first commit
+(its own phase-context commit). This is the true pre-Phase-32 state (Phase 31's own closing verification,
+one commit before Phase 32's own context doc landed).
+
+--------------------------------------------------------------------------------
+CHECK 1 -- the eight frozen src/main paths must show an EMPTY diff
+  (five delivery-layer modules + kettle-metadata-frontend + kettle-compiler-plugin/src/main +
+   kettle-testkit/src/main -- NOTE kettle-testkit/src/test DOES have a real, authorized change this phase
+   (RequestBodyFixtureTest.kt, RequestBodyConsumerProofTest.kt, RequestBodyEvidence.kt, plus 190bcc7's
+   RequestBodyConsumerProofTest.kt fix) -- this check is scoped to src/main only, per this plan's own
+   instruction, not to the whole kettle-testkit module)
+--------------------------------------------------------------------------------
+$ git diff --stat 9a28460da..HEAD -- \
+    kettle-consumer/src/main kettle-consumer-support/src/main kettle-gradle-plugin/src/main \
+    kettle-sbt-plugin/src/main kettle-mill-plugin/src/main kettle-metadata-frontend/src/main \
+    kettle-compiler-plugin/src/main kettle-testkit/src/main
+(no output)
+
+Byte-unchanged across the WHOLE phase (32-01 through this closing plan, including commit 190bcc7's
+diagnostic-wording fix, which touched only kettle-testkit/src/test -- confirmed above). All five
+delivery-layer modules remain frozen; kettle-metadata-frontend/src/main was never touched (32-RESEARCH.md's
+own measurement confirmed the isAbstract fact is already correctly extracted at both front ends);
+kettle-compiler-plugin/src/main and kettle-testkit/src/main -- the two OTHER engine-path modules this rule
+requires checking -- are also untouched, as expected (they consume the changed pickler/mapper/model output,
+they do not themselves emit it).
+
+--------------------------------------------------------------------------------
+CHECK 2 -- the three engine modules 32-CONTEXT.md's own conditional clause put IN scope
+  (kettle-model / kettle-mapper / kettle-tasty-emitter) must list EXACTLY the files 32-03/32-04 changed
+--------------------------------------------------------------------------------
+$ git diff --stat 9a28460da..HEAD -- kettle-model/src/main kettle-mapper/src/main kettle-tasty-emitter/src/main
+ kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt        | 11 +++
+ kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt           | 66 +++++++++++++++++++
+ kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt             | 38 +++++++++++
+ kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt | 73 +++++++++++++++++++++-
+ 4 files changed, 187 insertions(+), 1 deletion(-)
+
+--------------------------------------------------------------------------------
+CHECK 3 -- belt-and-braces: a global since-anchor src/main sweep must name EXACTLY the same four files
+--------------------------------------------------------------------------------
+$ git diff --name-only 9a28460da..HEAD -- '*/src/main/*'
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+Exactly the same four files as CHECK 2, in the same order the whole-repo sweep returns them. No fifth
+src/main file anywhere in the repository changed since the anchor.
+
+--------------------------------------------------------------------------------
+Named file by file, exactly three modules, four real content files
+--------------------------------------------------------------------------------
+- **kettle-model** (1 file): `Scala3Tree.kt` (32-04 -- `isAbstract: Boolean = false` added to
+  `Scala3DefDef` and `Scala3ValDef`), +38/-0.
+- **kettle-mapper** (2 files): `Scala3TypeMapping.kt` (32-03 -- the 8-entry `PRIMITIVE_ARRAY_ELEMENTS` table
+  + one `toScala3` lookup line), +66/-0; `KotlinToScala3Mapper.kt` (32-04 -- `isAbstract` threaded into
+  `mapFunction`'s `Scala3DefDef(...)` and `mapProperty`'s `Scala3ValDef(...)` construction, plus one
+  explanatory comment at the `ctorTemplate` site), +11/-0.
+- **kettle-tasty-emitter** (1 file): `Scala3TreePickler.kt` (32-04 -- conditional placeholder-rhs writes in
+  `defDef()`/`valDef()`, unconditional in `mutableSetterDefDef()`, plus the explicit `ABSTRACT` flag writes
+  kept per the `-Ycheck:all` A/B measurement), +73/-1.
+
+Total: 4 files, 187 insertions, 1 deletion, purely additive except one line changed in `Scala3TreePickler.kt`
+(the pre-existing flags-block line the new conditional write sits beside).
+
+Exactly matches 32-CONTEXT.md's own conditional-scope prediction: `kettle-mapper`/`kettle-tasty-emitter`
+near-certain; `kettle-model` confirmed needed (not assumed) by 32-RESEARCH.md's own measurement;
+`kettle-metadata-frontend` confirmed NOT needed by the same measurement (a narrowing, not an omission --
+see 32-GATE-EVIDENCE.md § Deviations #2).
