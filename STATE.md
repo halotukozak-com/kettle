@@ -21,7 +21,32 @@ status: "Phase 32 (RequestBody Fidelity) COMPLETE, 6/6 plans. Closed 2026-09-10 
   Validated in REQUIREMENTS.md (Coverage now Validated: 8/13). No gsd-tools state-mutating subcommand
   was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md all hand-edited. Next: Phase 33 (Multi-File-Class
   Facade Merging) — MULTIFILE-01/02."
-stopped_at: "Completed 33-01-PLAN.md — Phase 33 Wave-0 ground-truth gate (SC1). Task 1: wired
+stopped_at: "Completed 33-02-PLAN.md — Phase 33 Wave-0 synthetic colliding-name fixture (SC2). Task 1:
+  authored a NEW, plain-kotlinc, genuinely name-colliding two-part @JvmMultifileClass fixture
+  (kettle.multifile.MergeA.kt/MergeB.kt, facade @file:JvmName(\"Merged\")), both parts declaring a
+  top-level `render` of the SAME simple name at different arity -- the exact shape real kotlinx-datetime's
+  LocalDateTime factory has and the Phase-20 UtilsA/UtilsB pair (disjoint alpha/beta names) does NOT have
+  (33-RESEARCH.md Open Question 3, left byte-unchanged). Wired kettle-testkit/build.gradle.kts (four
+  additive edits mirroring requestBodyFixture verbatim: multifileFixture source set, multifileFixtureJar
+  task, multifileFixtureElements configuration, -Dkettle.multifileFixture.jar=). Real javap -v -p
+  measurement confirmed exactly ONE k=4 facade (kettle/multifile/Merged, four INVOKESTATIC forwarders) plus
+  exactly TWO k=5 parts (Merged__MergeAKt/Merged__MergeBKt, xs=Merged, SourceFile=MergeA.kt/MergeB.kt),
+  both declaring render. Task 2: MultiFileFacadeFixtureTest.kt (4 @Test, real production
+  DerivedJarAssembler/MetadataModuleExtractor): real run 4 tests completed, 2 failed -- EXACTLY methods 2
+  (KFileDecl extraction, pre-fix split MergeA.kt/MergeB.kt both already carrying the correct
+  jvmFacadeInternalName) and 3 (rung-3 real scalac+JVM round trip), methods 1 and 4 (anti-vacuity guards)
+  PASSED. The real dotc diagnostic reproduced synthetically end-to-end for the first time: \"Toplevel
+  definition render is defined in ... kettle/multifile/MergeA$package.tasty ... and also in ...
+  kettle/multifile/MergeB$package.tasty ... One of these files should be removed from the classpath.\" Two
+  self-caught-and-fixed authoring mistakes (never committed broken): a KDoc `/*`-in-prose nested-comment
+  compile error, and a javap d1-blob paste that corrupted an evidence file with real NUL bytes (ugrep
+  silently treats NUL-containing files as binary -- ugrep-based verify checks were correspondingly
+  broken until fixed). Zero src/main changes; kettle-testkit/src/coreFixture byte-unchanged; no
+  requirement ticked (MULTIFILE-01/02 stay unchecked until 33-06). No gsd-tools state-mutating subcommand
+  invoked; STATE.md/ROADMAP.md hand-edited. Commits: fcb6f68 (Task 1 fixture + wiring + javap evidence),
+  2318572 (Task 2 test + 4 per-method evidence files + RED-run evidence). Next: Phase 33 plan 03
+  (MULTIFILE-02's real-library half, KotlinxDatetimeConsumerProofTest).
+  // PRIOR: Completed 33-01-PLAN.md — Phase 33 Wave-0 ground-truth gate (SC1). Task 1: wired
   kotlinxDatetimeProbe (mirrors okhttpProbe/http4kProbe verbatim, count unchanged at 6) resolving the real
   org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 + kotlin-stdlib:2.4.0 from Maven Central (no
   kotlinx-serialization dependency, confirmed), plus MultiFileEvidence.kt (fourth structural twin of
@@ -93,8 +118,40 @@ stopped_at: "Completed 33-01-PLAN.md — Phase 33 Wave-0 ground-truth gate (SC1)
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T10:15:00.000Z"
-last_activity: "2026-09-10 — executed 33-01-PLAN.md (Phase 33 Wave-0 ground-truth gate, 3 tasks). Task 1:
+last_updated: "2026-09-10T12:30:00.000Z"
+last_activity: "2026-09-10 — executed 33-02-PLAN.md (Phase 33 synthetic colliding-name fixture, SC2, 2
+  tasks). Task 1: authored kettle.multifile.MergeA.kt/MergeB.kt (a NEW, genuinely colliding two-part
+  @JvmMultifileClass pair, @file:JvmName(\"Merged\"), both parts declaring top-level `render` at different
+  arity -- the LocalDateTime shape the Phase-20 Utils pair's disjoint alpha/beta names do NOT reproduce);
+  wired kettle-testkit/build.gradle.kts (multifileFixture source set + Jar task + consumable configuration
+  + -Dkettle.multifileFixture.jar=, four additive edits mirroring requestBodyFixture verbatim); ran
+  ./gradlew :kettle-testkit:multifileFixtureJar (exit 0) then real `javap -v -p` on every extracted
+  kettle/multifile/*.class, confirming exactly ONE k=4 facade (Merged, four pure INVOKESTATIC forwarders)
+  plus exactly TWO k=5 parts (Merged__MergeAKt/Merged__MergeBKt, xs=Merged, SourceFile diverging
+  MergeA.kt/MergeB.kt, both declaring render) -- committed to evidence/33-02-fixture-javap.txt. Task 2:
+  created MultiFileFacadeFixtureTest.kt (4 @Test, real DerivedJarAssembler/MetadataModuleExtractor,
+  record-before-assert): ran ./gradlew :kettle-testkit:test --tests MultiFileFacadeFixtureTest -- exit 1,
+  `4 tests completed, 2 failed` -- EXACTLY methods 2 (`the two parts extract into exactly ONE merged
+  KFileDecl`, pre-fix split KFileDecls MergeA.kt/MergeB.kt both already carrying the correct
+  jvmFacadeInternalName=kettle/multifile/Merged) and 3 (`a Scala consumer calls both colliding overloads
+  and both halves' members`, real scalac -Werror captured via compileAgainst -- never the round-trip-
+  asserting helper, so the pre-fix run captured the diagnostic instead of throwing); methods 1 and 4
+  (anti-vacuity guards) PASSED. The real dotc diagnostic reproduced synthetically end-to-end for the FIRST
+  time in this project: \"Toplevel definition render is defined in ...
+  kettle/multifile/MergeA$package.tasty ... and also in ... kettle/multifile/MergeB$package.tasty ... One
+  of these files should be removed from the classpath.\" -- the synthetic twin of the real kotlinx-datetime
+  LocalDateTime collision 33-RESEARCH.md quotes. Committed the full RED console output plus all four
+  per-method evidence files. Re-ran MultiFileClassGroundTruthTest (33-01) -- still exit 0, unaffected. Two
+  self-caught-and-fixed authoring mistakes, neither ever committed broken: a KDoc containing the literal
+  substring `/*` inside prose opened a nested Kotlin block comment (`Unclosed comment` compile error, fixed
+  by rewording); and pasting javap's own d1-blob console rendering verbatim into the evidence file wrote
+  real NUL bytes (this project's sandboxed ugrep silently treats NUL-containing files as binary and refuses
+  to match -- broke every subsequent grep-based verify step until fixed by describing rather than
+  reproducing the opaque blob). Wrote 33-02-SUMMARY.md, self-check PASSED (11 files + 2 commits verified
+  present). Zero src/main changes anywhere; kettle-testkit/src/coreFixture byte-unchanged; no gsd-tools
+  state-mutating subcommand invoked; STATE.md/ROADMAP.md hand-edited; no requirement ticked
+  (MULTIFILE-01/02 stay unchecked until 33-06). Commits: fcb6f68, 2318572.
+  // PRIOR: executed 33-01-PLAN.md (Phase 33 Wave-0 ground-truth gate, 3 tasks). Task 1:
   wired kotlinxDatetimeProbe (four additive edits to kettle-testkit/build.gradle.kts mirroring
   okhttpProbe/http4kProbe exactly, no pre-existing line touched, okhttpProbe count unchanged at 6) resolving
   the real kotlinx-datetime-jvm:0.8.0 jar + kotlin-stdlib:2.4.0 from Maven Central; created
@@ -346,8 +403,10 @@ Progress: [█████░░░░░] 50% (3/6 phases complete; Phase 30 do
 | 32    | 32-04 | ~70 min  | 3     | 8     | THE ABSTRACT FIX: isAbstract threaded through kettle-model/kettle-mapper into Scala3TreePickler's conditional placeholder-rhs + explicit ABSTRACT flag (kept per -Ycheck:all A/B measurement); RequestBodyFixtureTest 6/6 GREEN; Phase 30's [ASTs, KettlePadding] invariant re-proven (0x09 count unchanged at 3) |
 | 32    | 32-05 | ~62 min  | 3     | 4     | Golden-byte-movement audit: 9 entries, all PLACEHOLDER_RHS_INSERTED, UNEXPECTED: 0, all in one file; full 8-module default-leg suite green (219c/1592t/0f); all four SCs PASS at rung 3 |
 | 32    | 32-06 | ~1h      | 3     | 6     | RETRY (prior run hit a genuine 3.3.8-leg RED in RequestBodyConsumerProofTest, cross-leg MediaType diagnostic-wording mismatch, fixed by orchestrator commit 190bcc7). Closing: dependency-scoped gate green both legs from scratch (219c/1592t/0f default; 171c/1091t/0f/3-skip LTS); 32-GATE-EVIDENCE.md (4 SC verdicts); frozen-boundary proof (4 engine files); BYTEARRAY-01/02 + ABSTRACT-01/02 ticked |
+| 33    | 33-01 | ~55 min  | 3     | 5     | Wave-0 ground-truth gate (SC1): kotlinxDatetimeProbe + MultiFileEvidence; MultiFileClassGroundTruthTest (4/4 GREEN, measurement-only) against real kotlinx-datetime-jvm:0.8.0; 33-GROUND-TRUTH.md (chosen merge key: group MultiFileClassPart by facadeClassName) |
+| 33    | 33-02 | ~50 min  | 2     | 7     | Synthetic colliding-name fixture (SC2): kettle.multifile.MergeA/MergeB (genuine render/render collision); MultiFileFacadeFixtureTest (4/4 test, 2 RED by design -- extraction + rung-3 real scalac/JVM); real dotc `Toplevel definition render` reproduced end-to-end for the first time |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 6 plans, 16 tasks.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 6 plans, 16 tasks; Phase 33 = 2 plans (in progress), 5 tasks so far.
 
 ## Accumulated Context
 
