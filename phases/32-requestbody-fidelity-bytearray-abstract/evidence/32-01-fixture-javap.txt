@@ -1,0 +1,74 @@
+Phase 32 / 32-01 Task 1 -- requestBodyFixture compiled bytecode shape (rung-3 fixture self-guard)
+
+Commands:
+  ./gradlew :kettle-testkit:requestBodyFixtureJar
+  cd $TMPDIR && unzip -o <jar>
+  javap -p kettle/requestbody/ByteBody$Companion.class
+  javap -p kettle/requestbody/AllArrays.class
+  javap -p kettle/requestbody/AbstractBody.class
+  javap -p kettle/requestbody/ByteBody.class
+
+Jar (relative to repo root): kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+kotlinc: project pinned Kotlin Gradle Plugin (compileRequestBodyFixtureKotlin)
+javap: JDK toolchain 21 (kettle-testkit jvmToolchain(21))
+
+================ javap -p kettle/requestbody/ByteBody$Companion.class ================
+Compiled from "ByteBody.kt"
+public final class kettle.requestbody.ByteBody$Companion {
+  private kettle.requestbody.ByteBody$Companion();
+  public final kettle.requestbody.ByteBody create(java.lang.String);
+  public final kettle.requestbody.ByteBody create(byte[]);
+  public final kettle.requestbody.ByteBody create(int[]);
+  public kettle.requestbody.ByteBody$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+
+================ javap -p kettle/requestbody/AllArrays.class ================
+Compiled from "AllArrays.kt"
+public final class kettle.requestbody.AllArrays {
+  public static final kettle.requestbody.AllArrays INSTANCE;
+  private kettle.requestbody.AllArrays();
+  public final int bytes(byte[]);
+  public final int ints(int[]);
+  public final int longs(long[]);
+  public final int shorts(short[]);
+  public final int floats(float[]);
+  public final int doubles(double[]);
+  public final int booleans(boolean[]);
+  public final int chars(char[]);
+  static {};
+}
+
+================ javap -p kettle/requestbody/AbstractBody.class ================
+Compiled from "AbstractBody.kt"
+public abstract class kettle.requestbody.AbstractBody {
+  private final java.lang.String tag;
+  private final java.lang.String derivedLabel;
+  public kettle.requestbody.AbstractBody(java.lang.String);
+  public final java.lang.String getTag();
+  public abstract java.lang.String contentTypeLike();
+  public abstract void writeToLike(java.lang.StringBuilder);
+  public abstract java.lang.String getKindLike();
+  public long contentLengthLike();
+  public boolean isDuplexLike();
+  public boolean isOneShotLike();
+  public final java.lang.String sha256Like();
+  public final java.lang.String getDerivedLabel();
+}
+
+================ javap -p kettle/requestbody/ByteBody.class ================
+Compiled from "ByteBody.kt"
+public class kettle.requestbody.ByteBody {
+  public static final kettle.requestbody.ByteBody$Companion Companion;
+  private final java.lang.String label;
+  public kettle.requestbody.ByteBody(java.lang.String);
+  public final java.lang.String getLabel();
+  public final java.lang.String describe();
+  static {};
+}
+
+================ Confirmations ================
+ByteBody$Companion: THREE create methods -- create(java.lang.String), create(byte[]), create(int[])  [OK]
+AllArrays: eight methods -- byte[], int[], long[], short[], float[], double[], boolean[], char[]  [OK]
+AbstractBody: abstract on contentTypeLike()/writeToLike(java.lang.StringBuilder)/getKindLike();
+             NO abstract and NO final on contentLengthLike()/isDuplexLike()/isOneShotLike();
+             final on sha256Like()/getTag()/getDerivedLabel()  [OK]
