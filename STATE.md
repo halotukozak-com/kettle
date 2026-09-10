@@ -2,23 +2,37 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 31 (Data Object Derivation) COMPLETE (6/6 plans). 31-06 (closing plan) has landed: full
-  engine gate green on BOTH Scala matrix legs, run strictly sequentially — 3.8.4: 216 classes / 1529 tests /
-  0 failures; 3.3.8: same + 3 pre-existing version-gated skips (ExtensionAmbiguityAcceptanceTest, unrelated
-  to Phase 31). All six Phase-31 test classes pass on both legs. DerivedTastyLoadSweep resolved the SAME
-  dotc reader entry point on both legs; whole-jar http4k sweep 207/0 failures on both legs. Gradle-transform
-  regression subset (30-04's identical 10-class list): 10 classes / 30 tests / 0 failures. Frozen boundary
-  proven against git-log anchor b1f9245 (parent of Phase 31's first commit): five delivery-layer modules +
-  kettle-metadata-frontend byte-unchanged; exactly kettle-model (3 files), kettle-mapper (2 files),
-  kettle-tasty-emitter (2 files) changed. 31-GATE-EVIDENCE.md backs all three ROADMAP SC verdicts with
-  verbatim-quoted evidence, corrects SC3's own GzipCompressionMode$Memory factual error, cites the
-  kettle-tasty-emitter unfreeze as an authorization-cited deviation, and routes both v1.5 findings forward
-  by name (the fun<R:EnclosingClassTypeParam> generics bug with its Phase-34 Lens-API cost, and the
-  Wildcard APPLIEDtpt/162 parent-position finding). DATAOBJ-01 and DATAOBJ-02 ticked Validated in
-  REQUIREMENTS.md (Coverage now 4/13); they are the ONLY requirement IDs this phase ticked. No
-  `gsd-tools` state-mutating subcommand was invoked; ROADMAP.md/STATE.md/REQUIREMENTS.md all hand-edited.
-  Next up: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02)."
-stopped_at: "Completed 32-01-PLAN.md — Phase 32 Wave-0 synthetic scaffolding. New plain-kotlinc
+status: "Phase 32 (RequestBody Fidelity) IN PROGRESS — Wave-0 scaffolding complete (32-01 synthetic +
+  32-02 real-library). 32-02 landed: `RequestBodyConsumerProofTest` (kettle-testkit/src/test, 6 @Test)
+  drives the REAL unmodified okhttp-jvm:5.5.0 through the real DerivedJarAssembler, okhttpProbe reused
+  verbatim, OkHttpConsumerProofTest.kt + build.gradle.kts byte-unchanged, zero src/main anywhere. Method 3
+  (BYTEARRAY-02, SC4 ByteArray half) RED for exactly `Cannot resolve reference to type kotlin.type.ByteArray`
+  (x5, clean, incl. non-byte[] overloads = real-dotc overload-group poisoning) — turns GREEN with 32-03.
+  Method 1 RE-MEASURES the real jar surface with ASM: 15 create overloads / 7 taking byte[] BOTH MATCH
+  research; create$default bridges 7 not 6 (research prose miss); the 6-method abstract/concrete/final
+  table an EXACT match; zero properties. Method 4 = measured refinement (bare RequestBody type ref
+  resolves). FINDING (routed v1.5, NOT fixed, NOT a sixth gap): the ABSTRACT-02 *real-okhttp* subclass
+  proof is pre-empted by a pre-existing okhttp3.MediaType APPLIEDtpt/162 crash (same A1 family as
+  Handshake/Wildcard, new emission site) — methods 5 & 6 re-cast as pinned-blocker records (GREEN);
+  ABSTRACT-02 carried in v1.4 by method 1's ASM measurement + the synthetic RequestBodyFixtureTest (32-01).
+  Task 2 captured the pre-fix engine baseline (7 modules, default leg, exit 0, 177 cls / 1338 tests /
+  0 fail — identical to Phase 31) for 32-05's golden-byte diff, and MEASURED the dependency-scoped gate
+  split (BOTH LEGS: tasty-emitter/compiler-plugin/testkit; DEFAULT ONLY: model/mapper/metadata-frontend/
+  consumer/consumer-support) for 32-06. Commits 557db7f, f1d8a57. No gsd-tools state mutation; all
+  bookkeeping hand-edited; no requirement ticked. Next: 32-03 (BYTEARRAY fix — PRIMITIVE_ARRAY_ELEMENTS
+  table in Scala3TypeMapping.toScala3)."
+stopped_at: "Completed 32-02-PLAN.md — Phase 32 Wave-0 real-library half. RequestBodyConsumerProofTest
+  (6 @Test) vs real unmodified okhttp-jvm:5.5.0: exit 1, method 3 RED (BYTEARRAY-02, `kotlin.type.ByteArray`
+  x5, clean); methods 1/2/4/5/6 GREEN. Method 1 re-measured the real surface with ASM (15/7 MATCH research,
+  create$default 7 not 6, the 6-method abstractness table EXACT MATCH, zero properties). Method 4 measured
+  refinement. Methods 5/6 pin a PRE-EXISTING okhttp3.MediaType APPLIEDtpt/162 blocker (A1 family, routed
+  v1.5, NOT fixed by 32-04) — the ABSTRACT-02 real-okhttp subclass proof is carried instead by 32-01's
+  synthetic fixture + method 1's ASM flags. okhttpProbe reused verbatim (build.gradle.kts byte-unchanged);
+  OkHttpConsumerProofTest.kt byte-unchanged; zero src/main. Task 2: pre-fix engine baseline (177 cls /
+  1338 tests / 0 fail, default leg, exit 0) for 32-05; dependency-scoped gate split MEASURED for 32-06.
+  Commits 557db7f (test + evidence), f1d8a57 (baseline + gate-scope). No gsd-tools state mutation; all
+  bookkeeping hand-edited; no requirement ticked. Next: 32-03 (BYTEARRAY fix).
+  // PRIOR: Completed 32-01-PLAN.md — Phase 32 Wave-0 synthetic scaffolding. New plain-kotlinc
   requestBodyFixture source set (package kettle.requestbody: ByteBody 3-overload create cluster, AllArrays
   8-primitive-array cluster, AbstractBody abstract/open/final/property cluster), build wiring in
   kettle-testkit/build.gradle.kts reusing okhttpProbe verbatim (count unchanged at 6), RequestBodyEvidence
@@ -32,8 +46,41 @@ stopped_at: "Completed 32-01-PLAN.md — Phase 32 Wave-0 synthetic scaffolding. 
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T05:00:00.000Z"
-last_activity: "2026-09-10 — executed 32-01-PLAN.md (Phase 32 Wave-0 synthetic scaffolding, 3 tasks).
+last_updated: "2026-09-10T05:45:00.000Z"
+last_activity: "2026-09-10 — executed 32-02-PLAN.md (Phase 32 Wave-0 real-library half, 2 tasks).
+  Task 1: created kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt
+  (680 lines, 6 @Test each @Timeout 20m, record-before-assert, drives the REAL DerivedJarAssembler.assemble
+  over the REAL unmodified okhttp-jvm:5.5.0 via okhttpProbe reused verbatim; never assertRoundTrips).
+  Ran it: exit 1, 1 failure (method 3, the BYTEARRAY-02 Wave-0 RED — `Cannot resolve reference to type
+  kotlin.type.ByteArray` x5, incl. the non-byte[] String/ByteString create overloads = real-dotc
+  overload-group poisoning; turns GREEN with 32-03). Method 1 (ASM, real jar): 15 create overloads / 7
+  taking byte[] BOTH MATCH 32-RESEARCH.md; create$default bridges MEASURED 7 (research prose said 6 — real
+  jar wins); the 6-method abstract/concrete/final table an EXACT match to ABSTRACT-02's wording; zero
+  properties. Method 2 (derivation health) GREEN — companion inside okhttp3/RequestBody.tasty, no separate
+  $Companion.tasty. Method 4 GREEN (measured refinement: bare classOf[okhttp3.RequestBody] resolves +
+  executes despite the broken create overloads — BYTEARRAY-01's poisoning is companion-reaching-path
+  specific). Methods 5 & 6 GREEN as pinned-blocker records. FINDING (Rule 3, routed v1.5, NOT fixed): ANY
+  Scala subclass of the real derived okhttp3.RequestBody fails to compile because completing its
+  genuinely-abstract contentType(): MediaType reads okhttp3/MediaType.tasty, which hits the pre-existing
+  APPLIEDtpt/162 (scala.MatchError: 162) A1-family crash — SAME family as Phase 30 Handshake / Phase 31
+  Wildcard, a PREVIOUSLY-UNMEASURED emission site (okhttp3.MediaType). NOT a sixth v1.4 gap. The
+  ABSTRACT-02 real-scalac-subclass proof is therefore carried by the synthetic RequestBodyFixtureTest
+  (32-01); its javap-side by method 1's ASM measurement. Recorded evidence/32-02-okhttp-red-scala-3.8.4.txt
+  (command+exit, six verdicts, resolved file list, re-measured surface table, derivation report, both
+  root-caused signatures, the Handshake/MediaType/enclosing-bound PRESENT/ABSENT lines) + six per-method
+  RequestBodyEvidence recordings. Task 2: ran the pre-fix engine baseline `:kettle-model:test ...
+  :kettle-compiler-plugin:test --rerun-tasks` (default leg) — exit 0, BUILD SUCCESSFUL 18m 58s, 177
+  classes / 1338 tests / 0 fail / 0 err / 0 skip (identical to Phase 31's figures, no src/main change
+  yet); kettle-testkit deliberately excluded (32-01/02 made it intentionally RED). MEASURED the
+  dependency-scoped gate split via raw grep -c scalaOracle: BOTH LEGS = kettle-tasty-emitter (7) /
+  kettle-compiler-plugin (7) / kettle-testkit (7); DEFAULT LEG ONLY = kettle-model (0) / kettle-mapper (0)
+  / kettle-metadata-frontend (0) / kettle-consumer (0 — corrects the rule text's parenthetical) /
+  kettle-consumer-support (0). Confirms 32-VALIDATION.md's own flagged correction with raw proof;
+  32-VALIDATION.md NOT edited (32-06's gate doc carries it). evidence/32-02-prefix-baseline.txt +
+  evidence/32-02-gate-scope.txt. Zero src/main changes; no gsd-tools state mutation; ROADMAP.md + STATE.md
+  hand-edited; no requirement ticked (BYTEARRAY/ABSTRACT stay unchecked until 32-06). Commits: 557db7f
+  (test + roll-up + 6 per-method evidence), f1d8a57 (baseline + gate-scope). // PRIOR: executed 32-01-PLAN.md
+  (Phase 32 Wave-0 synthetic scaffolding, 3 tasks).
   Task 1: created the requestBodyFixture plain-kotlinc source set (kettle/requestbody/ByteBody.kt,
   AllArrays.kt, AbstractBody.kt), wired it into kettle-testkit/build.gradle.kts (SourceSet + Jar +
   consumable elements + `requestBodyFixtureImplementation`(kotlin(\"stdlib\")) + inputs.files +
@@ -139,10 +186,15 @@ Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Da
   in REQUIREMENTS.md** (Coverage now `Validated: 4/13`) — the ONLY requirement IDs this phase ticked. No
   `gsd-tools` state-mutating subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md were all
   hand-edited.
-Last activity: 2026-09-10 — executed 31-06-PLAN.md (see `last_activity` in frontmatter for full detail).
+Last activity: 2026-09-10 — executed 32-02-PLAN.md (Wave-0 real-library half: RequestBodyConsumerProofTest
+  against real okhttp-jvm:5.5.0 — BYTEARRAY-02 half of SC4 lands RED for `kotlin.type.ByteArray`; ABSTRACT-02
+  real-okhttp subclass proof found blocked by a pre-existing okhttp3.MediaType APPLIEDtpt/162, routed to
+  v1.5, carried instead by 32-01's synthetic fixture + ASM flag measurement; pre-fix engine baseline +
+  MEASURED dependency-scoped gate split captured for 32-05/32-06).
 
-Progress: [███░░░░░░░] 33% (2/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; 10 plans
-  total across v1.4 so far). Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
+Progress: [███░░░░░░░] 33% (2/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; Phase 32
+  in progress — Wave-0 scaffolding done, 32-01 + 32-02; 12 plans total across v1.4 so far). Phase count
+  5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
   2026-09-09 by user decision — a dedicated closing infra phase after the five engine fixes, not folded into
   any of them. See ROADMAP.md § Phase 35.
 
@@ -164,8 +216,10 @@ Progress: [███░░░░░░░] 33% (2/6 phases complete; Phase 30 do
 | 31    | 31-04 | ~45 min  | 3     | 11    | Nested sealed-child object route: 31-NESTED-OBJECT-VERDICT.md (native dotc TASTY ground truth, plain-object decision) + kettle-model/kettle-mapper/kettle-tasty-emitter route; DataObjectFixtureTest nested-sealed GREEN at rung 3 ("mem|str"); Http4kConsumerProofTest still RED but confirmed exclusively the separate fun<R:OUT> blocker (BodyMode itself maps cleanly) |
 | 31    | 31-05 | ~3h      | 2     | 8     | Enclosing-class-type-parameter refuse: new UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND + threaded enclosingClassTypeParamNames; Http4kConsumerProofTest FULLY GREEN (4/4) against real http4k-core:6.58.0.0 — SC3 MET (207/207 units emit, exactly 3 refused types, "memory|stream" required-pass, 0/207 TASTY-sweep failures); 2 mid-plan findings coordinator-routed (Wildcard package typo fixed; a second APPLIEDtpt/162-family kettle-tasty-emitter defect on Wildcard's class-parent position found + routed to v1.5, not fixed) |
 | 31    | 31-06 | ~2.5h    | 3     | 4     | Closing: both-legs engine gate green (3.8.4 + 3.3.8, 1529 tests / 0 fail each, 3 pre-existing skips on 3.3.8), Gradle-plugin regression subset (10/30/0), 31-GATE-EVIDENCE.md (3 SC verdicts), frozen-boundary proof (only kettle-model/kettle-mapper/kettle-tasty-emitter, 7 files), DATAOBJ-01/02 ticked |
+| 32    | 32-01 | ~45 min  | 3     | 8     | Wave-0 synthetic half: requestBodyFixture source set (javap-measured), RequestBodyEvidence, RequestBodyFixtureTest (6 @Test, 4 RED for the two root causes, 2 anti-vacuity guards GREEN); okhttpProbe count unchanged at 6; zero src/main |
+| 32    | 32-02 | ~3h      | 2     | 10    | Wave-0 real-library half: RequestBodyConsumerProofTest (6 @Test, real unmodified okhttp-jvm:5.5.0) — m3 RED for BYTEARRAY-02 (`kotlin.type.ByteArray` x5, clean); m1 re-measures the real surface with ASM (15/7 MATCH research, create$default 7 not 6, the 6-method table EXACT MATCH); m4 measured refinement; m5/m6 pin a pre-existing okhttp3.MediaType APPLIEDtpt/162 blocker (v1.5). Pre-fix engine baseline (177 cls/1338 tests/0 fail, default leg) + MEASURED dependency-scoped gate split. Zero src/main; no requirement ticked |
 
-**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks.
+**v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 2 plans (of 6), 5 tasks.
 
 ## Accumulated Context
 
@@ -209,6 +263,25 @@ v1.4 decisions made during Phase 30 execution:
   section for every emitted unit on both generation paths, never special-cased to `ABSTRACT`-ending files —
   closing the whole bug class (any pickled tree ending on a lookahead-sensitive byte) rather than the one
   `WebSocketListener` instance. (`30-RESEARCH.md` Open Question 1; `30-GATE-EVIDENCE.md` § SC4.)
+
+v1.4 decisions made during Phase 32 execution:
+
+- **The ABSTRACT-02 real-library subclass proof is carried by the SYNTHETIC fixture, not real okhttp**
+  (32-02). MEASURED: ANY Scala subclass of the real derived `okhttp3.RequestBody` — even a bare
+  `class X extends okhttp3.RequestBody` — fails to compile because completing its genuinely-abstract
+  `contentType(): MediaType` reads `okhttp3/MediaType.tasty`, which hits the pre-existing `APPLIEDtpt`/162
+  (`scala.MatchError: 162`) A1-family crash. `RequestBodyConsumerProofTest` methods 5 & 6 are therefore
+  re-cast from "RED-then-GREEN abstract-subclass probe" to **pinned-blocker records** (assert the failure
+  is exactly the characterised MediaType/162, no `kotlin.type.*` conflation, GREEN). ABSTRACT-02's
+  javap-side is carried by method 1's ASM measurement of the real jar; its real-scalac-subclass side by
+  `RequestBodyFixtureTest` (32-01, synthetic `AbstractBody`). 32-04 must NOT try to fix MediaType/162;
+  32-06 must NOT block close on methods 5/6. (`32-02-SUMMARY.md` § Deviations → Finding.)
+- **Dependency-scoped gate split MEASURED** (32-02, raw `grep -c scalaOracle`): BOTH LEGS =
+  `kettle-tasty-emitter` (7 refs) / `kettle-compiler-plugin` (7) / `kettle-testkit` (7); DEFAULT LEG ONLY =
+  `kettle-model` / `kettle-mapper` / `kettle-metadata-frontend` / `kettle-consumer` (0 — corrects the rule
+  text's parenthetical) / `kettle-consumer-support`. Confirms 32-VALIDATION.md's own flagged correction
+  (`kettle-tasty-emitter` is NOT scalac-free). 32-VALIDATION.md NOT edited; 32-06's gate doc carries it.
+  (`evidence/32-02-gate-scope.txt`.)
 
 v1.4 decisions made during Phase 31 execution:
 
@@ -281,6 +354,19 @@ v1.4 decisions made during Phase 31 execution:
   `Handshake` precedent immediately above); `BodyMode.Memory`/`.Stream` — ROADMAP SC3's own literal example
   — remain a required, hard-asserted pass. See `31-05-SUMMARY.md`,
   `evidence/31-05-http4k-green-scala-3.8.4.txt`, and `31-GATE-EVIDENCE.md` § "Routed forward" item 2.
+- **KNOWN, ROUTED FORWARD, NOT FIXED (32-02)** — `okhttp3.MediaType`'s derived `.tasty` hits the
+  pre-existing `APPLIEDtpt`/162 (`scala.MatchError: 162`) A1-family crash — the SAME family as Phase 30's
+  `Handshake` and Phase 31's `Wildcard`, a PREVIOUSLY-UNMEASURED emission site. The engine is byte-identical
+  to what Phases 30/31 shipped, so this is unambiguously pre-existing; it was never probed before because
+  nothing subclassed a `RequestBody`-like abstract class whose abstract method returns a 162-triggering
+  type. **NOT a sixth v1.4 gap** — routed to v1.5 (Wildcard precedent). Blocks the ABSTRACT-02
+  *real-okhttp* subclass proof only; ABSTRACT-02 is still fully covered in v1.4 by (a) method 1's ASM
+  measurement of the real jar's flags + (b) the synthetic `RequestBodyFixtureTest` (32-01). `Handshake`
+  itself stayed ABSENT from every `RequestBodyConsumerProofTest` method (RequestBody's reachable closure
+  genuinely differs from `OkHttpClient.Builder`'s, as 32-CONTEXT.md predicted). **Coordinator/closing
+  action:** add `okhttp3.MediaType` to the A1/APPLIEDtpt-162 manifestation list in
+  `.planning/research/post-v1.4-candidates.md` / `unsupported-construct-triage.md`. See `32-02-SUMMARY.md`
+  § Deviations → Finding and `evidence/32-02-okhttp-red-scala-3.8.4.txt`.
 - The phase's `evidence/` `.txt` files embed volatile JUnit `@TempDir` paths; expect churn on reruns.
 - `kettle-model` and `kettle-metadata-frontend`'s `tasks.test` blocks carry no `testLogging {
   exceptionFormat = FULL }` (only `kettle-testkit`'s does) — a failing test's console output there shows
@@ -290,15 +376,25 @@ v1.4 decisions made during Phase 31 execution:
 
 ## Session Continuity
 
-Last session: 2026-09-10T03:15:00.000Z
+Last session: 2026-09-10T03:30:00.000Z
 Resume file: None
-Stopped at: Completed 31-06-PLAN.md — Phase 31's closing plan. Full engine gate green on both Scala matrix
-  legs (3.8.4 + 3.3.8, run strictly sequentially), Gradle-transform regression subset green, frozen boundary
-  proven against git-log anchor b1f9245 (only kettle-model/kettle-mapper/kettle-tasty-emitter, 7 real
-  files), 31-GATE-EVIDENCE.md written backing all three ROADMAP Phase 31 success criteria with verbatim
-  quoted evidence, SC3's own GzipCompressionMode$Memory error corrected, the kettle-tasty-emitter unfreeze
-  cited as an authorization-cited deviation, both v1.5 findings routed forward by name (the
-  fun<R:EnclosingClassTypeParam> generics bug with its Phase-34 Lens-API cost, and the Wildcard
-  APPLIEDtpt/162 parent-position finding), DATAOBJ-01/02 ticked Validated in REQUIREMENTS.md (Coverage
-  4/13). Phase 31 COMPLETE (6/6 plans). No gsd-tools state-mutating subcommand invoked; all bookkeeping
-  hand-edited. Next: Phase 32 (RequestBody Fidelity — BYTEARRAY-01/02, ABSTRACT-01/02).
+Stopped at: Completed 32-02-PLAN.md — Phase 32's Wave-0 real-library half. `RequestBodyConsumerProofTest`
+  (kettle-testkit/src/test, 6 @Test) drives the REAL unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0`
+  through the real `DerivedJarAssembler`, reusing `okhttpProbe` verbatim (build.gradle.kts byte-unchanged),
+  Phase 30's `OkHttpConsumerProofTest.kt` byte-unchanged, zero src/main anywhere. Commits 557db7f (test +
+  roll-up + 6 per-method evidence), f1d8a57 (baseline + gate-scope).
+  RESULT: exit 1, 1 RED (method 3, BYTEARRAY-02 — `Cannot resolve reference to type kotlin.type.ByteArray`
+  x5, clean, incl. the non-byte[] String/ByteString create overloads = real-dotc overload-group poisoning;
+  turns GREEN with 32-03). RE-MEASURED real RequestBody surface with ASM: 15 create overloads / 7 taking
+  byte[] BOTH MATCH 32-RESEARCH.md; create$default bridges 7 not 6 (research prose miss, real jar wins);
+  the 6-method abstract/concrete/final table an EXACT match; zero properties.
+  FINDING (routed v1.5, NOT fixed): the ABSTRACT-02 *real-okhttp* subclass proof is pre-empted by a
+  pre-existing `okhttp3.MediaType` `APPLIEDtpt`/162 crash (same A1 family as Handshake/Wildcard, new
+  emission site). Methods 5 & 6 re-cast as pinned-blocker records (GREEN). ABSTRACT-02 carried in v1.4 by
+  method 1's ASM measurement + the synthetic `RequestBodyFixtureTest` (32-01). See STATE Blockers +
+  `32-02-SUMMARY.md`.
+  Task 2: pre-fix engine baseline captured (7 modules, default leg, exit 0, 177 cls / 1338 tests / 0 fail /
+  0 err / 0 skip — identical to Phase 31) for 32-05's golden-byte diff; dependency-scoped gate split
+  MEASURED (BOTH LEGS: tasty-emitter/compiler-plugin/testkit; DEFAULT ONLY: model/mapper/metadata-frontend/
+  consumer/consumer-support) for 32-06. No gsd-tools state-mutating subcommand invoked; all bookkeeping
+  hand-edited. No requirement ticked. Next: 32-03 (BYTEARRAY fix — PRIMITIVE_ARRAY_ELEMENTS table).
