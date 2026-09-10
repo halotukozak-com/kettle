@@ -331,9 +331,10 @@ class MultiFileClassGroundTruthTest {
     }
 
     /**
-     * Drives the REAL production `MetadataModuleExtractor` -- the CURRENT (pre-33-04) `KFileDecl` grouping,
-     * against both the real jar and the Phase-20 `Utils` fixture. `PRE-FIX PINNED` names below pin TODAY'S
-     * behaviour so 33-04's fix is provable by diff.
+     * Drives the REAL production `MetadataModuleExtractor` -- the POST-33-04 `KFileDecl` grouping (fixed
+     * to group `MultiFileClassPart` entries by `facadeClassName` instead of ASM `SourceFile`), against both
+     * the real jar and the Phase-20 `Utils` fixture. `POST-FIX PINNED` names below pin the FIXED behaviour;
+     * this test originally pinned the pre-fix (buggy) shape, inverted here once 33-04 landed the fix.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -391,24 +392,41 @@ class MultiFileClassGroundTruthTest {
 
         val content =
             buildString {
-                appendLine("# 33-01 Method 4 -- pre-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor")
-                appendLine("PRE-FIX PINNED (33-04 inverts this)")
+                appendLine("# 33-01 Method 4 -- POST-33-04-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor")
+                appendLine("POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once 33-04 landed the fix)")
                 appendLine()
                 appendLine(renderFiles("REAL kotlinx-datetime-jvm:0.8.0", real))
                 appendLine(renderFiles("Phase-20 Utils fixture (coreFixture)", fixture))
             }
-        MultiFileEvidence.record("33-01-prefix-grouping", content)
+        MultiFileEvidence.record("33-04-postfix-grouping", content)
 
-        val utilsA = fixture.module.files.singleOrNull { it.fileName == "UtilsA.kt" } ?: error("PRE-FIX PINNED: expected a UtilsA.kt KFileDecl")
-        val utilsB = fixture.module.files.singleOrNull { it.fileName == "UtilsB.kt" } ?: error("PRE-FIX PINNED: expected a UtilsB.kt KFileDecl")
-        assertEquals("kettle/core/Utils", utilsA.jvmFacadeInternalName, "PRE-FIX PINNED: UtilsA.kt's jvmFacadeInternalName")
-        assertEquals("kettle/core/Utils", utilsB.jvmFacadeInternalName, "PRE-FIX PINNED: UtilsB.kt's jvmFacadeInternalName")
+        // POST-FIX: UtilsA.kt/UtilsB.kt no longer exist as separate KFileDecls -- MetadataModuleExtractor's
+        // MultiFileClassPart branch now groups by facadeClassName ("kettle/core/Utils" -> "Utils.kt"), so
+        // both parts merge into ONE KFileDecl named "Utils.kt" (see MetadataModuleExtractor.kt's `groupKey`).
+        assertTrue(
+            fixture.module.files.none { it.fileName == "UtilsA.kt" || it.fileName == "UtilsB.kt" },
+            "POST-FIX: expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
+                fixture.module.files.map { it.fileName },
+        )
+        val mergedUtils =
+            fixture.module.files.singleOrNull { it.fileName == "Utils.kt" }
+                ?: error("POST-FIX: expected ONE merged Utils.kt KFileDecl, found: ${fixture.module.files.map { it.fileName }}")
+        assertEquals("kettle/core/Utils", mergedUtils.jvmFacadeInternalName, "POST-FIX: merged Utils.kt's jvmFacadeInternalName")
 
+        // POST-FIX: every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt,
+        // TimeZoneKt, etc.) now merges its parts into ONE KFileDecl, so grouping the FINAL KFileDecls by
+        // jvmFacadeInternalName should find NO group with >=2 members left (LocalDate's own coincidental
+        // SourceFile-sharing merge was already one KFileDecl before this fix touched anything -- see
+        // MetadataModuleExtractor.kt's untouched ordinary-FileFacade branch, keyed by (package, fileName)).
         val realSplitGroups =
             real.module.files
                 .filter { it.jvmFacadeInternalName.isNotEmpty() }
                 .groupBy { it.jvmFacadeInternalName }
                 .filterValues { it.size >= 2 }
-        assertTrue(realSplitGroups.isNotEmpty(), "PRE-FIX PINNED: expected at least one split group in the real jar's pre-fix grouping")
+        assertTrue(
+            realSplitGroups.isEmpty(),
+            "POST-FIX: expected NO split groups left in the real jar's grouping, found: " +
+                realSplitGroups.mapValues { (_, files) -> files.map { it.fileName } },
+        )
     }
 }
