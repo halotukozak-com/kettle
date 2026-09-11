@@ -373,4 +373,67 @@ class Http4kConsumerProofTest {
                 failures.joinToString("\n") { "${it.entry} (${it.byteLength} bytes): ${it.detail}" },
         )
     }
+
+    /**
+     * Phase 34.1 / 34.1-01 (A1FIX-01), ROADMAP Phase 34.1 SC2's `RoutingHttpHandler` bar. RED by design
+     * pre-fix (this plan); flipped GREEN by 34.1-02's pickler fix. Reuses this class's OWN existing
+     * `http4kProbe`/`kettle.http4kJvm.files` wiring and `deriveRecording`/`DataObjectEvidence` machinery --
+     * no new Gradle configuration, no new system property, no new recorder.
+     *
+     * Deliberately a BARE type-reference probe, NOT the full `bind`/`routes` DSL snippet: referencing the
+     * type alone forces dotc to fully read `org/http4k/routing/RoutingHttpHandler.tasty` (the exact file
+     * the crash is thrown from) without pulling in the rest of `org.http4k.routing`'s surface, which
+     * independently touches Phase 32's own routed `kotlin.Array<T>` gap (unrelated to A1). The full
+     * `bind`/`routes` DSL compile is instead exercised for real by A1FIX-02's own `EventApi` swap
+     * (34.1-05).
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `org http4k routing RoutingHttpHandler no longer crashes the reader`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "34.1-http4k-routinghandler-probe")
+        val src =
+            """
+            package kettle.consumer.http4k
+
+            object RoutingHttpHandlerProbe {
+              def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
+            }
+            """.trimIndent()
+        val result =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("RoutingHttpHandlerProbe.scala" to src),
+                tmp.resolve("out-routing"),
+                listOf(d.jar) + http4kSiblingJars,
+            )
+        val hasMatchError162 =
+            result.output.contains("scala.MatchError: 162") &&
+                result.output.contains("org/http4k/routing/RoutingHttpHandler")
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        DataObjectEvidence.record(
+            "34.1-http4k-routinghandler-probe-compile",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine(
+                    "MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> " +
+                        "${if (hasMatchError162) "PRESENT" else "ABSENT"} -- RED by design pre-fix (34.1-01); " +
+                        "flipped GREEN by 34.1-02's pickler fix",
+                )
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            },
+        )
+        assertTrue(
+            result.success,
+            "expected referencing RoutingHttpHandler to compile after the A1 fix. Output:\n${result.output}",
+        )
+    }
 }
