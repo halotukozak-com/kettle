@@ -1,0 +1,65 @@
+Phase 34.1 / 34.1-02 (A1FIX-01) -- Sorter's known-gap pin (CLASS_LEVEL_APPLIED_FBOUND).
+
+Command: ./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.A1ClassLevelFBoundShapeAcceptanceTest' --rerun-tasks
+Git HEAD sha (post-fix, Task 1's commit): 6f65e5d
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+BUILD SUCCESSFUL (the pin test PASSES -- it asserts the known-gap state, not that the construct works)
+
+Test: A1ClassLevelFBoundShapeAcceptanceTest > class Sorter of T bounded by Comparable of T no longer
+crashes with MatchError 162, but still fails to fully resolve(Path) -- PASSED
+
+Emitted shape (hand-built Scala3SourceUnit, real Scala3TastyEmitter, no mapper involvement):
+  class Sorter[T <: Comparable[T]](value: T)   -- package kettle.a1fbound
+
+Consumer source compiled against the derived Sorter.tasty:
+  package kettle.consumer
+
+  final class NumC extends java.lang.Comparable[NumC] {
+    def compareTo(o: NumC): Int = 0
+  }
+
+  object UseSorter {
+    def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  }
+
+Real, verbatim captured diagnostic (from the test's own println, ScalaCompileResult):
+
+ScalaCompileResult(success=false, errorCount=2, output=-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src17621889368437173351/UseSorter.scala:8:15
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |               ^
+  |Could not read definition type T in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10435095622253936659/dep/kettle/a1fbound/Sorter.tasty. Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Sorter in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10435095622253936659/dep/kettle/a1fbound/Sorter.tasty. Caused by the following exception:
+  |java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 in unit /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src17621889368437173351/UseSorter.scala
+  |
+  |Run with -Ydebug-unpickling to see full stack trace.
+-- [E046] Cyclic Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src17621889368437173351/UseSorter.scala:8:46
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |                                              ^
+  |                               Cyclic reference involving type T
+  |
+  |                                Run with -explain-cyclic for more details.
+  |
+  | longer explanation available when compiling with `-explain`
+2 errors found
+, outDir=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10435095622253936659/out)
+
+Assertion verdicts:
+  1. `scala.MatchError: 162` ABSENT from the captured output -- CONFIRMED (the original A1 crash is gone
+     for this shape; 34.1-02's tag-selection fix reaches this class-level TYPEBOUNDS hi-slot correctly).
+  2. `result.success == false` -- CONFIRMED (the construct still does NOT compile).
+  3. Output contains "Cyclic reference" -- CONFIRMED, twice: "Cyclic reference while unpickling definition
+     at address 9" (the AssertionError root cause) and "Cyclic reference involving type T" (dotc's own
+     [E046] Cyclic Error diagnostic).
+
+Root cause (per this class's own KDoc, `A1ClassLevelFBoundShapeAcceptanceTest.kt`): the class-level bound's
+own inner `T` self-reference is written by Kettle's `typeRef` as an owner-qualified BY-NAME chain
+(`TYPEREF <T> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>`), which requires dotc to fully resolve
+`Sorter`'s own symbol while still completing `Sorter`'s own type-parameter bound -- a genuine completion
+cycle, previously MASKED by the MatchError:162 crash (which fired before this resolution step was ever
+reached). Real dotc's own native encoding for this exact self-reference instead uses `TYPEREFsymbol` (an
+address-based reference needing no by-name lookup -- measured by
+`FBoundGroundTruthTest.NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS`), which Kettle's pickler has no writer for.
+Building that writer is explicitly OUT OF SCOPE for Phase 34.1 (34.1-CONTEXT.md item 4) -- routed forward
+as a v1.5 candidate (`.planning/research/unsupported-construct-triage.md`'s `CLASS_LEVEL_APPLIED_FBOUND`
+entry / the A1 bucket).
