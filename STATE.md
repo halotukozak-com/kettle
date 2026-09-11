@@ -2,8 +2,38 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 2/7 plans. 34.1-02 (THE FIX) COMPLETE
-  2026-09-12. Task 1: applied the semantic-flag tag-selection fix to CURRENT mainline Scala3TreePickler.kt
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 3/7 plans. 34.1-03 (post-fix downstream
+  repair I) COMPLETE 2026-09-12. Task 1: ran the FULL default-leg `:kettle-testkit:test --rerun-tasks` sweep
+  against 34.1-02's exact HEAD (814a0dd), read the real JUnit XML (45 classes / 222 tests / 4 failures / 0
+  errors / 0 skipped -- +1 class/+5 tests vs Phase 34's own closing baseline, exactly matching 34.1-01's two
+  additive tests), and wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt: a FAILURE INVENTORY (one entry
+  per real XML <failure>, four total) each classified PREDICTED-PIN-FLIP (Http4kConsumerProofTest's Wildcard
+  block + RequestBodyConsumerProofTest's two MediaType-blocker methods, all three handed untouched to
+  34.1-04 per this plan's own constraint) or THIS-PLAN (ValueClassConsumerProofTest's AppliedIntRepo method),
+  UNEXPECTED COUNT: 0, plus a HANDOFF section. Task 2: flipped ValueClassConsumerProofTest's AppliedIntRepo
+  bar from a hard-asserted REFUSED to a measured FIXED (assertTrue(res.success) + assertFalse(contains
+  scala.MatchError: 162)), confirmed the located-diagnostic early-return branch is genuinely not taken, and
+  added runCatching-wrapped real JVM execution RECORDED (not hard-asserted) via a MARKER println -- measured
+  java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()', exactly the third, separate, newly-
+  exposed generic-bridge boxing defect 34.1-RESEARCH.md's reference diagnosis predicted, captured verbatim
+  for 34.1-06's triage-doc routing. Task 3: resolved FidelityReachProofTest's generic-supertype interface
+  delegation bar (IntRepo by GRepo of Int) as Case A after first fixing a masked, unrelated pre-existing typo
+  in the method's own embedded probe (class G extends GRepo[Integer], invariant-incompatible with IntRepo's
+  real GRepo[Int] parameter -- invisible pre-fix because the original scala.MatchError: 162 crash always
+  short-circuited compilation before the type-checker reached that line); re-measured, confirmed the
+  delegation construct genuinely compiles post-34.1-02, flipped the bar the same way, real JVM execution
+  recorded cleanly (MARKER: IntRepo delegation JVM execution -> 7, no boxing defect for this shape). Final
+  confirmation sweep: :kettle-testkit:test now shows exactly 3 remaining failures (Http4kConsumerProofTest x1,
+  RequestBodyConsumerProofTest x2) -- precisely the set this plan's own <verification> names as 34.1-04's to
+  own. Two Rule-1/Rule-3 auto-fixes (JVM-illegal '.' in two plan-literal method names, substituted '34-1-02';
+  the masked Integer/Int probe typo). Zero src/main changes anywhere; reachFixture's AppliedIntRepo comment
+  corrected (comment-only, byte-identical declaration); six pre-existing Phase 30/32 evidence files kept with
+  genuine post-fix content deltas (per 34.1-02's own precedent), three purely volatile ones reverted. No
+  gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-07 may tick them).
+  Commits: fa91089 (Task 1), 33de350 (Task 2), b14d52c (Task 3), plus this closing docs commit. Next: Phase
+  34.1 plan 04 (post-fix downstream repair II + SC2's rung-3 re-verification).
+  // PRIOR: 34.1-02 (THE FIX) COMPLETE 2026-09-12. Task 1: applied the semantic-flag tag-selection fix to
+  CURRENT mainline Scala3TreePickler.kt
   (re-verified line numbers, not blind-copied from the reference worktree) -- new companion constant
   SEMANTIC_APPLIED_TYPE_TAG = 161 (TastyFormat.APPLIEDtype()), a semantic: Boolean = false parameter
   threaded through typeRef/appliedType/upperBoundTree/andType/selfAwareTypeRef/selfAwareApplied, flipped
@@ -82,7 +112,20 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 2/7 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-02-PLAN.md — Phase 34.1's THE FIX plan (3 tasks). Task 1: applied the
+stopped_at: "Completed 34.1-03-PLAN.md — Phase 34.1's post-fix downstream repair I plan (3 tasks). Task 1:
+  ran the full :kettle-testkit:test --rerun-tasks sweep against 34.1-02's HEAD (814a0dd), 45c/222t/4f/0e read
+  from real JUnit XML, wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt with a 4-entry FAILURE INVENTORY
+  (UNEXPECTED COUNT: 0) and a HANDOFF naming 34.1-04 as owner of 3 entries. Task 2: flipped
+  ValueClassConsumerProofTest's AppliedIntRepo bar REFUSED -> FIXED with real JVM execution RECORDED (MARKER:
+  NoSuchMethodError on AppliedIntRepo.of(), a new generic-bridge finding routed to 34.1-06). Task 3: resolved
+  FidelityReachProofTest's IntRepo delegation bar as Case A after fixing a masked Integer/Int probe typo
+  (Rule 1); JVM execution recorded cleanly (returns 7). Final sweep: exactly 3 failures remain
+  (Http4kConsumerProofTest x1, RequestBodyConsumerProofTest x2), matching 34.1-04's own handoff exactly. Zero
+  src/main changes; reachFixture's AppliedIntRepo comment corrected (comment-only). No gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 stay unticked. Commits: fa91089, 33de350, b14d52c, plus this
+  closing docs commit. Next: Phase 34.1 plan 04 (post-fix downstream repair II + SC2's rung-3
+  re-verification).
+  // PRIOR: Completed 34.1-02-PLAN.md — Phase 34.1's THE FIX plan (3 tasks). Task 1: applied the
   semantic-flag tag-selection fix to Scala3TreePickler.kt (semantic: Boolean threaded through
   typeRef/appliedType family, flipped true at identTpt/classLevelTypeParam's TYPEBOUNDS/
   selfAwareCtorParamTpt's applied branch + new SEMANTIC_APPLIED_TYPE_TAG = 161); :kettle-tasty-emitter:test
@@ -450,8 +493,33 @@ stopped_at: "Completed 34.1-02-PLAN.md — Phase 34.1's THE FIX plan (3 tasks). 
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T01:30:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-02-PLAN.md (Phase 34.1's THE FIX plan, 3 tasks). Task 1:
+last_updated: "2026-09-12T02:45:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-03-PLAN.md (Phase 34.1's post-fix downstream repair I plan,
+  3 tasks). Task 1: ran the full :kettle-testkit:test --rerun-tasks sweep against 34.1-02's HEAD (814a0dd),
+  read the real JUnit XML (45c/222t/4f/0e, +1c/+5t vs Phase 34's own closing baseline, matching 34.1-01's two
+  additive tests), wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt: a 4-entry FAILURE INVENTORY (each
+  classified PREDICTED-PIN-FLIP or THIS-PLAN), UNEXPECTED COUNT: 0, and a HANDOFF naming 34.1-04 as owner of
+  Http4kConsumerProofTest's Wildcard block + RequestBodyConsumerProofTest's two MediaType-blocker methods.
+  Task 2: flipped ValueClassConsumerProofTest's AppliedIntRepo bar REFUSED -> FIXED
+  (assertTrue(res.success)+assertFalse(contains MatchError:162)), added runCatching-wrapped real JVM
+  execution RECORDED not hard-asserted -- measured java.lang.NoSuchMethodError: 'int
+  kettle.reach.AppliedIntRepo.of()', a new generic-bridge boxing defect matching 34.1-RESEARCH.md's own
+  reference-diagnosis prediction exactly, routed to 34.1-06. Task 3: resolved FidelityReachProofTest's
+  generic-supertype delegation bar (IntRepo by GRepo of Int) as Case A after first fixing a masked,
+  pre-existing Integer/Int typo in its own embedded probe (Rule 1 -- invisible pre-fix because the original
+  scala.MatchError: 162 crash always short-circuited the compile before reaching that line); re-measured,
+  confirmed the delegation construct genuinely compiles, flipped the bar, real JVM execution recorded cleanly
+  (returns 7, no boxing defect for this shape). Final confirmation sweep: exactly 3 failures remain
+  (Http4kConsumerProofTest x1, RequestBodyConsumerProofTest x2), precisely 34.1-04's own handoff set. One
+  Rule-3 auto-fix (JVM forbids literal '.' in method names; both plan-literal '(34.1-02)' names substituted
+  to '(34-1-02)') plus the Rule-1 probe-typo fix above. Zero src/main changes anywhere; reachFixture's
+  AppliedIntRepo comment corrected (comment-only, byte-identical declaration); six pre-existing Phase 30/32
+  evidence files kept with genuine post-fix content deltas (32-01/32-02's own frozen RED-baseline/known-gap
+  snapshots naturally refreshed by this plan's own full re-run), three purely volatile ones reverted. No
+  gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-07 may tick them).
+  Commits: fa91089 (Task 1), 33de350 (Task 2), b14d52c (Task 3), plus this closing docs commit. Next: Phase
+  34.1 plan 04 (post-fix downstream repair II + SC2's rung-3 re-verification).
+  // PRIOR: 2026-09-12 — completed 34.1-02-PLAN.md (Phase 34.1's THE FIX plan, 3 tasks). Task 1:
   applied the semantic-flag tag-selection fix to CURRENT mainline Scala3TreePickler.kt (re-verified line
   numbers): new SEMANTIC_APPLIED_TYPE_TAG = 161 companion constant, semantic: Boolean = false threaded
   through typeRef/appliedType/upperBoundTree/andType/selfAwareTypeRef/selfAwareApplied, flipped true at
@@ -832,8 +900,8 @@ progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 34
-  completed_plans: 28
-  percent: 71
+  completed_plans: 30
+  percent: 88
 ---
 
 # Project State
