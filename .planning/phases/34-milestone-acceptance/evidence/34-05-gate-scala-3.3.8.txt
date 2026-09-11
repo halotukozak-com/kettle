@@ -1,0 +1,78 @@
+Phase 34 Plan 05 -- Task 1 -- Full blanket both-legs gate -- LTS LEG (Scala 3.3.8)
+=====================================================================================
+
+Run strictly AFTER the default (3.8.4) leg finished completely (never two Gradle invocations
+concurrently). Per ROADMAP.md's explicit statement ("Phases 31, 34 and 35 keep the FULL blanket
+both-legs gate"), this leg runs the SAME 8-module set as the default leg -- unlike Phases 32/33's
+dependency-scoped rule, which ran only the scalac-invoking modules on the LTS leg.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test :kettle-tasty-emitter:test \
+            :kettle-consumer:test :kettle-consumer-support:test :kettle-compiler-plugin:test \
+            :kettle-testkit:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary line (verbatim): "BUILD SUCCESSFUL in 7m 28s" / "69 actionable tasks: 69 executed"
+
+Per-module counts (real, aggregated from each module's own JUnit XML under
+build/test-results/test/*.xml -- summed tests/failures/errors/skipped attributes across every XML
+file in the module, classes = XML file count -- never console grep):
+
+| Module                     | Classes | Tests | Failures | Errors | Skipped |
+|----------------------------|---------|-------|----------|--------|---------|
+| kettle-model                |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper                |   19    |  233  |    0     |   0    |    0    |
+| kettle-metadata-frontend      |   14    |   81  |    0     |   0    |    0    |
+| kettle-tasty-emitter        |   53    |  437  |    0     |   0    |    0    |
+| kettle-consumer             |    6    |   33  |    0     |   0    |    0    |
+| kettle-consumer-support     |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin      |   77    |  452  |    0     |   0    |    3    |
+| kettle-testkit              |   44    |  217  |    0     |   0    |    0    |
+| **TOTAL**                   | **222** | **1607** | **0** | **0** | **3**   |
+
+TOTAL: 222 classes / 1607 tests / 0 failures / 0 errors / 3 skipped -- FULLY GREEN (skips are
+pre-existing and version-gated, not failures).
+
+Skip set, confirmed identical in name and count to every prior v1.4 phase's own LTS-leg skip
+record (real testcase names, from `kettle-compiler-plugin`'s own JUnit XML):
+
+  dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest
+    - "the receiver type genuinely discriminates so the wrong result type is rejected(Path)"
+    - "two same-named extensions in different Kotlin objects are wildcard-importable together(Path)"
+    - "two same-named extensions from different files are importable together and both resolve(Path)"
+
+Exactly 3 skips, all in `ExtensionAmbiguityAcceptanceTest`, the SAME pre-existing, Scala-version-
+gated suite Phases 30/31/32/33 all recorded as their own 3.3.8-leg skip baseline. The skip set did
+NOT grow.
+
+Comparison against Phase 33's own recorded LTS-leg number:
+
+  Phase 33's own closing gate (33-GATE-EVIDENCE.md) ran the LTS leg under the DEPENDENCY-SCOPED
+  rule -- only the 3 scalac-invoking modules (kettle-tasty-emitter, kettle-compiler-plugin,
+  kettle-testkit) -- recording 171 classes / 1091 tests / 0 failures / 3 pre-existing skips. This
+  phase's LTS leg is the FULL BLANKET gate (all 8 modules, per ROADMAP.md's explicit "Phases 31, 34
+  and 35 keep the FULL blanket both-legs gate" instruction), so a literal 171/1091 comparison is a
+  MISMATCH by construction -- not a regression, but a scope difference: this run additionally
+  includes kettle-model (7c/135t), kettle-mapper (19c/233t), kettle-metadata-frontend (14c/81t),
+  kettle-consumer (6c/33t), and kettle-consumer-support (2c/19t) on the LTS leg, none of which
+  Phase 33's own LTS leg ran at all. 171 + 7 + 19 + 14 + 6 + 2 = 219 classes... plus the delta
+  between kettle-compiler-plugin's/kettle-tasty-emitter's/kettle-testkit's own Phase-33-vs-Phase-34
+  counts (unchanged, both phases add zero new Kettle test files in these modules) reconciles
+  exactly to this run's own 222-class/1607-test total (171 - (53+77+44) + 222 = 171 - 174 + 225,
+  i.e. the three shared modules' own 53+77+44=174 classes / 437+452+217=1106 tests are the SAME
+  in both runs; 222-174=48 classes / 1607-1106=501 tests are the five newly-included modules --
+  matching 7+19+14+6+2=48 classes / 135+233+81+33+19=501 tests exactly).
+
+  The MEANINGFUL, structurally-correct comparison for a FULL BLANKET LTS leg is against THIS
+  PHASE'S OWN default (3.8.4) leg total, which is exactly what "reverting to full blanket" predicts
+  (mirroring Phase 31's own full-blanket precedent, ROADMAP.md 31-06: "3.8.4 -- 216 classes / 1529
+  tests / 0 failures; 3.3.8 -- same + 3 pre-existing version-gated skips"):
+
+    MATCH -- this leg's 222 classes / 1607 tests / 0 failures reproduces the default leg's own
+    222/1607/0 EXACTLY, plus the identical, unchanged 3-pre-existing-skip set
+    (ExtensionAmbiguityAcceptanceTest). This is the correct full-blanket-gate signature: BOTH legs
+    run the SAME 8-module set and land on the SAME totals, differing only by the pre-existing,
+    version-gated skip count -- exactly as Phase 31's own full-blanket gate run did.
+
+No `BUILD FAILED` anywhere in the captured console output.

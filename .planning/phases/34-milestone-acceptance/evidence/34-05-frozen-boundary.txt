@@ -1,0 +1,79 @@
+Phase 34 Plan 05 -- Task 1 -- Frozen boundary, independently re-derived over the FULL 34-01-through-34-05 range
+====================================================================================================================
+
+Anchor derivation (git-log-derived, never a hardcoded SHA):
+
+  $ FIRST=$(git log --format=%H --reverse -- .planning/phases/34-milestone-acceptance/ | head -1)
+  $ echo $FIRST
+  8560273ef15e094641c4faf0dc1f8f59daf33676   ("docs(34): add phase context -- Milestone Acceptance real-library showcase")
+  $ ANCHOR=$(git rev-parse 8560273ef15e094641c4faf0dc1f8f59daf33676^)
+  $ echo $ANCHOR
+  8cab250bbfd9e8c10cbebd28de00cf291c8b9214   ("docs(33): close Phase 33 -- MULTIFILE-01/02 Validated")
+
+Anchor: `8cab250bbfd9e8c10cbebd28de00cf291c8b9214` -- the parent of Phase 34's own first commit
+(Phase 33's own closing commit). This anchor covers 34-01 through 34-04 PLUS this closing plan
+(34-05) itself, i.e. the FULL phase range.
+
+Full commit list in range (`git log --oneline 8cab250b..HEAD`, 21 commits):
+
+  4d5e46a docs(34-04): complete verify.sh + 34-ACCEPTANCE.md plan
+  11ea373 docs(34-04): 34-ACCEPTANCE.md -- map ROADMAP Phase 34's four SCs to captured evidence
+  1c805bc feat(34-04): verify.sh -- automated fragment-assertion wrapper around ./run.sh
+  a584802 docs(34-03): hand-edit ROADMAP.md/STATE.md progress -- interrupted by stall
+  ef75087 docs(34-03): rewrite README.md "What this found" -- disclosure-first, fixed-by-phase vs still-residual
+  eebca8a docs(34-03): route a fourth A1-family emission site (okio.ByteString) to v1.5 triage
+  6890a33 feat(34-03): HttpSection -- real okhttp3.RequestBody construction (ByteArray overload + previously-abstract methods)
+  ece08a0 docs(34-02): route two new http4k companion-backing findings to v1.5 triage
+  1b5b75a docs(34-02): complete DateTimeSection/EventApi real-library plan
+  c56e21b feat(34-02): EventApi -- real http4k server (Request/Response/SunHttp), BodyMode proof
+  ed0acb6 feat(34-02): DateTimeSection + domain model -- real kotlinx.datetime.LocalDateTime
+  824c081 docs(33): commit independent VERIFICATION.md -- PASS 7/7
+  a793233 docs(34-01): complete Wave-0 routing spike + build.sbt wiring plan
+  b2f02ed chore(34-01): wire http4k/kotlinx-datetime/okhttp into consumer-showcase build.sbt
+  9a7fb29 docs(34-01): record RED verdict for http4k routing-DSL spike
+  20e8382 docs(34): correct stale HttpSection comment citing fixed corruption bug
+  c005778 docs(34): create phase plan
+  90eed47 docs(phase-34): add validation strategy
+  b96a223 docs(34): research milestone acceptance -- real-library consumer showcase rewrite
+  8560273 docs(34): add phase context -- Milestone Acceptance real-library showcase
+
+CHECK 1 -- global sweep, glob `*/src/main/*`, whole repository:
+
+  $ git diff --name-only 8cab250b..HEAD -- '*/src/main/*'
+  examples/consumer-showcase/src/main/scala/Main.scala
+
+  This one hit is `examples/consumer-showcase`'s OWN `src/main` -- the example project this WHOLE
+  phase exists to rewrite (per ROADMAP.md Phase 34's own "Unfrozen this phase" line: "none expected
+  -- this phase only touches examples/consumer-showcase/"). It is NOT a Kettle module; the raw glob
+  cannot distinguish "Kettle engine src/main" from "an example project's own src/main" by path shape
+  alone, since both happen to be named `src/main`.
+
+CHECK 2 -- Kettle-module-SCOPED sweep (the substantive check this plan's own constraint requires --
+"no src/main changes are expected in ANY Kettle module"), excluding `examples/`:
+
+  $ git diff --name-only 8cab250b..HEAD -- '*/src/main/*' ':!examples/*'
+  (no output)
+
+  EMPTY, as required. Zero `src/main` changes anywhere in any Kettle module
+  (`kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`,
+  `kettle-consumer`, `kettle-consumer-support`, `kettle-compiler-plugin`, `kettle-testkit`,
+  `kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin`) across the FULL 34-01-through-
+  34-05 range.
+
+CHECK 3 -- every non-`.planning/` file changed anywhere in the repository, confirmed to live
+entirely under `examples/consumer-showcase/`:
+
+  $ git diff --name-only 8cab250b..HEAD | grep -v '^\.planning/' | sort
+  examples/consumer-showcase/README.md
+  examples/consumer-showcase/build.sbt
+  examples/consumer-showcase/src/main/scala/Main.scala
+  examples/consumer-showcase/verify.sh
+
+  All FOUR non-`.planning/` files changed across the whole phase live under
+  `examples/consumer-showcase/` -- exactly the scope ROADMAP.md predicts. No other file, in any
+  Kettle module or elsewhere in the repository, was touched.
+
+Verdict: the frozen boundary HOLDS over the full phase range. Zero Kettle-module `src/main`
+changes; every OTHER (non-`.planning/`) changed file lives under `examples/consumer-showcase/`
+(`README.md`, `build.sbt`, `src/main/scala/Main.scala`, `verify.sh`) -- exactly matching this
+phase's own "Unfrozen this phase: none expected" scope from ROADMAP.md's "### Phase 34" section.

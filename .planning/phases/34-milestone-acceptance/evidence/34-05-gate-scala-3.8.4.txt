@@ -1,0 +1,49 @@
+Phase 34 Plan 05 -- Task 1 -- Full blanket both-legs gate -- DEFAULT LEG (Scala 3.8.4)
+=========================================================================================
+
+This is Phase 34's own final full-milestone regression confirmation: the FULL BLANKET both-legs
+gate (reverting from Phases 32/33's dependency-scoped rule), per ROADMAP.md's own "Phases 31, 34
+and 35 keep the FULL blanket both-legs gate" statement. The SAME 8-module set runs on BOTH legs
+(unlike the dependency-scoped rule). Phase 34 adds ZERO new Kettle test files -- only
+examples/consumer-showcase/ changed -- so this run is expected to reproduce Phase 33's own closing
+baseline counts exactly.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test :kettle-tasty-emitter:test \
+            :kettle-consumer:test :kettle-consumer-support:test :kettle-compiler-plugin:test \
+            :kettle-testkit:test --rerun-tasks
+
+Exit code: 0
+Gradle summary line (verbatim): "BUILD SUCCESSFUL in 9m 10s" / "69 actionable tasks: 69 executed"
+
+Per-module counts (real, aggregated from each module's own JUnit XML under
+build/test-results/test/*.xml -- summed tests/failures/errors/skipped attributes across every XML
+file in the module, classes = XML file count -- never console grep):
+
+| Module                     | Classes | Tests | Failures | Errors | Skipped |
+|----------------------------|---------|-------|----------|--------|---------|
+| kettle-model                |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper                |   19    |  233  |    0     |   0    |    0    |
+| kettle-metadata-frontend      |   14    |   81  |    0     |   0    |    0    |
+| kettle-tasty-emitter        |   53    |  437  |    0     |   0    |    0    |
+| kettle-consumer             |    6    |   33  |    0     |   0    |    0    |
+| kettle-consumer-support     |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin      |   77    |  452  |    0     |   0    |    0    |
+| kettle-testkit              |   44    |  217  |    0     |   0    |    0    |
+| **TOTAL**                   | **222** | **1607** | **0** | **0** | **0**   |
+
+TOTAL: 222 classes / 1607 tests / 0 failures / 0 errors / 0 skipped -- FULLY GREEN.
+
+Comparison against Phase 33's own closing baseline (33-GATE-EVIDENCE.md: default leg 222 classes /
+1607 tests / 0 failures):
+
+  MATCH -- 222/222 classes, 1607/1607 tests, 0/0 failures. EXACT MATCH, as expected -- Phase 34
+  added zero new Kettle test files (only examples/consumer-showcase/ changed).
+
+Notable test classes confirmed present and GREEN in this run, per module (spot-check, not
+exhaustive): kettle-testkit's Http4kConsumerProofTest, KotlinxDatetimeConsumerProofTest,
+RequestBodyConsumerProofTest, OkHttpConsumerProofTest, MultiFileClassGroundTruthTest,
+MultiFileFacadeFixtureTest, DataObjectFixtureTest, CorruptedClassfileFixtureTest, RequestBodyFixtureTest
+all PASSED; kettle-compiler-plugin's DifferentialEquivalenceTest PASSED. No `BUILD FAILED` anywhere
+in the captured console output.
