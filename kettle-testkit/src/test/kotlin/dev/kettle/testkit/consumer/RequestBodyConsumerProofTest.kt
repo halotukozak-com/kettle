@@ -35,9 +35,10 @@ import java.util.zip.ZipFile
  * reverted `kettle-mapper` / `kettle-tasty-emitter` patches + real scalac 3.3.8 compile/execute); this
  * file is the committed, re-runnable proof, NOT a re-investigation.
  *
- * **EXPECTED STATE UNTIL 32-03 LANDS: method 3 is RED; the rest are GREEN.** (32-02 MEASURED, see below,
- * that the ABSTRACT-02 real-scalac-SUBCLASS half is blocked by a pre-existing v1.5 defect and cannot be
- * the RED/GREEN bar the plan first envisaged -- methods 5 & 6 are re-cast as pinned-blocker records.)
+ * **EXPECTED STATE: all six methods are GREEN.** (32-02 MEASURED that the ABSTRACT-02 real-scalac-SUBCLASS
+ * half was blocked by a pre-existing okhttp3.MediaType `APPLIEDtpt`/162 crash and could not be the RED/GREEN
+ * bar the plan first envisaged -- methods 5 & 6 were re-cast as pinned-blocker records. v1.4 Phase 34.1
+ * (A1FIX-01) FIXED that blocker; 34.1-04 re-opened methods 5 & 6 as the real ABSTRACT-02 RED/GREEN bar.)
  * - method 1 (`... surface still has the measured 15 create overloads and 6-method abstractness split`) --
  *   the anti-vacuity surface guard AND the `javap`-side of ABSTRACT-02 -- re-measures the real jar's own
  *   bytecode with ASM. GREEN from the start.
@@ -63,25 +64,30 @@ import java.util.zip.ZipFile
  * - method 4 (`referencing RequestBody at all resolves`) -- MEASURED REFINEMENT: a bare `classOf` type
  *   reference to `okhttp3.RequestBody` RESOLVES today despite the broken `create` overloads -- BYTEARRAY-01's
  *   "referencing RequestBody at all fails" clause is companion-reaching-path specific. GREEN now.
- * - method 5 (`... blocked by the pre-existing okhttp3 MediaType APPLIEDtpt-162 crash`) -- MEASURED, 32-02:
- *   ANY Scala subclass of the real derived `okhttp3.RequestBody` fails to compile because completing
- *   `RequestBody`'s genuinely-abstract `contentType(): MediaType` reads `okhttp3/MediaType.tasty` which
- *   crashes real dotc with `scala.MatchError: 162` (`APPLIEDtpt`) -- the SAME pre-existing A1 generics
- *   family as Phase 30's `Handshake` / Phase 31's `Wildcard`, a NEW emission site, routed to v1.5,
- *   NOT fixed by 32-04. Method 5 PINS that blocker (asserts the failure is exactly it, and carries no
- *   `kotlin.type.*` conflation). The ABSTRACT-02 real-scalac-SUBCLASS half is therefore carried in v1.4
- *   by the SYNTHETIC `RequestBodyFixtureTest` (32-01) plus method 1's ASM measurement.
- * - method 6 (`a bare subclass ... fails only on the MediaType blocker with no ByteArray conflation`) --
- *   non-conflation guard: the three issues in RequestBody's closure (BYTEARRAY 32-03 / ABSTRACT 32-04 /
- *   MediaType-162 v1.5) do not mask each other. GREEN before and after 32-03/32-04.
+ * - method 5 (`a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162
+ *   blocker is FIXED (34-1-02)`) -- MEASURED FIXED by v1.4 Phase 34.1 (A1FIX-01): the pre-existing
+ *   `okhttp3/MediaType.tasty` `scala.MatchError: 162` (`APPLIEDtpt`) crash -- the SAME A1 generics family as
+ *   Phase 30's `Handshake` / Phase 31's `Wildcard` -- is GONE. Method 5 now carries the full ABSTRACT-02
+ *   real-library RED/GREEN bar: a real Scala subclass of the real, unmodified `okhttp3.RequestBody`
+ *   implementing both genuinely-abstract members (`contentType`/`writeTo`) compiles clean, closing the
+ *   real-scalac-SUBCLASS half of ABSTRACT-02 that Phase 32 could only carry via the SYNTHETIC
+ *   `RequestBodyFixtureTest` (32-01) plus method 1's ASM measurement.
+ * - method 6 (`a bare subclass ... no longer hits the MediaType blocker and has no ByteArray conflation`) --
+ *   non-conflation guard, re-measured post-34.1-02: the MediaType/162 crash is GONE, but a bare subclass with
+ *   NO overrides still genuinely needs to be abstract (both `contentType`/`writeTo` are real, legitimate
+ *   unimplemented members) -- re-pinned by REASON instead of by the old MediaType/162 signature. Confirms
+ *   BYTEARRAY (32-03) and the old MediaType/162 blocker still do not mask a genuine ABSTRACT (32-04) "needs
+ *   to be abstract" diagnostic.
  *
  * The BYTEARRAY-02 RED signature (32-RESEARCH.md, measured against real scalac):
  * ```
  *   Cannot resolve reference to type kotlin.type.ByteArray.
  * ```
  * The ABSTRACT-02 "needs to be abstract" RED (`contentLength`/`isDuplex`/`isOneShot`/`sha256` wrongly
- * listed as unimplemented) is demonstrated against the SYNTHETIC fixture in `RequestBodyFixtureTest`
- * (32-01) -- against real okhttp it is pre-empted by the okhttp3.MediaType `scala.MatchError: 162` above.
+ * listed as unimplemented) was originally demonstrated only against the SYNTHETIC fixture in
+ * `RequestBodyFixtureTest` (32-01), since against real okhttp it used to be pre-empted by the okhttp3.MediaType
+ * `scala.MatchError: 162` above. FIXED by v1.4 Phase 34.1 (A1FIX-01): method 5 below now demonstrates the
+ * same GREEN bar against the real, unmodified okhttp3.RequestBody too.
  *
  * Two pre-existing, OUT-OF-SCOPE okhttp defects must NOT be mistaken for this phase's bugs and must NOT be
  * fixed here: (a) `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty` -- routed to v1.5 at
@@ -536,31 +542,29 @@ class RequestBodyConsumerProofTest {
     // ---------------------------------------------------------------------------------------------------
     // Method 5 -- ROADMAP SC4, abstract half (ABSTRACT-02): the REAL-okhttp real-scalac-subclass probe.
     //
-    // MEASURED, 32-02: ANY Scala subclass of the real derived `okhttp3.RequestBody` -- even one that
-    // overrides nothing and never names `okhttp3.MediaType` -- fails to compile, because completing
-    // `RequestBody`'s own members forces dotc to read the genuinely-abstract `contentType(): MediaType`,
-    // which reads `okhttp3/MediaType.tasty`, which crashes real dotc with `scala.MatchError: 162`
-    // (`APPLIEDtpt`, tree tag 162). This is the SAME pre-existing A1 generics family as Phase 30's
-    // `okhttp3/Handshake` and Phase 31's `Wildcard`/`Lens` (`.planning/research/unsupported-construct-
-    // triage.md` § A1; `.planning/research/post-v1.4-candidates.md` § A) -- a PREVIOUSLY-UNMEASURED
-    // emission site (`okhttp3.MediaType`), NOT a sixth v1.4 gap, and NOT something 32-04's `isAbstract`
-    // fix addresses. It is routed to v1.5 exactly as `Wildcard` was in 31-02 (recorded-not-fixed).
+    // MEASURED, 34.1-02/34.1-03: the pre-existing okhttp3.MediaType APPLIEDtpt/162 crash this method used to
+    // pin (`scala.MatchError: 162` while completing `RequestBody`'s genuinely-abstract `contentType():
+    // MediaType`) is GONE -- FIXED by v1.4 Phase 34.1's semantic-flag tag-selection fix (A1FIX-01), the same
+    // mechanism that fixed Phase 30's `okhttp3/Handshake` and Phase 31's `Wildcard`.
     //
-    // So the real-okhttp real-scalac-SUBCLASS half of ABSTRACT-02 is BLOCKED pending the v1.5 A1 fix.
-    // What DOES carry ABSTRACT-02 at rung 3 in v1.4:
-    //   * method 1 above -- the real `okhttp3.RequestBody` bytecode's own abstract/concrete/final flags
-    //     re-measured with ASM (the `javap`-side of ABSTRACT-02's own two-part wording);
-    //   * `RequestBodyFixtureTest` (32-01) method `a Scala subclass implements only the genuinely
-    //     abstract members` -- a real scalac subclass of a real-`RequestBody`-shaped Kotlin fixture,
-    //     compiled + executed clean (the real-scalac-subclass side), with NO MediaType-style blocker.
+    // 34.1-04 auto-fix (Rule 1, masked pre-existing probe gap -- same category as 34.1-03's Integer/Int
+    // typo): the ORIGINAL probe (32-02) overrode ONLY `writeTo`, leaving `contentType()` unimplemented --
+    // invisible pre-fix because the MediaType/162 crash always aborted compilation before dotc could check
+    // whether the subclass was complete. Post-fix, dotc correctly reports a real, non-A1 "needs to be
+    // abstract" diagnostic for the still-missing `contentType()` override (MEASURED in
+    // evidence/34.1-03-testkit-sweep-scala-3.8.4.txt) -- a genuine Scala completeness requirement, not a
+    // Kettle bug. Implementing `contentType()` alongside `writeTo()` is required to prove the real
+    // ABSTRACT-02 compile-success bar this method now carries; see 34.1-04-SUMMARY.md.
     //
-    // This method PINS the blocker: it asserts the failure is EXACTLY the characterised MediaType/162
-    // crash and nothing else, so the blocker cannot silently change shape or start masking a real
-    // Kettle-Phase-32 regression.
+    // This method now carries the full ABSTRACT-02 real-library RED/GREEN bar: a real Scala subclass of the
+    // real, unmodified `okhttp3.RequestBody` implementing BOTH genuinely-abstract members compiles clean,
+    // proving `contentLength()`/`isDuplex()`/`isOneShot()`/`sha256()` are correctly NON-abstract in the real
+    // bytecode -- something Phase 32 could only carry via ASM measurement (method 1 above) plus a synthetic
+    // fixture (`RequestBodyFixtureTest`, 32-01).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a Scala subclass of the real RequestBody is blocked by the pre-existing okhttp3 MediaType APPLIEDtpt-162 crash`(
+    fun `a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker is FIXED (34-1-02)`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -569,9 +573,18 @@ class RequestBodyConsumerProofTest {
             """
             package kettle.consumer.requestbody
 
-            // Overrides ONLY writeTo(...); never names okhttp3.MediaType. Still cannot compile -- see KDoc.
+            // Overrides BOTH genuinely-abstract members (contentType/writeTo). 34.1-04 auto-fix: the
+            // ORIGINAL probe (32-02) overrode only writeTo, which the pre-existing MediaType/162 crash
+            // always masked as "still can't compile" regardless; post-fix, dotc correctly requires
+            // contentType() too (a real, non-A1 "needs to be abstract" diagnostic) -- implementing it here
+            // is required to prove the real ABSTRACT-02 compile-success bar.
             class MyRequestBodyOnlyWriteTo extends okhttp3.RequestBody {
+              override def contentType(): okhttp3.MediaType = null
               override def writeTo(sink: okio.BufferedSink): Unit = { sink.writeUtf8("hi"); () }
+            }
+
+            object MyRequestBodyOnlyWriteToRunner {
+              def run(): String = new MyRequestBodyOnlyWriteTo().isDuplex().toString
             }
             """.trimIndent()
         val result =
@@ -586,6 +599,22 @@ class RequestBodyConsumerProofTest {
         val mediaType162 =
             result.output.contains("scala.MatchError: 162") &&
                 (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class"))
+        // Real JVM execution, RECORDED not hard-asserted (this bar's own required proof is the COMPILE
+        // succeeding; a boxing/bridge defect on the executed value would be a SEPARATE, newly-found finding
+        // per this plan's own record-not-assert precedent, routed to 34.1-06 rather than fixed here).
+        val subclassExec =
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
+                    tmp.resolve("out-subclass"),
+                    "kettle.consumer.requestbody.MyRequestBodyOnlyWriteToRunner",
+                    "run",
+                )
+            }
+        val subclassExecMarker =
+            "MARKER: real okhttp3.RequestBody subclass JVM execution -> " +
+                subclassExec.fold({ "$it" }, { "THREW ${it::class.java.name}: ${it.message}" })
+        println("[RequestBodyConsumerProofTest] $subclassExecMarker")
         RequestBodyEvidence.record(
             "32-02-okhttp-abstract-subclass",
             buildString {
@@ -599,12 +628,17 @@ class RequestBodyConsumerProofTest {
                 appendLine("okhttp3/MediaType.tasty present in derived jar = ${"okhttp3/MediaType.tasty" in entries.keys}")
                 appendLine("failure IS the characterised okhttp3/MediaType scala.MatchError: 162 = $mediaType162")
                 appendLine("unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}")
-                appendLine("unimplemented members dotc listed (expected EMPTY -- compile dies first): ${unimplementedMembers(result.output)}")
+                appendLine(
+                    "unimplemented members dotc listed (expected EMPTY -- both abstract members implemented): " +
+                        "${unimplementedMembers(result.output)}",
+                )
+                appendLine()
+                appendLine(subclassExecMarker)
                 appendLine()
                 appendLine(
-                    "ABSTRACT-02 real-scalac-SUBCLASS half is BLOCKED pending v1.5's A1/APPLIEDtpt-162 fix " +
-                        "for okhttp3.MediaType. javap-side carried by method 1 (ASM); real-scalac-subclass " +
-                        "side carried by RequestBodyFixtureTest (32-01, synthetic).",
+                    "ABSTRACT-02 real-scalac-SUBCLASS half is FIXED by v1.4 Phase 34.1 (A1FIX-01): the " +
+                        "okhttp3.MediaType APPLIEDtpt/162 blocker is gone and a real Scala subclass of the " +
+                        "real, unmodified okhttp3.RequestBody compiles clean.",
                 )
                 appendLine()
                 appendLine(preExistingDefectMarkers(result.output))
@@ -620,19 +654,15 @@ class RequestBodyConsumerProofTest {
                 "not a missing-entry one). Derived okhttp3/ entries: " +
                 "${entries.keys.filter { it.startsWith("okhttp3/") }.sorted()}",
         )
-        // PIN the blocker: the subclass fails, and it fails EXACTLY with the characterised okhttp3.MediaType
-        // APPLIEDtpt/162 crash -- if this ever changes, someone must re-investigate before trusting this bar.
-        assertFalse(
-            result.success,
-            "MEASURED 32-02: subclassing the real okhttp3.RequestBody cannot compile pre-v1.5 (okhttp3.MediaType " +
-                "APPLIEDtpt/162). If it now COMPILES, the pre-existing A1 blocker was fixed -- re-open this test " +
-                "as the full ABSTRACT-02 real-library RED/GREEN bar.\n\n${result.output}",
-        )
         assertTrue(
+            result.success,
+            "MEASURED 34.1-02 (A1FIX-01): subclassing the real, unmodified okhttp3.RequestBody now COMPILES -- " +
+                "okhttp3.MediaType's APPLIEDtpt/162 blocker is fixed. This is ABSTRACT-02's real-library " +
+                "RED/GREEN bar, reopened exactly as 32-02's own failure message instructed.\n\n${result.output}",
+        )
+        assertFalse(
             mediaType162,
-            "the failure must be EXACTLY the characterised pre-existing okhttp3/MediaType `scala.MatchError: 162` " +
-                "(APPLIEDtpt, A1 family, v1.5). A DIFFERENT failure signature means either a Kettle-Phase-32 " +
-                "regression or a new gap -- STOP and investigate.\n\n${result.output}",
+            "the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT post-34.1-02.\n\n${result.output}",
         )
         // Non-conflation: the abstract-subclass path must NOT also surface BYTEARRAY's `kotlin.type.*`
         // unresolvable reference -- the two bugs are independent (32-04 vs 32-03).
@@ -641,20 +671,36 @@ class RequestBodyConsumerProofTest {
             "the abstract-subclass probe must not surface any `kotlin.type.<X>` reference -- BYTEARRAY " +
                 "(32-03) and ABSTRACT (32-04) are independent bugs.\n\n${result.output}",
         )
+        // ABSTRACT-02's own payoff: contentLength()/isDuplex()/isOneShot()/sha256() are correctly
+        // NON-abstract in the real bytecode -- proven here by the real-library compile itself never listing
+        // them as unimplemented, a bar Phase 32 could only carry via ASM measurement (method 1) plus a
+        // synthetic fixture (RequestBodyFixtureTest, 32-01).
+        assertTrue(
+            needsToBeAbstractBlock(result.output) == null,
+            "no 'needs to be abstract' diagnostic may appear now that both genuinely-abstract members " +
+                "(contentType/writeTo) are implemented.\n\n${result.output}",
+        )
+        assertTrue(
+            unimplementedMembers(result.output).isEmpty(),
+            "no unimplemented-member stub may be listed by dotc.\n\n${result.output}",
+        )
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 6 -- non-conflation / independence guard for the three issues touching the real RequestBody
-    // closure: (1) BYTEARRAY's `kotlin.type.ByteArray` (32-03's), (2) ABSTRACT's empty-rhs false-abstract
-    // (32-04's), (3) the pre-existing okhttp3.MediaType APPLIEDtpt/162 (v1.5's A1). A bare
-    // `extends okhttp3.RequestBody` with NO overrides fails PURELY with the MediaType/162 crash and with
-    // ZERO `kotlin.type.*` references -- proving (1) and (3) do not mask each other, and that the derived
-    // `okhttp3/RequestBody.tasty` itself is not corrupt (its class symbol resolves; only member completion
-    // reaches the bad MediaType). GREEN before AND after 32-03/32-04 (neither touches the MediaType path).
+    // Method 6 -- non-conflation / independence guard for the issues touching the real RequestBody closure:
+    // (1) BYTEARRAY's `kotlin.type.ByteArray` (32-03's), (2) ABSTRACT's genuine "needs to be abstract"
+    // diagnostic (32-04's own two-member split), (3) the NOW-FIXED (v1.4 Phase 34.1, A1FIX-01) pre-existing
+    // okhttp3.MediaType APPLIEDtpt/162 crash. A bare `extends okhttp3.RequestBody` with NO overrides no
+    // longer hits the MediaType/162 crash at all -- MEASURED (evidence/34.1-03-testkit-sweep-scala-3.8.4.txt):
+    // it instead fails with a real, legitimate "needs to be abstract" diagnostic listing BOTH genuinely-
+    // abstract members (`contentType`, `writeTo`) as unimplemented, with ZERO `kotlin.type.*` references --
+    // proving (1) and (2) still do not mask each other now that (3) is gone, and that the derived
+    // `okhttp3/RequestBody.tasty` itself is not corrupt (its class symbol resolves; member completion now
+    // reaches the real, correct "must implement" check instead of crashing).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a bare subclass of the real RequestBody fails only on the MediaType blocker with no ByteArray conflation`(
+    fun `a bare subclass of the real RequestBody no longer hits the MediaType blocker and has no ByteArray conflation`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -680,6 +726,14 @@ class RequestBodyConsumerProofTest {
                 appendLine()
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
+                appendLine("unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}")
+                appendLine("unimplemented members dotc listed = ${unimplementedMembers(result.output)}")
+                appendLine()
+                appendLine(
+                    "MEASURED 34.1-04: the MediaType/162 crash is GONE (v1.4 Phase 34.1, A1FIX-01); a bare " +
+                        "subclass now fails for a real, legitimate reason -- it genuinely needs to be " +
+                        "abstract, since neither contentType() nor writeTo() is overridden.",
+                )
                 appendLine()
                 appendLine(preExistingDefectMarkers(result.output))
                 appendLine("FULL COMPILER OUTPUT:")
@@ -687,21 +741,27 @@ class RequestBodyConsumerProofTest {
             },
         )
 
+        // Still fails -- but now for a real, legitimate "needs to be abstract" reason, not the old
+        // MediaType/162 crash.
         assertFalse(
             result.success,
-            "a bare subclass of the real okhttp3.RequestBody cannot compile pre-v1.5 (okhttp3.MediaType " +
-                "APPLIEDtpt/162). If it now compiles, the A1 blocker was fixed.\n\n${result.output}",
+            "a bare subclass of the real okhttp3.RequestBody (no overrides at all) must still fail to " +
+                "compile -- it implements neither genuinely-abstract member.\n\n${result.output}",
         )
         assertTrue(
-            result.output.contains("scala.MatchError: 162") &&
-                (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class")),
-            "the bare subclass must fail with the characterised pre-existing okhttp3/MediaType " +
-                "`scala.MatchError: 162`.\n\n${result.output}",
+            needsToBeAbstractBlock(result.output) != null,
+            "expected a real 'needs to be abstract' diagnostic (contentType/writeTo unimplemented) now that " +
+                "the MediaType/162 crash no longer pre-empts it.\n\n${result.output}",
+        )
+        assertFalse(
+            result.output.contains("scala.MatchError: 162"),
+            "the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT post-34.1-02 -- if it " +
+                "reappears, this is a genuine regression.\n\n${result.output}",
         )
         assertFalse(
             result.output.contains("kotlin.type."),
             "the bare-subclass path must not surface any `kotlin.type.<X>` reference -- BYTEARRAY (32-03) and " +
-                "the MediaType/162 blocker (v1.5) are independent.\n\n${result.output}",
+                "the now-fixed MediaType/162 blocker are independent.\n\n${result.output}",
         )
     }
 }
