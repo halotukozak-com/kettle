@@ -71,11 +71,14 @@ fun twice(u: UInt): UInt = u + u
  *  diagnostic -- the position-scoped erase never fires here, and `unrepresentableReason` keeps refusing. */
 fun idCount(ids: List<UserId>): Int = ids.size
 
-// --- 10. Generic-constructor / applied-parent APPLIEDtpt (162) -- keep the EXISTING refusal ------
+// --- 10. Generic-constructor / applied-parent APPLIEDtype (161) -- FIXED (34.1-02, A1FIX-01) -----
 // `class X : SomeInterface<Concrete>` -- a non-delegation applied class-path mixin parent. Per
-// FEATURE-PARITY.md row 27 / 16-04 this hits the pre-existing `Scala3TreePickler` gap: real scalac cannot
-// unpickle Kettle's emitted `APPLIEDtpt`(162)-shaped applied parent for ANY `class X : SomeInterface<Concrete>`
-// (`scala.MatchError: 162`). REFUSED -- asserted, NOT fixed (ROADMAP v1.2 cross-cutting rule).
+// FEATURE-PARITY.md row 27 / 16-04 this hit the pre-existing `Scala3TreePickler` gap through v1.3 and
+// v1.4 Phases 30-34: real scalac could not unpickle Kettle's emitted `APPLIEDtpt`(162)-shaped applied
+// parent for ANY `class X : SomeInterface<Concrete>` (`scala.MatchError: 162`). v1.4 Phase 34.1 (A1FIX-01)
+// FIXED this by writing the semantic `APPLIEDtype`(161) tag for an `IDENTtpt` node's own trailing type --
+// the tag real dotc's `readType()` reads for this grammar production -- instead of the tree-reader
+// `APPLIEDtpt`(162) tag that always crashed it.
 //
 // NB: the plan's literal shape `class Wrapper : Comparable<Wrapper>` does NOT reproduce the gap on the
 // metadata path -- `kotlin/Comparable` is a compiler built-in with no `.class` file, so the supertype

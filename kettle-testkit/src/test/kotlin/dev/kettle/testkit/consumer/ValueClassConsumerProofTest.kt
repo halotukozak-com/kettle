@@ -23,8 +23,11 @@ import java.util.zip.ZipFile
  * (`kettle.reach.*`). Records:
  *  - **SHIPPED** -- `render(mint(42L))` / `slugify("Hello")` / `twice(21)` compile `-Werror` and EXECUTE;
  *  - **REFUSED (FUTURE-05)** -- `idCount(List<UserId>)` is refused with a located `FUTURE-05` diagnostic;
- *  - **REFUSED (APPLIEDtpt/162)** -- `class Wrapper : Comparable<Wrapper>` is refused with the EXISTING
- *    pre-existing pickler gap (`scala.MatchError: 162`), asserted, NOT fixed.
+ *  - **FIXED (34.1-02)** -- `class AppliedIntRepo : GRepo<Int>` (an APPLIED type in a class's own PARENT
+ *    position, the same `identTpt`-applied-trait-parent mechanism v1.2 Phase 24 measured REFUSED via
+ *    `scala.MatchError: 162`) now compiles: A1FIX-01's `semantic`-flag tag-selection fix writes the semantic
+ *    `APPLIEDtype`(161) tag real dotc's `readType()` expects, instead of the tree-reader `APPLIEDtpt`(162)
+ *    tag that always crashed it.
  */
 class ValueClassConsumerProofTest {
     private val reachFixtureJar: Path =
@@ -190,10 +193,19 @@ class ValueClassConsumerProofTest {
         println("[ValueClassConsumerProofTest] idCount(List<UserId>) REFUSED FUTURE-05 on Scala ${ScalaOracle.scalaVersion}: ${future05.map { it.render() }}")
     }
 
-    // --- REFUSED: class X : Interface<Concrete> (APPLIEDtpt / 162) -- keep the existing refusal --
+    // --- FIXED (34.1-02): class X : Interface<Concrete> (APPLIEDtpt/162 -> APPLIEDtype/161) --
 
+    /**
+     * **MEASURED (34.1-03): a NEW, THIRD, newly-exposed defect surfaces once the compile itself succeeds.**
+     * Real JVM execution of `new AppliedIntRepo(5).of()` throws
+     * `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` -- a boxing-at-the-generic-bridge
+     * mismatch between Kettle's emitted TASTY (which expects a specialized `int of()` for `GRepo<Int>`) and
+     * real kotlinc's actual bytecode for this shape. NOT this phase's to fix; recorded here (not
+     * hard-asserted) and routed forward by name via 34.1-06's triage-doc update, per this plan's own
+     * "record real reason, never silently absorb" discipline.
+     */
     @Test
-    fun `class X extending Interface of Concrete is REFUSED with the existing APPLIEDtpt 162 gap, not fixed`(
+    fun `class X extending Interface of Concrete now compiles -- the APPLIEDtpt 162 gap is FIXED (34-1-02)`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -207,8 +219,8 @@ class ValueClassConsumerProofTest {
             println("[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located")
             return
         }
-        // No derive-time diagnostic on the metadata path: prove the consumer compile fails LOUDLY with the
-        // pre-existing APPLIEDtpt/162 pickler gap (scala.MatchError: 162), NOT fixed here.
+        // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
+        // pre-existing APPLIEDtpt/162 pickler gap (scala.MatchError: 162) FIXED by 34.1-02.
         val src =
             """
             package kettle.consumer.reach
@@ -219,16 +231,33 @@ class ValueClassConsumerProofTest {
             """.trimIndent()
         val out = tmp.resolve("applied-parent-out")
         val res = ConsumerJarOracle.compile(mapOf("AppliedParentConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertFalse(
-            res.success,
-            "expected class AppliedIntRepo : GRepo<Int> to FAIL the consumer compile (APPLIEDtpt/162 gap) on Scala " +
-                "${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
-        )
         assertTrue(
-            res.output.contains("162") || res.output.contains("MatchError") || res.output.contains("Could not read"),
-            "expected the failure to be the APPLIEDtpt/162 unpickle gap, got:\n${res.output}",
+            res.success,
+            "MEASURED 34.1-02: class AppliedIntRepo : GRepo<Int> (an APPLIED type in a class's own PARENT position) " +
+                "now compiles -- identTpt writes the semantic APPLIEDtype(161) tag. If this fails again, the A1 " +
+                "tag-selection fix regressed.\n\n${res.output}",
+        )
+        assertFalse(
+            res.output.contains("scala.MatchError: 162"),
+            "the A1 APPLIEDtpt/162 crash must be ABSENT post-34.1-02.\n\n${res.output}",
         )
         assertTrue(plainJarHasClass("kettle/reach/AppliedIntRepo"), "Java-interop fallback: plain jar must carry AppliedIntRepo.class")
-        println("[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (consumer compile fails loudly, APPLIEDtpt/162) on Scala ${ScalaOracle.scalaVersion}")
+        // Real JVM execution, RECORDED not hard-asserted: flipping this bar surfaces a THIRD, separate,
+        // newly-exposed defect -- a generic-bridge boxing mismatch between Kettle's emitted TASTY and real
+        // kotlinc's bytecode -- which is NOT this phase's to fix (routed forward by name via 34.1-06).
+        val jvmResult =
+            runCatching {
+                ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.AppliedParentConsumer", "run")
+            }
+        val marker =
+            jvmResult.fold(
+                onSuccess = { "$it" },
+                onFailure = { t ->
+                    val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+                    "THREW ${real::class.qualifiedName}: ${real.message}"
+                },
+            )
+        println("MARKER: AppliedIntRepo JVM execution -> $marker")
+        println("[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}")
     }
 }
