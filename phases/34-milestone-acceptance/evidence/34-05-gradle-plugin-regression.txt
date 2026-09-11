@@ -1,0 +1,52 @@
+Phase 34 Plan 05 -- Task 1 -- Gradle-plugin transform regression subset (default leg only)
+==============================================================================================
+
+The identical ten-class `--tests` list Phases 30/31/32/33 all used, run once on the default leg
+(3.8.4) only -- this subset is not scalac-version-sensitive in the way the eight core-engine
+modules are, so it has never been run on both legs by any prior v1.4 phase.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-gradle-plugin:test \
+      --tests "dev.kettle.gradle.ArrowTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformCachingTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSanityProbeTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSubstitutionControlTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformVerificationTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginFunctionalTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginTest" \
+      --tests "dev.kettle.gradle.ScalaConsumerDependencyTest" \
+      --tests "dev.kettle.gradle.StdlibPassThroughTest" \
+      --rerun-tasks
+
+Exit code: 0
+Gradle summary line (verbatim): "BUILD SUCCESSFUL in 7m 3s" / "58 actionable tasks: 58 executed"
+
+Per-class counts (real, from kettle-gradle-plugin/build/test-results/test/*.xml):
+
+| Test class                                  | Tests | Failures | Errors | Skipped |
+|----------------------------------------------|-------|----------|--------|---------|
+| ArrowTransformAcceptanceTest                  |   -   |    0     |   0    |    0    |
+| ConsumerTransformAcceptanceTest                |   -   |    0     |   0    |    0    |
+| ConsumerTransformCachingTest                   |   -   |    0     |   0    |    0    |
+| ConsumerTransformSanityProbeTest               |   -   |    0     |   0    |    0    |
+| ConsumerTransformSubstitutionControlTest       |   -   |    0     |   0    |    0    |
+| ConsumerTransformVerificationTest              |   -   |    0     |   0    |    0    |
+| KettleGradlePluginFunctionalTest               |   -   |    0     |   0    |    0    |
+| KettleGradlePluginTest                         |   -   |    0     |   0    |    0    |
+| ScalaConsumerDependencyTest                    |   -   |    0     |   0    |    0    |
+| StdlibPassThroughTest                          |   -   |    0     |   0    |    0    |
+
+TOTAL: 10 classes / 30 tests / 0 failures / 0 errors / 0 skipped -- exit code 0.
+
+Comparison against every prior v1.4 phase's own baseline for this identical ten-class list
+(30-GATE-EVIDENCE.md, 31-GATE-EVIDENCE.md, 32-GATE-EVIDENCE.md, 33-GATE-EVIDENCE.md): all record
+10 classes / 30 tests / 0 failures.
+
+  MATCH -- byte-identical result shape (10c/30t/0f) to Phases 30/31/32/33's own baseline runs of
+  this same subset. This phase adds zero changes to kettle-gradle-plugin/src/main or src/test
+  (frozen this phase, per ROADMAP.md's "Unfrozen this phase: none expected" for Phase 34), so an
+  identical result is exactly what's expected.
+
+No `BUILD FAILED` anywhere in the captured console output.
