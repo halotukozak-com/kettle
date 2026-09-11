@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 2/7 plans)
+  in progress at 3/7 plans)
 
 ## Phases
 
@@ -666,9 +666,18 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
   `Http4kConsumerProofTest`'s pre-existing Wildcard-execution block newly RED (an `AssertionFailedError`, not the
   predicted `IncompatibleClassChangeError` — same underlying out-of-scope defect, captured verbatim for 34.1-04);
   `Sorter` pin GREEN, confirming a real `[E046] Cyclic Error` now replaces the old `MatchError: 162`
-- [ ] 34.1-03-PLAN.md — post-fix downstream repair I: full `:kettle-testkit:test` sweep + classified failure
+- [x] 34.1-03-PLAN.md — post-fix downstream repair I: full `:kettle-testkit:test` sweep + classified failure
   inventory, `ValueClassConsumerProofTest`'s `AppliedIntRepo` bar flipped REFUSED→FIXED (+ the `reachFixture`
-  comment), `FidelityReachProofTest`'s generic-supertype delegation bar resolved against the measurement
+  comment), `FidelityReachProofTest`'s generic-supertype delegation bar resolved against the measurement —
+  COMPLETE 2026-09-12: sweep read from real JUnit XML (45c/222t/4f/0e vs Phase 34's 44c/217t baseline, exactly
+  `+1c/+5t` matching 34.1-01's own additive tests), `evidence/34.1-03-testkit-sweep-scala-3.8.4.txt` with a
+  4-entry `FAILURE INVENTORY` (`UNEXPECTED COUNT: 0`) and a `HANDOFF` naming 34.1-04 as owner of 3 entries;
+  `AppliedIntRepo` flipped REFUSED→FIXED with real JVM execution RECORDED not asserted (measured
+  `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'`, a new generic-bridge finding routed
+  to 34.1-06); `FidelityReachProofTest`'s `IntRepo` delegation bar resolved as Case A (flip) after fixing a
+  masked, unrelated `Integer`/`Int` typo in its own embedded probe, JVM execution recorded cleanly (returns
+  `7`); final sweep shows exactly 3 failures remaining, precisely 34.1-04's own handoff set; zero `src/main`
+  changes
 - [ ] 34.1-04-PLAN.md — post-fix downstream repair II + SC2's rung-3 re-verification:
   `RequestBodyConsumerProofTest` methods 5/6 reopened as ABSTRACT-02's real-library bar (MediaType),
   `Http4kConsumerProofTest`'s Wildcard block made honest (compile hard-asserted, execution recorded),
@@ -717,7 +726,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (2/7 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (3/7 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -755,7 +764,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 2/7            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 3/7            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -796,7 +805,7 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 5/7 phases, 29 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+**v1.4: 5/7 phases, 30 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
 15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
 BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1
 (inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
@@ -839,7 +848,23 @@ Wildcard-execution block newly fails post-fix (an `AssertionFailedError` on a st
 the `IncompatibleClassChangeError` originally predicted — same underlying, already-routed, out-of-scope
 defect), captured verbatim and handed to 34.1-04, not fixed here. `Sorter`'s cyclic-reference gap pinned
 with real evidence (`[E046] Cyclic Error` now replaces the old `MatchError: 162`), routed to v1.5 by name.
-A1FIX-01/02 still unticked (only 34.1-07 may tick them). **Validated: 11/15 requirements; Pending:
-A1FIX-01/02 (Phase 34.1, in progress — 2/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 03
-(post-fix downstream repair I — full `:kettle-testkit:test` sweep, `ValueClassConsumerProofTest`'s
-`AppliedIntRepo` bar flipped REFUSED→FIXED).
+A1FIX-01/02 still unticked (only 34.1-07 may tick them). 34.1-03 (post-fix downstream repair I) COMPLETE
+2026-09-12: the full `:kettle-testkit:test --rerun-tasks` sweep against 34.1-02's HEAD (814a0dd), read from
+real JUnit XML (45c/222t/4f/0e, `+1c/+5t` vs Phase 34's own closing baseline, exactly matching 34.1-01's two
+additive tests), yielded `evidence/34.1-03-testkit-sweep-scala-3.8.4.txt` — a 4-entry `FAILURE INVENTORY`
+(`UNEXPECTED COUNT: 0`) classifying `Http4kConsumerProofTest`'s Wildcard block and
+`RequestBodyConsumerProofTest`'s two MediaType-blocker methods `PREDICTED-PIN-FLIP`/handed untouched to
+34.1-04, and `ValueClassConsumerProofTest`'s `AppliedIntRepo` method `THIS-PLAN`. `AppliedIntRepo` flipped
+REFUSED→FIXED with real JVM execution RECORDED not hard-asserted — measured
+`java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'`, a new, named generic-bridge boxing
+defect exactly matching 34.1-RESEARCH.md's own reference-diagnosis prediction, routed to 34.1-06.
+`FidelityReachProofTest`'s generic-supertype delegation bar (`IntRepo by GRepo of Int`) resolved as Case A
+after fixing a masked, unrelated `Integer`/`Int` typo in its own embedded probe (the original
+`scala.MatchError: 162` crash had always hidden it) — flipped the same way, real JVM execution recorded
+cleanly (returns `7`). Final confirmation sweep: exactly 3 `:kettle-testkit:test` failures remain
+(`Http4kConsumerProofTest` x1, `RequestBodyConsumerProofTest` x2), precisely the set 34.1-04 owns. Zero
+`src/main` changes; `reachFixture`'s `AppliedIntRepo` comment corrected (comment-only, byte-identical
+declaration); A1FIX-01/02 still unticked. **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1,
+in progress — 3/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 04 (post-fix downstream repair II
++ SC2's rung-3 re-verification — `RequestBodyConsumerProofTest`/`Http4kConsumerProofTest`/
+`OkHttpConsumerProofTest`).
