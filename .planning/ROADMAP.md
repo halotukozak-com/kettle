@@ -648,7 +648,33 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
      (both confirmed genuinely separate, unrelated bugs, not part of this family).
   5. Full blanket both-legs engine gate green (no dependency-scoping — this touches the pickler, the most
      golden-byte-sensitive shared code path), zero unexplained failures vs. Phase 34's own closing baseline.
-**Plans**: TBD
+**Plans**: 7 plans
+- [ ] 34.1-01-PLAN.md — Wave-0 scaffolding: the `a1Fixture` synthetic source set (`kettle.a1.Marker`/`Concrete`,
+  both A1 mechanisms), build wiring + `A1Evidence` recorder, `A1FixtureProofTest` (RED by design), a new
+  `RoutingHttpHandler` probe in `Http4kConsumerProofTest` (RED by design), and the pre-fix
+  `:kettle-tasty-emitter:test` baseline for the golden-byte audit
+- [ ] 34.1-02-PLAN.md — THE FIX: the `semantic: Boolean` flag threaded through
+  `typeRef`/`appliedType`/`upperBoundTree`/`andType`/`selfAwareTypeRef`/`selfAwareApplied`, flipped `true` at
+  exactly three call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied
+  branch) + `SEMANTIC_APPLIED_TYPE_TAG = 161`; golden-movement audit (`UNEXPECTED: 0`); RED bars flipped GREEN;
+  `A1ClassLevelFBoundShapeAcceptanceTest` pins `Sorter`'s still-open cyclic-reference gap
+- [ ] 34.1-03-PLAN.md — post-fix downstream repair I: full `:kettle-testkit:test` sweep + classified failure
+  inventory, `ValueClassConsumerProofTest`'s `AppliedIntRepo` bar flipped REFUSED→FIXED (+ the `reachFixture`
+  comment), `FidelityReachProofTest`'s generic-supertype delegation bar resolved against the measurement
+- [ ] 34.1-04-PLAN.md — post-fix downstream repair II + SC2's rung-3 re-verification:
+  `RequestBodyConsumerProofTest` methods 5/6 reopened as ABSTRACT-02's real-library bar (MediaType),
+  `Http4kConsumerProofTest`'s Wildcard block made honest (compile hard-asserted, execution recorded),
+  `OkHttpConsumerProofTest`'s Handshake marker hard-asserted ABSENT, and the five-manifestation verdict document
+- [ ] 34.1-05-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
+  DSL (five routes, lens-free path params), `verify.sh` extended with a seventh DSL-exclusive fragment, real
+  `./run.sh` + `./verify.sh` green and captured
+- [ ] 34.1-06-PLAN.md — documentation: README's "What this found" moves the A1 family to Fixed (with the Lens /
+  Wildcard-JVM / Sorter qualifications), `post-v1.4-candidates.md` Thread 2 restructured around the tag family
+  with the Lens `owner = null` bug split into its own thread, `unsupported-construct-triage.md` § A1 split and
+  marked fixed — the CONTEXT.md item-5 conflation correction
+- [ ] 34.1-07-PLAN.md — closing: FULL BLANKET both-legs gate (same 8 modules, strictly sequential) + Gradle-plugin
+  subset + frozen-boundary re-derivation, `34.1-GATE-EVIDENCE.md` (five SC verdicts), and the ONLY plan that ticks
+  A1FIX-01/A1FIX-02
 
 ### Phase 35: Scala 3.9 LTS Matrix Bump
 
