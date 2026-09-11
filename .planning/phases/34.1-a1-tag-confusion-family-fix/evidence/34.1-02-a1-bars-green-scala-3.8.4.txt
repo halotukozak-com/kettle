@@ -1,0 +1,129 @@
+Phase 34.1 / 34.1-02 (A1FIX-01) -- flipping 34.1-01's RED bars GREEN against the fixed engine.
+
+Command:
+./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.A1FixtureProofTest' \
+  --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest' --rerun-tasks
+
+Git HEAD sha (Scala3TreePickler.kt fixed, Task 1's commit): 6f65e5d
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+RESULT: 9 tests completed, 1 failed (Gradle task exit: FAILED -- the one failure is EXPECTED, see below)
+
+=== A1FixtureProofTest -- 4/4 PASSED, 0 failures ===
+
+  1. the a1 fixture jar derives cleanly with both trigger shapes present(Path) -- PASSED
+  2. the a1 fixture probes are not vacuous() -- PASSED
+  3. a primary-constructor value parameter of an applied generic type no longer crashes the reader(Path) -- PASSED
+     (Handshake/MediaType mechanism -- selfAwareCtorParamTpt's applied branch; RED pre-fix, GREEN post-34.1-02)
+  4. an applied interface in a class's own PARENT position no longer crashes the reader(Path) -- PASSED
+     (Wildcard mechanism -- identTpt, applied trait-parent position; RED pre-fix at compile level, GREEN
+     post-34.1-02 at compile level; JVM execution RECORDED not hard-asserted, and measured clean: "OK
+     kettle.a1.Marker$@75a37ebb")
+
+JUnit XML: <testsuite name="dev.kettle.testkit.consumer.A1FixtureProofTest" tests="4" skipped="0"
+failures="0" errors="0" time="1.948">
+
+MARKER (regenerated evidence/34.1-01-a1fixture-concrete-ctor-param-compile-scala-3.8.4.txt, line 11):
+  MARKER: scala.MatchError: 162 reading kettle/a1/Concrete.tasty -> ABSENT -- RED by design pre-fix
+  (34.1-01); flipped GREEN by 34.1-02's pickler fix
+
+MARKER (regenerated evidence/34.1-01-a1fixture-marker-parent-position-compile-scala-3.8.4.txt, lines 11-12):
+  MARKER: scala.MatchError: 162 reading kettle/a1/Marker.tasty -> ABSENT -- RED by design pre-fix (34.1-01);
+  flipped GREEN by 34.1-02's pickler fix (COMPILE level only)
+  MARKER: Marker JVM execution -> OK kettle.a1.Marker$@75a37ebb
+
+Confirmed: NO occurrence of the literal `scala.MatchError: 162` as an actual diagnostic in either
+regenerated transcript's "FULL COMPILER OUTPUT" section (both empty -- 0 errors); the substring appears
+ONLY inside each file's own documentary MARKER line, which explicitly reads "-> ABSENT".
+
+`git diff kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt` contains no
+change to any line with `assertTrue(`, `assertEquals(`, or `assertFalse(` -- confirmed via grep. The only
+edits are to the class KDoc's "EXPECTED STATE" paragraph and two inline `// ---` banner comments above
+methods 2 and 3, updating "RED by design pre-fix" / "RED pre-fix ... flipped GREEN by 34.1-02" forward-
+looking language to state the now-measured post-34.1-02 GREEN reality (each still naming 34.1-02 as the
+fixing plan, per this task's own instruction).
+
+=== Http4kConsumerProofTest -- RoutingHttpHandler probe GREEN; ONE pre-existing test method now FAILS
+    (EXPECTED per 34.1-RESEARCH.md Pitfall 2 -- handed to 34.1-04, NOT fixed here) ===
+
+  1. org http4k routing RoutingHttpHandler no longer crashes the reader(Path) -- PASSED
+  2. the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) -- PASSED
+  3. real scalac compiles and executes http4k's real data object singletons(Path) -- FAILED (see below)
+  4. the real http4k-core jar's sealed data object hierarchies survive mapping(Path) -- PASSED
+  5. every derived http4k-core tasty loads under the real dotc reader(Path) -- PASSED
+
+RoutingHttpHandler probe MARKER (regenerated
+.planning/phases/31-data-object-derivation/evidence/34.1-http4k-routinghandler-probe-compile-scala-3.8.4.txt):
+  Scala matrix leg: 3.8.4
+  compiled source:
+  package kettle.consumer.http4k
+
+  object RoutingHttpHandlerProbe {
+    def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
+  }
+
+  result.success = true
+  result.errorCount = 0
+  MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT -- RED by
+  design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
+
+  FULL COMPILER OUTPUT: (empty)
+
+Literal required-by-acceptance-criteria confirmation:
+  MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT
+
+--- EXPECTED, NOT-FIXED-HERE FAILURE, handed verbatim to 34.1-04 ---
+
+Test method: `real scalac compiles and executes http4k's real data object singletons(Path)`
+(kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt, lines ~238-345 --
+Pitfall 2's own named `if (wildcardResult.success) { assertEquals("Wildcard", ...) }` conditional block,
+byte-unchanged by this plan -- 34.1-03/34.1-04 own it).
+
+Pre-fix: `wildcardResult.success == false` (compile fails with `scala.MatchError: 162`), so the block above
+is a structural no-op -- this test method was fully GREEN pre-fix (the BodyMode half is the only
+hard-asserted content).
+
+Post-34.1-02 (measured): `wildcardResult.success == true` (the COMPILE-time MatchError:162 is gone, exactly
+as A1FIX-01 diagnosed), so the block executes real JVM execution of
+`org.http4k.core.Wildcard.toString` -- which returns Java's default `Object.toString()` representation
+instead of the expected literal `"Wildcard"` string, producing an assertion mismatch (NOT the
+`IncompatibleClassChangeError` 34.1-CONTEXT.md item 3 / 34.1-RESEARCH.md Pitfall 2 predicted as the likely
+failure mode -- this is a DIFFERENT, more specific symptom of the SAME underlying, out-of-scope
+Wildcard JVM-execution defect: Wildcard's own `toString` override is not correctly dispatched at runtime).
+
+Exception class: org.opentest4j.AssertionFailedError
+Exact message (verbatim, from the real JUnit XML):
+  expected real JVM execution to return "Wildcard" on Scala 3.8.4 ==> expected: <Wildcard> but was:
+  <org.http4k.core.Wildcard$@6d89c923>
+
+Full stack trace (verbatim, from the real JUnit XML):
+  org.opentest4j.AssertionFailedError: expected real JVM execution to return "Wildcard" on Scala 3.8.4 ==> expected: <Wildcard> but was: <org.http4k.core.Wildcard$@6d89c923>
+  	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+  	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+  	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+  	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+  	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+  	at dev.kettle.testkit.consumer.Http4kConsumerProofTest.real scalac compiles and executes http4k's real data object singletons(Http4kConsumerProofTest.kt:334)
+  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+This is the EXACT failure Pitfall 2 in 34.1-RESEARCH.md predicted would surface once the A1 fix lands (the
+narrower failure-mode detail -- an AssertionFailedError on a stale-default toString value, rather than a
+thrown IncompatibleClassChangeError -- is a real, freshly-measured refinement of that prediction, not a
+contradiction of it). Per this plan's own constraint, `Http4kConsumerProofTest.kt`'s Wildcard block is
+explicitly NOT modified by 34.1-02 -- this failure is handed forward verbatim to 34.1-04 (per the plan's own
+"Do NOT update ... Http4kConsumerProofTest's Wildcard block here -- 34.1-03 and 34.1-04 own those"
+constraint) as a real, measured starting point, not silently tolerated.
+
+=== Summary ===
+
+- A1FixtureProofTest: 4/4 PASSED (Gradle acceptance criterion MET).
+- RoutingHttpHandler probe: PASSED, MARKER confirms scala.MatchError: 162 ABSENT for
+  org/http4k/routing/RoutingHttpHandler.tasty (Gradle acceptance criterion MET).
+- Http4kConsumerProofTest as a WHOLE class: 4/5 PASSED -- the one newly-RED method
+  (`real scalac compiles and executes http4k's real data object singletons`) is EXPECTED per
+  34.1-RESEARCH.md Pitfall 2, captured verbatim above, and is 34.1-04's to repair. This is NOT a regression
+  in the sense of an unexplained golden-byte-movement finding -- it is the fix's own diagnosed,
+  necessary consequence of Wildcard's compile-time crash going away, leaving a SEPARATE, already-routed,
+  out-of-scope JVM-execution defect newly reachable.

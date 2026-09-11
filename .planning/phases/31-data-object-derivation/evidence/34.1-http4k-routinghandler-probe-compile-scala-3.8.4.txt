@@ -6,17 +6,9 @@ object RoutingHttpHandlerProbe {
   def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
 }
 
-result.success = false
-result.errorCount = 1
-MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> PRESENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
+result.success = true
+result.errorCount = 0
+MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src1364076655016516135/RoutingHttpHandlerProbe.scala:4:10 
-4 |  def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
-  |          ^
-  |Could not read definition class RoutingHttpHandler in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-12295485123711670912/http4k-core-derived.jar(org/http4k/routing/RoutingHttpHandler.tasty). Caused by the following exception:
-  |scala.MatchError: 162 (of class java.lang.Integer)
-  |
-  |Run with -Ydebug-unpickling to see full stack trace.
-1 error found
 

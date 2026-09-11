@@ -6,17 +6,9 @@ object ConcreteConsumer {
   def run(): Int = new kettle.a1.Concrete(java.util.List.of("a", "b", "c")).count()
 }
 
-result.success = false
-result.errorCount = 1
-MARKER: scala.MatchError: 162 reading kettle/a1/Concrete.tasty -> PRESENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
+result.success = true
+result.errorCount = 0
+MARKER: scala.MatchError: 162 reading kettle/a1/Concrete.tasty -> ABSENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src543751753439728512/ConcreteConsumer.scala:4:23 
-4 |  def run(): Int = new kettle.a1.Concrete(java.util.List.of("a", "b", "c")).count()
-  |                       ^
-  |Could not read definition class Concrete in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-6848894365791812520/a1-fixture-derived.jar(kettle/a1/Concrete.tasty). Caused by the following exception:
-  |scala.MatchError: 162 (of class java.lang.Integer)
-  |
-  |Run with -Ydebug-unpickling to see full stack trace.
-1 error found
 
