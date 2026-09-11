@@ -90,7 +90,7 @@ Phase 22 — because that boundary is exactly where all five bugs live.
 
 ### Milestone Acceptance
 
-- [ ] **EXAMPLE-01**: `examples/consumer-showcase/` is updated to use the REAL Kotlin libraries (http4k,
+- [x] **EXAMPLE-01**: `examples/consumer-showcase/` is updated to use the REAL Kotlin libraries (http4k,
   kotlinx-datetime, OkHttp) instead of today's JDK workarounds, and runs successfully end-to-end on a real
   JVM — the milestone's own falsifiable proof that all five fixes hold together in a real, realistic
   consuming project, not just in isolated unit-fixture tests. This is v1.4's analogue of every prior
@@ -163,7 +163,7 @@ Which phases cover which requirements. Populated during roadmap creation.
 | ABSTRACT-02 | Phase 32 | Validated |
 | CORRUPT-01 | Phase 30 | Validated |
 | CORRUPT-02 | Phase 30 | Validated |
-| EXAMPLE-01 | Phase 34 | Pending |
+| EXAMPLE-01 | Phase 34 | Validated |
 | SCALA39-01 | Phase 35 | Pending |
 | SCALA39-02 | Phase 35 | Pending |
 
@@ -171,10 +171,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 - v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
 - Mapped to phases: 13/13 ✓
 - Unmapped: 0
-- Validated: 10/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+- Validated: 11/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
   2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10; MULTIFILE-01,
-  MULTIFILE-02 — Phase 33, 2026-09-10)
-- Pending: 3/13
+  MULTIFILE-02 — Phase 33, 2026-09-10; EXAMPLE-01 — Phase 34, 2026-09-11)
+- Pending: 2/13
 
 ---
 *Requirements defined: 2026-09-09*
@@ -206,3 +206,30 @@ v1.5 by name: the IR-vs-metadata multifile divergence (`kettle-compiler-plugin/s
 still groups multifile parts per source file, frozen this phase — not a sixth v1.4 gap), a cross-facade
 top-level name collision (`UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`), and Kotlin's
 internal `OverloadMarker` default-parameter bridge not exposed to Scala callers.*
+*Phase 34 closed 2026-09-11: EXAMPLE-01 ticked Validated, evidence
+`.planning/phases/34-milestone-acceptance/34-GATE-EVIDENCE.md` (citing `34-ACCEPTANCE.md`'s own
+already-derived SC-by-SC case for all four ROADMAP Phase 34 success criteria, rather than re-deriving
+it). `examples/consumer-showcase/` — a real sbt project — now consumes the REAL, unmodified
+`http4k-core:6.58.0.0`, `kotlinx-datetime-jvm:0.8.0`, and `okhttp-jvm:5.5.0` end-to-end on a real JVM
+via Kettle's consumer-side path, demonstrably exercising all four fixed constructs at runtime
+(`data object` — `BodyMode.Memory`/`.Stream`, `memory|stream`; the multi-file-class type —
+`kotlinx.datetime.LocalDateTime`/`DayOfWeek`, `2024-01-01T00:00|2024-01-01T00:00`/`MONDAY`; the
+`ByteArray`-taking overload and the previously-wrongly-abstract methods — real
+`okhttp3.RequestBody.create(null, jsonBody)`, `duplex=false oneShot=false`), and runs green under its
+own committed automated gate (`verify.sh`, real exit code 0). This phase REVERTED to the FULL
+blanket both-legs engine gate (its last scheduled use before Phase 35's own full-matrix re-gate,
+per ROADMAP.md), run strictly sequentially: default leg (3.8.4, all 8 modules) 222 classes / 1607
+tests / 0 failures — an EXACT match to Phase 33's own closing baseline; LTS leg (3.3.8, the SAME 8
+modules — full blanket, not dependency-scoped) 222 classes / 1607 tests / 0 failures / 3
+pre-existing skips (`ExtensionAmbiguityAcceptanceTest`, unchanged reason), the correct full-blanket
+signature (identical totals on both legs, differing only by the pre-existing skip count); Gradle-plugin
+regression subset 10 classes / 30 tests / 0 failures. Frozen boundary independently re-derived over
+the FULL 34-01-through-34-05 range against git-log anchor `8cab250b`: zero `src/main` changes
+anywhere in any Kettle module — the ONLY four non-`.planning/` files changed anywhere in the
+repository all live under `examples/consumer-showcase/` (`README.md`, `build.sbt`,
+`src/main/scala/Main.scala`, `verify.sh`). Zero new (sixth) v1.4 engine gap found — every residual
+finding (the A1 family's four sites, Phase 33's two cross-facade findings, and two NEW http4k-core
+companion-backing findings this phase itself uncovered — `Status`'s `@JvmField` constants and
+`Response`'s unbacked invoke-`apply`) was successfully navigated around and routed forward to
+`.planning/research/post-v1.4-candidates.md`/`unsupported-construct-triage.md` by name, none fixed
+in this frozen phase (`src/main` untouched in every Kettle module).*

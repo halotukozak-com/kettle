@@ -37,7 +37,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- 🚧 **v1.4 Engine Hardening** — Phases 30-35 (in progress; Phase 30 complete)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-35 (in progress; Phases 30-34 complete)
 
 ## Phases
 
@@ -188,10 +188,10 @@ specific real-world failure is gone — never typecheck-only proof.
   `@JvmMultifileClass`/`@JvmName` merging is not replicated by the metadata-extraction front-end, a genuinely
   new capability rather than a validation-check relaxation — **Requirements**: MULTIFILE-01, MULTIFILE-02 —
   completed 2026-09-10
-- [ ] **Phase 34: Milestone Acceptance — Real-Library Consumer Showcase** — `examples/consumer-showcase/`
+- [x] **Phase 34: Milestone Acceptance — Real-Library Consumer Showcase** — `examples/consumer-showcase/`
   drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
   a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
-  EXAMPLE-01
+  EXAMPLE-01 — completed 2026-09-11
 - [ ] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
   `3.3.8` LTS floor — 3.3 stays actively maintained one year past 3.9.0), bump `tasty-core` if 3.9 needs it,
   re-run the full v1.4 milestone gate on the new matrix. Cross-cutting infra, deliberately its own closing
@@ -590,8 +590,24 @@ gap-hunting" cross-cutting rule)
 - [x] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
   mapping all four ROADMAP SCs to real captured evidence — completed 2026-09-11; real run exit code 0, all
   six literal fragments present, 34-ACCEPTANCE.md's four SC verdicts all PASS
-- [ ] 34-05-PLAN.md — closing: full blanket both-legs engine gate (reverting from the dependency-scoped
-  rule), 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked
+- [x] 34-05-PLAN.md — closing: full blanket both-legs engine gate (reverting from the dependency-scoped
+  rule), 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked.
+  **DONE 2026-09-11**: full blanket both-legs gate green — default leg (3.8.4, all 8 modules) 222
+  classes / 1607 tests / 0 failures, an EXACT match to Phase 33's own closing baseline; LTS leg
+  (3.3.8, the SAME 8 modules — full blanket, not dependency-scoped) 222 classes / 1607 tests / 0
+  failures / 3 pre-existing skips (`ExtensionAmbiguityAcceptanceTest`, unchanged reason), the
+  correct full-blanket signature (identical totals both legs, differing only by the pre-existing
+  skip count); Gradle-plugin regression subset 10 classes / 30 tests / 0 failures. Frozen boundary
+  independently re-derived over the FULL 34-01-through-34-05 range against git-log anchor `8cab250b`:
+  zero `src/main` changes anywhere in any Kettle module; the only four non-`.planning/` files
+  changed anywhere in the repository all live under `examples/consumer-showcase/`. `34-GATE-
+  EVIDENCE.md` written — four `## Verdict: PASS` sections citing `34-ACCEPTANCE.md`'s own
+  already-derived SC-by-SC case, the full-blanket-gate results with a count-comparison table against
+  Phase 33's baseline, the frozen-boundary proof, and the residual-findings routing (the A1 family's
+  four sites, Phase 33's two cross-facade findings, Phase 34's own two http4k companion-backing
+  findings — zero new sixth v1.4 engine gap found). EXAMPLE-01 ticked Validated (Coverage 11/13) —
+  the ONLY requirement ID this plan ticked. No `gsd-tools` state-mutating subcommand invoked;
+  REQUIREMENTS.md/ROADMAP.md/STATE.md hand-edited.
 
 ### Phase 35: Scala 3.9 LTS Matrix Bump
 
@@ -663,7 +679,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 4/5            | In progress | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -704,15 +720,26 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 1/6 phases, 4 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" — 13/13
-requirements mapped across Phases 30-35 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31; BYTEARRAY-01/02 +
-ABSTRACT-01/02 → 32; MULTIFILE-01/02 → 33; EXAMPLE-01 → 34; SCALA39-01/02 → 35), zero orphaned requirements.
-Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user decision — a cross-cutting infra bump given its
-own dedicated closing phase rather than folded into an engine-fix phase. First milestone since v1.2 Phase 22 to
-lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend` frozen-engine
-boundary; every other module's `src/main` (`kettle-consumer`, `kettle-gradle-plugin`,
+**v1.4: 5/6 phases, 27 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+13/13 requirements mapped across Phases 30-35 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅; BYTEARRAY-01/02 +
+ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; SCALA39-01/02 → 35), zero orphaned
+requirements. Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user decision — a cross-cutting infra
+bump given its own dedicated closing phase rather than folded into an engine-fix phase. First milestone since
+v1.2 Phase 22 to lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`
+frozen-engine boundary; every other module's `src/main` (`kettle-consumer`, `kettle-gradle-plugin`,
 `kettle-consumer-support`, `kettle-sbt-plugin`, `kettle-mill-plugin`) remains frozen since v1.4 is exclusively
 engine-correctness work. Phase 30 (the most severe, genuinely-corrupted-bytecode finding) scheduled first per
-the milestone's own root-cause-first recommendation; Phase 34 (real-library consumer showcase) is the
-milestone's closing acceptance phase, depending on all four preceding fix phases. Next: `/gsd:plan-phase 30`.
+the milestone's own root-cause-first recommendation and closed 2026-09-09 (CORRUPT-01/02). Phase 31 (Data
+Object Derivation) closed 2026-09-09 (DATAOBJ-01/02). Phase 32 (RequestBody Fidelity) closed 2026-09-10
+(BYTEARRAY-01/02, ABSTRACT-01/02) — the dependency-scoped gate's first use. Phase 33 (Multi-File-Class Facade
+Merging) closed 2026-09-10 (MULTIFILE-01/02) — the dependency-scoped gate's second and last use. Phase 34
+(Milestone Acceptance — Real-Library Consumer Showcase), the milestone's closing acceptance phase depending on
+all four preceding fix phases, closed 2026-09-11 (EXAMPLE-01) — `examples/consumer-showcase/` now consumes the
+REAL, unmodified `http4k-core`/`kotlinx-datetime-jvm`/`okhttp-jvm` end-to-end on a real JVM, demonstrably
+exercising all four fixed constructs at runtime and running green under its own committed `verify.sh` gate
+(see `34-GATE-EVIDENCE.md`); this phase REVERTED to the FULL blanket both-legs engine gate (222c/1607t/0f both
+legs, matching Phase 33's own default-leg baseline exactly), the gate's last scheduled use before Phase 35's
+own full-matrix re-gate; zero `src/main` changes in any Kettle module across the whole phase, zero new (sixth)
+v1.4 engine gap found. **Validated: 11/13 requirements; Pending: SCALA39-01/02 (Phase 35 only).** Next:
+Phase 35 (Scala 3.9 LTS Matrix Bump) — `/gsd:plan-phase 35`.
 </content>
