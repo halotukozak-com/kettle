@@ -33,17 +33,19 @@ result.success = false
 result.errorCount = 1
 
 MARKER: Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (30-RESEARCH.md Open Question 2; routed to v1.5)
-MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> PRESENT: [MediaType] -- SAME pre-existing A1 generics family (30-RESEARCH.md Open Question 2), a DIFFERENT emission site than Handshake; PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
+MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> ABSENT -- SAME pre-existing A1 generics family (30-RESEARCH.md Open Question 2), a DIFFERENT emission site than Handshake; PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
 MARKER: Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (31-RESEARCH.md; routed to v1.5)
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src10805888413626399252/BareRequestBodySubclass.scala:3:38 
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src7155532815031048147/BareRequestBodySubclass.scala:3:6 
 3 |class BareRequestBodySubclass extends okhttp3.RequestBody
-  |                                      ^^^^^^^^^^^^^^^^^^^
-  |Could not read definition method contentType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7611852635461593870/okhttp-jvm-derived.jar(okhttp3/RequestBody.tasty). Caused by the following exception:
-  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class MediaType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7611852635461593870/okhttp-jvm-derived.jar(okhttp3/MediaType.tasty). Caused by the following exception:
-  |scala.MatchError: 162 (of class java.lang.Integer)
-  |
-  |Run with -Ydebug-unpickling to see full stack trace.
+  |      ^^^^^^^^^^^^^^^^^^^^^^^
+  |class BareRequestBodySubclass needs to be abstract, since:
+  |it has 2 unimplemented members.
+  |/** As seen from class BareRequestBodySubclass, the missing signatures are as follows.
+  | *  For convenience, these are usable as stub implementations.
+  | */
+  |  def contentType(): okhttp3.MediaType = ???
+  |  def writeTo(sink: okio.BufferedSink): Unit = ???
 1 error found
 

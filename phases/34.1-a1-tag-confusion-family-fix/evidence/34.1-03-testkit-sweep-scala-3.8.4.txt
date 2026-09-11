@@ -1,0 +1,153 @@
+34.1-03 Task 1: full post-fix :kettle-testkit:test sweep and failure inventory
+================================================================================
+
+COMMAND: ./gradlew :kettle-testkit:test --rerun-tasks
+GIT HEAD (sweep taken against): 814a0ddb5f568c38653db754280d7d0521cb54d1  (34.1-02's closing docs commit --
+  the last commit landed BEFORE this plan's own Task 2/3 edits; this sweep captures the exact post-34.1-02,
+  pre-34.1-03-repair state, per this task's own "measured, not predicted" mandate)
+RESULT LINE: BUILD FAILED -- "222 tests completed, 4 failed"
+
+Read from the real JUnit XML under kettle-testkit/build/test-results/test/ (45 files, one per test class),
+never console grep, per this task's own instruction. A verbatim snapshot of that XML directory was copied to
+the session scratchpad before any Task 2/3 edits were applied, so these numbers and failure transcripts are
+reproducible against that exact HEAD.
+
+TOTALS (summed across all 45 <testsuite> elements' own tests=/failures=/errors=/skipped= attributes):
+  test classes : 45
+  tests        : 222
+  failures     : 4
+  errors       : 0
+  skipped      : 0
+
+COMPARISON AGAINST PHASE 34's CLOSING BASELINE FOR THIS MODULE:
+  Phase 34 close (34-GATE-EVIDENCE.md, full-blanket both-legs gate, default leg): kettle-testkit = 44 classes /
+  217 tests / 0 failures.
+  This sweep: 45 classes / 222 tests / 4 failures -- delta +1 class / +5 tests, EXACTLY matching 34.1-01's own
+  two additive changes (A1FixtureProofTest.kt: +1 class, +4 tests; Http4kConsumerProofTest.kt: +1 test for the
+  new RoutingHttpHandler probe), zero unexplained class/test-count movement. All 4 new failures are real,
+  measured post-34.1-02-fix behavior on PRE-EXISTING (34-close-vintage) test methods, not new tests: the fix
+  changed what those methods observe, not how many of them exist.
+
+--------------------------------------------------------------------------------------------------------------
+FAILURE INVENTORY
+--------------------------------------------------------------------------------------------------------------
+
+1. dev.kettle.testkit.consumer.Http4kConsumerProofTest
+   Method: real scalac compiles and executes http4k's real data object singletons
+   First 20 lines of failure:
+     org.opentest4j.AssertionFailedError: expected real JVM execution to return "Wildcard" on Scala 3.8.4
+      ==> expected: <Wildcard> but was: <org.http4k.core.Wildcard$@3de43da>
+        at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+        at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+        at dev.kettle.testkit.consumer.Http4kConsumerProofTest.real scalac compiles and executes http4k's
+          real data object singletons(Http4kConsumerProofTest.kt)
+   CLASSIFICATION: PREDICTED-PIN-FLIP
+   Note: this is the pre-existing (byte-unchanged since before 34.1-02), previously-masked Wildcard
+   conditional-execution block. 34.1-02's own SUMMARY already captured this EXACT verbatim symptom (an
+   AssertionFailedError on Wildcard's own stale-default Object.toString(), not the IncompatibleClassChangeError
+   34.1-RESEARCH.md's Pitfall 2 originally predicted -- same underlying, already-routed, out-of-scope Wildcard
+   JVM-execution defect). This plan's own constraints explicitly forbid touching this block.
+
+2. dev.kettle.testkit.consumer.RequestBodyConsumerProofTest
+   Method: a Scala subclass of the real RequestBody is blocked by the pre-existing okhttp3 MediaType
+     APPLIEDtpt-162 crash
+   First 20 lines of failure:
+     org.opentest4j.AssertionFailedError: the failure must be EXACTLY the characterised pre-existing
+       okhttp3/MediaType `scala.MatchError: 162` (APPLIEDtpt, A1 family, v1.5). A DIFFERENT failure signature
+       means either a Kettle-Phase-32 regression or a new gap -- STOP and investigate.
+
+     -- Error: /var/.../MyRequestBodyOnlyWriteTo.scala:4:6
+     4 |class MyRequestBodyOnlyWriteTo extends okhttp3.RequestBody {
+       |      ^^^^^^^^^^^^^^^^^^^^^^^^
+       |class MyRequestBodyOnlyWriteTo needs to be abstract, since def contentType(): okhttp3.MediaType in
+       |class RequestBody in package okhttp3 is not defined
+     1 error found
+      ==> expected: <true> but was: <false>
+   CLASSIFICATION: PREDICTED-PIN-FLIP
+   Note: the pre-existing okhttp3/MediaType `scala.MatchError: 162` (APPLIEDtpt/162, the SAME A1-family
+   mechanism as Handshake/Wildcard) is now GONE for this class; the consumer compile proceeds further and
+   hits a genuinely different, real "needs to be abstract" diagnostic instead. A different real symptom than
+   the test's own hard-coded expectation, exactly the same shape of surprise 34.1-02 already found for
+   Wildcard. Per this plan's constraint, RequestBodyConsumerProofTest.kt is NOT touched here.
+
+3. dev.kettle.testkit.consumer.RequestBodyConsumerProofTest
+   Method: a bare subclass of the real RequestBody fails only on the MediaType blocker with no ByteArray
+     conflation
+   First 20 lines of failure:
+     org.opentest4j.AssertionFailedError: the bare subclass must fail with the characterised pre-existing
+       okhttp3/MediaType `scala.MatchError: 162`.
+
+     -- Error: /var/.../BareRequestBodySubclass.scala:3:6
+     3 |class BareRequestBodySubclass extends okhttp3.RequestBody
+       |      ^^^^^^^^^^^^^^^^^^^^^^^
+       |class BareRequestBodySubclass needs to be abstract, since:
+       |it has 2 unimplemented members.
+       |/** As seen from class BareRequestBodySubclass, the missing signatures are as follows.
+       | *  For convenience, these are usable as stub implementations.
+       | */
+       |  def contentType(): okhttp3.MediaType = ???
+       |  def writeTo(sink: okio.BufferedSink): Unit = ???
+     1 error found
+      ==> expected: <true> but was: <false>
+   CLASSIFICATION: PREDICTED-PIN-FLIP
+   Note: same root cause as #2 -- the APPLIEDtpt/162 MediaType crash this method pinned is GONE post-34.1-02;
+   the bare subclass now compiles far enough to hit real, genuine "must be abstract" diagnostics instead. Not
+   touched here per this plan's constraint.
+
+4. dev.kettle.testkit.consumer.ValueClassConsumerProofTest
+   Method: class X extending Interface of Concrete is REFUSED with the existing APPLIEDtpt 162 gap, not fixed
+   First 20 lines of failure:
+     org.opentest4j.AssertionFailedError: expected class AppliedIntRepo : GRepo<Int> to FAIL the consumer
+       compile (APPLIEDtpt/162 gap) on Scala 3.8.4, but it succeeded:
+      ==> expected: <false> but was: <true>
+        at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at org.junit.jupiter.api.AssertFalse.failNotFalse(AssertFalse.java:63)
+        at org.junit.jupiter.api.AssertFalse.assertFalse(AssertFalse.java:36)
+        at org.junit.jupiter.api.Assertions.assertFalse(Assertions.java:239)
+        at dev.kettle.testkit.consumer.ValueClassConsumerProofTest.class X extending Interface of Concrete is
+          REFUSED with the existing APPLIEDtpt 162 gap, not fixed(ValueClassConsumerProofTest.kt:222)
+   CLASSIFICATION: THIS-PLAN
+   Note: exactly 34.1-RESEARCH.md's own Pitfall 1 -- `class AppliedIntRepo : GRepo<Int>` (the applied-trait-
+   PARENT shape v1.2 Phase 24 measured REFUSED) now compiles cleanly post-34.1-02. Repaired by this plan's own
+   Task 2 (flip REFUSED -> FIXED).
+
+UNEXPECTED COUNT: 0
+
+--------------------------------------------------------------------------------------------------------------
+SUPPLEMENTARY NOTE (not a JUnit failure -- discovered during this plan's own Task 3 investigation)
+--------------------------------------------------------------------------------------------------------------
+
+dev.kettle.testkit.consumer.FidelityReachProofTest > "generic-supertype interface delegation is REFUSED, not
+fixed -- IntRepo by GRepo of Int" PASSED in this raw sweep (15/15 methods GREEN for this class), so it carries
+NO entry above (this inventory's count matches the JUnit XML's real <failure> count of 4 exactly, per this
+task's own acceptance criterion). Its system-out shows the located-diagnostic branch is NOT taken (`located`
+is empty) and the assertFalse(res.success) assertion still holds -- but for a DIFFERENT, unrelated reason than
+the one it asserts: the consumer-compile failure it captures is a genuine [E007] Type Mismatch Error
+(`class G extends GRepo[Integer]` cannot satisfy `IntRepo`'s own `GRepo[Int]` constructor parameter), NOT the
+APPLIEDtpt/162 pickler gap the method's own KDoc/message claims. This is a masked, pre-existing typo in this
+test's OWN embedded Scala probe (Integer instead of Int) that the original APPLIEDtpt/162 crash always
+short-circuited before Scala's type-checker could reach it. Task 3 investigates and resolves this directly
+(Rule 1 auto-fix on the probe's own type, then re-measures which Case A/B/C applies for real).
+
+--------------------------------------------------------------------------------------------------------------
+HANDOFF
+--------------------------------------------------------------------------------------------------------------
+
+- Http4kConsumerProofTest (`real scalac compiles and executes http4k's real data object singletons`,
+  Wildcard block) -> 34.1-04 (this plan's own constraint forbids touching it; 34.1-04 owns its resolution or
+  documented-record-not-assert treatment).
+- RequestBodyConsumerProofTest (both failing methods above) -> 34.1-04 (this plan's own constraint forbids
+  touching RequestBodyConsumerProofTest.kt at all; 34.1-04 owns it).
+- ValueClassConsumerProofTest (`class X extending Interface ... AppliedIntRepo`) -> THIS-PLAN, repaired by
+  Task 2 below.
+- FidelityReachProofTest (`generic-supertype interface delegation ...`) -> THIS-PLAN, repaired by Task 3 below
+  (not a raw sweep failure, but measurably stale/mis-attributed; see the supplementary note above).
+- OkHttpConsumerProofTest -> not present in this failure inventory (0 failures this sweep); 34.1-04 still owns
+  it per this plan's own explicit constraint text, in case a future re-run surfaces something there.
+
+VERIFICATION: `git diff --stat kettle-tasty-emitter/src/main kettle-model/src/main kettle-mapper/src/main
+kettle-metadata-frontend/src/main` against this sweep's own HEAD (814a0dd) is EMPTY -- confirmed below.
