@@ -28,7 +28,14 @@ status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) COMP
   complete with a real 34-05 outcome, Progress row 5/5 Complete, the top-of-file and v1.4-summary status
   lines brought current through Phase 34), and STATE.md (this file) -- all hand-edited, re-read to confirm
   YAML frontmatter parses; no gsd-tools state-mutating subcommand invoked anywhere. EXAMPLE-01 is the ONLY
-  requirement ID this phase ticked. Next: Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
+  requirement ID this phase ticked.
+  ROADMAP EVOLUTION (2026-09-11): Phase 34.1 (A1 Tag-Confusion Family Fix) INSERTED between Phase 34 and
+  Phase 35 -- user decision to pull a diagnosed, isolated-worktree-prototyped fix for the recurring
+  scala.MatchError: 162/APPLIEDtpt family (tracked as a v1.5 candidate since Phase 30) into v1.4 now. Full
+  detail in .planning/phases/34.1-a1-tag-confusion-family-fix/34.1-CONTEXT.md. ROADMAP.md/REQUIREMENTS.md
+  hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
+  ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
+  Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
 stopped_at: "Completed 34-05-PLAN.md — Phase 34's closing plan (3 tasks). Task 1: ran the FULL BLANKET
   both-legs engine gate (reverting from Phases 32/33's dependency-scoped rule): default leg (3.8.4)
   222c/1607t/0f, an EXACT match to Phase 33's own closing baseline; LTS leg (3.3.8, SAME 8 modules,
@@ -376,8 +383,11 @@ stopped_at: "Completed 34-05-PLAN.md — Phase 34's closing plan (3 tasks). Task
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-11T09:15:00.000Z"
-last_activity: "2026-09-11 — completed 34-05-PLAN.md (Phase 34's closing plan, 3 tasks) -- PHASE 34
+last_updated: "2026-09-11T10:05:00.000Z"
+last_activity: "2026-09-11 — Phase 34.1 (A1 Tag-Confusion Family Fix) INSERTED between Phase 34 and Phase
+  35 (user decision, roadmap evolution): ROADMAP.md/REQUIREMENTS.md/STATE.md hand-edited (A1FIX-01/02
+  added, Coverage 11/15 Validated / 4/15 Pending). Not yet planned. Next: /gsd:plan-phase 34.1.
+  // PRIOR: 2026-09-11 — completed 34-05-PLAN.md (Phase 34's closing plan, 3 tasks) -- PHASE 34
   COMPLETE. Task 1: ran the FULL BLANKET both-legs engine gate, reverting from Phases 32/33's
   dependency-scoped rule per ROADMAP.md's own \"Phases 31, 34 and 35 keep the FULL blanket both-legs
   gate\" statement -- the SAME 8-module set on BOTH legs, strictly sequentially. Default leg (3.8.4):
