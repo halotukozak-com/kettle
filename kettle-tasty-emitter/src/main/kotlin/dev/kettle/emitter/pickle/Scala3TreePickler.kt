@@ -87,6 +87,25 @@ import dotty.tools.tasty.TastyFormat
  * unchanged from 04-06's `APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), <arg>))`, which dotc's own
  * `Annotation.Child.unapply` extractor pattern-matches structurally — only the argument node in
  * `TYPEAPPLY` type-argument position varies, branched by [childArgument].
+ *
+ * Phase 34.1 (A1FIX-01) fixes the "A1 tag-confusion family": real dotc's `TreeUnpickler` reads a type
+ * child through ONE of two readers depending on the surrounding TASTY grammar production, never based on
+ * whether the reference happens to be applied. `readTpt()`/`readTree()` (the TREE reader) has an explicit
+ * `case APPLIEDtpt` (tag 162) — used for genuine source-level type-tree positions (a `DEFDEF`/`VALDEF`/
+ * `PARAM`'s own `tpt`, a `TYPEBOUNDStpt` lo/hi, an `APPLY`/`NEW` constructor-call's type). `readType()`
+ * (the SEMANTIC reader) has a case for `APPLIEDtype` (tag 161) and **no case for 162 at all** — used for a
+ * handful of positions that are always resolved as a computed Type, never a syntax tree: an `IDENTtpt`
+ * node's own trailing type, a class-level (non-`tpt`) `TYPEBOUNDS`'s own lo/hi, and (transitively, through
+ * a primary-constructor value parameter's applied type). Before this fix, this pickler always wrote tag
+ * 162 regardless of position, so an APPLIED type reference landing in one of the three semantic-reader
+ * positions crashed real scalac with `scala.MatchError: 162 (of class java.lang.Integer)` while
+ * unpickling (`okhttp3.Handshake`/`MediaType`, `org.http4k.routing.RoutingHttpHandler`,
+ * `class X : Interface<Concrete>`). A defaulted `semantic` flag threaded through
+ * [typeRef]/[appliedType] (and their self-aware `Picked` counterparts [selfAwareTypeRef]/
+ * [selfAwareApplied]) lets [identTpt], [classLevelTypeParam]'s own `TYPEBOUNDS`, and
+ * [selfAwareCtorParamTpt]'s applied branch — the three call sites dotc actually routes through
+ * `readType()` — select the semantic `APPLIEDtype` tag (161) instead of [APPLIED_TYPE_TAG] (162); every
+ * other call site keeps the default and is thus byte-identical to before this change.
  */
 class Scala3TreePickler(
     private val names: NameTableWriter,
@@ -941,20 +960,22 @@ class Scala3TreePickler(
     private fun upperBoundTree(
         param: Scala3TypeParam,
         owner: Scala3ClassDef?,
+        semantic: Boolean = false,
     ): ByteArray =
         if (param.additionalUpperBounds.isEmpty()) {
-            typeRef(param.upperBound, owner)
+            typeRef(param.upperBound, owner, semantic)
         } else {
-            andType(listOf(param.upperBound) + param.additionalUpperBounds, owner)
+            andType(listOf(param.upperBound) + param.additionalUpperBounds, owner, semantic)
         }
 
     /** Left-nested `ANDtype(ANDtype(A, B), C)` fold over [refs] (2+ elements), bare operands. */
     private fun andType(
         refs: List<Scala3TypeRef>,
         owner: Scala3ClassDef?,
+        semantic: Boolean = false,
     ): ByteArray =
-        refs.drop(1).fold(typeRef(refs.first(), owner)) { acc, r ->
-            lengthFramed(TastyFormat.ANDtype(), acc + typeRef(r, owner))
+        refs.drop(1).fold(typeRef(refs.first(), owner, semantic)) { acc, r ->
+            lengthFramed(TastyFormat.ANDtype(), acc + typeRef(r, owner, semantic))
         }
 
     /** [upperBoundTree]'s self-aware `Picked` counterpart for [selfAwareConstructorLevelTypeParam]. */
@@ -997,7 +1018,7 @@ class Scala3TreePickler(
         val bounds =
             lengthFramed(
                 TastyFormat.TYPEBOUNDS(),
-                typeRef(param.lowerBound, owner) + upperBoundTree(param, owner),
+                typeRef(param.lowerBound, owner, semantic = true) + upperBoundTree(param, owner, semantic = true),
             )
         val flags =
             buffer {
@@ -1097,14 +1118,15 @@ class Scala3TreePickler(
         buffer {
             it.writeByte(TastyFormat.IDENTtpt())
             it.writeNat(names.utf8(ref.simpleName))
-        } + typeRef(ref, owner)
+        } + typeRef(ref, owner, semantic = true)
 
     private fun typeRef(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
+        semantic: Boolean = false,
     ): ByteArray {
         requireSupportedReference(ref)
-        if (ref.isApplied) return appliedType(ref, owner)
+        if (ref.isApplied) return appliedType(ref, owner, semantic)
         val refOwner = ref.owner
         if (refOwner != null) {
             return buffer {
@@ -1144,19 +1166,32 @@ class Scala3TreePickler(
     }
 
     /**
-     * `APPLIEDtpt(tycon, arg*)` — an applied generic type such as `scala.Array[Color]`. Tag measured by
-     * 04-01 (`EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`) as the tag a *declared* result type uses (as
-     * opposed to `APPLIEDtype`, which real scalac reserves for an already-resolved field's own type — not
-     * a distinction this pickler's tree-position-only writer needs to make).
+     * `APPLIEDtpt(tycon, arg*)` / `APPLIEDtype(tycon, arg*)` — an applied generic type such as
+     * `scala.Array[Color]`. Tag measured by 04-01 (`EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`) as the
+     * tag a *declared* result type uses.
+     *
+     * A1FIX-01 (Phase 34.1): this distinction IS one this pickler's writer needs to make, contrary to what
+     * this KDoc previously claimed. Real dotc reads a type child through one of TWO readers depending on
+     * the surrounding TASTY grammar production, never based on whether the reference happens to be
+     * applied: `readTpt()`/`readTree()` (the tree reader) has an explicit `case APPLIEDtpt` (162) and is
+     * used for genuine tree positions; `readType()` (the semantic reader) has a case for `APPLIEDtype`
+     * (161) and NO case for 162 at all, and is used for a handful of positions always resolved as a
+     * computed Type — an `IDENTtpt` node's own trailing type, a class-level (non-`tpt`) `TYPEBOUNDS`'s
+     * lo/hi, and (transitively, through [selfAwareApplied]) a primary-constructor value parameter's
+     * applied type. [semantic] threads the caller's own knowledge of which reader position it is writing
+     * into all the way down to this tag selection, and recurses into the type constructor AND every type
+     * argument so a nested applied argument (`Map<String, List<Int>>`) gets the correct tag at every level.
      */
     private fun appliedType(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
+        semantic: Boolean = false,
     ): ByteArray {
         val head = ref.copy(typeArguments = emptyList())
+        val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
         return lengthFramed(
-            APPLIED_TYPE_TAG,
-            typeRef(head, owner) + concat(ref.typeArguments.map { typeRef(it, owner) }),
+            tag,
+            typeRef(head, owner, semantic) + concat(ref.typeArguments.map { typeRef(it, owner, semantic) }),
         )
     }
 
@@ -1338,7 +1373,7 @@ class Scala3TreePickler(
                         it.writeNat(names.utf8(ref.simpleName))
                     },
                 )
-            return concatPicked(listOf(identPrefix, selfAwareApplied(ref, owner, ctorTypeParamLabels)))
+            return concatPicked(listOf(identPrefix, selfAwareApplied(ref, owner, ctorTypeParamLabels, semantic = true)))
         }
         return plain(identTpt(ref, owner))
     }
@@ -1353,10 +1388,11 @@ class Scala3TreePickler(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
+        semantic: Boolean = false,
     ): Picked {
         if (ref.isTypeParamRef) methodTypeParamLabels[ref.simpleName]?.let { label -> return selfReference(ref, label, wrapInIdentTpt = false) }
-        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels)
-        return plain(typeRef(ref, owner))
+        if (ref.isApplied) return selfAwareApplied(ref, owner, methodTypeParamLabels, semantic)
+        return plain(typeRef(ref, owner, semantic))
     }
 
     /** [appliedType], but recursing through [selfAwareTypeRef] so a self-referencing argument (`Box[A]`) resolves too. */
@@ -1364,15 +1400,17 @@ class Scala3TreePickler(
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
+        semantic: Boolean = false,
     ): Picked {
         requireSupportedReference(ref)
         val head = ref.copy(typeArguments = emptyList())
         val inner =
             concatPicked(
-                listOf(selfAwareTypeRef(head, owner, methodTypeParamLabels)) +
-                    ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels) },
+                listOf(selfAwareTypeRef(head, owner, methodTypeParamLabels, semantic)) +
+                    ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels, semantic) },
             )
-        return lengthFramedPicked(APPLIED_TYPE_TAG, inner)
+        val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
+        return lengthFramedPicked(tag, inner)
     }
 
     /**
@@ -1446,5 +1484,14 @@ class Scala3TreePickler(
          * final field), so the literal is hardcoded here exactly as `ENUM_VALUES_APPLIED_TAG` is.
          */
         const val APPLIED_TYPE_TAG: Int = 162 // TastyFormat.APPLIEDtpt()
+
+        /**
+         * TASTY `APPLIEDtype` — the SEMANTIC-reader tag for an applied generic type, used at exactly the
+         * three positions real dotc reads through `readType()` rather than `readTpt()`/`readTree()` (see
+         * the class KDoc's A1FIX-01 paragraph and [appliedType]'s own KDoc). `readType()` has a case for
+         * this tag and NO case for [APPLIED_TYPE_TAG] at all — writing 162 at one of these three positions
+         * crashes real scalac with `scala.MatchError: 162 (of class java.lang.Integer)` while unpickling.
+         */
+        const val SEMANTIC_APPLIED_TYPE_TAG: Int = 161 // TastyFormat.APPLIEDtype()
     }
 }
