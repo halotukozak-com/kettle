@@ -2,32 +2,52 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 1/7 plans. 34.1-01 (Wave-0 scaffolding)
-  COMPLETE 2026-09-12. Task 1: a1Fixture, a FIFTEENTH plain-kotlinc fixture source set (package kettle.a1,
-  Marker : Range<Any?> + Concrete(names: List<String>)) reproducing BOTH A1 mechanisms (applied
-  trait-parent position; applied primary-ctor value param) with zero real third-party jar, wired into
-  kettle-testkit/build.gradle.kts via the exact four-part multifileFixture pattern
-  (-Dkettle.a1Fixture.jar, -Dkettle.a1Evidence.dir); A1Evidence.kt, the fifth structural twin of
-  CorruptEvidence/DataObjectEvidence/RequestBodyEvidence/MultiFileEvidence. javap-confirmed both trigger
-  shapes present in the built jar. Task 2: A1FixtureProofTest (4 @Test methods over the real production
-  DerivedJarAssembler) measured RED on exactly the two mechanism-reproducing methods, both carrying the
-  literal scala.MatchError: 162 -- method 3's Marker probe needed an explicit (Marker: AnyRef).toString
-  upcast (not the plan's literal bare-selector snippet) to reach that literal signature rather than dotc's
-  implicit-extension-method fallback (\"Required: ?{ toString: ? }\"), the SAME two-reference-forms nuance
-  Http4kConsumerProofTest's own real Wildcard probe already documents (Rule 1 auto-fix). The two
-  anti-vacuity guards (derivation health; probe-source/plain-jar non-vacuity) GREEN. Task 3: one new
-  additive @Test on Http4kConsumerProofTest (existing Wildcard probe byte-unchanged) -- a bare
-  RoutingHttpHandler type-reference probe against the real, unmodified http4k-core:6.58.0.0 jar, RED with
-  the same literal signature naming org/http4k/routing/RoutingHttpHandler, reusing http4kProbe/
-  deriveRecording/DataObjectEvidence verbatim (writes into Phase 31's own evidence/ directory per the
-  plan's one-recorder-per-file convention); every pre-existing method in the class kept its prior
-  pass/fail status. Pre-fix :kettle-tasty-emitter:test baseline recorded for 34.1-02's golden-byte audit:
-  BUILD SUCCESSFUL, 53 classes / 437 tests / 0 failures, read from the real JUnit XML at git HEAD 4fba93d.
-  Zero src/main changes anywhere; no gsd-tools state-mutating subcommand invoked; A1FIX-01/A1FIX-02 both
-  stay unticked (only 34.1-07 may tick them). Commits: 1615c7a (Task 1), 4fba93d (Task 2), a54a5ba (Task
-  3), plus this closing docs commit. Next: Phase 34.1 plan 02 (THE FIX -- the semantic: Boolean flag
-  threaded through Scala3TreePickler.kt's typeRef/appliedType family, flipped true at the three named call
-  sites, golden-movement audit against this plan's own pre-fix baseline).
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 2/7 plans. 34.1-02 (THE FIX) COMPLETE
+  2026-09-12. Task 1: applied the semantic-flag tag-selection fix to CURRENT mainline Scala3TreePickler.kt
+  (re-verified line numbers, not blind-copied from the reference worktree) -- new companion constant
+  SEMANTIC_APPLIED_TYPE_TAG = 161 (TastyFormat.APPLIEDtype()), a semantic: Boolean = false parameter
+  threaded through typeRef/appliedType/upperBoundTree/andType/selfAwareTypeRef/selfAwareApplied, flipped
+  true at exactly three call sites: identTpt's own trailing type (unconditional), classLevelTypeParam's
+  plain TYPEBOUNDS lo/hi, and selfAwareCtorParamTpt's applied branch (upperBoundTreePicked/andTypePicked/
+  selfAwareConstructorLevelTypeParam/selfAwareTpt correctly kept the default -- they write a genuine
+  TYPEBOUNDStpt tree position real dotc still reads via readTpt()). :kettle-tasty-emitter:test BUILD
+  SUCCESSFUL, 53 classes / 437 tests / 0 failures -- byte-identical to 34.1-01's pre-fix baseline,
+  UNEXPECTED: 0. Task 2: A1FixtureProofTest 4/4 PASSED (methods 2/3, previously RED with the literal
+  scala.MatchError: 162, now GREEN -- method 2's real JVM execution returns 3, method 3's compiles with
+  execution recorded) and Http4kConsumerProofTest's RoutingHttpHandler probe PASSED, same marker
+  measurably ABSENT in every regenerated transcript; only KDoc/comment text in A1FixtureProofTest.kt
+  changed (RED-by-design language -> measured-GREEN reality), zero assertTrue/assertEquals/assertFalse
+  lines touched. Http4kConsumerProofTest's PRE-EXISTING (byte-unchanged) Wildcard-execution conditional
+  block newly FAILS post-fix exactly as 34.1-RESEARCH.md Pitfall 2 predicted -- but with a different real
+  symptom than predicted (an AssertionFailedError on Wildcard's own default Object.toString()
+  representation, not an IncompatibleClassChangeError); captured verbatim (exception class + message +
+  stack trace) to evidence/34.1-02-a1-bars-green-scala-3.8.4.txt and handed to 34.1-04, NOT fixed here, per
+  this plan's own explicit constraint. Task 3: new A1ClassLevelFBoundShapeAcceptanceTest.kt (hand-built
+  Scala3SourceUnit -> real Scala3TastyEmitter -> real ScalaOracle readback, deliberately below the
+  mapper's own CLASS_LEVEL_APPLIED_FBOUND refuse guard) pins class Sorter<T : Comparable<T>> as a KNOWN,
+  still-open v1.5 gap: the original scala.MatchError: 162 is measurably GONE, but the construct still fails
+  to compile, now with a real, previously-masked dotc [E046] Cyclic Error / \"Cyclic reference while
+  unpickling definition\" (the class-level bound's own self-referencing T needs a TYPEREFsymbol+prefix
+  writer this pickler does not have). :kettle-tasty-emitter:test post-Task-3: 54 classes / 438 tests / 0
+  failures -- exactly +1/+1 vs Task 1's own measurement, this task's one deliberate addition. Exactly ONE
+  src/main file changed repository-wide across the whole plan (Scala3TreePickler.kt), confirmed via
+  git status --porcelain and a real git diff --stat across all three task commits. No gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/A1FIX-02 both stay unticked (only 34.1-07 may tick them).
+  Commits: 6f65e5d (Task 1), 77e21cd (Task 2), 87c61ee (Task 3), plus this closing docs commit. Next: Phase
+  34.1 plan 03 (post-fix downstream repair I -- full :kettle-testkit:test sweep + classified failure
+  inventory, ValueClassConsumerProofTest's AppliedIntRepo bar flipped REFUSED->FIXED).
+  // PRIOR: 34.1-01 (Wave-0 scaffolding) COMPLETE 2026-09-12. Task 1: a1Fixture, a FIFTEENTH plain-kotlinc
+  fixture source set (package kettle.a1, Marker : Range<Any?> + Concrete(names: List<String>)) reproducing
+  BOTH A1 mechanisms with zero real third-party jar, wired into kettle-testkit/build.gradle.kts via the
+  exact four-part multifileFixture pattern; A1Evidence.kt, the fifth structural twin of
+  CorruptEvidence/DataObjectEvidence/RequestBodyEvidence/MultiFileEvidence. Task 2: A1FixtureProofTest (4
+  @Test methods) measured RED on exactly the two mechanism-reproducing methods, both carrying the literal
+  scala.MatchError: 162 (method 3's Marker probe needed an explicit (Marker: AnyRef).toString upcast, Rule
+  1 auto-fix). Task 3: one new additive @Test on Http4kConsumerProofTest -- a bare RoutingHttpHandler
+  type-reference probe against the real, unmodified http4k-core:6.58.0.0 jar, RED with the same literal
+  signature. Pre-fix :kettle-tasty-emitter:test baseline recorded: 53 classes / 437 tests / 0 failures at
+  git HEAD 4fba93d. Zero src/main changes anywhere; A1FIX-01/A1FIX-02 both stayed unticked. Commits:
+  1615c7a (Task 1), 4fba93d (Task 2), a54a5ba (Task 3), plus its closing docs commit.
   // PRIOR: Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) COMPLETE 2026-09-11, 5/5 plans.
   34-05 (closing plan) COMPLETE 2026-09-11. Task 1: ran the FULL BLANKET both-legs engine gate, reverting
   from Phases 32/33's dependency-scoped rule per ROADMAP.md's own \"Phases 31, 34 and 35 keep the FULL
@@ -62,14 +82,27 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 1/7 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-01-PLAN.md — Phase 34.1's Wave-0 scaffolding plan (3 tasks). Task 1: a1Fixture
+stopped_at: "Completed 34.1-02-PLAN.md — Phase 34.1's THE FIX plan (3 tasks). Task 1: applied the
+  semantic-flag tag-selection fix to Scala3TreePickler.kt (semantic: Boolean threaded through
+  typeRef/appliedType family, flipped true at identTpt/classLevelTypeParam's TYPEBOUNDS/
+  selfAwareCtorParamTpt's applied branch + new SEMANTIC_APPLIED_TYPE_TAG = 161); :kettle-tasty-emitter:test
+  53c/437t/0f, byte-identical to 34.1-01's pre-fix baseline, UNEXPECTED: 0. Task 2: A1FixtureProofTest 4/4
+  GREEN (methods 2/3 flipped from RED) and the RoutingHttpHandler probe GREEN, scala.MatchError: 162
+  measurably ABSENT everywhere; Http4kConsumerProofTest's pre-existing Wildcard-execution block newly FAILS
+  post-fix (AssertionFailedError, not the predicted IncompatibleClassChangeError -- same underlying
+  out-of-scope defect), captured verbatim and handed to 34.1-04, not fixed here. Task 3: new
+  A1ClassLevelFBoundShapeAcceptanceTest.kt pins Sorter's still-open cyclic-reference gap (MatchError: 162
+  gone, real [E046] Cyclic Error now surfaces instead); :kettle-tasty-emitter:test 54c/438t/0f, exactly
+  +1/+1. Exactly ONE src/main file changed repository-wide (Scala3TreePickler.kt). No gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 stay unticked. Commits: 6f65e5d, 77e21cd, 87c61ee, plus
+  this closing docs commit. Next: Phase 34.1 plan 03 (post-fix downstream repair I).
+  // PRIOR: Completed 34.1-01-PLAN.md — Phase 34.1's Wave-0 scaffolding plan (3 tasks). Task 1: a1Fixture
   source set + build wiring + A1Evidence recorder. Task 2: A1FixtureProofTest, RED on exactly the two
   mechanism methods with the literal scala.MatchError: 162 (method 3 needed an explicit AnyRef upcast,
   Rule 1 auto-fix). Task 3: Http4kConsumerProofTest's new RoutingHttpHandler probe, RED with the same
   literal signature; pre-fix :kettle-tasty-emitter:test baseline (53c/437t/0f) recorded for 34.1-02's
   golden-byte audit. Zero src/main changes; no gsd-tools state-mutating subcommand invoked; A1FIX-01/02
-  stay unticked. Commits: 1615c7a, 4fba93d, a54a5ba, plus this closing docs commit. Next: Phase 34.1 plan
-  02 (THE FIX).
+  stay unticked. Commits: 1615c7a, 4fba93d, a54a5ba, plus this closing docs commit.
   // PRIOR: Completed 34-05-PLAN.md — Phase 34's closing plan (3 tasks). Task 1: ran the FULL BLANKET
   both-legs engine gate (reverting from Phases 32/33's dependency-scoped rule): default leg (3.8.4)
   222c/1607t/0f, an EXACT match to Phase 33's own closing baseline; LTS leg (3.3.8, SAME 8 modules,
@@ -417,8 +450,32 @@ stopped_at: "Completed 34.1-01-PLAN.md — Phase 34.1's Wave-0 scaffolding plan 
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T00:35:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-01-PLAN.md (Phase 34.1's Wave-0 scaffolding plan, 3 tasks).
+last_updated: "2026-09-12T01:30:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-02-PLAN.md (Phase 34.1's THE FIX plan, 3 tasks). Task 1:
+  applied the semantic-flag tag-selection fix to CURRENT mainline Scala3TreePickler.kt (re-verified line
+  numbers): new SEMANTIC_APPLIED_TYPE_TAG = 161 companion constant, semantic: Boolean = false threaded
+  through typeRef/appliedType/upperBoundTree/andType/selfAwareTypeRef/selfAwareApplied, flipped true at
+  exactly three call sites (identTpt unconditionally, classLevelTypeParam's plain TYPEBOUNDS lo/hi,
+  selfAwareCtorParamTpt's applied branch); :kettle-tasty-emitter:test BUILD SUCCESSFUL 53c/437t/0f,
+  byte-identical to 34.1-01's pre-fix baseline, UNEXPECTED: 0. Task 2: A1FixtureProofTest 4/4 PASSED
+  (methods 2/3 flipped RED->GREEN, method 2's real JVM execution returns 3) and Http4kConsumerProofTest's
+  RoutingHttpHandler probe PASSED, scala.MatchError: 162 measurably ABSENT in every regenerated transcript;
+  only KDoc/comment text edited in A1FixtureProofTest.kt, zero assertion lines touched.
+  Http4kConsumerProofTest's pre-existing, byte-unchanged Wildcard-execution block newly fails post-fix
+  exactly as 34.1-RESEARCH.md Pitfall 2 predicted, but with a different real symptom (AssertionFailedError
+  on Wildcard's default Object.toString(), not IncompatibleClassChangeError) -- captured verbatim and
+  handed to 34.1-04, not fixed here per this plan's own constraint. Task 3: new
+  A1ClassLevelFBoundShapeAcceptanceTest.kt (hand-built Scala3SourceUnit, real Scala3TastyEmitter, no mapper
+  involvement) pins class Sorter<T : Comparable<T>> as a KNOWN, still-open v1.5 gap: the original
+  scala.MatchError: 162 is gone, but the construct now fails with a real, previously-masked dotc [E046]
+  Cyclic Error (the class-level bound's own self-referencing T needs a TYPEREFsymbol+prefix writer this
+  pickler does not have); :kettle-tasty-emitter:test 54c/438t/0f post-Task-3, exactly +1/+1. Exactly ONE
+  src/main file changed repository-wide (Scala3TreePickler.kt), confirmed via git status --porcelain and
+  git diff --stat across all three commits. No gsd-tools state-mutating subcommand invoked; A1FIX-01/02
+  stay unticked (only 34.1-07 may tick them). Commits: 6f65e5d, 77e21cd, 87c61ee, plus this closing docs
+  commit. Next: Phase 34.1 plan 03 (post-fix downstream repair I -- full :kettle-testkit:test sweep,
+  ValueClassConsumerProofTest's AppliedIntRepo bar flipped REFUSED->FIXED).
+  // PRIOR: 2026-09-12 — completed 34.1-01-PLAN.md (Phase 34.1's Wave-0 scaffolding plan, 3 tasks).
   Task 1: a1Fixture source set (kettle.a1.Marker/Concrete, both A1 mechanisms) + four-part build wiring
   mirroring multifileFixture verbatim + A1Evidence recorder; javap-confirmed both trigger shapes present.
   Task 2: A1FixtureProofTest (4 @Test) measured RED on exactly the two mechanism methods with the literal
@@ -429,8 +486,7 @@ last_activity: "2026-09-12 — completed 34.1-01-PLAN.md (Phase 34.1's Wave-0 sc
   http4k-core:6.58.0.0 jar), RED with the same literal signature, every pre-existing method unaffected;
   pre-fix :kettle-tasty-emitter:test baseline recorded (53c/437t/0f) for 34.1-02's golden-byte audit. Zero
   src/main changes; no gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only
-  34.1-07 may tick them). Commits: 1615c7a, 4fba93d, a54a5ba, plus this closing docs commit. Next: Phase
-  34.1 plan 02 (THE FIX -- the semantic pickler tag-selection flag).
+  34.1-07 may tick them). Commits: 1615c7a, 4fba93d, a54a5ba, plus this closing docs commit.
   // PRIOR: 2026-09-11 — Phase 34.1 (A1 Tag-Confusion Family Fix) INSERTED between Phase 34 and Phase
   35 (user decision, roadmap evolution): ROADMAP.md/REQUIREMENTS.md/STATE.md hand-edited (A1FIX-01/02
   added, Coverage 11/15 Validated / 4/15 Pending). Not yet planned at the time; subsequently planned

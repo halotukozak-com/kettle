@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 1/7 plans)
+  in progress at 2/7 plans)
 
 ## Phases
 
@@ -656,11 +656,16 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
   `:kettle-tasty-emitter:test` baseline for the golden-byte audit — COMPLETE 2026-09-12: RED confirmed
   on exactly the two mechanism methods + the new `RoutingHttpHandler` method, all three carrying the
   literal `scala.MatchError: 162`; pre-fix baseline 53c/437t/0f recorded
-- [ ] 34.1-02-PLAN.md — THE FIX: the `semantic: Boolean` flag threaded through
+- [x] 34.1-02-PLAN.md — THE FIX: the `semantic: Boolean` flag threaded through
   `typeRef`/`appliedType`/`upperBoundTree`/`andType`/`selfAwareTypeRef`/`selfAwareApplied`, flipped `true` at
   exactly three call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied
   branch) + `SEMANTIC_APPLIED_TYPE_TAG = 161`; golden-movement audit (`UNEXPECTED: 0`); RED bars flipped GREEN;
-  `A1ClassLevelFBoundShapeAcceptanceTest` pins `Sorter`'s still-open cyclic-reference gap
+  `A1ClassLevelFBoundShapeAcceptanceTest` pins `Sorter`'s still-open cyclic-reference gap — COMPLETE 2026-09-12:
+  `:kettle-tasty-emitter:test` 53c/437t/0f pre-Task-3, 54c/438t/0f post-Task-3 (exactly +1/+1, `UNEXPECTED: 0`);
+  `A1FixtureProofTest` 4/4 GREEN + `RoutingHttpHandler` probe GREEN, `scala.MatchError: 162` measurably ABSENT;
+  `Http4kConsumerProofTest`'s pre-existing Wildcard-execution block newly RED (an `AssertionFailedError`, not the
+  predicted `IncompatibleClassChangeError` — same underlying out-of-scope defect, captured verbatim for 34.1-04);
+  `Sorter` pin GREEN, confirming a real `[E046] Cyclic Error` now replaces the old `MatchError: 162`
 - [ ] 34.1-03-PLAN.md — post-fix downstream repair I: full `:kettle-testkit:test` sweep + classified failure
   inventory, `ValueClassConsumerProofTest`'s `AppliedIntRepo` bar flipped REFUSED→FIXED (+ the `reachFixture`
   comment), `FidelityReachProofTest`'s generic-supertype delegation bar resolved against the measurement
@@ -712,7 +717,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (1/7 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (2/7 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -750,7 +755,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 1/7            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 2/7            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -791,7 +796,7 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 5/7 phases, 28 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+**v1.4: 5/7 phases, 29 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
 15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
 BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1
 (inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
@@ -822,7 +827,19 @@ plans). 34.1-01 (Wave-0 scaffolding) COMPLETE 2026-09-12: the permanent `a1Fixtu
 `Http4kConsumerProofTest` are both measured RED against the current, unfixed pickler with the literal
 `scala.MatchError: 162` captured to committed evidence, and the pre-fix `:kettle-tasty-emitter:test`
 baseline (53c/437t/0f) is recorded for 34.1-02's golden-byte audit — zero `src/main` changes, A1FIX-01/02
-still unticked. **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress),
-SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 02 (THE FIX — the `semantic: Boolean` pickler
-tag-selection flag).
-</content>
+still unticked. 34.1-02 (THE FIX) COMPLETE 2026-09-12: the `semantic: Boolean` flag threaded through
+`Scala3TreePickler`'s `typeRef`/`appliedType` family (+ `SEMANTIC_APPLIED_TYPE_TAG = 161`), flipped `true`
+at exactly three call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s
+applied branch) — the single `src/main` edit this whole phase authorizes, confirmed via
+`git status --porcelain`. `:kettle-tasty-emitter:test` 53c/437t/0f (pre-Task-3) / 54c/438t/0f (post-Task-3,
+exactly `+1`/`+1` for this plan's own `A1ClassLevelFBoundShapeAcceptanceTest` pin), `UNEXPECTED: 0` both
+times. `A1FixtureProofTest` 4/4 GREEN and the `RoutingHttpHandler` probe GREEN, `scala.MatchError: 162`
+measurably ABSENT in every regenerated transcript. `Http4kConsumerProofTest`'s pre-existing, byte-unchanged
+Wildcard-execution block newly fails post-fix (an `AssertionFailedError` on a stale-default `toString`, not
+the `IncompatibleClassChangeError` originally predicted — same underlying, already-routed, out-of-scope
+defect), captured verbatim and handed to 34.1-04, not fixed here. `Sorter`'s cyclic-reference gap pinned
+with real evidence (`[E046] Cyclic Error` now replaces the old `MatchError: 162`), routed to v1.5 by name.
+A1FIX-01/02 still unticked (only 34.1-07 may tick them). **Validated: 11/15 requirements; Pending:
+A1FIX-01/02 (Phase 34.1, in progress — 2/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 03
+(post-fix downstream repair I — full `:kettle-testkit:test` sweep, `ValueClassConsumerProofTest`'s
+`AppliedIntRepo` bar flipped REFUSED→FIXED).
