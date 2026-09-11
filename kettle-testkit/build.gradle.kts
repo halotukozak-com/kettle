@@ -302,7 +302,7 @@ artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 // Phase 24 / 24-02 (CVALID-01 headless Arrow gate): a resolvable, non-consumable configuration exposing
 // the REAL published io.arrow-kt:arrow-core:2.2.3 jar (Gradle variant-selects arrow-core-jvm) plus its
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
-// kotlin-stdlib:2.4.0 as a resolved file list to :kettle-testkit:test -- nothing in this phase builds
+// kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- nothing in this phase builds
 // Arrow, this is a pure Maven-Central resolve (24-RESEARCH.md "Code Examples" > "Resolving the real Arrow
 // jar into a test").
 val arrowCoreProbe =
@@ -336,7 +336,7 @@ artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
 // Phase 24 / 24-04 (CVALID-02, the version-skew slice): an eighth, PARALLEL plain-kotlinc library (package
 // kettle.skew, distinct from every prior fixture package). ONE source set, compiled to a jar TWICE:
-//  * skewFixtureJar        -- the ordinary pinned Kotlin Gradle Plugin build (kotlinc 2.4.0, @Metadata
+//  * skewFixtureJar        -- the ordinary pinned Kotlin Gradle Plugin build (kotlinc == kettleKotlinVersion, @Metadata
 //                            mv=[2,2,0]), mirrors every other fixture's Jar task.
 //  * skewFixtureKt19Jar    -- the SAME sources compiled by a genuinely different REAL kotlinc, 1.9.25,
 //                            invoked as `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` via a Gradle JavaExec
@@ -350,7 +350,7 @@ val skewFixtureJar =
     tasks.register<Jar>("skewFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc version-skew fixture (kettle.skew.*) built by the pinned kotlinc 2.4.0."
+            "Packages the plain-kotlinc version-skew fixture (kettle.skew.*) built by the pinned kotlinc (kettleKotlinVersion)."
         archiveClassifier.set("skew-fixture")
         from(skewFixture.output)
     }
