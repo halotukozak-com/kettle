@@ -21,23 +21,31 @@ import java.util.zip.ZipFile
  * 34.1-01 Task 1), never a real third-party library -- the real-library half of this bar is
  * `Http4kConsumerProofTest`'s new `RoutingHttpHandler` probe (Task 3 of this same plan).
  *
- * **EXPECTED STATE UNTIL 34.1-02 LANDS: RED on exactly methods 2 and 3, both with the literal
- * `scala.MatchError: 162` captured to committed evidence.** Methods 1 and 4 are anti-vacuity guards and
+ * **POST-34.1-02 STATE: GREEN on all four methods.** 34.1-02 applied the `semantic: Boolean` pickler
+ * tag-selection fix (`Scala3TreePickler.kt`'s `identTpt`/`classLevelTypeParam`/`selfAwareCtorParamTpt`
+ * flip to the semantic `APPLIEDtype`(161) tag at exactly the three positions real dotc reads via
+ * `readType()`) and re-ran this exact class against it, unchanged -- methods 2 and 3, previously RED with
+ * the literal `scala.MatchError: 162`, are now measured GREEN, confirmed by the same literal marker now
+ * reading `-> ABSENT` in the regenerated evidence transcripts. Methods 1 and 4 are anti-vacuity guards and
  * stay GREEN both before and after the fix.
  * - method 1 (`the a1 fixture jar derives cleanly with both trigger shapes present`) -- derivation health
  *   + anti-vacuity: the bug is malformed EMISSION (both `.tasty` entries ARE present), not a refusal. GREEN
  *   before and after 34.1-02.
  * - method 2 (`a primary-constructor value parameter of an applied generic type no longer crashes the
  *   reader`) -- the `Handshake`/`MediaType` mechanism (`selfAwareCtorParamTpt`'s applied branch). RED
- *   pre-fix with the literal `scala.MatchError: 162`; flipped GREEN by 34.1-02.
+ *   pre-fix with the literal `scala.MatchError: 162`; measured GREEN post-34.1-02, including real JVM
+ *   execution (`Concrete(List("a","b","c")).count()` returns 3).
  * - method 3 (`an applied interface in a class's own PARENT position no longer crashes the reader`) -- the
  *   `Wildcard` mechanism (`identTpt`, used by `moduleClass`'s trait-parent list). RED pre-fix at COMPILE
- *   level with the literal `scala.MatchError: 162`; flipped GREEN by 34.1-02 at COMPILE level only. Real
+ *   level with the literal `scala.MatchError: 162`; measured GREEN post-34.1-02 at COMPILE level. Real
  *   JVM EXECUTION is RECORDED, NOT hard-asserted -- the same record-not-assert precedent
  *   `Http4kConsumerProofTest`'s Wildcard probe and `OkHttpConsumerProofTest`'s Handshake marker already
- *   establish, because `org.http4k.core.Wildcard`'s own JVM-execution `IncompatibleClassChangeError`
- *   (34.1-CONTEXT.md item 3) is explicitly OUT of scope for this phase and the synthetic `Marker` may
- *   reproduce it.
+ *   establish; measured (34.1-02): the synthetic `Marker`'s own JVM execution succeeds cleanly (`OK
+ *   kettle.a1.Marker$@...`), UNLIKE the real `org.http4k.core.Wildcard`, whose own separate, out-of-scope
+ *   JVM-execution defect (34.1-CONTEXT.md item 3) is a DIFFERENT failure mode measured by 34.1-02 in
+ *   `Http4kConsumerProofTest` (see `evidence/34.1-02-a1-bars-green-scala-3.8.4.txt`, handed to 34.1-04) --
+ *   the two mechanisms share the SAME compile-time tag-confusion root cause but do not share this
+ *   execution-time symptom.
  * - method 4 (`the a1 fixture probes are not vacuous`) -- anti-vacuity guard for methods 2/3's own probe
  *   sources plus the plain-jar Java-interop fallback. GREEN before and after 34.1-02.
  *
@@ -140,7 +148,7 @@ class A1FixtureProofTest {
 
     // ---------------------------------------------------------------------------------------------------
     // Method 2 -- the Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch). RED pre-fix,
-    // flipped GREEN by 34.1-02.
+    // measured GREEN post-34.1-02 (see evidence/34.1-02-a1-bars-green-scala-3.8.4.txt).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -205,7 +213,10 @@ class A1FixtureProofTest {
 
     // ---------------------------------------------------------------------------------------------------
     // Method 3 -- the Wildcard mechanism (identTpt, applied trait-parent position). RED pre-fix at COMPILE
-    // level, flipped GREEN by 34.1-02 at COMPILE level only. JVM execution is RECORDED, NOT hard-asserted.
+    // level, measured GREEN post-34.1-02 at COMPILE level (see evidence/34.1-02-a1-bars-green-scala-3.8.4.txt).
+    // JVM execution is RECORDED, NOT hard-asserted -- and (measured, 34.1-02) succeeds cleanly for the
+    // synthetic Marker, unlike the real org.http4k.core.Wildcard's own separate, out-of-scope
+    // JVM-execution defect.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
