@@ -1,0 +1,23 @@
+Scala matrix leg: 3.8.4
+compiled source:
+package kettle.consumer.a1
+
+object MarkerConsumer {
+  def run(): String = (kettle.a1.Marker: AnyRef).toString
+}
+
+result.success = false
+result.errorCount = 1
+MARKER: scala.MatchError: 162 reading kettle/a1/Marker.tasty -> PRESENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix (COMPILE level only)
+MARKER: Marker JVM execution -> THREW java.lang.ClassNotFoundException: kettle.consumer.a1.MarkerConsumer$
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src1997540632732776098/MarkerConsumer.scala:4:33 
+4 |  def run(): String = (kettle.a1.Marker: AnyRef).toString
+  |                                 ^
+  |Could not read definition object Marker in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-17196562707846490891/a1-fixture-derived.jar(kettle/a1/Marker.tasty). Caused by the following exception:
+  |scala.MatchError: 162 (of class java.lang.Integer)
+  |
+  |Run with -Ydebug-unpickling to see full stack trace.
+1 error found
+
