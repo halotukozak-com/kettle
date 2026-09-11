@@ -266,15 +266,16 @@ class OkHttpConsumerProofTest {
      * `ArrayIndexOutOfBoundsException`, no diagnostic naming `WebSocketListener`, no "is broken" -- with
      * three unconditional `assertFalse`s.
      *
-     * `result.success` is deliberately NOT asserted. 30-RESEARCH.md Open Question 2 measured a SEPARATE,
-     * pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, which sits in
-     * `OkHttpClient.Builder().build()`'s own reachable closure. `APPLIEDtpt`/162 is already on PROJECT.md's
-     * deferred-to-v2 list (BOUNDS-02, and the v1.2 Phase 24 `class X : Interface<Concrete>` refusal), so
-     * fixing it here would violate v1.4's own "no speculative gap-hunting" rule -- it is routed to Phase 34
-     * / v1.5. What CORRUPT-01/02 actually own (the AIOOBE / "is broken" corruption class) IS asserted,
-     * unconditionally. If the probe happens to compile end to end, the execution round trip is ALSO
-     * asserted below (a strict superset of the required bar), guarded so a checker never reads the
-     * conditional as a weakened assertion.
+     * 30-RESEARCH.md Open Question 2 measured a SEPARATE, pre-existing `scala.MatchError: 162`
+     * (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, which sits in `OkHttpClient.Builder().build()`'s own
+     * reachable closure -- `APPLIEDtpt`/162, the SAME A1 tag-confusion family as Phase 31's `Wildcard` and
+     * Phase 32's `okhttp3.MediaType`, routed to v1.5/Phase 34.1. FIXED by v1.4 Phase 34.1 (A1FIX-01): this
+     * marker flipping `PRESENT -> ABSENT` is Handshake's own rung-3 real-library proof, and is now
+     * hard-asserted below (a strengthening, not a weakening -- CORRUPT-01/02's own three unconditional
+     * `assertFalse`s are untouched). The compile half (`result.success`) is likewise promoted to a hard
+     * `assertTrue` (34.1-03's sweep MEASURED it succeeding), and the JVM-execution round trip -- previously
+     * guarded behind `if (result.success)` only because compilation was not yet guaranteed -- is now
+     * unconditional too, a strict superset of the prior bar, never less.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -324,8 +325,8 @@ class OkHttpConsumerProofTest {
                 appendLine("MARKER: is broken -> ${if (hasIsBroken) "PRESENT" else "ABSENT"}")
                 appendLine(
                     "MARKER: scala.MatchError: 162 / Handshake -> ${if (hasMatchError162) "PRESENT" else "ABSENT"} " +
-                        "-- PRE-EXISTING, OUT OF PHASE-30 SCOPE (30-RESEARCH.md Open Question 2; PROJECT.md's " +
-                        "deferred APPLIEDtpt/162)",
+                        "-- FIXED by v1.4 Phase 34.1 (A1FIX-01); this marker flipping PRESENT -> ABSENT is " +
+                        "Handshake's own rung-3 proof",
                 )
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")
@@ -345,6 +346,16 @@ class OkHttpConsumerProofTest {
             result.output.contains("is broken"),
             "no classfile/TASTY reader may report a broken file. Full output:\n${result.output}",
         )
+        assertTrue(
+            result.success,
+            "MEASURED 34.1-03: referencing okhttp3.OkHttpClient.Builder now compiles -Werror on Scala " +
+                "${ScalaOracle.scalaVersion} -- the okhttp3/Handshake APPLIEDtpt/162 blocker is fixed (v1.4 " +
+                "Phase 34.1, A1FIX-01).\n\n${result.output}",
+        )
+        assertFalse(
+            hasMatchError162,
+            "MEASURED 34.1-02 (A1FIX-01): the okhttp3/Handshake APPLIEDtpt/162 crash must be ABSENT.\n\n${result.output}",
+        )
 
         println(
             "[OkHttpConsumerProofTest] OkHttpClient.Builder probe on Scala ${ScalaOracle.scalaVersion}: " +
@@ -352,20 +363,19 @@ class OkHttpConsumerProofTest {
                 "MatchError-162/Handshake present=${result.output.contains("MatchError") || result.output.contains("Handshake")}",
         )
 
-        // Strict SUPERSET of the required bar (not a weakened assertion): if the probe compiled end to end
-        // -- i.e. the separate pre-existing APPLIEDtpt/162 defect did not bite -- execute it and assert too.
-        if (result.success) {
-            assertEquals(
-                "ok",
-                ConsumerJarOracle.run(
-                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
-                    tmp.resolve("out-builder"),
-                    "kettle.consumer.okhttp.OkHttpBuilderConsumer",
-                    "run",
-                ),
-                "expected new okhttp3.OkHttpClient.Builder().build() to execute to \"ok\" on Scala " +
-                    "${ScalaOracle.scalaVersion}",
-            )
-        }
+        // Promoted from a conditional to an unconditional hard assertion (a strict superset of the prior
+        // bar, never less): 34.1-03's sweep MEASURED the compile succeeding, so real JVM execution is now
+        // guaranteed to run, not merely attempted.
+        assertEquals(
+            "ok",
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
+                tmp.resolve("out-builder"),
+                "kettle.consumer.okhttp.OkHttpBuilderConsumer",
+                "run",
+            ),
+            "expected new okhttp3.OkHttpClient.Builder().build() to execute to \"ok\" on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
     }
 }
