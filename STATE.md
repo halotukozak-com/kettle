@@ -2,28 +2,49 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 4/5 plans. 34-04
-  (verify.sh automated fragment-assertion wrapper + 34-ACCEPTANCE.md) COMPLETE 2026-09-11. Task 1: built
-  examples/consumer-showcase/verify.sh -- a real, committed, executable thin wrapper that invokes the
-  unchanged ./run.sh three-step mechanism, tees its stdout, and grep -qF-asserts six literal fragments
-  (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY; duplex=false oneShot=false; 200 OK; Done --),
-  exiting non-zero (naming the missing fragment) if any is absent -- resolving 34-VALIDATION.md's Wave-0
-  Requirements' previously-open decision (an automated assertion, not a manual-only transcript). Ran it for
-  real end to end: exit code 0, all six fragments present, fresh full transcript captured to
-  evidence/34-04-run-sh-final.txt (real == 1/3/== 2/3/== 3/3 headers, BUILD SUCCESSFUL, zero BUILD FAILED).
-  Task 2: wrote 34-ACCEPTANCE.md -- one section per ROADMAP Phase 34 success criterion (SC1-SC4), each
-  quoting ROADMAP wording verbatim then a ## Verdict: PASS citing real evidence: SC1 cites README.md's
-  fixed-by-phase disclosure (Phases 30/31/32/33); SC2 cites build.sbt's three real libraryDependencies
-  coordinates plus the == 3/3 real-scalac-compile transcript line; SC3 quotes all four literal proof
-  fragments verbatim, each paired with its exact producing Main.scala function; SC4 cites verify.sh's real
-  exit code 0 plus the v1.0 Phase 8 / v1.2 Phase 24 acceptance-bar precedent named in 34-CONTEXT.md's own
-  \"Where verification runs\" decision. Exactly 4 ## Verdict: PASS confirmed via grep. Zero deviations --
-  plan executed exactly as written; all six verify.sh fragments matched the real prior evidence captures'
-  wording with no adjustment needed. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it,
-  per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating subcommand
-  invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 05 (closing plan -- full blanket both-legs
-  engine gate, 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked)."
-stopped_at: "Completed 34-04-PLAN.md — Phase 34's verify.sh + 34-ACCEPTANCE.md plan (2 tasks). Task 1: built
+status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) COMPLETE 2026-09-11, 5/5 plans.
+  34-05 (closing plan) COMPLETE 2026-09-11. Task 1: ran the FULL BLANKET both-legs engine gate, reverting
+  from Phases 32/33's dependency-scoped rule per ROADMAP.md's own \"Phases 31, 34 and 35 keep the FULL
+  blanket both-legs gate\" statement -- the SAME 8-module set on BOTH legs, run strictly sequentially.
+  Default leg (3.8.4): BUILD SUCCESSFUL, 222 classes / 1607 tests / 0 failures -- an EXACT match to Phase
+  33's own closing baseline. LTS leg (3.3.8, full blanket, not dependency-scoped): BUILD SUCCESSFUL, 222
+  classes / 1607 tests / 0 failures / 3 pre-existing skips (ExtensionAmbiguityAcceptanceTest, unchanged
+  reason) -- the correct full-blanket signature (identical totals both legs, differing only by the
+  pre-existing skip count); a literal comparison against Phase 33's OWN dependency-scoped LTS number
+  (171c/1091t) is explained as a scope difference, not a regression, in evidence/34-05-gate-scala-3.3.8.txt.
+  Gradle-plugin regression subset: BUILD SUCCESSFUL, 10 classes / 30 tests / 0 failures, matching every
+  prior phase. Frozen boundary independently re-derived over the FULL 34-01-through-34-05 range against
+  git-log anchor 8cab250b (parent of Phase 34's own first commit): zero src/main changes anywhere in any
+  Kettle module; the ONLY four non-.planning/ files changed anywhere in the repository all live under
+  examples/consumer-showcase/ (README.md, build.sbt, src/main/scala/Main.scala, verify.sh). Task 2: wrote
+  34-GATE-EVIDENCE.md -- four ## Verdict: PASS sections (SC1-SC4) each citing 34-ACCEPTANCE.md's own
+  already-derived SC-by-SC case rather than re-deriving it, the full-blanket-gate results with a
+  count-comparison table against Phase 33's baseline, the frozen-boundary proof, and a residual-findings
+  section confirming zero new (sixth) v1.4 engine gap was found this phase -- every residual finding (the
+  A1 family's four sites, Phase 33's two cross-facade findings, Phase 34's own two http4k companion-backing
+  findings) was successfully navigated around and routed forward by name, none fixed in this frozen phase.
+  Task 3: hand-edited REQUIREMENTS.md (EXAMPLE-01 ticked Validated, Traceability row Pending->Validated,
+  Coverage 11/13, a new dated closing paragraph citing 34-GATE-EVIDENCE.md), ROADMAP.md (Phase 34 [x]
+  complete with a real 34-05 outcome, Progress row 5/5 Complete, the top-of-file and v1.4-summary status
+  lines brought current through Phase 34), and STATE.md (this file) -- all hand-edited, re-read to confirm
+  YAML frontmatter parses; no gsd-tools state-mutating subcommand invoked anywhere. EXAMPLE-01 is the ONLY
+  requirement ID this phase ticked. Next: Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
+stopped_at: "Completed 34-05-PLAN.md — Phase 34's closing plan (3 tasks). Task 1: ran the FULL BLANKET
+  both-legs engine gate (reverting from Phases 32/33's dependency-scoped rule): default leg (3.8.4)
+  222c/1607t/0f, an EXACT match to Phase 33's own closing baseline; LTS leg (3.3.8, SAME 8 modules,
+  full blanket) 222c/1607t/0f/3-skip (ExtensionAmbiguityAcceptanceTest, unchanged), the correct
+  full-blanket signature; Gradle-plugin regression subset 10c/30t/0f. Frozen boundary re-derived over
+  the FULL 34-01-through-34-05 range against git-log anchor 8cab250b: zero src/main changes in any
+  Kettle module; only four examples/consumer-showcase/ files changed anywhere in the repository.
+  Task 2: wrote 34-GATE-EVIDENCE.md -- four ## Verdict: PASS sections (SC1-SC4) citing
+  34-ACCEPTANCE.md's own already-derived case, the full-blanket-gate results + count-comparison table
+  vs Phase 33's baseline, the frozen-boundary proof, and confirmation of zero new (sixth) v1.4 engine
+  gap found (every residual finding navigated around and routed forward by name). Task 3: hand-edited
+  REQUIREMENTS.md (EXAMPLE-01 ticked Validated, Coverage 11/13), ROADMAP.md (Phase 34 [x] complete,
+  Progress row 5/5, v1.4 summary paragraph brought current through Phase 34), and STATE.md (this
+  file) -- no gsd-tools state-mutating subcommand invoked. EXAMPLE-01 is the ONLY requirement ID this
+  phase ticked. Next: Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02.
+  // PRIOR: Completed 34-04-PLAN.md — Phase 34's verify.sh + 34-ACCEPTANCE.md plan (2 tasks). Task 1: built
   examples/consumer-showcase/verify.sh, a real thin bash wrapper (set -euo pipefail, cds to its own dir,
   ./run.sh 2>&1 | tee \"$OUT\") that grep -qF-asserts six literal fragments spanning all four Phase 30-33
   fixed constructs plus two smoke checks (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY;
@@ -355,8 +376,32 @@ stopped_at: "Completed 34-04-PLAN.md — Phase 34's verify.sh + 34-ACCEPTANCE.md
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-11T07:04:00.000Z"
-last_activity: "2026-09-11 — completed 34-04-PLAN.md (Phase 34's verify.sh automated fragment-assertion
+last_updated: "2026-09-11T09:15:00.000Z"
+last_activity: "2026-09-11 — completed 34-05-PLAN.md (Phase 34's closing plan, 3 tasks) -- PHASE 34
+  COMPLETE. Task 1: ran the FULL BLANKET both-legs engine gate, reverting from Phases 32/33's
+  dependency-scoped rule per ROADMAP.md's own \"Phases 31, 34 and 35 keep the FULL blanket both-legs
+  gate\" statement -- the SAME 8-module set on BOTH legs, strictly sequentially. Default leg (3.8.4):
+  222 classes / 1607 tests / 0 failures, an EXACT match to Phase 33's own closing baseline. LTS leg
+  (3.3.8, full blanket, not dependency-scoped): 222 classes / 1607 tests / 0 failures / 3 pre-existing
+  skips (ExtensionAmbiguityAcceptanceTest, unchanged reason) -- the correct full-blanket signature
+  (identical totals both legs, differing only by the pre-existing skip count); explained in
+  evidence/34-05-gate-scala-3.3.8.txt why a literal comparison against Phase 33's OWN dependency-scoped
+  LTS number (171c/1091t) is a scope difference, not a regression. Gradle-plugin regression subset: 10
+  classes / 30 tests / 0 failures, matching every prior phase. Frozen boundary independently re-derived
+  over the FULL 34-01-through-34-05 range against git-log anchor 8cab250b: zero src/main changes
+  anywhere in any Kettle module; the ONLY four non-.planning/ files changed anywhere in the repository
+  all live under examples/consumer-showcase/ (README.md, build.sbt, src/main/scala/Main.scala,
+  verify.sh). Task 2: wrote 34-GATE-EVIDENCE.md -- four ## Verdict: PASS sections (SC1-SC4) each citing
+  34-ACCEPTANCE.md's own already-derived SC-by-SC case rather than re-deriving it, the full-blanket-gate
+  results with a count-comparison table against Phase 33's baseline, the frozen-boundary proof, and a
+  residual-findings section confirming zero new (sixth) v1.4 engine gap was found this phase. Task 3:
+  hand-edited REQUIREMENTS.md (EXAMPLE-01 ticked Validated, Traceability Pending->Validated, Coverage
+  11/13, a new dated closing paragraph citing 34-GATE-EVIDENCE.md), ROADMAP.md (Phase 34 [x] complete
+  with a real 34-05 outcome, Progress row 5/5 Complete, the top-of-file and v1.4-summary status lines
+  brought current through Phase 34), and STATE.md (this file) -- all hand-edited, re-read to confirm
+  YAML frontmatter parses; no gsd-tools state-mutating subcommand invoked anywhere. EXAMPLE-01 is the
+  ONLY requirement ID this phase ticked. Next: Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02.
+  // PRIOR: 2026-09-11 — completed 34-04-PLAN.md (Phase 34's verify.sh automated fragment-assertion
   wrapper + 34-ACCEPTANCE.md plan, 2 tasks). Task 1: examples/consumer-showcase/verify.sh built, made
   executable, and run for real -- invokes the unchanged ./run.sh three-step mechanism, tees its stdout, and
   grep -qF-asserts six literal fragments (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY;
@@ -671,10 +716,10 @@ last_activity: "2026-09-11 — completed 34-04-PLAN.md (Phase 34's verify.sh aut
   (Task 2 gate document), plus this closing docs commit (Task 3)."
 progress:
   total_phases: 6
-  completed_phases: 4
-  total_plans: 22
-  completed_plans: 22
-  percent: 67
+  completed_phases: 5
+  total_plans: 27
+  completed_plans: 27
+  percent: 83
 ---
 
 # Project State
@@ -696,10 +741,10 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 34 (Milestone Acceptance — Real-Library Consumer Showcase) — NOT STARTED. Depends on Phases 30, 31,
-  32, 33 (all four engine fixes now in place).
-Next: Phase 34 — `examples/consumer-showcase/` drops its v1.3 JDK workarounds and consumes the REAL
-  http4k/kotlinx-datetime/OkHttp libraries end-to-end on a real JVM. EXAMPLE-01.
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — NOT STARTED. Depends on Phase 34 (all five engine fixes + the
+  real-library acceptance now in place).
+Next: Phase 35 — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the `3.3.8` LTS floor), bump
+  `tasty-core` if 3.9 needs it, re-run the full v1.4 milestone gate on the new matrix. SCALA39-01/02.
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
@@ -767,6 +812,36 @@ Phase 33 (Multi-File-Class Facade Merging) closed 2026-09-10 via 33-06. The depe
   are ticked Validated in REQUIREMENTS.md** (Coverage now `Validated: 10/13`) — the ONLY requirement IDs
   this phase ticked. No `gsd-tools` state-mutating subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/
   STATE.md were all hand-edited.
+Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) closed 2026-09-11 via 34-05. This
+  phase REVERTED to the FULL BLANKET both-legs gate — its last scheduled use before Phase 35's own
+  full-matrix re-gate — the SAME 8-module set on BOTH legs, run strictly sequentially: default leg
+  (3.8.4) 222 classes / 1607 tests / 0 failures — an EXACT match to Phase 33's own closing baseline;
+  LTS leg (3.3.8, full blanket, not dependency-scoped) 222 classes / 1607 tests / 0 failures / 3
+  pre-existing skips (`ExtensionAmbiguityAcceptanceTest`, unchanged reason) — the correct full-blanket
+  signature (identical totals both legs, differing only by the pre-existing skip count; a literal
+  comparison against Phase 33's OWN dependency-scoped LTS number, 171c/1091t, is a scope difference,
+  not a regression, explained in `evidence/34-05-gate-scala-3.3.8.txt`); Gradle-plugin transform
+  regression subset 10 classes / 30 tests / 0 failures, matching every prior phase. Frozen boundary
+  independently re-derived over the FULL 34-01-through-34-05 range against git-log anchor `8cab250b`
+  (parent of Phase 34's own first commit): zero `src/main` changes anywhere in any Kettle module; the
+  ONLY four non-`.planning/` files changed anywhere in the repository all live under
+  `examples/consumer-showcase/` (`README.md`, `build.sbt`, `src/main/scala/Main.scala`, `verify.sh`).
+  `34-GATE-EVIDENCE.md` backs all four ROADMAP Phase 34 success criteria with a `## Verdict: PASS`
+  section each, CITING `34-ACCEPTANCE.md`'s own already-derived SC-by-SC case rather than re-deriving
+  it, plus the full-blanket-gate results with a count-comparison table against Phase 33's baseline,
+  the frozen-boundary proof, and a residual-findings section confirming ZERO new (sixth) v1.4 engine
+  gap was found this phase — every residual finding (the A1 family's four sites, Phase 33's two
+  cross-facade findings, and Phase 34's own two NEW http4k-core companion-backing findings —
+  `Status`'s `@JvmField` constants, `Response`'s unbacked invoke-`apply`) was successfully navigated
+  around and routed forward by name to `.planning/research/post-v1.4-candidates.md`/
+  `unsupported-construct-triage.md`, none fixed in this frozen phase. `examples/consumer-showcase/`
+  now consumes the REAL, unmodified `http4k-core:6.58.0.0`/`kotlinx-datetime-jvm:0.8.0`/
+  `okhttp-jvm:5.5.0` end-to-end on a real JVM via Kettle's consumer-side path, demonstrably exercising
+  all four fixed constructs at runtime (`memory|stream`; `2024-01-01T00:00|2024-01-01T00:00`/`MONDAY`;
+  `duplex=false oneShot=false`), and runs green under its own committed automated gate (`verify.sh`,
+  real exit code 0). **EXAMPLE-01 is ticked Validated in REQUIREMENTS.md** (Coverage now
+  `Validated: 11/13`) — the ONLY requirement ID this phase ticked. No `gsd-tools` state-mutating
+  subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md were all hand-edited.
 Prior (Phase 31 close, for context): full engine gate green on BOTH Scala matrix legs, run strictly
   sequentially: 3.8.4 — 216 classes / 1529 tests / 0 failures; 3.3.8 — same + 3 pre-existing version-gated skips
   (`ExtensionAmbiguityAcceptanceTest`, unrelated to Phase 31). All six Phase-31 test classes
@@ -794,9 +869,14 @@ Prior (Phase 31 close, for context): full engine gate green on BOTH Scala matrix
   in REQUIREMENTS.md** (Coverage now `Validated: 4/13`) — the ONLY requirement IDs this phase ticked. No
   `gsd-tools` state-mutating subcommand was invoked; REQUIREMENTS.md/ROADMAP.md/STATE.md were all
   hand-edited.
-Last activity: 2026-09-10 — completed 33-06-PLAN.md (Phase 33's closing plan): the dependency-scoped
+Last activity: 2026-09-11 — completed 34-05-PLAN.md (Phase 34's closing plan) — PHASE 34 COMPLETE: the
+  full blanket both-legs gate's last scheduled use before Phase 35, both legs green (222c/1607t/0f
+  default; 222c/1607t/0f/3-skip LTS), frozen boundary re-derived over the full phase range (zero
+  Kettle-module src/main changes), 34-GATE-EVIDENCE.md written (citing 34-ACCEPTANCE.md's own
+  SC-by-SC case), EXAMPLE-01 ticked Validated. See "Status" above for full detail.
+Prior: completed 33-06-PLAN.md (Phase 33's closing plan): the dependency-scoped
   gate's second and last use, both legs green, frozen boundary re-derived over the full phase range,
-  33-GATE-EVIDENCE.md written, MULTIFILE-01/02 ticked Validated. See "Status" above for full detail.
+  33-GATE-EVIDENCE.md written, MULTIFILE-01/02 ticked Validated.
 Prior: executed 33-04-PLAN.md (Phase 33's THE FIX): one grouping-key change in
   MetadataModuleExtractor.kt turns both falsifiable RED bars GREEN — MultiFileFacadeFixtureTest 4/4,
   KotlinxDatetimeConsumerProofTest 6/6 (Method 6's TimeZoneKt sub-check dropped after three unrelated
@@ -804,9 +884,9 @@ Prior: executed 33-04-PLAN.md (Phase 33's THE FIX): one grouping-key change in
   both updated deliberately; IR-vs-metadata divergence pinned and routed to v1.5; exactly one src/main
   file changed.
 
-Progress: [██████░░░░] 67% (4/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; Phase 32
-  done, 6 plans; Phase 33 done, 6 plans; 22 plans total across v1.4 so far). Phase count
-  5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
+Progress: [████████░░] 83% (5/6 phases complete; Phase 30 done, 4 plans; Phase 31 done, 6 plans; Phase 32
+  done, 6 plans; Phase 33 done, 6 plans; Phase 34 done, 5 plans; 27 plans total across v1.4 so far).
+  Phase count 5 → 6: Phase 35 (Scala 3.9 LTS matrix bump, SCALA39-01/02) added
   2026-09-09 by user decision — a dedicated closing infra phase after the five engine fixes, not folded into
   any of them. See ROADMAP.md § Phase 35.
 
@@ -840,6 +920,11 @@ Progress: [██████░░░░] 67% (4/6 phases complete; Phase 30 do
 | 33    | 33-04 | ~180 min | 3     | 6     | THE FIX: one grouping-key change (MetadataModuleExtractor.kt's MultiFileClassPart branch, group by facadeClassName not SourceFile) turns both RED bars GREEN -- MultiFileFacadeFixtureTest 4/4, KotlinxDatetimeConsumerProofTest 6/6; DifferentialEquivalenceTest + CoreSurfaceProofTest updated deliberately; IR-vs-metadata divergence pinned + routed to v1.5; three NEW findings discovered + routed to v1.5 (cross-facade name collision, OverloadMarker/$default bridge gap, confirmed-private isFixedOffset); exactly one src/main file changed |
 | 33    | 33-05 | ~35 min  | 1     | 1     | Full-breadth default-leg regression sweep (222c/1607t/1f) vs 33-03's baseline; every count delta matched to a known edit except ONE genuine finding (MultiFileClassGroundTruthTest's 4th method, still pre-fix-pinned), reported not fixed per this plan's own scope boundary |
 | 33    | 33-06 | ~90 min  | 3     | 20    | Closing: re-verified 33-03's gate-scope table (MATCHES); dependency-scoped gate's second and last use, both legs green (default 222c/1607t/0f FULLY GREEN, independently re-confirming coordinator fix f3977e1 holds; LTS 171c/1091t/0f/3-skip) + Gradle-plugin subset (10c/30t/0f); frozen boundary re-derived over the full 33-01-through-33-06 range (one src/main file changed); 33-GATE-EVIDENCE.md (4 SC verdicts); MULTIFILE-01/02 ticked |
+| 34    | 34-01 | ~25 min  | 2     | 3     | Wave-0 http4k routing-DSL spike (VERDICT: RED -- org.http4k.routing.{bind,routes} hits the A1/APPLIEDtpt-162 family) + build.sbt wired with the three real Phase-34 coordinates, proven by a baseline ./run.sh with Main.scala still unchanged |
+| 34    | 34-02 | ~35 min  | 2     | 3     | DateTimeSection + domain model swap onto kotlinx.datetime.LocalDateTime (merge + DayOfWeek runtime proof); EventApi rewired onto real http4k (Request/Response/SunHttp, BodyMode.Memory/.Stream runtime proof); 2 NEW http4k-core findings routed around (Status @JvmField constants, Response unbacked invoke-apply) |
+| 34    | 34-03 | ~55 min  | 2     | 5     | HttpSection wired onto real okhttp3.RequestBody construction (ByteArray overload + previously-abstract-method runtime proof); README.md "What this found" rewritten disclosure-first; a FOURTH A1-family site found (okio.ByteString implements Comparable<ByteString>), navigated around at the build.sbt level |
+| 34    | 34-04 | ~10 min  | 2     | 3     | verify.sh (automated fragment-assertion wrapper around ./run.sh, resolving 34-VALIDATION.md's open Wave-0 decision) + 34-ACCEPTANCE.md mapping all four ROADMAP SCs to real captured evidence; real run exit code 0, all six fragments present |
+| 34    | 34-05 | ~45 min  | 3     | 8     | Closing: FULL BLANKET both-legs gate (reverting from the dependency-scoped rule), green both legs (default 222c/1607t/0f EXACT match to Phase 33; LTS 222c/1607t/0f/3-skip, full-blanket signature) + Gradle-plugin subset (10c/30t/0f); frozen boundary re-derived over the full 34-01-through-34-05 range (zero Kettle-module src/main changes); 34-GATE-EVIDENCE.md (4 SC verdicts citing 34-ACCEPTANCE.md); EXAMPLE-01 ticked |
 
 **v1.4 cumulative:** Phase 30 = 4 plans, 10 tasks; Phase 31 = 6 plans, 15 tasks; Phase 32 = 6 plans, 16 tasks; Phase 33 = 6 plans, 14 tasks.
 
