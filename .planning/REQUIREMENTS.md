@@ -97,6 +97,27 @@ Phase 22 — because that boundary is exactly where all five bugs live.
   milestone's own real-library acceptance bar (v1.0 Phase 8 Arrow, v1.2 Phase 24 Arrow + version-skew, v1.3's
   per-plugin Arrow validation).
 
+### A1 Tag-Confusion Family Fix
+
+Added 2026-09-11 (user decision, during Phase 34) — INSERTED as Phase 34.1, between Phase 34 and Phase 35. A
+parallel, isolated-worktree diagnosis root-caused and prototyped a fix for the recurring `scala.MatchError:
+162` family (dotc's semantic type reader confusing TASTY tag 162/`APPLIEDtpt` with 161/`APPLIEDtype`) that had
+been tracked as a v1.5 candidate since Phase 30. The user chose to pull the fix into v1.4 now rather than
+deferring it.
+
+- [ ] **A1FIX-01**: The diagnosed `semantic`-flag fix is re-derived and applied against CURRENT mainline
+  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` (not blindly copied
+  from the old-commit diagnosis worktree), with zero golden-byte movement outside the three flipped call sites.
+  `okhttp3.Handshake`, `okhttp3.MediaType`'s mechanism, and `org.http4k.routing.RoutingHttpHandler` are
+  re-confirmed fixed via real rung-3 evidence (real build → real derived jar → real scalac compile → real JVM
+  execution), including a new regression test for `RoutingHttpHandler`. Full blanket both-legs engine gate
+  green, zero unexplained failures vs. Phase 34's closing baseline.
+- [ ] **A1FIX-02**: `examples/consumer-showcase`'s `EventApi` is swapped from hand-rolled dispatch to the real
+  http4k `bind`/`routes` DSL, with real `./run.sh`/`verify.sh` both green. README.md and both shared triage
+  docs (`post-v1.4-candidates.md` Thread 2, `unsupported-construct-triage.md` § A1) are updated to reflect
+  what's now fixed, what's still open (`Wildcard`'s new JVM bug, `Sorter`'s cyclic-reference gap), and the
+  Lens/`FBOUNDED_METHOD_TYPE_PARAMETER` conflation correction.
+
 ### Scala 3.9 LTS Matrix Currency
 
 Added 2026-09-09 (user decision, during Phase 30) — Scala 3.9.0 LTS was released 2026-09-03, six days after
@@ -164,17 +185,20 @@ Which phases cover which requirements. Populated during roadmap creation.
 | CORRUPT-01 | Phase 30 | Validated |
 | CORRUPT-02 | Phase 30 | Validated |
 | EXAMPLE-01 | Phase 34 | Validated |
+| A1FIX-01 | Phase 34.1 | Pending |
+| A1FIX-02 | Phase 34.1 | Pending |
 | SCALA39-01 | Phase 35 | Pending |
 | SCALA39-02 | Phase 35 | Pending |
 
 **Coverage:**
-- v1.4 requirements: 13 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09)
-- Mapped to phases: 13/13 ✓
+- v1.4 requirements: 15 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09 + A1FIX-01/02 added
+  2026-09-11)
+- Mapped to phases: 15/15 ✓
 - Unmapped: 0
-- Validated: 11/13 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+- Validated: 11/15 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
   2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10; MULTIFILE-01,
   MULTIFILE-02 — Phase 33, 2026-09-10; EXAMPLE-01 — Phase 34, 2026-09-11)
-- Pending: 2/13
+- Pending: 4/15 (A1FIX-01/02 — Phase 34.1; SCALA39-01/02 — Phase 35)
 
 ---
 *Requirements defined: 2026-09-09*
@@ -233,3 +257,7 @@ companion-backing findings this phase itself uncovered — `Status`'s `@JvmField
 `Response`'s unbacked invoke-`apply`) was successfully navigated around and routed forward to
 `.planning/research/post-v1.4-candidates.md`/`unsupported-construct-triage.md` by name, none fixed
 in this frozen phase (`src/main` untouched in every Kettle module).*
+*Phase 34.1 (A1 Tag-Confusion Family Fix) inserted 2026-09-11 between Phase 34 and Phase 35 — user decision to
+pull a diagnosed, isolated-worktree-prototyped fix for the recurring `scala.MatchError: 162`/`APPLIEDtpt`
+family into v1.4 now rather than deferring to v1.5. A1FIX-01/A1FIX-02 added; milestone now 15 requirements /
+7 phases (30-35 + 34.1). Requirements not yet validated — Phase 34.1 not yet planned.*

@@ -192,6 +192,12 @@ specific real-world failure is gone — never typecheck-only proof.
   drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
   a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
   EXAMPLE-01 — completed 2026-09-11
+- [ ] **Phase 34.1: A1 Tag-Confusion Family Fix** (INSERTED 2026-09-11) — re-derive and land the diagnosed
+  `semantic`-flag fix for the `scala.MatchError: 162`/`APPLIEDtpt` vs `APPLIEDtype` tag-confusion family on
+  current mainline, re-verify 4 of 5 known manifestations (Handshake, MediaType, RoutingHttpHandler, plus
+  Wildcard fixed at compile only), swap `examples/consumer-showcase`'s `EventApi` to the real http4k
+  `bind`/`routes` DSL, correct the Lens/FBOUNDED_METHOD_TYPE_PARAMETER triage-doc conflation — **Requirements**:
+  A1FIX-01, A1FIX-02
 - [ ] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
   `3.3.8` LTS floor — 3.3 stays actively maintained one year past 3.9.0), bump `tasty-core` if 3.9 needs it,
   re-run the full v1.4 milestone gate on the new matrix. Cross-cutting infra, deliberately its own closing
@@ -609,6 +615,41 @@ gap-hunting" cross-cutting rule)
   the ONLY requirement ID this plan ticked. No `gsd-tools` state-mutating subcommand invoked;
   REQUIREMENTS.md/ROADMAP.md/STATE.md hand-edited.
 
+### Phase 34.1: A1 Tag-Confusion Family Fix (INSERTED 2026-09-11)
+
+**Goal**: land the diagnosed root-cause fix for the "A1 family" (`scala.MatchError: 162`/`APPLIEDtpt`
+confused with `APPLIEDtype`/161 by dotc's semantic type reader) on current mainline, re-verify the real-world
+manifestations it fixes, and swap `examples/consumer-showcase`'s `EventApi` from hand-rolled dispatch back to
+the real http4k `bind`/`routes` DSL as concrete proof the fix delivers value — not just a passing unit test.
+**Why inserted**: a parallel, isolated-worktree diagnosis (run outside v1.4's own phase sequence, at the
+user's request) root-caused and prototyped a fix for a bug that had dogged this milestone since Phase 30. The
+user decided (2026-09-11) to pull the fix into v1.4 now rather than deferring to v1.5. See
+`.planning/phases/34.1-a1-tag-confusion-family-fix/34.1-CONTEXT.md` for full diagnostic detail.
+**Depends on**: Phase 34 (closed; this phase re-opens `kettle-tasty-emitter/src/main` a second time this
+milestone, the first being Phases 30-33's own frozen-boundary lift)
+**Requirements**: A1FIX-01, A1FIX-02
+**Unfrozen this phase**: `kettle-tasty-emitter/src/main` (the pickler tag-selection fix),
+`examples/consumer-showcase/` (the DSL swap + README update). Nothing else.
+**Success Criteria** (what must be TRUE):
+  1. The `semantic`-flag fix is re-derived and applied against CURRENT mainline `Scala3TreePickler.kt` (not
+     blindly copied from the old-commit diagnosis worktree), with zero golden-byte movement outside the three
+     flipped call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied
+     branch).
+  2. `okhttp3.Handshake`, `okhttp3.MediaType`'s mechanism, and `org.http4k.routing.RoutingHttpHandler` are
+     re-confirmed fixed on mainline via real rung-3 evidence (real build → real derived jar → real scalac
+     compile → real JVM execution), including a new regression test for `RoutingHttpHandler` mirroring
+     `Http4kConsumerProofTest`'s pattern.
+  3. `examples/consumer-showcase`'s `EventApi` uses the real http4k `bind`/`routes` DSL (not hand-rolled
+     dispatch), and real `./run.sh`/`verify.sh` both run green.
+  4. `examples/consumer-showcase/README.md`, `.planning/research/post-v1.4-candidates.md` Thread 2, and
+     `.planning/research/unsupported-construct-triage.md` § A1 are all updated: `RoutingHttpHandler` moves
+     from "residual" to "fixed"; `Wildcard`'s new JVM-execution bug and `Sorter`'s cyclic-reference gap are
+     recorded as still-open v1.5 candidates; the Lens/`FBOUNDED_METHOD_TYPE_PARAMETER` conflation is corrected
+     (both confirmed genuinely separate, unrelated bugs, not part of this family).
+  5. Full blanket both-legs engine gate green (no dependency-scoping — this touches the pickler, the most
+     golden-byte-sensitive shared code path), zero unexplained failures vs. Phase 34's own closing baseline.
+**Plans**: TBD
+
 ### Phase 35: Scala 3.9 LTS Matrix Bump
 
 **Goal**: Kettle's Scala 3 test matrix is current with Scala 3.9.0 LTS (released 2026-09-03): the "latest" leg
@@ -720,11 +761,15 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 5/6 phases, 27 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
-13/13 requirements mapped across Phases 30-35 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅; BYTEARRAY-01/02 +
-ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; SCALA39-01/02 → 35), zero orphaned
-requirements. Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user decision — a cross-cutting infra
-bump given its own dedicated closing phase rather than folded into an engine-fix phase. First milestone since
+**v1.4: 5/7 phases, 27 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
+BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1
+(inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
+Fix) inserted 2026-09-11 by user decision — an isolated-worktree diagnosis root-caused and prototyped a fix
+for the recurring `scala.MatchError: 162` family tracked since Phase 30 as a v1.5 candidate; the user chose
+to pull it into v1.4 now rather than defer. Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user
+decision — a cross-cutting infra bump given its own dedicated closing phase rather than folded into an
+engine-fix phase. First milestone since
 v1.2 Phase 22 to lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`
 frozen-engine boundary; every other module's `src/main` (`kettle-consumer`, `kettle-gradle-plugin`,
 `kettle-consumer-support`, `kettle-sbt-plugin`, `kettle-mill-plugin`) remains frozen since v1.4 is exclusively
@@ -740,6 +785,8 @@ exercising all four fixed constructs at runtime and running green under its own 
 (see `34-GATE-EVIDENCE.md`); this phase REVERTED to the FULL blanket both-legs engine gate (222c/1607t/0f both
 legs, matching Phase 33's own default-leg baseline exactly), the gate's last scheduled use before Phase 35's
 own full-matrix re-gate; zero `src/main` changes in any Kettle module across the whole phase, zero new (sixth)
-v1.4 engine gap found. **Validated: 11/13 requirements; Pending: SCALA39-01/02 (Phase 35 only).** Next:
-Phase 35 (Scala 3.9 LTS Matrix Bump) — `/gsd:plan-phase 35`.
+v1.4 engine gap found. Phase 34.1 (A1 Tag-Confusion Family Fix) inserted 2026-09-11 between Phase 34 and
+Phase 35 — see its own section above for scope (A1FIX-01, A1FIX-02). **Validated: 11/15 requirements;
+Pending: A1FIX-01/02 (Phase 34.1), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 (A1 Tag-Confusion Family Fix)
+— `/gsd:plan-phase 34.1`.
 </content>
