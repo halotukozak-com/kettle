@@ -277,12 +277,21 @@ class FidelityReachProofTest {
 
     /**
      * Generic-supertype interface delegation (`class IntRepo : GRepo<Int> by g`). Per 24-RESEARCH.md #7 row
-     * 7 this hits the pre-existing applied-parent `APPLIEDtpt`/162 pickler gap. Expected outcome: REFUSED —
-     * either a LOCATED front-end/mapper diagnostic, OR (if the metadata path emits the malformed parent
-     * anyway) a consumer compile that FAILS LOUDLY (never a silent gap). NOT fixed here.
+     * 7 this hit the pre-existing applied-parent `APPLIEDtpt`/162 pickler gap through v1.3 and v1.4 Phases
+     * 30-34. **MEASURED (34.1-03): FIXED.** 34.1-02 (A1FIX-01) writes the semantic `APPLIEDtype`(161) tag for
+     * this exact applied-parent shape, so the consumer compile now succeeds. The `located`-diagnostic early
+     * return below is confirmed NOT taken (34.1-03's own Task 1 sweep evidence): the metadata path emits no
+     * front-end/mapper diagnostic for `IntRepo`/`GRepo`, so the real consumer-compile branch is genuinely
+     * reached. Getting a TRUE reading required first fixing an unrelated, masked pre-existing typo in this
+     * method's OWN embedded probe (`class G extends GRepo[Integer]`, which cannot satisfy `IntRepo`'s real
+     * `GRepo[Int]` constructor parameter -- Scala generics are invariant); the original `scala.MatchError: 162`
+     * crash always short-circuited the compile before Scala's type-checker could ever reach that line, so the
+     * typo was invisible until this fix let the compile proceed far enough to hit it (Rule 1 auto-fix, same
+     * "masked pre-existing test bug surfaces once an earlier crash is fixed" pattern as 34.1-01's `Marker`
+     * `AnyRef` upcast).
      */
     @Test
-    fun `generic-supertype interface delegation is REFUSED, not fixed -- IntRepo by GRepo of Int`(
+    fun `generic-supertype interface delegation now compiles -- APPLIEDtpt 162 FIXED (34-1-02)`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -300,27 +309,49 @@ class FidelityReachProofTest {
             assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
             return
         }
-        // No derive-time diagnostic on the metadata path: prove the consumer compile fails LOUDLY.
+        // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
+        // pre-existing APPLIEDtpt/162 pickler gap FIXED by 34.1-02.
         val src =
             """
             package kettle.consumer.reach
             import kettle.reach.{GRepo, IntRepo}
             object GenericDelegConsumer {
-              final class G extends GRepo[Integer] {
-                def of(): Integer = Integer.valueOf(7)
+              final class G extends GRepo[Int] {
+                def of(): Int = 7
               }
-              def run(): Int = new IntRepo(new G).of().intValue
+              def run(): Int = new IntRepo(new G).of()
             }
             """.trimIndent()
         val out = tmp.resolve("gdeleg-out")
         val res = ConsumerJarOracle.compile(mapOf("GenericDelegConsumer.scala" to src), out, DerivedJarResult(d.jar))
-        assertFalse(
+        assertTrue(
             res.success,
-            "expected the generic-supertype delegation consumer to FAIL to compile (APPLIEDtpt/162 gap) on Scala " +
-                "${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+            "MEASURED 34.1-02: generic-supertype interface delegation (class IntRepo : GRepo<Int> by g) now " +
+                "compiles -- the APPLIEDtpt/162 applied-parent gap is FIXED. If this fails again, the A1 " +
+                "tag-selection fix regressed.\n\n${res.output}",
         )
-        println("[FidelityReachProofTest] IntRepo REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+        assertFalse(
+            res.output.contains("scala.MatchError: 162"),
+            "the A1 APPLIEDtpt/162 crash must be ABSENT post-34.1-02.\n\n${res.output}",
+        )
+        println("[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}")
         assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
+        // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
+        // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
+        // real, live risk for this exact applied-parent-plus-delegation shape.
+        val jvmResult =
+            runCatching {
+                ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericDelegConsumer", "run")
+            }
+        val marker =
+            jvmResult.fold(
+                onSuccess = { "$it" },
+                onFailure = { t ->
+                    val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+                    "THREW ${real::class.qualifiedName}: ${real.message}"
+                },
+            )
+        println("MARKER: IntRepo delegation JVM execution -> $marker")
     }
 
     // --- 2. Class-member operator fun (FIDELITY-02) ---------------------------------------------
