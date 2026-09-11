@@ -37,7 +37,8 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- 🚧 **v1.4 Engine Hardening** — Phases 30-35 (in progress; Phases 30-34 complete)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
+  in progress at 1/7 plans)
 
 ## Phases
 
@@ -649,10 +650,12 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
   5. Full blanket both-legs engine gate green (no dependency-scoping — this touches the pickler, the most
      golden-byte-sensitive shared code path), zero unexplained failures vs. Phase 34's own closing baseline.
 **Plans**: 7 plans
-- [ ] 34.1-01-PLAN.md — Wave-0 scaffolding: the `a1Fixture` synthetic source set (`kettle.a1.Marker`/`Concrete`,
+- [x] 34.1-01-PLAN.md — Wave-0 scaffolding: the `a1Fixture` synthetic source set (`kettle.a1.Marker`/`Concrete`,
   both A1 mechanisms), build wiring + `A1Evidence` recorder, `A1FixtureProofTest` (RED by design), a new
   `RoutingHttpHandler` probe in `Http4kConsumerProofTest` (RED by design), and the pre-fix
-  `:kettle-tasty-emitter:test` baseline for the golden-byte audit
+  `:kettle-tasty-emitter:test` baseline for the golden-byte audit — COMPLETE 2026-09-12: RED confirmed
+  on exactly the two mechanism methods + the new `RoutingHttpHandler` method, all three carrying the
+  literal `scala.MatchError: 162`; pre-fix baseline 53c/437t/0f recorded
 - [ ] 34.1-02-PLAN.md — THE FIX: the `semantic: Boolean` flag threaded through
   `typeRef`/`appliedType`/`upperBoundTree`/`andType`/`selfAwareTypeRef`/`selfAwareApplied`, flipped `true` at
   exactly three call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied
@@ -709,7 +712,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 35 (v1.4; 30-33 complete, 34-35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (1/7 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -747,6 +750,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 1/7            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -787,7 +791,7 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 5/7 phases, 27 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+**v1.4: 5/7 phases, 28 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
 15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
 BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1
 (inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
@@ -812,7 +816,13 @@ exercising all four fixed constructs at runtime and running green under its own 
 legs, matching Phase 33's own default-leg baseline exactly), the gate's last scheduled use before Phase 35's
 own full-matrix re-gate; zero `src/main` changes in any Kettle module across the whole phase, zero new (sixth)
 v1.4 engine gap found. Phase 34.1 (A1 Tag-Confusion Family Fix) inserted 2026-09-11 between Phase 34 and
-Phase 35 — see its own section above for scope (A1FIX-01, A1FIX-02). **Validated: 11/15 requirements;
-Pending: A1FIX-01/02 (Phase 34.1), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 (A1 Tag-Confusion Family Fix)
-— `/gsd:plan-phase 34.1`.
+Phase 35 — see its own section above for scope (A1FIX-01, A1FIX-02). Planned 2026-09-11 (7 sequential
+plans). 34.1-01 (Wave-0 scaffolding) COMPLETE 2026-09-12: the permanent `a1Fixture` synthetic fixture
+(`kettle.a1.Marker`/`Concrete`) plus a new real-library `RoutingHttpHandler` probe on
+`Http4kConsumerProofTest` are both measured RED against the current, unfixed pickler with the literal
+`scala.MatchError: 162` captured to committed evidence, and the pre-fix `:kettle-tasty-emitter:test`
+baseline (53c/437t/0f) is recorded for 34.1-02's golden-byte audit — zero `src/main` changes, A1FIX-01/02
+still unticked. **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress),
+SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 02 (THE FIX — the `semantic: Boolean` pickler
+tag-selection flag).
 </content>
