@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 3/7 plans)
+  in progress at 4/7 plans)
 
 ## Phases
 
@@ -678,10 +678,20 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
   masked, unrelated `Integer`/`Int` typo in its own embedded probe, JVM execution recorded cleanly (returns
   `7`); final sweep shows exactly 3 failures remaining, precisely 34.1-04's own handoff set; zero `src/main`
   changes
-- [ ] 34.1-04-PLAN.md — post-fix downstream repair II + SC2's rung-3 re-verification:
+- [x] 34.1-04-PLAN.md — post-fix downstream repair II + SC2's rung-3 re-verification:
   `RequestBodyConsumerProofTest` methods 5/6 reopened as ABSTRACT-02's real-library bar (MediaType),
   `Http4kConsumerProofTest`'s Wildcard block made honest (compile hard-asserted, execution recorded),
   `OkHttpConsumerProofTest`'s Handshake marker hard-asserted ABSENT, and the five-manifestation verdict document
+  — COMPLETE 2026-09-12: method 5 (renamed) implements both genuinely-abstract members (Rule 1 auto-fix — the
+  original probe only overrode `writeTo`, masked pre-fix) and hard-asserts the real subclass COMPILES,
+  ABSTRACT-02's real-library bar green for the first time; method 6 re-pinned by REASON (genuine "needs to be
+  abstract", MatchError:162 gone); Wildcard's compile half hard-asserted, execution replaced with a
+  `runCatching` record (real symptom is an `AssertionFailedError` on a stale `toString`, not the predicted
+  `IncompatibleClassChangeError` — both named); Handshake's marker hard-asserted ABSENT, compile/execution
+  promoted from conditional to unconditional; `evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt` — five
+  `## Verdict` sections (Handshake/MediaType/RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT
+  FIXED/out-of-scope) plus a RESIDUALS ROUTED FORWARD list for 34.1-06; full `:kettle-testkit:test
+  --rerun-tasks` now FULLY GREEN (45c/222t/0f, `+1c/+5t` vs Phase 34's baseline); zero `src/main` changes
 - [ ] 34.1-05-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
   DSL (five routes, lens-free path params), `verify.sh` extended with a seventh DSL-exclusive fragment, real
   `./run.sh` + `./verify.sh` green and captured
@@ -726,7 +736,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (3/7 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (4/7 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -764,7 +774,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 3/7            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 4/7            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -864,7 +874,27 @@ after fixing a masked, unrelated `Integer`/`Int` typo in its own embedded probe 
 cleanly (returns `7`). Final confirmation sweep: exactly 3 `:kettle-testkit:test` failures remain
 (`Http4kConsumerProofTest` x1, `RequestBodyConsumerProofTest` x2), precisely the set 34.1-04 owns. Zero
 `src/main` changes; `reachFixture`'s `AppliedIntRepo` comment corrected (comment-only, byte-identical
-declaration); A1FIX-01/02 still unticked. **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1,
-in progress — 3/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 04 (post-fix downstream repair II
-+ SC2's rung-3 re-verification — `RequestBodyConsumerProofTest`/`Http4kConsumerProofTest`/
-`OkHttpConsumerProofTest`).
+declaration); A1FIX-01/02 still unticked. 34.1-04 (post-fix downstream repair II + SC2's rung-3
+re-verification) COMPLETE 2026-09-12: `RequestBodyConsumerProofTest` method 5 (renamed) implements both
+genuinely-abstract members of the real `okhttp3.RequestBody` (Rule 1 auto-fix — the original probe only
+overrode `writeTo`, masked pre-fix by the MediaType/162 crash) and hard-asserts the real subclass now
+COMPILES — ABSTRACT-02's real-library RED/GREEN bar, blocked since Phase 32, green for the first time; method
+6 re-pinned by REASON (a genuine "needs to be abstract" diagnostic, `MatchError: 162` confirmed ABSENT).
+`Http4kConsumerProofTest`'s Wildcard block: the compile half is now hard-asserted (`assertTrue`/`assertFalse`
+on `wildcardResult.success`/`hasMatchError162`), the prior hard `assertEquals("Wildcard", ...)` replaced with
+a `runCatching`-wrapped recorded execution — the real measured symptom is an `AssertionFailedError` on a
+stale-default `toString`, NOT the `IncompatibleClassChangeError` `34.1-RESEARCH.md`'s Pitfall 2 originally
+predicted (both named in the rewritten commentary). `OkHttpConsumerProofTest`'s Handshake marker hard-asserted
+ABSENT (was record-not-assert), compile/execution promoted from conditional to unconditional (34.1-03's sweep
+measured both succeeding). `evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt` — five `## Verdict`
+sections (Handshake/MediaType/RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT FIXED/out-of-scope), each
+quoting real committed evidence verbatim, plus a RESIDUALS ROUTED FORWARD list (Wildcard's JVM
+`IncompatibleClassChangeError`-vs-`AssertionFailedError` finding, Sorter's cyclic-reference gap, the Lens
+`owner=null` bug, `FBOUNDED_METHOD_TYPE_PARAMETER`, Phase 33's two cross-facade findings, Phase 34's
+`Status`/`Response` companion-backing findings, `okio.ByteString`, and `AppliedIntRepo`'s generic-bridge
+`NoSuchMethodError`) for 34.1-06 to transcribe. Full `:kettle-testkit:test --rerun-tasks`: BUILD SUCCESSFUL,
+45c/222t/0f — FULLY GREEN for the first time since 34.1-02 landed, `+1c/+5t` vs Phase 34's own closing
+baseline, exactly matching 34.1-01's additive tests. Zero `src/main` changes; A1FIX-01/02 still unticked (only
+34.1-07 may tick them). **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress —
+4/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 05 (A1FIX-02's swap — `EventApi` rewritten on
+the real `org.http4k.routing.{routes, bind, path}` DSL).

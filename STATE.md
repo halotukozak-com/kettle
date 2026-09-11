@@ -2,8 +2,42 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 3/7 plans. 34.1-03 (post-fix downstream
-  repair I) COMPLETE 2026-09-12. Task 1: ran the FULL default-leg `:kettle-testkit:test --rerun-tasks` sweep
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 4/7 plans. 34.1-04 (post-fix downstream
+  repair II + SC2's rung-3 re-verification) COMPLETE 2026-09-12. Task 1: RequestBodyConsumerProofTest method 5
+  (renamed 'a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker
+  is FIXED (34-1-02)') now implements BOTH genuinely-abstract members (contentType()/writeTo() -- Rule 1
+  auto-fix: the original probe only overrode writeTo, masked pre-fix by the MediaType/162 crash always
+  aborting compilation first) and hard-asserts the real, unmodified okhttp3.RequestBody subclass now COMPILES,
+  mediaType162 ABSENT, needsToBeAbstractBlock/unimplementedMembers both empty -- ABSTRACT-02's real-library
+  real-scalac-SUBCLASS half, blocked since Phase 32, green for the first time; real JVM execution (isDuplex())
+  recorded via a MARKER println, not hard-asserted. Method 6 (renamed) re-pinned by REASON: MediaType/162 gone,
+  but the bare no-override subclass still genuinely needs to be abstract (2 unimplemented members). Task 2:
+  Http4kConsumerProofTest's Wildcard probe compile half hard-asserted (assertTrue(wildcardResult.success) +
+  assertFalse(hasMatchError162) -- a strengthening); the prior hard assertEquals(\"Wildcard\", ...) replaced
+  with a runCatching-wrapped recorded execution (MARKER: Wildcard JVM execution -> OK: ...) -- real measured
+  symptom is an AssertionFailedError on a stale-default toString, NOT the IncompatibleClassChangeError
+  34.1-RESEARCH.md's Pitfall 2 originally predicted for this same underlying out-of-scope defect (both named
+  verbatim in the rewritten commentary). Task 3: OkHttpConsumerProofTest's Handshake marker hard-asserted
+  ABSENT (was record-not-assert), compile promoted to hard assertTrue (34.1-03's sweep measured it succeeding),
+  JVM-execution round trip promoted from conditional to unconditional -- a strict superset of the prior bar;
+  wrote evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt: five ## Verdict sections (Handshake/MediaType/
+  RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT FIXED/out-of-scope) each quoting real committed
+  evidence verbatim, plus a RESIDUALS ROUTED FORWARD list (Wildcard's JVM-execution defect, Sorter's
+  cyclic-reference gap, the Lens owner=null bug, FBOUNDED_METHOD_TYPE_PARAMETER, Phase 33's two cross-facade
+  findings, Phase 34's Status/Response companion-backing findings, okio.ByteString, AppliedIntRepo's
+  generic-bridge NoSuchMethodError) for 34.1-06 to transcribe directly. Final sweep:
+  ./gradlew :kettle-testkit:test --rerun-tasks BUILD SUCCESSFUL, 45 classes / 222 tests / 0 failures / 0
+  errors / 0 skipped -- FULLY GREEN for the first time since 34.1-02 landed, +1c/+5t vs Phase 34's own closing
+  baseline, exactly matching 34.1-01's additive tests. Two Rule-1/Rule-3 auto-fixes (JVM-illegal '.' in the
+  plan-literal method-5 name, substituted '34-1-02'; method 5's masked missing contentType() override, added
+  per Rule 1 rather than literally following the plan's own stale 'keep source unchanged' text). Zero src/main
+  changes anywhere; two pre-existing Phase 30/32 evidence files kept with genuine post-fix content deltas, six
+  purely volatile ones (temp paths, JVM hashCode-derived toString suffixes) reverted. No gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-07 may tick them). Commits: 242d260
+  (Task 1), 8c7feda (Task 2), 122d473 (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 05
+  (A1FIX-02's swap -- EventApi rewritten on the real org.http4k.routing.{routes, bind, path} DSL).
+  // PRIOR: 34.1-03 (post-fix downstream repair I) COMPLETE 2026-09-12. Task 1: ran the FULL default-leg
+  `:kettle-testkit:test --rerun-tasks` sweep
   against 34.1-02's exact HEAD (814a0dd), read the real JUnit XML (45 classes / 222 tests / 4 failures / 0
   errors / 0 skipped -- +1 class/+5 tests vs Phase 34's own closing baseline, exactly matching 34.1-01's two
   additive tests), and wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt: a FAILURE INVENTORY (one entry
@@ -112,7 +146,23 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 3/7 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-03-PLAN.md — Phase 34.1's post-fix downstream repair I plan (3 tasks). Task 1:
+stopped_at: "Completed 34.1-04-PLAN.md — Phase 34.1's post-fix downstream repair II + SC2's rung-3
+  re-verification plan (3 tasks). Task 1: RequestBodyConsumerProofTest method 5 (renamed) implements both
+  genuinely-abstract okhttp3.RequestBody members (Rule 1 auto-fix -- contentType() was masked-missing) and
+  hard-asserts the real subclass COMPILES, mediaType162 ABSENT, no unimplemented members -- ABSTRACT-02's
+  real-library bar green for the first time; real JVM execution recorded via MARKER. Method 6 re-pinned by
+  REASON (genuine 'needs to be abstract', MatchError:162 gone). Task 2: Http4kConsumerProofTest's Wildcard
+  probe compile half hard-asserted; hard assertEquals(\"Wildcard\", ...) replaced with a runCatching-recorded
+  execution -- real symptom is an AssertionFailedError on a stale toString, not the IncompatibleClassChangeError
+  originally predicted (both named). Task 3: OkHttpConsumerProofTest's Handshake marker hard-asserted ABSENT,
+  compile/execution promoted from conditional to unconditional; wrote
+  evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt (five ## Verdict sections + RESIDUALS ROUTED FORWARD
+  list for 34.1-06). Final sweep: :kettle-testkit:test --rerun-tasks BUILD SUCCESSFUL, 45c/222t/0f/0e/0s --
+  FULLY GREEN for the first time since 34.1-02, +1c/+5t vs Phase 34's baseline. Zero src/main changes. No
+  gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked. Commits: 242d260, 8c7feda, 122d473,
+  plus this closing docs commit. Next: Phase 34.1 plan 05 (A1FIX-02's swap -- EventApi rewritten on the real
+  org.http4k.routing.{routes, bind, path} DSL).
+  // PRIOR: Completed 34.1-03-PLAN.md — Phase 34.1's post-fix downstream repair I plan (3 tasks). Task 1:
   ran the full :kettle-testkit:test --rerun-tasks sweep against 34.1-02's HEAD (814a0dd), 45c/222t/4f/0e read
   from real JUnit XML, wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt with a 4-entry FAILURE INVENTORY
   (UNEXPECTED COUNT: 0) and a HANDOFF naming 34.1-04 as owner of 3 entries. Task 2: flipped
@@ -493,8 +543,33 @@ stopped_at: "Completed 34.1-03-PLAN.md — Phase 34.1's post-fix downstream repa
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T02:45:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-03-PLAN.md (Phase 34.1's post-fix downstream repair I plan,
+last_updated: "2026-09-12T04:00:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-04-PLAN.md (Phase 34.1's post-fix downstream repair II + SC2's
+  rung-3 re-verification plan, 3 tasks). Task 1: RequestBodyConsumerProofTest method 5 (renamed) implements
+  both genuinely-abstract okhttp3.RequestBody members (Rule 1 auto-fix -- contentType() was masked-missing,
+  invisible pre-fix because the MediaType/162 crash always aborted compilation first) and hard-asserts the
+  real subclass now COMPILES, mediaType162 ABSENT, no unimplemented members -- ABSTRACT-02's real-library
+  real-scalac-SUBCLASS bar, blocked since Phase 32, green for the first time; real JVM execution recorded via
+  MARKER (isDuplex() -> false). Method 6 re-pinned by REASON (genuine 'needs to be abstract', MatchError:162
+  gone). Task 2: Http4kConsumerProofTest's Wildcard probe compile half hard-asserted
+  (assertTrue(wildcardResult.success)+assertFalse(hasMatchError162)); the prior hard assertEquals(\"Wildcard\",
+  ...) replaced with a runCatching-recorded execution -- real symptom is an AssertionFailedError on a
+  stale-default toString, NOT the IncompatibleClassChangeError 34.1-RESEARCH.md's Pitfall 2 originally
+  predicted (both named verbatim). Task 3: OkHttpConsumerProofTest's Handshake marker hard-asserted ABSENT
+  (was record-not-assert), compile promoted to hard assertTrue, JVM-execution round trip promoted from
+  conditional to unconditional; wrote evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt: five ## Verdict
+  sections (Handshake/MediaType/RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT FIXED/out-of-scope)
+  each quoting real committed evidence verbatim, plus a RESIDUALS ROUTED FORWARD list for 34.1-06. Final
+  sweep: :kettle-testkit:test --rerun-tasks BUILD SUCCESSFUL, 45c/222t/0f/0e/0s -- FULLY GREEN for the first
+  time since 34.1-02 landed, +1c/+5t vs Phase 34's own closing baseline. Two Rule-1/Rule-3 auto-fixes
+  (JVM-illegal '.' in the plan-literal method-5 name, substituted '34-1-02'; method 5's masked missing
+  contentType() override). Zero src/main changes anywhere; two pre-existing Phase 30/32 evidence files kept
+  with genuine post-fix content deltas, six purely volatile ones (temp paths, JVM hashCode-derived toString
+  suffixes) reverted. No gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-07
+  may tick them). Commits: 242d260 (Task 1), 8c7feda (Task 2), 122d473 (Task 3), plus this closing docs
+  commit. Next: Phase 34.1 plan 05 (A1FIX-02's swap -- EventApi rewritten on the real
+  org.http4k.routing.{routes, bind, path} DSL).
+  // PRIOR: 2026-09-12 — completed 34.1-03-PLAN.md (Phase 34.1's post-fix downstream repair I plan,
   3 tasks). Task 1: ran the full :kettle-testkit:test --rerun-tasks sweep against 34.1-02's HEAD (814a0dd),
   read the real JUnit XML (45c/222t/4f/0e, +1c/+5t vs Phase 34's own closing baseline, matching 34.1-01's two
   additive tests), wrote evidence/34.1-03-testkit-sweep-scala-3.8.4.txt: a 4-entry FAILURE INVENTORY (each
@@ -900,8 +975,8 @@ progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 34
-  completed_plans: 30
-  percent: 88
+  completed_plans: 31
+  percent: 91
 ---
 
 # Project State
