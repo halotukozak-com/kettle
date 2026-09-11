@@ -2,31 +2,71 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 2/5 plans. 34-02
-  (DateTimeSection + EventApi real-library rewrite) COMPLETE 2026-09-10. Task 1: Event/EventValidation/
-  EventStatusLogic/EventStore's domain date/time type swapped to real kotlinx.datetime.LocalDateTime
-  (aliased KxLocalDateTime) end-to-end; DateTimeSection demonstrably exercises MULTIFILE-01/02 at
-  runtime (common+jvm LocalDateTime factory merge -> 2024-01-01T00:00|2024-01-01T00:00; DayOfWeek(1) ->
-  MONDAY). Task 2: EventApi rewired onto real org.http4k.core.{Request,Response,Status,Method} served by
-  org.http4k.server.SunHttp, dispatching via a HAND-ROLLED Request/Method matcher per 34-ROUTING-SPIKE.md's
-  measured VERDICT: RED (never org.http4k.routing.{bind,routes}, org.http4k.lens.*, or Wildcard);
-  BodyModeDemo demonstrably exercises DATAOBJ-01/02 at runtime (BodyMode.Memory/.Stream -> memory|stream).
-  The pre-existing eight-request client exercise (still plain java.net.http.HttpClient, untouched) passes
-  end to end against the new server with the identical 200/400/400/201/201/200/200/200/404 status
-  sequence. Uncovered and routed around TWO NEW real http4k-core engine findings (out of this frozen
-  phase's src/main boundary, navigated not fixed): (1) Status's named constants (OK/CREATED/BAD_REQUEST/
-  NOT_FOUND/...) are @JvmField-hoisted static fields on the Status class with no companion getter, but
-  derived TASTY models them as companion methods -- compiles, throws NoSuchMethodError at runtime; routed
-  around via the genuine, correctly-backed Status.fromCode(Int). (2) Response's invoke-style
-  Response(status,version) compiles but is unbacked at runtime (NoSuchMethodError); Response.create(...)/
-  Response.Companion.create(...) don't even compile; routed around via the concrete MemoryResponse data
-  class's real case-class-derived apply plus proven .header(...)/.body(...) instance methods. Two full,
-  captured ./run.sh transcripts (evidence/34-02-run-sh-datetime.txt, evidence/34-02-run-sh-http4k.txt), no
-  BUILD FAILED. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it, per this project's
-  multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating subcommand invoked;
-  ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 03 (OkHttp RequestBody rewrite for HttpSection's
-  client)."
-stopped_at: "Completed 34-02-PLAN.md — Phase 34's DateTimeSection + EventApi real-library rewrite plan (2
+status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 3/5 plans. 34-03
+  (HttpSection RequestBody proof + README disclosure rewrite) COMPLETE 2026-09-10. Task 1: HttpSection.post
+  constructs a real okhttp3.RequestBody via the RequestBodyConsumerProofTest-proven MediaType-first, bare-null
+  overload (RequestBody.create(null, jsonBody)), printing contentLength()/isDuplex()/isOneShot() once
+  (cl=75 duplex=false oneShot=false) -- BYTEARRAY-01/02 + ABSTRACT-01/02's runtime proof;
+  java.net.http.HttpClient stays the literal transport. Discovered and routed around a FOURTH real A1-family
+  (scala.MatchError: 162/APPLIEDtpt) emission site not previously measured by any test: okio.ByteString
+  implements Comparable<ByteString> (applied-type interface in PARENT position), reached merely by RESOLVING
+  (never subclassing/naming) any overload of the create(...) cluster, because okio-jvm is itself Kotlin and
+  gets derived unconditionally alongside okhttp-jvm on a real end-to-end classpath (RequestBodyConsumerProofTest's
+  own isolated harness never hits this -- it derives ONLY okhttp-jvm, keeping okio-jvm real). Navigated around
+  at the build.sbt level (okio-jvm excluded from okhttp-jvm's managed resolution, re-resolved into a hidden
+  OkioReal Ivy config, merged via unmanagedJars -- KettleClasspathOverride never touches unmanagedJars) --
+  zero Kettle src/main touched; routed forward as post-v1.4-candidates.md Thread 8. Task 2: README.md's
+  \"What this found\" fully rewritten disclosure-first (mirroring feature-showcase's style): all five v1.3
+  findings now stated fixed by phase (30/31/32/32), the corrupted-classfile fix immediately followed by the
+  SEPARATE still-residual A1 family it uncovered (now four sites: Handshake/Wildcard/Lens/MediaType/ByteString),
+  Phase 33's two cross-facade findings, and Phase 34's two http4k companion-backing findings -- all cited by
+  name, none re-derived; the old false \"cannot be added to any Kettle-managed project today\" claims removed.
+  Main.scala's own stale top-of-file/closing-println commentary also corrected for accuracy. Full ./run.sh
+  captured to evidence/34-03-run-sh-okhttp.txt, no BUILD FAILED. EXAMPLE-01 stays unticked (only 34-05, the
+  closing plan, may tick it, per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools
+  state-mutating subcommand invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 04 (verify.sh +
+  34-ACCEPTANCE.md)."
+stopped_at: "Completed 34-03-PLAN.md — Phase 34's HttpSection RequestBody proof + README disclosure rewrite
+  plan (2 tasks). Task 1: HttpSection.post constructs a real okhttp3.RequestBody via
+  RequestBody.create(null, jsonBody) (the exact RequestBodyConsumerProofTest-proven MediaType-first,
+  bare-null overload), printing contentLength()/isDuplex()/isOneShot() once
+  (cl=75 duplex=false oneShot=false); java.net.http.HttpClient stays the literal transport, jsonBody (the
+  String) is what's actually sent. Hit a genuinely NEW real engine finding making the plan's own literal
+  action uncompileable on a real end-to-end classpath: okio.ByteString implements Comparable<ByteString>
+  (an applied-type interface in a class's own PARENT position), the SAME scala.MatchError: 162/APPLIEDtpt
+  A1 family as Handshake/Wildcard/MediaType, but reached by merely RESOLVING (never subclassing or naming)
+  any overload of the real, correctly-backed okhttp3.RequestBody.Companion.create(...) cluster -- Scala
+  overload resolution must complete every candidate overload's parameter types, including the
+  (MediaType, ByteString) member, crashing on the Kettle-derived okio/ByteString.tasty. Confirmed
+  standalone via bare scalac/scala against the exact derived jar pair, independent of sbt.
+  RequestBodyConsumerProofTest's own isolated testkit harness never measured this -- it derives ONLY
+  okhttp-jvm, keeping okio-jvm real on its probe classpath, a shape a genuine consumer build (deriving
+  EVERY Kotlin-metadata jar, transitive or not) cannot reproduce. Navigated around at the build.sbt level,
+  zero Kettle src/main touched: okio-jvm excluded from okhttp-jvm's own managed Ivy resolution, re-resolved
+  into a hidden OkioReal Ivy configuration, merged back into Compile/Runtime unmanagedJars --
+  KettleClasspathOverride.substitute only rewrites managed classpaths, never unmanagedJars. Routed forward
+  as post-v1.4-candidates.md Thread 8 (docs-only commit, mirroring 34-02's own Status/Response
+  precedent). Also rephrased HttpSection's own header comment (from 34-02) to avoid the literal
+  \"OkHttpClient\" substring it used in disclosure prose, which collided with this task's own literal
+  grep-based acceptance criterion (same self-contradiction pattern 34-02's SUMMARY already documented
+  once). Captured ./run.sh to evidence/34-03-run-sh-okhttp.txt, no BUILD FAILED. Task 2: README.md's
+  \"What this found\" fully rewritten disclosure-first (mirroring feature-showcase's own structure): four
+  \"Fixed (v1.4)\" bullets naming DATAOBJ-01/02 (Phase 31)/MULTIFILE-01/02 (Phase 33)/BYTEARRAY-01/02 +
+  ABSTRACT-01/02 (Phase 32) and where each is now exercised at runtime; the corrupted-classfile finding
+  (Phase 30) marked fixed but immediately followed by the SEPARATE still-residual A1 family it uncovered
+  (now four known sites, citing post-v1.4-candidates.md Threads 2 and 8, and
+  unsupported-construct-triage.md Sec A1); Phase 33's two cross-facade findings (Thread 6) and Phase 34's
+  own two http4k companion-backing findings (Thread 7) cited alongside. Removed the old, now-false \"http4k-
+  core cannot be added to any Kettle-managed project today\" / \"almost none of kotlinx-datetime-jvm's
+  public surface can be used today\" claims. \"What actually runs\" table and \"Run it\" expected-output
+  block updated to the real captured shape. Also fixed Main.scala's own stale top-of-file/closing-println
+  commentary (pre-existing, not plan-specified, but now literally false) to state all five findings are
+  fixed. Wrote 34-03-SUMMARY.md, self-check PASSED (6 files + 3 commits verified present). EXAMPLE-01 NOT
+  ticked (only 34-05 may tick it). No gsd-tools state-mutating subcommand invoked; ROADMAP.md/STATE.md
+  hand-edited. Commits: 6890a33 (Task 1 + build.sbt fix), eebca8a (Thread 8 routing, docs-only), ef75087
+  (Task 2, README rewrite), plus this closing docs commit. Next: Phase 34 plan 04 (verify.sh automated
+  fragment-assertion wrapper + 34-ACCEPTANCE.md mapping all four ROADMAP SCs to real captured evidence).
+  // PRIOR: Completed 34-02-PLAN.md — Phase 34's DateTimeSection + EventApi real-library rewrite plan (2
   tasks). Task 1: rewired DateTimeSection/Event/EventValidation/EventStatusLogic/EventStore onto real
   kotlinx.datetime.LocalDateTime (aliased KxLocalDateTime; java.time kept only for HttpSection's own
   now/parse bridge, aliased JLocalDateTime); DateTimeSection.describeMerge()/describeDayOfWeek() print the

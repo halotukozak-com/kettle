@@ -580,8 +580,13 @@ gap-hunting" cross-cutting rule)
   BodyMode.Memory/.Stream runtime proof) — completed 2026-09-10; uncovered and routed around two NEW
   real http4k-core engine gaps (Status's @JvmField constants, Response's unbacked invoke-apply), both
   disclosed for 34-05 to route forward, neither a src/main fix this frozen phase
-- [ ] 34-03-PLAN.md — HttpSection wired onto real okhttp3.RequestBody construction (ByteArray overload +
-  previously-abstract-method runtime proof), then README.md's "What this found" rewritten disclosure-first
+- [x] 34-03-PLAN.md — HttpSection wired onto real okhttp3.RequestBody construction (ByteArray overload +
+  previously-abstract-method runtime proof), then README.md's "What this found" rewritten disclosure-first —
+  completed 2026-09-10; uncovered and routed around a FOURTH real A1-family (`scala.MatchError: 162`) site,
+  `okio.ByteString implements Comparable<ByteString>`, reachable only on a genuine end-to-end consumer
+  classpath (routed to v1.5 as `post-v1.4-candidates.md` Thread 8), navigated around at the `build.sbt`
+  level (okio-jvm excluded from okhttp-jvm's managed resolution, kept real via a hidden Ivy config +
+  `unmanagedJars`) — no Kettle `src/main` touched
 - [ ] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
   mapping all four ROADMAP SCs to real captured evidence
 - [ ] 34-05-PLAN.md — closing: full blanket both-legs engine gate (reverting from the dependency-scoped
@@ -657,7 +662,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 2/5            | In progress | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 3/5            | In progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
