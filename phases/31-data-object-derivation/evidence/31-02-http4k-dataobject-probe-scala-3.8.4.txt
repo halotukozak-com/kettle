@@ -18,7 +18,7 @@ result.errorCount = 0
 FULL COMPILER OUTPUT (BodyMode):
 
 
-compiled source (Wildcard -- RECORDED, NOT hard-asserted; see the finding below):
+compiled source (Wildcard -- compile HARD-asserted post-34.1-02; execution RECORDED, NOT hard-asserted; see the finding above):
 package kettle.consumer.http4k
 
 object Http4kWildcardProbe {
@@ -27,7 +27,8 @@ object Http4kWildcardProbe {
 
 wildcardResult.success = true
 wildcardResult.errorCount = 0
-MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND, a PREVIOUSLY-UNMEASURED emission site) -> ABSENT -- routed to v1.5, out of 31-05's kettle-mapper-only scope; see 31-05-SUMMARY.md
+MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND) -> ABSENT -- FIXED by v1.4 Phase 34.1 (A1FIX-01); see 34.1-02-SUMMARY.md
+MARKER: Wildcard JVM execution -> OK: org.http4k.core.Wildcard$@9760f17
 
 FULL COMPILER OUTPUT (Wildcard):
 
