@@ -2,31 +2,54 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 3/5 plans. 34-03
-  (HttpSection RequestBody proof + README disclosure rewrite) COMPLETE 2026-09-10. Task 1: HttpSection.post
-  constructs a real okhttp3.RequestBody via the RequestBodyConsumerProofTest-proven MediaType-first, bare-null
-  overload (RequestBody.create(null, jsonBody)), printing contentLength()/isDuplex()/isOneShot() once
-  (cl=75 duplex=false oneShot=false) -- BYTEARRAY-01/02 + ABSTRACT-01/02's runtime proof;
-  java.net.http.HttpClient stays the literal transport. Discovered and routed around a FOURTH real A1-family
-  (scala.MatchError: 162/APPLIEDtpt) emission site not previously measured by any test: okio.ByteString
-  implements Comparable<ByteString> (applied-type interface in PARENT position), reached merely by RESOLVING
-  (never subclassing/naming) any overload of the create(...) cluster, because okio-jvm is itself Kotlin and
-  gets derived unconditionally alongside okhttp-jvm on a real end-to-end classpath (RequestBodyConsumerProofTest's
-  own isolated harness never hits this -- it derives ONLY okhttp-jvm, keeping okio-jvm real). Navigated around
-  at the build.sbt level (okio-jvm excluded from okhttp-jvm's managed resolution, re-resolved into a hidden
-  OkioReal Ivy config, merged via unmanagedJars -- KettleClasspathOverride never touches unmanagedJars) --
-  zero Kettle src/main touched; routed forward as post-v1.4-candidates.md Thread 8. Task 2: README.md's
-  \"What this found\" fully rewritten disclosure-first (mirroring feature-showcase's style): all five v1.3
-  findings now stated fixed by phase (30/31/32/32), the corrupted-classfile fix immediately followed by the
-  SEPARATE still-residual A1 family it uncovered (now four sites: Handshake/Wildcard/Lens/MediaType/ByteString),
-  Phase 33's two cross-facade findings, and Phase 34's two http4k companion-backing findings -- all cited by
-  name, none re-derived; the old false \"cannot be added to any Kettle-managed project today\" claims removed.
-  Main.scala's own stale top-of-file/closing-println commentary also corrected for accuracy. Full ./run.sh
-  captured to evidence/34-03-run-sh-okhttp.txt, no BUILD FAILED. EXAMPLE-01 stays unticked (only 34-05, the
-  closing plan, may tick it, per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools
-  state-mutating subcommand invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 04 (verify.sh +
-  34-ACCEPTANCE.md)."
-stopped_at: "Completed 34-03-PLAN.md — Phase 34's HttpSection RequestBody proof + README disclosure rewrite
+status: "Phase 34 (Milestone Acceptance — Real-Library Consumer Showcase) IN PROGRESS, 4/5 plans. 34-04
+  (verify.sh automated fragment-assertion wrapper + 34-ACCEPTANCE.md) COMPLETE 2026-09-11. Task 1: built
+  examples/consumer-showcase/verify.sh -- a real, committed, executable thin wrapper that invokes the
+  unchanged ./run.sh three-step mechanism, tees its stdout, and grep -qF-asserts six literal fragments
+  (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY; duplex=false oneShot=false; 200 OK; Done --),
+  exiting non-zero (naming the missing fragment) if any is absent -- resolving 34-VALIDATION.md's Wave-0
+  Requirements' previously-open decision (an automated assertion, not a manual-only transcript). Ran it for
+  real end to end: exit code 0, all six fragments present, fresh full transcript captured to
+  evidence/34-04-run-sh-final.txt (real == 1/3/== 2/3/== 3/3 headers, BUILD SUCCESSFUL, zero BUILD FAILED).
+  Task 2: wrote 34-ACCEPTANCE.md -- one section per ROADMAP Phase 34 success criterion (SC1-SC4), each
+  quoting ROADMAP wording verbatim then a ## Verdict: PASS citing real evidence: SC1 cites README.md's
+  fixed-by-phase disclosure (Phases 30/31/32/33); SC2 cites build.sbt's three real libraryDependencies
+  coordinates plus the == 3/3 real-scalac-compile transcript line; SC3 quotes all four literal proof
+  fragments verbatim, each paired with its exact producing Main.scala function; SC4 cites verify.sh's real
+  exit code 0 plus the v1.0 Phase 8 / v1.2 Phase 24 acceptance-bar precedent named in 34-CONTEXT.md's own
+  \"Where verification runs\" decision. Exactly 4 ## Verdict: PASS confirmed via grep. Zero deviations --
+  plan executed exactly as written; all six verify.sh fragments matched the real prior evidence captures'
+  wording with no adjustment needed. EXAMPLE-01 stays unticked (only 34-05, the closing plan, may tick it,
+  per this project's multi-plan-requirements bookkeeping discipline). No gsd-tools state-mutating subcommand
+  invoked; ROADMAP.md/STATE.md hand-edited. Next: Phase 34 plan 05 (closing plan -- full blanket both-legs
+  engine gate, 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked)."
+stopped_at: "Completed 34-04-PLAN.md — Phase 34's verify.sh + 34-ACCEPTANCE.md plan (2 tasks). Task 1: built
+  examples/consumer-showcase/verify.sh, a real thin bash wrapper (set -euo pipefail, cds to its own dir,
+  ./run.sh 2>&1 | tee \"$OUT\") that grep -qF-asserts six literal fragments spanning all four Phase 30-33
+  fixed constructs plus two smoke checks (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY;
+  duplex=false oneShot=false; 200 OK; Done --), exiting non-zero and naming any missing fragment -- resolving
+  34-VALIDATION.md's Wave-0 Requirements' previously-open decision (add a real automated assertion over
+  run.sh's captured stdout, not a manual-only transcript). chmod +x'd and ran it for real: full three-step
+  build (Gradle publish -> sbt-plugin publish -> sbt run) completed BUILD SUCCESSFUL with zero BUILD FAILED,
+  all six fragments present, process exit code 0, printing \"verify.sh: all expected fragments present\".
+  Captured the fresh transcript to evidence/34-04-run-sh-final.txt (real == 1/3/== 2/3/== 3/3 headers).
+  Task 2: wrote 34-ACCEPTANCE.md mapping all four ROADMAP Phase 34 success criteria to real evidence -- SC1
+  (## Verdict: PASS citing README.md's \"Fixed (v1.4)\" subsection, all four constructs named with their
+  exact fixing phase: DATAOBJ-01/02 Phase 31, MULTIFILE-01/02 Phase 33, BYTEARRAY-01/02 + ABSTRACT-01/02
+  Phase 32), SC2 (PASS citing build.sbt's three real libraryDependencies coordinates -- http4k-core:6.58.0.0,
+  kotlinx-datetime-jvm:0.8.0, okhttp-jvm:5.5.0 -- plus the == 3/3 real-scalac-compile transcript line), SC3
+  (PASS quoting all four literal proof fragments verbatim in a table, each paired with its exact producing
+  Main.scala function: BodyModeDemo.run(); DateTimeSection.describeMerge()/describeDayOfWeek();
+  HttpSection.run's okBodyProof), SC4 (PASS citing verify.sh's real exit code 0 as this example's own
+  automated gate, naming v1.0 Phase 8 Arrow and v1.2 Phase 24 Arrow as the precedent per 34-CONTEXT.md's own
+  \"Where verification runs\" decision). Confirmed exactly 4 ## Verdict: PASS occurrences via grep. Zero
+  deviations -- plan executed exactly as written; all six verify.sh fragments and every SC citation matched
+  the real, current state of run.sh/Main.scala/build.sbt/README.md/ROADMAP.md with no adjustment needed.
+  Wrote 34-04-SUMMARY.md, self-check PASSED (3 files + 2 commits verified present). EXAMPLE-01 NOT ticked
+  (only 34-05 may tick it). No gsd-tools state-mutating subcommand invoked; ROADMAP.md/STATE.md hand-edited.
+  Commits: 1c805bc (Task 1), 11ea373 (Task 2), plus this closing docs commit. Next: Phase 34 plan 05
+  (closing plan -- full blanket both-legs engine gate, 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked).
+  // PRIOR: Completed 34-03-PLAN.md — Phase 34's HttpSection RequestBody proof + README disclosure rewrite
   plan (2 tasks). Task 1: HttpSection.post constructs a real okhttp3.RequestBody via
   RequestBody.create(null, jsonBody) (the exact RequestBodyConsumerProofTest-proven MediaType-first,
   bare-null overload), printing contentLength()/isDuplex()/isOneShot() once
@@ -332,8 +355,35 @@ stopped_at: "Completed 34-03-PLAN.md — Phase 34's HttpSection RequestBody proo
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-10T22:56:30.000Z"
-last_activity: "2026-09-10 — completed 34-02-PLAN.md (Phase 34's DateTimeSection + EventApi
+last_updated: "2026-09-11T07:04:00.000Z"
+last_activity: "2026-09-11 — completed 34-04-PLAN.md (Phase 34's verify.sh automated fragment-assertion
+  wrapper + 34-ACCEPTANCE.md plan, 2 tasks). Task 1: examples/consumer-showcase/verify.sh built, made
+  executable, and run for real -- invokes the unchanged ./run.sh three-step mechanism, tees its stdout, and
+  grep -qF-asserts six literal fragments (memory|stream; 2024-01-01T00:00|2024-01-01T00:00; MONDAY;
+  duplex=false oneShot=false; 200 OK; Done --), exiting non-zero and naming any missing fragment; real run
+  exited 0 with all six fragments present, fresh transcript captured to evidence/34-04-run-sh-final.txt (real
+  == 1/3/== 2/3/== 3/3 headers, BUILD SUCCESSFUL, zero BUILD FAILED) -- resolves 34-VALIDATION.md's
+  previously-open Wave-0 decision (a real automated assertion, not a manual-only transcript). Task 2:
+  34-ACCEPTANCE.md written, mapping all four ROADMAP Phase 34 SCs to real quoted evidence (SC1: README.md's
+  fixed-by-phase disclosure; SC2: build.sbt's three real coordinates + the == 3/3 compile line; SC3: all four
+  literal proof fragments quoted verbatim, paired with their producing Main.scala functions; SC4: verify.sh's
+  real exit code 0 + the v1.0 Phase 8/v1.2 Phase 24 precedent) -- exactly 4 ## Verdict: PASS confirmed.
+  EXAMPLE-01 stays unticked (only 34-05 may tick it). No gsd-tools state-mutating subcommand invoked;
+  ROADMAP.md/STATE.md hand-edited. Commits: 1c805bc, 11ea373, plus this closing docs commit. Next: Phase 34
+  plan 05 (closing plan).
+  // PRIOR: 2026-09-10 — completed 34-03-PLAN.md (Phase 34's HttpSection RequestBody proof + README
+  disclosure rewrite plan, 2 tasks). HttpSection.post constructs a real okhttp3.RequestBody via
+  RequestBody.create(null, jsonBody), printing contentLength()/isDuplex()/isOneShot() once
+  (cl=75 duplex=false oneShot=false) -- BYTEARRAY-01/02 + ABSTRACT-01/02's runtime proof. Discovered and
+  routed around a FOURTH real A1-family emission site (okio.ByteString implements Comparable<ByteString>,
+  reached merely by RESOLVING any RequestBody.create(...) overload on a real end-to-end classpath) at the
+  build.sbt level (okio-jvm kept real via a hidden OkioReal Ivy config + unmanagedJars) -- zero Kettle
+  src/main touched; routed forward as post-v1.4-candidates.md Thread 8. README.md's \"What this found\"
+  fully rewritten disclosure-first (all five v1.3 findings fixed by phase 30/31/32/33, the A1 family's four
+  sites, Phase 33's two cross-facade findings, Phase 34's two http4k companion-backing findings). Full
+  ./run.sh captured to evidence/34-03-run-sh-okhttp.txt, no BUILD FAILED. EXAMPLE-01 NOT ticked. Commits:
+  6890a33, eebca8a, ef75087. Next: Phase 34 plan 04.
+  // PRIOR: 2026-09-10 — completed 34-02-PLAN.md (Phase 34's DateTimeSection + EventApi
   real-library rewrite plan, 2 tasks). Task 1: Event's domain date/time type swapped to real
   kotlinx.datetime.LocalDateTime; DateTimeSection demonstrably exercises MULTIFILE-01/02 at runtime
   (2024-01-01T00:00|2024-01-01T00:00 merge proof; MONDAY DayOfWeek proof). Task 2: EventApi rewired onto

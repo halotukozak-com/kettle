@@ -587,8 +587,9 @@ gap-hunting" cross-cutting rule)
   classpath (routed to v1.5 as `post-v1.4-candidates.md` Thread 8), navigated around at the `build.sbt`
   level (okio-jvm excluded from okhttp-jvm's managed resolution, kept real via a hidden Ivy config +
   `unmanagedJars`) — no Kettle `src/main` touched
-- [ ] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
-  mapping all four ROADMAP SCs to real captured evidence
+- [x] 34-04-PLAN.md — `verify.sh` (automated fragment-assertion wrapper around `./run.sh`) + 34-ACCEPTANCE.md
+  mapping all four ROADMAP SCs to real captured evidence — completed 2026-09-11; real run exit code 0, all
+  six literal fragments present, 34-ACCEPTANCE.md's four SC verdicts all PASS
 - [ ] 34-05-PLAN.md — closing: full blanket both-legs engine gate (reverting from the dependency-scoped
   rule), 34-GATE-EVIDENCE.md, EXAMPLE-01 ticked
 
@@ -662,7 +663,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 3/5            | In progress | -          |
+| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 4/5            | In progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
