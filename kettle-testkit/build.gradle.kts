@@ -549,6 +549,28 @@ val multifileFixtureElements =
     }
 artifacts.add(multifileFixtureElements.name, multifileFixtureJar)
 
+// Phase 34.1 / 34.1-01 (A1FIX-01): a FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
+// distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
+// family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Phases 19-33's own fixture
+// source sets are frozen evidence and are NOT edited -- in particular multifileFixture's own MergeA.kt/
+// MergeB.kt pair stays byte-unchanged.
+val a1Fixture: SourceSet = sourceSets.create("a1Fixture")
+
+val a1FixtureJar =
+    tasks.register<Jar>("a1FixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc A1 tag-confusion fixture (kettle.a1.*) Phase 34.1 consumes."
+        archiveClassifier.set("a1-fixture")
+        from(a1Fixture.output)
+    }
+
+val a1FixtureElements =
+    configurations.create("a1FixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(a1FixtureElements.name, a1FixtureJar)
+
 // Phase 31 / 31-01 (DATAOBJ-02): a resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive -- 31-RESEARCH.md § Standard Stack).
@@ -631,6 +653,7 @@ dependencies {
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
+    "a1FixtureImplementation"(kotlin("stdlib"))
 
     // Phase 24 / 24-04 (CVALID-02): a REAL second kotlinc (1.9.25) + its matching stdlib, resolved from
     // Maven Central, never built. K2JVMCompiler lives inside kotlin-compiler-embeddable; kotlin19Stdlib is
@@ -678,6 +701,7 @@ tasks.test {
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
+    inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -733,6 +757,12 @@ tasks.test {
                         .asFile.absolutePath,
                 "-Dkettle.multifileFixture.jar=" +
                     multifileFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.a1Fixture.jar=" +
+                    a1FixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.a1Evidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/34.1-a1-tag-confusion-family-fix/evidence")
+                        .asFile.absolutePath,
             )
         },
     )
