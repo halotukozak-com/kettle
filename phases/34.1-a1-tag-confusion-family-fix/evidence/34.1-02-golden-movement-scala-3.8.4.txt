@@ -1,0 +1,41 @@
+Phase 34.1 / 34.1-02 (A1FIX-01) -- THE FIX -- golden-byte-movement audit.
+
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+Git HEAD sha (post-fix, only Scala3TreePickler.kt changed in src/main): ba8cd94f00f8e2d74e63301b06752b7ca4e5ffb1
+  (parent, pre-this-task's-commit)
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+BUILD SUCCESSFUL
+
+Counts (read from the real JUnit XML under kettle-tasty-emitter/build/test-results/test/, never console grep):
+  test classes: 53
+  tests: 437
+  failures: 0
+  errors: 0
+  skipped: 0
+
+Side-by-side against 34.1-01's pre-fix baseline (evidence/34.1-01-emitter-baseline-scala-3.8.4.txt,
+git HEAD 4fba93d at measurement time):
+
+  | Metric        | 34.1-01 pre-fix baseline | 34.1-02 post-fix (this task) | Delta |
+  |---------------|--------------------------|-------------------------------|-------|
+  | test classes  | 53                       | 53                             | 0     |
+  | tests         | 437                      | 437                            | 0     |
+  | failures      | 0                        | 0                              | 0     |
+  | errors        | 0                        | 0                              | 0     |
+  | skipped       | 0                        | 0                              | 0     |
+
+Task 1 (the fix itself) adds no new test to :kettle-tasty-emitter:test -- the counts above are this task's
+own required measurement and are IDENTICAL to the pre-fix baseline in every column.
+
+Task 3 of this same plan (34.1-02) separately adds ONE new, deliberate test class/method
+(A1ClassLevelFBoundShapeAcceptanceTest, pinning the Sorter cyclic-reference known-gap) to this same module,
+run and reported in its own task-scoped verification step, not folded into this audit's own numbers -- this
+audit's scope is Task 1's fix-application step alone, matching the plan's own <read_first>/<action>
+instruction to measure immediately after applying the fix and before Task 3's addition.
+
+Every pre-existing kettle-tasty-emitter golden-byte array test (Scala3TreePicklerTest's GOLDEN_BOX_ASTS /
+GOLDEN_GENERIC_CTOR_ASTS, AppliedGenericShapeAcceptanceTest, IntersectionBoundShapeAcceptanceTest, every
+*GroundTruthTest) is confirmed still GREEN by this same run (0 failures, 0 errors across all 53 classes).
+
+UNEXPECTED: 0
