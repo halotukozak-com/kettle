@@ -1,7 +1,7 @@
 Scala matrix leg: 3.8.4
 fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
-report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=10
-skipped (10): [kettle: kettle/requestbody/AllArrays$.bytes expected kettle/requestbody/AllArrays.bytes(Lkotlin/ByteArray;)I, but that host declares under 'bytes': [bytes([B)I], kettle: kettle/requestbody/AllArrays$.ints expected kettle/requestbody/AllArrays.ints(Lkotlin/IntArray;)I, but that host declares under 'ints': [ints([I)I], kettle: kettle/requestbody/AllArrays$.longs expected kettle/requestbody/AllArrays.longs(Lkotlin/LongArray;)I, but that host declares under 'longs': [longs([J)I], kettle: kettle/requestbody/AllArrays$.shorts expected kettle/requestbody/AllArrays.shorts(Lkotlin/ShortArray;)I, but that host declares under 'shorts': [shorts([S)I], kettle: kettle/requestbody/AllArrays$.floats expected kettle/requestbody/AllArrays.floats(Lkotlin/FloatArray;)I, but that host declares under 'floats': [floats([F)I], kettle: kettle/requestbody/AllArrays$.doubles expected kettle/requestbody/AllArrays.doubles(Lkotlin/DoubleArray;)I, but that host declares under 'doubles': [doubles([D)I], kettle: kettle/requestbody/AllArrays$.booleans expected kettle/requestbody/AllArrays.booleans(Lkotlin/BooleanArray;)I, but that host declares under 'booleans': [booleans([Z)I], kettle: kettle/requestbody/AllArrays$.chars expected kettle/requestbody/AllArrays.chars(Lkotlin/CharArray;)I, but that host declares under 'chars': [chars([C)I], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/ByteArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;], kettle: kettle/requestbody/ByteBody$.create expected kettle/requestbody/ByteBody$Companion.create(Lkotlin/IntArray;)Lkettle/requestbody/ByteBody;, but that host declares under 'create': [create(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, create([B)Lkettle/requestbody/ByteBody;, create([I)Lkettle/requestbody/ByteBody;]]
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+skipped (0): []
 frontEndDiagnostics (1):
   MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
 mapperUnsupported (0):
@@ -15,15 +15,9 @@ object ByteBodyCleanConsumer {
   def run(): String = kettle.requestbody.ByteBody.create("hello").describe()
 }
 
-result.success = false
-result.errorCount = 1
-root-caused signature: Cannot resolve reference to type kotlin.type.IntArray
+result.success = true
+result.errorCount = 0
+root-caused signature: <not matched>
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15891527701533279983/ByteBodyCleanConsumer.scala:4:50 
-4 |  def run(): String = kettle.requestbody.ByteBody.create("hello").describe()
-  |                                                  ^
-  |      Cannot resolve reference to type kotlin.type.IntArray.
-  |      The classfile defining the type might be missing from the classpath.
-1 error found
 
