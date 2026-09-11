@@ -16,7 +16,7 @@ result.errorCount = 0
 MARKER: ArrayIndexOutOfBoundsException -> ABSENT
 MARKER: WebSocketListener -> ABSENT
 MARKER: is broken -> ABSENT
-MARKER: scala.MatchError: 162 / Handshake -> ABSENT -- PRE-EXISTING, OUT OF PHASE-30 SCOPE (30-RESEARCH.md Open Question 2; PROJECT.md's deferred APPLIEDtpt/162)
+MARKER: scala.MatchError: 162 / Handshake -> ABSENT -- FIXED by v1.4 Phase 34.1 (A1FIX-01); this marker flipping PRESENT -> ABSENT is Handshake's own rung-3 proof
 
 FULL COMPILER OUTPUT:
 
