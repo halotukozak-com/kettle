@@ -117,11 +117,22 @@ own distinctive signature. Confirmed found in exactly 3 real `http4k-core:6.58.0
 `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`. Real fix: thread `owner` into `defDef`'s
 type-param-bound pickling. Full detail: `post-v1.4-candidates.md` § Thread 2b.
 
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** N/A — this bug fires at Kettle's own EMISSION time (deriving
+the jar), never at scalac UNPICKLING time, so it cannot depend on which Scala matrix leg later reads the
+output. Not separately re-tested this phase (`kettle-mapper`/emission-side code is outside Phase 35's own
+modified-file scope); 35-06's full blanket both-legs gate will be the first execution of this construct's
+own test suite on the 3.9.0 leg.
+
 **A7. `FBOUNDED_METHOD_TYPE_PARAMETER` — a `JvmErasure`/`RuntimeBackingSpec` descriptor-erasure mismatch,
 CONFIRMED unrelated to TASTY tag selection, still OPEN, v1.5.** `fun <T : Comparable<T>> maxOf(...)` →
 `JvmErasure.descriptorOf` erases the bounded method type-param to `Object` in the module-facade forwarder,
 descriptor mismatch, `RuntimeBackingSpec` skips the forwarder, consumer call fails. Root-caused in
 `15-02-SUMMARY.md`. Real fix: stop erasing bounded method type-params to `Object` in forwarder descriptors.
+
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** N/A — this is a pure bytecode-descriptor mismatch in
+Kettle's own module-facade forwarder, computed once at derivation time and never re-read by scalac at all
+(the consumer call fails at the JVM/linkage level, not at TASTY-unpickling time). Compiler-version-insensitive
+by construction; not separately re-tested this phase for the same reason as A6.
 
 **A8. `org.http4k.core.Wildcard`'s JVM-execution defect — still OPEN, v1.5.** Compile-time is FIXED (A1,
 above); real JVM execution instead shows `org.opentest4j.AssertionFailedError` on a stale-default
@@ -130,6 +141,12 @@ above); real JVM execution instead shows `org.opentest4j.AssertionFailedError` o
 Pitfall 2). Quoted verbatim in `.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/
 34.1-04-rung3-real-libraries-scala-3.8.4.txt`.
 
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** IDENTICAL to 3.8.4. Real `Http4kConsumerProofTest` re-run
+against real scalac 3.9.0 (`:kettle-testkit:test`, default leg) prints
+`MARKER: Wildcard JVM execution -> OK: org.http4k.core.Wildcard$@453ff774` — the same stale-default-toString
+shape as before, RECORDED not hard-asserted, no new divergence. See
+`.planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-03-measured-3.9.0-divergences.txt`.
+
 **A9. `class Sorter<T : Comparable<T>>`'s self-referencing class-level f-bound cyclic-reference gap — still
 OPEN, v1.5.** The `scala.MatchError: 162` this shape used to hit is gone (A1's fix reaches this class-level
 `TYPEBOUNDS` hi-slot correctly), but the construct still fails to compile with a genuine, previously-masked
@@ -137,12 +154,51 @@ dotc `[E046] Cyclic Error` ("Cyclic reference while unpickling definition") — 
 writer this pickler does not have. Pinned by `A1ClassLevelFBoundShapeAcceptanceTest`
 (`.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/34.1-02-sorter-known-gap-scala-3.8.4.txt`).
 
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** IDENTICAL to 3.8.4, WORDING UNCHANGED (Pitfall 4's predicted
+diagnostic-wording-drift risk did NOT materialize here). Real `A1ClassLevelFBoundShapeAcceptanceTest`
+re-run against real scalac 3.9.0 (`:kettle-tasty-emitter:test`, default leg) produces the verbatim same
+diagnostic:
+```
+-- [E046] Cyclic Error: .../UseSorter.scala:8:46
+   |                               Cyclic reference involving type T
+java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 ...
+```
+This is this phase's substitute for ROADMAP SC5's stale `Handshake` example (Handshake itself is FIXED,
+see A1 above) — the most direct still-open, compiler-read-time residual this phase could measure.
+
 **A10. `kettle.reach.AppliedIntRepo`'s real JVM-execution `NoSuchMethodError` — still OPEN, v1.5.** Once A1's
 fix unblocked compilation, real JVM execution of the same construct surfaced
 `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` — a generic-bridge boxing mismatch
 between Kettle's emitted TASTY and real kotlinc's bytecode for an applied-parent generic method, distinct
 from the A1 tag-confusion mechanism itself. Found by `.planning/phases/34.1-a1-tag-confusion-family-fix/
 34.1-03-SUMMARY.md`.
+
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** IDENTICAL to 3.8.4. Real `ValueClassConsumerProofTest`
+re-run against real scalac 3.9.0 (`:kettle-testkit:test`, default leg) prints
+`MARKER: AppliedIntRepo JVM execution -> THREW java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'`
+-- the exact same generic-bridge boxing mismatch, confirming this is a real kotlinc/Kettle bytecode
+compatibility issue independent of which scalac later compiled the consumer.
+
+**okio.ByteString implements Comparable<ByteString> — a FOURTH A1-family emission site, still UNMEASURED,
+v1.5.** Same `identTpt` applied-parent mechanism as `Handshake`/`Wildcard`/`MediaType`, found in Phase 34's
+`examples/consumer-showcase` real-`RequestBody` proof. Phase 34.1's A1FIX-01 fixed the mechanism this bug
+depends on, so `ByteString` is EXPECTED to be fixed too — but Phase 34.1 never re-measured it directly, and
+neither does Phase 35: measuring it would mean deriving a real `okio-jvm` jar and probing it, which is
+outside this phase's own scope (a version-matrix bump, not new fidelity verification work). Full detail:
+`post-v1.4-candidates.md` § Thread 8.
+
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** UNMEASURED, deliberately. This finding's A1 status was
+already UNMEASURED before this phase (Phase 34.1 left it explicitly unconfirmed) and Phase 35 does not
+change that -- re-measuring it is out of this phase's scope (a matrix bump, not speculative gap-hunting).
+Whoever picks this up for v1.5 should measure it against whichever Scala leg is current at that time.
+
+**Phase 35 found 0 residual(s) that reproduce only on Scala 3.9.0.** Every finding this phase could measure
+(A8 Wildcard, A9 Sorter, A10 AppliedIntRepo, plus `kettle-tasty-emitter`'s own three planning-found sites in
+`TastyGroundTruthTest.kt` and `kettle-testkit`'s `ConsumerJarProofTest`/CSPIKE-01 sites) read IDENTICAL to
+their prior 3.8.4 measurement, with zero diagnostic-wording drift. The one real divergence found (the TASTY
+minor-version stamp itself, 8 -> 9) is the expected, intentional consequence of the LTS matrix bump, not a
+residual defect. A6/A7 are emission-side and provably compiler-version-insensitive by construction.
+`okio.ByteString`'s A1 status stays deliberately UNMEASURED, unchanged by this phase.
 
 ### Bucket B — deliberate tradeoffs, revisitable (medium value, medium effort)
 
