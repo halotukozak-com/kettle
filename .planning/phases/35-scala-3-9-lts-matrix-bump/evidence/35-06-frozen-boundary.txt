@@ -1,0 +1,109 @@
+Phase 35-06 Task 1 Part D — frozen boundary re-derivation
+Date: 2026-09-12
+
+## Anchor derivation
+
+  $ git log --format=%H --reverse -- .planning/phases/35-scala-3-9-lts-matrix-bump/ | head -1
+  75e4c1001b90fcc77a08b68be112884d5e2b7cb1  (35's own first commit: docs(35): capture phase context)
+
+  $ git rev-parse 75e4c1001b90fcc77a08b68be112884d5e2b7cb1^
+  90c1ee61f71e373fc4a2f95f4175b86850c3fcd3  (the parent -- Phase 34.1's own closing commit)
+
+ANCHOR = 90c1ee61f71e373fc4a2f95f4175b86850c3fcd3
+
+## CHECK 1 -- unscoped, whole-repository src/main glob
+
+  $ git diff --name-only $ANCHOR..HEAD -- '*/src/main/*'
+  examples/consumer-showcase/src/main/scala/Describe.scala
+  examples/consumer-showcase/src/main/scala/Main.scala
+
+Two hits, both under examples/consumer-showcase's OWN src/main -- the example project, not a Kettle engine
+module. Same shape Phase 34.1's own frozen-boundary check hit and resolved
+(34.1-08-frozen-boundary.txt lines 45-61): "examples/consumer-showcase's own src/main (the example project,
+not a Kettle module)".
+
+## CHECK 2 -- excluding examples/ (the established Phase 34.1 precedent)
+
+  $ git diff --name-only $ANCHOR..HEAD -- '*/src/main/*' ':!examples/*'
+  (empty)
+
+## CHECK 3 -- per-module src/main, all ten Kettle modules individually
+
+  kettle-model:              (empty)
+  kettle-mapper:              (empty)
+  kettle-metadata-frontend:   (empty)
+  kettle-tasty-emitter:       (empty)
+  kettle-consumer:            (empty)
+  kettle-consumer-support:    (empty)
+  kettle-compiler-plugin:     (empty)
+  kettle-testkit:             (empty)
+  kettle-gradle-plugin:       (empty)
+  kettle-sbt-plugin:          (empty)
+
+**ZERO Kettle engine `src/main` files changed repository-wide across the whole phase** -- all ten modules'
+src/main trees are byte-unchanged. This is STRICTER than Phase 34.1's own result (exactly one src/main file
+changed there, Scala3TreePickler.kt) and matches exactly what ROADMAP's "Unfrozen this phase" clause
+("NOT engine src/main") requires.
+
+The `examples/consumer-showcase/src/main/scala/{Describe,Main}.scala` changes ARE real, but are the
+user's own live pair-programming work on the Describe type-class refactor (a separate, explicitly
+user-directed thread this session, unrelated to Phase 35's own version-bump scope) -- example-project
+application code, not Kettle engine code, exactly the same category Phase 34.1 itself excluded.
+
+## CHECK 4 -- examples/ git status
+
+  $ git status --porcelain examples/
+  (empty -- all example changes are already committed, nothing uncommitted)
+
+## CHECK 5 -- build/CI config files
+
+  $ git diff --name-only $ANCHOR..HEAD -- .github/workflows/ci.yml settings.gradle.kts build.gradle.kts
+  .github/workflows/ci.yml
+
+DISCREPANCY from Task 1's own read_first expectation ("byte-unchanged"): `.github/workflows/ci.yml` WAS
+changed, by 35-01 and 35-02. This is NOT a frozen-boundary violation: ROADMAP Phase 35's own "Unfrozen this
+phase" list explicitly names "CI matrix config" as authorized for this phase. The actual diff (verified via
+`git diff $ANCHOR..HEAD -- .github/workflows/ci.yml`) is a comment-and-exception-list-only extension of the
+pre-existing VERSCFG-03 hardcode-guard's exemption clause (`tastyCore|kotlinMetadataJvm` ->
+`tastyCore|kotlinMetadataJvm|tastyQuery`), needed because 35-02 legitimately bumped the real production
+`tasty-query` dependency and its own rationale comment names a version literal. Zero CI workflow LOGIC
+changed -- the matrix-generation step itself (which reads `kettleScalaLatestVersion`/`kettleScalaLtsVersion`
+from `gradle.properties` automatically) is untouched, proving VERSCFG-01's own claim that the matrix bump
+itself needs no CI edit; only the separate, already-scoped hardcode-guard needed a one-line exemption-list
+extension, exactly mirroring 35-01's own `tastyCore` precedent from the SAME guard. `settings.gradle.kts`
+and root `build.gradle.kts` are byte-unchanged (confirmed above -- neither appears in the diff list).
+
+## CHECK 6 -- full repository diff, non-.planning/ files
+
+  $ git diff --name-only $ANCHOR..HEAD | grep -v '^\.planning/'
+  .github/workflows/ci.yml
+  README.md
+  docs/FEATURE_PARITY.md
+  docs/USAGE.md
+  docs/tasty-version-target.md
+  docs/version-configuration.md
+  examples/consumer-showcase/src/main/scala/Describe.scala
+  examples/consumer-showcase/src/main/scala/Main.scala
+  gradle.properties
+  gradle/libs.versions.toml
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaOracleSmokeTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt
+
+Every path accounted for:
+- `.github/workflows/ci.yml` -- CI matrix config, explicitly unfrozen (CHECK 5 above).
+- `README.md`, `docs/FEATURE_PARITY.md`, `docs/USAGE.md`, `docs/tasty-version-target.md`,
+  `docs/version-configuration.md` -- the five docs from 35-04, explicitly unfrozen (SC4).
+- `examples/consumer-showcase/src/main/scala/{Describe,Main}.scala` -- the user's own separate,
+  live pair-programming work this session (the Describe type-class refactor), NOT Phase 35's own
+  work, example-project code (CHECK 1-2 above), not Kettle engine src/main.
+- `gradle.properties`, `gradle/libs.versions.toml` -- the version knobs, explicitly unfrozen (SC1).
+- The four `kettle-tasty-emitter/src/test/...` files -- 35-02's version-guard repairs.
+- The three `kettle-testkit/src/test/...` files -- 35-03's version-guard repairs.
+
+No file outside this accounted-for set changed. No STOP-AND-REPORT triggered.
