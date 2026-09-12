@@ -5,6 +5,15 @@ that file stays focused on the current milestone + locked decisions. Sequencing 
 `/gsd:new-milestone` decision, made after v1.4 ships (Phase 34's real-library acceptance may surface residuals
 that reshape this).
 
+**Phase 35 update (2026-09-12):** the entire still-open v1.5 residual set above has now been read once
+against real scalac 3.9.0 (the Scala 3.9.0 LTS matrix bump). **Phase 35 found 0 residual(s) that reproduce
+only on Scala 3.9.0** -- every compiler-read-time/JVM-execution finding that could be measured (Wildcard,
+Sorter, AppliedIntRepo) came back IDENTICAL to its prior 3.8.4 measurement with zero diagnostic-wording
+drift; the emission-side findings (Lens `owner = null`, `FBOUNDED_METHOD_TYPE_PARAMETER`) are
+compiler-version-insensitive by construction; `okio.ByteString`'s A1 status remains deliberately
+UNMEASURED, unchanged by this phase. None of this changes v1.5's scope or sequencing. See
+`.planning/research/unsupported-construct-triage.md` for the full per-bucket detail.
+
 ---
 
 ## Thread 1 — Fidelity completeness ("eliminate the gaps")
@@ -121,6 +130,17 @@ evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt`):
   unrelated bug; see Thread 2b immediately below and `unsupported-construct-triage.md` for
   `FBOUNDED_METHOD_TYPE_PARAMETER`'s own bucket.
 
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** all three compiler-read-time/JVM-execution findings above
+were re-measured against real scalac 3.9.0 and are IDENTICAL to their prior 3.8.4 measurement, with zero
+diagnostic-wording drift: `Wildcard` still prints `org.http4k.core.Wildcard$@<hash>` (stale default
+toString); `Sorter` still produces the verbatim `[E046] Cyclic Error`/"Cyclic reference while unpickling
+definition"; `AppliedIntRepo` still throws `NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'`. The
+`kotlin.Array<T>` vararg gap was not re-measured this phase (it is routed around, not a compiler-read-time
+question) but nothing in this phase's own work touches it either way. Full evidence:
+`.planning/research/unsupported-construct-triage.md` §§ A8-A10 (real re-runs of
+`Http4kConsumerProofTest`, `A1ClassLevelFBoundShapeAcceptanceTest`, and `ValueClassConsumerProofTest`
+against real scalac 3.9.0, `:kettle-testkit:test`/`:kettle-tasty-emitter:test` default legs).
+
 ---
 
 ## Thread 2b — http4k's typed `Lens` API's `owner = null` emission bug (CONFIRMED NOT part of the A1 family; still open, v1.5)
@@ -149,6 +169,12 @@ routing DSL (`bind`/`routes`, A1FIX-02, Phase 34.1) but STILL can't use http4k's
 `Response` / `Status` / `Method` model is unaffected and still demonstrable. Real fix (thread `owner` into
 `defDef`'s type-param-bound pickling + the per-unit `try/catch`) is its own, separate v1.5 piece of work —
 NOT part of the A1 tag-confusion family's own fix, and not scoped by A1FIX-01/02.
+
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** N/A — this bug throws `IllegalArgumentException` at
+Kettle's own EMISSION time (deriving the jar), before any scalac ever reads the output, so it cannot depend
+on which Scala matrix leg is used downstream. Not separately re-tested this phase since `kettle-mapper`
+(where this bug lives) is outside Phase 35's own modified-file scope; 35-06's full blanket both-legs gate
+is the first time this construct's own tests run on the 3.9.0 leg.
 
 ### Historical note — how `Wildcard` and `MediaType` were originally found (both now FIXED, see Thread 2 above)
 
@@ -340,6 +366,12 @@ the offending type at the call site). The `Lens*` method-type-param-bound gap is
 > the same mechanism — but Phase 34.1 did NOT re-measure it for real. This finding stays open (unmeasured)
 > until a real re-check confirms it; see Thread 2's own per-manifestation verdict list for the authoritative
 > current status of every A1 manifestation, this one included.
+
+**Scala 3.9.0 reading (Phase 35, 2026-09-12):** UNMEASURED, deliberately -- unchanged by this phase.
+Confirming `ByteString`'s A1 status (on ANY leg) requires deriving a real `okio-jvm` jar and probing it,
+which is new fidelity-verification work outside a version-matrix bump's own scope (ROADMAP's "no
+speculative gap-hunting" rule). See `.planning/research/unsupported-construct-triage.md`'s A1 section for
+the same statement.
 
 ## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
 
