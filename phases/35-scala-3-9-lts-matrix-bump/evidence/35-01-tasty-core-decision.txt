@@ -1,0 +1,92 @@
+Phase 35 Plan 01 -- Task 1: tasty-core no-bump decision
+Measured: 2026-09-12
+
+## Part A -- real Maven Central re-verification (SCALA39-01's "re-verify before writing" requirement)
+
+Command run (scala3-compiler_3):
+  curl -s https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml \
+    | grep -o '<version>3\.9\.[0-9]*</version>\|<latest>[^<]*</latest>\|<release>[^<]*</release>'
+
+Real output:
+<latest>3.10.0-RC2</latest>
+<release>3.10.0-RC2</release>
+<version>3.9.0</version>
+
+Command run (tasty-core_3):
+  curl -s https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/maven-metadata.xml \
+    | grep -o '<version>3\.9\.[0-9]*</version>\|<latest>[^<]*</latest>\|<release>[^<]*</release>'
+
+Real output:
+<latest>3.10.0-RC2</latest>
+<release>3.10.0-RC2</release>
+<version>3.9.0</version>
+
+Conclusion: both artifacts list exactly one stable 3.9.x -- 3.9.0 -- with the next line (3.10.0) already in
+RC. This matches 35-RESEARCH.md's "Standard Stack" table exactly (no drift since research was written earlier
+the same day). 3.9.0 is confirmed as the correct, current, newest-stable value for
+kettleScalaLatestVersion. No newer stable 3.9.x patch (e.g. 3.9.1) exists as of this measurement.
+
+Note: per 35-RESEARCH.md Pitfall 1, search.maven.org's Solr API is known to under-return (numFound: 0) for
+artifacts that genuinely exist. This decision is based ONLY on the real repo1.maven.org maven-metadata.xml
+fetch above, never the search index.
+
+## Decision: tasty-core is NOT bumped
+
+`gradle/libs.versions.toml`'s `tastyCore` pin stays at `3.8.4`. `kettleScalaLatestVersion` moves to `3.9.0`
+(Task 1, Part B). This is the first time these two values have diverged since VERSCFG-01's independent-pin
+mechanism was introduced -- the "coincidence of timing" the pin's own comment always anticipated has now
+ended.
+
+Reasoning:
+
+1. `org.scala-lang:tasty-core_3:3.9.0` DOES exist on Maven Central -- confirmed above against the real
+   `maven-metadata.xml` (`<version>3.9.0</version>` present), not a search index. This is a deliberate
+   decision not to adopt, not an availability constraint.
+
+2. TASTY minor stamped by Scala 3.9.0: 28.9-0 (Major 28, Minor 9, Experimental 0 -- per 35-RESEARCH.md,
+   sourced from `scala/scala3` tag `3.9.0`'s own `tasty/src/dotty/tools/tasty/TastyFormat.scala`:
+   `final val MajorVersion: Int = 28`, `final val MinorVersion: Int = 9`).
+
+3. Kettle emits TASTY 28.3-0 (`TastyVersionTarget.kt`: `MAJOR=28`, `MINOR=3`, `EXPERIMENTAL=0`), the
+   3.3.8 LTS-floor version. Read `TastyVersionTarget.kt` in full (Part D below) -- its top-of-file comment
+   already documents that these constants describe Kettle's OWN emission target, deliberately the LTS floor,
+   and must never be replaced by the tasty-core artifact's own `TastyFormat.MajorVersion()`/`MinorVersion()`
+   (which describe the tasty-core_3 artifact's version, currently 28.8-0 for 3.8.4, not Kettle's target).
+
+4. `kettle-tasty-emitter`'s production code consumes only tasty-core's buffer/tag/hash PRIMITIVES (the raw
+   pickle-format constants and byte-level helpers), not any version-specific reader/writer API surface. TASTY's
+   own documented compatibility contract is minor-version-monotonic readability: values and meanings of tags
+   already defined at 28.3-0 remain stable and readable by every later minor. Scala 3.9.0 stamps 28.9-0;
+   nothing Kettle writes (28.3-0) needs a tag introduced after 28.3. This is a pre-solved problem in Kettle's
+   own architecture (see `TastyVersionTarget.kt`'s comment and `docs/tasty-version-target.md`), not something
+   this phase re-derives.
+
+5. Bumping `tastyCore` purely for currency, with no forcing production-dependency reason, would directly
+   violate `gradle/libs.versions.toml`'s own stated governing policy: "Bump this only as a deliberate
+   production-dependency decision, never as a side effect of a CI/test change." Moving
+   `kettleScalaLatestVersion` is exactly the kind of CI/test-matrix change that policy warns against treating
+   as an automatic trigger.
+
+Decision: tastyCore stays pinned at "3.8.4". Written down here and, in short form, as an added comment
+paragraph directly above the pin in `gradle/libs.versions.toml` (Part C).
+
+## Part D -- confirmation that TastyVersionTarget.kt needs no edit
+
+Read `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyVersionTarget.kt` in full (21
+lines). Its constants:
+  MAJOR = 28
+  MINOR = 3
+  EXPERIMENTAL = 0
+  TOOLING = "Kettle 0.1.0 (TASTY 28.3-0)"
+
+and its top-of-file KDoc explicitly state:
+  - "28.3-0 is the version stamped by Scala 3.3.8, the LTS floor already in Phase 1's CI matrix."
+  - "These MUST NOT be replaced by TastyFormat.MajorVersion() / MinorVersion(). Those constants describe the
+    version of the tasty-core_3:3.8.4 artifact itself (28.8-0), not Kettle's target."
+
+These remain correct and unedited precisely because tastyCore did not move: the artifact-version comment
+("tasty-core_3:3.8.4 (28.8-0)") is still literally true, and the emission target (28.3-0, the 3.3.8 LTS
+floor) is untouched by this phase's `kettleScalaLatestVersion` bump. CONFIRMED: no edit needed to this file
+in Phase 35 Plan 01. (`tasty-core_3:3.9.0`'s own artifact-internal TastyFormat constants would report 28.9-0
+if tastyCore were ever bumped -- it is not, per the decision above -- so that comment would only need
+revisiting if and when a FUTURE, separate, deliberate production-dependency decision bumps tastyCore itself.)
