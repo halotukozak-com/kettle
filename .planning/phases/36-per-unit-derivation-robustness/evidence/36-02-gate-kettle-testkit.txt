@@ -1,0 +1,572 @@
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-testkit:compileA1FixtureKotlin UP-TO-DATE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-testkit:compileA1FixtureJava NO-SOURCE
+> Task :kettle-testkit:processA1FixtureResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-testkit:a1FixtureClasses UP-TO-DATE
+> Task :kettle-testkit:a1FixtureJar UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-testkit:compileArrowGlueFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileArrowGlueFixtureJava NO-SOURCE
+> Task :kettle-testkit:processArrowGlueFixtureResources NO-SOURCE
+> Task :kettle-testkit:arrowGlueFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:arrowGlueFixtureJar UP-TO-DATE
+> Task :kettle-consumer:compileKotlin UP-TO-DATE
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-consumer:jar UP-TO-DATE
+> Task :kettle-testkit:compileCoreFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileCoreFixtureJava NO-SOURCE
+> Task :kettle-testkit:processCoreFixtureResources NO-SOURCE
+> Task :kettle-testkit:coreFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:coreFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileCorruptFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileCorruptFixtureJava NO-SOURCE
+> Task :kettle-testkit:processCorruptFixtureResources NO-SOURCE
+> Task :kettle-testkit:corruptFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:corruptFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileDataEnumSealedFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileDataEnumSealedFixtureJava NO-SOURCE
+> Task :kettle-testkit:processDataEnumSealedFixtureResources NO-SOURCE
+> Task :kettle-testkit:dataEnumSealedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:dataEnumSealedFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileDataObjectFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileDataObjectFixtureJava NO-SOURCE
+> Task :kettle-testkit:processDataObjectFixtureResources NO-SOURCE
+> Task :kettle-testkit:dataObjectFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:dataObjectFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-testkit:jar UP-TO-DATE
+> Task :kettle-testkit:compileMrjarFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileMrjarFixtureJava NO-SOURCE
+> Task :kettle-testkit:processMrjarFixtureResources NO-SOURCE
+> Task :kettle-testkit:mrjarFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:mrjarFixtureJar UP-TO-DATE
+> Task :kettle-testkit:mrjarFixtureMultiReleaseJar UP-TO-DATE
+> Task :kettle-testkit:compileMultifileFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileMultifileFixtureJava NO-SOURCE
+> Task :kettle-testkit:processMultifileFixtureResources NO-SOURCE
+> Task :kettle-testkit:multifileFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:multifileFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileNestedClassifierFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileNestedClassifierFixtureJava NO-SOURCE
+> Task :kettle-testkit:processNestedClassifierFixtureResources NO-SOURCE
+> Task :kettle-testkit:nestedClassifierFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:nestedClassifierFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileReachFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileReachFixtureJava NO-SOURCE
+> Task :kettle-testkit:processReachFixtureResources NO-SOURCE
+> Task :kettle-testkit:reachFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:reachFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileRequestBodyFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileRequestBodyFixtureJava NO-SOURCE
+> Task :kettle-testkit:processRequestBodyFixtureResources NO-SOURCE
+> Task :kettle-testkit:requestBodyFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:requestBodyFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileSignedFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileSignedFixtureJava NO-SOURCE
+> Task :kettle-testkit:processSignedFixtureResources NO-SOURCE
+> Task :kettle-testkit:signedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:signedFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileSkewFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileSkewFixtureJava NO-SOURCE
+> Task :kettle-testkit:processSkewFixtureResources NO-SOURCE
+> Task :kettle-testkit:skewFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:skewFixtureJar UP-TO-DATE
+> Task :kettle-testkit:skewFixtureKt19Classes UP-TO-DATE
+> Task :kettle-testkit:skewFixtureKt19Jar UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureJava NO-SOURCE
+> Task :kettle-testkit:processToyFixtureResources NO-SOURCE
+> Task :kettle-testkit:toyFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:toyFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileTestKotlin UP-TO-DATE
+> Task :kettle-testkit:compileTestJava NO-SOURCE
+> Task :kettle-testkit:generateSigningKeystore UP-TO-DATE
+> Task :kettle-testkit:signedFixtureSignedJar UP-TO-DATE
+> Task :kettle-testkit:processTestResources NO-SOURCE
+> Task :kettle-testkit:testClasses UP-TO-DATE
+
+> Task :kettle-testkit:test
+
+ArrowGlueFixtureHygieneTest > the glue class is present and no dev-kettle entry exists anywhere -- package is com-example-arrowglue() PASSED
+
+ArrowGlueFixtureHygieneTest > the fixture jar exists and contains no dev-kettle entry() PASSED
+
+ArrowGlueFixtureHygieneTest > the fixture jar is genuinely unsigned and single-release() PASSED
+
+ArrowGlueFixtureHygieneTest > no class in the fixture jar was produced by Kettle() PASSED
+
+ClassFileFactsTest > referencesFrom includes field references for getstatic and getfield(Path) PASSED
+
+ClassFileFactsTest > referencesFrom finds the companion apply call(Path) PASSED
+
+ClassFileFactsTest > declared methods include x and copy(Path) PASSED
+
+ClassFileFactsTest > referencesFrom includes interface method references for invokeinterface(Path) PASSED
+
+ClassFileFactsTest > reading Point class returns internal name, superclass and interfaces(Path) PASSED
+
+ClassFileFactsTest > declared fields include x(Path) PASSED
+
+ClassFileFactsTest > readAll walks subdirectories and ignores non-class files(Path) PASSED
+
+ConsumerJarOracleSmokeTest > the harness reports the running Scala version() PASSED
+
+ConsumerJarOracleSmokeTest > the harness compiles and executes a Scala 3 consumer against the plain toy jar(Path) PASSED
+
+ConsumerJarOracleSmokeTest > without a TASTY attribute the Kotlin property is NOT visible as a Scala field(Path) PASSED
+
+CoreFixtureHygieneTest > no class in the core fixture jar was produced by Kettle() PASSED
+
+CoreFixtureHygieneTest > the core fixture jar exists and contains no dev-kettle entry() PASSED
+
+CoreFixtureHygieneTest > the four locked rung-3 constructs are structurally present() PASSED
+
+CoreFixtureHygieneTest > the multifile facade shape is real, not simulated() PASSED
+
+CoreFixtureHygieneTest > Greeter is an interface and EnglishGreeter is not() PASSED
+
+DataEnumSealedFixtureHygieneTest > Shape and Polygon are abstract, their leaves are not, and the two-file split is real() PASSED
+
+DataEnumSealedFixtureHygieneTest > the fixture jar exists and contains no dev-kettle entry() PASSED
+
+DataEnumSealedFixtureHygieneTest > the fixture jar is genuinely unsigned and single-release() PASSED
+
+DataEnumSealedFixtureHygieneTest > all ten locked class entries are present() PASSED
+
+DataEnumSealedFixtureHygieneTest > Palette's InnerClasses attribute lists only the bodied GREEN entry() PASSED
+
+DataEnumSealedFixtureHygieneTest > no class in the fixture jar was produced by Kettle() PASSED
+
+ExtContextFixtureHygieneTest > the fixture jar exists and contains no dev-kettle entry() PASSED
+
+ExtContextFixtureHygieneTest > the fixture jar is genuinely unsigned and single-release() PASSED
+
+ExtContextFixtureHygieneTest > the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion() PASSED
+
+ExtContextFixtureHygieneTest > no class in the fixture jar was produced by Kettle() PASSED
+
+MrjarFixtureHygieneTest > both the base and the META-INF versions 9 copy of Coupon exist() PASSED
+
+MrjarFixtureHygieneTest > the fixture jar exists and no class in it was produced by Kettle() PASSED
+
+MrjarFixtureHygieneTest > the base and versioned Coupon class entries are byte-identical (API-identical by duplication)() PASSED
+
+MrjarFixtureHygieneTest > the manifest carries Multi-Release true() PASSED
+
+NativeScalaRuntimeShapeTest > native enum companion Color$ carries per-case static fields and the Mirror Sum surface(Path) PASSED
+
+NativeScalaRuntimeShapeTest > a consumer of a native case class and enum reaches for exactly the frozen member set(Path) PASSED
+
+NativeScalaRuntimeShapeTest > native case class Point declares the full Scala protocol member set(Path) PASSED
+
+NativeScalaRuntimeShapeTest > the native consumer executes and returns a real value(Path) PASSED
+
+NativeScalaRuntimeShapeTest > native case class companion Point$ carries MODULE$ and the Mirror Product surface(Path) PASSED
+
+NativeScalaRuntimeShapeTest > native enum root implements scala reflect Enum(Path) PASSED
+
+NestedClassifierFixtureHygieneTest > the fixture jar exists and contains no dev-kettle entry() PASSED
+
+NestedClassifierFixtureHygieneTest > the fixture jar is genuinely unsigned and single-release() PASSED
+
+NestedClassifierFixtureHygieneTest > no class in the fixture jar was produced by Kettle() PASSED
+
+NestedClassifierFixtureHygieneTest > the nested-classifier class entries -- Node, Node's own Impl, Tree, and both sealed leaves -- are present() PASSED
+
+ReachFixtureHygieneTest > the fixture jar exists and contains no dev-kettle entry() PASSED
+
+ReachFixtureHygieneTest > the fixture jar is genuinely unsigned and single-release() PASSED
+
+ReachFixtureHygieneTest > no class in the fixture jar was produced by Kettle() PASSED
+
+ReachFixtureHygieneTest > the reach construct class entries are present() PASSED
+
+RealCompilerRoundTripTest > consumer compiles against emitted output and produces the expected runtime value(Path) PASSED
+
+RealCompilerRoundTripTest > consumer with a type error against the emitted API is rejected(Path) PASSED
+
+RealCompilerRoundTripTest > exhaustive match compiles under -Werror but a non-exhaustive one does not(Path) PASSED
+
+ScalaOracleSmokeTest > reports errors for source that does not typecheck(Path) PASSED
+
+ScalaOracleSmokeTest > compiles the placeholder fixture and writes tasty beside class output(Path) PASSED
+
+ScalaOracleSmokeTest > oracle jars match the requested scala 3 version() PASSED
+
+ScalaVersionsTest > 3_10_0 clears a 3_4 floor -- the two-digit-minor trap a lexicographic comparison gets wrong() PASSED
+
+ScalaVersionsTest > parse returns the major minor pair for a well-formed version() PASSED
+
+ScalaVersionsTest > 4_0_0 always clears a 3_x floor -- a major bump always clears a minor gate() PASSED
+
+ScalaVersionsTest > 3_3_9 is a patch bump inside 3_3_x and never crosses the floor() PASSED
+
+ScalaVersionsTest > 3_8_4 -- today's Next matrix leg -- clears the 3_4 gate() PASSED
+
+ScalaVersionsTest > 3_9_0 clears a 3_9 floor -- RELEASES_md names 3_9 as the next LTS line() PASSED
+
+ScalaVersionsTest > 3_3_8 lacks SIP-54 -- the current LTS floor is genuinely below the 3_4 gate() PASSED
+
+ScalaVersionsTest > 3_7_0-RC1 does not throw and compares on its numeric prefix() PASSED
+
+ScalaVersionsTest > parse throws IllegalArgumentException naming the offending string for a malformed version() PASSED
+
+ScalaVersionsTest > 3_4_0 is the exact boundary and clears the 3_4 gate() PASSED
+
+SignedFixtureHygieneTest > both fixture jars exist and carry no dev-kettle or TASTY bytes() PASSED
+
+SignedFixtureHygieneTest > the SIGNED jar genuinely carries a SF file, a signature block, and per-entry SHA-256-Digest attributes() PASSED
+
+SignedFixtureHygieneTest > the UNSIGNED base jar carries no signature file, no signature block, and no digest attributes() PASSED
+
+SkewFixtureHygieneTest > both skew jars exist, carry kettle-skew-Pair2 and no dev-kettle entry() PASSED
+
+SkewFixtureHygieneTest > the two builds carry genuinely different @Metadata mv arrays() PASSED
+
+SkewFixtureHygieneTest > no class in either skew jar was produced by Kettle() PASSED
+
+SkewFixtureHygieneTest > both skew jars are genuinely unsigned and single-release() PASSED
+
+TastyQueryReadBackTest > fails loudly for a class that was never emitted() PASSED
+
+TastyQueryReadBackTest > exposes sealed hierarchy parent linkage() PASSED
+
+TastyQueryReadBackTest > exposes declared members from the semantic model() PASSED
+
+TastyQueryReadBackTest > resolves the emitted class symbol() PASSED
+
+TastyQueryReadBackTest > exposes the case-class flag, which only TASTY carries() PASSED
+
+TastyQueryReadBackTest > exposes companion object members() PASSED
+
+ToyFixtureHygieneTest > the toy fixture jar exists and contains the plain Kotlin classes() PASSED
+
+ToyFixtureHygieneTest > the toy fixture source set declares no dev-kettle dependency() PASSED
+
+ToyFixtureHygieneTest > no class in the toy fixture jar was produced by Kettle() PASSED
+
+A1FixtureProofTest > the a1 fixture jar derives cleanly with both trigger shapes present(Path) PASSED
+
+A1FixtureProofTest > the a1 fixture probes are not vacuous() PASSED
+
+A1FixtureProofTest > a primary-constructor value parameter of an applied generic type no longer crashes the reader(Path) PASSED
+
+A1FixtureProofTest > an applied interface in a class's own PARENT position no longer crashes the reader(Path) PASSED
+
+ArrowConsumerProofTest > -Ycheck-all passes on the Arrow-derived TASTY(Path) PASSED
+
+ArrowConsumerProofTest > Ior noScores oneScore bothScores exhaustively match all three branches(Path) PASSED
+
+ArrowConsumerProofTest > a real Arrow extension function resolves via dot syntax and executes -- Int right, String left(Path) PASSED
+
+ArrowConsumerProofTest > Either declaration-site variance survives to the use site and executes(Path) PASSED
+
+ArrowConsumerProofTest > Either swap executes(Path) PASSED
+
+ArrowConsumerProofTest > Either parsePositive exhaustively matches Left and Right(Path) PASSED
+
+ArrowConsumerProofTest > the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface(Path) PASSED
+
+ArrowConsumerProofTest > Option lookupGreeting matches Some and the real Arrow None(Path) PASSED
+
+ConsumerJarProofTest > the generated TASTY, not the Java shape, is what scalac resolved(Path) PASSED
+
+ConsumerJarProofTest > a mismatched TASTY UUID produces the loud dotty error(Path) PASSED
+
+ConsumerJarProofTest > a Scala 3 consumer compiles -Werror and executes against the derived jar(Path) PASSED
+
+ConsumerJarProofTest > runtime backing skipped nothing for the toy(Path) PASSED
+
+ConsumerJarProofTest > a bare tasty with no TASTY attribute on its sibling class never rung-3-executes(Path) PASSED
+
+ConsumerJarProofTest > with the original jar first the derived jar loses — delivery must be substitution(Path) PASSED
+
+ContextReceiverTypesMeasurementTest > the real compiled weight function shows contextParameters populated and contextReceiverTypes empty() PASSED
+
+ContextReceiverTypesMeasurementTest > the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of 22-RESEARCH,md's own measurement() PASSED
+
+CoreSurfaceProofTest > a plain published class executes as a native Scala field, not a Java getter -- Point(Path) PASSED
+
+CoreSurfaceProofTest > interface implementation resolves through the interface type -- Greeter EnglishGreeter(Path) PASSED
+
+CoreSurfaceProofTest > a Kotlin object is a Scala 3 object -- Registry(Path) PASSED
+
+CoreSurfaceProofTest > declaration-site out-variance widens correctly -- Crate(Path) PASSED
+
+CoreSurfaceProofTest > declaration-site in-variance narrows correctly -- Sink(Path) PASSED
+
+CoreSurfaceProofTest > the JvmMultifileClass facade resolves through a bare wildcard import -- UtilsA UtilsB(Path) PASSED
+
+CoreSurfaceProofTest > assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict(Path) PASSED
+
+CoreSurfaceProofTest > the derived jar assembles from the real front-ends KModule with zero skips(Path) PASSED
+
+CoreSurfaceProofTest > a Kotlin companion object is reached as the real Scala companion -- Widget(Path) PASSED
+
+CorruptedClassfileFixtureTest > a Scala 3 consumer loads and executes the ABSTRACT-terminated fixture through real scalac(Path) PASSED
+
+CorruptedClassfileFixtureTest > the synthetic fixture's derived ASTs section ends on the TASTY ABSTRACT tag(Path) PASSED
+
+CorruptedClassfileFixtureTest > the synthetic fixture's derived tasty carries a trailing zero-length non-standard section(Path) PASSED
+
+CorruptedClassfileFixtureTest > the synthetic fixture's derived tasty file no longer ends on a lookahead-sensitive modifier byte(Path) PASSED
+
+DataEnumSealedProofTest > the derived jar assembles from the real front-end with zero front-end diagnostics and zero runtime-backing skips(Path) PASSED
+
+DataEnumSealedProofTest > a plain data class round-trips apply unapply copy -- Money(Path) PASSED
+
+DataEnumSealedProofTest > a plain data class round-trips equality and Product arity -- Money(Path) PASSED
+
+DataEnumSealedProofTest > level 1 sealed match is exhaustive with no fallback branch -- Shape(Path) PASSED
+
+DataEnumSealedProofTest > omitting the Triangle branch fails -Werror compilation with an exhaustivity diagnostic(Path) PASSED
+
+DataEnumSealedProofTest > Mirror SumOf resolves for the sealed Shape root with zero Kettle-authored Mirror code(Path) PASSED
+
+DataEnumSealedProofTest > level 2 sealed match is exhaustive with no fallback branch -- Polygon, combined with level 1(Path) PASSED
+
+DataEnumSealedProofTest > a bodied-entry enum round-trips values and valueOf -- Palette(Path) PASSED
+
+DataEnumSealedProofTest > Mirror ProductOf resolves for Money with zero Kettle-authored Mirror code(Path) PASSED
+
+DataEnumSealedProofTest > a plain enum round-trips values and fromOrdinal -- Suit(Path) PASSED
+
+DataObjectFixtureTest > a data object nested in a sealed class body participates in an exhaustive match(Path) PASSED
+
+DataObjectFixtureTest > the dataObjectFixture jar really carries data object bytecode(Path) PASSED
+
+DataObjectFixtureTest > a bare data object derives and executes as a Scala 3 singleton(Path) PASSED
+
+DataObjectFixtureTest > a data object case of a sealed interface participates in an exhaustive match(Path) PASSED
+
+DerivedJarAssemblyTest > the derived jar patches kotlincs own Point class at its real package path(Path) PASSED
+
+DerivedJarAssemblyTest > the derived jar carries a tasty whose UUID matches the TASTY attribute of its sibling class(Path) PASSED
+
+DerivedJarAssemblyTest > no kettle-backing sidecar reaches the derived jar(Path) PASSED
+
+DerivedJarAssemblyTest > runtime backing reported no skips(Path) PASSED
+
+DerivedJarSubstitutionTest > Control D -- derived-first coexistence -- derived jar wins and executes even with the original transitively present(Path) PASSED
+
+DerivedJarSubstitutionTest > Control B -- substitution -- derived jar alone compiles and executes(Path) PASSED
+
+DerivedJarSubstitutionTest > Control C -- order matters -- original jar first fails the same way as Control A(Path) PASSED
+
+DerivedJarSubstitutionTest > Control A -- the flip -- original jar alone fails to compile, no Scala apply-copy surface(Path) PASSED
+
+ExtensionContextParamProofTest > the symbolic extension operator p1 + p2 now resolves and executes -- 22-02(Path) PASSED
+
+ExtensionContextParamProofTest > the extension operator's dot-syntax name resolves -- Point plus(Path) PASSED
+
+ExtensionContextParamProofTest > a context parameter function resolves via implicit given -- weight(Path) PASSED
+
+ExtensionContextParamProofTest > the derived jar assembles from the real front-end with zero front-end diagnostics(Path) PASSED
+
+ExtensionContextParamProofTest > a plain extension function resolves via Scala 3 dot-syntax -- Point doubled(Path) PASSED
+
+ExtensionContextParamProofTest > the same context parameter function resolves via explicit using -- weight(Path) PASSED
+
+ExtensionOperatorAliasProofTest > PointKt class and WeighingKt class -- the real hosts of plus doubled weight -- are byte-unchanged(Path) PASSED
+
+ExtensionOperatorAliasProofTest > p1 + p2 resolves and executes via the real derived jar -- empty skip list(Path) PASSED
+
+FidelityReachProofTest > a class-member operator resolves symbolically and executes -- Vec plus(Path) PASSED
+
+FidelityReachProofTest > interface delegation is zero front-end code and executes -- CachingRepo by backing(Path) PASSED
+
+FidelityReachProofTest > generic-supertype interface delegation now compiles -- APPLIEDtpt 162 FIXED (34-1-02)(Path) PASSED
+
+FidelityReachProofTest > a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested(Path) PASSED
+
+FidelityReachProofTest > companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize(Path) PASSED
+
+FidelityReachProofTest > a monomorphic typealias resolves transparently where String is expected -- Name(Path) PASSED
+
+FidelityReachProofTest > a top-level function with a nullable ref parameter and nullable return -- firstNonBlank(Path) PASSED
+
+FidelityReachProofTest > copy() partial with the rest kept from the receiver -- Prefs, shipped omission shapes(Path) PASSED
+
+FidelityReachProofTest > a companion operator-invoke factory and a plain companion factory execute -- Widget(Path) PASSED
+
+FidelityReachProofTest > nullable ref T-question used as Scala T, nullable Int-question boxed -- NullableHolder(Path) PASSED
+
+FidelityReachProofTest > a delegated val and a mutable var round-trip getter and setter -- Config(Path) PASSED
+
+FidelityReachProofTest > non-trailing default value kept while a later default is omitted -- greet with loud only(Path) PASSED
+
+FidelityReachProofTest > constructor default-argument omission -- Prefs via new, positional trailing drops(Path) PASSED
+
+FidelityReachProofTest > the reach fixture derives -- diagnostics, skips, and mapper-unsupported dump(Path) PASSED
+
+FidelityReachProofTest > an alias to a nested type resolves and pattern-matches as Tree_Leaf -- LeafAlias(Path) PASSED
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler no longer crashes the reader(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) PASSED
+
+Http4kConsumerProofTest > real scalac compiles and executes http4k's real data object singletons(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar's sealed data object hierarchies survive mapping(Path) PASSED
+
+Http4kConsumerProofTest > every derived http4k-core tasty loads under the real dotc reader(Path) PASSED
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path) PASSED
+
+InnerClassConsumerProofTest > two Inner instances of two different Outers keep their own distinct outer -- SHIPPED(Path) PASSED
+
+InnerClassConsumerProofTest > the inner-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump(Path) PASSED
+
+InnerClassConsumerProofTest > a Scala consumer constructs Outer_Inner with the folded outer param and reads both states -- SHIPPED(Path) PASSED
+
+InnerClassConsumerProofTest > an inner class of a generic outer is a LOCATED SKIP, not fixed -- GenericOuter_View isOuterGeneric(Path) PASSED
+
+KotlinxDatetimeConsumerProofTest > LocalDate is not broken today and is not broken by the fix(Path) PASSED
+
+KotlinxDatetimeConsumerProofTest > DayOfWeek -- measured collision status on 0-8-0, then compiles and executes(Path) PASSED
+
+KotlinxDatetimeConsumerProofTest > LocalDateTime compiles and executes, exercising both merged halves(Path) PASSED
+
+KotlinxDatetimeConsumerProofTest > kotlinx-datetime's broader public surface compiles and executes(Path) PASSED
+
+KotlinxDatetimeConsumerProofTest > the real jar still has the measured multifile facade-and-part shape() PASSED
+
+KotlinxDatetimeConsumerProofTest > the real jar derives and emits kotlinx datetime tasty entries(Path) PASSED
+
+MirrorFormalValidationTest > Mirror ProductOf fromProduct round-trips the first field -- Money amount(Path) PASSED
+
+MirrorFormalValidationTest > Mirror SumOf ordinal discriminates cases -- Square(2) differs from Circle(1)(Path) PASSED
+
+MirrorFormalValidationTest > Mirror ProductOf fromProduct round-trips the second field too -- Money currency(Path) PASSED
+
+MirrorFormalValidationTest > no hand-rolled Mirror instance exists and Mirror-surface synthesis stays confined to its known sites() PASSED
+
+MirrorFormalValidationTest > the derived jar assembles with zero front-end diagnostics and zero runtime-backing skips(Path) PASSED
+
+MirrorFormalValidationTest > Mirror SumOf ordinal executes to a concrete Int -- Circle(1), measured not assumed(Path) PASSED
+
+MultiFileClassGroundTruthTest > the facade's methods are pure invokestatic forwarders onto its parts() PASSED
+
+MultiFileClassGroundTruthTest > the CURRENT pre-fix KFileDecl grouping over the real jar and the Phase-20 Utils fixture() PASSED
+
+MultiFileClassGroundTruthTest > LocalDate is Shape B -- two ordinary k=2 file facades, NOT a multifile class() PASSED
+
+MultiFileClassGroundTruthTest > the real kotlinx-datetime-jvm jar's multifile facade-and-part shape, measured() PASSED
+
+MultiFileFacadeFixtureTest > the two parts extract into exactly ONE merged KFileDecl() PASSED
+
+MultiFileFacadeFixtureTest > derivation itself is healthy -- the fixture derives without throwing and emits both halves' backing(Path) PASSED
+
+MultiFileFacadeFixtureTest > a Scala consumer calls both colliding overloads and both halves' members(Path) PASSED
+
+MultiFileFacadeFixtureTest > the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name() PASSED
+
+MultiReleaseJarAssemblerProofTest > the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips(Path) PASSED
+
+MultiReleaseJarAssemblerProofTest > the versioned Coupon copy resolves and executes on a real Scala 3 consumer(Path) PASSED
+
+MultiReleaseJarAssemblerProofTest > both Coupon copies in the final derived jar carry the same TASTY UUID and Multi-Release survives(Path) PASSED
+
+OkHttpConsumerProofTest > every derived tasty in the real okhttp-jvm jar carries the trailing zero-length KettlePadding section(Path) PASSED
+
+OkHttpConsumerProofTest > real scalac loads and executes all three ABSTRACT-terminated okhttp classes(Path) PASSED
+
+OkHttpConsumerProofTest > referencing OkHttpClient Builder no longer crashes the classfile reader(Path) PASSED
+
+OkHttpConsumerProofTest > the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries(Path) PASSED
+
+RequestBodyConsumerProofTest > the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split() PASSED
+
+RequestBodyConsumerProofTest > a bare subclass of the real RequestBody no longer hits the MediaType blocker and has no ByteArray conflation(Path) PASSED
+
+RequestBodyConsumerProofTest > the real okhttp-jvm jar derives and contains the RequestBody tasty entries(Path) PASSED
+
+RequestBodyConsumerProofTest > every RequestBody create overload resolves and is callable(Path) PASSED
+
+RequestBodyConsumerProofTest > referencing RequestBody at all resolves(Path) PASSED
+
+RequestBodyConsumerProofTest > a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker is FIXED (34-1-02)(Path) PASSED
+
+RequestBodyFixtureTest > the clean String overload alone is poisoned today and clean after the fix(Path) PASSED
+
+RequestBodyFixtureTest > a Scala subclass implements only the genuinely abstract members(Path) PASSED
+
+RequestBodyFixtureTest > all eight primitive array types resolve and execute(Path) PASSED
+
+RequestBodyFixtureTest > the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags() PASSED
+
+RequestBodyFixtureTest > all three ByteBody create overloads resolve and execute(Path) PASSED
+
+RequestBodyFixtureTest > a Scala subclass that omits a genuinely abstract member is still rejected(Path) PASSED
+
+SignedJarAssemblerProofTest > no signature file survives into the final re-jarred derived jar(Path) PASSED
+
+SignedJarAssemblerProofTest > a real signed dependency jar assembles with zero front-end diagnostics and zero runtime-backing skips(Path) PASSED
+
+SignedJarAssemblerProofTest > the signed jar resolves and executes on a real Scala 3 consumer -- Ticket(Path) PASSED
+
+TooNewMetadataVersionAssemblyTest > the too-new-mv derived jar still rung-3 executes a real value -- Money copy round-trip(Path) PASSED
+
+TooNewMetadataVersionAssemblyTest > exactly one too-new-mv frontEndDiagnostic through the real pipeline, skipped empty(Path) PASSED
+
+TooNewMetadataVersionAssemblyTest > the un-patched fixture produces zero too-new-mv frontEndDiagnostics(Path) PASSED
+
+ValueClassConsumerProofTest > a value class in generic position is REFUSED with the located FUTURE-05 diagnostic -- idCount List of UserId(Path) PASSED
+
+ValueClassConsumerProofTest > the value-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump(Path) PASSED
+
+ValueClassConsumerProofTest > a top-level fun over a String-underlying value class erases and executes -- slugify(Path) PASSED
+
+ValueClassConsumerProofTest > an unsigned primitive rides the same erasure and executes -- twice UInt(Path) PASSED
+
+ValueClassConsumerProofTest > a top-level fun taking and returning a value class over a primitive erases and executes -- render mint(Path) PASSED
+
+ValueClassConsumerProofTest > class X extending Interface of Concrete now compiles -- the APPLIEDtpt 162 gap is FIXED (34-1-02)(Path) PASSED
+
+VersionSkewConsumerProofTest > the kotlinc 2_4_0-built skew jar is consumed correctly (or cleanly skipped-with-diagnostic) -- both legs(Path) PASSED
+
+VersionSkewConsumerProofTest > the real kotlinc 1_9_25 route was used -- the synthetic -Xmetadata-version fallback was not needed() PASSED
+
+VersionSkewConsumerProofTest > -Ycheck-all passes on the kotlinc 1_9_25 skew jar's generated TASTY(Path) PASSED
+
+VersionSkewConsumerProofTest > the REAL kotlinc 1_9_25-built skew jar is consumed correctly (or cleanly skipped-with-diagnostic) -- both legs(Path) PASSED
+
+YcheckProbeTest > -Ycheck-all passes on the already-shipped Money round-trip TASTY(Path) PASSED
+
+BUILD SUCCESSFUL in 2m 3s
+49 actionable tasks: 1 executed, 48 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
