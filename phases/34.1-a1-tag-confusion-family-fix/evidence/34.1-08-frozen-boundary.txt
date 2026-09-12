@@ -1,0 +1,163 @@
+Phase 34.1 Plan 08 -- Task 1 Part D -- frozen-boundary re-derivation
+=====================================================================
+
+Measured: 2026-09-12
+Method: git-log-derived anchor (never a hardcoded SHA), exactly mirroring Phases 30/31/34's own
+technique, re-derived over the FULL 34.1-01-through-34.1-08 range.
+
+## Anchor derivation
+
+  $ FIRST=$(git log --format=%H --reverse -- .planning/phases/34.1-a1-tag-confusion-family-fix/ | head -1)
+  $ echo $FIRST
+  22f0b52b04f405812fa7bf6004d1f865b6bf3a64   ("docs: insert Phase 34.1 (A1 Tag-Confusion Family Fix)
+  between Phase 34 and Phase 35")
+  $ ANCHOR=$(git rev-parse 22f0b52b04f405812fa7bf6004d1f865b6bf3a64^)
+  $ echo $ANCHOR
+  6bc4a13efbba9013bd4d5bfa40af38d55e719703   ("docs(34-05): complete full blanket gate + gate evidence
+  + EXAMPLE-01 close plan")
+
+**Anchor: `6bc4a13efbba9013bd4d5bfa40af38d55e719703`** -- the parent of Phase 34.1's own first commit
+(Phase 34's own closing commit). This anchor covers 34.1-01 through 34.1-08 (this closing plan)
+in full.
+
+## CHECK -- module-scoped `src/main` diff, every module individually (must show exactly one hit)
+
+  $ for d in kettle-model kettle-mapper kettle-metadata-frontend kettle-tasty-emitter kettle-consumer \
+             kettle-consumer-support kettle-compiler-plugin kettle-gradle-plugin kettle-sbt-plugin \
+             kettle-mill-plugin; do
+      echo "$d: $(git diff --name-only $ANCHOR..HEAD -- "$d/src/main")"
+    done
+
+  kettle-model:             <none - byte-unchanged>
+  kettle-mapper:            <none - byte-unchanged>
+  kettle-metadata-frontend: <none - byte-unchanged>
+  kettle-tasty-emitter:     kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+  kettle-consumer:          <none - byte-unchanged>
+  kettle-consumer-support:  <none - byte-unchanged>
+  kettle-compiler-plugin:   <none - byte-unchanged>
+  kettle-gradle-plugin:     <none - byte-unchanged>
+  kettle-sbt-plugin:        <none - byte-unchanged>
+  kettle-mill-plugin:       <none - byte-unchanged>
+
+**Nine of ten modules' `src/main` trees are byte-unchanged.** `kettle-tasty-emitter/src/main` shows
+EXACTLY ONE changed file.
+
+## CHECK -- unscoped, whole-repository `src/main` glob
+
+  $ git diff --name-only $ANCHOR..HEAD -- '*/src/main/*'
+  examples/consumer-showcase/src/main/scala/Main.scala
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+Two hits total: `examples/consumer-showcase`'s own `src/main` (the example project, not a Kettle
+module -- exactly the file 34.1-06 exists to rewrite, per ROADMAP's own "Unfrozen this phase:
+`kettle-tasty-emitter/src/main` ... `examples/consumer-showcase/`. Nothing else." statement) and
+`Scala3TreePickler.kt`.
+
+**Excluding `examples/`:**
+
+  $ git diff --name-only $ANCHOR..HEAD -- '*/src/main/*' ':!examples/*'
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+**EXACTLY ONE `src/main` file changed repository-wide across the WHOLE phase:**
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt`.
+
+### Note on the TWO separate edits to this one file
+
+`Scala3TreePickler.kt` was edited TWICE this phase by TWO separate plans:
+- **34.1-02** (three call sites: `identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
+  `selfAwareCtorParamTpt`'s applied branch) -- see `34.1-02-golden-movement-scala-3.8.4.txt`.
+- **34.1-05** (the fourth and final call site, `classParentApply`, discovered via real measurement
+  mid-phase when it blocked 34.1-06's first execution attempt) -- see
+  `34.1-05-golden-movement-scala-3.8.4.txt`.
+
+Despite two separate commits (`6f65e5d` and `d326fe3`) editing this file at two different points in
+the phase's timeline, `git diff` over the FULL phase range collapses them to their combined net
+effect: it is still, and remains, exactly ONE `src/main` file changed repository-wide. Both plans'
+own golden-movement evidence independently confirms `UNEXPECTED: 0` for their own edit (see
+`34.1-GATE-EVIDENCE.md`'s SC1 section for both citations side by side).
+
+## CHECK -- every non-`.planning/` file changed anywhere in the repository
+
+  $ git diff --name-only $ANCHOR..HEAD | grep -v '^\.planning/' | sort
+  .github/workflows/ci.yml
+  examples/consumer-showcase/README.md
+  examples/consumer-showcase/src/main/scala/Main.scala
+  examples/consumer-showcase/verify.sh
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/A1ClassLevelFBoundShapeAcceptanceTest.kt
+  kettle-testkit/build.gradle.kts
+  kettle-testkit/src/a1Fixture/kotlin/kettle/a1/A1Fixture.kt
+  kettle-testkit/src/reachFixture/kotlin/kettle/reach/InnerAndValue.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1Evidence.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt
+
+**Fifteen** non-`.planning/` files changed anywhere in the repository across the whole phase.
+Fourteen of them fall exactly inside 34.1-CONTEXT.md's own "Unfrozen this phase" set:
+`kettle-tasty-emitter/src/main` (the fix, 1 file), `kettle-tasty-emitter/src/test` (the Sorter pin,
+1 file), `kettle-testkit/src/test/` (six consumer-proof test files, all pre-existing files this
+phase's downstream-repair plans updated -- `A1Evidence.kt`/`A1FixtureProofTest.kt` are new,
+`FidelityReachProofTest.kt`/`Http4kConsumerProofTest.kt`/`OkHttpConsumerProofTest.kt`/
+`RequestBodyConsumerProofTest.kt` are pre-existing files edited), `kettle-testkit/src/a1Fixture/`
+(new, the A1 synthetic fixture), `kettle-testkit/src/reachFixture/` (comment-only, per
+`InnerAndValue.kt`'s `AppliedIntRepo` doc-comment correction -- byte-identical declaration, 34.1-03),
+`kettle-testkit/build.gradle.kts` (the `a1Fixture` build wiring), and `examples/consumer-showcase/`
+(three files: `README.md`, `src/main/scala/Main.scala`, `verify.sh`) -- matching
+`34.1-CONTEXT.md`'s "Unfrozen this phase" statement exactly.
+
+## ONE genuine exception, fully explained: `.github/workflows/ci.yml`
+
+`.github/workflows/ci.yml` is the ONE file in the diff that falls OUTSIDE 34.1-CONTEXT.md's own
+"Unfrozen this phase" set. Investigated in full:
+
+  $ git log --oneline 6bc4a13..HEAD -- .github/workflows/ci.yml
+  8c84a76 fix(ci): stop VERSCFG-03 guard from false-failing on kotlinMetadataJvm
+
+This is a SINGLE, already-merged, real commit (`8c84a76`, dated 2026-09-11) that landed BETWEEN
+34.1-CONTEXT.md's own research commit (`dbe0865`) and this phase's own planning commit (`7e07b59`,
+"docs(34.1): plan A1 tag-confusion family fix") -- i.e. BEFORE any 34.1 plan began executing, and
+NOT authored by, or scoped to, any 34.1 plan. Its own commit message states its purpose in full:
+fixing a pre-existing CI false-failure in the VERSCFG-03 "no hardcoded version literal" guard, which
+had been failing on every push since Phase 19 (v1.2) added `kotlinMetadataJvm = "2.4.0"` to
+`gradle/libs.versions.toml` without carving out the same guard exception `tastyCore` already has.
+It touches ONLY `.github/workflows/ci.yml` (the guard's own exception list) and three purely
+descriptive comment/description strings in `kettle-testkit/build.gradle.kts` (the incidental
+`"2.4.0"` substring dropped from two comments and one Gradle task `description` string -- confirmed
+via `git diff` above: no behavior change, no test wiring touched, text only). It does not touch
+`kettle-tasty-emitter/src/main`, does not touch any A1-family test assertion, and has zero bearing
+on golden-byte movement or the A1 fix itself.
+
+**Verdict: NOT a scope violation by this phase's own plans.** It is a real, unrelated,
+already-accepted CI-infrastructure bug fix that happens to fall inside this git-range window purely
+because of when it was committed relative to Phase 34.1's own planning start -- not a `src/main`
+change, not an A1FIX-01/02-related change, and not introduced by any 34.1-0N plan's own task. Per
+this plan's own scope-boundary discipline (only fix issues this phase's OWN tasks caused), this
+finding is documented here in full rather than silently omitted or falsely folded into "the phase's
+own changes" -- and, since it long predates this closing plan and is already correctly landed on
+mainline, there is nothing to revert or fix. This is a STOP-AND-REPORT-worthy anomaly ONLY if left
+unexplained; fully diagnosed and explained here, it does not block the gate or the frozen-boundary
+conclusion above (the `src/main` count, the true scope of THIS phase's own work, is unaffected).
+
+## Evidence-file noise check (per this plan's own constraint)
+
+No incidental, noise-only evidence-file rewrites from OTHER phases' tests re-running were found in
+this diff range -- the fifteen non-`.planning/` files listed above are ALL genuine, deliberate
+34.1-0N plan changes (or the one explained `ci.yml` exception above), not volatile `@TempDir`/
+regenerated-transcript noise. (Prior evidence-file noise reverts, if any, were already handled by
+each individual 34.1-0N plan at its own commit time, per each plan's own SUMMARY.)
+
+## Summary
+
+- **EXACTLY ONE `src/main` file changed repository-wide across the whole phase:**
+  `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` (edited
+  twice, by 34.1-02 and 34.1-05, net effect still one file).
+- Nine other Kettle modules' `src/main` trees are byte-unchanged.
+- Fourteen of fifteen non-`.planning/` changes fall exactly inside 34.1-CONTEXT.md's own "Unfrozen
+  this phase" set.
+- One exception (`.github/workflows/ci.yml`) is a real, unrelated, already-merged, pre-planning CI
+  bug fix -- fully diagnosed above, NOT a scope violation by any 34.1 plan, does not touch
+  `src/main`, has zero bearing on the fix or the gate.

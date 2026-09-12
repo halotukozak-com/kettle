@@ -1,0 +1,80 @@
+Phase 34.1 Plan 08 -- Task 1 -- FULL BLANKET both-legs engine gate, LTS leg (Scala 3.3.8)
+==========================================================================================
+
+Measured: 2026-09-12
+Git HEAD: 3a010bec75a9c9408f18cf34c784e434383407fa (3a010be) -- identical to the default-leg run
+(strictly sequential, this run started only after the default leg's own `BUILD SUCCESSFUL`
+completed in full).
+
+This is the SAME eight-module full-blanket set as the default leg (NOT dependency-scoped), with
+the LTS version override.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test \
+    :kettle-tasty-emitter:test :kettle-consumer:test :kettle-consumer-support:test \
+    :kettle-compiler-plugin:test :kettle-testkit:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 8m 23s" / "71 actionable tasks: 71 executed"
+
+Per-module counts, read from the real JUnit XML under each module's own
+`build/test-results/test/*.xml` (never from console grep):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper            |   19    |  233  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   14    |   81  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   54    |  438  |    0     |   0    |    0    |
+| kettle-consumer          |    6    |   33  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   77    |  452  |    0     |   0    |    3    |
+| kettle-testkit           |   45    |  223  |    0     |   0    |    0    |
+| **TOTAL**                | **224** | **1614** |  **0** |  **0** |  **3** |
+
+**224 classes / 1614 tests / 0 failures / 3 skips -- FULLY GREEN.**
+
+## Full-blanket signature confirmed
+
+The LTS leg's totals (224c/1614t/0f) are IDENTICAL to the default leg's own totals
+(`34.1-08-gate-scala-3.8.4.txt`: 224c/1614t/0f), differing ONLY by the 3 pre-existing skips --
+exactly the correct full-blanket-gate signature (mirroring Phase 31/34's own precedent: both legs
+reproduce the same numbers, since this gate set adds no version-conditional test).
+
+## The 3 skips, named
+
+All 3 skips are in `kettle-compiler-plugin`, all 3 in the SAME pre-existing, unchanged test class:
+`dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest` (5 tests total in that class, 3 skipped, 2 not
+skipped). Real skip reason, quoted verbatim from the JUnit XML:
+
+  "org.opentest4j.TestAbortedException: Assumption failed: EXT-02 multi-source extension
+  resolution (SIP-54, dotty commit 9464bf0086) is architecturally absent below Scala 3.4.0 (first
+  shipped 3.4.0, never backported to 3.3.x). Skipped because the RESOLVED Scala version is below
+  that floor -- bump kettleScalaLtsVersion in gradle.properties to >= 3.4.0 to un-skip with no
+  test-code change (VERSCFG-04)"
+
+This is the SAME pre-existing, version-gated skip set Phases 30/31/32/33/34 all recorded as their
+own 3.3.8-leg skip baseline -- the skip set did NOT grow this phase. `ExtensionAmbiguityAcceptanceTest`
+is entirely unrelated to the A1 tag-confusion family (it gates on a Scala-version-dependent
+language feature, SIP-54 multi-source extension resolution, not TASTY tag selection).
+
+## Cross-leg diagnostic-wording check
+
+34.1-RESEARCH.md flagged this project's own history of cross-leg diagnostic-wording differences
+(Phase 30's `Handshake`, Phase 32's `MediaType`: 3.8.4 names a `.tasty` entry where 3.3.8 names a
+`.class` entry) as a specific risk for this phase's own 34.1-03/34.1-04 assertions. No such
+divergence was observed: `:kettle-testkit:test` shows 45c/223t/0f/0e/0s on BOTH legs (identical to
+the default leg's own testkit row above), meaning every 34.1-01 through 34.1-05 test this phase
+added or flipped (`A1FixtureProofTest`, the `RoutingHttpHandler` bare-reference probe, the
+`classParentApply`-bytes regression method, the `AppliedIntRepo`/`FidelityReachProofTest`
+flips, the `RequestBodyConsumerProofTest`/`Http4kConsumerProofTest`/`OkHttpConsumerProofTest`
+rung-3 re-verifications) PASSED identically on 3.3.8, with zero wording-sensitive failure. No
+STOP-AND-REPORT triggered by this check.
+
+## Summary
+
+- LTS leg: **BUILD SUCCESSFUL**, 224 classes / 1614 tests / 0 failures / 3 skips.
+- Full-blanket signature confirmed: identical totals to the default leg, differing only by the 3
+  pre-existing, unchanged `ExtensionAmbiguityAcceptanceTest` skips.
+- Zero cross-leg diagnostic-wording divergence found for any 34.1-family test.

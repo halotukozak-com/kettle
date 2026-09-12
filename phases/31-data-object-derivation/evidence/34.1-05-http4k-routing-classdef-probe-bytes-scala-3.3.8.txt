@@ -1,0 +1,7 @@
+Scala matrix leg: 3.3.8
+org/http4k/routing/RoutingHttpHandler.tasty ASTs section length = 84
+MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtype(161) -> 2 (expected 2, matching constructorApply's own 'typeTree + typeTree' KDoc)
+MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtpt(162) -> 0 (expected 0 post-34.1-05; was 2 pre-fix, real controlled byte-diff)
+
+Full ASTs section (hex):
+80 d2 40 85 83 ce 86 9c cb 88 a8 b0 a6 8a 5f a1 90 75 88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 a1 90 75 88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 82 9f 87 86 97 8f 6f 90 a1 92 75 90 40 93 a1 8c 75 94 40 85 75 8b 40 8d 75 8e 40 8d 75 95 40 96 20

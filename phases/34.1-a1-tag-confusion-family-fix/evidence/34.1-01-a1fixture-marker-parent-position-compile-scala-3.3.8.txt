@@ -1,0 +1,15 @@
+Scala matrix leg: 3.3.8
+compiled source:
+package kettle.consumer.a1
+
+object MarkerConsumer {
+  def run(): String = (kettle.a1.Marker: AnyRef).toString
+}
+
+result.success = true
+result.errorCount = 0
+MARKER: scala.MatchError: 162 reading kettle/a1/Marker.tasty -> ABSENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix (COMPILE level only)
+MARKER: Marker JVM execution -> OK kettle.a1.Marker$@22b7faf
+
+FULL COMPILER OUTPUT:
+
