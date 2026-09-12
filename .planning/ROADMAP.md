@@ -148,7 +148,7 @@ modules v1.4 touched for similar fix work — `kettle-model`, `kettle-mapper`, `
 41 (closing acceptance) is expected to keep every Kettle engine module frozen and touch only
 `examples/consumer-showcase`, matching v1.4 Phase 34's own real-library milestone-acceptance precedent.
 
-- [ ] **Phase 36: Per-Unit Derivation Robustness** - `DerivedJarAssembler`'s emit loop isolates one throwing
+- [x] **Phase 36: Per-Unit Derivation Robustness** - `DerivedJarAssembler`'s emit loop isolates one throwing
   unit as a located skip instead of aborting the whole jar; lands first to de-risk every phase below.
 - [ ] **Phase 37: Lens & F-Bound Erasure Fixes** - http4k's typed `Lens` API's `owner = null` emission bug and
   the bounded-method-type-parameter forwarder-erasure mismatch, batched (same pickler/erasure territory).
@@ -189,7 +189,12 @@ derivation failure.
   shape LENS-01 itself exercises. Task 3 (`5c4b0c6`) implemented the per-unit `try/catch(RuntimeException)`
   fix exactly as originally specified. Full `kettle-consumer` + `kettle-testkit` suites green, zero
   regressions. See `.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md`.
-- [ ] 36-02-PLAN.md — full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick
+- [x] 36-02-PLAN.md — full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick — **COMPLETE**: full blanket
+  gate green (`:kettle-consumer:check` 24/24 fresh, `:kettle-testkit:test` 223/223, 0 failures on both,
+  run strictly sequentially), frozen boundary proven (only `kettle-consumer` changed), `36-GATE-EVIDENCE.md`
+  written with four PASS verdicts, `ROBUST-01` ticked `[x]`/Validated. See
+  `.planning/phases/36-per-unit-derivation-robustness/36-GATE-EVIDENCE.md` and
+  `.planning/phases/36-per-unit-derivation-robustness/36-02-SUMMARY.md`.
 
 ### Phase 37: Lens & F-Bound Erasure Fixes
 **Goal**: A method/constructor type parameter whose bound references an enclosing class type parameter no

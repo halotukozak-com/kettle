@@ -15,7 +15,7 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Robustness
 
-- [ ] **ROBUST-01**: `DerivedJarAssembler.assembleFromModule`'s emit loop isolates each unit's derivation
+- [x] **ROBUST-01**: `DerivedJarAssembler.assembleFromModule`'s emit loop isolates each unit's derivation
   failure with a per-unit `try/catch` — one throwing unit is recorded as a located skip and derivation of
   the rest of the jar continues, instead of aborting the whole jar
 
@@ -97,7 +97,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ROBUST-01 | Phase 36 | Pending |
+| ROBUST-01 | Phase 36 | Validated |
 | LENS-01 | Phase 37 | Pending |
 | FBOUND-01 | Phase 37 | Pending |
 | COMPANION-01 | Phase 38 | Pending |
