@@ -270,7 +270,32 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 35-02-PLAN.md — kettle-tasty-emitter's version-guard repairs (3 tasks). Task 1:
+stopped_at: "Completed 35-03-PLAN.md — kettle-testkit's version-guard repairs (3 tasks). Task 1+2
+  (committed together, interleaved edits): ScalaOracleSmokeTest/ConsumerJarOracleSmokeTest allow-lists now
+  name 3.9.0; ConsumerJarProofTest's two \"3.8.4\" -> divergence branches become \"3.9.0\" ->, each
+  re-measured against real scalac 3.9.0 and confirmed IDENTICAL to the prior 3.8.4 measurement (bare-.tasty
+  COMPILE-time success, Java-interop-shape COMPILE-time failure); both else -> error(...) tripwires intact;
+  real captured CSPIKE-01 marker confirms the newest-leg -help scan runs on 3.9.0 with no named
+  classpath-level tasty-resolution flag beyond -from-tasty. Task 3: full both-legs :kettle-testkit:test
+  sweep -- default leg (3.9.0) 45c/223t/0f/0e/0s, LTS leg (3.3.8) 45c/223t/0f/0e/0s, both identical to the
+  34.1-08 baseline, +0c/+0t, UNATTRIBUTED DELTAS: 0, UNEXPECTED COUNT: 0. Open Question 2 RESOLVED:
+  TooNewMetadataVersionAssemblyTest's \"99.0.0\" assertion checks Kettle's own internally-generated
+  Diagnostic.reason for a synthetic ASM-patched too-new metadata version, never scalac's diagnostics --
+  provably independent of the Scala matrix leg. Http4kConsumerProofTest's Wildcard JVM-execution residual
+  (triage A8) real 3.9.0 reading: identical stale Object.toString() shape
+  (org.http4k.core.Wildcard$@453ff774), no new divergence, routed for 35-05 to name. Evidence hygiene: of
+  13 tracked evidence transcripts from OTHER phases (30-34.1) regenerated as a side effect of the full
+  sweep, 7 pure-noise rewrites (temp paths, Object.hashCode() suffixes, a ~1-byte TASTY-UUID length shift)
+  reverted via git checkout --, 6 genuine already-landed-fix reflections (Phase 32/34.1's MediaType/
+  Handshake APPLIEDtpt/162 fixes, ByteArray descriptor notation) kept; every new -scala-3.9.0.txt
+  transcript (first-ever 3.9.0-leg measurement for Phases 30-34.1's own tests) committed as fresh evidence.
+  Process note: the original executor was interrupted mid-Task-3 by a session rate limit after Task 1+2's
+  diff was already complete and self-verified; the interrupted diff was independently re-verified against
+  a real both-legs build before committing, then Task 3 was executed fresh. Zero src/main changed; no
+  gsd-tools state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay unticked (only 35-06 may tick
+  them). Commits: 28dabe1 (Task 1+2), dc4d2fd (Task 3), plus this docs commit. Next: Phase 35 plan 04
+  (docs currency sweep, running/completing in parallel this wave), then plan 05 (Arrow rung-3 proof).
+  // PRIOR: Completed 35-02-PLAN.md — kettle-tasty-emitter's version-guard repairs (3 tasks). Task 1:
   the three research-catalogued matrix-leg guards (TastyHeaderVersionTest's when-block, Scala3ShapeGroundTruthTest
   and StdlibSymbolsTest's 'one of the two matrix legs' checks) now name 3.9.0 explicitly, each keeping its
   else -> error(...) tripwire. Real measurement surfaced TWO blocking issues neither 35-RESEARCH.md nor
@@ -762,8 +787,11 @@ stopped_at: "Completed 35-02-PLAN.md — kettle-tasty-emitter's version-guard re
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T14:15:00.000Z"
-last_activity: "2026-09-12 — completed 35-01-PLAN.md (Phase 35's root version-bump plan, 2 tasks).
+last_updated: "2026-09-12T14:45:00.000Z"
+last_activity: "2026-09-12 — completed 35-03-PLAN.md (kettle-testkit's version-guard repairs, 3 tasks,
+  full both-legs sweep 45c/223t/0f/0e/0s each, Open Question 2 resolved, Wildcard residual re-measured,
+  evidence hygiene triaged). See stopped_at for full detail. Commits: 28dabe1, dc4d2fd.
+  // PRIOR: 2026-09-12 — completed 35-01-PLAN.md (Phase 35's root version-bump plan, 2 tasks).
   Task 1: bumped gradle.properties's kettleScalaLatestVersion 3.8.4 -> 3.9.0 (kettleScalaLtsVersion
   byte-unchanged at 3.3.8), re-verified against a fresh real curl of scala3-compiler_3/tasty-core_3
   maven-metadata.xml; wrote SCALA39-01's tasty-core no-bump decision (tastyCore stays 3.8.4) in both
@@ -1276,8 +1304,8 @@ progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 41
-  completed_plans: 36
-  percent: 88
+  completed_plans: 37
+  percent: 90
 ---
 
 # Project State
@@ -1299,11 +1327,11 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 1/6 plans complete (35-01). Depends on Phase 34 (all
-  five engine fixes + the real-library acceptance now in place).
-Next: Phase 35 plan 02 — `kettle-tasty-emitter` version-guard repairs (6 sites: 3 from research's
-  catalogue, 3 found during planning in `TastyGroundTruthTest`), both-legs module sweep. SCALA39-01/02
-  remain unticked (only 35-06, the closing plan, may tick them).
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 3/6 plans complete (35-01, 35-02, 35-03). Depends on
+  Phase 34 (all five engine fixes + the real-library acceptance now in place).
+Next: Phase 35 plan 04 — docs currency sweep (build-free, running/completing in parallel with 35-03 this
+  wave), then plan 05 — Arrow rung-3 proof (real derive -> real scalac 3.9.0 -> real JVM execution).
+  SCALA39-01/02 remain unticked (only 35-06, the closing plan, may tick them).
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
