@@ -785,7 +785,21 @@ engine behaviour change is genuinely required, that is a finding to surface, not
   5. Any residual that only reproduces on 3.9 (e.g. the pre-existing `Handshake` `APPLIEDtpt`/162 `MatchError`
      behaving differently) is documented and routed — to a v1.5 candidate if not trivially in scope — not
      silently accepted or silently blocking.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 35-01-PLAN.md — bump `kettleScalaLatestVersion` 3.8.4 -> 3.9.0, record the tasty-core NO-BUMP decision,
+  prove real resolution + CI hardcode-guard + CI matrix generation
+- [ ] 35-02-PLAN.md — `kettle-tasty-emitter` version-guard repairs (6 sites: 3 from research's catalogue, 3
+  found during planning in `TastyGroundTruthTest`), both-legs module sweep
+- [ ] 35-03-PLAN.md — `kettle-testkit` version-guard repairs (2 smoke allow-lists, 2 measured-divergence
+  `when` blocks answering RESEARCH Open Question 1, 1 previously-silently-skipped scan), both-legs sweep
+- [ ] 35-04-PLAN.md — docs: the two SC4-named docs plus README/USAGE/FEATURE_PARITY; the tastyCore
+  "coincidence of timing" and "Scala 3.9 is the next LTS" claims rewritten (build-free plan)
+- [ ] 35-05-PLAN.md — Arrow rung-3 real derive -> real scalac 3.9.0 compile -> real JVM execution; every
+  still-open residual routed forward by name with a dated 3.9.0 reading
+- [ ] 35-06-PLAN.md — CLOSING: full blanket both-legs gate on the new matrix, frozen boundary,
+  `35-GATE-EVIDENCE.md`, SC5's stale `Handshake` wording corrected, SCALA39-01/02 ticked
 
 ## Progress
 
@@ -830,7 +844,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
-| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
+| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/6            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
