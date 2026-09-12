@@ -30,6 +30,52 @@ import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
 import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
+import Conversion.into
+
+
+opaque type Described <: String = String
+
+given [A: Describe] => Conversion[A, Described] = _.describe
+
+extension (sc: StringContext)
+  def describe(args: into[Described]*): String
+
+
+// A tiny type class for the "convert one value to a display String" spots below (BodyMode, Ior) --
+// the report-shaped `describe()` methods on ArrowSection/DateTimeSection stay as-is, since those combine
+// several independent proofs into one string rather than describing a single value.
+trait Describe[A]:
+
+  extension (a: A) def describe: String
+
+object Describe:
+
+  given describeIor: Describe[Ior[String, Int]] with
+    extension (i: Ior[String, Int])
+      def describe: String = i match
+        case Ior.Left(note) => "Left(" + note + ")"
+        case Ior.Right(total) => "Right(" + total + ")"
+        case Ior.Both(note, total) => "Both(" + note + "," + total + ")"
+
+  given describeBodyMode: Describe[org.http4k.core.BodyMode] with
+    extension (m: org.http4k.core.BodyMode)
+      def describe: String = m match
+        case org.http4k.core.BodyMode.Memory => "memory"
+        case org.http4k.core.BodyMode.Stream => "stream"
+
+  given describeEither[L, R]: Describe[Either[L, R]] with
+    extension (e: Either[L, R])
+      def describe: String = e match
+        case Either.Right(v) => "Right(" + v + ")"
+        case Either.Left(l) => "Left(" + l + ")"
+
+  given describeOption[A]: Describe[ArrowOption[A]] with
+    extension (o: ArrowOption[A])
+      def describe: String = o match
+        case ArrowSome(v) => "Some(" + v + ")"
+        case ArrowNone => "None"
+
+import Describe.given
 
 // === 1. Arrow -- real io.arrow-kt:arrow-core-jvm:2.2.3 -- Either, Option, AND Ior ========================
 
@@ -49,31 +95,18 @@ object ArrowSection:
       if scores.exists(_ < 0) then Ior.Both("some scores were negative", total)
       else Ior.Right(total)
 
-  private def describeIor(i: Ior[String, Int]): String = i match
-    case Ior.Left(note) => "Left(" + note + ")"
-    case Ior.Right(total) => "Right(" + total + ")"
-    case Ior.Both(note, total) => "Both(" + note + "," + total + ")"
-
   def describe(): String =
-    val e1 = parsePositive(42) match
-      case Either.Right(v) => "Right(" + v + ")"
-      case Either.Left(r) => "Left(" + r + ")"
-    val e2 = parsePositive(-7) match
-      case Either.Right(v) => "Right(" + v + ")"
-      case Either.Left(r) => "Left(" + r + ")"
-    val o1 = greet("kettle") match
-      case ArrowSome(v) => "Some(" + v + ")"
-      case ArrowNone => "None"
-    val o2 = greet("nope") match
-      case ArrowSome(v) => "Some(" + v + ")"
-      case ArrowNone => "None"
+    val e1 = parsePositive(42).describe
+    val e2 = parsePositive(-7).describe
+    val o1 = greet("kettle").describe
+    val o2 = greet("nope").describe
     val swapped = Either.Right[Int](99).swap()
     val swapResult = swapped match
       case Either.Left(v) => v.toString
       case Either.Right(_) => "?"
-    val ior1 = describeIor(combineScores(Nil))
-    val ior2 = describeIor(combineScores(List(3, 4)))
-    val ior3 = describeIor(combineScores(List(3, -1, 4)))
+    val ior1 = combineScores(Nil).describe
+    val ior2 = combineScores(List(3, 4)).describe
+    val ior3 = combineScores(List(3, -1, 4)).describe
     s"Either: parsePositive(42)=$e1, parsePositive(-7)=$e2, Right(99).swap()=Left($swapResult) | " +
       s"Option: greet(kettle)=$o1, greet(nope)=$o2 | " +
       s"Ior: combineScores([])=$ior1, combineScores([3,4])=$ior2, combineScores([3,-1,4])=$ior3"
@@ -188,10 +221,8 @@ object Json:
  *  against the real jar. A small standalone demonstration, deliberately separate from EventApi's own
  *  dispatch, the same way `ArrowSection`/`DateTimeSection` are their own small demonstration sections. */
 object BodyModeDemo:
-  private def describe(m: org.http4k.core.BodyMode): String = m match
-    case org.http4k.core.BodyMode.Memory => "memory"
-    case org.http4k.core.BodyMode.Stream => "stream"
-  def run(): String = describe(org.http4k.core.BodyMode.Memory) + "|" + describe(org.http4k.core.BodyMode.Stream)
+  def run(): String =
+    org.http4k.core.BodyMode.Memory.describe + "|" + org.http4k.core.BodyMode.Stream.describe
 
 /** The REST layer -- real `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp` (http4k's
  *  own zero-extra-dependency backend). Dispatch is the REAL `org.http4k.routing.{bind, routes}` DSL:
