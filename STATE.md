@@ -43,8 +43,9 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 Phase: 36 of 41 (Per-Unit Derivation Robustness)
 Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-09-12 — v1.5 ROADMAP CREATED (6 phases, 8 requirements, 100% coverage)
+Status: Context gathered (36-CONTEXT.md), ready to plan
+Last activity: 2026-09-12 — Phase 36 context gathered (auto mode — small robustness fix, no user-facing
+  gray areas; recommended default: reuse existing DerivedJar.skipped field for the new per-unit skip)
 
 Progress: [░░░░░░░░░░] 0% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md)
 
