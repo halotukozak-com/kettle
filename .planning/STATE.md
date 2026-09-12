@@ -2,8 +2,45 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 6/8 plans. 34.1-06 (A1FIX-02's swap)
-  COMPLETE 2026-09-12. Task 1: EventApi.handler rewritten off the hand-rolled Request/Method matcher onto the
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 7/8 plans. 34.1-07 (A1FIX-02's documentation
+  half) COMPLETE 2026-09-12. Task 1: examples/consumer-showcase/README.md's 'What this found' section
+  rewritten -- the A1 tag-confusion family moved from 'Still residual' into a new fifth 'Fixed (v1.4)' bullet
+  (A1FIX-01/02, Phase 34.1), naming all four real pickler call sites (identTpt, classLevelTypeParam's
+  TYPEBOUNDS, selfAwareCtorParamTpt's applied branch, classParentApply) and the three re-verified
+  real-library manifestations (okhttp3.Handshake, okhttp3.MediaType, org.http4k.routing.RoutingHttpHandler),
+  immediately followed by precise qualifications so the bullet cannot be misread as 'the whole http4k DSL now
+  works': the typed Lens API is still blocked by a SEPARATE owner=null emission bug; Wildcard now compiles
+  but its JVM execution still fails (quoted: originally-predicted IncompatibleClassChangeError vs. the real
+  measured AssertionFailedError on a stale toString); Sorter's self-referencing class-level f-bound still
+  fails, now with a different, previously-masked cyclic-reference error. 'What actually runs' table and the
+  abridged run.sh transcript updated to describe the real bind/routes DSL (no surviving 'hand-rolled' claim);
+  a new still-residual bullet added for the separate kotlin.Array<T> vararg route-around; okio.ByteString's
+  A1 status left explicitly unmeasured. Task 2: post-v1.4-candidates.md's Thread 2 retitled from 'the fun
+  <R : ClassTypeParam> generics bug' to the A1 tag-confusion family itself (FIXED in v1.4 Phase 34.1),
+  rewritten with the real root cause, the actual fix, and a per-manifestation verdict list
+  (Handshake/MediaType/RoutingHttpHandler/AppliedIntRepo FIXED; Wildcard compile-fixed/execution-open;
+  ByteString unmeasured; Sorter partially -- cyclic-reference gap remains) plus a 'Still open, v1.5' list
+  folding in AppliedIntRepo's NoSuchMethodError generic-bridge finding (34.1-03) and the kotlin.Array<T>
+  vararg route-around (34.1-05/34.1-06). New Thread 2b splits out the Lens owner=null bug (CONFIRMED not part
+  of A1, real> CORRECTION: blockquote). Top-of-file bucket summary and Thread 8 (ByteString) corrected to
+  stop conflating the fixed tag family with the still-open, unrelated Lens/FBOUNDED_METHOD_TYPE_PARAMETER
+  bugs; old now-inaccurate 'sibling finding'/'third manifestation' subsections replaced with a short
+  historical note. Task 3: unsupported-construct-triage.md's fused Bucket A1 heading
+  ('... confusion + method-type-param-bound owner = null') split -- A1 now covers ONLY the tag-confusion
+  family, marked FIXED, same per-manifestation verdict list; FBOUNDED_METHOD_TYPE_PARAMETER moved to a new
+  bucket A7 (JvmErasure/RuntimeBackingSpec descriptor-erasure mismatch, confirmed unrelated to TASTY tag
+  selection); new bucket A6 for the Lens bug; three new still-open entries (A8 Wildcard-JVM-execution, A9
+  Sorter cyclic-reference, A10 AppliedIntRepo's NoSuchMethodError); 'A1 is the single highest-leverage item'
+  paragraph rewritten (tag half DONE, citing the real UNEXPECTED: 0 golden-byte-movement outcome); suggested
+  sequencing and both remaining cross-references corrected to the split status. All three documents
+  independently verified against every literal acceptance-criteria grep before each commit. Zero code changes
+  anywhere (git status --porcelain confirmed exactly the three files_modified paths); no gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 still unticked (only 34.1-08 may tick them). Commits: 54fad5e
+  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08
+  (closing -- full blanket both-legs gate, Gradle-plugin subset, frozen-boundary re-derivation,
+  34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
+  // PRIOR: 34.1-06 (A1FIX-02's swap) COMPLETE 2026-09-12. Task 1: EventApi.handler rewritten off the
+  hand-rolled Request/Method matcher onto the
   real org.http4k.routing bind/PathMethod.to DSL (four routes, lens-free path extension for the {id} param),
   reversing 34-ROUTING-SPIKE.md's VERDICT: RED now that 34.1-01 through 34.1-05 fix all four A1-family call
   sites. Real end-to-end sbt run initially STILL showed scala.MatchError: 162 reading RoutingHttpHandler.tasty
@@ -200,19 +237,18 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 6/8 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-06-PLAN.md — Phase 34.1's A1FIX-02 DSL-swap plan (2 tasks). Task 1: EventApi
-  rewritten off the hand-rolled matcher onto the real org.http4k.routing bind/PathMethod.to DSL. Real
-  end-to-end run initially still showed scala.MatchError: 162 -- root-caused to stale sbt/Kettle derivation
-  caches (target/, ~/.kettle/consumer-cache) predating 34.1-05's classParentApply fix, not a fix regression;
-  cleared, then confirmed via direct byte inspection that the real end-to-end derivation now carries tag 161.
-  With caches fresh, hit exactly the separate, already-routed-to-v1.5 kotlin.Array<T> gap 34.1-05 flagged on
-  routes(vararg ...) -- routed around via HttpKt's non-vararg routes(java.util.List<RoutingHttpHandler>)
-  overload, called fully qualified (real, documented, measured route-around, not a fix); router.invoke(req)
-  used in place of router(req). Task 2: verify.sh's seventh check asserts a new DSL-exclusive fragment
-  (EventApi.routerClassName). Real ./run.sh BUILD SUCCESSFUL (zero BUILD FAILED, full eight-request status
-  sequence intact) and real ./verify.sh exit 0, both captured. Zero Kettle src/main changes; no gsd-tools
-  state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: c00fd13
-  (Task 1), 5e86f64 (Task 2), plus this closing docs commit. Next: Phase 34.1 plan 07 (documentation).
+stopped_at: "Completed 34.1-07-PLAN.md — Phase 34.1's documentation plan (3 tasks). Task 1: README.md's 'What
+  this found' moves the A1 tag-confusion family to Fixed (v1.4), naming all four call sites and the three
+  re-verified manifestations (Handshake/MediaType/RoutingHttpHandler), with precise Lens/Wildcard-JVM/Sorter
+  qualifications immediately following. Task 2: post-v1.4-candidates.md's Thread 2 retitled/rewritten as the
+  FIXED A1 family with per-manifestation verdicts; new Thread 2b splits out the Lens owner=null bug. Task 3:
+  unsupported-construct-triage.md's fused Bucket A1 heading split -- A1 marked FIXED, FBOUNDED_METHOD_TYPE_PARAMETER
+  moved to new bucket A7, Lens bug to new bucket A6, three new still-open entries (A8 Wildcard-JVM, A9 Sorter,
+  A10 AppliedIntRepo). All three docs verified against every literal acceptance-criteria grep; zero code
+  changes (git status --porcelain confirmed exactly the three files_modified paths). No gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: 54fad5e
+  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08
+  (closing -- full blanket both-legs gate, 34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
   // PRIOR: Completed 34.1-05-PLAN.md — Phase 34.1's classParentApply semantic-flag fix plan (2 tasks).
   Task 1: classParentApply's typeRef(...) call flipped to semantic = true, the 4th and final A1FIX-01 call
   site. :kettle-tasty-emitter:test 54c/438t/0f, UNEXPECTED: 0, proven zero-movement. Task 2: exhaustive
@@ -623,8 +659,25 @@ stopped_at: "Completed 34.1-06-PLAN.md — Phase 34.1's A1FIX-02 DSL-swap plan (
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T10:00:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-06-PLAN.md (Phase 34.1's A1FIX-02 DSL-swap plan, 2 tasks).
+last_updated: "2026-09-12T11:00:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-07-PLAN.md (Phase 34.1's documentation plan, 3 tasks).
+  Task 1: README.md's 'What this found' moves the A1 tag-confusion family to Fixed (v1.4), naming all
+  four call sites (identTpt, classLevelTypeParam, selfAwareCtorParamTpt, classParentApply) and the three
+  re-verified manifestations (Handshake/MediaType/RoutingHttpHandler), with precise Lens/Wildcard-JVM/
+  Sorter qualifications immediately following so the bullet cannot be misread as the whole DSL working.
+  Task 2: post-v1.4-candidates.md's Thread 2 retitled/rewritten as the FIXED A1 family with
+  per-manifestation verdicts citing this phase's own evidence; new Thread 2b splits out the Lens
+  owner=null bug (CONFIRMED not part of A1); top-of-file summary and Thread 8 corrected. Task 3:
+  unsupported-construct-triage.md's fused Bucket A1 heading split -- A1 marked FIXED,
+  FBOUNDED_METHOD_TYPE_PARAMETER moved to new bucket A7, Lens bug to new bucket A6, three new
+  still-open entries (A8 Wildcard-JVM-execution, A9 Sorter cyclic-reference, A10 AppliedIntRepo's
+  NoSuchMethodError); suggested-sequencing and cross-references corrected. All three documents verified
+  against every literal acceptance-criteria grep before each commit; zero code changes anywhere
+  (git status --porcelain confirmed exactly the three files_modified paths). No gsd-tools state-mutating
+  subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: 54fad5e (Task 1),
+  5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08 (closing --
+  full blanket both-legs gate, 34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
+  // PRIOR: 2026-09-12 — completed 34.1-06-PLAN.md (Phase 34.1's A1FIX-02 DSL-swap plan, 2 tasks).
   Task 1: EventApi rewritten off the hand-rolled matcher onto the real org.http4k.routing
   bind/PathMethod.to DSL. Real end-to-end run initially still showed scala.MatchError: 162, root-caused
   to stale sbt/Kettle derivation caches predating 34.1-05's fix (Rule 3 auto-fix: cleared
@@ -638,7 +691,7 @@ last_activity: "2026-09-12 — completed 34.1-06-PLAN.md (Phase 34.1's A1FIX-02 
   ./run.sh BUILD SUCCESSFUL (zero BUILD FAILED, full eight-request status sequence intact) and real
   ./verify.sh exit 0, both captured. Zero Kettle src/main changes; no gsd-tools state-mutating
   subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: c00fd13
-  (Task 1), 5e86f64 (Task 2), plus this closing docs commit. Next: Phase 34.1 plan 07 (documentation).
+  (Task 1), 5e86f64 (Task 2), plus this closing docs commit.
   // PRIOR: 2026-09-12 — completed 34.1-05-PLAN.md (Phase 34.1's classParentApply semantic-flag fix
   plan, 2 tasks). Task 1: classParentApply's own typeRef(parent, owner) call flipped to
   typeRef(parent, owner, semantic = true) -- the 4th and final A1FIX-01 call site.
@@ -1087,8 +1140,8 @@ progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 35
-  completed_plans: 32
-  percent: 91
+  completed_plans: 34
+  percent: 97
 ---
 
 # Project State
