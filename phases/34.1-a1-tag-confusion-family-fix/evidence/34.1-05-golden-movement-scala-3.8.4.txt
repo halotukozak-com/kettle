@@ -1,0 +1,63 @@
+Phase 34.1 / 34.1-05 -- classParentApply's semantic-flag fix (4th and final A1FIX-01 call site) --
+golden-byte-movement audit.
+
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+Git HEAD sha (pre-this-task's-commit, parent): aba9d5b (docs(34.1): insert plan 05 ...)
+Edit under audit: kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt --
+  classParentApply's own `typeRef(parent, owner)` call flipped to `typeRef(parent, owner, semantic = true)`.
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+BUILD SUCCESSFUL
+
+Counts (read from the real JUnit XML under kettle-tasty-emitter/build/test-results/test/, never console grep):
+  test classes: 54
+  tests: 438
+  failures: 0
+  errors: 0
+  skipped: 0
+
+Side-by-side against 34.1-02's own post-fix baseline (evidence/34.1-02-golden-movement-scala-3.8.4.txt's
+own AFTER row -- i.e. AFTER Task 3's one deliberate addition, 54c/438t/0f, the most recent
+:kettle-tasty-emitter:test measurement; 34.1-03/34.1-04 touched only kettle-testkit, never
+kettle-tasty-emitter, so this is the correct diff base):
+
+  | Metric        | 34.1-02 post-fix (AFTER Task 3) | 34.1-05 post-fix (this task) | Delta |
+  |---------------|----------------------------------|-------------------------------|-------|
+  | test classes  | 54                               | 54                            | 0     |
+  | tests         | 438                              | 438                           | 0     |
+  | failures      | 0                                | 0                             | 0     |
+  | errors        | 0                                | 0                             | 0     |
+  | skipped       | 0                                | 0                             | 0     |
+
+This plan adds no new test to :kettle-tasty-emitter:test -- Task 2's new regression probe lives in
+kettle-testkit, a different module/gate, verified separately. The counts above are therefore expected to be
+byte-identical to 34.1-02's own post-Task-3 baseline in every column, and they are.
+
+Every pre-existing kettle-tasty-emitter golden-byte array test (Scala3TreePicklerTest's GOLDEN_BOX_ASTS /
+GOLDEN_GENERIC_CTOR_ASTS, AppliedGenericShapeAcceptanceTest, IntersectionBoundShapeAcceptanceTest, every
+*GroundTruthTest, A1ClassLevelFBoundShapeAcceptanceTest) is confirmed still GREEN by this same run (0
+failures, 0 errors across all 54 classes).
+
+Explicitly checked WHY zero movement is the mathematically correct outcome, not merely an observed
+coincidence: grepped every `classParent = ...` fixture value across the whole kettle-tasty-emitter test
+tree (`grep -rn "classParent\s*="`). Every single one (Scala3TreePicklerTest's `base`/`Scala3TypeRef.OBJECT`,
+SealedShapeAcceptanceTest's `EXPR`, AppliedGenericShapeAcceptanceTest's `Scala3TypeRef.OBJECT`, every other
+site) constructs its `classParent` as a PLAIN, non-applied `Scala3TypeRef` -- `ref.isApplied` is false for
+every one of them. `typeRef`'s own body only forwards the `semantic` flag into the `appliedType(...)` branch
+guarded by `if (ref.isApplied)`; for a non-applied ref the `semantic` parameter is read nowhere else in the
+function. This means `classParentApply`'s own `semantic = true` flip is a genuine NO-OP for every existing
+fixture in this module today -- no fixture in `kettle-tasty-emitter` currently constructs a class whose own
+superclass is an APPLIED generic type (e.g. `class Foo extends Bar<Int>`), so this module's golden-byte
+tests cannot exercise the changed branch at all. (AppliedGenericShapeAcceptanceTest's own "applied generic"
+shapes apply generics to METHOD/field type positions, not to the class's OWN superclass-constructor-call
+position `classParentApply` guards -- its `classParent` is bare `Scala3TypeRef.OBJECT`.) The real construct
+this fix targets (`class RoutingHttpHandler extends RoutingHandler<Response, Filter, RoutingHttpHandler>`)
+is exercised only by `kettle-testkit`'s real-http4k-jar probes (Task 2 of this plan), not by any
+`kettle-tasty-emitter` fixture -- hence zero delta here is the EXPECTED, provable result, not merely an
+observed one.
+
+UNEXPECTED: 0
+
+Named EXPECTED-movement classes: NONE -- zero byte movement of any kind was observed in any existing test
+(counts, and every individual test's PASSED/FAILED status, are identical before and after this edit), and
+the reason why is proven above (no existing fixture's classParent is ever an applied type).
