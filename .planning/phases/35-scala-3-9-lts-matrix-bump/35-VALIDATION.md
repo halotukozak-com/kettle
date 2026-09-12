@@ -1,8 +1,8 @@
 ---
 phase: 35
 slug: scala-3-9-lts-matrix-bump
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: true
 created: 2026-09-12
 ---
@@ -50,6 +50,13 @@ created: 2026-09-12
 
 *Exact plan/task numbering above is the planner's expected shape per RESEARCH.md's own Phase Requirements → Test Map; the planner may adjust wave/task IDs to fit real dependency ordering — this table's REQUIREMENT ↔ TEST mapping is the binding contract, not the exact task-ID numbering.*
 
+*Post-planning update (gsd-plan-checker, 2026-09-12): the planner produced 6 final plans (35-01..35-06,
+2-3 tasks each) rather than this table's illustrative 3-plan sketch — SCALA39-01 lands in 35-01/02/03/04,
+SCALA39-02 in 35-05, both ticked only by the closing plan 35-06. Every task across all 6 plans carries an
+`<automated>` verify command (confirmed by manual inspection during plan-checking); no watch-mode or
+full-E2E-only flags are used anywhere. See the individual 35-0N-PLAN.md files for the authoritative
+per-task verification commands.*
+
 ---
 
 ## Wave 0 Requirements
@@ -71,11 +78,11 @@ No new test infrastructure, framework install, or fixture scaffolding is needed 
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies (confirmed by gsd-plan-checker across all 6 final plans)
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references (none missing — all infra pre-exists)
 - [x] No watch-mode flags
-- [ ] Feedback latency < one full gate run per wave
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] Feedback latency < one full gate run per wave
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-09-12 (gsd-plan-checker VERIFICATION PASSED)
