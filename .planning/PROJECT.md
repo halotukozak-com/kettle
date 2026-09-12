@@ -35,6 +35,13 @@ major version-skew slice (1.9.25 vs 2.4.0). **Extended again in v1.3** — the s
 bar now holds for sbt (`kettle-sbt-plugin`) and Mill (`kettle-mill-plugin`) too, both validated against real
 published Arrow on a real JVM; scala-cli's real architectural limit (no post-resolution extension point) is
 documented plainly with a proven `export --sbt`/`--mill` redirect rather than left silent or half-asserted.
+**Hardened in v1.4** — five real engine gaps found building `examples/consumer-showcase/` against real,
+unmodified http4k/kotlinx-datetime/OkHttp jars (a corrupted derived classfile, `data object` derivation,
+Kotlin JVM multi-file-class merging, a `ByteArray`-overload-poisoning bug, and wrongly-abstract derived
+methods) are all fixed, plus the separately-discovered "A1" TASTY tag-confusion family
+(`APPLIEDtpt`/162 vs `APPLIEDtype`/161) across all four real call sites — and the Scala 3 test matrix is
+current with the newly-released **Scala 3.9.0 LTS**, with the entire engine-fix surface re-validated on
+the new matrix, zero regressions.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -142,7 +149,8 @@ See `.planning/milestones/v1.3-ROADMAP.md`, `.planning/milestones/v1.3-REQUIREME
 
 </details>
 
-## Current Milestone: v1.4 Engine Hardening
+<details>
+<summary>Previous milestone: v1.4 Engine Hardening (shipped 2026-09-12)</summary>
 
 **Goal:** Fix the five real Kettle engine gaps found building `examples/consumer-showcase/` during v1.3 —
 all genuine, already root-caused via real measurement against real published Kotlin libraries, none of them
@@ -213,6 +221,64 @@ visibility of derived symbols (Metals already works; only IJ's native sbt import
 **`kettle-runtime`** — manual coroutine-interop helpers + a `suspend`-as-desugared-`Continuation`-signature
 design note (would need to revisit LOCKED FUTURE-03 first); (5) **comment de-slop** — GSD-agnostic, reduced
 volume, deferred to post-fidelity (user: "poczekam").
+
+**Delivered:**
+- **Corrupted classfile root-caused and fixed** (CORRUPT-01/02, Phase 30) — dotc's `TreeUnpickler.
+  readModifiers` reads one byte past physical EOF when a pickled tree ends on the `ABSTRACT` tag; fixed by
+  emitting an unconditional trailing zero-length `KettlePadding` TASTY section on every unit. The most
+  severe of the five findings (real bytecode corruption, not a TASTY-representation gap).
+- **`data object` derivation** (DATAOBJ-01/02, Phase 31) — Kotlin's zero-constructor-param singleton now
+  derives correctly; confirmed against real `org.http4k.core.BodyMode$Memory`.
+- **`RequestBody` fidelity** (BYTEARRAY-01/02, ABSTRACT-01/02, Phase 32) — the full overloaded
+  `okhttp3.RequestBody.create(...)` cluster is callable end-to-end (a `kotlin.ByteArray` parameter no
+  longer poisons Scala overload resolution for its whole method name), and concrete open methods with real
+  default bodies are no longer wrongly marked abstract in derived TASTY.
+- **Multi-file-class facade merging** (MULTIFILE-01/02, Phase 33) — Kotlin's own `@JvmMultifileClass`/
+  `@JvmName` merging is replicated; kotlinx-datetime's `LocalDateTime`/`DayOfWeek` (common + JVM-specific
+  declarations) merge into one usable Scala type instead of an ambiguous-import crash.
+- **Real-library milestone acceptance** (EXAMPLE-01, Phase 34) — `examples/consumer-showcase/` consumes
+  FOUR real, unmodified, already-published Kotlin libraries (Arrow, http4k, kotlinx-datetime, OkHttp) via
+  ONE `addSbtPlugin` line, zero Kettle involvement in any of their own builds, real derive → real scalac
+  compile → real JVM execution.
+- **The "A1" TASTY tag-confusion family fixed** (A1FIX-01/02, Phase 34.1, inserted mid-milestone) — a real
+  `APPLIEDtpt`(162)/`APPLIEDtype`(161) tag-selection bug in `Scala3TreePickler`, root-caused and fixed via
+  a `semantic: Boolean` flag threaded through all four real call sites (`identTpt`,
+  `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied branch, `classParentApply`) —
+  this fixed `okhttp3.Handshake`/`MediaType`, `org.http4k.routing.RoutingHttpHandler`, and
+  `class X : Interface<Concrete>`, unblocking the real http4k `bind`/`routes` DSL in
+  `examples/consumer-showcase`. Exactly ONE `src/main` file touched across the whole 8-plan phase.
+- **Scala 3.9.0 LTS matrix bump** (SCALA39-01/02, Phase 35) — the "latest" test-matrix leg moved
+  `3.8.4 → 3.9.0` (LTS floor `3.3.8` unchanged, `tasty-core` deliberately NOT bumped — TASTY's
+  minor-version-monotonic readability contract means Kettle's 28.3-0 emission target needs no later tag),
+  and the ENTIRE engine-fix surface above was re-validated on the new matrix: full blanket both-legs gate
+  green (224c/1614t/0f both legs), ZERO Kettle engine `src/main` files changed repository-wide (stricter
+  than Phase 34.1's own "exactly one"), a real Arrow rung-3 proof on real scalac 3.9.0, and zero residuals
+  found that reproduce only on 3.9.0.
+- **Milestone audit PASSED**: 15/15 requirements Validated, zero critical gaps, zero orphaned requirements,
+  zero broken cross-phase wiring — every engine fix genuinely wired through to a real runtime proof in
+  `examples/consumer-showcase`, confirmed at source level, not just by documentation claims. One phase
+  (34.1) needed a retroactive independent verification during the audit itself (its own `gsd-verifier` run
+  had been interrupted by a session rate limit in an earlier session and never retried) — closed before the
+  audit completed, PASSED 5/5 on retry.
+
+See `.planning/milestones/v1.4-ROADMAP.md`, `.planning/milestones/v1.4-REQUIREMENTS.md`,
+`.planning/v1.4-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
+## Current Milestone: Planning v1.5
+
+Not yet scoped. Run `/gsd:new-milestone` to start questioning → research → requirements → roadmap.
+
+Known candidates for v1.5 scope (user has already expressed interest in these, discussed during v1.4's
+close-out — not yet a locked decision):
+- Five real, still-open engine gaps navigated around (not fixed) in `examples/consumer-showcase`: `Status`/
+  `Response`'s `@JvmField`/companion-factory backing gaps, the `kotlin.Array<T>` vararg gap on
+  `routes(vararg ...)`, kotlinx-datetime's idiomatic `Clock`-based `now()` path (blocked by an unexposed
+  Kotlin default-parameter bridge), and http4k's typed `Lens` API (`owner = null` emission bug). Full
+  detail: [[project_kettle_v1_5_engine_gap_candidates]] memory / `.planning/research/post-v1.4-candidates.md`.
+- The broader `post-v1.4-candidates.md` thread list (fidelity completeness, `METALS-01`, `kettle-runtime`
+  coroutine-interop helpers, comment de-slop) — sequencing TBD.
 
 ## Requirements
 
@@ -344,11 +410,30 @@ volume, deferred to post-fidelity (user: "poczekam").
 - ✓ Kettle's documentation states the honest scala-cli answer — no automatic in-process integration exists
   (no post-resolution extension point), with the concrete `scala-cli export --sbt|--mill` redirect proven
   end-to-end against the real sbt/Mill plugins — v1.3 (Phase 29, SCALACLI-01)
+- ✓ A genuinely corrupted derived classfile (`WebSocketListener.class`, real bytecode corruption crashing
+  scalac's own classfile reader) is root-caused and fixed — v1.4 (Phase 30, CORRUPT-01/02)
+- ✓ Kotlin `data object` (the zero-constructor-param singleton variant of `data class`) derives correctly
+  — v1.4 (Phase 31, DATAOBJ-01/02)
+- ✓ `okhttp3.RequestBody`'s full overloaded `create(...)` factory cluster is callable end-to-end (a
+  `kotlin.ByteArray` parameter no longer poisons Scala overload resolution for its whole method name),
+  and concrete open methods with real default bodies are no longer wrongly marked abstract in derived
+  TASTY — v1.4 (Phase 32, BYTEARRAY-01/02, ABSTRACT-01/02)
+- ✓ Kotlin's own JVM multi-file-class merging (`@JvmMultifileClass`/`@JvmName`) is replicated by Kettle's
+  derivation — v1.4 (Phase 33, MULTIFILE-01/02)
+- ✓ `examples/consumer-showcase/` uses FOUR real, unmodified Kotlin libraries (Arrow, http4k,
+  kotlinx-datetime, OkHttp) end-to-end, zero Kettle involvement in their own builds — v1.4 (Phase 34,
+  EXAMPLE-01)
+- ✓ The "A1" TASTY tag-confusion family (`APPLIEDtpt`/162 vs `APPLIEDtype`/161) is fixed across all four
+  real call sites in `Scala3TreePickler`, and `examples/consumer-showcase`'s http4k dispatch uses the real
+  `bind`/`routes` DSL — v1.4 (Phase 34.1, A1FIX-01/02)
+- ✓ The Scala 3 test matrix is current with Scala 3.9.0 LTS (`3.8.4 → 3.9.0` latest leg, `3.3.8` LTS floor
+  unchanged), with the entire v1.4 engine-fix surface re-validated on the new matrix — v1.4 (Phase 35,
+  SCALA39-01/02)
 
 ### Active
 
-None — v1.4 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.4` above for
-the starting brief).
+None — v1.5 not yet scoped. Run `/gsd:new-milestone` (see `## Current Milestone: Planning v1.5` above for
+candidate directions).
 
 ### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
 
@@ -365,10 +450,13 @@ the starting brief).
   typecheck) shipped in v1.1 Phase 15; the rung-3 *runtime* round-trip for all-interface bounds is blocked
   by a real Kotlin↔Scala JVM erasure divergence (`erasedGlb` commutativity) plus Kettle's own `JvmErasure`
   erasing a bounded type-param to `Object` in forwarders (BOUNDS-01, deferred 2026-09-03)
-- F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>> f()`) — both
-  class-level (a `classLevelTypeParam` TASTY tag-selection bug, `APPLIEDtpt`/162 vs the semantic
-  `APPLIEDtype`/161) and method-level (the same erasure residual as BOUNDS-01) refused with a located
-  diagnostic, deferred to v2 in full (BOUNDS-02, deferred 2026-09-03)
+- F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>> f()`) — deferred
+  to v2 in full (BOUNDS-02, deferred 2026-09-03). UPDATED v1.4 Phase 34.1: the class-level half's original
+  blocker (a `classLevelTypeParam` TASTY tag-selection bug, `APPLIEDtpt`/162 vs the semantic
+  `APPLIEDtype`/161) is FIXED (A1FIX-01) — but fixing it unmasked a NEW, previously-hidden blocker: a
+  genuine dotc `[E046]` cyclic-reference error needing a `TYPEREFsymbol`+prefix writer this pickler doesn't
+  have (tracked as `unsupported-construct-triage.md` § A9, a v1.5 candidate). Method-level half (the same
+  erasure residual as BOUNDS-01) still refused, unchanged.
 - Value-class deep-cut: generic/nullable/`Any` position, non-primitive underlying type, nested value class,
   interface-implementing value class, `kotlin.Result` — all refused with a located diagnostic (v1.1 Phase 17)
 - Unsigned-arithmetic semantics (raw round-trip only ships in v1.1; unsigned-correct `+`/`-`/comparison
@@ -439,14 +527,21 @@ the starting brief).
   exceptions (stricter than v1.2's one pre-blessed exception). See `.planning/MILESTONES.md` for the full
   shipped summary and `.planning/milestones/v1.3-ROADMAP.md`/`v1.3-REQUIREMENTS.md`/`v1.3-MILESTONE-AUDIT.md`
   for the archived record.
-- **Five new, real Kettle engine gaps found via `examples/consumer-showcase/`** (built during v1.3, outside
-  its own scope — the frozen boundary above): `data object` derivation crash (`KotlinDecls.kt:404`),
-  kotlinx-datetime JVM multi-file-class merge not handled, a `kotlin.ByteArray` parameter that poisons Scala
-  overload resolution for its whole method name, concrete open methods wrongly marked abstract in derived
-  TASTY, and a genuinely corrupted derived classfile (`WebSocketListener.class`) that crashes scalac's own
-  classfile reader. All disclosed in the example's own README and worked around with JDK equivalents so the
-  example ships working end-to-end; none yet scoped as a requirement (see `## Current Milestone: Planning
-  v1.4` above).
+- **v1.4 shipped 2026-09-12** — 7 phases (30, 31, 32, 33, 34, 34.1 inserted, 35), 41 plans; 466 files
+  changed, +69,593/-621 lines, timeline 2026-09-09 → 2026-09-12 (4 days) since v1.3. First milestone since
+  v1.2 Phase 22 to lift the frozen-engine boundary (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+  `kettle-metadata-frontend` `src/main`), deliberately — every one of the five original bugs lived there.
+  Phase 35 (Scala 3.9.0 LTS matrix bump) then re-proved ZERO Kettle engine `src/main` drift on the new
+  matrix, a stricter bar than Phase 34.1's own "exactly one file" result. See `.planning/MILESTONES.md` for
+  the full shipped summary and `.planning/milestones/v1.4-ROADMAP.md`/`v1.4-REQUIREMENTS.md`/
+  `v1.4-MILESTONE-AUDIT.md` for the archived record.
+- **The five original real Kettle engine gaps found via `examples/consumer-showcase/`** (built during v1.3,
+  outside its own scope): `data object` derivation crash, kotlinx-datetime JVM multi-file-class merge, a
+  `kotlin.ByteArray` parameter poisoning Scala overload resolution, concrete open methods wrongly marked
+  abstract in derived TASTY, and a genuinely corrupted derived classfile — **all five fixed in v1.4**
+  (Phases 30-33; see the archived v1.4 milestone brief above for per-gap detail). A separately-discovered
+  sixth family (the "A1" TASTY tag-confusion bug touching `Handshake`/`Wildcard`/`MediaType`/
+  `RoutingHttpHandler`) surfaced while fixing gap 5 and was fixed too, via Phase 34.1.
 - Tech stack: Kotlin compiler plugin (IR-based extraction) for the compiler-plugin path; a new
   `kettle-metadata-frontend` (`kotlin-metadata-jvm` + ASM, no kotlinc dependency) for the consumer-side path
   as of v1.2 — both feed the same pure-Kotlin intermediate model (`kettle-model`, guarded by
@@ -475,14 +570,15 @@ the starting brief).
 - **This project's founding evidentiary discipline** ("measured, not assumed"): every new TASTY/JVM shape is
   verified against real dotc/scalac/kotlinc output before being implemented, and every requirement's tick
   requires rung-3 evidence (real kotlinc/plain-jar → real Kettle mechanism → real scalac → real JVM
-  execution), not typecheck-only success — held through v1.0, v1.1, v1.2, and v1.3 (real sbt/Mill/scala-cli
-  subprocess builds this time, not just real Gradle builds).
+  execution), not typecheck-only success — held through v1.0-v1.4 (v1.4 applied it to bug-fixing rather than
+  new-feature construction: every engine fix needed both a synthetic regression fixture AND a real re-run
+  against the actual triggering library).
 - **Multi-plan-requirements bookkeeping discipline** (a real past bug this project's own memory tracks): only
   a phase's designated CLOSING plan may mark that phase's requirement IDs `[x]` Complete — verified held
-  across every multi-plan phase in v1.0, v1.1, v1.2, AND v1.3 (`gsd-tools`' state-mutating subcommands
-  — `phase complete`/`state advance-plan`/`roadmap update-plan-progress` — are confirmed to corrupt
-  STATE.md/ROADMAP.md; v1.3 hand-edited these files directly at every phase close instead of calling those
-  subcommands at all, avoiding the corruption rather than catching and reverting it).
+  across every multi-plan phase in v1.0 through v1.4 (`gsd-tools`' state-mutating subcommands — `phase
+  complete`/`state advance-plan`/`roadmap update-plan-progress` — are confirmed to corrupt
+  STATE.md/ROADMAP.md; v1.3 AND v1.4 both hand-edited these files directly at every phase close instead of
+  calling those subcommands at all, avoiding the corruption rather than catching and reverting it).
 - **Known non-blocking tech debt carried from v1.0** (see `.planning/milestones/v1.0-MILESTONE-AUDIT.md`):
   parameterized enum cases (`enum class Planet(val mass: Double)`) remain typecheck-only, not
   execution-proven (Phase 4); a documented pre-existing flaky multi-module parallel-test-execution race
@@ -506,6 +602,12 @@ the starting brief).
   Validated, zero critical integration gaps, zero orphaned requirements, zero broken E2E flows (5/5
   integration checks, 2/2 flows) — every shared-module export genuinely consumed where the design calls for
   it, no duplicate classifier/cache logic anywhere across the three delivery-layer plugins.
+- **v1.4 milestone audit** (`.planning/v1.4-MILESTONE-AUDIT.md`): PASSED, 15/15 requirements Validated
+  across 3 independent sources, 7/7 phases independently goal-backward verified, zero critical gaps, zero
+  orphaned requirements, zero broken E2E flows (all 4 real-library integrations confirmed wired at the
+  source level, not just documentation claims). One tech-debt item logged (non-blocking): SCALA39-02's
+  rung-3 proof used Arrow rather than `examples/consumer-showcase` — deliberate, permitted by the
+  requirement's own wording.
 
 ## Constraints
 
@@ -569,9 +671,10 @@ the starting brief).
 | GAV-identical shadow-Maven-repo substitution mechanism rejected in favor of three separate tool-native overrides (Phase 26, TSPIKE-02) | A real scratch probe showed coursier's per-coordinate stickiness once warm-cached plus a hard checksum-mismatch failure — the shared mechanism would be fragile in exactly the case it exists to handle | ✓ Good — sbt (`managedClasspath`) and Mill (`compileClasspath`/`runClasspath`) each shipped independent, tool-native overrides without issue |
 | scala-cli gets a documented, PROVEN manual redirect, not a native integration attempt (Phase 29, SCALACLI-01) | TSPIKE research established scala-cli has no post-resolution extension point at all — an architectural fact, not a gap closeable by more engineering; `SCALACLI-02` (a native wrapper) deferred to v2 pending demonstrated demand | ✓ Good — both `export --sbt`/`--mill` redirects measured working end-to-end against the real Phase 27/28 plugins, closing the loop honestly rather than leaving scala-cli users with silence |
 | Frozen boundary widened to include `kettle-consumer`'s own `src/main` for the WHOLE of v1.3 (stricter than v1.2's one pre-blessed exception) | v1.3 is a delivery-only milestone — no Kotlin-fidelity work was in scope, so there was no reason to touch the engine at all | ✓ Good — byte-unchanged across all five phases, zero exceptions; five genuine engine gaps were found via `examples/consumer-showcase/` but correctly left untouched as out-of-milestone, tracked for v1.4 scoping instead |
-| Scala 3.9.0 LTS matrix bump handled as v1.4 Phase 35 (a dedicated closing infra phase), not folded into an engine-fix phase and not deferred to v1.5 (user decision 2026-09-09, during Phase 30; 3.9.0 LTS shipped 2026-09-03, 6 days after the v1.4 roadmap was created) | Keeps each of the five engine-fix phases single-themed while still shipping v1.4 validated on the current LTS; the bump is a one-line `kettleScalaLatestVersion` change (VERSCFG-01) + a full both-legs re-gate + `tasty-core` check — discrete enough for its own phase, too cross-cutting to belong in a fix phase | — pending (Phase 35; `3.8.4 → 3.9.x` latest leg, `3.3.8` LTS floor unchanged, SCALA39-01/02) |
+| Scala 3.9.0 LTS matrix bump handled as v1.4 Phase 35 (a dedicated closing infra phase), not folded into an engine-fix phase and not deferred to v1.5 (user decision 2026-09-09, during Phase 30; 3.9.0 LTS shipped 2026-09-03, 6 days after the v1.4 roadmap was created) | Keeps each of the five engine-fix phases single-themed while still shipping v1.4 validated on the current LTS; the bump is a one-line `kettleScalaLatestVersion` change (VERSCFG-01) + a full both-legs re-gate + `tasty-core` check — discrete enough for its own phase, too cross-cutting to belong in a fix phase | ✓ Good — `3.8.4 → 3.9.0` latest leg, `3.3.8` LTS floor unchanged, `tasty-core` deliberately NOT bumped (written decision), zero Kettle engine `src/main` drift, zero 3.9-only residuals found |
+| The "A1" tag-confusion family fix inserted as decimal Phase 34.1 mid-milestone rather than reopening Phase 30/31/32 (user decision 2026-09-11, during Phase 34) | The bug was discovered while building Phase 34's real-library showcase, AFTER Phases 30-33 had already closed and their own frozen-boundary claims were committed; re-opening a closed phase would break that project convention, while a fresh decimal phase preserves it and keeps the fix's own scope tight | ✓ Good — grew from a planned 7 plans to 8 mid-phase when a genuine 4th call site (`classParentApply`) was found by real measurement; escalated to the user, decided, integrated cleanly via the project's established plan-renumbering convention |
+| Frozen boundary made STRICTER at each successive v1.4 phase (Phase 30: "the fix module only" → Phase 34.1: "exactly one `src/main` file, whole phase" → Phase 35: "ZERO `src/main` files, whole phase") | Each phase's own scope naturally narrowed as fixes landed — Phase 35 is pure infrastructure (a version bump + re-gate), so a zero-tolerance bar was both achievable and the right one to hold | ✓ Good — Phase 35 proved zero Kettle engine `src/main` drift across all 10 modules, its own closing gate's most rigorous frozen-boundary result yet |
 
 ---
-*Last updated: 2026-09-09 — Phase 30 closed (Corrupted Classfile fixed, CORRUPT-01/02 Validated); Phase 35
-(Scala 3.9 LTS matrix bump) added as a dedicated v1.4 closing phase by user decision — milestone now 6 phases
-(30-35), 13 requirements*
+*Last updated: 2026-09-12 — v1.4 Engine Hardening SHIPPED: 7 phases (30, 31, 32, 33, 34, 34.1 inserted, 35),
+41 plans, 15/15 requirements Validated, milestone audit PASSED. Planning v1.5 next — not yet scoped.*

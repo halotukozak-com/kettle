@@ -1400,18 +1400,19 @@ progress:
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-09-09 — v1.3 shipped; v1.4 scoped).
+See: `.planning/PROJECT.md` (updated 2026-09-12 — v1.4 shipped; v1.5 not yet scoped).
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
 from Kettle-generated TASTY, no Java-interop fallback needed.
 
-**Current focus:** v1.4 (Engine Hardening) — fix five real, already-root-caused Kettle engine gaps found via
-`examples/consumer-showcase/` during v1.3 (`data object` derivation crash, kotlinx-datetime multi-file-class
-merge, `ByteArray` overload-poisoning, wrongly-abstract TASTY flags, a corrupted derived classfile). The
-frozen-engine boundary (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`
-`src/main`) is deliberately LIFTED this milestone — the first time since v1.2 Phase 22 — since that's exactly
-where all five bugs live. Every other module's `src/main` stays frozen: no delivery-layer changes are in
-scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, not part of v1.4.
+**Current focus:** Planning v1.5. v1.4 (Engine Hardening) SHIPPED 2026-09-12 — all five original real engine
+gaps fixed (`data object` derivation, kotlinx-datetime multi-file-class merge, `ByteArray`
+overload-poisoning, wrongly-abstract TASTY flags, a corrupted derived classfile), plus a sixth
+(the "A1" TASTY tag-confusion family, found mid-milestone), plus the Scala 3 test matrix brought current
+with Scala 3.9.0 LTS. 15/15 requirements Validated, milestone audit PASSED, archived to
+`.planning/milestones/v1.4-*`. Run `/gsd:new-milestone` to scope v1.5 — candidate directions live in
+`.planning/research/post-v1.4-candidates.md` and the `project_kettle_v1_5_engine_gap_candidates` memory
+(five real, still-open engine gaps navigated around, not fixed, in `examples/consumer-showcase`).
 
 ## Current Position
 
