@@ -179,13 +179,16 @@ derivation failure.
      units plus exactly one documented skip.
   4. The full `kettle-consumer` test suite (and any consuming module) passes with zero regressions.
 **Plans**: 2 plans
-- [ ] 36-01-PLAN.md — kctfork fixture harness + RED per-unit isolation tests + the per-unit try/catch fix
-  — **BLOCKED**: Task 1/3 done (kctfork wiring + fixture-jar harness, commit `db00993`); Task 2/3 blocked
-  (commit `10feb48`, docs-only) — the LENS-01 `LensInjector` trigger no longer reaches
-  `DerivedJarAssembler`'s emission-time catch site (kettle-mapper's own Phase-31
-  `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse intercepts it upstream); needs a scope decision to re-choose
-  the regression-fixture trigger before Task 3 (the GREEN fix, unaffected/still valid as specified) can
-  proceed. See `.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md`.
+- [x] 36-01-PLAN.md — kctfork fixture harness + RED per-unit isolation tests + the per-unit try/catch fix
+  — **COMPLETE**: all 3 tasks done. Task 1 (`db00993`) wired kctfork + the fixture-jar harness. Task 2's
+  original LENS-01 `LensInjector` trigger was found to no longer reach `DerivedJarAssembler`'s emission-time
+  catch site (kettle-mapper's own Phase-31 `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse intercepts it
+  upstream) and every OTHER currently-open v1.5 gap is likewise mapper-refused or non-crashing; re-scoped
+  per 36-CONTEXT.md's own sanctioned synthetic-fault-injection fallback to a forged `@kotlin.Metadata`
+  dangling type-parameter-id bound (commit `f0ee759`), reaching the identical real throw site/exception
+  shape LENS-01 itself exercises. Task 3 (`5c4b0c6`) implemented the per-unit `try/catch(RuntimeException)`
+  fix exactly as originally specified. Full `kettle-consumer` + `kettle-testkit` suites green, zero
+  regressions. See `.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md`.
 - [ ] 36-02-PLAN.md — full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick
 
 ### Phase 37: Lens & F-Bound Erasure Fixes
@@ -332,7 +335,7 @@ ROADMAP CREATED 2026-09-12).
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
-| 36. Per-Unit Derivation Robustness                | v1.5      | 0.3/2 (36-01 Task 1/3) | Blocked | -    |
+| 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 0/TBD          | Not started | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
