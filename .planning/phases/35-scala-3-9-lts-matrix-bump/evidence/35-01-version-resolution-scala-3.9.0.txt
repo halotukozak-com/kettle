@@ -1,0 +1,68 @@
+Phase 35 Plan 01 -- Task 2: real resolution proof, CI hardcode-guard + matrix-generation reproduction
+Measured: 2026-09-12
+
+## Part A -- default leg resolves 3.9.0 (no -P override)
+$ ./gradlew :kettle-testkit:dependencies --configuration scalaOracle | grep 'scala3-compiler_3:3.9.0'
++--- org.scala-lang:scala3-compiler_3:3.9.0
+
+## Part B -- LTS leg still resolves 3.3.8 (-PscalaTestVersion=3.3.8)
+$ ./gradlew :kettle-testkit:dependencies --configuration scalaOracle -PscalaTestVersion=3.3.8 | grep 'scala3-compiler_3:3.3.8'
++--- org.scala-lang:scala3-compiler_3:3.3.8
+
+## Part C -- CI VERSCFG-03 hardcode-guard, reproduced verbatim from ci.yml
+KOTLIN=2.4.0 LTS=3.3.8 LATEST=3.9.0
+
+FIRST attempt (against Task 1's initial libs.versions.toml comment wording) was NOT clean:
+OFFENDERS=[gradle/libs.versions.toml:14:# was for. org.scala-lang:tasty-core_3:3.9.0 DOES exist on Maven Central (verified against
+gradle/libs.versions.toml:17:# TASTY 28.3-0 (TastyVersionTarget.kt), the 3.3.8 LTS-floor version, and consumes only tasty-core's
+gradle/libs.versions.toml:19:# across minor versions. Scala 3.9.0 stamps 28.9-0; nothing Kettle writes needs a tag introduced after]
+
+Root cause (Rule 1 auto-fix, discovered live while reproducing this exact guard): the guard's own exception
+clause is `grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\)'` -- it excludes a line only
+if that line ALSO contains the literal word "tastyCore" (camelCase), not "tasty-core" (the Maven artifact's
+own hyphenated name). Several of Task 1's added comment lines named 3.9.0/3.3.8 on a physical line that used
+"tasty-core" (or no tastyCore mention at all), so they were newly flagged. Fixed by rewording every affected
+line in gradle/libs.versions.toml so the literal word "tastyCore" co-occurs with each version number on the
+same physical line (commit dffcd08); the substance of the no-bump decision is unchanged, only wording/line
+breaks moved. Re-ran the identical command after the fix:
+
+OFFENDERS=[]
+
+Expected `OFFENDERS=[]` reached. This is now trivially green because `3.8.4` is no longer any of
+$KOTLIN/$LTS/$LATEST (KOTLIN=2.4.0, LTS=3.3.8, LATEST=3.9.0), so tastyCore's surviving `3.8.4` literal
+(the pin itself, `tastyCore = "3.8.4"`) is not even searched for by this run of the guard -- its documented
+`tastyCore|kotlinMetadataJvm` exception clause is no longer load-bearing for THAT literal. It IS still
+load-bearing for the newly-added decision comment's own mentions of 3.9.0/3.3.8, which is exactly what the
+Rule-1 fix above addresses.
+
+## Part D -- CI matrix-generation reproduction, verbatim from ci.yml's 'gen' step
+scala3-versions=["3.3.8","3.9.0"]
+
+## Part E -- KNOWN-RED handoff: the hardcode-guard does NOT cover src/test/**
+
+Part C's green OFFENDERS=[] proves nothing about test source -- the VERSCFG-03 guard's own file list
+(settings.gradle.kts, build.gradle.kts, gradle/libs.versions.toml, .github/workflows/ci.yml,
+kettle-*/build.gradle.kts) never includes any src/test/** path, per 35-RESEARCH.md's own "Anti-Patterns to
+Avoid" section. After this plan (35-01) lands, the test suites are EXPECTED TO BE RED on the new 3.9.0 leg,
+because roughly ten hardcoded two-leg-membership literals in test code assume ScalaOracle.scalaVersion is
+always exactly "3.3.8" or "3.8.4". This plan does NOT fix them (out of scope per its own constraints) --
+they are handed forward to 35-02/35-03. The seven catalogued files (35-RESEARCH.md Pitfall 2):
+
+  1. kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt
+     (lines 79-83, `when` with an `else -> error(...)` branch -- CRASHES on 3.9.0)
+  2. kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt
+     (lines ~283-297, first `when`/`else -> error(...)` -- CRASHES)
+  3. kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt
+     (lines ~355-373, second `when`/`else -> error(...)` -- CRASHES; also line ~381's
+     `if (scalaVersion == "3.8.4")` block is SILENTLY SKIPPED on both new legs, no crash)
+  4. kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt
+     (lines 240-245, `assertTrue(scalaVersion == "3.3.8" || scalaVersion == "3.8.4", ...)` -- FAILS)
+  5. kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt
+     (lines 94-100, same pattern -- FAILS)
+  6. kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt
+     (lines 71-77, same pattern -- FAILS)
+  7. kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaOracleSmokeTest.kt
+     (lines 14-16, same pattern -- FAILS)
+
+Per this plan's own constraints, no `:test` task was run in this plan and none of these seven files were
+touched. 35-02/35-03 own repairing them before the full-blanket gate can go green on the 3.9.0 leg.
