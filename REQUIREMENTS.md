@@ -105,18 +105,33 @@ parallel, isolated-worktree diagnosis root-caused and prototyped a fix for the r
 been tracked as a v1.5 candidate since Phase 30. The user chose to pull the fix into v1.4 now rather than
 deferring it.
 
-- [ ] **A1FIX-01**: The diagnosed `semantic`-flag fix is re-derived and applied against CURRENT mainline
+- [x] **A1FIX-01**: The diagnosed `semantic`-flag fix is re-derived and applied against CURRENT mainline
   `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` (not blindly copied
   from the old-commit diagnosis worktree), with zero golden-byte movement outside the three flipped call sites.
   `okhttp3.Handshake`, `okhttp3.MediaType`'s mechanism, and `org.http4k.routing.RoutingHttpHandler` are
   re-confirmed fixed via real rung-3 evidence (real build → real derived jar → real scalac compile → real JVM
   execution), including a new regression test for `RoutingHttpHandler`. Full blanket both-legs engine gate
   green, zero unexplained failures vs. Phase 34's closing baseline.
-- [ ] **A1FIX-02**: `examples/consumer-showcase`'s `EventApi` is swapped from hand-rolled dispatch to the real
+  [Measured 2026-09-12]: four call sites flipped (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
+  `selfAwareCtorParamTpt`'s applied branch — 34.1-02; `classParentApply` — a genuine 4th call site discovered
+  via real measurement mid-phase — 34.1-05), `UNEXPECTED: 0` golden-byte movement both times
+  (`34.1-02-golden-movement-scala-3.8.4.txt`, `34.1-05-golden-movement-scala-3.8.4.txt`). `Handshake`/
+  `MediaType`/`RoutingHttpHandler` re-verified rung-3 (`34.1-04-rung3-real-libraries-scala-3.8.4.txt`), plus a
+  new byte-level `RoutingHttpHandler` regression test. Full blanket both-legs gate GREEN (224c/1614t/0f
+  default leg, 224c/1614t/0f/3-skip LTS leg, `34.1-08-gate-scala-3.8.4.txt` /
+  `34.1-08-gate-scala-3.3.8.txt`, `UNATTRIBUTED DELTAS: 0`). `Wildcard`'s JVM execution and `Sorter`'s
+  cyclic-reference gap confirmed still out of scope, routed to v1.5. See `34.1-GATE-EVIDENCE.md`.
+- [x] **A1FIX-02**: `examples/consumer-showcase`'s `EventApi` is swapped from hand-rolled dispatch to the real
   http4k `bind`/`routes` DSL, with real `./run.sh`/`verify.sh` both green. README.md and both shared triage
   docs (`post-v1.4-candidates.md` Thread 2, `unsupported-construct-triage.md` § A1) are updated to reflect
   what's now fixed, what's still open (`Wildcard`'s new JVM bug, `Sorter`'s cyclic-reference gap), and the
   Lens/`FBOUNDED_METHOD_TYPE_PARAMETER` conflation correction.
+  [Measured 2026-09-12]: `EventApi`'s four-route `bind`/`routes` table (`/health`, `POST /events`,
+  `GET /events`, `GET /events/{id}`), real `./run.sh` BUILD SUCCESSFUL and `./verify.sh: all expected
+  fragments present` (`34.1-06-run-sh-routing-dsl.txt`, `34.1-06-verify-sh.txt`). README.md,
+  `post-v1.4-candidates.md` Thread 2 (+ new Thread 2b), and `unsupported-construct-triage.md` (Bucket A1 split
+  into A1/A6/A7/A8/A9/A10) all corrected: the Lens `owner = null` bug and `FBOUNDED_METHOD_TYPE_PARAMETER`
+  confirmed genuinely separate, unrelated, still-open v1.5 candidates. See `34.1-GATE-EVIDENCE.md`.
 
 ### Scala 3.9 LTS Matrix Currency
 
@@ -185,8 +200,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 | CORRUPT-01 | Phase 30 | Validated |
 | CORRUPT-02 | Phase 30 | Validated |
 | EXAMPLE-01 | Phase 34 | Validated |
-| A1FIX-01 | Phase 34.1 | Pending |
-| A1FIX-02 | Phase 34.1 | Pending |
+| A1FIX-01 | Phase 34.1 | Validated |
+| A1FIX-02 | Phase 34.1 | Validated |
 | SCALA39-01 | Phase 35 | Pending |
 | SCALA39-02 | Phase 35 | Pending |
 
@@ -195,10 +210,11 @@ Which phases cover which requirements. Populated during roadmap creation.
   2026-09-11)
 - Mapped to phases: 15/15 ✓
 - Unmapped: 0
-- Validated: 11/15 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+- Validated: 13/15 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
   2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10; MULTIFILE-01,
-  MULTIFILE-02 — Phase 33, 2026-09-10; EXAMPLE-01 — Phase 34, 2026-09-11)
-- Pending: 4/15 (A1FIX-01/02 — Phase 34.1; SCALA39-01/02 — Phase 35)
+  MULTIFILE-02 — Phase 33, 2026-09-10; EXAMPLE-01 — Phase 34, 2026-09-11; A1FIX-01, A1FIX-02 — Phase 34.1,
+  2026-09-12)
+- Pending: 2/15 (SCALA39-01/02 — Phase 35)
 
 ---
 *Requirements defined: 2026-09-09*
@@ -261,3 +277,28 @@ in this frozen phase (`src/main` untouched in every Kettle module).*
 pull a diagnosed, isolated-worktree-prototyped fix for the recurring `scala.MatchError: 162`/`APPLIEDtpt`
 family into v1.4 now rather than deferring to v1.5. A1FIX-01/A1FIX-02 added; milestone now 15 requirements /
 7 phases (30-35 + 34.1). Requirements not yet validated — Phase 34.1 not yet planned.*
+*Phase 34.1 closed 2026-09-12: A1FIX-01 / A1FIX-02 ticked Validated, evidence
+`.planning/phases/34.1-a1-tag-confusion-family-fix/34.1-GATE-EVIDENCE.md` (full blanket both-legs engine gate
+green — 224 classes / 1614 tests / 0 failures both legs, LTS leg's 3 skips unchanged from every prior phase,
+`UNATTRIBUTED DELTAS: 0`; Gradle-plugin regression subset 10 classes / 30 tests / 0 failures, exact match to
+every prior phase). Exactly ONE `src/main` file changed anywhere in the repository across the whole phase —
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` — edited twice
+(34.1-02's three call sites `identTpt`/`classLevelTypeParam`'s `TYPEBOUNDS`/`selfAwareCtorParamTpt`'s applied
+branch; 34.1-05's fourth and final call site `classParentApply`, a genuine 4th A1-family site discovered via
+real measurement mid-phase, growing the phase from 7 to 8 plans), `UNEXPECTED: 0` golden-byte movement both
+times. `okhttp3.Handshake`, `okhttp3.MediaType`'s mechanism, and `org.http4k.routing.RoutingHttpHandler` all
+re-confirmed FIXED via real rung-3 evidence (real derive → real scalac → real JVM execution), including a new
+byte-level `RoutingHttpHandler` regression test. `examples/consumer-showcase`'s `EventApi` swapped from
+hand-rolled dispatch to the real `org.http4k.routing` `bind`/`routes` DSL (four routes: `/health`,
+`POST /events`, `GET /events`, `GET /events/{id}`), reversing `34-ROUTING-SPIKE.md`'s own `VERDICT: RED`, with
+real green `./run.sh`/`verify.sh`. `README.md`, `post-v1.4-candidates.md` (Thread 2 + new Thread 2b), and
+`unsupported-construct-triage.md` (Bucket A1 split into A1/A6/A7/A8/A9/A10) all corrected: the Lens
+`owner = null` bug and `FBOUNDED_METHOD_TYPE_PARAMETER` confirmed genuinely separate, unrelated, still-open
+v1.5 candidates — the previous conflation is corrected in all three documents. Residuals routed forward by
+name: `Wildcard`'s JVM-execution `AssertionFailedError` (not the originally-predicted
+`IncompatibleClassChangeError`), `Sorter`'s cyclic-reference gap, the Lens `owner = null` bug,
+`FBOUNDED_METHOD_TYPE_PARAMETER`, Phase 33's two cross-facade findings, Phase 34's `Status`/`Response`
+companion-backing findings, `okio.ByteString`'s still-unmeasured A1 status, `AppliedIntRepo`'s
+`NoSuchMethodError` generic-bridge finding, and the separate `kotlin.Array<T>` vararg gap on
+`routes(vararg ...)` (routed around, not fixed). Zero new (sixth) v1.4 engine gap found. Coverage now 13/15
+Validated, 2/15 Pending (SCALA39-01/02 — Phase 35 only).*

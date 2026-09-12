@@ -2,8 +2,43 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 7/8 plans. 34.1-07 (A1FIX-02's documentation
-  half) COMPLETE 2026-09-12. Task 1: examples/consumer-showcase/README.md's 'What this found' section
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans. 34.1-08 (closing plan)
+  COMPLETE 2026-09-12. Task 1: FULL BLANKET both-legs engine gate (same 8 modules, strictly sequential,
+  default leg fully completing before the LTS leg started) -- default leg 224 classes / 1614 tests / 0
+  failures (BUILD SUCCESSFUL in 8m 45s), a `+2c/+7t` delta vs Phase 34's own closing baseline (222c/1607t)
+  fully attributed by name (kettle-tasty-emitter +1c/+1t: A1ClassLevelFBoundShapeAcceptanceTest, 34.1-02's
+  Sorter pin; kettle-testkit +1c/+6t: A1FixtureProofTest's 4 methods + Http4kConsumerProofTest's new
+  RoutingHttpHandler bare-reference method + its new classParentApply-bytes regression method),
+  UNATTRIBUTED DELTAS: 0; LTS leg 224c/1614t/0f/3-skip (BUILD SUCCESSFUL in 8m 23s), identical totals to the
+  default leg differing only by the pre-existing ExtensionAmbiguityAcceptanceTest skips, zero cross-leg
+  diagnostic-wording divergence found for any 34.1-family test; Gradle-plugin transform regression subset
+  10c/30t/0f, exact match to every prior phase. Frozen boundary re-derived against git-log anchor 6bc4a13
+  (parent of Phase 34.1's own first commit) over the FULL 34.1-01-through-34.1-08 range: exactly ONE
+  src/main file changed repository-wide across the whole phase (Scala3TreePickler.kt, edited twice by
+  34.1-02 and 34.1-05, net effect still one file); nine other Kettle modules' src/main trees byte-unchanged;
+  one unrelated, already-merged, pre-planning CI guard fix (.github/workflows/ci.yml, commit 8c84a76, dated
+  before this phase's own planning commit even landed) fully diagnosed as NOT a scope violation by any 34.1
+  plan; 18 noise-only evidence-file rewrites (volatile temp paths, JVM hashCode-derived toString suffixes)
+  from other phases' shared-recorder tests re-running under --rerun-tasks reverted, genuine new evidence
+  (first-ever 3.3.8-leg captures for the A1/http4k shared recorders) kept. Task 2: wrote
+  34.1-GATE-EVIDENCE.md -- five ## Verdict: PASS sections (SC1-SC5) each quoting real committed evidence
+  verbatim (SC1 the re-derived fix across both 34.1-02's three call sites and 34.1-05's fourth
+  classParentApply, UNEXPECTED: 0 both times; SC2 Handshake/MediaType/RoutingHttpHandler rung-3 re-confirmed
+  plus the new byte-level RoutingHttpHandler regression test; SC3 the real bind/routes DSL with green
+  run.sh/verify.sh; SC4 README + both triage docs corrected, Lens/FBOUNDED_METHOD_TYPE_PARAMETER conflation
+  split; SC5 the full blanket both-legs gate), plus a Frozen boundary section and a Residuals routed forward
+  list confirming zero new (sixth) v1.4 engine gap found this phase. Task 3: hand-edited REQUIREMENTS.md
+  (A1FIX-01/A1FIX-02 ticked Validated with measured notes, Traceability rows Pending->Validated, Coverage
+  13/15 Validated / 2/15 Pending, a new dated closing paragraph citing 34.1-GATE-EVIDENCE.md), ROADMAP.md
+  (Phase 34.1 [x] complete with a real 34.1-08 outcome, all 8 plans listed and marked done, Progress row 8/8
+  Complete, top-of-file/v1.4-summary status lines brought current through Phase 34.1, the FULL-blanket-gate
+  scope note extended to name Phase 34.1), and STATE.md (this file) -- all hand-edited, re-read to confirm
+  frontmatter parses; no gsd-tools state-mutating subcommand invoked anywhere. A1FIX-01/A1FIX-02 are the
+  ONLY requirement IDs this phase ticks, and this is the ONLY plan that ticks them. Commits: 442efc0
+  (Task 1), df37bd0 (Task 2), plus this closing docs commit. Next: Phase 35 (Scala 3.9 LTS Matrix Bump) --
+  SCALA39-01/02.
+  // PRIOR: 34.1-07 (A1FIX-02's documentation half) COMPLETE 2026-09-12. Task 1: examples/consumer-showcase/
+  README.md's 'What this found' section
   rewritten -- the A1 tag-confusion family moved from 'Still residual' into a new fifth 'Fixed (v1.4)' bullet
   (A1FIX-01/02, Phase 34.1), naming all four real pickler call sites (identTpt, classLevelTypeParam's
   TYPEBOUNDS, selfAwareCtorParamTpt's applied branch, classParentApply) and the three re-verified
@@ -36,9 +71,7 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 7/8 plans. 34.1
   independently verified against every literal acceptance-criteria grep before each commit. Zero code changes
   anywhere (git status --porcelain confirmed exactly the three files_modified paths); no gsd-tools
   state-mutating subcommand invoked; A1FIX-01/02 still unticked (only 34.1-08 may tick them). Commits: 54fad5e
-  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08
-  (closing -- full blanket both-legs gate, Gradle-plugin subset, frozen-boundary re-derivation,
-  34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
+  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit.
   // PRIOR: 34.1-06 (A1FIX-02's swap) COMPLETE 2026-09-12. Task 1: EventApi.handler rewritten off the
   hand-rolled Request/Method matcher onto the
   real org.http4k.routing bind/PathMethod.to DSL (four routes, lens-free path extension for the {id} param),
@@ -237,7 +270,24 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 7/8 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-07-PLAN.md — Phase 34.1's documentation plan (3 tasks). Task 1: README.md's 'What
+stopped_at: "Completed 34.1-08-PLAN.md — Phase 34.1's closing plan (3 tasks). Task 1: FULL BLANKET both-legs
+  engine gate (same 8 modules, strictly sequential) -- default leg 224c/1614t/0f, +2c/+7t vs Phase 34's own
+  closing baseline fully attributed by name, UNATTRIBUTED DELTAS: 0; LTS leg 224c/1614t/0f/3-skip, identical
+  totals to the default leg differing only by the pre-existing ExtensionAmbiguityAcceptanceTest skips;
+  Gradle-plugin transform regression subset 10c/30t/0f, exact match to every prior phase. Frozen boundary
+  re-derived against git-log anchor 6bc4a13 over the FULL 34.1-01-through-34.1-08 range: exactly ONE
+  src/main file changed repository-wide (Scala3TreePickler.kt, edited twice by 34.1-02 and 34.1-05); one
+  unrelated, already-merged, pre-planning CI guard fix (.github/workflows/ci.yml, commit 8c84a76) fully
+  diagnosed as NOT a scope violation by any 34.1 plan. Task 2: wrote 34.1-GATE-EVIDENCE.md -- five
+  ## Verdict: PASS sections (SC1-SC5) each quoting real committed evidence verbatim, plus a Frozen boundary
+  section and a Residuals routed forward list confirming zero new (sixth) v1.4 engine gap found this phase.
+  Task 3: hand-edited REQUIREMENTS.md (A1FIX-01/A1FIX-02 ticked Validated with measured notes, Coverage
+  13/15 Validated / 2/15 Pending), ROADMAP.md (Phase 34.1 [x] complete, all 8 plans listed, Progress row
+  8/8 Complete), and STATE.md (this file) -- all hand-edited, no gsd-tools state-mutating subcommand
+  invoked anywhere. A1FIX-01/A1FIX-02 are the ONLY requirement IDs this phase ticks, and this is the ONLY
+  plan that ticks them. Commits: 442efc0 (Task 1), df37bd0 (Task 2), plus this closing docs commit. Next:
+  Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02.
+  // PRIOR: Completed 34.1-07-PLAN.md — Phase 34.1's documentation plan (3 tasks). Task 1: README.md's 'What
   this found' moves the A1 tag-confusion family to Fixed (v1.4), naming all four call sites and the three
   re-verified manifestations (Handshake/MediaType/RoutingHttpHandler), with precise Lens/Wildcard-JVM/Sorter
   qualifications immediately following. Task 2: post-v1.4-candidates.md's Thread 2 retitled/rewritten as the
@@ -247,8 +297,7 @@ stopped_at: "Completed 34.1-07-PLAN.md — Phase 34.1's documentation plan (3 ta
   A10 AppliedIntRepo). All three docs verified against every literal acceptance-criteria grep; zero code
   changes (git status --porcelain confirmed exactly the three files_modified paths). No gsd-tools
   state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: 54fad5e
-  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08
-  (closing -- full blanket both-legs gate, 34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
+  (Task 1), 5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit.
   // PRIOR: Completed 34.1-05-PLAN.md — Phase 34.1's classParentApply semantic-flag fix plan (2 tasks).
   Task 1: classParentApply's typeRef(...) call flipped to semantic = true, the 4th and final A1FIX-01 call
   site. :kettle-tasty-emitter:test 54c/438t/0f, UNEXPECTED: 0, proven zero-movement. Task 2: exhaustive
@@ -659,8 +708,29 @@ stopped_at: "Completed 34.1-07-PLAN.md — Phase 34.1's documentation plan (3 ta
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T11:00:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-07-PLAN.md (Phase 34.1's documentation plan, 3 tasks).
+last_updated: "2026-09-12T13:30:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-08-PLAN.md (Phase 34.1's closing plan, 3 tasks).
+  Task 1: FULL BLANKET both-legs engine gate (same 8 modules, strictly sequential): default leg
+  224c/1614t/0f (+2c/+7t vs Phase 34's own closing baseline, fully attributed by name,
+  UNATTRIBUTED DELTAS: 0); LTS leg 224c/1614t/0f/3-skip (identical totals to the default leg,
+  differing only by the pre-existing ExtensionAmbiguityAcceptanceTest skips); Gradle-plugin
+  transform regression subset 10c/30t/0f, exact match to every prior phase. Frozen boundary
+  re-derived against git-log anchor 6bc4a13 over the FULL 34.1-01-through-34.1-08 range: exactly
+  ONE src/main file changed repository-wide (Scala3TreePickler.kt, edited twice by 34.1-02 and
+  34.1-05); one unrelated, already-merged, pre-planning CI guard fix (.github/workflows/ci.yml,
+  commit 8c84a76) fully diagnosed as NOT a scope violation by any 34.1 plan; 18 noise-only
+  evidence-file rewrites reverted, genuine new 3.3.8-leg evidence kept. Task 2: wrote
+  34.1-GATE-EVIDENCE.md -- five ## Verdict: PASS sections (SC1-SC5) each quoting real committed
+  evidence verbatim, plus a Frozen boundary section and a Residuals routed forward list confirming
+  zero new (sixth) v1.4 engine gap found this phase. Task 3: hand-edited REQUIREMENTS.md
+  (A1FIX-01/A1FIX-02 ticked Validated with measured notes, Traceability Pending->Validated,
+  Coverage 13/15 Validated / 2/15 Pending), ROADMAP.md (Phase 34.1 [x] complete, all 8 plans
+  listed and marked done, Progress row 8/8 Complete, status lines brought current), and STATE.md
+  (this file) -- all hand-edited, no gsd-tools state-mutating subcommand invoked anywhere.
+  A1FIX-01/A1FIX-02 are the ONLY requirement IDs this phase ticks, and this is the ONLY plan that
+  ticks them. Commits: 442efc0 (Task 1), df37bd0 (Task 2), plus this closing docs commit. Next:
+  Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02.
+  // PRIOR: 2026-09-12 — completed 34.1-07-PLAN.md (Phase 34.1's documentation plan, 3 tasks).
   Task 1: README.md's 'What this found' moves the A1 tag-confusion family to Fixed (v1.4), naming all
   four call sites (identTpt, classLevelTypeParam, selfAwareCtorParamTpt, classParentApply) and the three
   re-verified manifestations (Handshake/MediaType/RoutingHttpHandler), with precise Lens/Wildcard-JVM/
@@ -675,8 +745,7 @@ last_activity: "2026-09-12 — completed 34.1-07-PLAN.md (Phase 34.1's documenta
   against every literal acceptance-criteria grep before each commit; zero code changes anywhere
   (git status --porcelain confirmed exactly the three files_modified paths). No gsd-tools state-mutating
   subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits: 54fad5e (Task 1),
-  5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit. Next: Phase 34.1 plan 08 (closing --
-  full blanket both-legs gate, 34.1-GATE-EVIDENCE.md, A1FIX-01/02 ticked).
+  5c33d6b (Task 2), 67ca51c (Task 3), plus this closing docs commit.
   // PRIOR: 2026-09-12 — completed 34.1-06-PLAN.md (Phase 34.1's A1FIX-02 DSL-swap plan, 2 tasks).
   Task 1: EventApi rewritten off the hand-rolled matcher onto the real org.http4k.routing
   bind/PathMethod.to DSL. Real end-to-end run initially still showed scala.MatchError: 162, root-caused
