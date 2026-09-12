@@ -1,0 +1,136 @@
+Phase 35-02 Task 2 -- TastyGroundTruthTest's three planning-found sites, measured against real 3.9.0
+=======================================================================================================
+Date: 2026-09-12
+Command used for every measurement below: ./gradlew :kettle-tasty-emitter:test --tests "*TastyGroundTruthTest*"
+(default leg -- kettleScalaLatestVersion=3.9.0, per 35-01)
+
+None of these three sites appears in 35-RESEARCH.md's Pitfall 2 catalogue; they were found during
+planning and are re-derived here from real measurement, not inherited from 3.8.4.
+
+## Site A -- line ~53, the TASTY-minor expectation
+
+File: kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt
+OLD branch (verbatim):
+    val expectedMinor = if (ScalaOracle.scalaVersion == "3.3.8") 3 else 8
+
+REAL MEASURED 3.9.0 RESULT: real scalac 3.9.0 stamps `layout.minorVersion == 9` on the reference
+compile's own Foo.tasty (the same TASTY 28.9-0 stamp confirmed independently by 35-01's own Maven
+Central citation and by Task 1's TastyHeaderVersionTest measurement). The old `else -> 8` branch
+would have asserted 8 against a real 9 and FAILED loudly.
+
+NEW branch (verbatim):
+    val expectedMinor =
+        when (ScalaOracle.scalaVersion) {
+            "3.3.8" -> 3
+            "3.9.0" -> 9
+            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+        }
+
+VERDICT: DIVERGENT from 3.8.4 (3.8.4 stamped minor 8; 3.9.0 stamps minor 9) -- this divergence is
+the entire, expected point of the LTS matrix bump itself, not a residual routed to 35-05.
+
+## Site B -- lines ~60-75, the TASTY section layout
+
+File: kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt
+OLD branch (verbatim):
+    val expectedSections =
+        if (ScalaOracle.scalaVersion == "3.3.8") {
+            listOf("ASTs", "Positions", "Comments")
+        } else {
+            listOf("ASTs", "Positions", "Comments", "Attributes")
+        }
+(comment: "scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. scalac 3.8.4 additionally emits
+a trailing Attributes section")
+
+MEASURE FIRST (per plan instruction): ran the test with the OLD if/else UNCHANGED (Site A already
+patched, Sites B/C still their pre-existing shape) against the real 3.9.0 leg BEFORE writing this
+site's new branch. Result: BUILD SUCCESSFUL, `section layout starts ASTs then Positions then
+Comments, and name index 0 is ASTs` PASSED -- i.e. the pre-existing `else` branch's expected value,
+`[ASTs, Positions, Comments, Attributes]`, matched the REAL layout.sectionNames produced by real
+scalac 3.9.0 on the reference Foo.tasty.
+
+REAL MEASURED 3.9.0 RESULT: layout.sectionNames == [ASTs, Positions, Comments, Attributes] --
+identical in both content and order to what was previously measured on 3.8.4.
+
+NEW branch (verbatim):
+    val expectedSections =
+        when (ScalaOracle.scalaVersion) {
+            "3.3.8" -> listOf("ASTs", "Positions", "Comments")
+            "3.9.0" -> listOf("ASTs", "Positions", "Comments", "Attributes")
+            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+        }
+Comment updated in-file to state the 2026-09-12 / Phase 35 re-measurement explicitly, replacing the
+3.8.4-only claim with a claim about the CURRENT matrix (3.3.8 / 3.9.0), per plan instruction.
+
+VERDICT: IDENTICAL to 3.8.4 (both emit the same 4-section layout; the pre-3.8.4 3-section 3.3.8
+layout is what actually differs, and that side was already correct).
+
+## Site C -- lines ~105-130, bare-.tasty resolvability
+
+File: kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt
+OLD branch (verbatim):
+    if (ScalaOracle.scalaVersion == "3.3.8") {
+        assertFalse(result.success, "a bare .tasty must not be resolvable on 3.3.8:\n" + result.output)
+        assertTrue(result.errorCount >= 1)
+        assertTrue(result.output.contains("is not a member of"), "unexpected error text:\n" + result.output)
+    } else {
+        assertTrue(
+            result.success,
+            "expected 3.8.4 to resolve a bare .tasty with no companion class:\n" + result.output,
+        )
+        assertEquals(0, result.errorCount)
+    }
+
+MEASURE FIRST (per plan instruction): same run as Site B above (the OLD if/else for this site was
+still in place at measurement time). Result: `companion-class requirement for a bare tasty is
+version-dependent, so the emitter must always ship one` PASSED against the real 3.9.0 leg -- i.e.
+the pre-existing `else` branch's assertions (result.success == true, result.errorCount == 0)
+matched the REAL compile outcome under real scalac 3.9.0.
+
+REAL MEASURED 3.9.0 RESULT: a lone .tasty file with no companion .class file DOES resolve on real
+scalac 3.9.0 (result.success == true, result.errorCount == 0) -- the standalone-.tasty
+classpath-resolution capability first measured on 3.8.4 is still present in 3.9.0. This directly
+answers 35-RESEARCH.md Open Question 1 (whether 3.9.0 kept or removed this capability) for the
+emitter side of the question: KEPT.
+
+NEW branch (verbatim):
+    when (ScalaOracle.scalaVersion) {
+        "3.3.8" -> {
+            assertFalse(result.success, "a bare .tasty must not be resolvable on 3.3.8:\n" + result.output)
+            assertTrue(result.errorCount >= 1)
+            assertTrue(
+                result.output.contains("is not a member of"),
+                "unexpected error text:\n" + result.output,
+            )
+        }
+        "3.9.0" -> {
+            assertTrue(
+                result.success,
+                "expected 3.9.0 to resolve a bare .tasty with no companion class:\n" + result.output,
+            )
+            assertEquals(0, result.errorCount)
+        }
+        else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+    }
+Every message string that said "3.8.4" now says "3.9.0" (including the literal
+"expected 3.8.4 to resolve a bare .tasty with no companion class:\n", which is now
+"expected 3.9.0 to resolve a bare .tasty with no companion class:\n").
+
+VERDICT: IDENTICAL to 3.8.4 (the standalone-.tasty compile-time resolution mode was NOT removed;
+3.9.0 behaves exactly like 3.8.4 here, both differing from the 3.3.8 LTS floor in the same way).
+
+## Failure inventory
+
+Task 3's full-sweep both-legs run produced zero <failure> elements attributable to this plan's own
+changes beyond the ones already fixed inline during Task 1/Task 2 measurement (the TastyDump.kt
+header-parsing rewrite and the tastyQuery 1.8.0 -> 1.9.0 bump, both documented in
+35-02-tasty-query-decision.txt and this plan's Task 1 commit). See
+evidence/35-02-emitter-sweep-scala-3.9.0.txt and evidence/35-02-emitter-sweep-scala-3.3.8.txt for
+the full-module sweep's own real JUnit-XML-derived counts.
+
+UNEXPECTED COUNT: 0
+
+3.9-ONLY DIVERGENCES FOUND: 1
+(Site A's minor-version stamp, 8 -> 9 -- the expected, intentional consequence of the LTS matrix
+bump itself, not a residual defect. Sites B and C are both IDENTICAL to 3.8.4's previously-measured
+behaviour.)
