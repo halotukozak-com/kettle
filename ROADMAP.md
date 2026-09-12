@@ -37,8 +37,8 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34.1 complete, Phase 35
-  in progress — 35-01/02/03/04/05 of 6 complete)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (ALL PHASES COMPLETE 2026-09-12, 15/15 requirements
+  Validated — milestone audit/complete/cleanup pending)
 
 ## Phases
 
@@ -110,7 +110,7 @@ Full goals, requirements, success criteria and plan lists: [
 
 </details>
 
-### 🚧 v1.4 Engine Hardening — Phases 30-35 (Planned)
+### 🚧 v1.4 Engine Hardening — Phases 30-35 + 34.1 (ALL PHASES COMPLETE 2026-09-12 — milestone audit/complete/cleanup pending)
 
 **Milestone Goal:** Fix the five real Kettle engine gaps found building `examples/consumer-showcase/` during
 v1.3 — all already root-caused via real measurement against real published Kotlin libraries (http4k,
@@ -173,6 +173,9 @@ specific real-world failure is gone — never typecheck-only proof.
   both-legs gate, as already documented above. **Phase 34.1 ALSO used the FULL blanket both-legs gate**
   (34.1-08, 2026-09-12) — a `kettle-tasty-emitter` `src/main` change is the most golden-byte-sensitive kind of
   change in this project, so no dependency-scoping was applied; see `34.1-GATE-EVIDENCE.md` § SC5.
+  **Phase 35 DID run it too** (35-06, 2026-09-12) — on the NEW `3.9.0`/`3.3.8` matrix, all 8 modules,
+  strictly sequential: 224c/1614t/0f both legs, `UNATTRIBUTED DELTAS: 0`, ZERO Kettle engine `src/main`
+  files changed repository-wide; see `35-GATE-EVIDENCE.md` § SC2.
 
 - [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
@@ -202,10 +205,14 @@ specific real-world failure is gone — never typecheck-only proof.
   consumer-showcase`'s `EventApi` to the real http4k `bind`/`routes` DSL, corrected the Lens/
   FBOUNDED_METHOD_TYPE_PARAMETER triage-doc conflation — **Requirements**: A1FIX-01, A1FIX-02 — completed
   2026-09-12
-- [ ] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
+- [x] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
   `3.3.8` LTS floor — 3.3 stays actively maintained one year past 3.9.0), bump `tasty-core` if 3.9 needs it,
   re-run the full v1.4 milestone gate on the new matrix. Cross-cutting infra, deliberately its own closing
-  phase — **Requirements**: SCALA39-01, SCALA39-02
+  phase — **Requirements**: SCALA39-01, SCALA39-02 — completed 2026-09-12: `kettleScalaLatestVersion`
+  3.8.4→3.9.0, tasty-core deliberately NOT bumped, full blanket both-legs gate green
+  (224c/1614t/0f both legs, `UNATTRIBUTED DELTAS: 0`), ZERO Kettle engine `src/main` files changed
+  repository-wide, Arrow rung-3 proof on real scalac 3.9.0, zero 3.9-only residuals found — v1.4
+  Engine Hardening now 15/15 requirements Validated, MILESTONE COMPLETE
 
 ### Phase 30: Corrupted Classfile — Root-Cause & Fix
 
@@ -782,9 +789,13 @@ engine behaviour change is genuinely required, that is a finding to surface, not
   4. `docs/version-configuration.md` / `docs/tasty-version-target.md` / any `3.8.4`-naming doc is updated to
      reflect the new latest leg; `RELEASES.md`-style "next LTS" wording is reconciled with 3.9 now being that
      LTS.
-  5. Any residual that only reproduces on 3.9 (e.g. the pre-existing `Handshake` `APPLIEDtpt`/162 `MatchError`
-     behaving differently) is documented and routed — to a v1.5 candidate if not trivially in scope — not
-     silently accepted or silently blocking.
+  5. Any residual that only reproduces on 3.9 (e.g. `Sorter`'s cyclic-reference gap
+     [edit 2026-09-12, 35-06: the original example, the pre-existing `Handshake` `APPLIEDtpt`/162
+     `MatchError`, written 2026-09-09, was superseded by Phase 34.1's own A1FIX-01 fix landing
+     2026-09-12 — `Handshake` is FIXED, so `Sorter`'s still-open cyclic-reference gap
+     (`unsupported-construct-triage.md` § A9) replaces it as SC5's live subject]) is documented and
+     routed — to a v1.5 candidate if not trivially in scope — not silently accepted or silently
+     blocking.
 **Plans**: 6 plans
 
 Plans:
@@ -798,14 +809,14 @@ Plans:
   "coincidence of timing" and "Scala 3.9 is the next LTS" claims rewritten (build-free plan) — completed 2026-09-12
 - [x] 35-05-PLAN.md — Arrow rung-3 real derive -> real scalac 3.9.0 compile -> real JVM execution; every
   still-open residual routed forward by name with a dated 3.9.0 reading — completed 2026-09-12
-- [ ] 35-06-PLAN.md — CLOSING: full blanket both-legs gate on the new matrix, frozen boundary,
-  `35-GATE-EVIDENCE.md`, SC5's stale `Handshake` wording corrected, SCALA39-01/02 ticked
+- [x] 35-06-PLAN.md — CLOSING: full blanket both-legs gate on the new matrix, frozen boundary,
+  `35-GATE-EVIDENCE.md`, SC5's stale `Handshake` wording corrected, SCALA39-01/02 ticked — completed 2026-09-12
 
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 in progress — 35-01/02/03/04/05 of 6 complete).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, ALL PHASES COMPLETE 2026-09-12 — 15/15 requirements Validated).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -844,7 +855,7 @@ Plans:
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
-| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 5/6            | In Progress | -          |
+| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —

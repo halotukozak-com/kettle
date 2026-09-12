@@ -2,7 +2,49 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans. 34.1-08 (closing plan)
+status: "v1.4 Engine Hardening MILESTONE COMPLETE 2026-09-12 -- all 7 phases (30, 31, 32, 33, 34, 34.1,
+  35) done, 15/15 requirements Validated. Phase 35 (Scala 3.9 LTS Matrix Bump) CLOSED via 35-06 (closing
+  plan, 3 tasks). Task 1: FULL BLANKET both-legs engine gate on the NEW 3.9.0/3.3.8 matrix (same 8
+  modules, strictly sequential, default leg fully completing before the LTS leg started) -- default leg
+  224c/1614t/0f/0e/0s (BUILD SUCCESSFUL in 8m 56s), exact match to Phase 34.1's own closing baseline,
+  +0c/+0t, UNATTRIBUTED DELTAS: 0; LTS leg 224c/1614t/0f/0e/3-skip (BUILD SUCCESSFUL in 8m 45s), identical
+  totals, differing only by the 3 pre-existing ExtensionAmbiguityAcceptanceTest skips, zero cross-leg
+  diagnostic-wording divergence; Gradle-plugin transform regression subset 10c/30t/0f, exact match.
+  Frozen boundary re-derived against git-log anchor 90c1ee6 (parent of Phase 35's own first commit) over
+  the FULL 35-01-through-35-06 range: ZERO Kettle engine src/main files changed repository-wide across
+  the whole phase (all 10 modules byte-unchanged) -- STRICTER than Phase 34.1's own 'exactly one' result.
+  Two examples/consumer-showcase/src/main files DID change (Describe.scala/Main.scala) but are the user's
+  own separate, already-committed pair-programming work this session (a Describe type-class refactor,
+  unrelated to Phase 35), excluded per the exact precedent Phase 34.1's own frozen-boundary check
+  established for the same example project. .github/workflows/ci.yml WAS touched (35-01/35-02's
+  VERSCFG-03 exemption-list extension for tastyQuery) -- explicitly authorized by ROADMAP's own
+  'Unfrozen this phase: CI matrix config' clause, comment-and-exemption-list-only, zero CI logic changed;
+  fully diagnosed as NOT a scope violation. 14 noise-only evidence-file rewrites (temp paths, JVM
+  hashCode-derived toString suffixes) from re-running the full suite a second time reverted, already
+  semantically refreshed during 35-03's own sweep. Task 2: wrote 35-GATE-EVIDENCE.md -- five
+  ## Verdict: PASS sections (SC1-SC5) each quoting real committed evidence verbatim (SC1 the
+  kettleScalaLatestVersion 3.8.4->3.9.0 bump + written tasty-core no-bump decision; SC2 the full-blanket
+  both-legs gate above; SC3 Arrow's real derive->real scalac 3.9.0 compile->real JVM execution, all three
+  RUNG verdicts PASS, compiler version independently proven via the real resolved
+  scala3-compiler_3-3.9.0.jar artifact, zero examples/ edits; SC4 all named docs + README/USAGE/
+  FEATURE_PARITY updated, zero surviving bare 3.8.4 literal outside a tasty-core line; SC5 every
+  still-open v1.5 residual reachable this phase (Wildcard, Sorter, AppliedIntRepo) read IDENTICAL to its
+  3.8.4 measurement, 'Phase 35 found 0 residual(s) that reproduce only on Scala 3.9.0'), plus a Frozen
+  boundary section and a Residuals routed forward section confirming zero new (sixth-plus) v1.4 engine
+  gap found this phase. Task 3: hand-edited REQUIREMENTS.md (SCALA39-01/SCALA39-02 ticked Validated with
+  measured notes citing 35-GATE-EVIDENCE.md, Traceability rows Pending->Validated, Coverage 15/15
+  Validated / 0/15 Pending, a new dated closing paragraph declaring v1.4 MILESTONE COMPLETE), ROADMAP.md
+  (Phase 35 [x] complete with a real 35-06 outcome, all 6 plans listed and marked done, Progress row 6/6
+  Complete, SC5's stale Handshake wording corrected to Sorter's still-open cyclic-reference gap with a
+  bracketed editorial note recording the 2026-09-09->2026-09-12 drift, top-of-file/v1.4-summary status
+  lines brought current declaring ALL PHASES COMPLETE, the FULL-blanket-gate scope note extended to name
+  Phase 35), and STATE.md (this file) -- all hand-edited, re-read to confirm frontmatter parses; no
+  gsd-tools state-mutating subcommand invoked anywhere. SCALA39-01/SCALA39-02 are the ONLY requirement
+  IDs this phase ticks, and this is the ONLY plan that ticks them. Commits: 2d5d54c (Task 1), d158181
+  (Task 2), plus this closing docs commit. NEXT STEP: v1.4 Engine Hardening is COMPLETE -- ready for
+  /gsd:audit-milestone -> /gsd:complete-milestone v1.4 -> /gsd:cleanup, then STOP per the user's own
+  standing instruction (do not auto-start v1.5 -- wait for the user).
+  // PRIOR: Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans. 34.1-08 (closing plan)
   COMPLETE 2026-09-12. Task 1: FULL BLANKET both-legs engine gate (same 8 modules, strictly sequential,
   default leg fully completing before the LTS leg started) -- default leg 224 classes / 1614 tests / 0
   failures (BUILD SUCCESSFUL in 8m 45s), a `+2c/+7t` delta vs Phase 34's own closing baseline (222c/1607t)
@@ -270,7 +312,11 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 35-05-PLAN.md — Arrow rung-3 proof + residual routing (2 tasks). Task 1: real
+stopped_at: "Completed 35-06-PLAN.md — Phase 35's CLOSING plan (3 tasks), CLOSING v1.4 Engine Hardening.
+  See status: field above for full detail (full blanket both-legs gate, frozen boundary, GATE-EVIDENCE,
+  SC5 wording fix, all three bookkeeping files). Commits: 2d5d54c, d158181, plus this closing docs
+  commit. v1.4 Engine Hardening is COMPLETE — 15/15 requirements Validated across all 7 phases.
+  // PRIOR: Completed 35-05-PLAN.md — Arrow rung-3 proof + residual routing (2 tasks). Task 1: real
   derive (Kettle's 5 modules published) -> real kotlinc+Kettle-plugin build of kotlin-lib (BUILD
   SUCCESSFUL, no stale-cache incident) -> real scalac 3.9.0 compile+JVM execution of
   examples/arrow-showcase (scala-cli run ... --scala 3.9.0): \"Compiled project (Scala 3.9.0, JVM
@@ -821,9 +867,13 @@ stopped_at: "Completed 35-05-PLAN.md — Arrow rung-3 proof + residual routing (
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T15:20:00.000Z"
-last_activity: "2026-09-12 — completed 35-05-PLAN.md (Arrow rung-3 proof + residual routing, 2 tasks).
-  See stopped_at for full detail. Commits: 0fa2386, 631cf81.
+last_updated: "2026-09-12T16:00:00.000Z"
+last_activity: "2026-09-12 — completed 35-06-PLAN.md, Phase 35's CLOSING plan (3 tasks) — v1.4 Engine
+  Hardening MILESTONE COMPLETE, 15/15 requirements Validated. See status:/stopped_at: for full detail.
+  Commits: 2d5d54c, d158181. NEXT: /gsd:audit-milestone -> /gsd:complete-milestone v1.4 -> /gsd:cleanup,
+  then STOP (user's own standing instruction — do not auto-start v1.5).
+  // PRIOR: 2026-09-12 — completed 35-05-PLAN.md (Arrow rung-3 proof + residual routing, 2 tasks).
+  Commits: 0fa2386, 631cf81.
   // PRIOR: 2026-09-12 — completed 35-04-PLAN.md (docs currency sweep, build-free, 2 tasks, ran in
   parallel with 35-03). Commits: 79aef25, 18e6eaa.
   // PRIOR: 2026-09-12 — completed 35-03-PLAN.md (kettle-testkit's version-guard repairs, 3 tasks,
@@ -1340,10 +1390,10 @@ last_activity: "2026-09-12 — completed 35-05-PLAN.md (Arrow rung-3 proof + res
   (Task 2 gate document), plus this closing docs commit (Task 3)."
 progress:
   total_phases: 7
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 41
-  completed_plans: 39
-  percent: 95
+  completed_plans: 41
+  percent: 100
 ---
 
 # Project State
@@ -1365,12 +1415,12 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 5/6 plans complete (35-01 through 35-05).
-  Depends on Phase 34 (all five engine fixes + the real-library acceptance now in place).
-Next: Phase 35 plan 06 — the CLOSING plan (full blanket both-legs gate on the new matrix, frozen
-  boundary, 35-GATE-EVIDENCE.md, ROADMAP SC5 wording fix Handshake->Sorter, ticks SCALA39-01/02).
-  This is the last plan of v1.4 -- after it closes, run milestone audit/complete/cleanup, then STOP
-  per the user's own instruction (do not auto-start v1.5).
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — COMPLETE, 6/6 plans (35-01 through 35-06). v1.4 Engine
+  Hardening MILESTONE COMPLETE — all 7 phases done (30, 31, 32, 33, 34, 34.1, 35), 15/15 requirements
+  Validated.
+Next: /gsd:audit-milestone -> /gsd:complete-milestone v1.4 -> /gsd:cleanup. This is the last phase of
+  v1.4 -- after milestone audit/complete/cleanup, STOP per the user's own standing instruction (do not
+  auto-start v1.5 -- wait for the user).
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg

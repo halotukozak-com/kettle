@@ -140,19 +140,34 @@ this milestone's roadmap was created. A cross-cutting infra bump, deliberately g
 phase (Phase 35) rather than folded into an engine-fix phase, so each fix phase keeps its theme and v1.4 still
 ships validated on the current LTS.
 
-- [ ] **SCALA39-01**: The "latest" Scala 3 matrix leg moves `3.8.4 → 3.9.x` (`kettleScalaLatestVersion` in
+- [x] **SCALA39-01**: The "latest" Scala 3 matrix leg moves `3.8.4 → 3.9.x` (`kettleScalaLatestVersion` in
   `gradle.properties`, the single source of truth per VERSCFG-01); the `3.3.8` LTS floor is unchanged (Scala
   3.3 LTS stays actively maintained for one year past 3.9.0). `tasty-core` (`gradle/libs.versions.toml`, today
   pinned `3.8.4` for buffer/tag/hash primitives) is bumped only if 3.9 genuinely requires it — checked against
   the real 3.9 `tasty-core` artifact and its TASTY version, with the decision written down either way, not
   assumed. All `3.8.4`-naming docs (`docs/version-configuration.md`, `docs/tasty-version-target.md`,
   `docs/USAGE.md`) updated to match.
-- [ ] **SCALA39-02**: The full v1.4 engine test suite passes on BOTH new matrix legs (`3.3.8` + `3.9.x`), run
+  **Validated 2026-09-12** (Phase 35, `35-06/35-GATE-EVIDENCE.md` § SC1): `kettleScalaLatestVersion=3.9.0`,
+  `kettleScalaLtsVersion=3.3.8` (byte-unchanged); `tasty-core` deliberately NOT bumped (stays `3.8.4`) — real
+  Maven Central `maven-metadata.xml` confirms `tasty-core_3:3.9.0` exists, but Kettle's own 28.3-0 emission
+  target needs no tag introduced after 28.3 (TASTY's minor-version-monotonic readability contract), written
+  down in `evidence/35-01-tasty-core-decision.txt`. All named docs plus README/USAGE/FEATURE_PARITY updated
+  (Phase 35-04); repo-wide sweep confirms zero surviving bare `3.8.4` literal outside a tasty-core line.
+- [x] **SCALA39-02**: The full v1.4 engine test suite passes on BOTH new matrix legs (`3.3.8` + `3.9.x`), run
   strictly sequentially, with zero new failures vs. the Phase 30-34 baseline — real `./gradlew` execution. AND
   Kettle's emitted TASTY (version 28.3-0, the 3.3.8 LTS-floor version) is confirmed still loaded without error
   by real scalac 3.9.x via a real derive → real 3.9 `scalac` compile → real JVM execution of at least one
   existing derived-jar acceptance fixture (Arrow, or the Phase 34 showcase). Any residual that only reproduces
   on 3.9 is documented and routed to a v1.5 candidate, not silently accepted or silently blocking.
+  **Validated 2026-09-12** (Phase 35, `35-06/35-GATE-EVIDENCE.md` § SC2-SC3, SC5): full blanket both-legs
+  gate green — default leg (3.9.0) 224c/1614t/0f/0e/0s, LTS leg (3.3.8) 224c/1614t/0f/0e/3s (unchanged
+  `ExtensionAmbiguityAcceptanceTest` skips), `UNATTRIBUTED DELTAS: 0`, exact match to Phase 34.1's baseline.
+  Arrow rung-3 proof: real derive → real scalac 3.9.0 compile ("Compiled project (Scala 3.9.0, JVM (21))")
+  → real JVM execution, all three RUNG verdicts PASS, compiler version independently proven via the real
+  resolved `scala3-compiler_3-3.9.0.jar` artifact. Every still-open v1.5 residual reachable this phase
+  (Wildcard, Sorter, AppliedIntRepo) reads IDENTICAL to its 3.8.4 measurement — "Phase 35 found 0
+  residual(s) that reproduce only on Scala 3.9.0" (`unsupported-construct-triage.md`,
+  `post-v1.4-candidates.md`).
 
 ## v2 Requirements
 
@@ -202,19 +217,19 @@ Which phases cover which requirements. Populated during roadmap creation.
 | EXAMPLE-01 | Phase 34 | Validated |
 | A1FIX-01 | Phase 34.1 | Validated |
 | A1FIX-02 | Phase 34.1 | Validated |
-| SCALA39-01 | Phase 35 | Pending |
-| SCALA39-02 | Phase 35 | Pending |
+| SCALA39-01 | Phase 35 | Validated |
+| SCALA39-02 | Phase 35 | Validated |
 
 **Coverage:**
 - v1.4 requirements: 15 total (11 at roadmap creation + SCALA39-01/02 added 2026-09-09 + A1FIX-01/02 added
   2026-09-11)
 - Mapped to phases: 15/15 ✓
 - Unmapped: 0
-- Validated: 13/15 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
+- Validated: 15/15 (CORRUPT-01, CORRUPT-02 — Phase 30, 2026-09-09; DATAOBJ-01, DATAOBJ-02 — Phase 31,
   2026-09-09; BYTEARRAY-01, BYTEARRAY-02, ABSTRACT-01, ABSTRACT-02 — Phase 32, 2026-09-10; MULTIFILE-01,
   MULTIFILE-02 — Phase 33, 2026-09-10; EXAMPLE-01 — Phase 34, 2026-09-11; A1FIX-01, A1FIX-02 — Phase 34.1,
-  2026-09-12)
-- Pending: 2/15 (SCALA39-01/02 — Phase 35)
+  2026-09-12; SCALA39-01, SCALA39-02 — Phase 35, 2026-09-12)
+- Pending: 0/15
 
 ---
 *Requirements defined: 2026-09-09*
@@ -302,3 +317,19 @@ companion-backing findings, `okio.ByteString`'s still-unmeasured A1 status, `App
 `NoSuchMethodError` generic-bridge finding, and the separate `kotlin.Array<T>` vararg gap on
 `routes(vararg ...)` (routed around, not fixed). Zero new (sixth) v1.4 engine gap found. Coverage now 13/15
 Validated, 2/15 Pending (SCALA39-01/02 — Phase 35 only).*
+*Phase 35 closed 2026-09-12: SCALA39-01 / SCALA39-02 ticked Validated, evidence
+`.planning/phases/35-scala-3-9-lts-matrix-bump/35-GATE-EVIDENCE.md` (full blanket both-legs engine gate
+green on the NEW `3.9.0`/`3.3.8` matrix — 224 classes / 1614 tests / 0 failures both legs, LTS leg's 3
+`ExtensionAmbiguityAcceptanceTest` skips unchanged, `UNATTRIBUTED DELTAS: 0`; Gradle-plugin regression
+subset 10 classes / 30 tests / 0 failures, exact match to every prior phase). **ZERO** Kettle engine
+`src/main` files changed anywhere in the repository across the whole phase — stricter than Phase 34.1's
+own "exactly one" result; `kettleScalaLatestVersion` moved `3.8.4 → 3.9.0` (`kettleScalaLtsVersion`
+byte-unchanged at `3.3.8`), `tasty-core` deliberately NOT bumped (written decision, real Maven Central
+check). Arrow rung-3 real derive → real scalac 3.9.0 compile → real JVM execution: all three RUNGs PASS,
+compiler version independently proven via the real resolved `scala3-compiler_3-3.9.0.jar` artifact, zero
+`examples/` files edited. Every still-open v1.5 residual reachable this phase (`Wildcard`, `Sorter`,
+`AppliedIntRepo`) re-measured against real scalac 3.9.0 and found IDENTICAL to its prior 3.8.4
+measurement, zero diagnostic-wording drift — "Phase 35 found 0 residual(s) that reproduce only on Scala
+3.9.0" (`unsupported-construct-triage.md`, `post-v1.4-candidates.md`). ROADMAP Phase 35's own stale SC5
+`Handshake` example (already FIXED by Phase 34.1) corrected to `Sorter`'s still-open cyclic-reference gap.
+**v1.4 Engine Hardening reaches 15/15 requirements Validated — the milestone is COMPLETE.***
