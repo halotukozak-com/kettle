@@ -62,8 +62,12 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
 Plan: 0 of TBD in current phase
-Status: Phase 36 complete, ready to plan Phase 37
-Last activity: 2026-09-12 — Phase 36 closed
+Status: Phase 37 context gathered (37-CONTEXT.md), ready to plan
+Last activity: 2026-09-12 — Phase 37 context gathered (auto mode). IMPORTANT correction found: LENS-01 no
+  longer throws at emission time (v1.4 Phase 31's own mapper refuse already intercepts it) — the real fix
+  is threading owner into Scala3TreePickler's defDef type-param-bound pickling + removing the now-obsolete
+  KotlinToScala3Mapper refuse, not "stop a crash." See 37-CONTEXT.md and the
+  project_kettle_lens01_already_refused memory.
 
 Progress: [█░░░░░░░░░] 17% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
   done)
