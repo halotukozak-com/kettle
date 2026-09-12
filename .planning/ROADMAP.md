@@ -180,6 +180,12 @@ derivation failure.
   4. The full `kettle-consumer` test suite (and any consuming module) passes with zero regressions.
 **Plans**: 2 plans
 - [ ] 36-01-PLAN.md — kctfork fixture harness + RED per-unit isolation tests + the per-unit try/catch fix
+  — **BLOCKED**: Task 1/3 done (kctfork wiring + fixture-jar harness, commit `db00993`); Task 2/3 blocked
+  (commit `10feb48`, docs-only) — the LENS-01 `LensInjector` trigger no longer reaches
+  `DerivedJarAssembler`'s emission-time catch site (kettle-mapper's own Phase-31
+  `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse intercepts it upstream); needs a scope decision to re-choose
+  the regression-fixture trigger before Task 3 (the GREEN fix, unaffected/still valid as specified) can
+  proceed. See `.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md`.
 - [ ] 36-02-PLAN.md — full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick
 
 ### Phase 37: Lens & F-Bound Erasure Fixes
@@ -326,7 +332,7 @@ ROADMAP CREATED 2026-09-12).
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
-| 36. Per-Unit Derivation Robustness                | v1.5      | 0/TBD          | Not started | -          |
+| 36. Per-Unit Derivation Robustness                | v1.5      | 0.3/2 (36-01 Task 1/3) | Blocked | -    |
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 0/TBD          | Not started | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |

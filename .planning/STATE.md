@@ -20,7 +20,18 @@ status: "v1.5 Engine Gap Closure ROADMAP CREATED 2026-09-12. 6 phases (36-41), 8
   ROADMAP.md (Phase Details for 36-41 + Progress table rows + v1.5 milestone summary paragraph),
   REQUIREMENTS.md (Traceability table filled, Coverage 8/8 mapped), STATE.md (this file) -- all
   hand-edited per this project's own multi-plan-requirements bookkeeping discipline (no gsd-tools
-  state-mutating subcommand invoked). NEXT STEP: /gsd:plan-phase 36.
+  state-mutating subcommand invoked).
+  // UPDATE 2026-09-12 (36-01 execution): Task 1 done/committed (db00993, kctfork wired into
+  kettle-consumer + working in-process fixture-jar harness). Task 2 BLOCKED (docs commit 10feb48):
+  measured FOUR LensInjector trigger shapes against the real DerivedJarAssembler.assemble() pipeline,
+  all four refused upstream by kettle-mapper's own Phase-31 ENCLOSING_CLASS_TYPE_PARAM_BOUND guard
+  (KotlinToScala3Mapper.kt:1620-1644) before reaching the emitter -- LENS-01 is no longer reachable at
+  DerivedJarAssembler's emission-time catch site, invalidating 36-RESEARCH.md's fixture-trigger premise.
+  Task 3 (the GREEN per-unit try/catch fix, fully specified and NOT itself invalidated) never started.
+  See .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md, section 'Next Phase Readiness',
+  for the three re-scoping options. NEXT STEP: a scope decision on 36-01 Task 2's regression-fixture
+  trigger (human/planning call, not an executor one), THEN re-run Task 2 with the chosen trigger, THEN
+  Task 3.
   // PRIOR: v1.4 Engine Hardening MILESTONE COMPLETE 2026-09-12 -- all 7 phases (30, 31, 32, 33, 34,
   34.1, 35) done, 15/15 requirements Validated. Milestone audit PASSED
   (.planning/v1.4-MILESTONE-AUDIT.md): 15/15 requirements Validated across 3 independent sources, 7/7
@@ -42,12 +53,20 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 36 of 41 (Per-Unit Derivation Robustness)
-Plan: 0 of TBD in current phase
-Status: Context gathered (36-CONTEXT.md), ready to plan
-Last activity: 2026-09-12 — Phase 36 context gathered (auto mode — small robustness fix, no user-facing
-  gray areas; recommended default: reuse existing DerivedJar.skipped field for the new per-unit skip)
+Plan: 01 of TBD in current phase — Task 1 done, Task 2 BLOCKED (Task 3 not started)
+Status: BLOCKED — plan 36-01 Task 2's regression-fixture trigger (LENS-01, `LensInjector`) no longer
+  reaches DerivedJarAssembler's emission-time catch site; needs a scope decision (re-choose the trigger)
+  before continuing. See .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md.
+Last activity: 2026-09-12 — 36-01 Task 1 completed and committed (kctfork wired into kettle-consumer,
+  in-process fixture-jar harness proven working); Task 2 measured FOUR LensInjector trigger shapes
+  (the plan's literal fixture, its own CONTINGENCY widening, that widening + BiDiLens, and
+  36-RESEARCH.md's own recommended shape) — all four are refused upstream by kettle-mapper's Phase-31
+  ENCLOSING_CLASS_TYPE_PARAM_BOUND guard before reaching the emitter, so none reproduce the intended
+  emission-time throw. Stopped per the plan's own explicit CONTINGENCY-step-2 instruction rather than
+  picking a new trigger unilaterally.
 
-Progress: [░░░░░░░░░░] 0% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md)
+Progress: [░░░░░░░░░░] 0% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; plan 36-01 partially
+  executed — Task 1/3 done, blocked before Task 3)
 
 ## Performance Metrics
 
@@ -94,12 +113,28 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-None yet for v1.5. Carried awareness from v1.4 research (non-blocking, informational): `okio.ByteString`'s
+**ACTIVE BLOCKER (36-01, 2026-09-12):** Plan 36-01's Task 2 regression fixture cannot reproduce LENS-01
+(the `Lens owner=null` emission-time throw) at `DerivedJarAssembler`'s catch site — `kettle-mapper`'s
+`KotlinToScala3Mapper.kt:1620-1644` (Phase 31's `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse) already
+intercepts every measured `LensInjector`-shaped trigger upstream of the emitter, so the member is
+skipped-at-mapping-time (via `mapperUnsupported`) rather than throwing at emission time. This invalidates
+36-RESEARCH.md's premise that LENS-01 is "the only presently-reproducible real trigger that throws AT
+EMISSION TIME." **Needs a scope decision** before 36-01 can continue: either (a) a synthetic
+fault-injection seam (CONTEXT.md-sanctioned fallback), (b) find a different genuinely-still-emission-time-
+throwing construct, or (c) explicitly fold a `KotlinToScala3Mapper` behavior change into this phase's scope
+(currently out of scope — would blur the ROBUST-01/LENS-01 phase boundary the roadmap deliberately keeps
+separate). Full measurement + root-cause trace:
+`.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-red-before-fix.txt` and
+`.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md`.
+
+Carried awareness from v1.4 research (non-blocking, informational): `okio.ByteString`'s
 A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 (`Wildcard` stale
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
 
-Last session: 2026-09-12 — v1.5 roadmap created (ROADMAP.md, REQUIREMENTS.md traceability, STATE.md)
-Stopped at: Roadmap approved/written; ready to plan Phase 36
-Resume file: None
+Last session: 2026-09-12 — Executed 36-01-PLAN.md: Task 1 done/committed (db00993), Task 2 BLOCKED
+  (docs commit 10feb48) — LENS-01 trigger no longer reachable at emission time, needs a scope decision.
+Stopped at: 36-01 Task 2 BLOCKED — see .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md
+  "Next Phase Readiness" for the three re-scoping options.
+Resume file: .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md
