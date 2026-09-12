@@ -305,6 +305,12 @@ object EventApi:
 
   val handler: Request => Response = (req: Request) => router.invoke(req)
 
+  // A1FIX-02 / verify.sh's own seventh fragment: a routing-DSL-EXCLUSIVE proof. `router`'s own runtime class
+  // is the REAL, unmodified `org.http4k.routing.RoutingHttpHandler` -- a class the old hand-rolled
+  // `Request`/`Method` matcher (a plain `scala.Function1` value) could never produce, since it never
+  // constructed any http4k routing type at all. Printed once from `Main`, not asserted here.
+  def routerClassName: String = router.getClass.getName
+
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
 /** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
@@ -408,6 +414,7 @@ object Main:
     println(BodyModeDemo.run())
     println()
     println("=== Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===")
+    println(s"routing DSL proof: EventApi's router class = ${EventApi.routerClassName}")
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
