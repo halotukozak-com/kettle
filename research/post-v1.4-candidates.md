@@ -16,14 +16,18 @@ unsupported constructs, not just v1.4's five findings.
 **Full inventory + bucketing:** `.planning/research/unsupported-construct-triage.md`. Key takeaway — most
 `UnsupportedConstruct` enum entries are already vestigial or supported; the real open set is ~12 items:
 
-- **(A) real fixable bugs** — highest leverage. They cluster into ONE family: the `APPLIEDtpt` (tree tag 162)
-  vs `APPLIEDtype` (semantic tag 161) confusion + `defDef` calling `selfAwareConstructorLevelTypeParam` with
-  `owner = null`. This one root-cause family underlies `CLASS_LEVEL_APPLIED_FBOUND`,
-  `FBOUNDED_METHOD_TYPE_PARAMETER`, the Phase 30 `okhttp3/Handshake` `MatchError: 162`, AND the Phase 31
-  `fun <R : ClassTypeParam>` crash (see Thread 2). Plus a separate small robustness fix: the emit loop in
-  `DerivedJarAssembler.assembleFromModule` has no per-unit `try/catch`, so one throwing unit aborts the whole
-  jar — this is *why* the Phase 30/31 findings were whole-jar-fatal. Land the `try/catch` first; it
-  de-risks everything.
+- **(A) real fixable bugs.** The `APPLIEDtpt` (tree tag 162) vs `APPLIEDtype` (semantic tag 161) confusion is
+  **FIXED (v1.4 Phase 34.1, A1FIX-01/02)** — see Thread 2 for the full per-manifestation verdict list; it
+  covered `Handshake`, `MediaType`, `RoutingHttpHandler`, `Wildcard` (compile half only), and
+  `class X : Interface<Concrete>`. `defDef` calling `selfAwareConstructorLevelTypeParam` with `owner = null`
+  (the `Lens` `owner = null` bug) is **CONFIRMED SEPARATE, unrelated, and still open** — see Thread 2b —
+  as is `FBOUNDED_METHOD_TYPE_PARAMETER` (a `JvmErasure`/`RuntimeBackingSpec` descriptor-erasure mismatch,
+  confirmed unrelated to TASTY tag selection; see `unsupported-construct-triage.md` for its own bucket).
+  `CLASS_LEVEL_APPLIED_FBOUND` (`Sorter`) is only PARTIALLY addressed: the tag confusion that used to crash it
+  is fixed, but a previously-masked cyclic-reference gap remains open (Thread 2). Plus a separate small
+  robustness fix, still open: the emit loop in `DerivedJarAssembler.assembleFromModule` has no per-unit
+  `try/catch`, so one throwing unit aborts the whole jar — this is *why* the Phase 30/31 findings were
+  whole-jar-fatal before this phase's fix. Land the `try/catch`; it de-risks everything.
 - **(B) deliberate tradeoffs, revisitable** — value-class deep cuts (`FUTURE-05`), delegated properties
   (`FIDELITY-04`), `DEFAULT_ARGUMENT` residuals, `INNER_CLASS` beyond single-level, `MULTIPLE_UPPER_BOUNDS`.
 - **(C) architectural, needs a design** — `reified` (`FUTURE-01`; curated `ClassTag` helpers at best),
@@ -36,7 +40,90 @@ Suggested sequencing is in the triage doc.
 
 ---
 
-## Thread 2 — the `fun <R : ClassTypeParam>` generics bug (v1.5, user decision 2026-09-09)
+## Thread 2 — the `APPLIEDtpt`(162) vs `APPLIEDtype`(161) tag-confusion family (FIXED in v1.4 Phase 34.1)
+
+> CORRECTION (v1.4 Phase 34.1, `A1FIX-01`/`A1FIX-02`): this thread previously tracked "the `fun <R :
+> ClassTypeParam>` generics bug" (user decision 2026-09-09) as its MAIN finding, with the tag-confusion
+> manifestations (`Handshake`/`Wildcard`/`MediaType`) folded in underneath as "sibling findings". Real
+> investigation during Phase 34.1 established these are **two separate, unrelated bugs**, not one family.
+> This thread is now re-titled and re-scoped to the tag-confusion family alone (now FIXED); the `Lens`
+> `owner = null` bug (the old main finding) has its own thread below, Thread 2b, still open.
+
+**Root cause:** real dotc reads a type-tree child in one of two ways depending on which reader is active —
+`readTpt()`/`readTree()` (the SYNTACTIC reader), which has a `case APPLIEDtpt`, or `readType()` (the SEMANTIC
+reader), which has a case for `APPLIEDtype` and **no case at all for 162**. Several genuinely semantic-reader
+positions (an `identTpt`'s trailing type, a class-level `TYPEBOUNDS` lo/hi, an applied constructor-param upper
+bound, a class's own superclass-applied parent type) nonetheless always had Kettle's pickler write tag 162
+(`APPLIEDtpt`) — real dotc's semantic reader then throws `scala.MatchError: 162` reading that position back.
+
+**The fix (34.1-02, 34.1-05):** a `semantic: Boolean = false` flag threaded through `Scala3TreePickler`'s
+`typeRef`/`appliedType`/`upperBoundTree`/`andType`/`selfAwareTypeRef`/`selfAwareApplied` family, flipped
+`true` at exactly the FOUR real call sites always read by dotc's semantic reader: `identTpt`'s own trailing
+type, `classLevelTypeParam`'s plain `TYPEBOUNDS` lo/hi, `selfAwareCtorParamTpt`'s applied branch, and
+`classParentApply` (a class's own superclass constructor-call applied type — found and fixed by 34.1-05, the
+4th and final call site, needed to reach `org.http4k.routing.RoutingHttpHandler`'s real class definition). A
+new `SEMANTIC_APPLIED_TYPE_TAG = 161` (`TastyFormat.APPLIEDtype()`) constant backs the flipped writes.
+`upperBoundTreePicked`/`andTypePicked`/`selfAwareConstructorLevelTypeParam`/`selfAwareTpt` correctly KEEP the
+default (`semantic = false`) — they write a genuine `TYPEBOUNDStpt` tree position real dotc still reads via
+the syntactic `readTpt()`.
+
+**Per-manifestation verdicts** (full rung-3 evidence: `.planning/phases/34.1-a1-tag-confusion-family-fix/
+evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt`):
+
+- **`okhttp3.Handshake`** (type-reference position, Phase 30's original finding) — **FIXED**, rung-3
+  re-verified (real derive → real scalac → real JVM execution, all green).
+- **`okhttp3.MediaType`** (subclass-completion path, Phase 32's finding) — **FIXED**, rung-3 re-verified; this
+  also unblocked ABSTRACT-02's real-library real-scalac-SUBCLASS half, which Phase 32 could previously only
+  carry via ASM measurement plus a synthetic fixture (now green for the first time against the real,
+  unmodified `okhttp3.RequestBody`).
+- **`org.http4k.routing.RoutingHttpHandler`** (applied-parent + superclass-applied-type positions, found
+  34.1-01) — **FIXED**; this unblocked the real `bind`/`routes` DSL now used in `examples/consumer-showcase`
+  (34.1-06), reversing `34-ROUTING-SPIKE.md`'s own measured `VERDICT: RED`.
+- **`class X : Interface<Concrete>`** (`kettle.reach.AppliedIntRepo`, refused since v1.2 Phase 24) —
+  **FIXED** (34.1-03): the construct now compiles and the located-diagnostic early-return branch is genuinely
+  not taken. Real JVM execution, however, surfaces a SEPARATE, newly-exposed
+  `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` generic-bridge boxing defect — NOT
+  part of the A1 family itself, only surfaced once A1FIX-01 unblocked compilation far enough to execute the
+  method. Tracked as its own new v1.5 finding below.
+- **`org.http4k.core.Wildcard`** (applied-type parent, found 34.1-01/Phase 31 session) — COMPILE **FIXED**,
+  hard-asserted; EXECUTION still broken with a separate, still-open bug (see "Still open, v1.5" below).
+- **`okio.ByteString implements Comparable<ByteString>`** (Thread 8's own finding, companion
+  overload-set-completion path) — same `identTpt` applied-parent mechanism this fix targets, so EXPECTED
+  fixed by the same mechanism, but this phase did not re-measure it for real. **Unmeasured** — needs a real
+  re-check against the fixed engine before Thread 8 is closed.
+- **`class Sorter<T : Comparable<T>>`** / `CLASS_LEVEL_APPLIED_FBOUND` (class-level self-referencing f-bound)
+  — **NOT fixed**. The original `scala.MatchError: 162` is confirmed GONE for this shape (34.1-02's
+  `A1ClassLevelFBoundShapeAcceptanceTest` pin, `.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/
+  34.1-02-sorter-known-gap-scala-3.8.4.txt`), but the construct still fails to compile — the class-level
+  bound's own self-referencing type parameter needs a `TYPEREFsymbol`+prefix writer this pickler does not
+  have, a genuine completion cycle previously masked by the `MatchError: 162` crash, now surfacing as a real
+  dotc `[E046] Cyclic Error` ("Cyclic reference while unpickling definition"). Tracked as its own new v1.5
+  finding below.
+
+**Still open, v1.5** (all confirmed genuinely separate from the now-fixed tag-confusion mechanism itself):
+
+- `Wildcard`'s JVM-execution defect — real measurement (34.1-02/34.1-03) shows an
+  `org.opentest4j.AssertionFailedError` on a stale-default `Object.toString()`
+  (`org.http4k.core.Wildcard$@...` instead of the real Kotlin `data object` singleton's own `"Wildcard"`
+  string), NOT the `IncompatibleClassChangeError` this thread originally predicted (34.1-RESEARCH.md
+  Pitfall 2). Quoted verbatim in `34.1-04-rung3-real-libraries-scala-3.8.4.txt`.
+- `Sorter`'s cyclic-reference gap (above) — needs a `TYPEREFsymbol`+prefix writer for self-referencing
+  class-level bounds; its own ground-truth investigation.
+- `AppliedIntRepo`'s `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` (34.1-03's own
+  newly-exposed finding, above) — a generic-bridge boxing mismatch between Kettle's emitted TASTY and real
+  kotlinc's bytecode for an applied-parent generic method.
+- The `kotlin.Array<T>` vararg gap on `org.http4k.routing`'s `routes(vararg ...)` overloads
+  (32-RESEARCH.md Open Question 1) — a genuinely separate, already-known, already-routed generic gap;
+  confirmed unrelated to the A1 family by real measurement (34.1-05, 34.1-06). Routed around at the
+  call-site level in `examples/consumer-showcase` (`HttpKt.routes(java.util.List<...>)`, fully qualified),
+  not fixed.
+- `FBOUNDED_METHOD_TYPE_PARAMETER` and the `Lens` `owner = null` bug — each confirmed a genuinely separate,
+  unrelated bug; see Thread 2b immediately below and `unsupported-construct-triage.md` for
+  `FBOUNDED_METHOD_TYPE_PARAMETER`'s own bucket.
+
+---
+
+## Thread 2b — http4k's typed `Lens` API's `owner = null` emission bug (CONFIRMED NOT part of the A1 family; still open, v1.5)
 
 A method or constructor type parameter whose bound references an enclosing class type parameter — e.g.
 `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }` — crashes `Scala3TreePickler.typeRef`
@@ -46,41 +133,37 @@ so the bound's `TYPEREF` for the class type-param has no enclosing class to qual
 Found in exactly 3 real `http4k-core:6.58.0.0` units (`org.http4k.lens.LensExtractor` / `LensInjector` /
 `BiDiLens`).
 
+> CORRECTION (v1.4 Phase 34.1): this bug (previously named "the `fun <R : ClassTypeParam>` generics bug" in
+> this same document, user decision 2026-09-09) was previously folded into what is now Thread 2's A1
+> tag-confusion family (see that thread's own correction note). Real investigation during Phase 34.1 CONFIRMS
+> this bug is **NOT part of the A1 family** — it throws `IllegalArgumentException` at EMISSION time from this
+> `owner = null` threading gap (`defDef` → `selfAwareConstructorLevelTypeParam` → `upperBoundTreePicked`
+> hardcoding `owner = null`), never a `scala.MatchError` at UNPICKLING time (the A1 family's own distinctive
+> signature). Genuinely separate root cause, genuinely separate fix. Still OPEN, still v1.5.
+
 Distinct generics gap, NOT one of v1.4's five findings — per the "no speculative gap-hunting" rule it is not
 fixed in v1.4. **Phase 31 handles it by a `kettle-mapper` `refuse`** for that member shape (jar derives with
-3 documented skips). **Known downstream cost:** Phase 34's real-http4k `examples/consumer-showcase/` demo
-can't use http4k's typed `Lens` API (`Query.string().required(...)`, `Body.auto()`) — http4k's core routing /
-`Request` / `Response` / `Status` / `Method` model is unaffected and still demonstrable. Real fix (thread
-`owner` into `defDef`'s type-param-bound pickling + the per-unit `try/catch`) belongs with Thread 1's
-family A.
+3 documented skips). **Known downstream cost:** `examples/consumer-showcase/` now uses the real http4k
+routing DSL (`bind`/`routes`, A1FIX-02, Phase 34.1) but STILL can't use http4k's typed `Lens` API
+(`Query.string().required(...)`, `Body.auto()`) for this reason — http4k's core routing / `Request` /
+`Response` / `Status` / `Method` model is unaffected and still demonstrable. Real fix (thread `owner` into
+`defDef`'s type-param-bound pickling + the per-unit `try/catch`) is its own, separate v1.5 piece of work —
+NOT part of the A1 tag-confusion family's own fix, and not scoped by A1FIX-01/02.
 
-### A sibling finding, same session — `Wildcard`'s applied-type PARENT position (v1.5, same decision)
+### Historical note — how `Wildcard` and `MediaType` were originally found (both now FIXED, see Thread 2 above)
 
-While closing out DATAOBJ-02/SC3, `Http4kConsumerProofTest`'s bare-`data object` probe (`org.http4k.routing.Wildcard`,
-`javap`-confirmed `public final class Wildcard implements SimpleRange<Object>` — Kotlin's `object Wildcard :
-SimpleRange<*>` star-projection) hit real scalac crashing with `scala.MatchError: 162` reading `Wildcard`'s
-own definition. `SimpleRange<T>`'s own bound is ordinary (non-applied), so this is the SAME 162-vs-161 tag
-family as `CLASS_LEVEL_APPLIED_FBOUND`, but at a previously-unmeasured emission site: an applied-type
-INTERFACE in a class's PARENT position, not a type-parameter bound. Same handling as Thread 2's main finding:
-refused nothing, Kettle emitted a genuinely malformed tag; the crash is recorded-not-asserted in
-`Http4kConsumerProofTest` (Phase 31 keeps `BodyMode.Memory`/`.Stream` as the hard-required SC3 proof, per
-ROADMAP's own literal wording), routed to v1.5, folded into Thread 1's family A — it broadens A1's own framing
-from "any applied class-level upper BOUND" to "any applied-type position at class-definition scope, parents
-included." See `.planning/research/unsupported-construct-triage.md` § A1 for the updated framing.
-
-**Third manifestation, found in v1.4 Phase 32** (`RequestBodyConsumerProofTest`, same session): `okhttp3.MediaType`
-crashes real scalac with `scala.MatchError: 162` (`APPLIEDtpt`) on read — ANY Scala subclass of the real derived
-`okhttp3.RequestBody` fails here, because `RequestBody`'s genuinely-abstract `contentType(): MediaType` forces
-dotc to read `MediaType.tasty` before it even reaches the "needs to be abstract" check. `okhttp3.MediaType` is
-another previously-unmeasured emission site in the SAME 162-vs-161 A1 family (engine byte-identical to what
-Phases 30/31 shipped — unambiguously pre-existing, just never probed). Same handling as `Wildcard`: NOT a
-sixth v1.4 gap, routed to v1.5; Phase 32 records-not-asserts it in `RequestBodyConsumerProofTest` methods 5/6
-(they PASS by pinning the failure to *exactly* this blocker, with no `kotlin.type.*` / ByteArray conflation),
-and ABSTRACT-02's real-library proof is instead carried by method 1's ASM measurement of the real jar's flags
-plus `RequestBodyFixtureTest`'s synthetic-`RequestBody`-shaped subclass (no MediaType in its closure). `Handshake`
-stayed absent from `RequestBody`'s reachable closure, as 32-CONTEXT.md predicted. So A1's known real emission
-sites are now: `Handshake` (type-reference position), `Wildcard` (applied-type parent), `Lens*` (method
-type-param bound referencing enclosing class param), `MediaType` (this) — one coherent fix family for v1.5.
+Preserved for measurement history, per this project's own convention of correcting rather than silently
+rewriting: `Wildcard`'s applied-type PARENT-position crash was found while closing out DATAOBJ-02/SC3
+(`Http4kConsumerProofTest`'s bare-`data object` probe, `javap`-confirmed `public final class Wildcard
+implements SimpleRange<Object>` — Kotlin's `object Wildcard : SimpleRange<*>` star-projection), originally
+routed to v1.5 and (at the time) folded into what this document called "Thread 1's family A" alongside the
+`Lens` bug — a framing Thread 2's own correction note above now supersedes. `MediaType`'s crash was found the
+same way during Phase 32 (`RequestBodyConsumerProofTest`): ANY Scala subclass of the real derived
+`okhttp3.RequestBody` hit it, because `RequestBody`'s genuinely-abstract `contentType(): MediaType` forced
+dotc to read `MediaType.tasty` before it even reached the "needs to be abstract" check; Phase 32
+records-not-asserts it in methods 5/6, and ABSTRACT-02's real-library proof was carried instead by ASM
+measurement plus a synthetic subclass. Both are now re-verified FIXED — see Thread 2's own per-manifestation
+verdicts above, not this historical note, for their current status.
 
 ---
 
@@ -245,11 +328,18 @@ engine level: `examples/consumer-showcase/build.sbt` excludes `okio-jvm` from `o
 resolution and re-resolves it into a hidden `OkioReal` Ivy configuration, merged back into `unmanagedJars` —
 `KettleClasspathOverride.substitute` only rewrites `externalDependencyClasspath`/`managedClasspath`, never
 `unmanagedJars`, so this reproduces the exact real-`okio` shape `RequestBodyConsumerProofTest` already
-relies on, without touching any Kettle module. A real engine-level fix belongs with Thread 1's family A (the
-same `APPLIEDtpt`-vs-`APPLIEDtype` root cause); this fourth site broadens A1's own known real emission list
-to: `Handshake` (type-reference position), `Wildcard` (applied-type parent), `Lens*` (method type-param bound
-referencing enclosing class param), `MediaType` (subclass-completion path), `ByteString` (this — companion
-overload-set completion path, reachable WITHOUT subclassing or naming the offending type at the call site).
+relies on, without touching any Kettle module. This fourth site broadened A1's own known real emission list
+to: `Handshake` (type-reference position), `Wildcard` (applied-type parent), `MediaType` (subclass-completion
+path), `ByteString` (this — companion overload-set completion path, reachable WITHOUT subclassing or naming
+the offending type at the call site). The `Lens*` method-type-param-bound gap is a SEPARATE, unrelated bug
+(Thread 2b), never part of this emission-site list.
+
+> CORRECTION (v1.4 Phase 34.1): the `APPLIEDtpt`-vs-`APPLIEDtype` root cause this thread names is now FIXED
+> (Thread 2, A1FIX-01/02) for `Handshake`/`MediaType`/`Wildcard`'s compile half/`RoutingHttpHandler`/
+> `AppliedIntRepo`. `ByteString` uses the SAME `identTpt` applied-parent mechanism, so it is EXPECTED fixed by
+> the same mechanism — but Phase 34.1 did NOT re-measure it for real. This finding stays open (unmeasured)
+> until a real re-check confirms it; see Thread 2's own per-manifestation verdict list for the authoritative
+> current status of every A1 manifestation, this one included.
 
 ## Also still deferred (from v1.1-v1.3, not re-scoped in v1.4)
 
