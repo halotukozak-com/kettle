@@ -1,0 +1,34 @@
+Scala matrix leg: 3.9.0
+compiled source (BodyMode -- REQUIRED, ROADMAP SC3's own named example):
+package kettle.consumer.http4k
+
+import org.http4k.core.BodyMode
+
+object Http4kDataObjectConsumer {
+  private def describe(m: BodyMode): String = m match {
+    case BodyMode.Memory => "memory"
+    case BodyMode.Stream => "stream"
+  }
+  def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
+}
+
+result.success = true
+result.errorCount = 0
+
+FULL COMPILER OUTPUT (BodyMode):
+
+
+compiled source (Wildcard -- compile HARD-asserted post-34.1-02; execution RECORDED, NOT hard-asserted; see the finding above):
+package kettle.consumer.http4k
+
+object Http4kWildcardProbe {
+  def run(): String = org.http4k.core.Wildcard.toString
+}
+
+wildcardResult.success = true
+wildcardResult.errorCount = 0
+MARKER: scala.MatchError: 162 (APPLIEDtpt, applied-interface PARENT-position; same tag-confusion family as CLASS_LEVEL_APPLIED_FBOUND) -> ABSENT -- FIXED by v1.4 Phase 34.1 (A1FIX-01); see 34.1-02-SUMMARY.md
+MARKER: Wildcard JVM execution -> OK: org.http4k.core.Wildcard$@453ff774
+
+FULL COMPILER OUTPUT (Wildcard):
+

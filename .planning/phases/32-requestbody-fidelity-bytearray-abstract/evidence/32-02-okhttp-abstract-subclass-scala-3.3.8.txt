@@ -27,34 +27,34 @@ RequestBody tasty entries present:
 compiled source:
 package kettle.consumer.requestbody
 
-// Overrides ONLY writeTo(...); never names okhttp3.MediaType. Still cannot compile -- see KDoc.
+// Overrides BOTH genuinely-abstract members (contentType/writeTo). 34.1-04 auto-fix: the
+// ORIGINAL probe (32-02) overrode only writeTo, which the pre-existing MediaType/162 crash
+// always masked as "still can't compile" regardless; post-fix, dotc correctly requires
+// contentType() too (a real, non-A1 "needs to be abstract" diagnostic) -- implementing it here
+// is required to prove the real ABSTRACT-02 compile-success bar.
 class MyRequestBodyOnlyWriteTo extends okhttp3.RequestBody {
+  override def contentType(): okhttp3.MediaType = null
   override def writeTo(sink: okio.BufferedSink): Unit = { sink.writeUtf8("hi"); () }
 }
 
-result.success = false
-result.errorCount = 1
-okhttp3/MediaType.tasty present in derived jar = true
-failure IS the characterised okhttp3/MediaType scala.MatchError: 162 = true
-unimplemented-members block dotc reached = false
-unimplemented members dotc listed (expected EMPTY -- compile dies first): []
+object MyRequestBodyOnlyWriteToRunner {
+  def run(): String = new MyRequestBodyOnlyWriteTo().isDuplex().toString
+}
 
-ABSTRACT-02 real-scalac-SUBCLASS half is BLOCKED pending v1.5's A1/APPLIEDtpt-162 fix for okhttp3.MediaType. javap-side carried by method 1 (ASM); real-scalac-subclass side carried by RequestBodyFixtureTest (32-01, synthetic).
+result.success = true
+result.errorCount = 0
+okhttp3/MediaType.tasty present in derived jar = true
+failure IS the characterised okhttp3/MediaType scala.MatchError: 162 = false
+unimplemented-members block dotc reached = false
+unimplemented members dotc listed (expected EMPTY -- both abstract members implemented): []
+
+MARKER: real okhttp3.RequestBody subclass JVM execution -> false
+
+ABSTRACT-02 real-scalac-SUBCLASS half is FIXED by v1.4 Phase 34.1 (A1FIX-01): the okhttp3.MediaType APPLIEDtpt/162 blocker is gone and a real Scala subclass of the real, unmodified okhttp3.RequestBody compiles clean.
 
 MARKER: Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (30-RESEARCH.md Open Question 2; routed to v1.5)
-MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> PRESENT: [MediaType] -- SAME pre-existing A1 generics family (30-RESEARCH.md Open Question 2), a DIFFERENT emission site than Handshake; PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
+MARKER: APPLIEDtpt/162 family on OTHER okhttp class(es) -> ABSENT -- SAME pre-existing A1 generics family (30-RESEARCH.md Open Question 2), a DIFFERENT emission site than Handshake; PRE-EXISTING, OUT OF PHASE-32 SCOPE, routed to v1.5. NOT a sixth gap.
 MARKER: Phase 31 ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-32 SCOPE (31-RESEARCH.md; routed to v1.5)
 
 FULL COMPILER OUTPUT:
--- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src11274525263113861083/MyRequestBodyOnlyWriteTo.scala:4:39 
-4 |class MyRequestBodyOnlyWriteTo extends okhttp3.RequestBody {
-  |                                       ^
-  |Could not read definition method contentType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-671876939722212184/okhttp-jvm-derived.jar(okhttp3/RequestBody.class). Caused by the following exception:
-  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class MediaType in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-671876939722212184/okhttp-jvm-derived.jar(okhttp3/MediaType.class). Caused by the following exception:
-  |scala.MatchError: 162 (of class java.lang.Integer)
-  |
-  |Run with -Ydebug-unpickling to see full stack trace.
-  |
-5 |  override def writeTo(sink: okio.BufferedSink): Unit = { sink.writeUtf8("hi"); () }
-1 error found
 

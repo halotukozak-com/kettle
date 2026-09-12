@@ -1,0 +1,5 @@
+Scala matrix leg: 3.9.0
+concreteProbeSrc names kettle.a1.Concrete = true
+markerProbeSrc names kettle.a1.Marker = true
+plain a1Fixture jar has kettle/a1/Marker.class = true
+plain a1Fixture jar has kettle/a1/Concrete.class = true

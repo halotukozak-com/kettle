@@ -1,0 +1,7 @@
+Scala matrix leg: 3.9.0
+a1Fixture.jar = /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-a1-fixture.jar
+RESULT: derivation SUCCEEDED
+frontEndDiagnostics (0):
+mapperUnsupported (0):
+skipped (0): []
+total .tasty entries in the derived jar = 3

@@ -1,0 +1,64 @@
+Phase 35-03 — measured 3.9.0 divergences and failure inventory
+Date: 2026-09-12
+Git HEAD (at run time): 18e6eaa9ce40e886e56538e10c50d971cb4adb0c
+
+## Task 1 — CSPIKE-01 newest-leg -help scan (real captured marker)
+
+Command: ./gradlew :kettle-testkit:test --tests "*ConsumerJarProofTest*" --info --rerun-tasks
+
+Captured verbatim:
+  [CSPIKE-01] UUID-mismatch error on 3.9.0:
+  <tmp>/toy-derived-corrupted.jar(kettle/sample/Point.class) is out of sync with its TASTy file. Loaded TASTy file. Try cleaning the project to fix this issue
+  No warnings can be incurred under -Werror
+
+  [CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on 3.9.0: success=true
+
+  [CSPIKE-01] bare .tasty EXECUTION on 3.9.0 threw: java.lang.NoSuchMethodError: 'int kettle.sample.Point.x()'
+  [CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on 3.9.0: success=false
+
+  [CSPIKE-01] 3.9.0 -help output scanned for a standalone-.tasty classpath-resolution flag; all matches
+  (informational, includes the known -from-tasty COMPILE mode): [-from-tasty]
+
+The literal marker `[CSPIKE-01] 3.9.0` is present (Task 1 acceptance criterion satisfied). Behaviour is
+IDENTICAL to 3.8.4: no NAMED classpath-level tasty-resolution flag beyond `-from-tasty`; standalone-.tasty
+COMPILE-time mode exists implicitly, execution always fails with NoSuchMethodError. No new divergence.
+
+## Task 2 — ConsumerJarProofTest divergence blocks (re-measured on 3.9.0)
+
+Both `"3.9.0" ->` branches (bare-.tasty COMPILE-time success, Java-interop-shape COMPILE-time failure) were
+re-measured directly against real scalac 3.9.0 and confirmed IDENTICAL to the prior 3.8.4 measurement --
+this is a RE-CONFIRMATION, not a new divergence from 3.3.8. Full :kettle-testkit:test run (below) is GREEN
+on both legs, confirming these branches are correct, not merely typed.
+
+## Open Question 2 RESOLVED: TooNewMetadataVersionAssemblyTest
+
+`TooNewMetadataVersionAssemblyTest`'s `reason.contains("99.0.0")` assertion (line 122) asserts on Kettle's
+OWN internally-generated `Diagnostic.reason` string, produced by `MetadataModuleExtractor`/
+`DerivedJarAssembler` when it detects a Kotlin `@Metadata mv` array ASM-patched to a SYNTHETIC too-new
+version (`[99, 0, 0]`, chosen specifically because 99 can never be a real Kotlin metadata major version).
+This is NOT raw scalac diagnostic text -- it never touches scalac's own diagnostics at all, and is
+therefore completely INDEPENDENT of which Scala matrix leg (3.3.8 or 3.9.0) runs the test. Confirmed
+empirically: this test PASSED identically on both legs in the full sweep below, with the exact same
+"99.0.0" wording. Open Question 2 (wording-fragility against Scala 3.9.0's improved diagnostics) is
+RESOLVED: no such fragility exists for this test, because it doesn't touch scalac's diagnostics.
+
+## Http4kConsumerProofTest's Wildcard JVM-execution residual (§ A8) — real 3.9.0 reading
+
+Command: ./gradlew :kettle-testkit:test --tests "*Http4kConsumerProofTest*" --info --rerun-tasks
+
+Captured verbatim:
+  [Http4kConsumerProofTest] MARKER: Wildcard JVM execution -> OK: org.http4k.core.Wildcard$@453ff774
+
+This is IDENTICAL to the previously-measured behaviour on 3.3.8/3.8.4: `org.http4k.core.Wildcard.toString`
+still returns the stale Java default `Object.toString()` shape (`org.http4k.core.Wildcard$@<hash>`) instead
+of the real Kotlin `data object` singleton's own `"Wildcard"` string. This probe RECORDS the value (does not
+hard-assert it as a failure), so the test itself stays GREEN on all legs -- the residual is unchanged by the
+3.9.0 bump. Routed forward for 35-05 to name in the shared triage docs: NO NEW divergence, same bar as
+before A1FIX-01/34.1's own measurement.
+
+## Failure inventory
+
+Full both-legs sweep (see 35-03-testkit-sweep-scala-3.9.0.txt / -3.3.8.txt): 0 failures, 0 errors on both
+legs. No JUnit `<failure>` entries exist to classify.
+
+UNEXPECTED COUNT: 0

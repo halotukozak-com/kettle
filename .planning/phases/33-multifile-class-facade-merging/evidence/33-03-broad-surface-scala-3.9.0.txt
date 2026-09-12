@@ -1,0 +1,46 @@
+# 33-03 Method 6 -- ROADMAP SC4 broader spot-check, TWO additional k=4 types
+Scala matrix leg: 3.9.0
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=22 runtimeBacking.backed=94 runtimeBacking.skipped=7
+frontEndDiagnostics.size = 217
+skipped.size = 7
+mapperUnsupported.size = 23
+
+
+chosen types beyond LocalDate/LocalDateTime/DayOfWeek:
+  Month (MonthKt, k=4, 2 parts, COLLIDES on `Month` -- measured)
+  LocalTime (LocalTimeKt, k=4, 2 parts, COLLIDES on `atDate` -- measured)
+
+33-04 finding: TimeZoneKt (k=4, 2 parts, NO colliding simple name) was DROPPED from this live-execution probe -- every real, externally-callable member independently hits one of three unrelated, pre-existing, out-of-Phase-33-scope issues (see 33-04-SUMMARY.md Findings 1-3). The disjoint-name-merge claim is instead proven via real execution by the Phase-20 Utils fixture (CoreSurfaceProofTest, 9/9 passing).
+
+compiled source:
+package kettle.consumer.datetime
+
+import kotlinx.datetime.toLocalTime
+import kotlinx.datetime.atDate
+
+object BroaderSurfaceConsumer {
+  def run(): String = {
+    val month = kotlinx.datetime.Month(1).toString
+    val time = "10:15:30".toLocalTime()
+    val date = kotlinx.datetime.LocalDate(2024, 1, 1)
+    val dt = time.atDate(date)
+    month + "|" + dt.toString
+  }
+}
+
+result.success = true
+result.errorCount = 0
+
+MARKER: "Toplevel definition" naming Month -> ABSENT
+MARKER: "Toplevel definition atDate" (LocalTime) -> ABSENT
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
+FULL COMPILER OUTPUT:
+
