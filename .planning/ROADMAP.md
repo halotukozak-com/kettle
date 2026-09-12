@@ -178,7 +178,9 @@ derivation failure.
   3. A regression fixture with a deliberately throwing unit demonstrates the assembled jar contains all other
      units plus exactly one documented skip.
   4. The full `kettle-consumer` test suite (and any consuming module) passes with zero regressions.
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 36-01-PLAN.md — kctfork fixture harness + RED per-unit isolation tests + the per-unit try/catch fix
+- [ ] 36-02-PLAN.md — full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick
 
 ### Phase 37: Lens & F-Bound Erasure Fixes
 **Goal**: A method/constructor type parameter whose bound references an enclosing class type parameter no
