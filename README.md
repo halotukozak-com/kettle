@@ -57,12 +57,15 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 | JDK (toolchain)     | 21              |
 | Kotlin              | 2.4.0           |
 | Scala 3 — LTS floor | 3.3.8           |
-| Scala 3 — latest    | 3.8.4           |
-| tasty-query         | 1.8.0           |
+| Scala 3 — latest    | 3.9.0           |
+| tasty-query         | 1.9.0           |
 | tasty-core          | 3.8.4           |
 | JUnit Jupiter       | 5.14.4          |
 | kctfork             | 0.13.0          |
 | sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
+
+`tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
+though `Scala 3 — latest` moved to `3.9.0` in Phase 35 — the two rows are independent pins, not a typo.
 
 Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
 `gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a 6.x
