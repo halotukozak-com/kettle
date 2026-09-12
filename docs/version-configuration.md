@@ -14,7 +14,7 @@ satisfies both constraints at once.
 | Property                   | Default today | Drives                                                                                                                                                                                                          | Override flag           |
 |-----------------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
 | `kettleKotlinVersion`       | `2.4.0`        | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture | `-PkotlinVersion=<X>`   |
-| `kettleScalaLatestVersion`  | `3.8.4`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
+| `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.3.8`        | The CI matrix's LTS-floor leg (generated from this value)                                                                                                                                                     | `-PscalaTestVersion=<X>` |
 
 These four consumption sites for `kettleKotlinVersion` are deliberately NOT independently overridable: the Kotlin
@@ -27,9 +27,16 @@ compiler at runtime.
 `tastyCore` in `gradle/libs.versions.toml` is Kettle's own production compile dependency — the version of
 `org.scala-lang:tasty-core_3` that `kettle-tasty-emitter`'s buffer/tag/hash pickler primitives are written
 against. It is pinned independently in the version catalog, not in `gradle.properties`, so a test-matrix change
-can never silently change what Kettle itself compiles against. It happens to equal `kettleScalaLatestVersion`
-(`3.8.4`) today, but that is a coincidence of timing, not a construction: nothing in the build derives one from
-the other, and a future `kettleScalaLatestVersion` bump does not move `tastyCore` at all.
+can never silently change what Kettle itself compiles against. It used to equal `kettleScalaLatestVersion` at
+`3.8.4` — until Phase 35 moved `kettleScalaLatestVersion` to `3.9.0` while deliberately leaving `tastyCore`
+pinned at `3.8.4`, exactly the divergence this independent pin was designed to permit. `tastyCore` was not
+bumped even though `org.scala-lang:tasty-core_3:3.9.0` genuinely exists on Maven Central, because Kettle emits
+TASTY 28.3-0 and consumes only tag/buffer/hash primitives whose values and meanings TASTY's own compatibility
+contract holds stable across minor versions — nothing Kettle writes needs a tag introduced after 28.3. The two
+values sharing a value was never a construction, only a historical accident that has now ended: this is a
+written, deliberate no-bump decision
+(`.planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-01-tasty-core-decision.txt`), re-derivable any time
+`kettleScalaLatestVersion` moves again.
 
 ## Checking what a build resolved
 
@@ -39,7 +46,7 @@ resolved:
 ```
 kettleKotlinVersion=2.4.0
 kettleKotlinGradlePluginStdlib=2.4.0
-kettleScalaTestVersion=3.8.4
+kettleScalaTestVersion=3.9.0
 kettleScalaLtsVersion=3.3.8
 ```
 
@@ -59,11 +66,17 @@ repository's own [`project/RELEASES.md`](https://github.com/scala/scala3/blob/ma
 — the ecosystem tool most likely to support such an alias if one existed anywhere. scala-cli DOES support
 symbolic `2.nightly`/`3.nightly` version strings in its `using scala` directive, but that is scala-cli's own
 pre-resolution layer sitting on top of Coursier, not a Coursier- or Gradle-native capability, and it does not
-extend to `LTS`/`NEXT` at all. `RELEASES.md` names Scala 3.9 as the next Scala 3 LTS release line.
+extend to `LTS`/`NEXT` at all. Scala 3.9.0 shipped on 2026-09-03 and is now the CURRENT Scala 3 LTS line,
+succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`) is therefore itself an LTS
+release as of Phase 35, while the LTS-floor leg (`kettleScalaLtsVersion`) deliberately stays at `3.3.8`,
+because Scala 3.3 LTS remains maintained for one year past 3.9.0's release and is the version whose TASTY
+stamp (28.3-0) Kettle emits.
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
 substitution — there is no dependency coordinate to write that would resolve itself as the LTS line advances.
+Phase 35's own `kettleScalaLatestVersion` bump is a real example of exactly that one-line move, tracking the
+new LTS line forward.
 
 ## Bumping the Scala 3 LTS floor
 
@@ -86,7 +99,7 @@ substitution — there is no dependency coordinate to write that would resolve i
 2. Run `./gradlew -q printResolvedVersions` and confirm both `kettleKotlinVersion` and
    `kettleKotlinGradlePluginStdlib` report the new value.
 3. Run the full both-legs gate (`./gradlew build --continue -PscalaTestVersion=3.3.8` and
-   `-PscalaTestVersion=3.8.4`).
+   `-PscalaTestVersion=3.9.0`).
 
 **Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`, pinned `0.13.0`) can, per its own README, only support
 one `kotlin-compiler-embeddable` version at a time. The practically selectable Kotlin range is therefore bounded
