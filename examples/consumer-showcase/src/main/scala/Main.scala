@@ -4,9 +4,12 @@ package kettle.consumer.showcase
 // OkHttp), consumed from Scala 3 with ZERO Kettle involvement anywhere in how they were built -- no vendored
 // source, no producer-side step, no custom Kotlin module of our own. The ONE line in project/plugins.sbt is
 // the entire "Kettle" footprint of this project. See README.md "What this found" for the FIVE original real
-// Kettle engine gaps this example surfaced (v1.3) -- all five now fixed (v1.4, Phases 30-33) -- plus the
-// separate, still-residual constraints (the A1 tag-confusion family; Phase 33's two cross-facade findings)
-// this file navigates around rather than hits. All disclosed, none hidden.
+// Kettle engine gaps this example surfaced (v1.3) -- all five now fixed (v1.4, Phases 30-33) -- plus the A1
+// tag-confusion family (four real call sites, all now fixed too, v1.4 Phase 34.1 -- see EventApi below,
+// which now dispatches through the real, previously-blocked `org.http4k.routing.{bind, routes}` DSL) and the
+// separate, still-residual constraints (Phase 33's two cross-facade findings; the typed-Lens `owner = null`
+// bug; http4k's own wildcard-matching route type's JVM-execution bug; the `okio.ByteString` finding) this
+// file still navigates around rather than hits. All disclosed, none hidden.
 //
 // Arrow's Option/Some/None are ALIASED (not imported bare) because plain scala.Option/Some/None is used
 // pervasively below (JSON field extraction, map lookups, String.toIntOption) -- aliasing avoids silently
@@ -17,6 +20,7 @@ package kettle.consumer.showcase
 import arrow.core.{Either, Ior}
 import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
 import org.http4k.core.{MemoryBody, MemoryResponse, Method, Request, Response, Status}
+import org.http4k.routing.{bind, path}
 import org.http4k.server.SunHttp
 import org.http4k.server.asServer
 
@@ -190,14 +194,19 @@ object BodyModeDemo:
   def run(): String = describe(org.http4k.core.BodyMode.Memory) + "|" + describe(org.http4k.core.BodyMode.Stream)
 
 /** The REST layer -- real `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp` (http4k's
- *  own zero-extra-dependency backend). Dispatch is a HAND-ROLLED `Request`/`Method` pattern matcher, NOT
- *  http4k's `bind`/`routes` DSL: `34-ROUTING-SPIKE.md` measured `org.http4k.routing.RoutingHttpHandler`
- *  hitting the same A1/`APPLIEDtpt`-162 tag-confusion family as `Wildcard`/`Handshake`/`MediaType` (a real
- *  `scala.MatchError: 162` reading `RoutingHttpHandler.tasty`) -- VERDICT: RED, so this mirrors the previous
- *  JDK version's own `segments match { ... }` structure instead, retargeted at `Request`/`Response`. Never
- *  references the typed-`Lens` API under `org.http4k.lens` (refused at derivation) or http4k's own
- *  `Wildcard` route-range type (A1-family risk), per 34-CONTEXT.md's known residual constraints --
- *  ordinary `req.uri.path`/`req.query(...)`/`req.bodyString()` string parsing is used instead. */
+ *  own zero-extra-dependency backend). Dispatch is the REAL `org.http4k.routing.{bind, routes}` DSL:
+ *  `34-ROUTING-SPIKE.md` originally measured `org.http4k.routing.RoutingHttpHandler` hitting the A1/
+ *  `APPLIEDtpt`-162 tag-confusion family (the same `scala.MatchError: 162` reading `RoutingHttpHandler.tasty`
+ *  a sibling routing type and OkHttp's `Handshake`/`MediaType` all hit too) -- VERDICT: RED -- but that whole
+ *  family was fixed in v1.4 Phase 34.1 (A1FIX-01, all four real call sites: `identTpt`, `classLevelTypeParam`'s
+ *  `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied branch, and `classParentApply`, the `RoutingHttpHandler`-
+ *  specific superclass-applied-type site found and fixed in 34.1-05), so this now routes through the real DSL.
+ *  Still never references http4k's own typed Lens API (the `lens` package's `Query.string()`/`Path.of()`/
+ *  `Body.auto()`) -- that is a SEPARATE, unrelated, still-open `owner = null` companion-backing bug, not part
+ *  of the A1 family -- path parameters instead come from `org.http4k.routing`'s own lens-free `path`
+ *  extension (`req.path("id")`). Still never references http4k's own catch-all wildcard-matching route type
+ *  either: that type now COMPILES post-A1FIX-01, but still fails at real JVM execution time with its own
+ *  separate, unrelated, still-open bug (34.1-CONTEXT.md). */
 object EventApi:
   private val store = new EventStore()
 
@@ -259,25 +268,57 @@ object EventApi:
           case Some(event) => jsonResponse(OK, render(event))
           case None => jsonResponse(NOT_FOUND, Json.error("no event with id " + id))
 
-  val handler: Request => Response = { req =>
-    val segments = req.uri.path.split("/").filter(_.nonEmpty).toList
-    (req.method, segments) match
-      case (Method.GET, List("health")) => jsonResponse(OK, "OK")
-      case (Method.POST, List("events")) => handleCreate(req.bodyString())
-      case (Method.GET, List("events")) => handleList(Option(req.query("status")))
-      case (Method.GET, List("events", idStr)) => handleGet(idStr)
-      case _ => jsonResponse(NOT_FOUND, Json.error("no such route"))
-  }
+  // A1FIX-02: the real http4k `bind`/`routes` DSL, not a hand-rolled matcher. `bind`/`to` are Kotlin INFIX
+  // functions (`infix fun String bind (method: Method): PathMethod`; `PathMethod to (action: HttpHandler):
+  // RoutingHttpHandler`) -- Scala has no infix sugar for a Kotlin-derived member, so they're called as
+  // ordinary methods. Each route's action is a FRESH `(req: Request) => ...` lambda literal written directly
+  // at the `.to(...)` call site, never a named `val` -- `HttpSection.run`'s own `asServer` comment already
+  // established that Kotlin-extension-function SAM conversion applies only to a lambda literal at the call
+  // site, not to an already-built `scala.Function1` value; `.to(...)`'s own `HttpHandler` parameter needs the
+  // same treatment.
+  //
+  // Real, measured Kettle engine finding (this plan, real end-to-end run): `org.http4k.routing`'s own
+  // `routes(vararg RoutingHttpHandler)` overload (and its sibling `routes(vararg Pair<Method, Function1<...>>)`
+  // overload, both declared in `HttpKt`/`http.kt`) could not be used AT ALL -- not even a bare, unqualified
+  // `routes` import from that same package -- because BOTH vararg overloads' own parameter type is
+  // `kotlin.Array<T>`, hitting the SEPARATE, already-known, already-routed-to-v1.5 generic `kotlin.Array<T>`
+  // gap (`Scala3TypeMapping.kt`'s own `PRIMITIVE_ARRAY_ELEMENTS` KDoc, "Open Question 1") -- unrelated to the
+  // A1 family this plan fixes. Routed around here (not fixed -- out of this plan's `src/main` boundary, and
+  // out of A1FIX-02's own scope) by calling `HttpKt`'s THIRD, non-vararg overload directly and fully
+  // qualified -- `routes(java.util.List<RoutingHttpHandler>)` -- which never references `kotlin.Array<T>` at
+  // all (confirmed via real `javap` against the unmodified http4k-core jar). `router.invoke(req)`, not
+  // `router(req)`: `RoutingHttpHandler` is a real Kotlin class implementing `HttpHandler`
+  // (`Function1<Request, Response>`) via inheritance, not a value already carrying Scala's own `apply` --
+  // calling it requires Kotlin's own `invoke` member name, confirmed via the real compiler's own
+  // "value router in object EventApi does not take parameters" diagnostic when `router(req)` was tried first.
+  // `routes(...)` returns 404 with its own default body for any unmatched path -- verified against the real
+  // captured GET /events/9999 -> 404 response below, so no explicit catch-all route is needed.
+  private val router =
+    org.http4k.routing.HttpKt.routes(
+      java.util.List.of(
+        "/health".bind(Method.GET).to((req: Request) => jsonResponse(OK, "OK")),
+        "/events".bind(Method.POST).to((req: Request) => handleCreate(req.bodyString())),
+        "/events".bind(Method.GET).to((req: Request) => handleList(Option(req.query("status")))),
+        "/events/{id}".bind(Method.GET).to((req: Request) => handleGet(Option(req.path("id")).getOrElse(""))),
+      ),
+    )
+
+  val handler: Request => Response = (req: Request) => router.invoke(req)
 
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
 /** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
- *  `okhttp3.RequestBody` for request-body construction. See README.md "What this found" for why OkHttp's
- *  own top-level HTTP-client factory still can't be used as the transport itself: constructing and using
- *  one (via its `Builder().build()`'s reachable closure) hits a `scala.MatchError: 162` (TASTY tag
- *  `APPLIEDtpt`) reading `okhttp3.Handshake` -- a known, already-routed engine finding (the "A1" tag-
- *  confusion family, distinct from and unrelated to the `WebSocketListener` classfile-corruption bug v1.4
- *  Phase 30 already fixed). The server's five routes (including query-string filtering) and the full
+ *  `okhttp3.RequestBody` for request-body construction. This file previously kept `java.net.http.HttpClient`
+ *  here because constructing a real `OkHttpClient` (via its `Builder().build()`'s reachable closure) hit a
+ *  `scala.MatchError: 162` (TASTY tag `APPLIEDtpt`) reading `okhttp3.Handshake` -- that whole A1 tag-
+ *  confusion family (distinct from and unrelated to the `WebSocketListener` classfile-corruption bug v1.4
+ *  Phase 30 already fixed) is now FIXED (v1.4 Phase 34.1, A1FIX-01). Swapping the actual transport to
+ *  `OkHttpClient` is still NOT done here -- that is a separate change, out of A1FIX-02's own scope (routing
+ *  dispatch only), and has not been re-measured since the fix landed. `build.sbt`'s `OkioReal` configuration
+ *  (real, unmanaged `okio-jvm`, substituted in place of Kettle's own derived jar for `okhttp-jvm`'s
+ *  transitive dependency) stays in place regardless -- it exists for the separate, still-real `okio.ByteString`
+ *  finding `RequestBody.create`'s own overload resolution hits (34-03/README.md "What this found"), which
+ *  this plan does not touch. The server's five routes (including query-string filtering) and the full
  *  success/failure exercise below are unchanged from the original OkHttp-based design -- only the HTTP
  *  transport library is different; request bodies are real, derived `okhttp3.RequestBody` instances. */
 object HttpSection:
