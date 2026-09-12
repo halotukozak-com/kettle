@@ -23,16 +23,17 @@ import kotlin.io.path.outputStream
  * matching `TASTY` attribute, plus generated `.tasty`, plus runtime-backing classes — resolves in real
  * scalac and a `-Werror` Scala 3 consumer EXECUTES a concrete value against it.
  *
- * Must be run on BOTH Scala 3 matrix legs (3.3.8 and 3.8.4) INDEPENDENTLY. A per-leg divergence is a
- * reportable ADJUST-SCOPE finding for 19-04 to write into the verdict — never something to paper over or
- * work around here.
+ * Must be run on BOTH Scala 3 matrix legs (3.3.8 and, as of Phase 35, 3.9.0) INDEPENDENTLY. A per-leg
+ * divergence is a reportable ADJUST-SCOPE finding for 19-04 (or, on the current matrix, 35-05) to write
+ * into the verdict — never something to paper over or work around here.
  *
  * Also carries the three negative controls that make Blocker A falsifiable rather than merely
  * demonstrated: a mismatched TASTY UUID produces a loud dotty failure under `-Werror`; a bare `.tasty`
  * with no attributed sibling `.class` never RUNG-3-EXECUTES on either leg, though — a genuine, MEASURED
- * per-leg divergence from the research assumption — it does actually COMPILE on 3.8.4 (not 3.3.8); and the
- * original toy jar must NOT be present ahead of the derived jar on the classpath (delivery is
- * substitution, never prepending).
+ * per-leg divergence from the research assumption — it does actually COMPILE on 3.8.4 (and, re-measured
+ * and confirmed identical on 3.9.0, Phase 35 / 2026-09-12), just not on 3.3.8; and the original toy jar
+ * must NOT be present ahead of the derived jar on the classpath (delivery is substitution, never
+ * prepending).
  */
 class ConsumerJarProofTest {
     private fun derivedJar(tmp: Path) =
@@ -287,11 +288,12 @@ class ConsumerJarProofTest {
                     "expected p.x to fail to COMPILE against a bare .tasty on 3.3.8 (matches 02-01 ground " +
                         "truth) -- got:\n${fieldResult.output}",
                 )
-            "3.8.4" ->
+            "3.9.0" ->
                 assertTrue(
                     fieldResult.success,
-                    "MEASURED 3.8.4 divergence from 3.3.8/19-RESEARCH.md: expected p.x to actually COMPILE " +
-                        "against a bare .tasty (a standalone-.tasty COMPILE-time mode exists on 3.8.4) -- " +
+                    "MEASURED 3.9.0 divergence from 3.3.8/19-RESEARCH.md, RE-CONFIRMED from 3.8.4 (Phase " +
+                        "35 / 2026-09-12): expected p.x to actually COMPILE against a bare .tasty (the " +
+                        "standalone-.tasty COMPILE-time mode first measured on 3.8.4 survives into 3.9.0) -- " +
                         "got:\n${fieldResult.output}",
                 )
             else -> error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
@@ -363,22 +365,23 @@ class ConsumerJarProofTest {
                     )
                 assertEquals(4, getterValue)
             }
-            "3.8.4" ->
+            "3.9.0" ->
                 assertFalse(
                     javaShapeResult.success,
-                    "MEASURED 3.8.4 divergence: expected p.getX() to FAIL to compile against a bare .tasty " +
-                        "on 3.8.4 -- once the .tasty resolves, it eclipses the real .class's own Java-interop " +
-                        "shape entirely (ToyKModule's own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
+                    "MEASURED 3.9.0 divergence, RE-CONFIRMED from 3.8.4 (Phase 35 / 2026-09-12): expected " +
+                        "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
+                        "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
+                        "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
                 )
             else -> error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
         }
 
         // Newest-leg-only EXPLICIT-flag scan (per 19-02-PLAN.md's <output> instructions): this is a
         // DIFFERENT, narrower question than the implicit default-resolution behaviour measured above -- does
-        // 3.8.4 advertise a NAMED CLI flag for classpath-level tasty resolution (distinct from the known
+        // 3.9.0 advertise a NAMED CLI flag for classpath-level tasty resolution (distinct from the known
         // single-file `-from-tasty` COMPILE mode)? Implemented WITHOUT new infrastructure, reusing
         // ScalaOracle.compile's own -help pass-through.
-        if (ScalaOracle.scalaVersion == "3.8.4") {
+        if (ScalaOracle.scalaVersion == "3.9.0") {
             val helpResult =
                 ScalaOracle.compile(
                     mapOf("Nothing0.scala" to "object Nothing0"),
@@ -387,7 +390,7 @@ class ConsumerJarProofTest {
                 )
             if (helpResult.output.isBlank()) {
                 println(
-                    "[CSPIKE-01] 3.8.4: -help produced no captured compiler output through ScalaOracle; " +
+                    "[CSPIKE-01] 3.9.0: -help produced no captured compiler output through ScalaOracle; " +
                         "falling back to this test's own behavioural result (measured above: compile-time " +
                         "resolution exists implicitly, execution always fails) as the standalone-.tasty-mode " +
                         "evidence -- textual flag scan unavailable.",
@@ -398,11 +401,11 @@ class ConsumerJarProofTest {
                 val classpathModeFlags = matches.filterNot { it == "-from-tasty" }
                 assertTrue(
                     classpathModeFlags.isEmpty(),
-                    "found what looks like a NAMED classpath-level tasty-resolution flag on 3.8.4: " +
+                    "found what looks like a NAMED classpath-level tasty-resolution flag on 3.9.0: " +
                         "$classpathModeFlags -- -help output:\n${helpResult.output}",
                 )
                 println(
-                    "[CSPIKE-01] 3.8.4 -help output scanned for a standalone-.tasty classpath-resolution " +
+                    "[CSPIKE-01] 3.9.0 -help output scanned for a standalone-.tasty classpath-resolution " +
                         "flag; all matches (informational, includes the known -from-tasty COMPILE mode): $matches",
                 )
             }
