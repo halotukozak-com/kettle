@@ -1,0 +1,35 @@
+Phase 35-02 Task 3, Part B -- LTS leg (3.3.8) full :kettle-tasty-emitter:test sweep
+======================================================================================
+Date: 2026-09-12
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks -PscalaTestVersion=3.3.8
+Run strictly AFTER Part A (the default 3.9.0 leg) fully completed -- never concurrently.
+Git HEAD sha: 6b59471c4b7830dbc08e8fa0ef2509ab7d371554 (Task 2's commit, same as Part A)
+
+Result: BUILD SUCCESSFUL in 1m 39s (14 actionable tasks: 14 executed)
+
+Real counts read from JUnit XML (kettle-tasty-emitter/build/test-results/test/*.xml, every
+<testsuite> element's own tests/failures/errors/skipped attributes summed -- never console grep):
+
+    classes  = 54
+    tests    = 438
+    failures = 0
+    errors   = 0
+    skipped  = 0
+
+This is byte-for-byte identical to Part A's own default-leg counts (54c/438t/0f) and to the
+pre-existing 34.1-02-through-34.1-08 baseline. This plan (35-02) only ADDED explicit "3.9.0" ->
+branches to six pre-existing version-conditional sites (Task 1's three, Task 2's three); every
+3.3.8 branch's own logic and expected values were left byte-unchanged (confirmed by this
+identical count, not merely assumed). No LTS-leg movement occurred.
+
+EVIDENCE HYGIENE (Part D)
+--------------------------
+git status --short after this sweep shows ZERO tracked-file modifications anywhere in the
+repository. The only untracked files present are:
+  - .planning/phases/34-milestone-acceptance/34-VERIFICATION.md (pre-existing, predates this plan
+    and this task, unrelated to kettle-tasty-emitter)
+  - .planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-02-emitter-sweep-scala-3.9.0.txt
+    (this plan's own Part A evidence file, written before this Part B run, intentionally kept)
+kettle-tasty-emitter's own test suite does not write physical evidence-transcript files as a side
+effect of running (unlike other modules' shared-recorder tests) -- there is nothing volatile to
+revert on this leg either.

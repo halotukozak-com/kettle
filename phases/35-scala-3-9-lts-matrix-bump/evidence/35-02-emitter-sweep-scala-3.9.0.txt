@@ -1,0 +1,43 @@
+Phase 35-02 Task 3, Part A -- default leg (3.9.0) full :kettle-tasty-emitter:test sweep
+==========================================================================================
+Date: 2026-09-12
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+Git HEAD sha: 6b59471c4b7830dbc08e8fa0ef2509ab7d371554 (Task 2's commit)
+
+Result: BUILD SUCCESSFUL in 2m 17s (14 actionable tasks: 14 executed)
+
+Real counts read from JUnit XML (kettle-tasty-emitter/build/test-results/test/*.xml, every
+<testsuite> element's own tests/failures/errors/skipped attributes summed -- never console grep):
+
+    classes  = 54
+    tests    = 438
+    failures = 0
+    errors   = 0
+    skipped  = 0
+
+DELTA ACCOUNTING (against the 54c/438t/0f baseline recorded by 34.1-02 Task 3, unchanged through
+34.1-08 per STATE.md)
+
+    classes:  54 -> 54   (+0c)
+    tests:    438 -> 438 (+0t)
+    failures: 0 -> 0     (+0f)
+
+This plan (35-02) adds no new tests -- it only edits the EXPECTED VALUES of six existing
+version-conditional branches (three in Task 1: TastyHeaderVersionTest's when-block,
+Scala3ShapeGroundTruthTest and StdlibSymbolsTest's "one of the two matrix legs" checks; three in
+Task 2: TastyGroundTruthTest's minor-stamp / section-layout / bare-.tasty-resolvability sites) plus
+two enabling fixes discovered during real measurement (TastyDump.kt's header-parsing rewrite;
+gradle/libs.versions.toml's tastyQuery 1.8.0 -> 1.9.0 bump, documented in
+35-02-tasty-query-decision.txt). None of these add or remove a @Test method, so a +0c/+0t delta is
+exactly what was expected, and it is exactly what was measured.
+
+UNATTRIBUTED DELTAS: 0
+
+EVIDENCE HYGIENE (Part D)
+--------------------------
+git status --short after this sweep shows ZERO tracked-file modifications and ZERO new untracked
+files anywhere in the repository (the pre-existing untracked
+.planning/phases/34-milestone-acceptance/34-VERIFICATION.md predates this plan and this task, and
+is unrelated to kettle-tasty-emitter). kettle-tasty-emitter's own test suite does not write physical
+evidence-transcript files as a side effect of running (unlike other modules' shared-recorder
+tests) -- there is nothing to revert and nothing new to keep.
