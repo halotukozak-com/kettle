@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34.1 complete, Phase 35
-  in progress — 35-01/02/03/04 of 6 complete)
+  in progress — 35-01/02/03/04/05 of 6 complete)
 
 ## Phases
 
@@ -796,8 +796,8 @@ Plans:
   `when` blocks answering RESEARCH Open Question 1, 1 previously-silently-skipped scan), both-legs sweep — completed 2026-09-12
 - [x] 35-04-PLAN.md — docs: the two SC4-named docs plus README/USAGE/FEATURE_PARITY; the tastyCore
   "coincidence of timing" and "Scala 3.9 is the next LTS" claims rewritten (build-free plan) — completed 2026-09-12
-- [ ] 35-05-PLAN.md — Arrow rung-3 real derive -> real scalac 3.9.0 compile -> real JVM execution; every
-  still-open residual routed forward by name with a dated 3.9.0 reading
+- [x] 35-05-PLAN.md — Arrow rung-3 real derive -> real scalac 3.9.0 compile -> real JVM execution; every
+  still-open residual routed forward by name with a dated 3.9.0 reading — completed 2026-09-12
 - [ ] 35-06-PLAN.md — CLOSING: full blanket both-legs gate on the new matrix, frozen boundary,
   `35-GATE-EVIDENCE.md`, SC5's stale `Handshake` wording corrected, SCALA39-01/02 ticked
 
@@ -805,7 +805,7 @@ Plans:
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 in progress — 35-01/02/03/04 of 6 complete).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 in progress — 35-01/02/03/04/05 of 6 complete).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -844,7 +844,7 @@ Plans:
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
-| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 4/6            | In Progress | -          |
+| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 5/6            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
