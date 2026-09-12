@@ -78,7 +78,7 @@ class TastyHeaderVersionTest {
         assertEquals(3, kettleMinor)
         when (ScalaOracle.scalaVersion) {
             "3.3.8" -> assertEquals(3, scalacMinor, "the LTS floor compiler should stamp 28.3")
-            "3.8.4" -> assertEquals(8, scalacMinor, "the latest compiler should stamp 28.8")
+            "3.9.0" -> assertEquals(9, scalacMinor, "the latest compiler should stamp 28.9")
             else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
         }
     }

@@ -54,11 +54,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       # VERSCFG-03: the inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
-      # file carrying a Kotlin or Scala 3 test-matrix version number. Two documented exceptions in
+      # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
       # gradle/libs.versions.toml: tastyCore (Kettle's own production compile dependency, deliberately pinned
-      # independently of the test matrix, happens to share kettleScalaLatestVersion's value today) and
+      # independently of the test matrix, happens to share kettleScalaLatestVersion's value today),
       # kotlinMetadataJvm (kettle-metadata-frontend's real runtime dependency, Phase 19 / v1.2, deliberately
-      # pinned independently of kettleKotlinVersion, happens to share its value today).
+      # pinned independently of kettleKotlinVersion, happens to share its value today), and tastyQuery
+      # (kettle-tasty-emitter's real StdlibSymbols production dependency, Phase 35-02, bumped 1.8.0 -> 1.9.0
+      # so it can read TASTY stamped by whatever the newest matrix leg's oracle actually produces -- its own
+      # rationale comment happens to name the matrix leg's literal version).
       - name: Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties
         run: |
           set -euo pipefail
@@ -68,7 +71,7 @@ jobs:
           OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$LTS" -e "$LATEST" \
             settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
             .github/workflows/ci.yml kettle-*/build.gradle.kts \
-            | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\)' || true)
+            | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
           if [ -n "$OFFENDERS" ]; then
             echo "Version literals must live only in gradle.properties. Offenders:" >&2
             echo "$OFFENDERS" >&2

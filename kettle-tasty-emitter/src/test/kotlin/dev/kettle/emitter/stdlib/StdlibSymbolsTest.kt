@@ -95,7 +95,7 @@ class StdlibSymbolsTest {
     fun `the oracle version under test is one of the two matrix legs`() {
         assertNotEquals("", ScalaOracle.scalaVersion)
         assertTrue(
-            ScalaOracle.scalaVersion == "3.3.8" || ScalaOracle.scalaVersion == "3.8.4",
+            ScalaOracle.scalaVersion == "3.3.8" || ScalaOracle.scalaVersion == "3.9.0",
             "unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion,
         )
     }
