@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 6/8 plans)
+  in progress at 7/8 plans)
 
 ## Phases
 
@@ -720,10 +720,23 @@ site blocked the original 34.1-05 DSL-swap plan, which was renumbered to 34.1-06
   Real `./run.sh` BUILD SUCCESSFUL (zero `BUILD FAILED`, full eight-request status sequence intact) and real
   `./verify.sh` exit 0, both captured; zero Kettle `src/main` changes; A1FIX-01/02 still unticked (only
   34.1-08 may tick them)
-- [ ] 34.1-07-PLAN.md — documentation: README's "What this found" moves the A1 family to Fixed (with the Lens /
-  Wildcard-JVM / Sorter qualifications), `post-v1.4-candidates.md` Thread 2 restructured around the tag family
-  with the Lens `owner = null` bug split into its own thread, `unsupported-construct-triage.md` § A1 split and
-  marked fixed — the CONTEXT.md item-5 conflation correction
+- [x] 34.1-07-PLAN.md — COMPLETE 2026-09-12: documentation. `examples/consumer-showcase/README.md`'s "What
+  this found" moves the A1 tag-confusion family from "Still residual" to "Fixed (v1.4)" as a fifth bullet
+  (A1FIX-01/02, all four real call sites named: `identTpt`/`classLevelTypeParam`/`selfAwareCtorParamTpt`/
+  `classParentApply`; `Handshake`/`MediaType`/`RoutingHttpHandler` re-verified fixed), immediately followed by
+  precise qualifications (Lens `owner = null` bug, `Wildcard`'s JVM-execution defect, `Sorter`'s
+  cyclic-reference gap — all confirmed separate, still open); the "What actually runs" table and the abridged
+  `run.sh` transcript updated for the real routing DSL; a new still-residual bullet added for the separate
+  `kotlin.Array<T>` vararg route-around; `okio.ByteString`'s A1 status left explicitly unmeasured.
+  `post-v1.4-candidates.md` Thread 2 retitled/rewritten as the A1 family itself (FIXED, per-manifestation
+  verdicts including `AppliedIntRepo` and the golden-byte-risk's real `UNEXPECTED: 0` outcome), new Thread 2b
+  splits out the Lens bug (CONFIRMED not part of A1), top-of-file bucket summary corrected, `> CORRECTION:`
+  blockquotes preserve prior framing. `unsupported-construct-triage.md` § A1 renamed to the tag family alone
+  (FIXED), `FBOUNDED_METHOD_TYPE_PARAMETER` moved to its own new bucket A7, new Lens bucket A6, three new
+  still-open entries (A8 `Wildcard`-JVM, A9 `Sorter` cyclic-reference, A10 `AppliedIntRepo`'s
+  `NoSuchMethodError` from 34.1-03), suggested-sequencing and both cross-references corrected. All three docs
+  agree; zero code changes (`git status --porcelain` confirmed exactly the three `files_modified`); A1FIX-01/02
+  still unticked (only 34.1-08 may tick them)
 - [ ] 34.1-08-PLAN.md — closing: FULL BLANKET both-legs gate (same 8 modules, strictly sequential) + Gradle-plugin
   subset + frozen-boundary re-derivation, `34.1-GATE-EVIDENCE.md` (five SC verdicts), and the ONLY plan that ticks
   A1FIX-01/A1FIX-02
@@ -761,7 +774,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (6/8 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (7/8 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -799,7 +812,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 6/8            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 7/8            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -945,6 +958,12 @@ non-vararg `routes(java.util.List<RoutingHttpHandler>)` overload, called fully q
 per this plan's own allowed route-around provision; `router.invoke(req)`, not `router(req)` (Kotlin `invoke`,
 not Scala `apply`). `verify.sh` extended with a seventh, DSL-exclusive fragment. Real `./run.sh` BUILD
 SUCCESSFUL and real `./verify.sh` exit 0, both captured; zero Kettle `src/main` changes; A1FIX-01/02 still
+unticked (only 34.1-08 may tick them). 34.1-07 (documentation) COMPLETE 2026-09-12: README's "What this
+found" moves the A1 family to Fixed (v1.4) with the Lens/Wildcard-JVM/Sorter qualifications named precisely;
+`post-v1.4-candidates.md` Thread 2 restructured around the now-fixed tag family with the Lens `owner = null`
+bug split into new Thread 2b; `unsupported-construct-triage.md` § A1 split (FBOUNDED_METHOD_TYPE_PARAMETER
+and the Lens bug each get their own new bucket, A7/A6; three new still-open entries A8/A9/A10 for
+Wildcard-JVM, Sorter, and AppliedIntRepo's NoSuchMethodError). Zero code changes anywhere; A1FIX-01/02 still
 unticked (only 34.1-08 may tick them). **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in
-progress — 6/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 07 (documentation — README's "What
-this found" moves the A1 family to Fixed).
+progress — 7/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 08 (closing — full blanket both-legs
+gate, `34.1-GATE-EVIDENCE.md`, A1FIX-01/02 ticked).
