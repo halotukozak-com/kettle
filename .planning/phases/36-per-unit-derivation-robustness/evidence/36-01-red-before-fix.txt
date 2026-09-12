@@ -1,12 +1,28 @@
+=== 36-01 Task 2 RE-SCOPE NOTE (2026-09-12) ===
+This file's fixture trigger changed from the plan's original LENS-01-shaped Kotlin source to a synthetic
+@kotlin.Metadata fault injection (a forged dangling type-parameter-id bound on LensInjector.inject's own
+type parameter R), per CONTEXT.md's own sanctioned "synthetic fault-injection point" fallback. The ORIGINAL
+measurement (four real LensInjector-shaped Kotlin sources, all refused upstream by kettle-mapper's Phase 31
+ENCLOSING_CLASS_TYPE_PARAM_BOUND guard before ever reaching the emitter -- proving LENS-01 itself is no
+longer reachable at this catch site) is preserved verbatim, unmodified, at
+../evidence/36-01-red-before-fix-v1-lens01-superseded.txt -- see PerUnitEmissionRobustnessTest.kt's own class
+KDoc ("RE-SCOPE NOTE") for the full rationale and mechanism. The gradle console output and JUnit XML below
+are the NEW, current RED measurement: the synthetic-metadata-injection fixture drives the REAL
+DerivedJarAssembler.assemble(...), which genuinely throws java.lang.IllegalArgumentException: "type-parameter
+reference 'T999' has no enclosing class to qualify it" out of Scala3TreePickler.typeRef -- the exact
+whole-jar-abort failure mode ROBUST-01 exists to close, and the exact throw site/exception shape LENS-01
+itself would have exercised.
+
+=== gradle console + JUnit XML (this session's re-scoped measurement) ===
 > Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
 > Task :kettle-tasty-emitter:processResources NO-SOURCE
 > Task :kettle-mapper:processResources NO-SOURCE
-> Task :kettle-metadata-frontend:processResources NO-SOURCE
 > Task :kettle-consumer:processResources NO-SOURCE
 > Task :kettle-consumer:processTestResources NO-SOURCE
 > Task :kettle-testkit:compileDataEnumSealedFixtureKotlin UP-TO-DATE
@@ -15,27 +31,27 @@
 > Task :kettle-testkit:compileDataEnumSealedFixtureJava NO-SOURCE
 > Task :kettle-model:processResources NO-SOURCE
 > Task :kettle-testkit:processDataEnumSealedFixtureResources NO-SOURCE
-> Task :kettle-model:classes UP-TO-DATE
 > Task :kettle-testkit:dataEnumSealedFixtureClasses UP-TO-DATE
-> Task :kettle-testkit:dataEnumSealedFixtureJar UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
 > Task :kettle-model:jar UP-TO-DATE
-> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
-> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
-> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:dataEnumSealedFixtureJar UP-TO-DATE
 > Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
 > Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
-> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
 > Task :kettle-tasty-emitter:compileJava NO-SOURCE
-> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
-> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
 > Task :kettle-mapper:compileJava NO-SOURCE
-> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
 > Task :kettle-tasty-emitter:classes UP-TO-DATE
 > Task :kettle-mapper:classes UP-TO-DATE
-> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
 > Task :kettle-metadata-frontend:jar UP-TO-DATE
 > Task :kettle-mapper:jar UP-TO-DATE
 > Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
 > Task :kettle-testkit:compileMrjarFixtureKotlin UP-TO-DATE
 > Task :kettle-testkit:compileMrjarFixtureJava NO-SOURCE
 > Task :kettle-consumer:compileKotlin UP-TO-DATE
@@ -43,32 +59,32 @@
 > Task :kettle-testkit:mrjarFixtureClasses UP-TO-DATE
 > Task :kettle-consumer:compileJava NO-SOURCE
 > Task :kettle-consumer:classes UP-TO-DATE
-> Task :kettle-consumer:jar UP-TO-DATE
 > Task :kettle-testkit:mrjarFixtureJar UP-TO-DATE
+> Task :kettle-consumer:jar UP-TO-DATE
 > Task :kettle-testkit:mrjarFixtureMultiReleaseJar UP-TO-DATE
 > Task :kettle-testkit:generateSigningKeystore UP-TO-DATE
-> Task :kettle-consumer:compileTestKotlin UP-TO-DATE
-> Task :kettle-consumer:compileTestJava NO-SOURCE
-> Task :kettle-consumer:testClasses UP-TO-DATE
 > Task :kettle-testkit:compileSignedFixtureKotlin UP-TO-DATE
 > Task :kettle-testkit:compileSignedFixtureJava NO-SOURCE
 > Task :kettle-testkit:processSignedFixtureResources NO-SOURCE
 > Task :kettle-testkit:signedFixtureClasses UP-TO-DATE
+> Task :kettle-consumer:compileTestKotlin UP-TO-DATE
+> Task :kettle-consumer:compileTestJava NO-SOURCE
+> Task :kettle-consumer:testClasses UP-TO-DATE
 > Task :kettle-testkit:signedFixtureJar UP-TO-DATE
 > Task :kettle-testkit:signedFixtureSignedJar UP-TO-DATE
 
 > Task :kettle-consumer:test
 
 PerUnitEmissionRobustnessTest > the other units still derive into the completed jar despite the throwing unit(Path) FAILED
-    org.opentest4j.AssertionFailedError at PerUnitEmissionRobustnessTest.kt:142
+    java.lang.IllegalArgumentException at PerUnitEmissionRobustnessTest.kt:142
 
 PerUnitEmissionRobustnessTest > the emission-failure skip message names the unit and the causing exception(Path) FAILED
-    java.util.NoSuchElementException at PerUnitEmissionRobustnessTest.kt:151
+    java.lang.IllegalArgumentException at PerUnitEmissionRobustnessTest.kt:142
 
 PerUnitEmissionRobustnessTest > a throwing unit is recorded as a located skip instead of aborting the whole jar(Path) FAILED
-    org.opentest4j.AssertionFailedError at PerUnitEmissionRobustnessTest.kt:130
+    java.lang.IllegalArgumentException at PerUnitEmissionRobustnessTest.kt:142
 
-5 tests completed, 3 failed
+4 tests completed, 3 failed
 
 > Task :kettle-consumer:test FAILED
 
@@ -81,132 +97,75 @@ Execution failed for task ':kettle-consumer:test'.
 * Try:
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
-BUILD FAILED in 14s
+BUILD FAILED in 12s
 23 actionable tasks: 1 executed, 22 up-to-date
-EXIT=1
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="dev.kettle.consumer.PerUnitEmissionRobustnessTest" tests="5" skipped="0" failures="3" errors="0" timestamp="2026-09-12T17:35:54.186Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="10.846">
+<testsuite name="dev.kettle.consumer.PerUnitEmissionRobustnessTest" tests="4" skipped="0" failures="3" errors="0" timestamp="2026-09-12T18:03:58.688Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="9.328">
   <properties/>
-  <testcase name="the other units still derive into the completed jar despite the throwing unit(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="6.188">
-    <failure message="org.opentest4j.AssertionFailedError: the skipped unit must not have emitted a .tasty ==&gt; expected: &lt;false&gt; but was: &lt;true&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: the skipped unit must not have emitted a .tasty ==&gt; expected: &lt;false&gt; but was: &lt;true&gt;
-	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
-	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
-	at org.junit.jupiter.api.AssertFalse.failNotFalse(AssertFalse.java:63)
-	at org.junit.jupiter.api.AssertFalse.assertFalse(AssertFalse.java:36)
-	at org.junit.jupiter.api.Assertions.assertFalse(Assertions.java:239)
-	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.the other units still derive into the completed jar despite the throwing unit(PerUnitEmissionRobustnessTest.kt:142)
+  <testcase name="the other units still derive into the completed jar despite the throwing unit(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="5.862">
+    <failure message="java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it" type="java.lang.IllegalArgumentException">java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1146)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1395)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1387)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:987)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1089)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:616)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:155)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.derive(PerUnitEmissionRobustnessTest.kt:142)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.the other units still derive into the completed jar despite the throwing unit(PerUnitEmissionRobustnessTest.kt:177)
 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 </failure>
   </testcase>
-  <testcase name="the in-process fixture jar compiles and carries all four units(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.294"/>
-  <testcase name="DIAGNOSTIC -- inspect mapperUnsupported for the LensInjector trigger(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.32"/>
-  <testcase name="the emission-failure skip message names the unit and the causing exception(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="0.756">
-    <failure message="java.util.NoSuchElementException: List is empty." type="java.util.NoSuchElementException">java.util.NoSuchElementException: List is empty.
-	at kotlin.collections.CollectionsKt___CollectionsKt.single(_Collections.kt:619)
-	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.the emission-failure skip message names the unit and the causing exception(PerUnitEmissionRobustnessTest.kt:151)
+  <testcase name="the in-process fixture jar compiles and carries all four units(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.251"/>
+  <testcase name="the emission-failure skip message names the unit and the causing exception(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.12">
+    <failure message="java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it" type="java.lang.IllegalArgumentException">java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1146)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1395)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1387)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:987)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1089)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:616)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:155)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.derive(PerUnitEmissionRobustnessTest.kt:142)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.the emission-failure skip message names the unit and the causing exception(PerUnitEmissionRobustnessTest.kt:191)
 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 </failure>
   </testcase>
-  <testcase name="a throwing unit is recorded as a located skip instead of aborting the whole jar(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.204">
-    <failure message="org.opentest4j.AssertionFailedError: expected exactly one located skip, got: [] ==&gt; expected: &lt;1&gt; but was: &lt;0&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected exactly one located skip, got: [] ==&gt; expected: &lt;1&gt; but was: &lt;0&gt;
-	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
-	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
-	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
-	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
-	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
-	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.a throwing unit is recorded as a located skip instead of aborting the whole jar(PerUnitEmissionRobustnessTest.kt:130)
+  <testcase name="a throwing unit is recorded as a located skip instead of aborting the whole jar(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="0.996">
+    <failure message="java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it" type="java.lang.IllegalArgumentException">java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1146)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1395)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1387)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:987)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1089)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:616)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:155)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.DerivedJarAssembler.assembleFromModule(DerivedJarAssembler.kt:128)
+	at dev.kettle.consumer.DerivedJarAssembler.assemble(DerivedJarAssembler.kt:78)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.derive(PerUnitEmissionRobustnessTest.kt:142)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.a throwing unit is recorded as a located skip instead of aborting the whole jar(PerUnitEmissionRobustnessTest.kt:168)
 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
 </failure>
   </testcase>
-  <system-out><![CDATA[[DIAGNOSTIC] skipped=[]
-[DIAGNOSTIC] mapperUnsupported=[UnsupportedFeature(construct=ENCLOSING_CLASS_TYPE_PARAM_BOUND, declarationKind=type parameter, declarationName=kettle.robustness.LensInjector.invoke.R, reason=its upper bound references the enclosing class's type parameter 'OUT', which Kettle cannot qualify when pickling a method-level type parameter; the member is skipped (v1.5 candidate — see .planning/research/post-v1.4-candidates.md § Thread 2), location=RobustnessFixture.kt)]
-]]></system-out>
+  <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
-
-===============================================================================
-BLOCKER FINDING (36-01 Task 2) -- measured 2026-09-12, all three fixture-trigger
-shapes attempted, none reproduce an emission-time throw:
-
-Shape 1 (plan's literal fixture source):
-    class LensInjector<IN, OUT> {
-        fun <R : OUT> inject(value: R, target: IN): IN = target
-    }
-  -> assemble() returns normally, result.skipped.size == 0, LensInjector.tasty IS
-     present in the derived jar (emitted cleanly).
-
-Shape 2 (plan's CONTINGENCY step 1, operator invoke only):
-    class LensInjector<IN, OUT> {
-        operator fun <R : OUT> invoke(value: R, target: IN): IN = target
-    }
-  -> Same result: assemble() returns normally, 0 skips, .tasty present.
-
-Shape 3 (plan's CONTINGENCY step 1, operator invoke + BiDiLens together):
-    class LensInjector<IN, OUT> {
-        operator fun <R : OUT> invoke(value: R, target: IN): IN = target
-    }
-    class BiDiLens<IN, OUT>(val get: (IN) -> OUT) {
-        fun <R : OUT> map(f: (OUT) -> R): R = f(get(TODO()))
-    }
-  -> Same result: assemble() returns normally, 0 skips, both units' .tasty present.
-
-Shape 4 (36-RESEARCH.md's OWN "Recommended shape of the fix" fixture literal, ==
-the exact minimized shape research cited as "the real, still-open LENS-01 root
-cause"):
-    class LensInjector<IN, OUT> {
-        fun <R : OUT> invoke(extract: (IN) -> R): R = TODO()
-    }
-  -> Same result: assemble() returns normally, 0 skips, .tasty present.
-
-ROOT CAUSE OF THE MISMATCH (found by reading kettle-mapper/src/main/kotlin/dev/kettle/mapper/
-KotlinToScala3Mapper.kt:1620-1644, a file 36-RESEARCH.md's own "Primary/Secondary Sources"
-list never cites):
-
-    // Phase 31 / PROJECT.md 2026-09-09 user decision: a METHOD or CONSTRUCTOR type parameter
-    // whose upper bound references an ENCLOSING CLASS type parameter crashes
-    // Scala3TreePickler.defDef -> selfAwareConstructorLevelTypeParam(owner = null) and,
-    // because the emit loop has no per-unit catch, aborts the WHOLE jar (3 real
-    // org.http4k.lens.* units). Refuse the member instead.
-    if (ownerIsMethod && enclosingClassTypeParamNames.isNotEmpty()) {
-        val offending = remainingBounds.firstNotNullOfOrNull { ... }
-        if (offending != null) {
-            refuse(UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND, ...)
-            return null
-        }
-    }
-
-Phase 31 ALREADY added a kettle-mapper-level `refuse()` for exactly this shape (construct
-ENCLOSING_CLASS_TYPE_PARAM_BOUND), confirmed by an added diagnostic test run against this
-plan's own Shape 4 fixture:
-
-    [DIAGNOSTIC] skipped=[]
-    [DIAGNOSTIC] mapperUnsupported=[UnsupportedFeature(construct=ENCLOSING_CLASS_TYPE_PARAM_BOUND,
-      declarationKind=type parameter, declarationName=kettle.robustness.LensInjector.invoke.R,
-      reason=its upper bound references the enclosing class's type parameter 'OUT', which Kettle
-      cannot qualify when pickling a method-level type parameter; the member is skipped (v1.5
-      candidate -- see .planning/research/post-v1.4-candidates.md § Thread 2),
-      location=RobustnessFixture.kt)]
-
-This means the offending METHOD is refused at the MAPPER layer (mapped.units never contains a
-unit that would reach Scala3TreePickler.typeRef's requireNotNull(owner) for this bound) --
-LensInjector's class-level unit itself still gets mapped (minus the refused method) and emits
-cleanly. LENS-01 is therefore structurally INVISIBLE to DerivedJarAssembler's emission-time
-catch site TODAY, exactly like the A1 tag-confusion family was already known to be (36-RESEARCH.md
-correctly ruled out A1 for the same reason, but incorrectly treated LENS-01 as still reachable --
-it stopped being reachable the moment Phase 31's mapper-level refuse landed, which predates this
-plan).
-
-Per 36-01-PLAN.md Task 2's own CONTINGENCY step 2: "If it STILL does not throw: STOP. Do not
-proceed to Task 3 with an unproven fixture. ... report back as a BLOCKER so the trigger can be
-re-chosen (a synthetic fault-injection seam is CONTEXT.md-sanctioned fallback, but it is a scope
-decision, not an executor one)."
-
-Executing agent STOPPED here per this explicit instruction. See 36-01-SUMMARY.md for the full
-blocker report and reset-state before Task 3.
-===============================================================================
