@@ -37,8 +37,8 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 7/8 plans)
+- 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34.1 complete, Phase 35
+  planned)
 
 ## Phases
 
@@ -170,7 +170,9 @@ specific real-world failure is gone — never typecheck-only proof.
   second and last user and should not have to re-measure. **Phase 33 WAS its second and last use** (33-06,
   2026-09-10) — see `33-GATE-EVIDENCE.md` § "Dependency-scoped gate" for the re-verified per-module table
   (re-verified against 33-03's own proposal, MATCHES exactly). Phase 34 reverts to the full blanket
-  both-legs gate, as already documented above.
+  both-legs gate, as already documented above. **Phase 34.1 ALSO used the FULL blanket both-legs gate**
+  (34.1-08, 2026-09-12) — a `kettle-tasty-emitter` `src/main` change is the most golden-byte-sensitive kind of
+  change in this project, so no dependency-scoping was applied; see `34.1-GATE-EVIDENCE.md` § SC5.
 
 - [x] **Phase 30: Corrupted Classfile — Root-Cause & Fix** — the most severe of the five findings (real
   bytecode corruption crashing scalac's own classfile reader on `WebSocketListener.class`, not merely a
@@ -193,12 +195,13 @@ specific real-world failure is gone — never typecheck-only proof.
   drops its v1.3 JDK workarounds and consumes the REAL http4k/kotlinx-datetime/OkHttp libraries end-to-end on
   a real JVM, the milestone's own falsifiable proof that all four fixes hold together — **Requirements**:
   EXAMPLE-01 — completed 2026-09-11
-- [ ] **Phase 34.1: A1 Tag-Confusion Family Fix** (INSERTED 2026-09-11) — re-derive and land the diagnosed
+- [x] **Phase 34.1: A1 Tag-Confusion Family Fix** (INSERTED 2026-09-11) — re-derived and landed the diagnosed
   `semantic`-flag fix for the `scala.MatchError: 162`/`APPLIEDtpt` vs `APPLIEDtype` tag-confusion family on
-  current mainline, re-verify 4 of 5 known manifestations (Handshake, MediaType, RoutingHttpHandler, plus
-  Wildcard fixed at compile only), swap `examples/consumer-showcase`'s `EventApi` to the real http4k
-  `bind`/`routes` DSL, correct the Lens/FBOUNDED_METHOD_TYPE_PARAMETER triage-doc conflation — **Requirements**:
-  A1FIX-01, A1FIX-02
+  current mainline (four call sites, not the originally-diagnosed three — `classParentApply` discovered mid-
+  phase), re-verified `Handshake`/`MediaType`/`RoutingHttpHandler` fixed rung-3, swapped `examples/
+  consumer-showcase`'s `EventApi` to the real http4k `bind`/`routes` DSL, corrected the Lens/
+  FBOUNDED_METHOD_TYPE_PARAMETER triage-doc conflation — **Requirements**: A1FIX-01, A1FIX-02 — completed
+  2026-09-12
 - [ ] **Phase 35: Scala 3.9 LTS Matrix Bump** — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the
   `3.3.8` LTS floor — 3.3 stays actively maintained one year past 3.9.0), bump `tasty-core` if 3.9 needs it,
   re-run the full v1.4 milestone gate on the new matrix. Cross-cutting infra, deliberately its own closing
@@ -737,9 +740,23 @@ site blocked the original 34.1-05 DSL-swap plan, which was renumbered to 34.1-06
   `NoSuchMethodError` from 34.1-03), suggested-sequencing and both cross-references corrected. All three docs
   agree; zero code changes (`git status --porcelain` confirmed exactly the three `files_modified`); A1FIX-01/02
   still unticked (only 34.1-08 may tick them)
-- [ ] 34.1-08-PLAN.md — closing: FULL BLANKET both-legs gate (same 8 modules, strictly sequential) + Gradle-plugin
-  subset + frozen-boundary re-derivation, `34.1-GATE-EVIDENCE.md` (five SC verdicts), and the ONLY plan that ticks
-  A1FIX-01/A1FIX-02
+- [x] 34.1-08-PLAN.md — COMPLETE 2026-09-12: closing plan. FULL BLANKET both-legs gate (same 8 modules,
+  strictly sequential): default leg 224c/1614t/0f (`+2c/+7t` vs Phase 34's own closing baseline, fully
+  attributed by name, `UNATTRIBUTED DELTAS: 0`); LTS leg 224c/1614t/0f/3-skip (identical totals to the default
+  leg, differing only by the pre-existing `ExtensionAmbiguityAcceptanceTest` skips); Gradle-plugin transform
+  regression subset 10c/30t/0f, exact match to every prior phase. Frozen boundary re-derived against git-log
+  anchor `6bc4a13` (parent of Phase 34.1's own first commit): exactly ONE `src/main` file changed repository-
+  wide across the whole phase (`Scala3TreePickler.kt`, edited twice by 34.1-02 and 34.1-05); one unrelated,
+  already-merged, pre-planning CI guard fix (`.github/workflows/ci.yml`, commit `8c84a76`) fully diagnosed as
+  NOT a scope violation by any 34.1 plan. Wrote `34.1-GATE-EVIDENCE.md` — five `## Verdict: PASS` sections
+  (SC1-SC5) each quoting real committed evidence verbatim, plus a Frozen boundary section and a Residuals
+  routed forward list confirming zero new (sixth) v1.4 engine gap found this phase. Hand-edited
+  `REQUIREMENTS.md` (A1FIX-01/A1FIX-02 ticked Validated, Traceability rows updated, Coverage 13/15 Validated /
+  2/15 Pending, a new dated closing paragraph), `ROADMAP.md` (this file — Phase 34.1 `[x]` complete, all 8
+  plans listed, Progress row 8/8, top-of-file/v1.4-summary status lines brought current through Phase 34.1),
+  and `STATE.md` (Phase 34.1 COMPLETE, pointed at Phase 35) — all hand-edited, no `gsd-tools` state-mutating
+  subcommand invoked anywhere. A1FIX-01/A1FIX-02 are the ONLY requirement IDs this phase ticks, and this is
+  the ONLY plan that ticks them.
 
 ### Phase 35: Scala 3.9 LTS Matrix Bump
 
@@ -774,7 +791,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (7/8 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -812,7 +829,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 7/8            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -853,13 +870,14 @@ copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
 `*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 5/7 phases, 30 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+**v1.4: 6/7 phases, 35 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
 15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
-BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1
+BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1 ✅
 (inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
 Fix) inserted 2026-09-11 by user decision — an isolated-worktree diagnosis root-caused and prototyped a fix
 for the recurring `scala.MatchError: 162` family tracked since Phase 30 as a v1.5 candidate; the user chose
-to pull it into v1.4 now rather than defer. Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user
+to pull it into v1.4 now rather than defer. Closed 2026-09-12 (A1FIX-01/02) — see its own closing paragraph
+below. Phase 35 (Scala 3.9 LTS matrix bump) added 2026-09-09 by user
 decision — a cross-cutting infra bump given its own dedicated closing phase rather than folded into an
 engine-fix phase. First milestone since
 v1.2 Phase 22 to lift the `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`
@@ -964,6 +982,23 @@ found" moves the A1 family to Fixed (v1.4) with the Lens/Wildcard-JVM/Sorter qua
 bug split into new Thread 2b; `unsupported-construct-triage.md` § A1 split (FBOUNDED_METHOD_TYPE_PARAMETER
 and the Lens bug each get their own new bucket, A7/A6; three new still-open entries A8/A9/A10 for
 Wildcard-JVM, Sorter, and AppliedIntRepo's NoSuchMethodError). Zero code changes anywhere; A1FIX-01/02 still
-unticked (only 34.1-08 may tick them). **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in
-progress — 7/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 08 (closing — full blanket both-legs
-gate, `34.1-GATE-EVIDENCE.md`, A1FIX-01/02 ticked).
+unticked (only 34.1-08 may tick them). 34.1-08 (closing plan) COMPLETE 2026-09-12: full blanket both-legs
+engine gate -- default leg 224c/1614t/0f (`+2c/+7t` vs Phase 34's own closing baseline, fully attributed by
+name to `A1ClassLevelFBoundShapeAcceptanceTest` and `A1FixtureProofTest`/`Http4kConsumerProofTest`'s two new
+methods, `UNATTRIBUTED DELTAS: 0`); LTS leg 224c/1614t/0f/3-skip (identical totals to the default leg,
+differing only by the pre-existing `ExtensionAmbiguityAcceptanceTest` skips); Gradle-plugin transform
+regression subset 10c/30t/0f, exact match to every prior phase. Frozen boundary re-derived against git-log
+anchor `6bc4a13` (parent of Phase 34.1's own first commit) over the FULL 34.1-01-through-34.1-08 range:
+exactly ONE `src/main` file changed repository-wide across the whole phase (`Scala3TreePickler.kt`, edited
+twice by 34.1-02 and 34.1-05, net effect still one file); one unrelated, already-merged, pre-planning CI
+guard fix (`.github/workflows/ci.yml`, commit `8c84a76`, dated before this phase's own planning commit)
+fully diagnosed as NOT a scope violation by any 34.1 plan. Wrote `34.1-GATE-EVIDENCE.md` -- five
+`## Verdict: PASS` sections (SC1-SC5) each quoting real committed evidence verbatim, a Frozen boundary
+section, and a Residuals routed forward list confirming zero new (sixth) v1.4 engine gap found this phase.
+Hand-edited `REQUIREMENTS.md` (A1FIX-01/A1FIX-02 ticked Validated with measured notes, Traceability rows
+updated, Coverage 13/15 Validated / 2/15 Pending, a new dated closing paragraph), `ROADMAP.md` (this file --
+Phase 34.1 `[x]` complete with a real 34.1-08 outcome, Progress row 8/8 Complete, top-of-file/v1.4-summary
+status lines brought current through Phase 34.1), and `STATE.md` -- all hand-edited, re-read to confirm
+frontmatter parses; no `gsd-tools` state-mutating subcommand invoked anywhere. A1FIX-01/A1FIX-02 are the ONLY
+requirement IDs this phase ticks. **Validated: 13/15 requirements; Pending: SCALA39-01/02 (Phase 35).**
+Next: Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02.
