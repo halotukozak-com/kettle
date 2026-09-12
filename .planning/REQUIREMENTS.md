@@ -1,0 +1,115 @@
+# Requirements: Kettle v1.5 Engine Gap Closure
+
+**Defined:** 2026-09-12
+**Core Value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
+from Kettle-generated TASTY, no Java-interop fallback needed.
+
+## v1 Requirements
+
+Fixes for the five real, still-open Kettle engine gaps navigated around (not fixed) in
+`examples/consumer-showcase` during v1.4, plus two closely-related already-diagnosed items from the same
+generics/erasure and robustness surface. Each requirement is already root-caused (see
+`.planning/research/post-v1.4-candidates.md` and `.planning/research/unsupported-construct-triage.md`) —
+this is fix-and-regression-test work, not exploratory feature work, matching v1.4's own precedent.
+
+### Robustness
+
+- [ ] **ROBUST-01**: `DerivedJarAssembler.assembleFromModule`'s emit loop isolates each unit's derivation
+  failure with a per-unit `try/catch` — one throwing unit is recorded as a located skip and derivation of
+  the rest of the jar continues, instead of aborting the whole jar
+
+### Generics & Erasure
+
+- [ ] **LENS-01**: A method/constructor type parameter whose bound references an enclosing class type
+  parameter (e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }`) no longer throws
+  `IllegalArgumentException` at Kettle's emission time — confirmed fixed against real
+  `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`
+- [ ] **FBOUND-01**: A bounded method type parameter (`fun <T : Comparable<T>> maxOf(...)`) is no longer
+  erased to `Object` in the module-facade forwarder's descriptor, so the consumer call succeeds instead of
+  failing with a descriptor mismatch
+
+### Companion-Surface Backing
+
+- [ ] **COMPANION-01**: `@JvmField`-hoisted static constants on a Kotlin class (e.g. `Status.OK`,
+  `Status.CREATED`) are modeled with real classfile backing reachable from Scala, not as unbacked companion
+  getter methods — confirmed fixed against real `org.http4k.core.Status`
+- [ ] **COMPANION-02**: Kotlin invoke-style companion factories (`operator fun invoke`, e.g.
+  `Response(status, version)`) and their real, correctly-backed companion factory siblings (e.g.
+  `Response.create(...)`) are both callable from Scala under their real names — confirmed fixed against
+  real `org.http4k.core.Response`
+
+### Default-Parameter Bridging
+
+- [ ] **DEFAULTBRIDGE-01**: A Kotlin function using the compiler's internal `$default`/`OverloadMarker`
+  default-parameter overload-bridging convention derives a Scala-callable form (a real default value, or a
+  synthesized no-marker overload) instead of requiring an uncallable internal sentinel parameter — confirmed
+  fixed against real `kotlinx.datetime.TimeZoneKt.atStartOfDayIn`/`toInstant`
+
+### Generic Arrays
+
+- [ ] **VARARG-01**: A Kotlin `vararg` parameter of a generic type (`kotlin.Array<T>`) is consumable from
+  Scala — confirmed fixed against real `org.http4k.routing.routes(vararg RoutingHttpHandler)` and
+  `routes(vararg Pair<Method, HttpHandler>)`
+
+### Milestone Acceptance
+
+- [ ] **EXAMPLE-02**: `examples/consumer-showcase` is rewritten to use the real, idiomatic Kotlin API for all
+  five original gaps once fixed — real `Status.OK`, real `Response.create(...)`, real
+  `routes(vararg ...)`, real `Clock.System.now().toLocalDateTime(zone)`, real typed `Lens` API
+  (`Query.string()`, `Path.of()`, `Body.auto()`) — zero workarounds remaining, real derive → real scalac
+  compile → real JVM execution on both Scala 3 matrix legs
+
+## v2 Requirements
+
+Deferred to a future milestone. Tracked but not in this roadmap.
+
+### Fidelity Completeness (residual findings)
+
+- **A8**: `org.http4k.core.Wildcard`'s stale-default `Object.toString()` (real Kotlin `data object`
+  singleton's own `toString` not respected)
+- **A9**: `class Sorter<T : Comparable<T>>`'s self-referencing class-level f-bound cyclic-reference gap
+  (dotc `[E046]` error, needs a `TYPEREFsymbol`+prefix writer)
+- **A10**: `kettle.reach.AppliedIntRepo`'s `NoSuchMethodError` (generic-bridge boxing mismatch)
+- The broader `unsupported-construct-triage.md` backlog (Buckets B/C/D — value-class deep cuts, delegated
+  properties, general nested-class hosting, `reified` curated helpers, `Raise` DSL, HKT)
+
+### Delivery & Tooling
+
+- **METALS-01**: IntelliJ's native sbt importer not resolving Kettle's classpath substitution (Metals/BSP
+  already works)
+- **`kettle-runtime`**: manual coroutine-interop helpers (`Deferred`/`Flow` → Scala equivalents)
+- Codebase comment de-slop (GSD-agnostic comment pass) — user chose to wait until fidelity work stops
+  churning the engine core
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| A8/A9/A10 (Wildcard toString, Sorter cyclic-reference, AppliedIntRepo NoSuchMethodError) | Newer, smaller, independent findings surfaced only once v1.4's A1 fix unblocked far enough to reach them — each its own contained investigation, not part of this milestone's already-diagnosed five-gap scope |
+| `METALS-01`, `kettle-runtime`, comment de-slop | Explicit prior user decisions to defer/wait, unchanged by this scoping pass |
+| General fidelity-completeness backlog (Buckets B/C/D) | Bigger, less-diagnosed surface than this milestone's seven already-root-caused items; its own future milestone |
+| A true scala-cli-native wrapper (`SCALACLI-02`), `DOCTOR-01`, Scala 2 → TASTY | Unchanged from prior milestones' own explicit deferrals |
+
+## Traceability
+
+Which phases cover which requirements. Filled during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| ROBUST-01 | TBD | Pending |
+| LENS-01 | TBD | Pending |
+| FBOUND-01 | TBD | Pending |
+| COMPANION-01 | TBD | Pending |
+| COMPANION-02 | TBD | Pending |
+| DEFAULTBRIDGE-01 | TBD | Pending |
+| VARARG-01 | TBD | Pending |
+| EXAMPLE-02 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 8 total
+- Mapped to phases: 0 (roadmap not yet created)
+- Unmapped: 8 ⚠️ (expected — filled by `/gsd:new-milestone`'s roadmapper step)
+
+---
+*Requirements defined: 2026-09-12*
+*Last updated: 2026-09-12 after initial definition*
