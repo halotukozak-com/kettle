@@ -25,6 +25,16 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kctfork.core)
+    // ROBUST-01 (36-01 Task 2 re-scope): PerUnitEmissionRobustnessTest forges one compiled unit's
+    // @kotlin.Metadata annotation (via kotlin-metadata-jvm's KmClass read/mutate/write round trip, over an
+    // ASM-read/rewritten AnnotationNode) to inject a synthetic, dangling type-parameter-id bound -- a
+    // deliberately malformed but structurally valid TEST fixture, not a hook into any src/main file. Both
+    // are already `implementation`-scoped transitive deps of :kettle-metadata-frontend (its own
+    // build.gradle.kts) but that scope does not leak to a consumer's compile classpath, hence test-scoped
+    // here too.
+    testImplementation(libs.kotlin.metadata.jvm)
+    testImplementation(libs.asm)
+    testImplementation(libs.asm.tree)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
