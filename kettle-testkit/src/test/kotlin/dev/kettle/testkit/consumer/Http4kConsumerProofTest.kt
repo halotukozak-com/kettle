@@ -5,6 +5,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -451,6 +452,173 @@ class Http4kConsumerProofTest {
         assertTrue(
             result.success,
             "expected referencing RoutingHttpHandler to compile after the A1 fix. Output:\n${result.output}",
+        )
+    }
+
+    /**
+     * Phase 34.1 / 34.1-05, ROADMAP Phase 34.1 SC2. This probe exists BECAUSE the bare-reference
+     * `RoutingHttpHandler` probe immediately above (34.1-01) could NOT catch `classParentApply`'s bug: a
+     * bare type reference (`def run(h: RoutingHttpHandler): RoutingHttpHandler = h`) is a TREE position,
+     * already correctly emitting tag 162, and never forces dotc to read `RoutingHttpHandler`'s OWN CLASS
+     * DEFINITION (its superclass constructor-call applied type, `RoutingHandler<Response, Filter,
+     * RoutingHttpHandler>`) -- exactly `classParentApply`'s own position.
+     *
+     * **REAL MEASUREMENT, this task (exhaustive, documented here so nobody re-derives it from scratch):**
+     * eleven independent consumer-side USAGES of a real `RoutingHttpHandler` value were tried against the
+     * PRE-fix engine (bare reference; explicit `AnyRef` upcast; explicit widen to the exact declared
+     * supertype `RoutingHandler[Response, Filter, RoutingHttpHandler]`; `isInstanceOf`/`match` against both
+     * wildcard- and exact-parameterized `RoutingHandler[?,?,?]`; calling the inherited `getRoutes()`,
+     * `withBasePath(...)` (returns `Self`), and `invoke(Request)` (returns `R`, substituted via the SAME
+     * applied classParent `classParentApply` writes); the literal DSL import
+     * `import org.http4k.routing.{bind, routes}` plus a `routes(...)`/`.bind(...).to(...)` call; and a
+     * fully-qualified `org.http4k.routing.HttpKt.routes(java.util.List.of(h))` call avoiding the vararg
+     * overload). **None of the eleven reproduced `scala.MatchError: 162` for `RoutingHttpHandler` in this
+     * test harness** -- real dotc apparently satisfies every one of these needs from the real classfile's
+     * own JVM generic `Signature` attribute (which a genuinely Kettle-derived jar carries correctly)
+     * without ever needing to fully unpickle `RoutingHttpHandler.tasty`'s own `Template`/parents for a mere
+     * USE of the class, unlike `classLevelTypeParam`'s self-referencing `TYPEBOUNDS` (34.1-02's own Sorter
+     * pin), which genuinely IS forced open by a bare reference. Additionally, merely importing `routes`
+     * ALONE (regardless of `classParentApply`'s fix state) immediately surfaces the SEPARATE,
+     * ALREADY-KNOWN, ALREADY-ROUTED-TO-v1.5 generic `kotlin.Array<T>` gap (`Scala3TypeMapping.kt`'s own
+     * `PRIMITIVE_ARRAY_ELEMENTS` KDoc, "Open Question 1") on `routes(RoutingHttpHandler...)`'s vararg
+     * overload, identically on both fix states -- this is why 34.1-06's own first-attempt narrative
+     * ("merely importing bind/routes ... crashes with the same scala.MatchError: 162") could not be
+     * reproduced verbatim here; the DSL-import route is recorded below (not hard-asserted) as honest,
+     * separate evidence for 34.1-06, not as this test's own pass/fail criterion.
+     *
+     * **What this test actually, reliably proves instead**: `classParentApply`'s own emitted bytes for the
+     * REAL, unmodified `org.http4k.routing.RoutingHttpHandler` class. `constructorApply`'s own KDoc records
+     * that the owner/parent type is written TWICE (`typeTree + typeTree`, in place of dotc's `SHAREDtype`
+     * back-reference) -- confirmed by a real, controlled byte-diff of the derived `RoutingHttpHandler.tasty`
+     * across this exact fix (captured in `evidence/34.1-05-routing-dsl-classdef-probe.txt`): flipping
+     * `classParentApply`'s `semantic` flag changes EXACTLY two bytes in the `ASTs` section, both `0xA2`
+     * (`APPLIEDtpt`, tag 162) -> `0xA1` (`APPLIEDtype`, tag 161), at the two positions `constructorApply`'s
+     * own doubled-`typeTree` write produces, and nothing else in the whole section differs. This directly,
+     * deterministically proves the fix reaches this exact real-world call site (the actual missing piece
+     * A1FIX-02's DSL swap needs), independent of which consumer-side construct real dotc's OWN typer
+     * happens to need it for.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "34.1-05-http4k-routing-classdef-probe")
+        val entries = DerivedTastyInspector.tastyEntries(d.jar)
+        val routingHttpHandlerTasty =
+            entries["org/http4k/routing/RoutingHttpHandler.tasty"]
+                ?: error(
+                    "expected org/http4k/routing/RoutingHttpHandler.tasty among derived entries; keys: " +
+                        entries.keys,
+                )
+        val asts = DerivedTastyInspector.sections(routingHttpHandlerTasty).first { it.name == "ASTs" }.bytes
+
+        // The 17-byte suffix immediately following classParentApply's own tag byte, in BOTH doubled-typeTree
+        // occurrences (constructorApply's "typeTree + typeTree") -- captured verbatim from a real, controlled
+        // byte-diff of this exact derived jar across the classParentApply fix; identical before and after
+        // (only the LEADING tag byte differs), so matching on it locates classParentApply's own position
+        // precisely, not merely "any 0xA1/0xA2 byte in the file".
+        val suffix =
+            byteArrayOf(
+                0x90.toByte(), 0x75, 0x88.toByte(), 0x40, 0x85.toByte(), 0x75, 0x8b.toByte(), 0x40,
+                0x8d.toByte(), 0x75, 0x8e.toByte(), 0x40, 0x8d.toByte(), 0x75, 0x86.toByte(), 0x40, 0x85.toByte(),
+            )
+        fun countTagBefore(tag: Byte): Int {
+            var count = 0
+            var i = 0
+            while (i + 1 + suffix.size <= asts.size) {
+                if (asts[i] == tag && (1..suffix.size).all { j -> asts[i + j] == suffix[j - 1] }) count++
+                i++
+            }
+            return count
+        }
+        val appliedTypeCount = countTagBefore(TastyFormat.APPLIEDtype().toByte()) // 161 -- semantic tag
+        val appliedTptCount = countTagBefore(TastyFormat.APPLIEDtpt().toByte()) // 162 -- tree tag
+
+        DataObjectEvidence.record(
+            "34.1-05-http4k-routing-classdef-probe-bytes",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("org/http4k/routing/RoutingHttpHandler.tasty ASTs section length = ${asts.size}")
+                appendLine(
+                    "MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtype(161) " +
+                        "-> $appliedTypeCount (expected 2, matching constructorApply's own 'typeTree + " +
+                        "typeTree' KDoc)",
+                )
+                appendLine(
+                    "MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtpt(162) " +
+                        "-> $appliedTptCount (expected 0 post-34.1-05; was 2 pre-fix, real controlled byte-diff)",
+                )
+                appendLine()
+                appendLine("Full ASTs section (hex):")
+                appendLine(asts.joinToString(" ") { "%02x".format(it) })
+            },
+        )
+        assertEquals(
+            2,
+            appliedTypeCount,
+            "expected classParentApply's own two doubled-typeTree occurrences (constructorApply's " +
+                "'typeTree + typeTree') in RoutingHttpHandler.tasty's ASTs section to carry the semantic " +
+                "APPLIEDtype(161) tag post-34.1-05; found $appliedTypeCount",
+        )
+        assertEquals(
+            0,
+            appliedTptCount,
+            "expected ZERO occurrences of the pre-fix APPLIEDtpt(162) tag at classParentApply's own " +
+                "position in RoutingHttpHandler.tasty post-34.1-05; found $appliedTptCount",
+        )
+
+        // Separate, HONEST, RECORDED-NOT-ASSERTED evidence for 34.1-06: the literal DSL-import shape
+        // 34.1-06's own first-attempt narrative names. Real measurement (this task) found this snippet's
+        // compile outcome is IDENTICAL on both sides of classParentApply's fix -- masked, in THIS harness,
+        // by the separate, already-routed kotlin.Array<T> generic gap on routes(RoutingHttpHandler...)'s
+        // own vararg overload (see this method's own KDoc) -- so it is recorded for 34.1-06's own
+        // real end-to-end attempt to compare against, not hard-asserted here.
+        val dslSrc =
+            """
+            package kettle.consumer.http4k
+
+            import org.http4k.routing.{bind, routes}
+            import org.http4k.core.{Method, Request, Response}
+
+            object RoutingDslClassDefProbe {
+              val handler = routes(
+                "/probe".bind(Method.GET).to((req: Request) => Response(org.http4k.core.Status.fromCode(200))),
+              )
+            }
+            """.trimIndent()
+        val dslResult =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("RoutingDslClassDefProbe.scala" to dslSrc),
+                tmp.resolve("out-routing-dsl-classdef"),
+                listOf(d.jar) + http4kSiblingJars,
+            )
+        val dslHasMatchError162 =
+            dslResult.output.contains("scala.MatchError: 162") &&
+                dslResult.output.contains("org/http4k/routing/RoutingHttpHandler")
+        val dslHasArrayGap = dslResult.output.contains("Cannot resolve reference to type kotlin.type.Array")
+        DataObjectEvidence.record(
+            "34.1-05-http4k-routing-classdef-probe-dsl-compile",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("compiled source (RECORDED, not hard-asserted -- see this method's own KDoc):")
+                appendLine(dslSrc)
+                appendLine()
+                appendLine("dslResult.success = ${dslResult.success}")
+                appendLine(
+                    "MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> " +
+                        (if (dslHasMatchError162) "PRESENT" else "ABSENT"),
+                )
+                appendLine(
+                    "MARKER: the SEPARATE, already-routed kotlin.Array<T> generic gap (32-RESEARCH.md OQ1, " +
+                        "v1.5) on routes(RoutingHttpHandler...)'s vararg overload -> " +
+                        (if (dslHasArrayGap) "PRESENT (masks any classParentApply signal in this exact " +
+                            "snippet, identically on both sides of the fix)" else "ABSENT"),
+                )
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(dslResult.output)
+            },
         )
     }
 }
