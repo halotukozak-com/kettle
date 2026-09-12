@@ -4,6 +4,13 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // ROBUST-01: PerUnitEmissionRobustnessTest drives kctfork's KotlinCompilation directly (bare
+        // kotlinc, no Kettle plugin registrar); several of its properties (e.g. compilerPluginRegistrars)
+        // are marked @ExperimentalCompilerApi by the Kotlin compiler itself, exactly the same opt-in
+        // kettle-compiler-plugin/build.gradle.kts already carries for the same reason.
+        freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
+    }
 }
 
 // Phase 21 / DJAR-01: kettle-consumer is the real, production home for the derived-jar assembler --
@@ -17,6 +24,7 @@ dependencies {
     implementation(project(":kettle-tasty-emitter"))
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kctfork.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -92,6 +100,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     inputs.files(dataEnumSealedFixture).withPropertyName("dataEnumSealedFixtureJar")
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(signedFixture).withPropertyName("signedFixtureSignedJar")
