@@ -270,7 +270,37 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 35-01-PLAN.md — Phase 35's root version-bump plan (2 tasks). Task 1: re-verified
+stopped_at: "Completed 35-02-PLAN.md — kettle-tasty-emitter's version-guard repairs (3 tasks). Task 1:
+  the three research-catalogued matrix-leg guards (TastyHeaderVersionTest's when-block, Scala3ShapeGroundTruthTest
+  and StdlibSymbolsTest's 'one of the two matrix legs' checks) now name 3.9.0 explicitly, each keeping its
+  else -> error(...) tripwire. Real measurement surfaced TWO blocking issues neither 35-RESEARCH.md nor
+  35-01 catalogued: (a) TastyDump.kt (test-support helper) crashed on any TASTY stamped 28.9-0 because it
+  parsed headers via tasty-core_3's own bundled TastyHeaderUnpickler.readFullHeader(), which enforces a
+  forward-compatibility ceiling stable only to 28.8 (tastyCore stays pinned at 3.8.4 per 35-01) -- rewritten
+  to read the header's raw byte layout by hand, without that check, zero src/main touched; (b)
+  StdlibSymbols.kt (real src/main production dependency on ch.epfl.scala:tasty-query_3) also failed to
+  parse TASTY 28.9-0 via tasty-query 1.8.0's own bundled reader -- verified via real Maven Central metadata
+  and real GitHub release notes that tasty-query 1.9.0 adds exactly 'Upgrade to Scala 3.9.0 and support its
+  TASTy', bumped gradle/libs.versions.toml's tastyQuery pin 1.8.0 -> 1.9.0 (a different dependency/policy
+  than tastyCore's own no-bump decision), extended CI's VERSCFG-03 hardcode-guard exception list from two
+  names to three (tastyCore, kotlinMetadataJvm, tastyQuery), reproduced locally, OFFENDERS=[]. All 21 tests
+  across the three named classes: BUILD SUCCESSFUL. Task 2: TastyGroundTruthTest's three planning-found
+  sites (TASTY-minor expectation, section layout, bare-.tasty resolvability) rewritten as explicit two-leg
+  when blocks, each value taken from REAL measurement, not inherited -- Site A DIVERGED as expected (minor
+  8 -> 9, the intended point of the version bump); Sites B and C both measured IDENTICAL to 3.8.4 (same
+  4-section [ASTs, Positions, Comments, Attributes] layout; standalone-.tasty resolution capability KEPT on
+  3.9.0), directly answering 35-RESEARCH.md Open Question 1 for the emitter side. Recorded in
+  evidence/35-02-measured-3.9.0-divergences.txt (1 expected divergence, 0 unexpected). Task 3: full
+  both-legs :kettle-tasty-emitter:test sweep, run strictly sequentially -- default leg (3.9.0)
+  54c/438t/0f/0e/0s, LTS leg (3.3.8) 54c/438t/0f/0e/0s, both byte-identical to the pre-phase
+  34.1-02-through-34.1-08 baseline, +0c/+0t as expected (this plan edits existing branches only, adds no
+  tests), UNATTRIBUTED DELTAS: 0, UNEXPECTED COUNT: 0 in the failure inventory (zero real JUnit XML
+  failures on either leg). Zero src/main changes anywhere across all three task commits (git diff
+  --name-only HEAD~3 confirmed); no gsd-tools state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay
+  unticked (only 35-06 may tick them). Commits: 7c51568 (Task 1), 6b59471 (Task 2), 8780334 (Task 3), plus
+  this docs commit. Next: Phase 35 plan 03 (kettle-testkit's own hardcoded version-guard repairs, the
+  remaining files from 35-01's seven-file handoff).
+  // PRIOR: Completed 35-01-PLAN.md — Phase 35's root version-bump plan (2 tasks). Task 1: re-verified
   3.9.0 is still the sole stable Scala 3.9.x patch via a fresh real curl against both scala3-compiler_3 and
   tasty-core_3's own maven-metadata.xml (3.10.0-RC2 already the next line, no 3.9.1 exists), then bumped
   gradle.properties's kettleScalaLatestVersion 3.8.4 -> 3.9.0 (exactly 1 insertion/1 deletion,
