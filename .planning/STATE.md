@@ -270,7 +270,31 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-08-PLAN.md — Phase 34.1's closing plan (3 tasks). Task 1: FULL BLANKET both-legs
+stopped_at: "Completed 35-01-PLAN.md — Phase 35's root version-bump plan (2 tasks). Task 1: re-verified
+  3.9.0 is still the sole stable Scala 3.9.x patch via a fresh real curl against both scala3-compiler_3 and
+  tasty-core_3's own maven-metadata.xml (3.10.0-RC2 already the next line, no 3.9.1 exists), then bumped
+  gradle.properties's kettleScalaLatestVersion 3.8.4 -> 3.9.0 (exactly 1 insertion/1 deletion,
+  kettleScalaLtsVersion left byte-unchanged at 3.3.8) and wrote SCALA39-01's tasty-core 'written down
+  either way' decision -- tastyCore stays pinned at 3.8.4, NOT bumped, recorded both as a rationale comment
+  directly above the pin in gradle/libs.versions.toml and in full in
+  evidence/35-01-tasty-core-decision.txt (real tasty-core_3:3.9.0 existence check, TASTY 28.9-0 vs Kettle's
+  emitted 28.3-0 compatibility-contract reasoning, TastyVersionTarget.kt confirmed needing no edit). Task
+  2: real ./gradlew :kettle-testkit:dependencies proof that the default leg resolves
+  scala3-compiler_3:3.9.0 and -PscalaTestVersion=3.3.8 still resolves 3.3.8; CI's VERSCFG-03
+  hardcode-guard and matrix-generation step reproduced locally verbatim (OFFENDERS=[],
+  scala3-versions=[\"3.3.8\",\"3.9.0\"]), zero CI-file edits; a KNOWN-RED handoff section names all seven
+  hardcoded test-code version-guard files (TastyHeaderVersionTest.kt, ConsumerJarProofTest.kt x2 sites,
+  Scala3ShapeGroundTruthTest.kt, StdlibSymbolsTest.kt, ConsumerJarOracleSmokeTest.kt,
+  ScalaOracleSmokeTest.kt) for 35-02/35-03 to repair, none touched by this plan. Rule-1 auto-fix found
+  live while reproducing Part C: Task 1's own new libs.versions.toml comment initially broke the
+  hardcode-guard (it named 3.9.0/3.3.8 on lines using 'tasty-core', not the guard's exact
+  exception-clause token 'tastyCore') -- reworded so every version-bearing line also carries the literal
+  'tastyCore', substance unchanged, guard re-confirmed green (both the red-then-green runs captured
+  verbatim in the evidence file). Zero src/main, src/test, or docs files touched; no gsd-tools
+  state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay unticked (only 35-06 may tick them).
+  Commits: 9e38c53 (Task 1), dffcd08 (Rule-1 fixup), b434095 (Task 2), plus this docs commit. Next: Phase
+  35 plan 02 (kettle-tasty-emitter version-guard repairs, 6 sites, both-legs module sweep).
+  // PRIOR: Completed 34.1-08-PLAN.md — Phase 34.1's closing plan (3 tasks). Task 1: FULL BLANKET both-legs
   engine gate (same 8 modules, strictly sequential) -- default leg 224c/1614t/0f, +2c/+7t vs Phase 34's own
   closing baseline fully attributed by name, UNATTRIBUTED DELTAS: 0; LTS leg 224c/1614t/0f/3-skip, identical
   totals to the default leg differing only by the pre-existing ExtensionAmbiguityAcceptanceTest skips;
@@ -708,8 +732,21 @@ stopped_at: "Completed 34.1-08-PLAN.md — Phase 34.1's closing plan (3 tasks). 
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T13:30:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-08-PLAN.md (Phase 34.1's closing plan, 3 tasks).
+last_updated: "2026-09-12T14:15:00.000Z"
+last_activity: "2026-09-12 — completed 35-01-PLAN.md (Phase 35's root version-bump plan, 2 tasks).
+  Task 1: bumped gradle.properties's kettleScalaLatestVersion 3.8.4 -> 3.9.0 (kettleScalaLtsVersion
+  byte-unchanged at 3.3.8), re-verified against a fresh real curl of scala3-compiler_3/tasty-core_3
+  maven-metadata.xml; wrote SCALA39-01's tasty-core no-bump decision (tastyCore stays 3.8.4) in both
+  gradle/libs.versions.toml's own comment and evidence/35-01-tasty-core-decision.txt. Task 2: real
+  ./gradlew dependency resolution proof for both matrix legs; CI's VERSCFG-03 hardcode-guard and
+  matrix-generation step reproduced locally verbatim (OFFENDERS=[], scala3-versions=[\"3.3.8\",\"3.9.0\"]),
+  zero CI-file edits; seven hardcoded test-code version-guard files named for 35-02/35-03. One Rule-1
+  auto-fix (libs.versions.toml's own new comment initially broke the hardcode-guard's exact
+  tastyCore-token exception clause, reworded, re-confirmed green). Zero src/main/src/test/docs touched;
+  no gsd-tools state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay unticked. Commits: 9e38c53
+  (Task 1), dffcd08 (Rule-1 fixup), b434095 (Task 2), plus this docs commit. Next: Phase 35 plan 02
+  (kettle-tasty-emitter version-guard repairs).
+  // PRIOR: 2026-09-12 — completed 34.1-08-PLAN.md (Phase 34.1's closing plan, 3 tasks).
   Task 1: FULL BLANKET both-legs engine gate (same 8 modules, strictly sequential): default leg
   224c/1614t/0f (+2c/+7t vs Phase 34's own closing baseline, fully attributed by name,
   UNATTRIBUTED DELTAS: 0); LTS leg 224c/1614t/0f/3-skip (identical totals to the default leg,
@@ -1207,10 +1244,10 @@ last_activity: "2026-09-12 — completed 34.1-08-PLAN.md (Phase 34.1's closing p
   (Task 2 gate document), plus this closing docs commit (Task 3)."
 progress:
   total_phases: 7
-  completed_phases: 5
-  total_plans: 35
-  completed_plans: 34
-  percent: 97
+  completed_phases: 6
+  total_plans: 41
+  completed_plans: 36
+  percent: 88
 ---
 
 # Project State
@@ -1232,10 +1269,11 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — NOT STARTED. Depends on Phase 34 (all five engine fixes + the
-  real-library acceptance now in place).
-Next: Phase 35 — swap the "latest" matrix leg `3.8.4 → 3.9.x` (keep the `3.3.8` LTS floor), bump
-  `tasty-core` if 3.9 needs it, re-run the full v1.4 milestone gate on the new matrix. SCALA39-01/02.
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 1/6 plans complete (35-01). Depends on Phase 34 (all
+  five engine fixes + the real-library acceptance now in place).
+Next: Phase 35 plan 02 — `kettle-tasty-emitter` version-guard repairs (6 sites: 3 from research's
+  catalogue, 3 found during planning in `TastyGroundTruthTest`), both-legs module sweep. SCALA39-01/02
+  remain unticked (only 35-06, the closing plan, may tick them).
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg

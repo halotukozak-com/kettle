@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34.1 complete, Phase 35
-  planned)
+  in progress — 35-01/6 complete)
 
 ## Phases
 
@@ -788,8 +788,8 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 **Plans**: 6 plans
 
 Plans:
-- [ ] 35-01-PLAN.md — bump `kettleScalaLatestVersion` 3.8.4 -> 3.9.0, record the tasty-core NO-BUMP decision,
-  prove real resolution + CI hardcode-guard + CI matrix generation
+- [x] 35-01-PLAN.md — bump `kettleScalaLatestVersion` 3.8.4 -> 3.9.0, record the tasty-core NO-BUMP decision,
+  prove real resolution + CI hardcode-guard + CI matrix generation — completed 2026-09-12
 - [ ] 35-02-PLAN.md — `kettle-tasty-emitter` version-guard repairs (6 sites: 3 from research's catalogue, 3
   found during planning in `TastyGroundTruthTest`), both-legs module sweep
 - [ ] 35-03-PLAN.md — `kettle-testkit` version-guard repairs (2 smoke allow-lists, 2 measured-divergence
@@ -805,7 +805,7 @@ Plans:
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34.1 complete, 35 in progress — 35-01/6 complete).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -844,7 +844,7 @@ Plans:
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
-| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/6            | Planned     | -          |
+| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 1/6            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
