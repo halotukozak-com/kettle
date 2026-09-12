@@ -1,0 +1,125 @@
+Phase 34.1 Plan 08 -- Task 1 -- FULL BLANKET both-legs engine gate, default leg (Scala 3.8.4)
+================================================================================================
+
+Measured: 2026-09-12
+Git HEAD: 3a010bec75a9c9408f18cf34c784e434383407fa (3a010be)
+
+This is the FULL BLANKET gate (NOT dependency-scoped): the same eight core-engine modules Phases
+30/31/34 all used, run on the default leg. This closing plan re-derives it because
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` was edited
+TWICE this phase (34.1-02's three call sites, 34.1-05's fourth, `classParentApply`) -- the most
+golden-byte-sensitive kind of change in this project.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test \
+    :kettle-tasty-emitter:test :kettle-consumer:test :kettle-consumer-support:test \
+    :kettle-compiler-plugin:test :kettle-testkit:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 8m 45s" / "71 actionable tasks: 71 executed"
+
+Per-module counts, read from the real JUnit XML under each module's own
+`build/test-results/test/*.xml` (never from console grep):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper            |   19    |  233  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   14    |   81  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   54    |  438  |    0     |   0    |    0    |
+| kettle-consumer          |    6    |   33  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   77    |  452  |    0     |   0    |    0    |
+| kettle-testkit           |   45    |  223  |    0     |   0    |    0    |
+| **TOTAL**                | **224** | **1614** |  **0** |  **0** |  **0** |
+
+**224 classes / 1614 tests / 0 failures -- FULLY GREEN.**
+
+---
+
+## DELTA ACCOUNTING (vs Phase 34's closing baseline: 222 classes / 1607 tests / 0 failures,
+`34-GATE-EVIDENCE.md`)
+
+Net delta this phase: **+2 classes / +7 tests / +0 failures**, split across exactly two modules:
+
+### kettle-tasty-emitter: +1 class / +1 test (53c/437t -> 54c/438t)
+
+- **`A1ClassLevelFBoundShapeAcceptanceTest`** (new class, 1 test method) -- added by **34.1-02 Task
+  3**. Pins `Sorter<T : Comparable<T>>`'s still-open cyclic-reference gap as a KNOWN, deliberately
+  out-of-scope v1.5 finding (the original `scala.MatchError: 162` is measurably GONE post-fix, but
+  the construct still fails to compile with a real, previously-masked `[E046] Cyclic Error`).
+
+### kettle-testkit: +1 class / +6 tests (44c/217t -> 45c/223t)
+
+- **`A1FixtureProofTest`** (new class, 4 test methods) -- added by **34.1-01 Task 2**. The
+  `kettle.a1.Marker`/`Concrete` fixture's RED-by-design proof, later flipped GREEN by 34.1-02.
+- **`Http4kConsumerProofTest`'s new `RoutingHttpHandler` bare-type-reference probe** (1 new test
+  method on an existing class) -- added by **34.1-01 Task 3**.
+- **`Http4kConsumerProofTest`'s new `classParentApply`-bytes regression method** (1 new test method
+  on the same existing class) -- added by **34.1-05 Task 2** (the byte-level
+  `org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162`
+  regression proof, the redesigned verification strategy for the 4th A1FIX-01 call site).
+
+4 (A1FixtureProofTest) + 1 (RoutingHttpHandler probe) + 1 (classParentApply bytes) = 6 tests,
+matching the measured `+6` exactly.
+
+All other six modules (`kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`,
+`kettle-consumer`, `kettle-consumer-support`, `kettle-compiler-plugin`) show ZERO count movement
+vs. Phase 34's own closing baseline -- confirmed by direct comparison against
+`34-GATE-EVIDENCE.md`'s own per-module table (135/233/81/33/19/452, identical).
+
+**UNATTRIBUTED DELTAS: 0**
+
+---
+
+## Gradle-plugin transform regression subset (default leg only)
+
+The identical ten-class `--tests` list Phases 30/31/32/33/34 all reused verbatim.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-gradle-plugin:test \
+      --tests "dev.kettle.gradle.ArrowTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformAcceptanceTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformCachingTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSanityProbeTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformSubstitutionControlTest" \
+      --tests "dev.kettle.gradle.ConsumerTransformVerificationTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginFunctionalTest" \
+      --tests "dev.kettle.gradle.KettleGradlePluginTest" \
+      --tests "dev.kettle.gradle.ScalaConsumerDependencyTest" \
+      --tests "dev.kettle.gradle.StdlibPassThroughTest" \
+      --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 6m 47s" / "58 actionable tasks: 58 executed"
+
+Per-class counts, read from the real JUnit XML
+(`kettle-gradle-plugin/build/test-results/test/TEST-dev.kettle.gradle.*.xml`):
+
+| Test class                               | Tests | Failures | Errors | Skipped |
+|-------------------------------------------|-------|----------|--------|---------|
+| ArrowTransformAcceptanceTest               |   1   |    0     |   0    |    0    |
+| ConsumerTransformAcceptanceTest             |   1   |    0     |   0    |    0    |
+| ConsumerTransformCachingTest                |   4   |    0     |   0    |    0    |
+| ConsumerTransformSanityProbeTest            |   1   |    0     |   0    |    0    |
+| ConsumerTransformSubstitutionControlTest    |   1   |    0     |   0    |    0    |
+| ConsumerTransformVerificationTest           |   1   |    0     |   0    |    0    |
+| KettleGradlePluginFunctionalTest            |   5   |    0     |   0    |    0    |
+| KettleGradlePluginTest                      |   5   |    0     |   0    |    0    |
+| ScalaConsumerDependencyTest                 |   5   |    0     |   0    |    0    |
+| StdlibPassThroughTest                       |   6   |    0     |   0    |    0    |
+| **TOTAL**                                   | **30**|  **0**   |  **0** |  **0**  |
+
+**10 classes / 30 tests / 0 failures** -- exact match to every prior phase (30/31/32/33/34).
+
+---
+
+## Summary
+
+- Default leg: **BUILD SUCCESSFUL**, 224 classes / 1614 tests / 0 failures.
+- DELTA vs Phase 34 baseline (222c/1607t): +2c/+7t, entirely attributed by name above.
+- **UNATTRIBUTED DELTAS: 0**
+- Gradle-plugin transform regression subset: 10 classes / 30 tests / 0 failures -- exact match to
+  every prior phase.

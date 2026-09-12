@@ -1,0 +1,14 @@
+Scala matrix leg: 3.3.8
+compiled source:
+package kettle.consumer.http4k
+
+object RoutingHttpHandlerProbe {
+  def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
+}
+
+result.success = true
+result.errorCount = 0
+MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT -- RED by design pre-fix (34.1-01); flipped GREEN by 34.1-02's pickler fix
+
+FULL COMPILER OUTPUT:
+
