@@ -2,7 +2,11 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "v1.5 Engine Gap Closure ROADMAP CREATED 2026-09-12. 6 phases (36-41), 8 requirements
+status: "Phase 36 (Per-Unit Derivation Robustness) COMPLETE 2026-09-12 -- ROBUST-01 Validated, 2 plans,
+  full blanket gate green (:kettle-consumer:check + :kettle-testkit:test), frozen boundary honored (only
+  kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt changed). NEXT STEP:
+  /gsd:plan-phase 37.
+  // PRIOR: v1.5 Engine Gap Closure ROADMAP CREATED 2026-09-12. 6 phases (36-41), 8 requirements
   (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01, VARARG-01, EXAMPLE-02),
   100% coverage, zero orphaned requirements. Phase 36 (Per-Unit Derivation Robustness) is next, lands
   first by explicit user decision to de-risk every phase below (turns a throwing derivation unit into a
@@ -52,29 +56,23 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 36 — Per-Unit Derivation Robustness (v1.5 Engine Gap Closure)
+**Current focus:** Phase 37 — Lens & F-Bound Erasure Fixes (v1.5 Engine Gap Closure)
 
 ## Current Position
 
-Phase: 36 of 41 (Per-Unit Derivation Robustness)
-Plan: 01 of 2 in current phase — COMPLETE (all 3 tasks done); 36-02 (full blanket gate, ROBUST-01 tick) next
-Status: 36-01 COMPLETE. Per-unit try/catch(RuntimeException) isolation implemented in DerivedJarAssembler,
-  proven against a real fixture (synthetic @kotlin.Metadata fault injection re-scope, see
-  .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md), full kettle-consumer +
-  kettle-testkit suites green, frozen boundary honored. Ready for plan 36-02.
-Last activity: 2026-09-12 — 36-01 Task 2 re-scoped from the no-longer-reachable LENS-01 trigger to a
-  synthetic @kotlin.Metadata dangling-type-parameter-id fault injection (commit f0ee759, RED confirmed:
-  IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it), then
-  Task 3's GREEN per-unit try/catch fix implemented exactly as originally specified (commit 5c4b0c6).
+Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
+Plan: 0 of TBD in current phase
+Status: Phase 36 complete, ready to plan Phase 37
+Last activity: 2026-09-12 — Phase 36 closed
 
-Progress: [█░░░░░░░░░] ~8% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; plan 36-01 of
-  Phase 36's 2 plans complete)
+Progress: [█░░░░░░░░░] 17% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
+  done)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
-- Total plans completed: 216 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41)
-- v1.5: 1 plan completed so far (36-01)
+- Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
+- v1.5: 2 plans completed so far (36-01, 36-02)
 
 **By Milestone:**
 
@@ -85,10 +83,11 @@ Progress: [█░░░░░░░░░] ~8% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | TBD | In progress |
+| v1.5 | 6 | 2 | In progress |
 
 **Recent Trend:**
-- v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases) — no v1.5 plans executed yet, no trend data.
+- v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12,
+  same day as v1.5's own kickoff.
 
 *Updated after each plan completion*
 
@@ -115,6 +114,11 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
+`PerUnitEmissionRobustnessTest`'s deliberately-throwing trigger IS the still-open LENS-01 bug. Phase 37
+fixes LENS-01, which will make that test FAIL LOUDLY by design (36-RESEARCH.md Pitfall 3). Phase 37 MUST
+re-point the trigger at a still-open gap or a synthetic fault-injection seam — never delete the
+`skipped.isNotEmpty()` assertions, which are ROBUST-01's only regression coverage.
+
 **RESOLVED (36-01, 2026-09-12):** Plan 36-01's Task 2 regression fixture could not reproduce LENS-01 (the
 `Lens owner=null` emission-time throw) at `DerivedJarAssembler`'s catch site — `kettle-mapper`'s
 `KotlinToScala3Mapper.kt:1620-1644` (Phase 31's `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse) already
@@ -133,10 +137,11 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-12 — Completed 36-01-PLAN.md: Task 1 (db00993), Task 2 re-scoped RED (f0ee759,
-  synthetic @kotlin.Metadata fault injection after confirming LENS-01 is no longer reachable), Task 3
-  GREEN (5c4b0c6, per-unit try/catch(RuntimeException) fix). Full kettle-consumer + kettle-testkit suites
-  green, zero regressions.
-Stopped at: 36-01 COMPLETE — see .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md
-  "Next Phase Readiness". Next: plan 36-02 (full blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick).
-Resume file: .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md
+Last session: 2026-09-12 — Completed 36-02-PLAN.md (Phase 36's closing plan): ran the full blanket gate
+  strictly sequentially (`:kettle-consumer:check` 24/24 fresh tasks, `:kettle-testkit:test` 223/223 tests,
+  both BUILD SUCCESSFUL), proved the frozen boundary (only `kettle-consumer/src/main/kotlin/dev/kettle/
+  consumer/DerivedJarAssembler.kt` changed all phase), wrote `36-GATE-EVIDENCE.md` with four PASS verdicts,
+  and ticked `ROBUST-01` `[x]`/Validated in REQUIREMENTS.md.
+Stopped at: Phase 36 COMPLETE — see .planning/phases/36-per-unit-derivation-robustness/36-02-SUMMARY.md.
+  Next: `/gsd:plan-phase 37` (Lens & F-Bound Erasure Fixes, LENS-01 + FBOUND-01).
+Resume file: .planning/phases/36-per-unit-derivation-robustness/36-02-SUMMARY.md
