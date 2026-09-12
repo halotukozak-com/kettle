@@ -1,0 +1,66 @@
+Phase 35-06 Task 1 Part A — FULL BLANKET both-legs engine gate, default leg (3.9.0)
+Date: 2026-09-12
+Git HEAD (at run time): ac34bd2afc6148499713159cbf66e9ddac2fa41a
+Resolved kettleScalaLatestVersion (from gradle.properties): 3.9.0
+
+Command:
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test \
+    :kettle-tasty-emitter:test :kettle-consumer:test :kettle-consumer-support:test \
+    :kettle-compiler-plugin:test :kettle-testkit:test --rerun-tasks
+
+Result: BUILD SUCCESSFUL in 8m 56s (71 actionable tasks: 71 executed)
+
+Per-module counts (read from each module's real build/test-results/test/*.xml, never console grep):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|---------------------------|--------:|------:|---------:|-------:|--------:|
+| kettle-model               |       7 |   135 |        0 |      0 |       0 |
+| kettle-mapper               |      19 |   233 |        0 |      0 |       0 |
+| kettle-metadata-frontend    |      14 |    81 |        0 |      0 |       0 |
+| kettle-tasty-emitter        |      54 |   438 |        0 |      0 |       0 |
+| kettle-consumer             |       6 |    33 |        0 |      0 |       0 |
+| kettle-consumer-support     |       2 |    19 |        0 |      0 |       0 |
+| kettle-compiler-plugin      |      77 |   452 |        0 |      0 |       0 |
+| kettle-testkit              |      45 |   223 |        0 |      0 |       0 |
+| **TOTAL**                   | **224** | **1614** |    **0** |  **0** |   **0** |
+
+DELTA ACCOUNTING against Phase 34.1's closing baseline (34.1-GATE-EVIDENCE.md § SC5: default leg
+224 classes / 1614 tests / 0 failures):
+
+  classes: 224 -> 224  (+0)
+  tests:   1614 -> 1614 (+0)
+  failures: 0 -> 0
+  errors:   0 -> 0
+
+Every count is IDENTICAL to the pre-phase baseline -- this phase edited existing test branches only
+(35-02/35-03), added zero new @Test methods, exactly as both plans' own SUMMARY.md files state.
+
+Skip count note: the default leg's skip count is 0. The three ExtensionAmbiguityAcceptanceTest SIP-54
+skips are computed from ScalaVersions.atLeast(version, 3, 4) and so un-skip on any leg >= 3.4.0 -- true
+for 3.8.4 before this phase and equally true for 3.9.0 now. This is the SAME shape as Phase 34.1's own
+default-leg 0-skip result, unchanged by the version bump.
+
+UNATTRIBUTED DELTAS: 0
+
+## Part C — Gradle-plugin transform regression subset (default leg only)
+
+Command (the identical ten-class list from 34.1-08-gate-scala-3.8.4.txt, verbatim):
+  ./gradlew :kettle-gradle-plugin:test \
+    --tests "*ArrowTransformAcceptanceTest*" \
+    --tests "*ConsumerTransformAcceptanceTest*" \
+    --tests "*ConsumerTransformCachingTest*" \
+    --tests "*ConsumerTransformSanityProbeTest*" \
+    --tests "*ConsumerTransformSubstitutionControlTest*" \
+    --tests "*ConsumerTransformVerificationTest*" \
+    --tests "*KettleGradlePluginFunctionalTest*" \
+    --tests "*KettleGradlePluginTest*" \
+    --tests "*ScalaConsumerDependencyTest*" \
+    --tests "*StdlibPassThroughTest*" \
+    --rerun-tasks
+
+Result: BUILD SUCCESSFUL
+
+Real counts (kettle-gradle-plugin/build/test-results/test/*.xml):
+  10 classes / 30 tests / 0 failures / 0 errors / 0 skipped
+
+Exact match to Phase 34.1's own Gradle-plugin subset baseline (10c/30t/0f).

@@ -1,0 +1,44 @@
+Phase 35-06 Task 1 Part B — FULL BLANKET both-legs engine gate, LTS leg (3.3.8)
+Date: 2026-09-12
+Git HEAD (at run time): ac34bd2afc6148499713159cbf66e9ddac2fa41a
+Run STRICTLY AFTER Part A (default leg) fully completed.
+
+Command:
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test \
+    :kettle-tasty-emitter:test :kettle-consumer:test :kettle-consumer-support:test \
+    :kettle-compiler-plugin:test :kettle-testkit:test -PscalaTestVersion=3.3.8 --rerun-tasks
+
+Result: BUILD SUCCESSFUL in 8m 45s (71 actionable tasks: 71 executed)
+
+Per-module counts (read from each module's real build/test-results/test/*.xml, never console grep):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|---------------------------|--------:|------:|---------:|-------:|--------:|
+| kettle-model               |       7 |   135 |        0 |      0 |       0 |
+| kettle-mapper               |      19 |   233 |        0 |      0 |       0 |
+| kettle-metadata-frontend    |      14 |    81 |        0 |      0 |       0 |
+| kettle-tasty-emitter        |      54 |   438 |        0 |      0 |       0 |
+| kettle-consumer             |       6 |    33 |        0 |      0 |       0 |
+| kettle-consumer-support     |       2 |    19 |        0 |      0 |       0 |
+| kettle-compiler-plugin      |      77 |   452 |        0 |      0 |       3 |
+| kettle-testkit              |      45 |   223 |        0 |      0 |       0 |
+| **TOTAL**                   | **224** | **1614** |    **0** |  **0** |   **3** |
+
+Identical totals to the default (3.9.0) leg (224 classes / 1614 tests / 0 failures), differing only by
+the 3 pre-existing ExtensionAmbiguityAcceptanceTest skips (unchanged reason -- SIP-54 skip logic that
+only fires below Scala 3.4.0, i.e. only on this LTS leg).
+
+Skip attribution (real, verified via JUnit XML):
+  $ grep -rlo 'skipped="[1-9]' kettle-compiler-plugin/build/test-results/test/*.xml
+  TEST-dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest.xml
+
+All 3 skips are in dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest, confirmed by name -- the SAME
+class Phase 34.1's own LTS-leg gate named.
+
+This phase only ADDED 3.9.0 branches (35-02/35-03) -- the LTS leg is numerically IDENTICAL to Phase
+34.1's own LTS leg (224c/1614t/0f/3-skip). No 3.3.8-leg movement of any kind. No STOP-AND-REPORT
+triggered.
+
+No cross-leg diagnostic-wording divergence found: every 35-02/35-03 assertion this phase widened for
+3.9.0 was verified to pass identically on 3.3.8 in this same run (0 failures on this leg confirms it --
+if any assertion had been wording-sensitive and broken only on 3.3.8, this leg would show a failure).
