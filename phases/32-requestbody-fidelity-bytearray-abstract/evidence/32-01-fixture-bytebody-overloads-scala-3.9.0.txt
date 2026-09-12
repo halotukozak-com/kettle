@@ -1,0 +1,26 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+skipped (0): []
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+object ByteBodyConsumer {
+  def run(): String =
+    kettle.requestbody.ByteBody.create("hello").describe() + "|" +
+    kettle.requestbody.ByteBody.create(Array[Byte](1, 2, 3)).describe() + "|" +
+    kettle.requestbody.ByteBody.create(Array[Int](1, 2, 3, 4)).describe()
+}
+
+result.success = true
+result.errorCount = 0
+root-caused signature: <not matched>
+
+FULL COMPILER OUTPUT:
+

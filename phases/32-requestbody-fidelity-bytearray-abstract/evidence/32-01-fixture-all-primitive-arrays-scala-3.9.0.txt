@@ -1,0 +1,37 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+report: patched=3 created=0 alreadyAttributed=0 runtimeBacking.backed=4 runtimeBacking.skipped=0
+skipped (0): []
+frontEndDiagnostics (1):
+  MetadataDiagnostic(subject=kotlin/Unit, reason=unresolved classifier on the classpath, location=AbstractBody.kt)
+mapperUnsupported (0):
+derived .tasty entries: [kettle/requestbody/AbstractBody.tasty, kettle/requestbody/AllArrays.tasty, kettle/requestbody/ByteBody.tasty]
+
+
+compiled source:
+package kettle.consumer.requestbody
+
+object AllArraysConsumer {
+  def run(): String = {
+    val o = kettle.requestbody.AllArrays
+    o.bytes(Array[Byte](1)).toString + "|" +
+    o.ints(Array[Int](1, 2)).toString + "|" +
+    o.longs(Array[Long](1L, 2L, 3L)).toString + "|" +
+    o.shorts(Array[Short](1, 2, 3, 4)).toString + "|" +
+    o.floats(Array[Float](1f, 2f, 3f, 4f, 5f)).toString + "|" +
+    o.doubles(Array[Double](1d, 2d, 3d, 4d, 5d, 6d)).toString + "|" +
+    o.booleans(Array[Boolean](true, false, true, false, true, false, true)).toString + "|" +
+    o.chars(Array[Char]('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h')).toString
+  }
+}
+
+result.success = true
+result.errorCount = 0
+root-caused signature: <not matched>
+
+AllArrays.tasty present = true
+AllArrays.tasty printable runs: [Kettle 0.1.0 (TASTY 28.3-0), @Zt, ASTs, kettle, requestbody, AllArrays, <init>, java, lang, Object, Unit, scala, Array, Byte, bytes, Int, ints, Long, longs, Short, shorts, Float, floats, Double, doubles, Boolean, booleans, Char, chars, KettlePadding]
+leaked kotlin <X>Array simple names in the name table: []
+
+FULL COMPILER OUTPUT:
+

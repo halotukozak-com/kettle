@@ -1,0 +1,8 @@
+# 33-01 Method 2 -- LocalDate Shape B, measured
+kotlinx/datetime/LocalDateKt | k=2 | xs=- | SourceFile=LocalDate.kt | decoded=FileFacade | visibleAnnotations=[Lkotlin/Metadata;]
+kotlinx/datetime/LocalDateJvmKt | k=2 | xs=- | SourceFile=LocalDate.kt | decoded=FileFacade | visibleAnnotations=[Lkotlin/Metadata;]
+kotlinx/datetime/LocalDate | k=1 | xs=- | SourceFile=LocalDate.kt | decoded=Class | visibleAnnotations=[Lkotlinx/serialization/Serializable;, Lkotlin/Metadata;]
+
+LocalDateKt.SourceFile == LocalDateJvmKt.SourceFile: true (LocalDate.kt vs LocalDate.kt)
+
+Shape B is NOT MULTIFILE-01's bug and must NOT be 'fixed' -- 33-04 changes the MultiFileClassPart branch ONLY (33-RESEARCH.md Pitfall 3).

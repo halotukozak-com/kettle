@@ -1,0 +1,20 @@
+Phase 35-03 Task 3, Part A — kettle-testkit full sweep, default leg (3.9.0)
+Date: 2026-09-12
+Git HEAD (at run time): 18e6eaa9ce40e886e56538e10c50d971cb4adb0c
+
+Command:
+  ./gradlew :kettle-testkit:test --rerun-tasks
+
+Result: BUILD SUCCESSFUL in 2m 12s (49 actionable tasks: 49 executed)
+
+Real counts (read from kettle-testkit/build/test-results/test/*.xml, not console grep):
+  classes=45 tests=223 failures=0 errors=0 skipped=0
+
+DELTA ACCOUNTING against the 34.1-08 baseline (STATE.md: 45 classes / 223 tests / 0 failures / 0 errors / 0 skipped):
+  classes: 45 -> 45  (+0)
+  tests:   223 -> 223 (+0)
+  failures: 0 -> 0
+  errors:   0 -> 0
+  skipped:  0 -> 0
+
+UNATTRIBUTED DELTAS: 0

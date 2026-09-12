@@ -1,0 +1,313 @@
+# 33-01 Method 4 -- POST-33-04-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor
+POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once 33-04 landed the fix)
+
+## REAL kotlinx-datetime-jvm:0.8.0 -- KFileDecls
+kotlinx.datetime | Clock.kt | facadeBaseName=Clock | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | ClockKt.kt | facadeBaseName=ClockKt | jvmFacadeInternalName=kotlinx/datetime/ClockKt | fns=[todayIn, asTimeSource, asClock, todayAt] | props=[]
+kotlinx.datetime | Converters.kt | facadeBaseName=Converters | jvmFacadeInternalName=kotlinx/datetime/ConvertersKt | fns=[toJavaLocalDateTime, toKotlinLocalDateTime, toJavaLocalTime, toKotlinLocalTime, toJavaLocalDate, toKotlinLocalDate, toJavaPeriod, toKotlinDatePeriod, toJavaZoneId, toKotlinTimeZone, toJavaZoneOffset, toKotlinFixedOffsetTimeZone, toKotlinZoneOffset, toJavaZoneOffset, toKotlinUtcOffset, toJavaMonth, toKotlinMonth, toJavaDayOfWeek, toKotlinDayOfWeek, toJavaYearMonth, toKotlinYearMonth, toJavaLocalDate, toKotlinLocalIsoWeekDate] | props=[]
+kotlinx.datetime | DateTimePeriod.kt | facadeBaseName=DateTimePeriod | jvmFacadeInternalName=kotlinx/datetime/DateTimePeriodKt | fns=[toDateTimePeriod, toDatePeriod, totalMonths, totalNanoseconds, buildDateTimePeriod, DateTimePeriod, toDateTimePeriod, plus, plus] | props=[]
+kotlinx.datetime | DateTimeUnit.kt | facadeBaseName=DateTimeUnit | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | DayOfWeek.kt | facadeBaseName=DayOfWeek | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | DayOfWeekKt.kt | facadeBaseName=DayOfWeekKt | jvmFacadeInternalName=kotlinx/datetime/DayOfWeekKt | fns=[DayOfWeek, DayOfWeek] | props=[]
+kotlinx.datetime | DeprecatedClock.kt | facadeBaseName=DeprecatedClock | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | DeprecatedInstant.kt | facadeBaseName=DeprecatedInstant | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | Exceptions.kt | facadeBaseName=Exceptions | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | InstantJvmKt.kt | facadeBaseName=InstantJvmKt | jvmFacadeInternalName=kotlinx/datetime/InstantJvmKt | fns=[minusJvm, periodUntilJvm, plusJvm, plusJvm, plusJvm, plusJvm, plusJvm, untilJvm] | props=[]
+kotlinx.datetime | InstantKt.kt | facadeBaseName=InstantKt | jvmFacadeInternalName=kotlinx/datetime/InstantKt | fns=[parse, plus, minus, periodUntil, until, until, daysUntil, monthsUntil, yearsUntil, minus, plus, minus, plus, minus, plus, minus, plus, minus, plus, minus, plus, minus, minus, minus, format, parseOrNull, toLocalDateTimeFailing, toLocalDateTimeFailing, check, plus, plus] | props=[DISTANT_PAST_SECONDS, DISTANT_FUTURE_SECONDS]
+kotlinx.datetime | LocalDate.kt | facadeBaseName=LocalDate | jvmFacadeInternalName=kotlinx/datetime/LocalDateKt | fns=[parseOrNull, LocalDate, plus, plus, minus, plus, ofEpochDayChecked, plus, periodUntil, until, untilJvm, daysUntil, monthsUntil, yearsUntil, LocalDate, LocalDate, format, toLocalDate, atTime, atTime, minus, minus, minus, plus, minus, minus, getIsoDateFormat, previousOrSame, nextOrSame, previous, next] | props=[minEpochDay, maxEpochDay, YEAR_MAX, YEAR_MIN]
+kotlinx.datetime | LocalDateRange.kt | facadeBaseName=LocalDateRange | jvmFacadeInternalName=kotlinx/datetime/LocalDateRangeKt | fns=[first, last, firstOrNull, lastOrNull, reversed, step, step, downTo, random, randomOrNull] | props=[]
+kotlinx.datetime | LocalDateTimeJvm.kt | facadeBaseName=LocalDateTimeJvm | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | LocalDateTimeKt.kt | facadeBaseName=LocalDateTimeKt | jvmFacadeInternalName=kotlinx/datetime/LocalDateTimeKt | fns=[parseOrNull, LocalDateTime, LocalDateTime, LocalDateTime, format, toLocalDateTime, getIsoDateTimeFormat] | props=[]
+kotlinx.datetime | LocalIsoWeekDate.kt | facadeBaseName=LocalIsoWeekDate | jvmFacadeInternalName=kotlinx/datetime/LocalIsoWeekDateKt | fns=[toLocalIsoWeekDate, startOfIsoWeekYear, isIsoWeekLeapYear] | props=[]
+kotlinx.datetime | LocalTimeJvm.kt | facadeBaseName=LocalTimeJvm | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | LocalTimeKt.kt | facadeBaseName=LocalTimeKt | jvmFacadeInternalName=kotlinx/datetime/LocalTimeKt | fns=[parseOrNull, atDate, atDate, format, toLocalTime, atDate, atDate, atDate, atDate, atDate, getIsoTimeFormat] | props=[]
+kotlinx.datetime | Month.kt | facadeBaseName=Month | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | MonthKt.kt | facadeBaseName=MonthKt | jvmFacadeInternalName=kotlinx/datetime/MonthKt | fns=[Month, Month] | props=[]
+kotlinx.datetime | OverloadMarker.kt | facadeBaseName=OverloadMarker | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | Ser.kt | facadeBaseName=Ser | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | TimeZoneJvm.kt | facadeBaseName=TimeZoneJvm | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime | TimeZoneKt.kt | facadeBaseName=TimeZoneKt | jvmFacadeInternalName=kotlinx/datetime/TimeZoneKt | fns=[offsetAt, toLocalDateTime, toLocalDateTime, toInstant, toInstant, atStartOfDayIn, localDateTimeToInstant, offsetIn] | props=[]
+kotlinx.datetime | UtcOffset.kt | facadeBaseName=UtcOffset | jvmFacadeInternalName=kotlinx/datetime/UtcOffsetKt | fns=[format, UtcOffset, asTimeZone, getIsoUtcOffsetFormat] | props=[]
+kotlinx.datetime | UtcOffsetJvm.kt | facadeBaseName=UtcOffsetJvm | jvmFacadeInternalName=kotlinx/datetime/UtcOffsetJvmKt | fns=[UtcOffset, parseOrNull, parseWithFormat, parseWithFormatOrNull] | props=[isoFormat, isoBasicFormat, fourDigitsFormat]
+kotlinx.datetime | YearMonth.kt | facadeBaseName=YearMonth | jvmFacadeInternalName=kotlinx/datetime/YearMonthKt | fns=[format, onDay, yearsUntil, monthsUntil, until, plusYear, minusYear, plusMonth, minusMonth, plus, minus, plus, minus, fromProlepticMonth] | props=[]
+kotlinx.datetime | YearMonthJvm.kt | facadeBaseName=YearMonthJvm | jvmFacadeInternalName=kotlinx/datetime/YearMonthJvmKt | fns=[toEpochMonths, fromEpochMonths, parseOrNull] | props=[isoFormat]
+kotlinx.datetime | YearMonthRange.kt | facadeBaseName=YearMonthRange | jvmFacadeInternalName=kotlinx/datetime/YearMonthRangeKt | fns=[first, last, firstOrNull, lastOrNull, reversed, step, step, downTo, random, randomOrNull] | props=[]
+kotlinx.datetime.format | DateTimeComponents.kt | facadeBaseName=DateTimeComponents | jvmFacadeInternalName=kotlinx/datetime/format/DateTimeComponentsKt | fns=[format, parse, parseOrNull] | props=[timeZoneField, emptyDateTimeComponentsContents]
+kotlinx.datetime.format | DateTimeFormat.kt | facadeBaseName=DateTimeFormat | jvmFacadeInternalName=kotlinx/datetime/format/DateTimeFormatKt | fns=[toKotlinCode, minDigits, spaces] | props=[allFormatConstants]
+kotlinx.datetime.format | DateTimeFormatBuilder.kt | facadeBaseName=DateTimeFormatBuilder | jvmFacadeInternalName=kotlinx/datetime/format/DateTimeFormatBuilderKt | fns=[secondFractionInternal, alternativeParsing, optional, char, builderString] | props=[CODE_INDENT]
+kotlinx.datetime.format | Deprecations.kt | facadeBaseName=Deprecations | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.format | LocalDateFormat.kt | facadeBaseName=LocalDateFormat | jvmFacadeInternalName=kotlinx/datetime/format/LocalDateFormatKt | fns=[toKotlinCode] | props=[ISO_DATE, ISO_DATE_BASIC, emptyIncompleteLocalDate]
+kotlinx.datetime.format | LocalDateTimeFormat.kt | facadeBaseName=LocalDateTimeFormat | jvmFacadeInternalName=kotlinx/datetime/format/LocalDateTimeFormatKt | fns=[] | props=[ISO_DATETIME, emptyIncompleteLocalDateTime]
+kotlinx.datetime.format | LocalTimeFormat.kt | facadeBaseName=LocalTimeFormat | jvmFacadeInternalName=kotlinx/datetime/format/LocalTimeFormatKt | fns=[] | props=[ISO_TIME, emptyIncompleteLocalTime]
+kotlinx.datetime.format | MyJvmDefaultWithoutCompatibility.kt | facadeBaseName=MyJvmDefaultWithoutCompatibility | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.format | Unicode.kt | facadeBaseName=Unicode | jvmFacadeInternalName=kotlinx/datetime/format/UnicodeKt | fns=[byUnicodePattern, unicodeDirective, unsupportedDirective, unknownLength, localizedDirective, unsupportedPadding] | props=[nonPlainCharacters]
+kotlinx.datetime.format | UtcOffsetFormat.kt | facadeBaseName=UtcOffsetFormat | jvmFacadeInternalName=kotlinx/datetime/format/UtcOffsetFormatKt | fns=[outputIfNeeded, isoOffset] | props=[ISO_OFFSET, ISO_OFFSET_BASIC, FOUR_DIGIT_OFFSET, emptyIncompleteUtcOffset]
+kotlinx.datetime.format | YearMonthFormat.kt | facadeBaseName=YearMonthFormat | jvmFacadeInternalName=kotlinx/datetime/format/YearMonthFormatKt | fns=[toKotlinCode, requireParsedField, yearOfEra, yearOfEraTwoDigits] | props=[YEAR_OF_ERA_COMMENT, emptyIncompleteYearMonth, ISO_YEAR_MONTH]
+kotlinx.datetime.internal | BinaryDataReader.kt | facadeBaseName=BinaryDataReader | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal | dateCalculations.kt | facadeBaseName=DateCalculations | jvmFacadeInternalName=kotlinx/datetime/internal/DateCalculationsKt | fns=[isLeapYear, monthLength] | props=[SECONDS_PER_HOUR, SECONDS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, SECONDS_PER_DAY, NANOS_PER_ONE, NANOS_PER_MILLI, MILLIS_PER_ONE, NANOS_PER_DAY, NANOS_PER_MINUTE, NANOS_PER_HOUR, MILLIS_PER_DAY, SECONDS_PER_10000_YEARS]
+kotlinx.datetime.internal | math.kt | facadeBaseName=Math | jvmFacadeInternalName=kotlinx/datetime/internal/MathKt | fns=[clampToInt, safeMultiplyOrZero, safeMultiplyOrClamp, multiplyAndDivide, low, high, indexBit, multiplyAddAndDivide, multiplyAndAdd, randomUnsafe, randomUnsafeOrNull, containsUnsafe] | props=[POWERS_OF_TEN]
+kotlinx.datetime.internal | mathJvm.kt | facadeBaseName=MathJvm | jvmFacadeInternalName=kotlinx/datetime/internal/MathJvmKt | fns=[safeMultiply, safeMultiply, safeAdd, safeAdd] | props=[]
+kotlinx.datetime.internal | toKotlinCode.kt | facadeBaseName=ToKotlinCode | jvmFacadeInternalName=kotlinx/datetime/internal/ToKotlinCodeKt | fns=[toKotlinCode, toKotlinCode] | props=[]
+kotlinx.datetime.internal | util.kt | facadeBaseName=Util | jvmFacadeInternalName=kotlinx/datetime/internal/UtilKt | fns=[isAsciiDigit, isAsciiLetter, asciiDigitToInt, removeLeadingZerosFromLongYearForm, removeLeadingZerosFromLongYearFormLocalDate, removeLeadingZerosFromLongYearFormLocalDateTime, removeLeadingZerosFromLongYearFormYearMonth, removeLeadingZerosFromLongYearFormIsoWeekDate] | props=[]
+kotlinx.datetime.internal.format | Builder.kt | facadeBaseName=Builder | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format | FieldFormatDirective.kt | facadeBaseName=FieldFormatDirective | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format | FieldSpec.kt | facadeBaseName=FieldSpec | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format | FormatStructure.kt | facadeBaseName=FormatStructure | jvmFacadeInternalName=kotlinx/datetime/internal/format/FormatStructureKt | fns=[basicFormats] | props=[]
+kotlinx.datetime.internal.format | Predicate.kt | facadeBaseName=Predicate | jvmFacadeInternalName=kotlinx/datetime/internal/format/PredicateKt | fns=[conjunctionPredicate] | props=[]
+kotlinx.datetime.internal.format.formatter | Formatter.kt | facadeBaseName=Formatter | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format.formatter | FormatterOperation.kt | facadeBaseName=FormatterOperation | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format.parser | NumberConsumer.kt | facadeBaseName=NumberConsumer | jvmFacadeInternalName=kotlinx/datetime/internal/format/parser/NumberConsumerKt | fns=[setWithoutReassigning, parseAsciiInt, parseAsciiIntOrNull] | props=[]
+kotlinx.datetime.internal.format.parser | ParseResult.kt | facadeBaseName=ParseResult | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.internal.format.parser | Parser.kt | facadeBaseName=Parser | jvmFacadeInternalName=kotlinx/datetime/internal/format/parser/ParserKt | fns=[concat, formatError] | props=[]
+kotlinx.datetime.internal.format.parser | ParserOperation.kt | facadeBaseName=ParserOperation | jvmFacadeInternalName=kotlinx/datetime/internal/format/parser/ParserOperationKt | fns=[SignedIntParser, spaceAndZeroPaddedUnsignedInt, ReducedIntParser, setWithoutReassigning] | props=[]
+kotlinx.datetime.serializers | DateTimePeriodSerializers.kt | facadeBaseName=DateTimePeriodSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | DateTimeUnitSerializers.kt | facadeBaseName=DateTimeUnitSerializers | jvmFacadeInternalName=kotlinx/datetime/serializers/DateTimeUnitSerializersKt | fns=[throwUnknownIndexException] | props=[]
+kotlinx.datetime.serializers | DayOfWeekSerializers.kt | facadeBaseName=DayOfWeekSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | InstantSerializers.kt | facadeBaseName=InstantSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | LocalDateSerializers.kt | facadeBaseName=LocalDateSerializers | jvmFacadeInternalName=kotlinx/datetime/serializers/LocalDateSerializersKt | fns=[asKSerializer] | props=[]
+kotlinx.datetime.serializers | LocalDateTimeSerializers.kt | facadeBaseName=LocalDateTimeSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | LocalTimeSerializers.kt | facadeBaseName=LocalTimeSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | MonthSerializers.kt | facadeBaseName=MonthSerializers | jvmFacadeInternalName=kotlinx/datetime/serializers/MonthSerializersKt | fns=[createEnumSerializer] | props=[]
+kotlinx.datetime.serializers | TimeZoneSerializers.kt | facadeBaseName=TimeZoneSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | UtcOffsetSerializers.kt | facadeBaseName=UtcOffsetSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+kotlinx.datetime.serializers | YearMonthSerializers.kt | facadeBaseName=YearMonthSerializers | jvmFacadeInternalName= | fns=[] | props=[]
+
+## REAL kotlinx-datetime-jvm:0.8.0 -- SPLIT GROUPS (>=2 KFileDecls sharing one non-empty jvmFacadeInternalName)
+(none)
+
+## REAL kotlinx-datetime-jvm:0.8.0 -- MEMBER-NAME COLLISIONS ACROSS SPLIT GROUPS
+(none)
+
+## REAL kotlinx-datetime-jvm:0.8.0 -- diagnostics (217)
+MetadataDiagnostic(subject=META-INF/versions/9/module-info, reason=no @kotlin.Metadata -- stripped, obfuscated or not Kotlin, location=<unknown>)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimePeriod.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimePeriod.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnit.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnit.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnit.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnit.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnit.kt)
+MetadataDiagnostic(subject=isoDayNumber, reason=extension property (has a receiver type) is not representable here, location=DayOfWeekJvm.kt)
+MetadataDiagnostic(subject=isoDayNumber, reason=extension property (has a receiver type) is not representable here, location=DayOfWeek.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=TimeZoneJvm.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=LocalDate.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=LocalDate.kt)
+MetadataDiagnostic(subject=kotlin/collections/Collection, reason=unresolved supertype classifier on the classpath, location=LocalDateRange.kt)
+MetadataDiagnostic(subject=kotlin/collections/Iterator, reason=unresolved supertype classifier on the classpath, location=LocalDateRange.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=LocalDateTimeJvm.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=LocalDateTimeJvm.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=LocalIsoWeekDate.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=LocalTimeJvm.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=LocalTimeJvm.kt)
+MetadataDiagnostic(subject=number, reason=extension property (has a receiver type) is not representable here, location=MonthJvm.kt)
+MetadataDiagnostic(subject=number, reason=extension property (has a receiver type) is not representable here, location=Month.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=TimeZoneJvm.kt)
+MetadataDiagnostic(subject=isFixedOffset, reason=extension property (has a receiver type) is not representable here, location=TimeZoneJvm.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=UtcOffsetJvm.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=YearMonthJvm.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=YearMonthJvm.kt)
+MetadataDiagnostic(subject=yearMonth, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+MetadataDiagnostic(subject=prolepticMonth, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+MetadataDiagnostic(subject=MAX, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+MetadataDiagnostic(subject=MIN, reason=extension property (has a receiver type) is not representable here, location=YearMonth.kt)
+MetadataDiagnostic(subject=kotlin/collections/Collection, reason=unresolved supertype classifier on the classpath, location=YearMonthRange.kt)
+MetadataDiagnostic(subject=kotlin/collections/Iterator, reason=unresolved supertype classifier on the classpath, location=YearMonthRange.kt)
+MetadataDiagnostic(subject=amPm, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=day, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=dayOfWeek, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=dayOfYear, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=fractionOfSecond, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=hour, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=hourOfAmPm, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=minute, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=monthNumber, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=nanosecond, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=offsetHours, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=offsetIsNegative, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=offsetMinutesOfHour, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=offsetSecondsOfMinute, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=second, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=year, reason=MemberKind.DELEGATION property, not a declared member, location=DateTimeComponents.kt)
+MetadataDiagnostic(subject=kotlinx/datetime/format/FormatStringsInDatetimeFormats, reason=out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class, location=Unicode.kt)
+MetadataDiagnostic(subject=monthNumber, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateFormat.kt)
+MetadataDiagnostic(subject=year, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateFormat.kt)
+MetadataDiagnostic(subject=amPm, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=day, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=dayOfWeek, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=dayOfYear, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=fractionOfSecond, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=hour, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=hourOfAmPm, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=minute, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=monthNumber, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=nanosecond, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=second, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=year, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeFormat.kt)
+MetadataDiagnostic(subject=.kotlinx/datetime/format/OffsetFields$sign$1, reason=unresolved classifier on the classpath, location=UtcOffsetFormat.kt)
+MetadataDiagnostic(subject=kotlin/Comparable, reason=unresolved supertype classifier on the classpath, location=math.kt)
+MetadataDiagnostic(subject=sizeUnsafe, reason=extension property (has a receiver type) is not representable here, location=math.kt)
+MetadataDiagnostic(subject=kotlinx/datetime/internal/format/parser/ParseResult, reason=out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class, location=ParseResult.kt)
+MetadataDiagnostic(subject=kotlinx/datetime/internal/format/parser/Parser, reason=out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class, location=Parser.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/internal/AbstractPolymorphicSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/DeserializationStrategy, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/CompositeDecoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/SerializationStrategy, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/SealedClassSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimePeriodSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/internal/AbstractPolymorphicSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/DeserializationStrategy, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/CompositeDecoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/SerializationStrategy, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/SealedClassSerializer, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DayOfWeekSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=DayOfWeekSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=DayOfWeekSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=DayOfWeekSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=InstantSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=InstantSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=InstantSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=InstantSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=LocalDateSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalDateTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=LocalTimeSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=MonthSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=MonthSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=MonthSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=MonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved classifier on the classpath, location=MonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=DateTimeUnitSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=TimeZoneSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=UtcOffsetSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=deserialize, reason=MemberKind.DELEGATION function, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=serialize, reason=MemberKind.DELEGATION function, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=descriptor, reason=MemberKind.DELEGATION property, not a declared member, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/KSerializer, reason=unresolved supertype classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Decoder, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/encoding/Encoder, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+MetadataDiagnostic(subject=kotlinx/serialization/descriptors/SerialDescriptor, reason=unresolved classifier on the classpath, location=YearMonthSerializers.kt)
+
+## Phase-20 Utils fixture (coreFixture) -- KFileDecls
+kettle.core | Registry.kt | facadeBaseName=Registry | jvmFacadeInternalName= | fns=[] | props=[]
+kettle.core | Shapes.kt | facadeBaseName=Shapes | jvmFacadeInternalName= | fns=[] | props=[]
+kettle.core | Utils.kt | facadeBaseName=Utils | jvmFacadeInternalName=kettle/core/Utils | fns=[alpha, beta] | props=[alphaTag, betaTag]
+kettle.core | Variance.kt | facadeBaseName=Variance | jvmFacadeInternalName= | fns=[] | props=[]
+
+## Phase-20 Utils fixture (coreFixture) -- SPLIT GROUPS (>=2 KFileDecls sharing one non-empty jvmFacadeInternalName)
+(none)
+
+## Phase-20 Utils fixture (coreFixture) -- MEMBER-NAME COLLISIONS ACROSS SPLIT GROUPS
+(none)
+
+## Phase-20 Utils fixture (coreFixture) -- diagnostics (0)
+

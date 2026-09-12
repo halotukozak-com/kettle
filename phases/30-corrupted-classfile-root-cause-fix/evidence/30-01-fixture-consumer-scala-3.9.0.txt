@@ -1,0 +1,4 @@
+Scala 3.9.0
+derived kettle/corrupt/AbstractNoCompanion.tasty byte length: 233
+derived section names: [ASTs, KettlePadding]
+RESULT: SUCCESS -- run() returned: concrete-impl

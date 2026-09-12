@@ -1,0 +1,12 @@
+# 33-02 Method 1 -- fixture jar shape guard, measured
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-multifile-fixture.jar
+
+kettle/multifile/Merged.class | SourceFile=- | decoded=MultiFileClassFacade
+kettle/multifile/Merged__MergeAKt.class | SourceFile=MergeA.kt | decoded=MultiFileClassPart
+kettle/multifile/Merged__MergeBKt.class | SourceFile=MergeB.kt | decoded=MultiFileClassPart
+
+facades=[kettle/multifile/Merged.class]
+parts=[kettle/multifile/Merged__MergeAKt.class, kettle/multifile/Merged__MergeBKt.class]
+part facadeClassName (xs): [(kettle/multifile/Merged__MergeAKt.class, kettle/multifile/Merged), (kettle/multifile/Merged__MergeBKt.class, kettle/multifile/Merged)]
+part SourceFiles: [MergeA.kt, MergeB.kt]
+owners declaring a function named `render`: [kettle/multifile/Merged__MergeAKt.class, kettle/multifile/Merged__MergeBKt.class]

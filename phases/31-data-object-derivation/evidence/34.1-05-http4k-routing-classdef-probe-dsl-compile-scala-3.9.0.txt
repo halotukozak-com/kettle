@@ -1,0 +1,34 @@
+Scala matrix leg: 3.9.0
+compiled source (RECORDED, not hard-asserted -- see this method's own KDoc):
+package kettle.consumer.http4k
+
+import org.http4k.routing.{bind, routes}
+import org.http4k.core.{Method, Request, Response}
+
+object RoutingDslClassDefProbe {
+  val handler = routes(
+    "/probe".bind(Method.GET).to((req: Request) => Response(org.http4k.core.Status.fromCode(200))),
+  )
+}
+
+dslResult.success = false
+MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT
+MARKER: the SEPARATE, already-routed kotlin.Array<T> generic gap (32-RESEARCH.md OQ1, v1.5) on routes(RoutingHttpHandler...)'s vararg overload -> PRESENT (masks any classParentApply signal in this exact snippet, identically on both sides of the fix)
+
+FULL COMPILER OUTPUT:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15161996360694349745/RoutingDslClassDefProbe.scala:3:7 
+3 |import org.http4k.routing.{bind, routes}
+  |       ^
+  |      Cannot resolve reference to type kotlin.type.Array.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15161996360694349745/RoutingDslClassDefProbe.scala:7:16 
+7 |  val handler = routes(
+  |                ^
+  |      Cannot resolve reference to type kotlin.type.Array.
+  |      The classfile defining the type might be missing from the classpath.
+-- [E171] Type Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15161996360694349745/RoutingDslClassDefProbe.scala:8:59 
+8 |    "/probe".bind(Method.GET).to((req: Request) => Response(org.http4k.core.Status.fromCode(200))),
+  |                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |missing argument for parameter version of method apply in object Response: (status: org.http4k.core.Status, version: String): org.http4k.core.Response
+3 errors found
+

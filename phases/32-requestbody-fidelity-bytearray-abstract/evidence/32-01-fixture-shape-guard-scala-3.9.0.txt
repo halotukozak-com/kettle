@@ -1,0 +1,15 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-request-body-fixture.jar
+AllArrays methods: [<init>()V, bytes([B)I, ints([I)I, longs([J)I, shorts([S)I, floats([F)I, doubles([D)I, booleans([Z)I, chars([C)I, <clinit>()V]
+ByteBody$Companion create descriptors: [(Ljava/lang/String;)Lkettle/requestbody/ByteBody;, ([B)Lkettle/requestbody/ByteBody;, ([I)Lkettle/requestbody/ByteBody;]
+AbstractBody methods:
+  <init>(Ljava/lang/String;)V abstract=false final=false
+  getTag()Ljava/lang/String; abstract=false final=true
+  contentTypeLike()Ljava/lang/String; abstract=true final=false
+  writeToLike(Ljava/lang/StringBuilder;)V abstract=true final=false
+  getKindLike()Ljava/lang/String; abstract=true final=false
+  contentLengthLike()J abstract=false final=false
+  isDuplexLike()Z abstract=false final=false
+  isOneShotLike()Z abstract=false final=false
+  sha256Like()Ljava/lang/String; abstract=false final=true
+  getDerivedLabel()Ljava/lang/String; abstract=false final=true

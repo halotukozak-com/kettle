@@ -1,0 +1,22 @@
+Scala matrix leg: 3.9.0
+
+compiled Scala source:
+package kettle.consumer.okhttp
+
+object OkHttpBuilderConsumer {
+  def run(): String = {
+    val client = new okhttp3.OkHttpClient.Builder().build()
+    if (client eq null) "null" else "ok"
+  }
+}
+
+result.success = true
+result.errorCount = 0
+
+MARKER: ArrayIndexOutOfBoundsException -> ABSENT
+MARKER: WebSocketListener -> ABSENT
+MARKER: is broken -> ABSENT
+MARKER: scala.MatchError: 162 / Handshake -> ABSENT -- FIXED by v1.4 Phase 34.1 (A1FIX-01); this marker flipping PRESENT -> ABSENT is Handshake's own rung-3 proof
+
+FULL COMPILER OUTPUT:
+
