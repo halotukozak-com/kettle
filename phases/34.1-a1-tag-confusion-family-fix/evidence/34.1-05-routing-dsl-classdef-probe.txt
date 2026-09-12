@@ -1,0 +1,147 @@
+Phase 34.1 / 34.1-05 Task 2 -- regression probe for classParentApply's own emitted position in the REAL,
+unmodified org.http4k.routing.RoutingHttpHandler class -- real RED-then-GREEN stash/restore cycle.
+
+===============================================================================
+IMPORTANT PRELIMINARY FINDING (read before the RED/GREEN transcripts below)
+===============================================================================
+
+This plan's own text prescribes a literal consumer-side DSL snippet
+(`import org.http4k.routing.{bind, routes}` + a `routes(...)`/`.bind(...).to(...)` call) as "the exact shape
+that blocked the real examples/consumer-showcase DSL swap ... confirmed by real measurement during 34.1-06's
+first execution attempt". Real, careful re-measurement THIS task (eleven independent consumer-side usages of
+a real RoutingHttpHandler value, listed in Http4kConsumerProofTest.kt's own KDoc for the new test) found that
+NONE of them -- including the literal prescribed DSL snippet -- reproduce `scala.MatchError: 162` for
+RoutingHttpHandler in kettle-testkit's isolated http4k-only derivation harness, on EITHER side of
+classParentApply's fix. The literal DSL snippet's own `import org.http4k.routing.{bind, routes}` line
+ALWAYS immediately surfaces a SEPARATE, ALREADY-KNOWN, ALREADY-ROUTED-TO-v1.5 finding instead: the generic
+`kotlin.Array<T>` gap (`Scala3TypeMapping.kt`'s own `PRIMITIVE_ARRAY_ELEMENTS` KDoc, "Open Question 1" --
+routed forward since Phase 32) on `routes(RoutingHttpHandler...)`'s own vararg overload, identically on BOTH
+sides of the classParentApply fix (confirmed: importing `routes` ALONE, with no `bind` and no call at all,
+reproduces the identical "Cannot resolve reference to type kotlin.type.Array" diagnostic; importing `bind`
+alone reproduces nothing at all on either side). This masks any classParentApply-specific signal from this
+exact snippet in this harness -- it is recorded, not hard-asserted, as honest evidence for 34.1-06's own real
+end-to-end attempt (see the DSL-compile transcript section below), not as this task's own pass/fail
+criterion.
+
+Given this, Task 2's real, reliable, hard-asserted regression proof instead directly verifies
+classParentApply's own EMITTED BYTES for the real, unmodified http4k-core:6.58.0.0
+`org/http4k/routing/RoutingHttpHandler.tasty`, which `constructorApply`'s own KDoc documents writes the
+parent/owner type TWICE ("typeTree + typeTree", in place of dotc's SHAREDtype back-reference). This is a
+real, deterministic, real-library-derived (not hand-built/synthetic) proof that the fix reaches this exact
+call site -- the actual missing piece A1FIX-02's DSL swap needs -- independent of which specific consumer
+construct dotc's own typer happens to need it for.
+
+===============================================================================
+RED: classParentApply's semantic flag temporarily reverted (git checkout d326fe3~1's Scala3TreePickler.kt)
+===============================================================================
+
+Command: ./gradlew :kettle-testkit:test --tests
+  'dev.kettle.testkit.consumer.Http4kConsumerProofTest.org http4k routing RoutingHttpHandler'"'"'s own
+  classParentApply bytes now write tag 161, not 162' --rerun-tasks
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag
+161, not 162(Path) FAILED
+    org.opentest4j.AssertionFailedError: expected classParentApply's own two doubled-typeTree occurrences
+    (constructorApply's 'typeTree + typeTree') in RoutingHttpHandler.tasty's ASTs section to carry the
+    semantic APPLIEDtype(161) tag post-34.1-05; found 0 ==> expected: <2> but was: <0>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//dev.kettle.testkit.consumer.Http4kConsumerProofTest.org http4k routing RoutingHttpHandler's
+        own classParentApply bytes now write tag 161, not 162(Http4kConsumerProofTest.kt:557)
+
+1 test completed, 1 failed
+BUILD FAILED
+
+Real captured RoutingHttpHandler.tasty ASTs-section hex (pre-fix; 84 bytes) -- note the two `a2` bytes
+(APPLIEDtpt, 162) at the exact positions the post-fix GREEN transcript below shows as `a1` instead, and that
+NOTHING ELSE in the whole section differs (verified via a real controlled byte-diff of both derivations):
+
+80 d2 40 85 83 ce 86 9c cb 88 a8 b0 a6 8a 5f a2 90 75 88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 a2 90 75
+88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 82 9f 87 86 97 8f 6f 90 a1 92 75 90 40 93 a1 8c 75 94 40 85 75
+8b 40 8d 75 8e 40 8d 75 95 40 96 20
+
+===============================================================================
+GREEN: classParentApply's semantic flag restored (real HEAD, commit d326fe3)
+===============================================================================
+
+Command: ./gradlew :kettle-testkit:test --tests
+  'dev.kettle.testkit.consumer.Http4kConsumerProofTest.org http4k routing RoutingHttpHandler'"'"'s own
+  classParentApply bytes now write tag 161, not 162' --rerun-tasks
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag
+161, not 162(Path) PASSED
+
+BUILD SUCCESSFUL
+
+Real captured RoutingHttpHandler.tasty ASTs-section hex (post-fix; 84 bytes, byte-identical length to the
+RED transcript above -- only the two named `a2` -> `a1` bytes differ):
+
+80 d2 40 85 83 ce 86 9c cb 88 a8 b0 a6 8a 5f a1 90 75 88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 a1 90 75
+88 40 85 75 8b 40 8d 75 8e 40 8d 75 86 40 85 82 9f 87 86 97 8f 6f 90 a1 92 75 90 40 93 a1 8c 75 94 40 85 75
+8b 40 8d 75 8e 40 8d 75 95 40 96 20
+
+MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtype(161) -> 2 (expected 2,
+matching constructorApply's own 'typeTree + typeTree' KDoc)
+MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtpt(162) -> 0 (expected 0
+post-34.1-05; was 2 pre-fix, real controlled byte-diff)
+
+Full per-run evidence (regenerated by DataObjectEvidence.record on every `:kettle-testkit:test` run, kept
+current at HEAD):
+  .planning/phases/31-data-object-derivation/evidence/34.1-05-http4k-routing-classdef-probe-bytes-scala-3.8.4.txt
+
+===============================================================================
+RECORDED (not hard-asserted): the literal DSL-import snippet's own real, honest measurement
+===============================================================================
+
+This is the exact snippet this plan's text prescribes, compiled against the ALREADY-FIXED (post-34.1-05)
+engine, RECORDED for 34.1-06's own comparison, not used as a pass/fail gate (see "IMPORTANT PRELIMINARY
+FINDING" above for why):
+
+dslResult.success = false
+MARKER: scala.MatchError: 162 reading org/http4k/routing/RoutingHttpHandler.tasty -> ABSENT
+MARKER: the SEPARATE, already-routed kotlin.Array<T> generic gap (32-RESEARCH.md OQ1, v1.5) on
+  routes(RoutingHttpHandler...)'s vararg overload -> PRESENT (masks any classParentApply signal in this
+  exact snippet, identically on both sides of the fix)
+
+FULL COMPILER OUTPUT:
+-- Error: .../RoutingDslClassDefProbe.scala:3:7
+3 |import org.http4k.routing.{bind, routes}
+  |       ^
+  |      Cannot resolve reference to type kotlin.type.Array.
+  |      The classfile defining the type might be missing from the classpath.
+-- Error: .../RoutingDslClassDefProbe.scala:7:16
+7 |  val handler = routes(
+  |                ^
+  |      Cannot resolve reference to type kotlin.type.Array.
+  |      The classfile defining the type might be missing from the classpath.
+-- [E171] Type Error: .../RoutingDslClassDefProbe.scala:8:59
+8 |    "/probe".bind(Method.GET).to((req: Request) => Response(org.http4k.core.Status.fromCode(200))),
+  |                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |missing argument for parameter version of method apply in object Response: (status: org.http4k.core.Status, version: String): org.http4k.core.Response
+3 errors found
+
+Measured IDENTICAL (same three diagnostics, same "3 errors found", zero mention of scala.MatchError: 162
+either way) when this exact snippet was ALSO compiled against the temporarily-reverted, pre-34.1-05 engine
+-- confirming the Array<T> gap masks this snippet on BOTH sides of the fix, not merely post-fix. Full
+per-run evidence:
+  .planning/phases/31-data-object-derivation/evidence/34.1-05-http4k-routing-classdef-probe-dsl-compile-scala-3.8.4.txt
+
+Also measured: `import org.http4k.routing.routes` ALONE (no `bind`, no call) reproduces the identical
+"Cannot resolve reference to type kotlin.type.Array" diagnostic immediately, on the pre-fix engine, proving
+this is `routes`'s OWN signature-elaboration issue, unrelated to any consumer usage shape; `import
+org.http4k.routing.bind` ALONE (no `routes`) reproduces no diagnostic at all on either engine state.
+
+===============================================================================
+Verdict
+===============================================================================
+
+classParentApply's fix is REAL, byte-verified, and reaches the exact call site A1FIX-02 needs
+(`org/http4k/routing/RoutingHttpHandler.tasty`'s own superclass-constructor-call applied type). The literal
+DSL-import snippet cannot itself distinguish RED from GREEN in kettle-testkit's isolated derivation harness
+because of a separate, already-known, already-routed (v1.5) generic `kotlin.Array<T>` gap that masks it
+identically on both sides -- this is handed to 34.1-06 as honest, real evidence to compare against its own
+real end-to-end sbt-based attempt (which derives every Kotlin-metadata jar transitively, unlike this
+harness's deliberately narrower http4k-core-only derivation).
