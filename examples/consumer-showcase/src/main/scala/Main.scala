@@ -30,50 +30,8 @@ import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
 import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
-import Conversion.into
 
 
-opaque type Described <: String = String
-
-given [A: Describe] => Conversion[A, Described] = _.describe
-
-extension (sc: StringContext)
-  def describe(args: into[Described]*): String
-
-
-// A tiny type class for the "convert one value to a display String" spots below (BodyMode, Ior) --
-// the report-shaped `describe()` methods on ArrowSection/DateTimeSection stay as-is, since those combine
-// several independent proofs into one string rather than describing a single value.
-trait Describe[A]:
-
-  extension (a: A) def describe: String
-
-object Describe:
-
-  given describeIor: Describe[Ior[String, Int]] with
-    extension (i: Ior[String, Int])
-      def describe: String = i match
-        case Ior.Left(note) => "Left(" + note + ")"
-        case Ior.Right(total) => "Right(" + total + ")"
-        case Ior.Both(note, total) => "Both(" + note + "," + total + ")"
-
-  given describeBodyMode: Describe[org.http4k.core.BodyMode] with
-    extension (m: org.http4k.core.BodyMode)
-      def describe: String = m match
-        case org.http4k.core.BodyMode.Memory => "memory"
-        case org.http4k.core.BodyMode.Stream => "stream"
-
-  given describeEither[L, R]: Describe[Either[L, R]] with
-    extension (e: Either[L, R])
-      def describe: String = e match
-        case Either.Right(v) => "Right(" + v + ")"
-        case Either.Left(l) => "Left(" + l + ")"
-
-  given describeOption[A]: Describe[ArrowOption[A]] with
-    extension (o: ArrowOption[A])
-      def describe: String = o match
-        case ArrowSome(v) => "Some(" + v + ")"
-        case ArrowNone => "None"
 
 import Describe.given
 
@@ -96,20 +54,12 @@ object ArrowSection:
       else Ior.Right(total)
 
   def describe(): String =
-    val e1 = parsePositive(42).describe
-    val e2 = parsePositive(-7).describe
-    val o1 = greet("kettle").describe
-    val o2 = greet("nope").describe
-    val swapped = Either.Right[Int](99).swap()
-    val swapResult = swapped match
+    val swapResult = Either.Right[Int](99).swap() match
       case Either.Left(v) => v.toString
       case Either.Right(_) => "?"
-    val ior1 = combineScores(Nil).describe
-    val ior2 = combineScores(List(3, 4)).describe
-    val ior3 = combineScores(List(3, -1, 4)).describe
-    s"Either: parsePositive(42)=$e1, parsePositive(-7)=$e2, Right(99).swap()=Left($swapResult) | " +
-      s"Option: greet(kettle)=$o1, greet(nope)=$o2 | " +
-      s"Ior: combineScores([])=$ior1, combineScores([3,4])=$ior2, combineScores([3,-1,4])=$ior3"
+    describe"Either: parsePositive(42)=${parsePositive(42)}, parsePositive(-7)=${parsePositive(-7)}, Right(99).swap()=Left($swapResult) | " +
+      describe"Option: greet(kettle)=${greet("kettle")}, greet(nope)=${greet("nope")} | " +
+      describe"Ior: combineScores([])=${combineScores(Nil)}, combineScores([3,4])=${combineScores(List(3, 4))}, combineScores([3,-1,4])=${combineScores(List(3, -1, 4))}"
 
 // === 2. Date/time -- real kotlinx-datetime =================================================================
 //
