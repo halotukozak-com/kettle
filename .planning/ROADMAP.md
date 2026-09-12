@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 4/8 plans)
+  in progress at 5/8 plans)
 
 ## Phases
 
@@ -695,11 +695,16 @@ site blocked the original 34.1-05 DSL-swap plan, which was renumbered to 34.1-06
   `## Verdict` sections (Handshake/MediaType/RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT
   FIXED/out-of-scope) plus a RESIDUALS ROUTED FORWARD list for 34.1-06; full `:kettle-testkit:test
   --rerun-tasks` now FULLY GREEN (45c/222t/0f, `+1c/+5t` vs Phase 34's baseline); zero `src/main` changes
-- [ ] 34.1-05-PLAN.md — INSERTED mid-phase: `classParentApply` (a class's own superclass constructor-call
-  applied type, the 4th semantic-reader position) flipped `semantic = true`, discovered via real measurement
-  when it blocked the original 34.1-05 DSL-swap plan's first execution attempt (renumbered to 34.1-06); a new
-  regression probe forces dotc to read `RoutingHttpHandler`'s own class definition (the exact shape 34.1-01's
-  bare-reference probe could not catch), proven RED pre-fix / GREEN post-fix via a real stash/restore cycle
+- [x] 34.1-05-PLAN.md — COMPLETE 2026-09-12: `classParentApply` (a class's own superclass constructor-call
+  applied type, the 4th and final semantic-reader position) flipped `semantic = true`, discovered via real
+  measurement when it blocked the original 34.1-05 DSL-swap plan's first execution attempt (renumbered to
+  34.1-06); `:kettle-tasty-emitter:test` 54c/438t/0f, `UNEXPECTED: 0`, proven zero-movement. Real, exhaustive
+  measurement (eleven consumer-side usage probes) found the plan's own prescribed DSL-crash reproduction does
+  not hold in this harness (masked by a separate, already-routed `kotlin.Array<T>` gap) — the regression
+  proof was instead redesigned to a direct byte-level check of `RoutingHttpHandler.tasty`'s own `ASTs`
+  section (`constructorApply`'s doubled `typeTree` write now carries `APPLIEDtype(161)`), proven RED pre-fix
+  / GREEN post-fix via a real controlled hex-diff and a `git checkout` revert/restore cycle; the literal
+  DSL-import snippet's own output recorded (not asserted) as evidence for 34.1-06
 - [ ] 34.1-06-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
   DSL (five routes, lens-free path params), `verify.sh` extended with a seventh DSL-exclusive fragment, real
   `./run.sh` + `./verify.sh` green and captured
@@ -744,7 +749,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (4/8 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (5/8 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -782,7 +787,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 4/7            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 5/8            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -909,6 +914,14 @@ plan's first execution attempt — merely `import org.http4k.routing.{bind, rout
 `scala.MatchError: 162`, since 34.1-02's fix never touched this 4th call site. The coordinator escalated to
 the user, who chose to extend the fix (rather than defer A1FIX-02 or narrow its scope); a new plan 34.1-05
 was inserted for the follow-up fix, and the original DSL-swap plan was renumbered 34.1-05 → 34.1-06 (with
-34.1-06/07 shifting to 34.1-07/08). Phase 34.1 grew from 7 to 8 plans. **Validated: 11/15 requirements;
-Pending: A1FIX-01/02 (Phase 34.1, in progress — 4/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1
-plan 05 (the `classParentApply` follow-up fix + a new class-definition-forcing regression probe).
+34.1-06/07 shifting to 34.1-07/08). Phase 34.1 grew from 7 to 8 plans. 34.1-05 (the `classParentApply`
+follow-up fix) COMPLETE 2026-09-12: the 4th and final A1FIX-01 call site flipped `semantic = true`, byte-
+verified against the real, unmodified `RoutingHttpHandler.tasty` (a controlled hex-diff confirms exactly the
+two bytes `constructorApply`'s own doubled `typeTree` write produces flip `0xA2`→`0xA1`, nothing else);
+`:kettle-tasty-emitter:test` 54c/438t/0f, `UNEXPECTED: 0`; real, exhaustive measurement found the plan's own
+prescribed DSL-import crash reproduction does not hold in `kettle-testkit`'s isolated derivation harness
+(masked identically pre/post-fix by a separate, already-routed `kotlin.Array<T>` gap on
+`routes(RoutingHttpHandler...)`'s vararg overload) — recorded, not asserted, as evidence for 34.1-06. **Validated:
+11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress — 5/8 plans), SCALA39-01/02 (Phase 35).**
+Next: Phase 34.1 plan 06 (A1FIX-02's swap — `EventApi` rewritten on the real
+`org.http4k.routing.{routes, bind, path}` DSL).

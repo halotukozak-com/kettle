@@ -2,8 +2,31 @@
 gsd_state_version: 1.0
 milestone: v1.4
 milestone_name: Engine Hardening
-status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 4/7 plans. 34.1-04 (post-fix downstream
-  repair II + SC2's rung-3 re-verification) COMPLETE 2026-09-12. Task 1: RequestBodyConsumerProofTest method 5
+status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 5/8 plans. 34.1-05 (classParentApply's
+  semantic-flag fix, the 4th and final A1FIX-01 call site) COMPLETE 2026-09-12. Task 1: classParentApply's own
+  typeRef(parent, owner) call flipped to typeRef(parent, owner, semantic = true) -- discovered via real
+  measurement during the (renumbered) 34.1-06 DSL-swap plan's first execution attempt.
+  :kettle-tasty-emitter:test 54c/438t/0f, byte-identical to 34.1-02's own post-Task-3 baseline, UNEXPECTED: 0,
+  proven (not merely observed) zero-movement since every existing fixture's classParent is a plain
+  non-applied Scala3TypeRef. Task 2: exhaustive real measurement (eleven independent consumer-side usage
+  probes) found NONE reproduce scala.MatchError: 162 for the real org.http4k.routing.RoutingHttpHandler in
+  kettle-testkit's isolated http4k-only derivation harness on either side of the fix -- including the plan's
+  own literal prescribed DSL-import snippet, always blocked first by a SEPARATE, already-known,
+  already-routed-to-v1.5 generic kotlin.Array<T> gap (32-RESEARCH.md OQ1) on
+  routes(RoutingHttpHandler...)'s vararg overload, identically pre/post-fix. Redesigned the regression proof
+  (Rule 1 auto-fix, plan's own premise did not hold under fresh measurement) to a direct byte-level check of
+  RoutingHttpHandler.tasty's own ASTs section: constructorApply's doubled 'typeTree + typeTree' write now
+  carries APPLIEDtype(161) at both occurrences, confirmed via a real controlled hex-diff (exactly two bytes
+  0xA2->0xA1 differ, nothing else) and a real RED-then-GREEN cycle (git checkout revert/restore of the
+  already-committed Scala3TreePickler.kt, not stash, since Task 1 was already committed). The literal
+  DSL-import snippet's own real output is still RECORDED (not hard-asserted) as honest evidence for 34.1-06.
+  Final sweep: :kettle-testkit:test --rerun-tasks BUILD SUCCESSFUL, 45c/223t/0f/0e/0s, exactly +1t vs
+  34.1-04's own baseline (45c/222t). Zero src/main changes anywhere outside Scala3TreePickler.kt; no
+  gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them).
+  Commits: d326fe3 (Task 1), 0f4d480 (Task 2), plus this closing docs commit. Next: Phase 34.1 plan 06
+  (A1FIX-02's swap -- EventApi rewritten on the real org.http4k.routing.{routes, bind, path} DSL, must
+  account for the newly-documented kotlin.Array<T> masking finding before re-attempting).
+  // PRIOR: 34.1-04 (post-fix downstream repair II + SC2's rung-3 re-verification) COMPLETE 2026-09-12. Task 1: RequestBodyConsumerProofTest method 5
   (renamed 'a Scala subclass of the real RequestBody compiles -- the okhttp3 MediaType APPLIEDtpt-162 blocker
   is FIXED (34-1-02)') now implements BOTH genuinely-abstract members (contentType()/writeTo() -- Rule 1
   auto-fix: the original probe only overrode writeTo, masked pre-fix by the MediaType/162 crash always
@@ -146,7 +169,21 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) IN PROGRESS -- 4/7 plans. 34.1
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 34.1-04-PLAN.md — Phase 34.1's post-fix downstream repair II + SC2's rung-3
+stopped_at: "Completed 34.1-05-PLAN.md — Phase 34.1's classParentApply semantic-flag fix plan (2 tasks).
+  Task 1: classParentApply's typeRef(...) call flipped to semantic = true, the 4th and final A1FIX-01 call
+  site. :kettle-tasty-emitter:test 54c/438t/0f, UNEXPECTED: 0, proven zero-movement. Task 2: exhaustive
+  measurement (11 consumer-side usage probes) found the plan's own literal DSL-import snippet cannot
+  reproduce scala.MatchError: 162 in this harness (masked by a separate, already-routed kotlin.Array<T> gap
+  on routes(...)'s vararg overload, identically pre/post-fix) -- redesigned the regression proof to a direct
+  byte-level check of RoutingHttpHandler.tasty's own ASTs section (constructorApply's doubled typeTree write
+  now carries APPLIEDtype(161)), confirmed via a real controlled hex-diff and a real RED-then-GREEN
+  git-checkout revert/restore cycle. The literal DSL snippet's own output is recorded (not asserted) as
+  evidence for 34.1-06. Final sweep: :kettle-testkit:test --rerun-tasks BUILD SUCCESSFUL, 45c/223t/0f/0e/0s,
+  exactly +1t vs 34.1-04's baseline. Zero src/main changes outside Scala3TreePickler.kt; no gsd-tools
+  state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only 34.1-08 may tick them). Commits:
+  d326fe3 (Task 1), 0f4d480 (Task 2), plus this closing docs commit. Next: Phase 34.1 plan 06 (A1FIX-02's
+  swap -- EventApi rewritten on the real org.http4k.routing.{routes, bind, path} DSL).
+  // PRIOR: Completed 34.1-04-PLAN.md — Phase 34.1's post-fix downstream repair II + SC2's rung-3
   re-verification plan (3 tasks). Task 1: RequestBodyConsumerProofTest method 5 (renamed) implements both
   genuinely-abstract okhttp3.RequestBody members (Rule 1 auto-fix -- contentType() was masked-missing) and
   hard-asserts the real subclass COMPILES, mediaType162 ABSENT, no unimplemented members -- ABSTRACT-02's
@@ -543,8 +580,27 @@ stopped_at: "Completed 34.1-04-PLAN.md — Phase 34.1's post-fix downstream repa
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T04:00:00.000Z"
-last_activity: "2026-09-12 — completed 34.1-04-PLAN.md (Phase 34.1's post-fix downstream repair II + SC2's
+last_updated: "2026-09-12T06:00:00.000Z"
+last_activity: "2026-09-12 — completed 34.1-05-PLAN.md (Phase 34.1's classParentApply semantic-flag fix
+  plan, 2 tasks). Task 1: classParentApply's own typeRef(parent, owner) call flipped to
+  typeRef(parent, owner, semantic = true) -- the 4th and final A1FIX-01 call site.
+  :kettle-tasty-emitter:test 54c/438t/0f, byte-identical to 34.1-02's own post-Task-3 baseline,
+  UNEXPECTED: 0, proven zero-movement (every existing fixture's classParent is a plain non-applied
+  Scala3TypeRef). Task 2: exhaustive real measurement (eleven independent consumer-side usage probes)
+  found the plan's own literal DSL-import snippet cannot reproduce scala.MatchError: 162 for
+  RoutingHttpHandler in this isolated harness -- masked identically pre/post-fix by a separate,
+  already-known, already-routed-to-v1.5 generic kotlin.Array<T> gap on routes(...)'s vararg overload
+  (Rule 1 auto-fix: redesigned the regression proof to a direct byte-level check of
+  RoutingHttpHandler.tasty's own ASTs section instead, confirmed via a real controlled hex-diff --
+  constructorApply's doubled typeTree write now carries APPLIEDtype(161) at both occurrences -- and a
+  real RED-then-GREEN git-checkout revert/restore cycle). The literal DSL snippet's own real output is
+  recorded, not asserted, as evidence for 34.1-06. Final sweep: :kettle-testkit:test --rerun-tasks BUILD
+  SUCCESSFUL, 45c/223t/0f/0e/0s, exactly +1t vs 34.1-04's own baseline. Zero src/main changes outside
+  Scala3TreePickler.kt; no gsd-tools state-mutating subcommand invoked; A1FIX-01/02 stay unticked (only
+  34.1-08 may tick them). Commits: d326fe3 (Task 1), 0f4d480 (Task 2), plus this closing docs commit.
+  Next: Phase 34.1 plan 06 (A1FIX-02's swap -- EventApi rewritten on the real
+  org.http4k.routing.{routes, bind, path} DSL).
+  // PRIOR: 2026-09-12 — completed 34.1-04-PLAN.md (Phase 34.1's post-fix downstream repair II + SC2's
   rung-3 re-verification plan, 3 tasks). Task 1: RequestBodyConsumerProofTest method 5 (renamed) implements
   both genuinely-abstract okhttp3.RequestBody members (Rule 1 auto-fix -- contentType() was masked-missing,
   invisible pre-fix because the MediaType/162 crash always aborted compilation first) and hard-asserts the
@@ -974,8 +1030,8 @@ last_activity: "2026-09-12 — completed 34.1-04-PLAN.md (Phase 34.1's post-fix 
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 34
-  completed_plans: 31
+  total_plans: 35
+  completed_plans: 32
   percent: 91
 ---
 
