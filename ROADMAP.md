@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 5/8 plans)
+  in progress at 6/8 plans)
 
 ## Phases
 
@@ -705,9 +705,21 @@ site blocked the original 34.1-05 DSL-swap plan, which was renumbered to 34.1-06
   section (`constructorApply`'s doubled `typeTree` write now carries `APPLIEDtype(161)`), proven RED pre-fix
   / GREEN post-fix via a real controlled hex-diff and a `git checkout` revert/restore cycle; the literal
   DSL-import snippet's own output recorded (not asserted) as evidence for 34.1-06
-- [ ] 34.1-06-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
-  DSL (five routes, lens-free path params), `verify.sh` extended with a seventh DSL-exclusive fragment, real
-  `./run.sh` + `./verify.sh` green and captured
+- [x] 34.1-06-PLAN.md — COMPLETE 2026-09-12: A1FIX-02's swap. `EventApi.handler` rewritten on the real
+  `org.http4k.routing` DSL (`bind`/`PathMethod.to`, four routes, lens-free `path` param), reversing
+  `34-ROUTING-SPIKE.md`'s `VERDICT: RED` now that 34.1-01 through 34.1-05 fix all four A1-family call sites.
+  Real end-to-end run required clearing several stale sbt/Kettle derivation caches (`target/`,
+  `~/.kettle/consumer-cache`) left over from before 34.1-05 landed — confirmed via a direct byte check that
+  the fix is genuinely reached (derived `RoutingHttpHandler.tasty` carries tag 161, not 162) once caches are
+  fresh. Hit one genuinely SEPARATE, already-known, already-routed-to-v1.5 `kotlin.Array<T>` gap on
+  `routes(vararg ...)`'s two vararg overloads (32-RESEARCH.md OQ1) — routed around at the call-site level
+  (`HttpKt`'s third, non-vararg `routes(java.util.List<RoutingHttpHandler>)` overload, called fully qualified)
+  rather than fixed, matching this plan's own allowed route-around provision; `router.invoke(req)`, not
+  `router(req)` (Kotlin `invoke`, not Scala `apply`). `verify.sh` extended with a seventh, DSL-exclusive
+  fragment (`EventApi.routerClassName` prints the real `org.http4k.routing.RoutingHttpHandler` runtime class).
+  Real `./run.sh` BUILD SUCCESSFUL (zero `BUILD FAILED`, full eight-request status sequence intact) and real
+  `./verify.sh` exit 0, both captured; zero Kettle `src/main` changes; A1FIX-01/02 still unticked (only
+  34.1-08 may tick them)
 - [ ] 34.1-07-PLAN.md — documentation: README's "What this found" moves the A1 family to Fixed (with the Lens /
   Wildcard-JVM / Sorter qualifications), `post-v1.4-candidates.md` Thread 2 restructured around the tag family
   with the Lens `owner = null` bug split into its own thread, `unsupported-construct-triage.md` § A1 split and
@@ -749,7 +761,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (5/8 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (6/8 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -787,7 +799,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 | 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 5/8            | In Progress | -          |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 6/8            | In Progress | -          |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -921,7 +933,18 @@ two bytes `constructorApply`'s own doubled `typeTree` write produces flip `0xA2`
 `:kettle-tasty-emitter:test` 54c/438t/0f, `UNEXPECTED: 0`; real, exhaustive measurement found the plan's own
 prescribed DSL-import crash reproduction does not hold in `kettle-testkit`'s isolated derivation harness
 (masked identically pre/post-fix by a separate, already-routed `kotlin.Array<T>` gap on
-`routes(RoutingHttpHandler...)`'s vararg overload) — recorded, not asserted, as evidence for 34.1-06. **Validated:
-11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress — 5/8 plans), SCALA39-01/02 (Phase 35).**
-Next: Phase 34.1 plan 06 (A1FIX-02's swap — `EventApi` rewritten on the real
-`org.http4k.routing.{routes, bind, path}` DSL).
+`routes(RoutingHttpHandler...)`'s vararg overload) — recorded, not asserted, as evidence for 34.1-06.
+34.1-06 (A1FIX-02's swap) COMPLETE 2026-09-12: `EventApi.handler` rewritten on the real `org.http4k.routing`
+`bind`/`PathMethod.to` DSL (four routes, lens-free `path` param), reversing `34-ROUTING-SPIKE.md`'s
+`VERDICT: RED`. The real end-to-end sbt run needed several stale sbt/Kettle derivation caches cleared
+(`target/`, `~/.kettle/consumer-cache`) before the classParentApply fix was actually reached — confirmed via a
+direct byte check of the freshly-derived `RoutingHttpHandler.tasty` (tag 161, not 162) once caches were fresh.
+Hit exactly the separate, already-known, already-routed-to-v1.5 `kotlin.Array<T>` gap 34.1-05 flagged, on
+`routes(vararg ...)`'s two vararg overloads — routed around at the call-site level (`HttpKt`'s third,
+non-vararg `routes(java.util.List<RoutingHttpHandler>)` overload, called fully qualified) rather than fixed,
+per this plan's own allowed route-around provision; `router.invoke(req)`, not `router(req)` (Kotlin `invoke`,
+not Scala `apply`). `verify.sh` extended with a seventh, DSL-exclusive fragment. Real `./run.sh` BUILD
+SUCCESSFUL and real `./verify.sh` exit 0, both captured; zero Kettle `src/main` changes; A1FIX-01/02 still
+unticked (only 34.1-08 may tick them). **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in
+progress — 6/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 07 (documentation — README's "What
+this found" moves the A1 family to Fixed).
