@@ -270,7 +270,22 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 35-03-PLAN.md — kettle-testkit's version-guard repairs (3 tasks). Task 1+2
+stopped_at: "Completed 35-04-PLAN.md — docs currency sweep (build-free, ran in parallel with 35-03 this
+  wave). Task 1: docs/version-configuration.md's knobs table/printResolvedVersions sample/Kotlin-bump
+  procedure now name 3.9.0; the tastyCore \"coincidence of timing\" claim explicitly retired (diverged,
+  not silently stale); the next-LTS wording reconciled against 3.9.0's real 2026-09-03 release date.
+  docs/tasty-version-target.md's \"Why 28.3-0\"/\"Measured, not assumed\" sections updated to name
+  3.9.0; the tasty-core_3:3.8.4 trap paragraph and 28.8-0 figure left byte-unchanged (still correct,
+  tastyCore not bumped) -- exactly one surviving 3.8.4 mention, on the trap line. Task 2: README.md's
+  \"Scala 3 — latest\" row 3.8.4 -> 3.9.0 (tasty-core row unchanged at 3.8.4; tasty-query row also
+  corrected 1.8.0 -> 1.9.0 to match 35-02's real dependency bump); docs/USAGE.md's Gradle/sbt/Mill
+  snippets -> 3.9.0; docs/FEATURE_PARITY.md -> \"(3.3.8 LTS floor, 3.9.0 latest)\". Repo-wide sweep
+  confirms zero surviving bare 3.8.4 literal in any doc outside a tasty-core/tastyCore production-pin
+  line. Zero build commands run (docs-only, all verification via grep), zero src/main touched; no
+  gsd-tools state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay unticked (only 35-06 may tick
+  them). Commits: 79aef25 (Task 1), 18e6eaa (Task 2), plus this docs commit. Next: Phase 35 plan 05
+  (Arrow rung-3 proof — real derive -> real scalac 3.9.0 -> real JVM execution).
+  // PRIOR: Completed 35-03-PLAN.md — kettle-testkit's version-guard repairs (3 tasks). Task 1+2
   (committed together, interleaved edits): ScalaOracleSmokeTest/ConsumerJarOracleSmokeTest allow-lists now
   name 3.9.0; ConsumerJarProofTest's two \"3.8.4\" -> divergence branches become \"3.9.0\" ->, each
   re-measured against real scalac 3.9.0 and confirmed IDENTICAL to the prior 3.8.4 measurement (bare-.tasty
@@ -787,10 +802,12 @@ stopped_at: "Completed 35-03-PLAN.md — kettle-testkit's version-guard repairs 
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T14:45:00.000Z"
-last_activity: "2026-09-12 — completed 35-03-PLAN.md (kettle-testkit's version-guard repairs, 3 tasks,
+last_updated: "2026-09-12T15:00:00.000Z"
+last_activity: "2026-09-12 — completed 35-04-PLAN.md (docs currency sweep, build-free, 2 tasks, ran in
+  parallel with 35-03). See stopped_at for full detail. Commits: 79aef25, 18e6eaa.
+  // PRIOR: 2026-09-12 — completed 35-03-PLAN.md (kettle-testkit's version-guard repairs, 3 tasks,
   full both-legs sweep 45c/223t/0f/0e/0s each, Open Question 2 resolved, Wildcard residual re-measured,
-  evidence hygiene triaged). See stopped_at for full detail. Commits: 28dabe1, dc4d2fd.
+  evidence hygiene triaged). Commits: 28dabe1, dc4d2fd.
   // PRIOR: 2026-09-12 — completed 35-01-PLAN.md (Phase 35's root version-bump plan, 2 tasks).
   Task 1: bumped gradle.properties's kettleScalaLatestVersion 3.8.4 -> 3.9.0 (kettleScalaLtsVersion
   byte-unchanged at 3.3.8), re-verified against a fresh real curl of scala3-compiler_3/tasty-core_3
@@ -1304,8 +1321,8 @@ progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 41
-  completed_plans: 37
-  percent: 90
+  completed_plans: 38
+  percent: 93
 ---
 
 # Project State
@@ -1327,11 +1344,10 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 3/6 plans complete (35-01, 35-02, 35-03). Depends on
-  Phase 34 (all five engine fixes + the real-library acceptance now in place).
-Next: Phase 35 plan 04 — docs currency sweep (build-free, running/completing in parallel with 35-03 this
-  wave), then plan 05 — Arrow rung-3 proof (real derive -> real scalac 3.9.0 -> real JVM execution).
-  SCALA39-01/02 remain unticked (only 35-06, the closing plan, may tick them).
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 4/6 plans complete (35-01, 35-02, 35-03, 35-04).
+  Depends on Phase 34 (all five engine fixes + the real-library acceptance now in place).
+Next: Phase 35 plan 05 — Arrow rung-3 proof (real derive -> real scalac 3.9.0 -> real JVM execution),
+  then plan 06 — the closing plan (full blanket both-legs gate, ticks SCALA39-01/02).
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
