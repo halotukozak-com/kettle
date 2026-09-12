@@ -270,7 +270,26 @@ status: "Phase 34.1 (A1 Tag-Confusion Family Fix) COMPLETE 2026-09-12, 8/8 plans
   hand-edited: A1FIX-01/A1FIX-02 added (Coverage now 11/15 Validated, 4/15 Pending), Phase 34.1's own
   ROADMAP section inserted with Goal/Depends-on/Requirements/Unfrozen/Success-Criteria. Not yet planned.
   Next: Phase 34.1 (/gsd:plan-phase 34.1), then Phase 35 (Scala 3.9 LTS Matrix Bump) -- SCALA39-01/02."
-stopped_at: "Completed 35-04-PLAN.md — docs currency sweep (build-free, ran in parallel with 35-03 this
+stopped_at: "Completed 35-05-PLAN.md — Arrow rung-3 proof + residual routing (2 tasks). Task 1: real
+  derive (Kettle's 5 modules published) -> real kotlinc+Kettle-plugin build of kotlin-lib (BUILD
+  SUCCESSFUL, no stale-cache incident) -> real scalac 3.9.0 compile+JVM execution of
+  examples/arrow-showcase (scala-cli run ... --scala 3.9.0): \"Compiled project (Scala 3.9.0, JVM
+  (21))\", full expected stdout across all six markers, ending \"Done.\" Compiler version proven via
+  the real Bloop/BSP project config naming the resolved scala3-compiler_3-3.9.0.jar classpath entry.
+  Zero examples/ edits (git status --porcelain examples/ clean, //> using scala 3.3.8 directive
+  untouched). Task 2: real 3.9.0 re-measurement of every still-open v1.5 residual reachable this
+  phase -- A8 Wildcard (IDENTICAL, org.http4k.core.Wildcard$@<hash>), A9 Sorter (IDENTICAL, zero
+  wording drift, [E046] Cyclic Error), A10 AppliedIntRepo (IDENTICAL, NoSuchMethodError
+  'int kettle.reach.AppliedIntRepo.of()'); A6 Lens/A7 FBOUNDED_METHOD_TYPE_PARAMETER framed as
+  emission-side and compiler-version-insensitive by construction; okio.ByteString's A1 status stays
+  deliberately UNMEASURED. Sorter substitutes for ROADMAP SC5's stale Handshake example (Handshake
+  itself FIXED, A1FIX-01). Both shared triage docs state explicitly: \"Phase 35 found 0 residual(s)
+  that reproduce only on Scala 3.9.0.\" Zero src/main/example files touched; no gsd-tools
+  state-mutating subcommand invoked; SCALA39-01/SCALA39-02 stay unticked (only 35-06 may tick them).
+  Commits: 0fa2386 (Task 1), 631cf81 (Task 2), plus this docs commit. Next: Phase 35 plan 06 (the
+  CLOSING plan -- full blanket both-legs gate, frozen boundary, 35-GATE-EVIDENCE.md, ROADMAP SC5
+  wording fix, SCALA39-01/02 ticks).
+  // PRIOR: Completed 35-04-PLAN.md — docs currency sweep (build-free, ran in parallel with 35-03 this
   wave). Task 1: docs/version-configuration.md's knobs table/printResolvedVersions sample/Kotlin-bump
   procedure now name 3.9.0; the tastyCore \"coincidence of timing\" claim explicitly retired (diverged,
   not silently stale); the next-LTS wording reconciled against 3.9.0's real 2026-09-03 release date.
@@ -802,9 +821,11 @@ stopped_at: "Completed 35-04-PLAN.md — docs currency sweep (build-free, ran in
   and STATE.md hand-edited. Commits: 50356ac (Task 1 fixture + wiring), 6b5230e (Task 2 evidence recorder),
   5c54f87 (Task 3 RequestBodyFixtureTest + RED evidence). Next: Phase 32 plan 02 (RequestBodyConsumerProofTest,
   real okhttp-jvm half)."
-last_updated: "2026-09-12T15:00:00.000Z"
-last_activity: "2026-09-12 — completed 35-04-PLAN.md (docs currency sweep, build-free, 2 tasks, ran in
-  parallel with 35-03). See stopped_at for full detail. Commits: 79aef25, 18e6eaa.
+last_updated: "2026-09-12T15:20:00.000Z"
+last_activity: "2026-09-12 — completed 35-05-PLAN.md (Arrow rung-3 proof + residual routing, 2 tasks).
+  See stopped_at for full detail. Commits: 0fa2386, 631cf81.
+  // PRIOR: 2026-09-12 — completed 35-04-PLAN.md (docs currency sweep, build-free, 2 tasks, ran in
+  parallel with 35-03). Commits: 79aef25, 18e6eaa.
   // PRIOR: 2026-09-12 — completed 35-03-PLAN.md (kettle-testkit's version-guard repairs, 3 tasks,
   full both-legs sweep 45c/223t/0f/0e/0s each, Open Question 2 resolved, Wildcard residual re-measured,
   evidence hygiene triaged). Commits: 28dabe1, dc4d2fd.
@@ -1321,8 +1342,8 @@ progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 41
-  completed_plans: 38
-  percent: 93
+  completed_plans: 39
+  percent: 95
 ---
 
 # Project State
@@ -1344,10 +1365,12 @@ scope. `SCALACLI-02`/`METALS-01`/`DOCTOR-01`/plugin-publishing remain deferred, 
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 4/6 plans complete (35-01, 35-02, 35-03, 35-04).
+Phase: 35 (Scala 3.9 LTS Matrix Bump) — IN PROGRESS, 5/6 plans complete (35-01 through 35-05).
   Depends on Phase 34 (all five engine fixes + the real-library acceptance now in place).
-Next: Phase 35 plan 05 — Arrow rung-3 proof (real derive -> real scalac 3.9.0 -> real JVM execution),
-  then plan 06 — the closing plan (full blanket both-legs gate, ticks SCALA39-01/02).
+Next: Phase 35 plan 06 — the CLOSING plan (full blanket both-legs gate on the new matrix, frozen
+  boundary, 35-GATE-EVIDENCE.md, ROADMAP SC5 wording fix Handshake->Sorter, ticks SCALA39-01/02).
+  This is the last plan of v1.4 -- after it closes, run milestone audit/complete/cleanup, then STOP
+  per the user's own instruction (do not auto-start v1.5).
 Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
