@@ -1,3 +1,4 @@
+
 # Requirements: Kettle v1.5 Engine Gap Closure
 
 **Defined:** 2026-09-12
@@ -96,20 +97,25 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ROBUST-01 | TBD | Pending |
-| LENS-01 | TBD | Pending |
-| FBOUND-01 | TBD | Pending |
-| COMPANION-01 | TBD | Pending |
-| COMPANION-02 | TBD | Pending |
-| DEFAULTBRIDGE-01 | TBD | Pending |
-| VARARG-01 | TBD | Pending |
-| EXAMPLE-02 | TBD | Pending |
+| ROBUST-01 | Phase 36 | Pending |
+| LENS-01 | Phase 37 | Pending |
+| FBOUND-01 | Phase 37 | Pending |
+| COMPANION-01 | Phase 38 | Pending |
+| COMPANION-02 | Phase 38 | Pending |
+| DEFAULTBRIDGE-01 | Phase 39 | Pending |
+| VARARG-01 | Phase 40 | Pending |
+| EXAMPLE-02 | Phase 41 | Pending |
 
 **Coverage:**
 - v1 requirements: 8 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 8 ⚠️ (expected — filled by `/gsd:new-milestone`'s roadmapper step)
+- Mapped to phases: 8/8 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-12 after initial definition*
+*Last updated: 2026-09-12 — ROADMAP.md created by `/gsd:new-milestone`'s roadmapper: 6 phases (36-41),
+8/8 requirements mapped, zero orphaned requirements. Sequencing: Phase 36 (ROBUST-01, lands first to
+de-risk everything downstream) -> Phase 37 (LENS-01 + FBOUND-01, batched generics/erasure fix) ->
+Phase 38 (COMPANION-01 + COMPANION-02, batched companion-surface backing fix) -> Phase 39
+(DEFAULTBRIDGE-01, independent) -> Phase 40 (VARARG-01, independent) -> Phase 41 (EXAMPLE-02, closing
+milestone-acceptance phase depending on Phases 37-40).*
