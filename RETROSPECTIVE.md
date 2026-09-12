@@ -300,6 +300,125 @@
 
 ---
 
+## Milestone: v1.4 — Engine Hardening
+
+**Shipped:** 2026-09-12
+**Phases:** 7 (30, 31, 32, 33, 34, 34.1 inserted, 35) | **Plans:** 41 | **Timeline:** 2026-09-09 → 2026-09-12
+
+### What Was Built
+- Root-caused and fixed a genuine bytecode-corruption bug (`WebSocketListener.class` crashing scalac's own
+  classfile reader) — the milestone's most severe finding, fixed first (Phase 30).
+- `data object` derivation, `okhttp3.RequestBody`'s ByteArray overload cluster, and Kotlin JVM multi-file-
+  class facade merging all fixed with real regression fixtures AND real re-runs against the actual
+  triggering library (Phases 31-33).
+- `examples/consumer-showcase/` reached real-library milestone acceptance: four real, unmodified,
+  already-published Kotlin libraries consumed end-to-end via one `addSbtPlugin` line (Phase 34).
+- A sixth engine bug — the "A1" TASTY tag-confusion family (`APPLIEDtpt`/162 vs `APPLIEDtype`/161) —
+  surfaced while building Phase 34's showcase and was fixed via an inserted decimal phase, `semantic` flag
+  threaded through all four real call sites, unblocking the real http4k routing DSL (Phase 34.1).
+- The Scala 3 test matrix brought current with the newly-released Scala 3.9.0 LTS, the entire engine-fix
+  surface re-validated on the new matrix with ZERO Kettle engine `src/main` drift (Phase 35).
+
+### What Worked
+- **"Root-cause the most severe finding first"** (Phase 30 scheduled before the other four fixes) paid off
+  as designed — its lesson (per-unit derivation isolation, `KettlePadding`-shaped defensive padding) informed
+  how later phases thought about failure containment, even though no later phase reused the exact fix.
+- **Escalating a genuine mid-phase architectural fork to the user rather than resolving it unilaterally** —
+  Phase 34.1's own 4th A1-family call site (`classParentApply`) was found by real measurement mid-phase, not
+  predicted by research; escalated via `AskUserQuestion`, decided, then integrated cleanly through this
+  project's established plan-renumbering convention (grew from 7 to 8 plans without disrupting evidence-file
+  naming or cross-references).
+- **Decimal-phase insertion for urgent mid-milestone findings** (Phase 34.1, after Phase 34, before Phase
+  35) preserved the logical phase sequence and kept the fix's own scope tight, rather than reopening
+  Phases 30-33 (already closed, frozen-boundary claims already committed).
+- **Progressively stricter frozen-boundary bars across the milestone** (Phase 30: module-scoped → Phase
+  34.1: "exactly one `src/main` file, whole phase" → Phase 35: "ZERO `src/main` files, whole phase") each
+  matched what that phase's own scope actually required, rather than applying one static bar throughout —
+  Phase 35's own infra-only scope made a zero-tolerance bar both achievable and the right one to hold.
+- **Real-world example projects continue to surface real engine gaps as a side effect of "just try it"** —
+  the exact pattern v1.3's retrospective flagged as worth repeating; this milestone's own five starting
+  findings AND the A1 family (found mid-Phase-34) both came from `examples/consumer-showcase`, not from a
+  formal test suite.
+- **Evidence-hygiene triage (noise vs. genuine regenerated evidence) held up across repeated full-suite
+  reruns** — Phase 35 alone reverted 14+18+7 = dozens of noise-only rewrites (temp paths, JVM `hashCode()`
+  suffixes) from OTHER phases' shared recorder tests re-running under `--rerun-tasks`, while correctly
+  KEEPING genuine already-landed-fix reflections and first-ever 3.9.0-leg captures — the same discipline
+  established in Phase 33/34/34.1, reused without drift.
+
+### What Was Inefficient
+- **A `gsd-verifier` run was interrupted mid-execution by a Claude session rate limit and never retried
+  within the same session** (Phase 34.1) — the phase closed on its own `GATE-EVIDENCE.md` alone, leaving a
+  real verification gap that surfaced only during the FINAL milestone audit, requiring a retroactive
+  standalone verifier run before the audit could proceed. Worth checking for missing `VERIFICATION.md`
+  files proactively at phase close, not just at milestone audit time, so a rate-limit interruption doesn't
+  silently carry forward for days.
+- **The plan-provided `git diff --name-only ... -- '*/src/main/*'` frozen-boundary check command is
+  literally wrong whenever `examples/` has its own `src/main`** (hit at both Phase 34.1 and Phase 35) —
+  each phase had to re-discover and re-document the same `examples/*` exclusion precedent rather than the
+  check itself being written correctly (or the exclusion being a standing, referenced convention) from the
+  start. Worth fixing the check's own wording once, in whatever template or convention doc governs future
+  closing plans, rather than re-deriving the same fix twice more in v1.5.
+- **A live, concurrent human pair-programming session on `examples/consumer-showcase/Main.scala`
+  overlapped with autonomous Phase 35 execution** — not a process failure (the two never touched the same
+  files), but it did require active judgment each time ("is this the user's own edit, or should I fix it")
+  and one direct edit collision (a stray tag from a near-simultaneous Edit call) that needed a manual
+  re-read-and-fix. Worth being more conservative about editing a file under active human edit even when the
+  specific region being touched looks safe.
+
+### Patterns Established
+- **Decimal-phase insertion for urgent findings discovered mid-milestone**, preserving the numeric sequence
+  of already-planned phases (34 → 34.1 → 35) — this project's first use of the `insert-phase` mechanism
+  itself, not just the convention it documents.
+- **Mid-phase plan renumbering when a genuine new architectural finding needs a NEW plan** (not just an
+  in-plan deviation) — `git mv` the later plans, update frontmatter (`plan:`/`wave:`/`depends_on:`) and
+  every internal prose/evidence-filename cross-reference, then update ROADMAP.md's own phase section to
+  match. Established this milestone (34.1's `classParentApply` finding), reusable for any future mid-phase
+  scope-growth event.
+- **A stricter frozen-boundary bar phase-over-phase within the same milestone is legitimate and expected**,
+  not a sign of prior phases being sloppy — each phase's own actual scope (an engine fix vs. a pure
+  infra re-gate) determines what "frozen" can honestly mean for it.
+- **`examples/*` is explicitly excluded from an "engine `src/main` frozen" claim** — established at Phase
+  34.1, reconfirmed and reused verbatim at Phase 35; should be written into the standing project convention
+  (not just repeated per-phase) before v1.5 needs it a third time.
+- **Retroactive verification during a milestone audit, not just at each phase's own close** — this
+  milestone's audit workflow caught and closed a real gap (Phase 34.1's missing `VERIFICATION.md`) before
+  declaring the milestone passed, rather than accepting the phase's own self-authored `GATE-EVIDENCE.md` as
+  sufficient. Worth keeping "does every phase have a real, independent VERIFICATION.md" as an explicit
+  milestone-audit gate, not an optional nicety.
+
+### Key Lessons
+1. When a `gsd-verifier` run (or any agent run) is interrupted by an external failure (rate limit, crash),
+   retry it before moving on to the next phase — don't let a missing verification artifact silently carry
+   forward to become a milestone-audit-time surprise days later.
+2. A frozen-boundary check command that globs `*/src/main/*` across the whole repository will catch
+   example/demo projects that legitimately have their own `src/main` — write the exclusion into the check
+   itself (or a referenced standing convention) rather than re-deriving and re-documenting it at every phase
+   that hits it.
+3. Escalating a genuine mid-phase architectural fork to the user (rather than resolving it unilaterally)
+   remains the right call every time it's been tested (v1.1, now v1.4) — the plan-renumbering convention
+   this project already has makes the integration cost of "yes, extend scope" low enough that hesitating to
+   ask is never worth it.
+4. `gsd-tools milestone complete` (and by extension the whole state-mutating subcommand class) stays
+   confirmed-untrusted for this project — v1.4 hand-archived the milestone (ROADMAP/REQUIREMENTS/AUDIT
+   snapshot copies, MILESTONES.md entry, PROJECT.md evolution, STATE.md rewrite) entirely by hand rather
+   than risk a repeat of v1.3's own `milestone complete` corruption incident.
+5. Real-world example projects keep paying for themselves as a gap-finding technique, milestone after
+   milestone — v1.3 found 5 genuine bugs this way, v1.4 found a 6th (the A1 family) the same way, mid-phase,
+   without a dedicated "go find more bugs" phase.
+
+### Cost Observations
+- Sessions: this milestone spanned multiple sessions, including at least one that ran into Claude's own
+  session rate limit twice (once mid-verifier, once mid-executor) — both resumed successfully after the
+  stated reset, with real re-verification of any in-flight work before treating it as complete.
+- Full blanket both-legs gates (Phases 30, 31, 34, 34.1, 35) each ran the complete 8-module suite twice
+  (once per matrix leg), strictly sequentially per this project's own concurrent-build hazard — a real,
+  substantial wall-clock cost accepted deliberately at every phase whose own scope required the stricter
+  gate over the narrower dependency-scoped one (Phases 32/33 only).
+- Model mix: planning/research/closing-heavy documentation work on `sonnet`/`opus` per this project's model
+  profile; no cost anomalies observed beyond the two rate-limit interruptions noted above.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -310,6 +429,7 @@
 | v1.1 | several | 8 (11-18) | Formalized "ground-truth plan first, no requirement ID" and "verdict documents branch downstream plans" as explicit, named conventions; introduced a scoped, time-boxed relaxation of the both-legs-every-phase rule (fast-leg-only Phases 14-17, one big both-legs gate at Phase 18); "refuse more, ship less" confirmed as an acceptable milestone outcome, used 4 times |
 | v1.2 | several | 6 (19-24) | Shipped a second, architecturally distinct TASTY-generation path (consumer-side, from a plain published jar) reusing the same `kettle-mapper`/`kettle-tasty-emitter` cores unchanged; introduced the differential-equivalence harness (structural proof a new front-end matches an existing oracle) and the Gradle-artifact-transform delivery pattern later reused (as a template, not code) by v1.3's sbt/Mill plugins |
 | v1.3 | several | 5 (25-29) | Extended delivery (not fidelity) to two more build tools via a shared extraction-first module (`kettle-consumer-support`); formalized "foundation-spike phase before parallel target-specific phases" as a repeatable pattern (v1.2 Phase 19 → v1.3 Phase 26); confirmed `gsd-tools`' state-mutation corruption extends beyond the three previously-named subcommands to `milestone complete` too — the whole class is now treated as untrusted, not just a specific denylist |
+| v1.4 | multiple | 7 (30-35 + 34.1) | First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately; introduced decimal-phase INSERTION for a genuine mid-milestone finding (34.1, via `/gsd:insert-phase`) and the mid-phase plan-renumbering convention that goes with it; the ENTIRE milestone hand-archived at close (no `gsd-tools milestone complete`) after v1.3's own corruption incident with that exact command; a retroactive `gsd-verifier` run closed a real verification gap (34.1) discovered only at milestone-audit time |
 
 ### Cumulative Quality
 
@@ -319,6 +439,7 @@
 | v1.1 | 1194 (full both-legs gate at Phase 18) | Rung-3 for every ticked requirement, both Scala 3 matrix legs confirmed at milestone close (zero 3.3.8-only regressions found) | `Scala3TreePickler.kt` byte-identical for every phase except the one deliberate, narrow GENINFER-02 exception (Phase 16) |
 | v1.2 | 1492 (5-class differential-equivalence suite, both legs, at Phase 24's closing gate) | Rung-3 for every ticked requirement; real published Arrow + a real two-kotlinc-major version-skew slice, both Scala 3 matrix legs, `-Ycheck:all` clean both legs | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` byte-unchanged the whole milestone except one pre-blessed Phase-22 exception |
 | v1.3 | 28 classes / 59 tests (full `:kettle-gradle-plugin` suite at Phase 29's closing gate, `--rerun`) | Rung-3 for every ticked requirement — real sbt/Mill/scala-cli subprocess build → real derived jar → real scalac compile → real JVM execution, never typecheck-only, for all 13 requirements | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` byte-unchanged the WHOLE milestone, zero exceptions (stricter than v1.2's one pre-blessed exception) |
+| v1.4 | 224 classes / 1614 tests (full 8-module both-legs gate at Phase 35's closing gate, both `3.3.8`/`3.9.0` legs, `UNATTRIBUTED DELTAS: 0`) | Rung-3 for every ticked requirement — real fixture + real re-run against the actual triggering library for every engine fix, real derive → real scalac compile → real JVM execution for the milestone-acceptance and matrix-bump requirements, all 15 requirements | Engine `src/main` LIFTED deliberately (first time since v1.2 Phase 22) for Phases 30-34.1 — every fix's own frozen-boundary claim held (exactly the files each phase's own plan declared); Phase 35 then re-proved ZERO Kettle engine `src/main` drift across all 10 modules, a stricter bar than any single fix phase's own result |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -339,3 +460,9 @@
 5. A dedicated foundation-spike phase, run once before forking into multiple parallel target-specific
    implementation phases, pays for itself whenever an implementation choice must be made per-target (build
    tool, platform, etc.) — confirmed twice now (v1.2 Phase 19, v1.3 Phase 26).
+6. A frozen-engine boundary claim needs to explicitly exclude example/demo projects with their own
+   `src/main` from the very first phase that could hit it, not re-derived per-phase — v1.4 hit this at both
+   Phase 34.1 and Phase 35 with the identical fix.
+7. Missing verification artifacts (an interrupted `gsd-verifier` run, a rate limit, a crash) should be
+   caught and retried at the NEXT opportunity, not left to surface as a milestone-audit-time surprise —
+   v1.4's own audit had to retroactively verify Phase 34.1 before it could declare the milestone passed.
