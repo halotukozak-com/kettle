@@ -315,7 +315,7 @@ class Scala3TreePickler(
     ): ByteArray {
         requireSupportedReference(parent)
         val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
-        return constructorApply(ctorRef, typeRef(parent, owner))
+        return constructorApply(ctorRef, typeRef(parent, owner, semantic = true))
     }
 
     /**
