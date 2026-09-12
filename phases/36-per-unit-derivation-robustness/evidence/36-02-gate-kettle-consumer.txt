@@ -1,0 +1,81 @@
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-consumer:processTestResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-testkit:processDataEnumSealedFixtureResources NO-SOURCE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-testkit:processMrjarFixtureResources NO-SOURCE
+
+> Task :kettle-testkit:generateSigningKeystore
+Generating 2,048 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 3,650 days
+	for: CN=Kettle Test, OU=Test, O=Test, L=Test, ST=Test, C=US
+
+> Task :kettle-testkit:processSignedFixtureResources NO-SOURCE
+> Task :kettle-testkit:compileDataEnumSealedFixtureKotlin
+> Task :kettle-testkit:compileSignedFixtureKotlin
+> Task :kettle-testkit:compileExtContextFixtureKotlin
+> Task :kettle-testkit:compileMrjarFixtureKotlin
+> Task :kettle-testkit:compileDataEnumSealedFixtureJava NO-SOURCE
+> Task :kettle-testkit:dataEnumSealedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:dataEnumSealedFixtureJar
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar
+> Task :kettle-testkit:compileMrjarFixtureJava NO-SOURCE
+> Task :kettle-testkit:mrjarFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:mrjarFixtureJar
+> Task :kettle-testkit:mrjarFixtureMultiReleaseJar
+> Task :kettle-testkit:compileSignedFixtureJava NO-SOURCE
+> Task :kettle-testkit:signedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:signedFixtureJar
+> Task :kettle-model:compileKotlin
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar
+
+> Task :kettle-testkit:signedFixtureSignedJar
+jar signed.
+
+Warning: 
+The signer's certificate is self-signed.
+POSIX file permission and/or symlink attributes detected. These attributes are ignored when signing and are not protected by the signature.
+
+> Task :kettle-mapper:compileKotlin
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-mapper:jar
+> Task :kettle-metadata-frontend:jar
+> Task :kettle-tasty-emitter:compileKotlin
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar
+> Task :kettle-consumer:checkConsumerPurity
+
+> Task :kettle-consumer:compileKotlin
+w: Opt-in requirement marker 'org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi' is unresolved. Make sure it's present in the module dependencies.
+
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-consumer:jar
+> Task :kettle-consumer:compileTestKotlin
+> Task :kettle-consumer:compileTestJava NO-SOURCE
+> Task :kettle-consumer:testClasses UP-TO-DATE
+> Task :kettle-consumer:test
+> Task :kettle-consumer:check
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 24s
+24 actionable tasks: 24 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

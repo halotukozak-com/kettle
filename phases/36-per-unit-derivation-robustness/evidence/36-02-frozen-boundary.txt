@@ -1,0 +1,97 @@
+=== every src/main file changed in Phase 36 (expect exactly one: DerivedJarAssembler.kt) ===
+
+=== every file changed anywhere under a kettle-* module (expect only kettle-consumer) ===
+
+=== engine modules that MUST be byte-for-byte untouched ===
+(empty above == frozen boundary honored)
+
+=== the production diff itself ===
+=== committed change set since 1ec3880 ===
+.planning/ROADMAP.md
+.planning/STATE.md
+.planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md
+.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-green-after-fix.txt
+.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-red-before-fix-v1-lens01-superseded.txt
+.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-red-before-fix.txt
+kettle-consumer/build.gradle.kts
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt
+
+diff --git a/kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt b/kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt
+index 5a33d31..f36d59b 100644
+--- a/kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt
++++ b/kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt
+@@ -38,9 +38,14 @@ import kotlin.io.path.outputStream
+  * only the orchestration and the jar-in/jar-out shape a real consumer needs.
+  */
+ object DerivedJarAssembler {
+-    /** The derived jar plus everything a caller needs to judge it. `skipped` non-empty means a
+-     *  runtime-backing forwarder could not be verified against the real class -- DJAR-02's bar is that it
+-     *  stays empty. `frontEndDiagnostics` surfaces every located refusal the metadata front-end recorded
++    /** The derived jar plus everything a caller needs to judge it. `skipped` non-empty means a unit did not
++     *  make it into a fully-formed derived jar, on either of two channels: a runtime-backing forwarder could
++     *  not be verified against the real class (DJAR-02's bar is that this stays empty), or -- ROBUST-01 --
++     *  the emitter itself threw while pickling that unit and the unit was isolated rather than aborting the
++     *  whole assembly. Both are "here is what did not make it in, and why", both carry the same
++     *  `"kettle: "` message prefix `ConsumerMain` prints as `"Kettle: skipped $it"`, and emission failures
++     *  are listed FIRST (in `mapped.units` order) followed by runtime-backing skips.
++     *  `frontEndDiagnostics` surfaces every located refusal the metadata front-end recorded
+      *  while extracting [plainJar]; `mapperUnsupported` surfaces every construct
+      *  [KotlinToScala3Mapper] could not represent (e.g. an enum entry's own per-entry method body, "04-02
+      *  Decision A" -- a genuine, already-tracked v1 representability limit, not a bug this module can or
+@@ -124,12 +129,34 @@ object DerivedJarAssembler {
+ 
+         // 4. Emit each unit's .tasty (+ carrier class files, + .kettle-backing sidecars) into the SAME
+         // work dir the exploded jar lives in.
++        //
++        // ROBUST-01: one unopened try PER UNIT, never around the whole loop. A single unit whose emission
++        // throws must become a located skip, not an aborted whole-jar derivation -- a real, arbitrary
++        // published jar WILL legitimately carry a construct this emitter cannot yet pickle (today: LENS-01's
++        // enclosing-class-type-parameter bound), and "refuse more, ship less" means surfacing that on the
++        // SAME channel a runtime-backing skip already uses, never crashing every other unit over it.
++        //
++        // RuntimeException, not a narrower pair, and not Throwable: the emission call graph throws through
++        // THREE measured mechanisms -- require/requireNotNull (IllegalArgumentException, e.g.
++        // Scala3TreePickler.typeRef's requireNotNull(owner)), error(...) (IllegalStateException, e.g.
++        // CompanionClassWriter's unsupported constant-pool tag), and dev.kettle.emitter.stdlib.
++        // StdlibResolutionException, which extends RuntimeException DIRECTLY (not IllegalArgumentException).
++        // Catching only the first two would silently let StdlibResolutionException reopen exactly the
++        // whole-jar-abort this guard exists to close. Error-class problems (OutOfMemoryError,
++        // StackOverflowError) deliberately stay UNCAUGHT.
++        val emissionFailures = mutableListOf<String>()
+         for (unit in mapped.units) {
+-            Scala3TastyEmitter().writeTo(
+-                unit.unit,
+-                work,
+-                createRootClassFile = unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
+-            )
++            try {
++                Scala3TastyEmitter().writeTo(
++                    unit.unit,
++                    work,
++                    createRootClassFile = unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
++                )
++            } catch (e: RuntimeException) {
++                emissionFailures +=
++                    "kettle: ${unit.unit.packageName}.${unit.unit.rootName} emission failed " +
++                        "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
++            }
+         }
+ 
+         // 5. Pitfall-1 guard: the emitter must have written at least one runtime-backing sidecar, or
+@@ -153,7 +180,14 @@ object DerivedJarAssembler {
+         // 7. Re-jar work into outJar deterministically.
+         writeJarDeterministically(work, outJar)
+ 
+-        return DerivedJar(outJar, report.runtimeBacking.skipped, report, frontEndDiagnostics, mapped.unsupported, mrjarReport)
++        return DerivedJar(
++            outJar,
++            emissionFailures + report.runtimeBacking.skipped,
++            report,
++            frontEndDiagnostics,
++            mapped.unsupported,
++            mrjarReport,
++        )
+     }
+ 
+     private fun writeJarDeterministically(
