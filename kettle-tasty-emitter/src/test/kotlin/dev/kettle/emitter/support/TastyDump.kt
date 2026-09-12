@@ -1,6 +1,5 @@
 package dev.kettle.emitter.support
 
-import dotty.tools.tasty.TastyHeaderUnpickler
 import dotty.tools.tasty.TastyReader
 import java.nio.charset.StandardCharsets
 
@@ -94,17 +93,26 @@ object TastyDump {
     private const val SIGNED = 63
 
     fun parse(bytes: ByteArray): TastyFileLayout {
-        val header = TastyHeaderUnpickler(bytes).readFullHeader()
-        // Recompute where the header ended: magic(4) + 3 version nats + tooling length nat + tooling bytes + 16 uuid bytes.
+        // Read the header by hand instead of via TastyHeaderUnpickler.readFullHeader(): that call
+        // enforces tasty-core_3's OWN bundled forward-compatibility ceiling (this project deliberately
+        // pins tastyCore at 3.8.4 -- see gradle/libs.versions.toml's own comment and
+        // evidence/35-01-tasty-core-decision.txt -- whose bundled unpickler only accepts TASTY minors
+        // up to 28.8). Real scalac 3.9.0 stamps TASTY 28.9-0, which that check classifies as "Forward
+        // incompatible" and refuses to parse at all, even though the header's own byte LAYOUT (magic +
+        // 3 version nats + tooling string + 16-byte uuid) is unchanged across both legs. This helper only
+        // needs to READ those numbers for test introspection, never enforce dotc's own runtime
+        // compatibility policy, so it walks the identical raw nat/byte sequence
+        // TastyHeaderUnpickler.readFullHeader() itself performs internally (dotty.tools.tasty's own
+        // TastyHeaderUnpickler.scala, `header.length` magic bytes then 3 nats then a length-prefixed
+        // tooling string then two readUncompressedLong() calls for the uuid) without the version check.
         val probe = TastyReader(bytes)
         repeat(4) { probe.readByte() }
-        probe.readNat()
-        probe.readNat()
-        probe.readNat()
+        val majorVersion = probe.readNat()
+        val minorVersion = probe.readNat()
+        val experimentalVersion = probe.readNat()
         val toolingLen = probe.readNat()
-        probe.readBytes(toolingLen)
-        probe.readUncompressedLong()
-        probe.readUncompressedLong()
+        val toolingVersion = String(probe.readBytes(toolingLen), StandardCharsets.UTF_8)
+        val uuid = java.util.UUID(probe.readUncompressedLong(), probe.readUncompressedLong())
         val headerEnd = probe.currentAddr()
 
         val reader = TastyReader(bytes, headerEnd, bytes.size, headerEnd)
@@ -123,11 +131,11 @@ object TastyDump {
         require(nameTableStart >= 0)
 
         return TastyFileLayout(
-            majorVersion = header.majorVersion(),
-            minorVersion = header.minorVersion(),
-            experimentalVersion = header.experimentalVersion(),
-            toolingVersion = header.toolingVersion(),
-            uuid = header.uuid(),
+            majorVersion = majorVersion,
+            minorVersion = minorVersion,
+            experimentalVersion = experimentalVersion,
+            toolingVersion = toolingVersion,
+            uuid = uuid,
             headerByteLength = headerEnd,
             names = names,
             nameTableBytes = nameTableBytes,

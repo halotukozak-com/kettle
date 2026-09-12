@@ -1,0 +1,107 @@
+Phase 35-02 -- ch.epfl.scala:tasty-query_3 (tastyQuery) version bump: 1.8.0 -> 1.9.0
+======================================================================================
+Date: 2026-09-12
+Task: 35-02 Task 1, discovered while measuring the three "mechanical" version-guard sites
+against the real 3.9.0 leg (a Rule 3 blocking-issue finding, not part of the plan's own
+catalogue -- neither 35-RESEARCH.md nor 35-01-SUMMARY.md mentions tasty-query at all).
+
+WHY THIS IS A DIFFERENT DEPENDENCY FROM tastyCore
+--------------------------------------------------
+gradle/libs.versions.toml pins TWO separate Scala-tooling libraries:
+  - tastyCore (org.scala-lang:tasty-core_3) -- Kettle's own EMISSION primitives (buffer/tag/hash
+    writers). 35-01 deliberately left this at 3.8.4; Kettle emits TASTY 28.3-0 regardless of which
+    oracle leg is running, so tastyCore's own minor version is irrelevant to correctness.
+  - tastyQuery (ch.epfl.scala:tasty-query_3) -- a THIRD-PARTY, real src/main production dependency
+    of kettle-tasty-emitter's StdlibSymbols.kt (EMIT-02 stdlib symbol lookup). It is used to READ
+    TASTY files produced by the REAL oracle compiler (scala3-library_3, compiled by whichever Scala
+    3 the test matrix is currently running) so Kettle can resolve stdlib references like scala.Any /
+    scala.Product / scala.Function0 during real emission and testing. Its correctness therefore
+    depends on being able to PARSE whatever TASTY minor version the CURRENT oracle leg produces --
+    the exact opposite of tastyCore's fixed-primitives independence.
+
+REAL MEASURED FAILURE (pre-bump, tastyQuery 1.8.0, oracle leg 3.9.0)
+----------------------------------------------------------------------
+StdlibSymbolsTest > `scala Product resolves as a trait, and Unit as a class` FAILED:
+
+  dev.kettle.emitter.stdlib.StdlibResolutionException: cannot resolve stdlib reference
+  'scala.Product' against 9 classpath entries; the emitter refuses to hand-encode an unverified
+  reference
+      at dev.kettle.emitter.stdlib.StdlibSymbols.resolve(StdlibSymbols.kt:29)
+
+      Caused by:
+      tastyquery.Exceptions$TastyFormatException: TASTy signature has wrong version.
+       expected: {majorVersion: 28, minorVersion: 8}
+       found   : {majorVersion: 28, minorVersion: 9}
+
+      This TASTy file was produced by a more recent, forwards incompatible release.
+      To read this TASTy file, please upgrade your tooling.
+      The TASTy file was produced by Scala 3.9.0-bin-nonbootstrapped.
+          at tastyquery.reader.tasties.TastyHeaderUnpickler.check(TastyHeaderUnpickler.scala:84)
+          at tastyquery.reader.tasties.TastyHeaderUnpickler.readFullHeader(TastyHeaderUnpickler.scala:74)
+          ...
+          at dev.kettle.emitter.stdlib.StdlibSymbols.lookup(StdlibSymbols.kt:60)
+
+Same root cause hit `arity comes from the lookup, not from a guess` (resolving scala.Function0),
+both classified BEHAVIOURAL-3.9-ONLY at the moment of discovery: tastyQuery 1.8.0's own bundled
+reader hardcodes an accepted-version ceiling of TASTY minor 28.8, and real scalac 3.9.0 stamps
+28.9-0 -- a genuine forward-incompatibility in tastyQuery's OWN reader, unrelated to any Kettle
+src/main code.
+
+REAL FIX AVAILABILITY (not assumed -- verified against two independent real sources)
+----------------------------------------------------------------------------------------
+1. Maven Central maven-metadata.xml (repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/
+   maven-metadata.xml), fetched live 2026-09-12: latest listed version is 1.9.0 (one line after
+   1.8.0, the previously-pinned version; no intermediate patch exists).
+
+2. GitHub Releases API (api.github.com/repos/scalacenter/tasty-query/releases/tags/v1.9.0),
+   fetched live 2026-09-12, published_at 2026-08-27T07:52:24Z, body verbatim:
+
+     "## What's Changed
+      * Fix incorrect spans assigned in some cases by @jadenPete in .../pull/469
+      * Handle named args in pattern matching by @Krever in .../pull/465
+      * Upgrade to Scala 3.9.0 and support its TASTy. by @sjrd in .../pull/470
+      ...
+      Full Changelog: https://github.com/scalacenter/tasty-query/compare/v1.8.0...v1.9.0"
+
+   The third bullet is an exact, purpose-built match for this failure: tastyQuery's own maintainers
+   added Scala 3.9.0 TASTy support in the immediate next release after 1.8.0.
+
+DECISION
+--------
+Bump gradle/libs.versions.toml's `tastyQuery` key 1.8.0 -> 1.9.0. This is NOT a reversal of 35-01's
+tastyCore no-bump decision (a different artifact, a different dependency, a different role --
+production EMISSION primitives vs. a third-party TASTY READER for the current oracle leg) and it
+requires zero src/main code changes: StdlibSymbols.kt's own usage of tasty-query's public API
+(Definitions.requiredClass / Contexts.Context.findTopLevelClass / etc., invoked only through
+StdlibSymbols.kt) is untouched -- confirmed by a clean, zero-diff compile and the real green run
+below.
+
+REAL VERIFICATION (post-bump)
+------------------------------
+Command: ./gradlew :kettle-tasty-emitter:test --tests "*TastyHeaderVersionTest*" \
+  --tests "*Scala3ShapeGroundTruthTest*" --tests "*StdlibSymbolsTest*"
+Result: BUILD SUCCESSFUL, 21/21 tests passed (0 failures), including both previously-failing
+StdlibSymbolsTest methods (`scala Product resolves as a trait, and Unit as a class`,
+`arity comes from the lookup, not from a guess`).
+Zero src/main diff introduced by the tastyQuery bump itself (git diff --name-only shows only
+gradle/libs.versions.toml and .github/workflows/ci.yml changed for this specific finding).
+
+CI GUARD REPRODUCTION (VERSCFG-03, local, zero .github/workflows/ci.yml behavioural change)
+---------------------------------------------------------------------------------------------
+The new rationale comment above `tastyQuery = "1.9.0"` in gradle/libs.versions.toml names the
+literal matrix version 3.9.0 (to explain WHY the bump was needed), which the VERSCFG-03
+hardcode-guard would otherwise flag as an offending literal. Extended the guard's own documented
+exception list (a comment-and-one-word change to ci.yml, not a policy change) from two names
+(tastyCore, kotlinMetadataJvm) to three (adding tastyQuery), mirroring the exact pattern 35-01
+already established. Reproduced the exact CI command locally:
+
+  KOTLIN=2.4.0 LTS=3.3.8 LATEST=3.9.0
+  OFFENDERS=[]
+
+RESIDUAL NOTE FOR 35-05 / 35-06
+----------------------------------
+This finding sits outside the plan's own six-site catalogue but was necessary to make ANY test in
+this module that resolves stdlib symbols on the 3.9.0 leg pass at all -- it is the emitter module's
+own load-bearing dependency-currency gap, not a version-conditional test-guard site. No further
+tastyQuery-related routing is needed: the bump is a complete, verified fix, not a partial
+workaround.

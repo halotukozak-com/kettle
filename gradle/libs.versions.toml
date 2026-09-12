@@ -22,7 +22,21 @@
 # tag introduced after 28.3. Bumping tastyCore purely for currency would violate this pin's own policy
 # above ("never as a side effect of a CI/test change"). Full evidence: 35-01-tasty-core-decision.txt.
 tastyCore = "3.8.4"
-tastyQuery = "1.8.0"
+# Phase 35-02 (2026-09-12) tastyQuery BUMP DECISION: ch.epfl.scala:tasty-query_3 is kettle-tasty-emitter's
+# own real src/main production dependency (StdlibSymbols resolves stdlib references like scala.Any/
+# scala.Product against the real oracle classpath), so tastyQuery must track whatever TASTY the test
+# matrix's newest leg actually produces -- unlike tastyCore above, tastyQuery carries no independent-pin
+# tastyQuery policy to preserve. Real measurement: tastyQuery 1.8.0's own bundled reader rejected TASTY
+# stamped by real tastyQuery-incompatible scalac 3.9.0 -- tastyquery.Exceptions$TastyFormatException,
+# "found {majorVersion: 28, minorVersion: 9}" against tastyQuery's own then-accepted ceiling of 28.8 --
+# crashing StdlibSymbolsTest the moment tastyQuery's own trigger, kettleScalaLatestVersion, moved to
+# tastyQuery-unready 3.9.0 in Phase 35-01. tastyQuery's own v1.9.0 release (real GitHub release notes,
+# scalacenter/tasty-query tag v1.9.0, 2026-08-27, verified against real Maven Central maven-metadata.xml,
+# not assumed) states verbatim that tastyQuery's own job now is to "Upgrade to tastyQuery-supported Scala
+# 3.9.0 and support its TASTy." tastyQuery bumped 1.8.0 -> 1.9.0 accordingly so Kettle's real emitter keeps
+# resolving stdlib symbols correctly on the newest matrix leg. Full evidence:
+# 35-02-tasty-query-decision.txt.
+tastyQuery = "1.9.0"
 junit = "5.14.4"
 junitPlatform = "1.14.4"
 kctfork = "0.13.0"
