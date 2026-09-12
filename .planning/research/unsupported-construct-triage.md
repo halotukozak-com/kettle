@@ -53,15 +53,45 @@ So the actual post-v1.4 target list is **much shorter than 28 entries**.
 These crash or mis-emit rather than cleanly refuse, OR refuse only because of a known, root-caused defect.
 **They cluster into ONE family** and should likely be one milestone / a few phases:
 
-**A1. The `APPLIEDtpt` (tree tag 162) vs `APPLIEDtype` (semantic tag 161) confusion + method-type-param-bound `owner = null`.** This single root-cause family underlies:
-- `CLASS_LEVEL_APPLIED_FBOUND` (BOUNDS-02 residual) — `class Sorter<T : Comparable<T>>` → `scala.MatchError: 162` in a real consumer's unpickler. `classLevelTypeParam`'s bound-writing path writes tag 162 where scalac's class-level `TYPEBOUNDS` hi-slot expects 161. Root-caused in `16-PROTOTYPE-FINDINGS.md`. **General to ANY applied class-level upper bound**, not just f-bounds — blocks a large fraction of real generic Kotlin.
-- `FBOUNDED_METHOD_TYPE_PARAMETER` (BOUNDS-02 residual) — `fun <T : Comparable<T>> maxOf(...)` → `JvmErasure.descriptorOf` erases the bounded method type-param to `Object` in the module-facade forwarder, descriptor mismatch, `RuntimeBackingSpec` skips the forwarder, consumer call fails. Root-caused in `15-02-SUMMARY.md`.
-- **The `okhttp3/Handshake` `APPLIEDtpt`/162 `MatchError`** found in v1.4 Phase 30 (routed forward) — same tag family, in a type-reference position.
-- **The `fun <R : ClassTypeParam>` crash** found in v1.4 Phase 31 (`org.http4k.lens.LensExtractor`/`LensInjector`/`BiDiLens`) — `defDef` calls `selfAwareConstructorLevelTypeParam` with `owner = null`, so a method type-param bound that references the enclosing class type-param has no enclosing class to qualify against → `IllegalArgumentException` at `Scala3TreePickler.typeRef:~1035`. v1.4 Phase 31 only *refuses* it; the real fix (thread `owner`, + a per-unit `try/catch` in `DerivedJarAssembler.assembleFromModule`'s emit loop) is here.
-- **A NEW manifestation found in v1.4 Phase 31** (same session, `Http4kConsumerProofTest`'s `Wildcard` probe): the 162-vs-161 tag confusion also occurs at a class's *PARENT-type position*, not just a type-parameter bound. Real `org.http4k.routing.Wildcard` (`javap`-confirmed: `public final class Wildcard implements SimpleRange<Object>`, from Kotlin's `object Wildcard : SimpleRange<*>` star-projection) crashes real scalac with `scala.MatchError: 162` reading `Wildcard`'s own definition — `SimpleRange<T>`'s own bound is ordinary/non-applied, so this is genuinely a different emission site than `CLASS_LEVEL_APPLIED_FBOUND`'s type-parameter-bound case, same tag bug. Kettle refused nothing here — it emitted a genuinely malformed tag; the crash is recorded-not-asserted in `Http4kConsumerProofTest`, routed to v1.5 (not fixed in Phase 31 — out of that plan's authorized `kettle-mapper`-only scope). This confirms A1's "General to ANY applied class-level upper bound" framing was still too narrow — it's general to *any applied-type position at class-definition scope*, parents included, not just type-parameter bounds.
-- **A THIRD manifestation found in v1.4 Phase 32** (`RequestBodyConsumerProofTest`): `okhttp3.MediaType` crashes real scalac with `scala.MatchError: 162` (`APPLIEDtpt`) on read. ANY Scala subclass of the real derived `okhttp3.RequestBody` fails here — `RequestBody`'s genuinely-abstract `contentType(): MediaType` forces dotc to read `MediaType.tasty` first. Another previously-unmeasured A1 emission site; engine byte-identical to Phases 30/31, unambiguously pre-existing. Recorded-not-asserted in Phase 32 (methods 5/6 pin it exactly); ABSTRACT-02's real-library proof carried by ASM measurement + a synthetic subclass instead. So A1's known real emission sites: `Handshake` (type-ref position), `Wildcard` (applied-type parent), `Lens*` (method type-param bound → enclosing class param), `MediaType` — one v1.5 fix family.
+**A1. The `APPLIEDtpt` (tree tag 162) vs `APPLIEDtype` (semantic tag 161) confusion — FIXED (v1.4 Phase 34.1, A1FIX-01).**
 
-**A1 is the single highest-leverage item.** One coherent piece of `kettle-tasty-emitter` generics work (correct tag selection for applied bounds in every position; thread `owner` into `defDef` bound pickling; stop erasing bounded method type-params to `Object` in forwarder descriptors) plausibly closes 2 enum entries + 2 real-library bugs + unblocks a lot of generic Kotlin. Needs its own research pass to confirm the pieces are as connected as they look. RISK: touches the pickler's tag/erasure paths — golden-byte movement, needs the full both-legs differential-equivalence gate (v1.2 Phase 24 precedent).
+> CORRECTION (v1.4 Phase 34.1): this bucket previously fused two now-confirmed-UNRELATED bugs under one `+`
+> in its own heading (the tag confusion, joined with the method-type-param-bound `owner = null` gap as if one
+> family). Real investigation established they are separate. The tag-confusion half is now FIXED, described
+> here. The `owner = null` half (the `Lens` bug) has
+> its own bucket, A6, below — CONFIRMED not part of this family. The bounded-method-type-parameter erasure
+> bug (previously listed as one of this bucket's own bullets) also has its own bucket, A7, below — CONFIRMED
+> unrelated to TASTY tag selection.
+
+**The actual fix:** a `semantic: Boolean` flag threaded through `Scala3TreePickler`'s `typeRef`/`appliedType`
+family, flipped `true` at all four real call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
+`selfAwareCtorParamTpt`'s applied branch, `classParentApply`). Full root-cause + fix detail:
+`.planning/research/post-v1.4-candidates.md` § Thread 2.
+
+Per-manifestation verdicts (real rung-3 evidence: `.planning/phases/34.1-a1-tag-confusion-family-fix/
+evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt`):
+- `okhttp3.Handshake` (Phase 30's original finding, type-reference position) — **FIXED**, rung-3 re-verified.
+- `okhttp3.MediaType` (Phase 32's finding, subclass-completion path) — **FIXED**, rung-3 re-verified.
+- `org.http4k.routing.RoutingHttpHandler` (new manifestation, found and fixed this phase) — **FIXED**.
+- `org.http4k.core.Wildcard` (applied-type parent, Phase 31's finding) — **COMPILE FIXED / EXECUTION STILL
+  BROKEN** (see bucket A8 below).
+- `class X : Interface<Concrete>` (`kettle.reach.AppliedIntRepo`, refused since v1.2 Phase 24) — **FIXED**
+  (compile); a separate, newly-exposed execution-time `NoSuchMethodError` surfaced (see bucket A10 below).
+- `CLASS_LEVEL_APPLIED_FBOUND` (`class Sorter<T : Comparable<T>>`) — **PARTIALLY**: the `scala.MatchError:
+  162` is gone, but the construct still fails with a previously-masked cyclic-reference error; the bucket
+  entry for this stays OPEN under its own name (see bucket A9 below).
+
+**A1 was the single highest-leverage item, and its tag half is now done.** One coherent piece of
+`kettle-tasty-emitter` generics work (correct tag selection for applied bounds in every position) closed the
+`Handshake`/`MediaType`/`RoutingHttpHandler`/`Wildcard`(compile)/`AppliedIntRepo` real-library bugs and
+`CLASS_LEVEL_APPLIED_FBOUND`'s own tag-confusion half. RISK, as flagged: this touched the pickler's tag paths
+and needed the full both-legs differential-equivalence gate — the REAL outcome, not just the flagged risk: a
+proven-zero golden-byte-movement result (`UNEXPECTED: 0`, `.planning/phases/34.1-a1-tag-confusion-family-fix/
+evidence/34.1-02-golden-movement-scala-3.8.4.txt` and `34.1-05-golden-movement-scala-3.8.4.txt`) at every
+step of this fix. What remains open belongs to two now-separated buckets: threading `owner` into `defDef`'s
+bound pickling (A6, the `Lens` bug) and stopping the erasure of bounded method type-params to `Object`
+(A7, the bounded-method-type-parameter erasure bug) — plus `CLASS_LEVEL_APPLIED_FBOUND`'s own remaining
+cyclic-reference gap (A9).
 
 **A2. The emit loop has no per-unit `try/catch`.** `DerivedJarAssembler.assembleFromModule` step 4 — one throwing unit aborts the whole jar (this is *why* the Phase 30 `Handshake` and Phase 31 `Lens` findings were whole-jar-fatal instead of 1-unit skips). A small, high-value robustness fix independent of A1: catch per-unit, record as a skip with a located diagnostic, keep deriving. Should probably land FIRST (it de-risks everything else and turns future "sixth gap" surprises into graceful skips).
 
@@ -77,6 +107,42 @@ at runtime), while the REAL, correctly-backed companion factories (`Response.cre
 under any name Kettle exposes (fails to COMPILE). Likely one broader pattern: Kettle's companion-surface
 derivation doesn't always verify a member has real classfile backing reachable from Scala before exposing
 it. See `.planning/research/post-v1.4-candidates.md` Thread 7 for full detail.
+
+**A6. http4k's typed `Lens` API's `owner = null` emission bug — CONFIRMED NOT part of A1, still OPEN, v1.5.**
+A method or constructor type parameter whose bound references an enclosing class type parameter (e.g.
+`class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }`) throws `IllegalArgumentException` at EMISSION
+time from an `owner = null` threading gap (`defDef` → `selfAwareConstructorLevelTypeParam` →
+`upperBoundTreePicked` hardcoding `owner = null`) — never a `MatchError` at UNPICKLING time, the A1 family's
+own distinctive signature. Confirmed found in exactly 3 real `http4k-core:6.58.0.0` units:
+`org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`. Real fix: thread `owner` into `defDef`'s
+type-param-bound pickling. Full detail: `post-v1.4-candidates.md` § Thread 2b.
+
+**A7. `FBOUNDED_METHOD_TYPE_PARAMETER` — a `JvmErasure`/`RuntimeBackingSpec` descriptor-erasure mismatch,
+CONFIRMED unrelated to TASTY tag selection, still OPEN, v1.5.** `fun <T : Comparable<T>> maxOf(...)` →
+`JvmErasure.descriptorOf` erases the bounded method type-param to `Object` in the module-facade forwarder,
+descriptor mismatch, `RuntimeBackingSpec` skips the forwarder, consumer call fails. Root-caused in
+`15-02-SUMMARY.md`. Real fix: stop erasing bounded method type-params to `Object` in forwarder descriptors.
+
+**A8. `org.http4k.core.Wildcard`'s JVM-execution defect — still OPEN, v1.5.** Compile-time is FIXED (A1,
+above); real JVM execution instead shows `org.opentest4j.AssertionFailedError` on a stale-default
+`Object.toString()` (`org.http4k.core.Wildcard$@...` instead of the real Kotlin `data object` singleton's own
+`"Wildcard"` string) — NOT the `IncompatibleClassChangeError` originally predicted (34.1-RESEARCH.md
+Pitfall 2). Quoted verbatim in `.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/
+34.1-04-rung3-real-libraries-scala-3.8.4.txt`.
+
+**A9. `class Sorter<T : Comparable<T>>`'s self-referencing class-level f-bound cyclic-reference gap — still
+OPEN, v1.5.** The `scala.MatchError: 162` this shape used to hit is gone (A1's fix reaches this class-level
+`TYPEBOUNDS` hi-slot correctly), but the construct still fails to compile with a genuine, previously-masked
+dotc `[E046] Cyclic Error` ("Cyclic reference while unpickling definition") — needs a `TYPEREFsymbol`+prefix
+writer this pickler does not have. Pinned by `A1ClassLevelFBoundShapeAcceptanceTest`
+(`.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/34.1-02-sorter-known-gap-scala-3.8.4.txt`).
+
+**A10. `kettle.reach.AppliedIntRepo`'s real JVM-execution `NoSuchMethodError` — still OPEN, v1.5.** Once A1's
+fix unblocked compilation, real JVM execution of the same construct surfaced
+`java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` — a generic-bridge boxing mismatch
+between Kettle's emitted TASTY and real kotlinc's bytecode for an applied-parent generic method, distinct
+from the A1 tag-confusion mechanism itself. Found by `.planning/phases/34.1-a1-tag-confusion-family-fix/
+34.1-03-SUMMARY.md`.
 
 ### Bucket B — deliberate tradeoffs, revisitable (medium value, medium effort)
 
@@ -119,13 +185,23 @@ it. See `.planning/research/post-v1.4-candidates.md` Thread 7 for full detail.
 
 ## Suggested sequencing (for `/gsd:new-milestone` to refine)
 
-1. **A2 (per-unit `try/catch` in the emit loop)** — small, de-risks everything, turns future surprises into skips. Could even be a fast first phase of whatever milestone comes next.
-2. **A1 (the `APPLIEDtpt`/162 + `owner=null` generics family)** — highest leverage; closes `CLASS_LEVEL_APPLIED_FBOUND` + `FBOUNDED_METHOD_TYPE_PARAMETER` + the Phase 30 `Handshake` + the Phase 31 `Lens` findings. Its own milestone or a big multi-phase chunk. Full both-legs differential gate.
-3. **A3 (`MULTIPLE_UPPER_BOUNDS`) + B2 (`DELEGATED_PROPERTY`) + B3 (`DEFAULT_ARGUMENT` residual)** — contained, low-risk, batch them.
-4. **C4 (general `NESTED_CLASS` hosting) + B4 (`INNER_CLASS` beyond single-level)** — real capability work, medium effort.
-5. **B1 (`VALUE_CLASS` deep cuts)** — hard, high impact, its own milestone.
-6. **C1 (`reified` curated helpers)** + **D1 (`kettle-runtime` for `suspend`)** — the `kettle-consumer-support` / `kettle-runtime` helper-library thread, can run in parallel with the above.
-7. **C2 (HKT), D2 (`Raise`), E (niche)** — only if a concrete target library forces the issue.
+**A1's own tag-confusion half already shipped in v1.4 Phase 34.1** (A1FIX-01/02) — it is no longer future work.
+What remains for v1.5, in the same high-leverage space, is the split-out set below:
+
+1. **A6 (the `Lens` `owner = null` bug) + A7 (`FBOUNDED_METHOD_TYPE_PARAMETER`)** — the two genuinely separate
+   pieces A1 used to conflate; still highest leverage in this space, still needs the full both-legs
+   differential-equivalence gate (the same pickler/erasure paths A1FIX-01 already proved can be touched with
+   `UNEXPECTED: 0` golden-byte movement).
+2. **A9 (`Sorter`'s cyclic-reference gap) + A8 (`Wildcard`'s JVM-execution defect) + A10
+   (`AppliedIntRepo`'s `NoSuchMethodError`)** — three newer, smaller, independent findings surfaced only once
+   A1FIX-01 unblocked far enough to reach them; each is its own contained investigation.
+3. **A2 (per-unit `try/catch` in the emit loop)** — small, de-risks everything, turns future surprises into
+   skips. Could even be a fast first phase of whatever milestone comes next.
+4. **A3 (`MULTIPLE_UPPER_BOUNDS`) + B2 (`DELEGATED_PROPERTY`) + B3 (`DEFAULT_ARGUMENT` residual)** — contained, low-risk, batch them.
+5. **C4 (general `NESTED_CLASS` hosting) + B4 (`INNER_CLASS` beyond single-level)** — real capability work, medium effort.
+6. **B1 (`VALUE_CLASS` deep cuts)** — hard, high impact, its own milestone.
+7. **C1 (`reified` curated helpers)** + **D1 (`kettle-runtime` for `suspend`)** — the `kettle-consumer-support` / `kettle-runtime` helper-library thread, can run in parallel with the above.
+8. **C2 (HKT), D2 (`Raise`), E (niche)** — only if a concrete target library forces the issue.
 
 `SEALED_HIERARCHY_NOT_EMITTABLE` is a derived metric — watch it trend to zero as the above land.
 
@@ -142,5 +218,8 @@ Interleaving with the other two recorded post-v1.4 threads (`METALS-01` BSP/IDE 
   (the BOUNDS + value-class root-cause work).
 - `.planning/PROJECT.md` — "Post-v1.4 strategic direction" + the `fun <R : ClassTypeParam>` v1.5-candidate note
   + the `suspend`/`Continuation` design note + `METALS-01` / `kettle-runtime` threads.
-- v1.4 `.planning/phases/30-*/30-GATE-EVIDENCE.md` §7 and `31-*/31-RESEARCH.md` — the two new findings that
-  belong to family A1.
+- v1.4 `.planning/phases/30-*/30-GATE-EVIDENCE.md` §7 and `31-*/31-RESEARCH.md` — the original `Handshake`/
+  `Wildcard` findings that were once folded into family A1's own framing; A1's own tag-confusion half is now
+  FIXED (v1.4 Phase 34.1) — see bucket A1 and `post-v1.4-candidates.md` § Thread 2 for the current, corrected
+  status of every manifestation. The `Lens` `owner = null` bug and `FBOUNDED_METHOD_TYPE_PARAMETER` do NOT
+  belong to family A1 — see buckets A6/A7.
