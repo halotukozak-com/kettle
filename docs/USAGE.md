@@ -73,7 +73,7 @@ java {
 }
 
 scala {
-    scalaVersion = "3.8.4"
+    scalaVersion = "3.9.0"
 }
 
 dependencies {
@@ -113,7 +113,7 @@ published-library scenario the way `SbtPluginArrowValidationTest` exercises agai
 
 ```scala
 // build.sbt
-ThisBuild / scalaVersion := "3.8.4"
+ThisBuild / scalaVersion := "3.9.0"
 name := "my-consumer"
 
 libraryDependencies += "io.arrow-kt" % "arrow-core-jvm" % "2.2.3"
@@ -172,7 +172,7 @@ import mill.scalalib.*
 import dev.kettle.mill.KettleModule
 
 object myConsumer extends ScalaModule, KettleModule {
-  def scalaVersion = "3.8.4"
+  def scalaVersion = "3.9.0"
   def mvnDeps = Seq(mvn"io.arrow-kt:arrow-core-jvm:2.2.3")
 }
 ```

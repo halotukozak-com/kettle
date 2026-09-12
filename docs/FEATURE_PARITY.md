@@ -30,7 +30,7 @@ Every status below cites either a requirement ID (traceable in `.planning/REQUIR
   properties, objects/companions, data classes → Scala 3 case classes, enum classes → Scala 3 enums, sealed
   hierarchies → exhaustive `match`, extension functions → extension methods, context parameters → `using`
   clauses, `Mirror`-based `derives` — all validated against real published Arrow, both Scala 3 matrix legs
-  (3.3.8 LTS floor, 3.8.4 latest), real `scalac` compile + real JVM execution (never typecheck-only).
+  (3.3.8 LTS floor, 3.9.0 latest), real `scalac` compile + real JVM execution (never typecheck-only).
 - v1.1 added: `typealias`, interface delegation, single-level `inner class`, full default-argument-value
   support (trailing run, single non-trailing drop, `copy()` partial application, constructor omission),
   `@JvmInline value class`/unsigned-primitive erase-and-forward, generic-constructor type-argument inference.
