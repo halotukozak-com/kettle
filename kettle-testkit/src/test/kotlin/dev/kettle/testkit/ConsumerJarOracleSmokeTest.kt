@@ -72,8 +72,8 @@ class ConsumerJarOracleSmokeTest {
     fun `the harness reports the running Scala version`() {
         val version = ScalaOracle.scalaVersion
         assertTrue(
-            version == "3.3.8" || version == "3.8.4",
-            "unexpected Scala version: $version (expected 3.3.8 or 3.8.4) — possible matrix-leg mix-up",
+            version == "3.3.8" || version == "3.9.0",
+            "unexpected Scala version: $version (expected 3.3.8 or 3.9.0) — possible matrix-leg mix-up",
         )
     }
 }
