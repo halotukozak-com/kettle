@@ -28,7 +28,7 @@ valuable half of this example.
 | Library | Coordinate | Used for |
 |---|---|---|
 | [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm:2.2.3` | `Either` (create-request validation, two independent failure modes), `Option` (a standalone lookup demo), and `Ior` (a value that can carry a warning ALONGSIDE a result, not just instead of one). The same real, published coordinate `SBT-04`/`MILL-03`/`CVALID-01` already measure inside this repo's own test suite. |
-| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + a hand-rolled `Request`/`Method` dispatcher (not http4k's own `routing`/`lens` DSL -- see "What this found"), and a `BodyMode.Memory`/`.Stream` `data object` demo. |
+| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + the real `org.http4k.routing` `bind`/`routes` DSL (Phase 34.1's A1FIX-02 -- not http4k's own typed `lens` DSL, still blocked -- see "What this found"), and a `BodyMode.Memory`/`.Stream` `data object` demo. |
 | [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` | `Event.startsAt`/`endsAt`'s domain date/time type, exercising both the multi-file-class common and JVM parts of `LocalDateTime`/`DayOfWeek` merging into one usable Scala type. |
 | [OkHttp](https://square.github.io/okhttp/) | `com.squareup.okhttp3:okhttp-jvm:5.5.0` | Real `RequestBody` construction only -- `java.net.http.HttpClient` stays the actual request-issuing transport; see "What this found" for why. |
 | `java.net.http.HttpClient` (JDK) | -- | The REST client's actual transport, paired with real OkHttp `RequestBody` construction for every request body it sends. |
@@ -62,7 +62,7 @@ example. `run.sh` does exactly three things:
    real `scalac`, and runs it on a real forked JVM.
 
 Expected output (abridged; real captured transcript in
-`.planning/phases/34-milestone-acceptance/evidence/34-03-run-sh-okhttp.txt`):
+`.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/34.1-06-run-sh-routing-dsl.txt`):
 
 ```
 === Arrow (real arrow-core-jvm): Either, Option, Ior ===
@@ -72,6 +72,7 @@ now in Europe/Warsaw -> ... | merge proof: 2024-01-01T00:00|2024-01-01T00:00 | D
 === data object proof (BodyMode.Memory/.Stream via real http4k-core) ===
 memory|stream
 === Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===
+routing DSL proof: EventApi's router class = org.http4k.routing.RoutingHttpHandler
 GET  /health                      -> 200 OK
 okhttp3.RequestBody proof (ByteArray overload + previously-abstract methods) -> cl=75 duplex=false oneShot=false
 POST /events (blank name)         -> 400 {"error":"name must not be blank"}
@@ -86,9 +87,12 @@ Done -- all four libraries above are real, unmodified jars straight from Maven C
 
 Building this example against real http4k/kotlinx-datetime/OkHttp originally surfaced **five real, measured
 Kettle engine gaps** (v1.3) — none a code bug in this example, all confirmed by real subprocess builds and
-real classfile inspection, none hidden. **Four of the five are now fixed (v1.4, Phases 30-33)**; this section
-documents both what's fixed and where, and the residual constraints this rewrite navigates around rather
-than hits. Full technical detail for the residual items lives in
+real classfile inspection, none hidden. **All five are now fixed** (v1.4, Phases 30-34.1): the fifth (a
+genuinely corrupted derived classfile, Phase 30) immediately surfaced a SEPARATE finding one step further
+down the same reachable closure — the A1 tag-confusion family — which itself is now ALSO fixed (A1FIX-01/02,
+Phase 34.1). This section documents both what's fixed and where, and the residual constraints — some
+pre-existing, some newly surfaced only once A1FIX-01's fix removed the crash that had been masking them —
+this rewrite still navigates around rather than hits. Full technical detail for the residual items lives in
 [`.planning/research/post-v1.4-candidates.md`](../../.planning/research/post-v1.4-candidates.md) and
 [`.planning/research/unsupported-construct-triage.md`](../../.planning/research/unsupported-construct-triage.md)
 — cited by name below rather than re-derived here.
@@ -118,8 +122,38 @@ than hits. Full technical detail for the residual items lives in
   bodies (confirmed via `javap`; none abstract in the real class), but used to derive as abstract, forcing
   any subclass to needlessly reimplement them. Exercised here at runtime by the same `HttpSection` call: the
   printed `okhttp3.RequestBody proof` line calls all three and prints their (correct, non-broken) values.
+- **The A1 tag-confusion family (`scala.MatchError: 162`, TASTY tag `APPLIEDtpt`) — A1FIX-01/02, Phase 34.1.**
+  A real, pre-existing dotc-unpickling defect: real dotc's own SEMANTIC type reader (`readType()`) has a case
+  for TASTY tag `APPLIEDtype` (161) and none for `APPLIEDtpt` (162) — Kettle's pickler always wrote 162 for an
+  applied type at several genuinely-semantic-reader positions. Fixed by threading a `semantic: Boolean` flag
+  through `Scala3TreePickler`'s `typeRef`/`appliedType` family, flipped `true` at all four real call sites
+  (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied branch, and
+  `classParentApply` — a class's own superclass constructor-call applied type). Re-confirmed FIXED with real
+  rung-3 (derive → real scalac → real JVM execution) evidence for `okhttp3.Handshake`, `okhttp3.MediaType`,
+  and `org.http4k.routing.RoutingHttpHandler` (`.planning/phases/34.1-a1-tag-confusion-family-fix/evidence/
+  34.1-04-rung3-real-libraries-scala-3.8.4.txt`). This is exactly what unblocked the real http4k
+  `bind`/`routes` routing DSL `EventApi` now uses below, reversing `34-ROUTING-SPIKE.md`'s own measured
+  `VERDICT: RED`.
 
-### Fixed, but a separate finding remains (CORRUPT-01/02, Phase 30)
+  **This does NOT mean the whole http4k DSL now works — three things it does not cover:**
+  - http4k's own typed **Lens** API (`Query.string().required(...)`, `Path.of(...)`, `Body.auto()`) is STILL
+    not usable: a SEPARATE, unrelated `org.http4k.lens.*` emission bug (an `owner = null` threading gap that
+    throws `IllegalArgumentException` at EMISSION time, never a `MatchError` at unpickling time). Only
+    `bind`/`routes` routing is unblocked; the path parameter below comes from `routing`'s own lens-free
+    `path` extension instead.
+  - http4k's own catch-all wildcard-matching route type (`org.http4k.core.Wildcard`) now COMPILES but still
+    fails at real JVM EXECUTION with a separate, still-open bug: `34.1-RESEARCH.md` originally predicted an
+    `IncompatibleClassChangeError` here; real measurement instead shows an `org.opentest4j.AssertionFailedError`
+    on the value's own stale-default `Object.toString()` (`org.http4k.core.Wildcard$@...` instead of the real
+    Kotlin `data object` singleton's own `"Wildcard"` string) — quoted verbatim in
+    `34.1-04-rung3-real-libraries-scala-3.8.4.txt`. Still residual, routed to v1.5.
+  - `class Sorter<T : Comparable<T>>`-shaped self-referencing class-level f-bounds are still blocked: the
+    tag fix converts the old `scala.MatchError: 162` into a different, previously-masked real dotc `[E046]
+    Cyclic Error` ("Cyclic reference while unpickling definition") — the class-level bound's own
+    self-referencing type parameter needs a `TYPEREFsymbol`+prefix writer this pickler does not have. Still
+    residual, routed to v1.5.
+
+### Fixed, but two separate findings remain (CORRUPT-01/02 Phase 30, then A1FIX-01/02 Phase 34.1)
 
 - **A genuinely corrupted derived classfile.** Merely referencing `okhttp3.OkHttpClient` (via its
   `Builder`, which transitively touched `WebSocketListener`) used to fail with a real `scalac` classfile-reader
@@ -127,31 +161,27 @@ than hits. Full technical detail for the residual items lives in
   bytecode corruption in the derived jar, not a Kettle-level refusal. **This IS fixed**: referencing
   `OkHttpClient.Builder` no longer crashes the classfile reader.
 
-Fixing it, however, immediately surfaced a **separate, still-residual** finding one step further down the
-same reachable closure — see below.
+Fixing it immediately surfaced a **separate** finding one step further down the same reachable closure — the
+A1 tag-confusion family, described in full above. That family is now **also fixed** (v1.4 Phase 34.1), but
+fixing IT in turn surfaced its own still-residual findings (the Lens `owner = null` bug, `Wildcard`'s
+JVM-execution bug, `Sorter`'s cyclic-reference gap — all three already described above) plus a genuinely
+separate `kotlin.Array<T>` gap this file also navigates around — see below.
 
 ### Still residual, navigated around (not fixed this milestone, routed to v1.5)
 
-- **The A1 tag-confusion family (`scala.MatchError: 162`, TASTY tag `APPLIEDtpt`).** A real, pre-existing
-  dotc-unpickling defect that crashes reading certain Kotlin-derived classes with an applied-type interface
-  in their own PARENT position (e.g. `Wildcard : SimpleRange<*>`) or certain generic type-parameter bounds.
-  Four real emission sites are now known: `okhttp3.Handshake` (reached the moment anything resolves
-  `okhttp3.Call.execute(): Response` — why `okhttp3.OkHttpClient` is NOT this example's HTTP transport;
-  `java.net.http.HttpClient` remains the transport, OkHttp supplies real `RequestBody` construction only),
-  `org.http4k.routing.Wildcard`/`org.http4k.lens.*` (why `EventApi` dispatches via a hand-rolled
-  `Request`/`Method` matcher instead of http4k's own `bind`/`routes`/`Lens` DSL — see `34-ROUTING-SPIKE.md`'s
-  measured `VERDICT: RED`), `okhttp3.MediaType` (reached the instant anything SUBCLASSES the real
-  `okhttp3.RequestBody` — why this file only ever calls the companion `create(...)` factory, never
-  `extends okhttp3.RequestBody`), and `okio.ByteString` (reached merely by RESOLVING, never subclassing or
-  even naming, any overload of that same `create(...)` cluster — because `okio-jvm` is itself Kotlin and gets
-  derived unconditionally alongside `okhttp-jvm` on a real classpath; routed around at the `build.sbt` level
-  by keeping `okio-jvm` a real, unmanaged jar, not a Kettle engine fix). Full technical detail:
-  `post-v1.4-candidates.md` § Thread 2 and § Thread 8; `unsupported-construct-triage.md` § A1.
-  Two more, unrelated Phase 34 findings live in the same http4k-core surface: `Status`'s `@JvmField`-hoisted
-  named constants and `Response`'s unbacked invoke-style `apply` compile clean but throw `NoSuchMethodError`
-  at runtime — a DIFFERENT, companion-backing defect family, routed separately (`post-v1.4-candidates.md` §
-  Thread 7), navigated around in `EventApi` via `Status.fromCode(Int)` and `MemoryResponse`'s case-class
-  `apply`.
+- **http4k's typed `Lens` API's `owner = null` bug**, **`Wildcard`'s JVM-execution bug**, and **`Sorter`'s
+  cyclic-reference gap** — all three described above, immediately under the A1FIX-01/02 bullet; all three
+  confirmed genuinely separate from, and unrelated to, the now-fixed A1 tag-confusion family. Full technical
+  detail: `post-v1.4-candidates.md` § Thread 2 / § Thread 2b; `unsupported-construct-triage.md` § A1 and its
+  sibling buckets.
+- **A genuinely separate `kotlin.Array<T>` gap on http4k's own `routes(vararg ...)` overloads
+  (32-RESEARCH.md Open Question 1).** Both of `org.http4k.routing`'s vararg `routes` overloads
+  (`routes(vararg RoutingHttpHandler)` / `routes(vararg Pair<Method, Function1<...>>)`) are blocked by this
+  already-known, already-routed-to-v1.5 generic gap — confirmed by real, controlled measurement (34.1-05,
+  34.1-06) to be unrelated to the A1 family. `EventApi` routes around it at the call-site level instead:
+  `HttpKt`'s THIRD, non-vararg `routes(java.util.List<RoutingHttpHandler>)` overload, called fully qualified
+  (confirmed via real `javap` against the unmodified http4k-core jar to reference no `Array<T>` at all) — a
+  real, documented API choice, not a Kettle engine fix.
 - **Phase 33's two cross-facade kotlinx-datetime findings.** (a) Two separate, unrelated Kotlin
   files/facades each independently declaring a top-level function/val with the same simple name (e.g.
   `UtcOffsetKt`/`UtcOffsetJvmKt`, `LocalDateTimeKt`/`TimeZoneKt`) collide once Kettle emits each as its own
@@ -162,6 +192,18 @@ same reachable closure — see below.
   both: `DateTimeSection` uses only the proven `LocalDate`/`LocalDateTime`/`DayOfWeek` factory forms, and
   bridges `java.time`'s own "now"/arithmetic into `kotlinx.datetime.LocalDateTime` instead of
   `Clock.System.now().toLocalDateTime(...)`. Full technical detail: `post-v1.4-candidates.md` § Thread 6.
+- Two more, unrelated Phase 34 findings live in the same http4k-core surface: `Status`'s `@JvmField`-hoisted
+  named constants and `Response`'s unbacked invoke-style `apply` compile clean but throw `NoSuchMethodError`
+  at runtime — a DIFFERENT, companion-backing defect family, routed separately (`post-v1.4-candidates.md` §
+  Thread 7), navigated around in `EventApi` via `Status.fromCode(Int)` and `MemoryResponse`'s case-class
+  `apply`.
+- **`okio.ByteString implements Comparable<ByteString>`** (an applied-type interface in a class's own PARENT
+  position, reached merely by RESOLVING — never subclassing or naming — any overload of the real
+  `okhttp3.RequestBody.Companion.create(...)` cluster). This is the SAME `identTpt` applied-parent mechanism
+  A1FIX-01 fixed for `Handshake`/`MediaType`/`Wildcard`'s own compile half, so it is EXPECTED fixed by the
+  same mechanism — but this phase did NOT re-measure it for real; unmeasured, needs a real re-check before
+  this finding is closed. `build.sbt` keeps its hidden `OkioReal` Ivy configuration regardless, unchanged
+  this phase.
 
 None of this is hidden: `build.sbt` and `Main.scala` both comment, at the exact place each residual
 constraint would otherwise bite, exactly which finding it is and why the real, working alternative is used
