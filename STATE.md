@@ -1,7 +1,7 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.4
-milestone_name: Engine Hardening
+milestone: v1.5
+milestone_name: Engine Gap Closure
 status: "v1.4 Engine Hardening MILESTONE COMPLETE 2026-09-12 -- all 7 phases (30, 31, 32, 33, 34, 34.1,
   35) done, 15/15 requirements Validated. Phase 35 (Scala 3.9 LTS Matrix Bump) CLOSED via 35-06 (closing
   plan, 3 tasks). Task 1: FULL BLANKET both-legs engine gate on the NEW 3.9.0/3.3.8 matrix (same 8
@@ -1389,40 +1389,42 @@ last_activity: "2026-09-12 — completed 35-06-PLAN.md, Phase 35's CLOSING plan 
   `gsd-tools` state-mutating subcommand invoked anywhere. Commits: c9d96ed (Task 1 evidence), 9099486
   (Task 2 gate document), plus this closing docs commit (Task 3)."
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 41
-  completed_plans: 41
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-09-12 — v1.4 shipped; v1.5 not yet scoped).
+See: `.planning/PROJECT.md` (updated 2026-09-12 — v1.5 Engine Gap Closure scoped).
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it directly
 from Kettle-generated TASTY, no Java-interop fallback needed.
 
-**Current focus:** Planning v1.5. v1.4 (Engine Hardening) SHIPPED 2026-09-12 — all five original real engine
-gaps fixed (`data object` derivation, kotlinx-datetime multi-file-class merge, `ByteArray`
-overload-poisoning, wrongly-abstract TASTY flags, a corrupted derived classfile), plus a sixth
-(the "A1" TASTY tag-confusion family, found mid-milestone), plus the Scala 3 test matrix brought current
-with Scala 3.9.0 LTS. 15/15 requirements Validated, milestone audit PASSED, archived to
-`.planning/milestones/v1.4-*`. Run `/gsd:new-milestone` to scope v1.5 — candidate directions live in
-`.planning/research/post-v1.4-candidates.md` and the `project_kettle_v1_5_engine_gap_candidates` memory
-(five real, still-open engine gaps navigated around, not fixed, in `examples/consumer-showcase`).
+**Current focus:** v1.5 Engine Gap Closure — defining requirements / creating roadmap (2026-09-12). Fixes
+the five real, still-open engine gaps navigated around in `examples/consumer-showcase` during v1.4 (`Status`/
+`Response` companion-backing, `routes(vararg ...)` `kotlin.Array<T>` gap, kotlinx-datetime's `Clock`-based
+`now()` path, http4k's typed `Lens` API `owner = null` bug), plus two closely-related already-diagnosed items
+(per-unit `try/catch` robustness in `DerivedJarAssembler`; `FBOUNDED_METHOD_TYPE_PARAMETER` erasure
+mismatch), closing with `examples/consumer-showcase` rewritten to use the real idiomatic API for all five
+— no workarounds left. See `## Current Milestone: v1.5 Engine Gap Closure` in `PROJECT.md` for full detail.
 
 ## Current Position
 
-Phase: 35 (Scala 3.9 LTS Matrix Bump) — COMPLETE, 6/6 plans (35-01 through 35-06). v1.4 Engine
+Phase: Not started (defining requirements / roadmap in progress, `/gsd:new-milestone`).
+Next: `/gsd:plan-phase` on the first roadmap phase once the roadmap is created and approved.
+Status: v1.4 Engine Hardening SHIPPED 2026-09-12 (see `// PRIOR:` below for the full v1.4 closing record).
+  v1.5 scope confirmed by user 2026-09-12 via `/gsd:new-milestone`: 7 target requirements across ~6 phases
+  (robustness first, Lens+FBound generics work, companion-surface backing, default-param bridge exposure,
+  vararg Array<T> support, closing real-library acceptance in `examples/consumer-showcase`).
+// PRIOR: Phase 35 (Scala 3.9 LTS Matrix Bump) — COMPLETE, 6/6 plans (35-01 through 35-06). v1.4 Engine
   Hardening MILESTONE COMPLETE — all 7 phases done (30, 31, 32, 33, 34, 34.1, 35), 15/15 requirements
   Validated.
-Next: /gsd:audit-milestone -> /gsd:complete-milestone v1.4 -> /gsd:cleanup. This is the last phase of
-  v1.4 -- after milestone audit/complete/cleanup, STOP per the user's own standing instruction (do not
-  auto-start v1.5 -- wait for the user).
-Status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
+Prior status: Phase 30 (Corrupted Classfile) closed 2026-09-09 via 30-04. Phase 31 (Data Object Derivation)
   closed 2026-09-09 via 31-06. Phase 32 (RequestBody Fidelity) closed 2026-09-10 via 32-06 (a RETRY — the
   first run hit a genuine RED on the Scala 3.3.8 leg in `RequestBodyConsumerProofTest`, a cross-leg
   `okhttp3/MediaType` diagnostic-wording mismatch, the same phenomenon as Phase 30's `Handshake` finding;
