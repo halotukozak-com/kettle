@@ -1,5 +1,49 @@
 # Milestones
 
+## v1.4 Engine Hardening (Shipped: 2026-09-12)
+
+**Phases completed:** 7 phases (30, 31, 32, 33, 34, 34.1 inserted, 35), 41 plans
+**Timeline:** 2026-09-09 → 2026-09-12 (4 days)
+**Scale:** 466 files changed, +69,593/-621 lines over the milestone's git range; commits `7a602ef..cf44511`.
+
+**Delivered:** Fixed all five real Kettle engine gaps found building `examples/consumer-showcase/` during
+v1.3 — a genuinely corrupted derived classfile, `data object` derivation, Kotlin JVM multi-file-class
+merging, a `ByteArray`-overload-poisoning bug, and wrongly-abstract derived methods — plus a
+separately-discovered sixth family, the "A1" TASTY tag-confusion bug (`APPLIEDtpt`/162 vs
+`APPLIEDtype`/161), fixed across all four real call sites in `Scala3TreePickler` via an inserted decimal
+phase (34.1). Closed by bringing the Scala 3 test matrix current with the newly-released Scala 3.9.0 LTS
+and re-validating the entire engine-fix surface on the new matrix, zero regressions, zero Kettle engine
+`src/main` drift. First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately —
+every one of the six bugs lived exactly there. All 15 requirements Validated, 0 Pending — real derive →
+real scalac compile → real JVM execution held for every fix, never typecheck-only.
+
+**Key accomplishments:**
+1. Root-caused and fixed a genuine bytecode-corruption bug (`WebSocketListener.class` crashing scalac's
+   own classfile reader) — the most severe of the five original findings, fixed first per this project's
+   "root-cause the worst finding first" convention (Phase 30).
+2. Kotlin `data object` (the zero-constructor-param singleton) derives correctly, confirmed against real
+   `org.http4k.core.BodyMode$Memory` (Phase 31).
+3. `okhttp3.RequestBody`'s full overloaded `create(...)` cluster is callable end-to-end; concrete open
+   methods with real default bodies are no longer wrongly marked abstract in derived TASTY (Phase 32).
+4. Kotlin's own JVM multi-file-class merging (`@JvmMultifileClass`/`@JvmName`) is replicated, unblocking
+   kotlinx-datetime's `LocalDateTime`/`DayOfWeek` (Phase 33).
+5. `examples/consumer-showcase/` consumes FOUR real, unmodified Kotlin libraries (Arrow, http4k,
+   kotlinx-datetime, OkHttp) end-to-end via one `addSbtPlugin` line, zero Kettle involvement in their own
+   builds (Phase 34).
+6. The "A1" TASTY tag-confusion family — a real `APPLIEDtpt`/162-vs-`APPLIEDtype`/161 tag-selection bug —
+   root-caused and fixed via a `semantic` flag threaded through all four real call sites, unblocking the
+   real http4k `bind`/`routes` DSL; grew from a planned 7 plans to 8 mid-phase when a genuine 4th call site
+   was found by real measurement (Phase 34.1, inserted).
+7. The Scala 3 test matrix is current with Scala 3.9.0 LTS (`3.8.4 → 3.9.0` latest leg, `3.3.8` floor
+   unchanged), the entire engine-fix surface re-validated on the new matrix with ZERO Kettle engine
+   `src/main` drift — stricter than any prior v1.4 phase's own frozen-boundary result (Phase 35).
+8. Milestone audit found zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring —
+   every engine fix confirmed genuinely wired through to a real runtime proof in
+   `examples/consumer-showcase`, at the source level, not just documentation claims. One phase (34.1) needed
+   a retroactive independent verification during the audit itself — closed before the audit completed.
+
+---
+
 ## v1.3 Build-Tool Delivery Beyond Gradle (Shipped: 2026-09-09)
 
 **Phases completed:** 5 phases (25-29), 22 plans, 56 tasks
