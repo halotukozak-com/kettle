@@ -38,7 +38,7 @@ derived classfile — get root-caused and fixed, deliberately lifting the `kettl
 - ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - 🚧 **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (in progress; Phases 30-34 complete, Phase 34.1
-  in progress at 4/7 plans)
+  in progress at 4/8 plans)
 
 ## Phases
 
@@ -633,9 +633,10 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
 `examples/consumer-showcase/` (the DSL swap + README update). Nothing else.
 **Success Criteria** (what must be TRUE):
   1. The `semantic`-flag fix is re-derived and applied against CURRENT mainline `Scala3TreePickler.kt` (not
-     blindly copied from the old-commit diagnosis worktree), with zero golden-byte movement outside the three
+     blindly copied from the old-commit diagnosis worktree), with zero golden-byte movement outside the four
      flipped call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied
-     branch).
+     branch, and `classParentApply` — the last discovered via real measurement mid-phase when it blocked the
+     DSL swap, and fixed by a dedicated follow-up plan, 34.1-05).
   2. `okhttp3.Handshake`, `okhttp3.MediaType`'s mechanism, and `org.http4k.routing.RoutingHttpHandler` are
      re-confirmed fixed on mainline via real rung-3 evidence (real build → real derived jar → real scalac
      compile → real JVM execution), including a new regression test for `RoutingHttpHandler` mirroring
@@ -649,7 +650,9 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
      (both confirmed genuinely separate, unrelated bugs, not part of this family).
   5. Full blanket both-legs engine gate green (no dependency-scoping — this touches the pickler, the most
      golden-byte-sensitive shared code path), zero unexplained failures vs. Phase 34's own closing baseline.
-**Plans**: 7 plans
+**Plans**: 8 plans (grew from 7 mid-phase — 34.1-05 was inserted after a real, measured 4th A1-family call
+site blocked the original 34.1-05 DSL-swap plan, which was renumbered to 34.1-06; 34.1-06/07 shifted to
+34.1-07/08 accordingly)
 - [x] 34.1-01-PLAN.md — Wave-0 scaffolding: the `a1Fixture` synthetic source set (`kettle.a1.Marker`/`Concrete`,
   both A1 mechanisms), build wiring + `A1Evidence` recorder, `A1FixtureProofTest` (RED by design), a new
   `RoutingHttpHandler` probe in `Http4kConsumerProofTest` (RED by design), and the pre-fix
@@ -692,14 +695,19 @@ milestone, the first being Phases 30-33's own frozen-boundary lift)
   `## Verdict` sections (Handshake/MediaType/RoutingHttpHandler PASS, Wildcard PARTIAL, Sorter NOT
   FIXED/out-of-scope) plus a RESIDUALS ROUTED FORWARD list for 34.1-06; full `:kettle-testkit:test
   --rerun-tasks` now FULLY GREEN (45c/222t/0f, `+1c/+5t` vs Phase 34's baseline); zero `src/main` changes
-- [ ] 34.1-05-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
+- [ ] 34.1-05-PLAN.md — INSERTED mid-phase: `classParentApply` (a class's own superclass constructor-call
+  applied type, the 4th semantic-reader position) flipped `semantic = true`, discovered via real measurement
+  when it blocked the original 34.1-05 DSL-swap plan's first execution attempt (renumbered to 34.1-06); a new
+  regression probe forces dotc to read `RoutingHttpHandler`'s own class definition (the exact shape 34.1-01's
+  bare-reference probe could not catch), proven RED pre-fix / GREEN post-fix via a real stash/restore cycle
+- [ ] 34.1-06-PLAN.md — A1FIX-02's swap: `EventApi` rewritten on the real `org.http4k.routing.{routes, bind, path}`
   DSL (five routes, lens-free path params), `verify.sh` extended with a seventh DSL-exclusive fragment, real
   `./run.sh` + `./verify.sh` green and captured
-- [ ] 34.1-06-PLAN.md — documentation: README's "What this found" moves the A1 family to Fixed (with the Lens /
+- [ ] 34.1-07-PLAN.md — documentation: README's "What this found" moves the A1 family to Fixed (with the Lens /
   Wildcard-JVM / Sorter qualifications), `post-v1.4-candidates.md` Thread 2 restructured around the tag family
   with the Lens `owner = null` bug split into its own thread, `unsupported-construct-triage.md` § A1 split and
   marked fixed — the CONTEXT.md item-5 conflation correction
-- [ ] 34.1-07-PLAN.md — closing: FULL BLANKET both-legs gate (same 8 modules, strictly sequential) + Gradle-plugin
+- [ ] 34.1-08-PLAN.md — closing: FULL BLANKET both-legs gate (same 8 modules, strictly sequential) + Gradle-plugin
   subset + frozen-boundary re-derivation, `34.1-GATE-EVIDENCE.md` (five SC verdicts), and the ONLY plan that ticks
   A1FIX-01/A1FIX-02
 
@@ -736,7 +744,7 @@ engine behaviour change is genuinely required, that is a finding to surface, not
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
-30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (4/7 plans), 35 planned).
+30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4; 30-34 complete, 34.1 in progress (4/8 plans), 35 planned).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -858,7 +866,7 @@ Wildcard-execution block newly fails post-fix (an `AssertionFailedError` on a st
 the `IncompatibleClassChangeError` originally predicted — same underlying, already-routed, out-of-scope
 defect), captured verbatim and handed to 34.1-04, not fixed here. `Sorter`'s cyclic-reference gap pinned
 with real evidence (`[E046] Cyclic Error` now replaces the old `MatchError: 162`), routed to v1.5 by name.
-A1FIX-01/02 still unticked (only 34.1-07 may tick them). 34.1-03 (post-fix downstream repair I) COMPLETE
+A1FIX-01/02 still unticked (only 34.1-08 may tick them). 34.1-03 (post-fix downstream repair I) COMPLETE
 2026-09-12: the full `:kettle-testkit:test --rerun-tasks` sweep against 34.1-02's HEAD (814a0dd), read from
 real JUnit XML (45c/222t/4f/0e, `+1c/+5t` vs Phase 34's own closing baseline, exactly matching 34.1-01's two
 additive tests), yielded `evidence/34.1-03-testkit-sweep-scala-3.8.4.txt` — a 4-entry `FAILURE INVENTORY`
@@ -895,6 +903,12 @@ quoting real committed evidence verbatim, plus a RESIDUALS ROUTED FORWARD list (
 `NoSuchMethodError`) for 34.1-06 to transcribe. Full `:kettle-testkit:test --rerun-tasks`: BUILD SUCCESSFUL,
 45c/222t/0f — FULLY GREEN for the first time since 34.1-02 landed, `+1c/+5t` vs Phase 34's own closing
 baseline, exactly matching 34.1-01's additive tests. Zero `src/main` changes; A1FIX-01/02 still unticked (only
-34.1-07 may tick them). **Validated: 11/15 requirements; Pending: A1FIX-01/02 (Phase 34.1, in progress —
-4/7 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1 plan 05 (A1FIX-02's swap — `EventApi` rewritten on
-the real `org.http4k.routing.{routes, bind, path}` DSL).
+34.1-08 may tick them). A genuinely 4th A1-family call site (`classParentApply`, a class's own superclass
+constructor-call applied type) was discovered via real measurement during the original 34.1-05 DSL-swap
+plan's first execution attempt — merely `import org.http4k.routing.{bind, routes}` still crashed with
+`scala.MatchError: 162`, since 34.1-02's fix never touched this 4th call site. The coordinator escalated to
+the user, who chose to extend the fix (rather than defer A1FIX-02 or narrow its scope); a new plan 34.1-05
+was inserted for the follow-up fix, and the original DSL-swap plan was renumbered 34.1-05 → 34.1-06 (with
+34.1-06/07 shifting to 34.1-07/08). Phase 34.1 grew from 7 to 8 plans. **Validated: 11/15 requirements;
+Pending: A1FIX-01/02 (Phase 34.1, in progress — 4/8 plans), SCALA39-01/02 (Phase 35).** Next: Phase 34.1
+plan 05 (the `classParentApply` follow-up fix + a new class-definition-forcing regression probe).
