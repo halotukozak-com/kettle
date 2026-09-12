@@ -206,8 +206,14 @@ in the module-facade forwarder's descriptor — unblocking http4k's typed `Lens`
 `selfAwareConstructorLevelTypeParam` → `upperBoundTreePicked` `owner` threading; `RuntimeBackingSpec`'s
 forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
 **Success Criteria** (what must be TRUE):
-  1. Deriving real `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}` no longer throws
-     `IllegalArgumentException` at Kettle's own emission time.
+  1. [CORRECTED 2026-09-12, Phase 36 finding] Deriving real `org.http4k.lens.{LensExtractor, LensInjector,
+     BiDiLens}` no longer throws `IllegalArgumentException` at Kettle's own emission time WAS this
+     criterion's original wording — Phase 36 discovered v1.4 Phase 31 already added a `kettle-mapper` refuse
+     that intercepts this construct before it reaches emission, so it no longer throws today (trivially
+     true, not the real gap). The corrected criterion: the enclosing-class-type-parameter-bound construct is
+     ACTUALLY SUPPORTED end-to-end (real `owner` threaded into the pickler's `defDef` type-param-bound
+     writing, per 37-CONTEXT.md) — not merely non-throwing — and the now-obsolete
+     `ENCLOSING_CLASS_TYPE_PARAM_BOUND` mapper refuse is removed/narrowed accordingly.
   2. A Scala 3 consumer constructs and invokes http4k's typed `Lens` API (`Query.string()`, `Path.of()`,
      `Body.auto()`), compiling and executing on a real JVM.
   3. A bounded method type parameter (`fun <T : Comparable<T>> maxOf(...)`) is no longer erased to `Object` in
