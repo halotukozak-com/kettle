@@ -2,7 +2,28 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 37 plan 37-02 (LENS-01 robustness-fixture addendum) COMPLETE 2026-09-13 -- measured the
+status: "Phase 37 plan 37-03 (LENS-01 mapper half) COMPLETE 2026-09-13 -- flipped the four POSITIVE
+  EnclosingClassTypeParamBoundRefusalTest cases RED-first (assert survival with a concrete upperBound
+  instead of refusal), then deleted the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse block in
+  KotlinToScala3Mapper.kt's mapTypeParam (all 10 tests green). Removed the entire now-dead
+  enclosingClassTypeParamNames threading mechanism (mapTypeParam/mapFunction/mapObjectDef parameters, the
+  referencedEnclosingClassTypeParam helper, every per-owner local and call-site argument) -- zero surviving
+  readers confirmed by grep + compile-guided removal; :kettle-mapper:test, :kettle-tasty-emitter:test,
+  :kettle-compiler-plugin:test all green, confined to KotlinToScala3Mapper.kt. Flipped
+  Http4kConsumerProofTest's real-http4k assertEquals (previously pinning exactly three refused types) to an
+  empty-set assertion plus a new anti-vacuity check that LensExtractor/LensInjector/BiDiLens still emit real
+  .tasty; all 6 tests green against real, unmodified org.http4k:http4k-core:6.58.0.0. LENS-01 is now closed
+  end-to-end (37-01 pickler fix + 37-02 fixture re-point + 37-03 mapper refuse removal) but NOT yet ticked in
+  REQUIREMENTS.md -- only plan 37-07 (the phase's closing plan) does that, per this project's own
+  multi-plan-requirements bookkeeping discipline. Commits: d90833e (RED flip), d43e628 (refuse removal),
+  3bc0d67 (dead-code removal), 532b0a7 (real-http4k assertion flip). See
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md. Also logged one unrelated, pre-existing
+  discovery (deferred-items.md): kettle-testkit's kettle.dataObjectEvidence.dir Gradle property still points
+  at the pre-archival .planning/phases/31-data-object-derivation/evidence path; gitignored the stray
+  regenerated directory, did not fix the underlying Gradle wiring (out of scope). NEXT STEP: plan 37-04
+  (LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung, then land the
+  highest achievable rung as a permanent test on both Scala 3 matrix legs).
+  // PRIOR: Phase 37 plan 37-02 (LENS-01 robustness-fixture addendum) COMPLETE 2026-09-13 -- measured the
   predicted staleness for real (PerUnitEmissionRobustnessTest's METHOD-level trigger stopped throwing
   after 37-01, skipped went empty), spiked a CLASS-level replacement against the real pipeline (raw stack
   trace confirmed primaryConstructor -> selfAwareConstructorLevelTypeParam(owner = null) ->
@@ -12,10 +33,7 @@ status: "Phase 37 plan 37-02 (LENS-01 robustness-fixture addendum) COMPLETE 2026
   again (skipped.size == 1 intact, zero assertions weakened), whole :kettle-consumer:test suite green (37
   tests, 0 failures/0 errors across 7 classes), zero production code touched. Commits: fc423a5 (spike
   evidence), cbc5315 (re-point). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md. NEXT STEP: plan 37-03 (LENS-01 mapper
-  half: delete the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse and its dead threading, flip the four
-  mapper refusal tests to SUPPORT assertions, flip Http4kConsumerProofTest's real-http4k assertEquals to an
-  empty refusal set + .tasty presence).
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md.
   // PRIOR: Phase 37 plan 37-01 (LENS-01 engine fix) COMPLETE 2026-09-13 -- threaded the real enclosing
   owner through Scala3TreePickler.defDef's type-parameter-bound chain
   (selfAwareConstructorLevelTypeParam/upperBoundTreePicked/andTypePicked); a method type parameter bounded
@@ -83,23 +101,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
-Plan: 2 of 7 in current phase
-Status: Plan 37-02 (LENS-01 robustness-fixture addendum) COMPLETE. 5 plans remain in Phase 37 (37-03
-  through 37-07).
-Last activity: 2026-09-13 — Executed plan 37-02: measured PerUnitEmissionRobustnessTest's predicted
-  staleness for real, spiked a CLASS-level dangling-bound replacement against the real pipeline, then
-  re-pointed the fixture onto LensInjector's own CLASS type parameter IN. All four robustness tests and
-  the whole kettle-consumer suite are green; zero production code touched. Plan 37-03 is next (LENS-01
-  mapper half: remove the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse).
+Plan: 3 of 7 in current phase
+Status: Plan 37-03 (LENS-01 mapper half) COMPLETE. 4 plans remain in Phase 37 (37-04 through 37-07).
+Last activity: 2026-09-13 — Executed plan 37-03: removed the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND
+  mapper refuse (flip-then-delete, RED-first), removed its entire now-dead
+  enclosingClassTypeParamNames threading mechanism (zero surviving readers), and flipped
+  Http4kConsumerProofTest's real-http4k assertion to an empty refusal set + .tasty anti-vacuity proof. LENS-01
+  is closed end-to-end (37-01 + 37-02 + 37-03) but not yet ticked in REQUIREMENTS.md. Plan 37-04 is next
+  (LENS-01 rung-3 consumer-surface probe).
 
 Progress: [██░░░░░░░░] 20% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
-  fully done, Phase 37 in progress at 2/7 plans)
+  fully done, Phase 37 in progress at 3/7 plans)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 4 plans completed so far (36-01, 36-02, 37-01, 37-02)
+- v1.5: 5 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03)
 
 **By Milestone:**
 
@@ -115,7 +133,8 @@ Progress: [██░░░░░░░░] 20% (v1.5; v1.0-v1.4 all previously s
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
   day as v1.5's own kickoff. Phase 37 plan 01 (LENS-01 engine fix) completed 2026-09-13, ~14 min. Phase 37
-  plan 02 (robustness-fixture addendum) completed 2026-09-13, ~20 min.
+  plan 02 (robustness-fixture addendum) completed 2026-09-13, ~20 min. Phase 37 plan 03 (LENS-01 mapper
+  half) completed 2026-09-13, ~55 min.
 
 *Updated after each plan completion*
 
@@ -149,6 +168,15 @@ Recent decisions affecting current work:
   threads a real owner through `primaryConstructor` will correctly make this fixture's `skipped`
   assertions fail loudly again, per the refreshed STALENESS MARKER in
   `PerUnitEmissionRobustnessTest.kt`'s own class KDoc.
+- Plan 37-03 (2026-09-13): the mapper's `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse (Phase 31's stopgap) is
+  fully removed, along with its entire `enclosingClassTypeParamNames` threading mechanism (confirmed zero
+  surviving readers by grep + compile-guided removal) — nothing narrower was left in place, matching the
+  plan's own RECOMMENDED full-deletion option. The `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`
+  enum entry itself is retained, unused, per `UnsupportedFeature.kt`'s own retained-but-unused convention
+  (do not delete it in a future plan). `Http4kConsumerProofTest`'s real-http4k assertion now requires an
+  EMPTY refusal set plus a positive anti-vacuity check that `LensExtractor`/`LensInjector`/`BiDiLens` still
+  emit real `.tasty` — a future regression in either direction (refusal reappears, OR the types silently
+  stop deriving) will fail this test.
 
 ### Pending Todos
 
@@ -156,7 +184,16 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 37 is 2/7 plans complete; plan 37-03 (LENS-01 mapper half) is next.
+No active blockers. Phase 37 is 3/7 plans complete; plan 37-04 (LENS-01 rung-3 consumer-surface probe) is
+next.
+
+**Non-blocking (37-03, 2026-09-13):** `kettle-testkit`'s `kettle.dataObjectEvidence.dir` Gradle property
+still points at the pre-archival `.planning/phases/31-data-object-derivation/evidence` path (v1.4's own
+milestone archival moved that phase directory to `.planning/milestones/v1.4-phases/31-data-object-
+derivation/evidence/` without updating the Gradle wiring). Any `Http4kConsumerProofTest` run regenerates a
+stray, now-gitignored directory at the old path. Logged in
+`.planning/phases/37-lens-f-bound-erasure-fixes/deferred-items.md`; not fixed (unrelated to LENS-01, outside
+this plan's frozen boundary).
 
 **RESOLVED (37-02, 2026-09-13):** `PerUnitEmissionRobustnessTest`'s synthetic dangling-bound trigger (a
 forged `@kotlin.Metadata` dangling type-parameter-id bound, landed 36-01) sat at a METHOD-level type
@@ -185,19 +222,19 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-13 — Executed 37-02-PLAN.md (Phase 37's second plan): Task 1 (`fc423a5`) measured
-  the predicted staleness for real (the method-level trigger's `skipped` went empty after 37-01, failing 3
-  of 4 test cases as predicted), then spiked a CLASS-level replacement against the real pipeline via a
-  throwaway `@Test` (deleted before commit), confirming from a raw, uncaught stack trace that
-  `primaryConstructor(Scala3TreePickler.kt:353)` -> `selfAwareConstructorLevelTypeParam` ->
-  `upperBoundTreePicked` -> `selfAwareTypeRef` -> `typeRef(Scala3TreePickler.kt:1161)` still throws.
-  Task 2 (`cbc5315`) re-pointed the real fixture: added `injectDanglingClassTypeParameterBound`, deleted
-  the now-unreferenced method-scoped helper, changed the injection call site to forge `IN` instead of
-  `R`, and rewrote the class KDoc's STALENESS MARKER into a dated `PHASE 37 RE-POINT NOTE`. All four
-  `PerUnitEmissionRobustnessTest` cases green again (`skipped.size == 1` intact), whole
-  `:kettle-consumer:test` suite green (37 tests, 0 failures/0 errors), zero production code touched.
-Stopped at: Plan 37-02 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md.
-  Next: plan 37-03 (LENS-01 mapper half: delete the obsolete `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse and
-  its dead threading, flip the four mapper refusal tests to SUPPORT assertions, flip
-  `Http4kConsumerProofTest`'s real-http4k `assertEquals` to an empty refusal set + `.tasty` presence).
-Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md
+Last session: 2026-09-13 — Executed 37-03-PLAN.md (Phase 37's third plan): Task 1 flipped the four
+  POSITIVE `EnclosingClassTypeParamBoundRefusalTest` cases RED-first (`d90833e`), then deleted the
+  Phase-31 `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse block in `KotlinToScala3Mapper.kt`'s `mapTypeParam`
+  (`d43e628`), turning all 10 tests green. Task 2 (`3bc0d67`) removed the entire now-dead
+  `enclosingClassTypeParamNames` threading mechanism (parameters, helper, locals, call-site arguments) —
+  confirmed zero surviving readers by grep + compile-guided removal; `:kettle-mapper:test`,
+  `:kettle-tasty-emitter:test`, `:kettle-compiler-plugin:test` all green, confined to
+  `KotlinToScala3Mapper.kt`. Task 3 (`532b0a7`) flipped `Http4kConsumerProofTest`'s real-http4k
+  `assertEquals` (previously pinning exactly three refused types) to an empty-set assertion plus a new
+  anti-vacuity `.tasty`-presence check; all 6 tests green against real, unmodified
+  `org.http4k:http4k-core:6.58.0.0`. Also logged (not fixed) an unrelated pre-existing stale-Gradle-property
+  discovery in `deferred-items.md` and gitignored the stray directory it regenerates.
+Stopped at: Plan 37-03 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md.
+  Next: plan 37-04 (LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung,
+  then land the highest achievable rung as a permanent test on both Scala 3 matrix legs).
+Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md
