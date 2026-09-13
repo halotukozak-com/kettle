@@ -222,9 +222,15 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
      descriptor mismatch.
   5. Both regression fixtures and the real http4k-core re-derivation pass on both Scala 3 matrix legs.
 **Plans**: 7 plans
-- [ ] 37-01-PLAN.md — LENS-01 engine fix: thread the real enclosing `owner` through `Scala3TreePickler.defDef`'s
+- [x] 37-01-PLAN.md — LENS-01 engine fix: thread the real enclosing `owner` through `Scala3TreePickler.defDef`'s
   type-param-bound chain (`selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/`andTypePicked`), with a
-  RED-first real-scalac acceptance test and a golden-byte-movement audit (`UNEXPECTED: 0`).
+  RED-first real-scalac acceptance test and a golden-byte-movement audit (`UNEXPECTED: 0`) — **COMPLETE**: a
+  method type parameter bounded by an enclosing class's own type parameter (http4k's
+  `LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }` shape) now emits real, scalac-accepted TASTY;
+  `primaryConstructor`'s call site deliberately keeps `owner = null` so a class-level dangling bound still
+  throws (needed by plan 37-02's re-point). Golden-byte audit: 55/441/0/0/0 post-fix vs. 54/438/0/0/0
+  pre-fix, only this plan's own 3 new tests accounting for the delta. See
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md`.
 - [ ] 37-02-PLAN.md — Phase 36 addendum: measurement spike + re-point `PerUnitEmissionRobustnessTest`'s
   dangling-bound trigger from the now-fixed METHOD-level path onto a CLASS-level type parameter (which
   `primaryConstructor` deliberately keeps at `owner = null`), preserving ROBUST-01's `skipped` assertions.
@@ -367,7 +373,7 @@ ROADMAP CREATED 2026-09-12).
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 | 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 0/TBD          | Not started | -          |
+| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 1/7            | In Progress | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
