@@ -1,0 +1,117 @@
+Phase 37 Plan 07 -- Task 1 -- FULL BLANKET GATE, default leg (nominal label "3.8.4")
+=====================================================================================
+
+Measured: 2026-09-13
+Git HEAD sha: 289ec01d5a04bc3c1c6bdde340a509494dd4a5b5
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+
+Execution discipline: every Gradle invocation run strictly sequentially, never concurrently against this
+checkout. Each of the six commands below was started only after the previous one's own `BUILD SUCCESSFUL`
+completed in full -- no two Gradle/sbt/Mill/scala-cli builds were ever running against this checkout at the
+same moment.
+
+NOTE ON THE LEG LABEL (same disclosure as 37-04/37-05/37-06's own evidence files). `gradle.properties`'
+`kettleScalaLatestVersion` was bumped 3.8.4 -> 3.9.0 in Phase 35 (commit 9e38c53), before this whole Phase 37
+began -- the bare "default leg" invoked with no `-PscalaTestVersion` override actually resolves to Scala
+3.9.0 today, not 3.8.4. This evidence file's own name (and every one of 37-04/37-05/37-06's identically-named
+siblings) fixes the LABEL "3.8.4" as this project's own established non-LTS reference point for filename/grep
+consistency across the whole phase -- the commands below are the bare default invocation (no
+`-PscalaTestVersion` override), so the Scala version actually compiling and running every test in this file
+is the resolved default, 3.9.0. This is disclosed explicitly here, exactly as 37-04/37-05/37-06 disclosed it,
+rather than silently mislabeled.
+
+ROOT `check` WIRING CHECK (required by this plan's own Task 1 instruction): `./gradlew tasks` lists a root
+`check` lifecycle task ("check - Runs all checks."), and `./gradlew check --dry-run` confirms it depends on
+all nine subprojects' own `:<module>:check` tasks (`kettle-compiler-plugin`, `kettle-consumer`,
+`kettle-consumer-support`, `kettle-gradle-plugin`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-model`,
+`kettle-tasty-emitter`, `kettle-testkit`). Root `check` IS wired at the root -- command 6 below is therefore
+the real whole-build sweep, not a no-op.
+
+Commands (exact, verbatim, run in this order, one at a time):
+
+  1. ./gradlew :kettle-mapper:test --rerun-tasks
+  2. ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+  3. ./gradlew :kettle-compiler-plugin:test --rerun-tasks
+  4. ./gradlew :kettle-consumer:check --rerun-tasks
+  5. ./gradlew :kettle-testkit:test --rerun-tasks
+  6. ./gradlew check --rerun-tasks
+
+## Command 1 -- :kettle-mapper:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 7s" / "6 actionable tasks: 6 executed"
+JUnit-XML counts, read from kettle-mapper/build/test-results/test/*.xml (never console grep):
+  classes=20 tests=237 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 2 -- :kettle-tasty-emitter:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 1m 40s" / "14 actionable tasks: 14 executed"
+JUnit-XML counts, read from kettle-tasty-emitter/build/test-results/test/*.xml:
+  classes=55 tests=446 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 3 -- :kettle-compiler-plugin:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 8m 30s" / "16 actionable tasks: 16 executed"
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/*.xml:
+  classes=77 tests=452 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 4 -- :kettle-consumer:check --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 22s" / "24 actionable tasks: 24 executed"
+(This run also re-confirms DELIVER-03's purity gate: `check` depends on `checkConsumerPurity`, which ran and
+passed.)
+JUnit-XML counts, read from kettle-consumer/build/test-results/test/*.xml:
+  classes=7 tests=37 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 5 -- :kettle-testkit:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 2m 24s" / "49 actionable tasks: 49 executed"
+JUnit-XML counts, read from kettle-testkit/build/test-results/test/*.xml:
+  classes=45 tests=224 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 6 -- check --rerun-tasks (whole-build sweep, all nine subprojects)
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 40m 6s" / "113 actionable tasks: 113 executed"
+(The bulk of this wall-clock time is `kettle-gradle-plugin:check`'s own suite, which drives real external
+sbt/Mill/scala-cli launcher invocations -- not attributable to anything this phase touched.)
+
+JUnit-XML counts, read from every module's own build/test-results/test/*.xml (never console grep), covering
+ALL NINE subprojects (the four not separately targeted by commands 1-5 -- kettle-model,
+kettle-metadata-frontend, kettle-consumer-support, kettle-gradle-plugin -- are exercised here for the first
+time this gate):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper            |   20    |  237  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   14    |   81  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   55    |  446  |    0     |   0    |    0    |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   77    |  452  |    0     |   0    |    0    |
+| kettle-gradle-plugin     |   28    |   59  |    0     |   0    |    0    |
+| kettle-testkit           |   45    |  224  |    0     |   0    |    0    |
+| **TOTAL**                | **255** | **1690** | **0** |  **0** |  **0** |
+
+**255 classes / 1690 tests / 0 failures / 0 errors / 0 skipped -- FULLY GREEN across the whole build.**
+Result: failures: 0, errors: 0
+
+## Summary
+
+- All six commands ran strictly sequentially against this checkout, each `BUILD SUCCESSFUL` before the next
+  started.
+- Commands 1-5 (this plan's own named module-scoped gate) and command 6 (the root `check` whole-build sweep,
+  confirmed wired) are both green; command 6's per-module counts for kettle-mapper (237), kettle-tasty-emitter
+  (446), kettle-compiler-plugin (452), kettle-consumer (37), and kettle-testkit (224) exactly match commands
+  1-5's own independently-measured counts, confirming no drift between the two invocation styles.
+- 0 failures, 0 errors anywhere across all nine modules on this leg.
