@@ -1,0 +1,107 @@
+Phase 37 Plan 07 -- Task 1 -- FULL BLANKET GATE, LTS leg (Scala 3.3.8)
+========================================================================
+
+Measured: 2026-09-13 (strictly sequential -- this whole leg was started only after the default leg's own
+Task 1 run, `37-07-blanket-gate-scala-3.8.4.txt`, had completed every one of its six commands with
+`BUILD SUCCESSFUL`).
+Git HEAD sha: 289ec01d5a04bc3c1c6bdde340a509494dd4a5b5 (identical to the default leg -- no working-tree change
+between the two runs).
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew)
+
+Execution discipline: every Gradle invocation run strictly sequentially, never concurrently against this
+checkout. Each of the five commands below was started only after the previous one's own `BUILD SUCCESSFUL`
+completed in full.
+
+This is commands 1-5 ONLY (this plan's own module-scoped gate), matching this plan's own instruction to
+repeat 1-5, not command 6, on the 3.3.8 leg -- the same precedent Phase 34.1's `34.1-08-gate-scala-3.3.8.txt`
+set (the full-blanket root `check` sweep is run once, on the default leg, in
+`37-07-blanket-gate-scala-3.8.4.txt`).
+
+Command shape: this repo's own documented, sanctioned per-invocation override
+(`-PscalaTestVersion=<X>`, `gradle.properties`' own comment), matching
+`34.1-08-gate-scala-3.3.8.txt`'s exact invocation shape.
+
+## Command 1 -- :kettle-mapper:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 10s" / "6 actionable tasks: 6 executed"
+JUnit-XML counts, read from kettle-mapper/build/test-results/test/*.xml:
+  classes=20 tests=237 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 2 -- :kettle-tasty-emitter:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 1m 32s" / "14 actionable tasks: 14 executed"
+JUnit-XML counts, read from kettle-tasty-emitter/build/test-results/test/*.xml:
+  classes=55 tests=446 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 3 -- :kettle-compiler-plugin:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 14m 9s" / "16 actionable tasks: 16 executed"
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/*.xml:
+  classes=77 tests=452 failures=0 errors=0 skipped=3
+Result: failures: 0, errors: 0
+
+### The 3 skips, named (matching Phase 34.1's own precedent exactly)
+
+All 3 skips are in the SAME pre-existing, unchanged test class:
+`dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest` (5 tests total, 3 skipped, 2 not skipped). Real skip
+reason, quoted verbatim from the JUnit XML:
+
+  "org.opentest4j.TestAbortedException: Assumption failed: EXT-02 multi-source extension resolution
+  (SIP-54, dotty commit 9464bf0086) is architecturally absent below Scala 3.4.0 (first shipped 3.4.0, never
+  backported to 3.3.x). Skipped because the RESOLVED Scala version is below that floor -- bump
+  kettleScalaLtsVersion in gradle.properties to >= 3.4.0 to un-skip with no test-code change (VERSCFG-04)"
+
+This is the SAME pre-existing, version-gated skip set every prior phase's own 3.3.8-leg run has recorded
+(Phases 30/31/32/33/34/34.1) -- the skip set did NOT grow this phase, and `ExtensionAmbiguityAcceptanceTest`
+is entirely unrelated to LENS-01/FBOUND-01 (it gates on a Scala-version-dependent language feature, SIP-54
+multi-source extension resolution, not F-bound erasure or enclosing-class type-parameter bounds).
+
+## Command 4 -- :kettle-consumer:check --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 49s" / "24 actionable tasks: 24 executed"
+JUnit-XML counts, read from kettle-consumer/build/test-results/test/*.xml:
+  classes=7 tests=37 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 5 -- :kettle-testkit:test --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 2h 16m 25s" / "49 actionable tasks: 49 executed"
+(The long wall-clock time on this leg is driven by this module's own real, multi-invocation `kotlinc`/`scalac`
+consumer-proof suite re-deriving and re-compiling every fixture against the 3.3.8 LTS floor -- not attributed
+to anything this phase's own src/main changes touched; command 5's own JUnit-XML counts below are identical
+to the default leg's own totals, confirming no behavioral divergence, only wall-clock cost.)
+JUnit-XML counts, read from kettle-testkit/build/test-results/test/*.xml:
+  classes=45 tests=224 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Full-blanket signature confirmed (commands 1-5)
+
+| Module                 | Classes (3.8.4) | Classes (3.3.8) | Tests (3.8.4) | Tests (3.3.8) | Failures | Errors |
+|------------------------|-----------------|------------------|----------------|----------------|----------|--------|
+| kettle-mapper          |       20        |        20        |      237       |      237       |    0     |   0    |
+| kettle-tasty-emitter   |       55        |        55        |      446       |      446       |    0     |   0    |
+| kettle-compiler-plugin |       77        |        77        |      452       |      452       |    0     |   0    |
+| kettle-consumer        |        7        |         7        |       37       |       37       |    0     |   0    |
+| kettle-testkit         |       45        |        45        |      224       |      224       |    0     |   0    |
+
+Identical class/test totals across both legs for all five commands, differing only by the 3 pre-existing,
+unchanged `ExtensionAmbiguityAcceptanceTest` skips on the 3.3.8 leg (0 on the default leg, 3 on the LTS
+floor, per VERSCFG-04's own version-gate) -- exactly the correct full-blanket-gate signature this project's
+own prior phases (30/31/32/33/34/34.1/36) all established.
+
+## Summary
+
+- LTS leg: all five commands **BUILD SUCCESSFUL**, totals across commands 1-5:
+  20+55+77+7+45 = **204 classes** / 237+446+452+37+224 = **1396 tests** / **0 failures** / **0 errors** /
+  **3 skips** (all 3 in kettle-compiler-plugin's pre-existing, unchanged `ExtensionAmbiguityAcceptanceTest`,
+  version-gated per VERSCFG-04, not a regression).
+- Zero divergence from the default leg's own per-module counts other than those 3 pre-existing, version-gated
+  skips.
+- Zero cross-leg regressions found for any Phase 37 (LENS-01/FBOUND-01) test.
