@@ -1,0 +1,56 @@
+Phase 37 / 37-01 (LENS-01) -- RED, before-fix run of the new acceptance test.
+
+Command: ./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest' --rerun-tasks
+Git HEAD sha (ZERO src/main changes on the tree at measurement time): c404567778c4433eaa5084f90fba9aa5d5aedbc8
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+Result: BUILD FAILED (expected) -- 3 tests completed, 2 failed, 1 passed.
+
+Full console output:
+
+> Task :kettle-tasty-emitter:test FAILED
+
+EnclosingClassTypeParamBoundShapeAcceptanceTest > scalac resolves a method type parameter bounded by the enclosing class's own type parameter(Path) FAILED
+    java.lang.IllegalArgumentException: type-parameter reference 'OUT' has no enclosing class to qualify it
+        at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1146)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1395)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1387)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:987)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1089)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:616)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:155)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+        at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+        at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+        at dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest.writeUnits(EnclosingClassTypeParamBoundShapeAcceptanceTest.kt:104)
+        at dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest.scalac resolves a method type parameter bounded by the enclosing class's own type parameter(EnclosingClassTypeParamBoundShapeAcceptanceTest.kt:37)
+
+EnclosingClassTypeParamBoundShapeAcceptanceTest > a CLASS-level type parameter bound that names no resolvable scope still throws() PASSED
+
+EnclosingClassTypeParamBoundShapeAcceptanceTest > a method type parameter bounded by an APPLIED type over the enclosing class's type parameter resolves(Path) FAILED
+    java.lang.IllegalArgumentException: type-parameter reference 'OUT' has no enclosing class to qualify it
+        at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1146)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1395)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1387)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:987)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1089)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.defDef(Scala3TreePickler.kt:616)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:155)
+        at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+        at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+        at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+        at dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest.writeUnits(EnclosingClassTypeParamBoundShapeAcceptanceTest.kt:104)
+        at dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest.a method type parameter bounded by an APPLIED type over the enclosing class's type parameter resolves(EnclosingClassTypeParamBoundShapeAcceptanceTest.kt:64)
+
+3 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+> Task :kettle-tasty-emitter:test FAILED -- see kettle-tasty-emitter/build/reports/tests/test/index.html
+
+This confirms the plan's premise: Test 1 and Test 2 (the two positive, enclosing-class-bound shapes) hit
+the EXACT throw site (`Scala3TreePickler.kt:1146`, `typeRef`'s `requireNotNull(owner)` guard), reached via
+`defDef` -> `selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` -> `selfAwareTypeRef` -> `typeRef`,
+because `defDef` currently drops its own `owner` before it reaches `selfAwareConstructorLevelTypeParam`.
+Test 3 (the class-level anti-vacuity control, `primaryConstructor`'s deliberate `owner = null` path) is
+ALREADY green before any fix -- it throws the identical exception shape, proving the negative control is a
+real, live discriminator, not a vacuous assertion.
