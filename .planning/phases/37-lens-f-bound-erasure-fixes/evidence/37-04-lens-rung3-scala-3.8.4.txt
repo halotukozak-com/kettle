@@ -1,0 +1,246 @@
+=== 37-04 Task 1: rung-by-rung measurement of the reachable real-http4k Lens consumer surface ===
+
+Scala matrix leg: 3.8.4
+
+NOTE ON THE VERSION LABEL ABOVE (honesty disclosure, read before anything else): this phase's own prior
+evidence files (37-01-*-scala-3.8.4.txt) already established "3.8.4" as this phase's nominal label for
+"the default (latest) Scala 3 matrix leg", copied forward unchanged here for filename/grep consistency with
+this plan's own literal acceptance criteria. The REAL, currently configured default leg in this repository
+is Scala 3.9.0 (`gradle.properties`: `kettleScalaLatestVersion=3.9.0`, bumped by Phase 35 / commit 9e38c53,
+which predates this whole Phase 37) -- confirmed live during this measurement via
+`-Dkettle.scalaOracle.version=3.9.0` on the actual `Gradle Test Executor` command line and via
+`ScalaOracle.scalaVersion` printed into this plan's own raw DataObjectEvidence recording
+(`37-04-http4k-lens-probe-scala-3.9.0.txt`, written by the SCRATCH probe's `deriveRecording` call at
+`.planning/phases/31-data-object-derivation/evidence/` -- the stale `kettle.dataObjectEvidence.dir` Gradle
+property already logged as a non-blocking, unfixed 37-03 discovery). Every measurement below was performed
+against real Scala 3.9.0, not literal 3.8.4 -- reported honestly here rather than silently mislabeled.
+
+http4k-core coordinate actually derived: org.http4k:http4k-core:6.58.0.0 (resolved from Maven Central via
+the `http4kProbe` Gradle configuration, kettle-testkit/build.gradle.kts -- the REAL, unmodified, published
+jar; nothing in this project builds http4k).
+
+Command: ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest.SCRATCH*' --rerun-tasks
+(SCRATCH 37-04 measure the reachable Lens consumer surface -- Task 1's own throwaway probe, replaced by the
+permanent test in Task 2)
+
+Derivation summary (from the real DerivedJarAssembler.assemble() run underlying every rung below):
+  RESULT: derivation SUCCEEDED
+  frontEndDiagnostics: 75 (pre-existing, unrelated to LENS-01 -- unresolved-supertype/delegation-shape notes)
+  skipped (runtime-backing, 107 total) -- notably includes (verbatim, from the real report):
+    "kettle: org/http4k/core/Request$.invoke expected org/http4k/core/Request$Companion.invoke(Method,Uri,String),
+     but that host declares under 'invoke': [invoke(Method,UriTemplate,String), invoke$default(...)]"
+    "kettle: org/http4k/core/Response$.invoke expected org/http4k/core/Response$Companion.invoke(Status,String),
+     but that host declares under 'invoke': []"
+    "kettle: org/http4k/core/Status$.OK expected org/http4k/core/Status$Companion.getOK(), but that host
+     declares under 'getOK': []"
+    -- i.e. the module-facade runtime-backing pass ONLY ever attempts Kotlin `operator fun invoke`-shaped and
+    `@JvmField`-hoisted-getter-shaped members; a plain, differently-named companion factory sibling like
+    `create(...)` is never attempted at all (see Rung D below).
+  mapperUnsupported: 43 (none touch LensExtractor/LensInjector/BiDiLens/Query/Path -- all pre-existing,
+    unrelated representability limits: reified type params, @JvmInline value classes, nested objects, etc.)
+  total .tasty entries in the derived jar = 207 (includes org/http4k/lens/{LensExtractor,LensInjector,BiDiLens,
+    Query,Path}.tasty -- the LENS-01 surface this plan targets)
+
+--------------------------------------------------------------------------------------------------
+Rung A -- bare reference (proves the .tasty loads at all)
+
+Compiled source:
+    package kettle.consumer.http4k
+    object LensProbeA {
+      def id(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String]): org.http4k.lens.BiDiLens[org.http4k.core.Request, String] = l
+    }
+
+result.success = true
+result.errorCount = 0
+FULL COMPILER OUTPUT: (empty -- clean compile, -Werror, zero diagnostics)
+
+VERDICT: PASSED. Confirms 37-03's fix: a real, unmodified `org.http4k.lens.BiDiLens[Request, String]` type
+reference loads and typechecks cleanly under real dotc post-LENS-01.
+
+--------------------------------------------------------------------------------------------------
+Rung B -- THE LENS-01 SURFACE (a method type parameter bounded by the enclosing class's own type parameter)
+
+Real derived member signature actually called (read from the real, unmodified http4k-core-6.58.0.0.jar via
+javap, BEFORE derivation -- Kettle's derivation must preserve this shape byte-for-byte in its own TASTY):
+    public class org.http4k.lens.BiDiLens<IN, FINAL> extends org.http4k.lens.Lens<IN, FINAL>
+        implements org.http4k.lens.LensInjectorExtractor<IN, FINAL> {
+      public <R extends IN> R inject(FINAL, R);   // <-- fun <R : IN> inject(FINAL, R): R, LENS-01's own shape
+      ...
+    }
+
+Compiled source:
+    package kettle.consumer.http4k
+    object LensProbeB {
+      def run(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String], value: String, target: org.http4k.core.Request): org.http4k.core.Request =
+        l.inject(value, target)
+    }
+
+result.success = true
+result.errorCount = 0
+FULL COMPILER OUTPUT: (empty -- clean compile, -Werror, zero diagnostics)
+
+VERDICT: PASSED. This is the exact LENS-01 acceptance surface: `BiDiLens<IN, FINAL>.inject`'s method type
+parameter `R` is bounded by the ENCLOSING class's own type parameter `IN` (`fun <R : IN> inject(FINAL, R): R`)
+-- precisely the shape Phase 31 used to refuse and plan 37-01/37-03 unblocked. Real dotc accepts a concrete
+instantiation (`R = Request`) with zero errors and no `enclosing class`/`no enclosing class to qualify it`
+diagnostic anywhere in the output.
+
+--------------------------------------------------------------------------------------------------
+Rung C -- SC2's literal wording (construction via the typed Lens DSL)
+
+Real derived member signatures actually called (read via javap on the real, unmodified http4k-core jar):
+    // org/http4k/lens/LensSpecKt.class (compiled from lensSpec.kt) -- Kotlin's top-level extension function
+    // `fun <IN> BiDiLensSpec<IN, String>.string(): BiDiLensSpec<IN, String>`, which real Kotlin callers invoke
+    // as `Query.string()`; Kettle maps a Kotlin extension-function receiver to an ordinary leading parameter
+    // (KotlinToScala3Mapper.kt:1262), never to a Scala 3 `extension` clause, so the real derived Scala call
+    // shape is `LensSpecKt.string(Query)`, not literal dot-syntax `Query.string()`.
+    public static final <IN> org.http4k.lens.BiDiLensSpec<IN, String> string(org.http4k.lens.BiDiLensSpec<IN, String>);
+
+    // org/http4k/lens/BiDiLensSpec.class
+    public org.http4k.lens.BiDiLens<IN, OUT> required(String, String, Map<String, Object>);
+
+    // org/http4k/lens/BiDiPathLensSpec.class -- Path extends BiDiPathLensSpec<String> directly, so `Path.of`
+    // IS a real, directly-inherited member (SC2's literal `Path.of(...)` wording IS reachable, modulo
+    // explicit args -- DEFAULTBRIDGE-01, a different still-open v1.5 requirement, is why all 3 params must be
+    // supplied by hand instead of Kotlin's 1-arg default-bridged overload):
+    public org.http4k.lens.BiDiPathLens<OUT> of(String, String, Map<String, Object>);
+
+Compiled source:
+    package kettle.consumer.http4k
+    object LensProbeC {
+      def buildQueryLens(): org.http4k.lens.BiDiLens[org.http4k.core.Request, String] = {
+        val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+        spec.required("name", "", java.util.Collections.emptyMap())
+      }
+      def buildPathLens(): org.http4k.lens.BiDiPathLens[String] =
+        org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
+    }
+
+result.success = true
+result.errorCount = 0
+FULL COMPILER OUTPUT: (empty -- clean compile, -Werror, zero diagnostics)
+
+VERDICT: PASSED (compile-time). SC2's literal `Query.string()`/`Path.of()` constructions ARE reachable and
+compile cleanly -- `Query.string()`'s real Scala spelling is `LensSpecKt.string(Query)` (a Kotlin top-level
+extension function, not literal dot-syntax, per Kettle's own extension-receiver-as-parameter mapping
+convention), and `Path.of(...)` IS literal dot-syntax, with all 3 params supplied explicitly (DEFAULTBRIDGE-01
+still open). `Body.auto()` (SC2's third named example) was NOT attempted: `.auto()` is not part of
+http4k-core's own API surface at all in this version -- it is provided by separate `http4k-format-jackson`/
+`http4k-format-moshi`/etc. artifacts, never resolved into this plan's `http4kProbe` classpath and out of this
+plan's frozen scope; this is a artifact-availability fact, not a Kettle engine gap, and is recorded here
+rather than silently substituted or invented.
+
+--------------------------------------------------------------------------------------------------
+Rung D -- execution (real JVM, both attempted paths)
+
+Attempt 1: execute LensProbeC.buildQueryLens() on the real JVM via ConsumerJarOracle.run.
+
+RESULT: THREW java.lang.VerifyError (verbatim):
+    Bad type on operand stack
+    Exception Details:
+      Location:
+        kettle/consumer/http4k/LensProbeC$.buildQueryLens()Lorg/http4k/lens/BiDiLens; @3: invokestatic
+      Reason:
+        Type 'org/http4k/lens/Query$' (current frame, stack[0]) is not assignable to 'org/http4k/lens/BiDiLensSpec'
+      Current Frame:
+        bci: @3
+        flags: { }
+        locals: { 'kettle/consumer/http4k/LensProbeC$' }
+        stack: { 'org/http4k/lens/Query$' }
+      Bytecode:
+        0000000: b200 22b8 0028 4c2b 122a 122c b800 32b6
+        0000010: 0038 b0
+
+Root-cause measurement (real derived jar bytecode, extracted and javap'd directly, this task): the derived
+jar's `org/http4k/lens/Query$.class` (Kettle's own synthesized Scala-module-facade wrapper for Kotlin's
+`object Query : BiDiLensSpec<Request, String>(...)`) is:
+    public final class org.http4k.lens.Query$
+      super_class: java/lang/Object          // NOT org/http4k/lens/BiDiLensSpec
+      fields: MODULE$ : Lorg/http4k/lens/Query$;
+      methods: <init>, noValue() -> forwards to org.http4k.lens.Query.INSTANCE.noValue(), equals, ...
+Real dotc's TASTY-driven typer accepts `LensSpecKt.string(Query)` at COMPILE time because the `.tasty`
+declaration says `Query`'s type is (or is compatible with) `BiDiLensSpec[Request, String]` -- but the ACTUAL
+runtime value dotc emits for the identifier `Query` is `Query$.MODULE$`, an instance of the synthetic
+`Query$` class, whose real JVM supertype is bare `java.lang.Object`. The JVM verifier correctly rejects
+passing that value where `BiDiLensSpec` is statically required. This is a genuine backing/erasure mismatch:
+Kettle's module-facade forwarder for a Kotlin object does not propagate that object's own real supertype
+onto the synthetic facade class it generates, even though this exact combination (a Kotlin object directly
+extending a generic superclass, as opposed to a companion's own separately-modeled `$Companion` class) is
+never surfaced by any existing `frontEndDiagnostics`/`mapperUnsupported`/`skipped` diagnostic in this
+derivation's own report (grepped and confirmed absent, this task).
+
+BLOCKED BY: UNKNOWN -- this does not match any of the 4 currently-named still-open v1.5 requirements
+(COMPANION-01: @JvmField-hoisted static constant getters; COMPANION-02: invoke-style companion factories and
+named companion-factory siblings; DEFAULTBRIDGE-01: $default/OverloadMarker bridging; VARARG-01: generic
+vararg arrays) by their own REQUIREMENTS.md definitions -- Query is a plain top-level object, not a
+companion, and the failure is about supertype backing on the object's OWN module facade, not about a missing
+constant getter or factory method. Diagnostic quoted verbatim above; no requirement ID is claimed. This is a
+genuinely new finding, handed forward (see this plan's own SUMMARY) rather than silently absorbed into an
+existing bucket.
+
+Attempt 2: compile a full inject/extract round-trip (LensProbeD) that builds its own `Request` via the
+literal Kotlin companion-factory member `Request.create(Method, String)` (a real, non-defaulted 2-arg
+overload, confirmed present on the real, unmodified http4k-core jar via javap on `Request$Companion`).
+
+Compiled source:
+    package kettle.consumer.http4k
+    object LensProbeD {
+      def run(): String = {
+        val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+        val lens: org.http4k.lens.BiDiLens[org.http4k.core.Request, String] =
+          spec.required("name", "", java.util.Collections.emptyMap())
+        val req = org.http4k.core.Request.create(org.http4k.core.Method.GET, "/")
+        val injected = lens.inject("hello", req)
+        lens.invoke(injected)
+      }
+    }
+
+result.success = false
+result.errorCount = 1
+FULL COMPILER OUTPUT (verbatim):
+    -- [E008] Not Found Error: LensProbeD.scala:7:38
+    7 |    val req = org.http4k.core.Request.create(org.http4k.core.Method.GET, "/")
+      |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |            value create is not a member of object org.http4k.core.Request
+    1 error found
+
+Root-cause measurement (real derived jar bytecode, extracted and javap'd directly, this task): the derived
+`org/http4k/core/Request$Companion.class` DOES carry the real, full, correctly-typed `create(...)` overload
+set (verified present via javap: `create(Method,Uri,String)`, `create(Method,String,String)`,
+`create(Method,Uri)`, `create(Method,String)`, all real, non-synthetic members). But the derived
+`org/http4k/core/Request$.class` (the module-facade object a Scala consumer actually sees as `Request`) only
+forwards the `invoke`/`apply` operator-style overloads (`invoke(Method,UriTemplate,String)`,
+`invoke(Method,UriTemplate)`, `apply(Method,UriTemplate,String)`) -- `create` is absent from the facade
+entirely. This exactly matches this same derivation's own real `skipped` (runtime-backing) diagnostics
+(quoted above): the runtime-backing pass only ever ATTEMPTS `invoke`-shaped members (and even those partially
+fail -- `org/http4k/core/Request$.invoke expected Request$Companion.invoke(Method,Uri,String), but that host
+declares under 'invoke': [invoke(Method,UriTemplate,String), ...]`, hence skipped); a differently-named real
+companion factory sibling such as `create` is never attempted by the backing pass AT ALL, so no `.tasty`
+declaration or facade forwarding for it exists anywhere in the derived jar.
+
+BLOCKED BY: COMPANION-02 -- this is precisely COMPANION-02's own REQUIREMENTS.md wording: "Kotlin
+invoke-style companion factories (`operator fun invoke`, e.g. `Response(status, version)`) and their real,
+correctly-backed companion factory siblings (e.g. `Response.create(...)`) are both callable from Scala under
+their real names". `Request.create(...)` is the exact same shape as REQUIREMENTS.md's own named example
+`Response.create(...)`, confirmed unreachable today by direct, real measurement. Phase 38 (still open, per
+STATE.md's own phase sequencing) owns this fix.
+
+--------------------------------------------------------------------------------------------------
+SUMMARY OF ACHIEVED RUNGS
+
+  Rung A: PASSED (compile)
+  Rung B: PASSED (compile) -- the literal LENS-01 acceptance surface
+  Rung C: PASSED (compile) -- SC2's literal Query.string()/Path.of() construction (Body.auto() out of
+          http4k-core's own artifact scope, not attempted, not a Kettle gap)
+  Rung D: BLOCKED on BOTH attempted execution paths --
+          (1) BLOCKED BY: UNKNOWN (Query$ module-facade supertype not backed; new finding, no existing
+              requirement ID covers it)
+          (2) BLOCKED BY: COMPANION-02 (Request.create(...) companion-factory sibling not forwarded onto the
+              Request module facade; Phase 38's own named scope)
+
+Highest rung with a clean, fully green real-JVM path: Rung C (compile only). Real JVM EXECUTION of the
+LENS-01 surface itself (Rung B's `inject`) was never blocked by anything LENS-01-related -- both Rung D
+blockers are OTHER, already-named-or-newly-found v1.5-family gaps, external to this phase's own scope
+(37-01/37-02/37-03 already closed LENS-01 end-to-end at the mapper/pickler level; this plan's own job is to
+measure, not to fix, those other gaps). Per this plan's own honesty mandate, no rung was weakened to force a
+pass.
