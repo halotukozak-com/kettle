@@ -2,7 +2,31 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 37 plan 37-03 (LENS-01 mapper half) COMPLETE 2026-09-13 -- flipped the four POSITIVE
+status: "Phase 37 plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE 2026-09-13 -- measured
+  rungs A (bare BiDiLens[Request,String] reference), B (the literal LENS-01 fun <R : OUT> inject(...)
+  acceptance surface), C (SC2's literal Query.string()/Path.of() DSL construction, via LensSpecKt.string(Query)
+  -- a top-level Kotlin extension function maps to a plain leading parameter, never a Scala 3 extension
+  clause), and D (real JVM execution) against real, unmodified org.http4k:http4k-core:6.58.0.0. Rungs A/B/C
+  all compile -Werror clean with zero enclosing-class diagnostics -- LENS-01 itself is proven at compile
+  time, including SC2's own named construction examples. Rung D is honestly BLOCKED on both attempted paths
+  by two gaps that are NOT LENS-01: (1) an as-yet-UNNAMED finding -- the derived org/http4k/lens/Query$.class
+  module-facade's real super_class is java/lang/Object, not BiDiLensSpec, so the JVM verifier rejects passing
+  Query where BiDiLensSpec is statically required despite clean compile-time typechecking (no existing v1.5
+  requirement ID covers this; root-caused via javap on the actual derived jar, not guessed); (2) COMPANION-02
+  (Phase 38, still open) -- Request.create(...) (the exact shape REQUIREMENTS.md's own Response.create(...)
+  example names) is absent from the derived Request$ module facade, which only forwards invoke/apply.
+  Body.auto() (SC2's third named example) was not attempted -- it belongs to a separate http4k-format-*
+  artifact never resolved into this plan's classpath, not a Kettle gap. Landed one permanent,
+  anti-vacuity-guarded regression test asserting Rung C, green on both Scala 3 matrix legs (3.9.0 default:
+  7/7 tests 0 failures/errors; 3.3.8 LTS floor: 7/7 tests 0 failures/errors). Zero production code touched
+  (git diff --name-only HEAD~1 -- '*/src/main/*' empty). LENS-01 is NOT ticked in REQUIREMENTS.md by this
+  plan -- only plan 37-07 (the phase's closing plan) does that; it should render SC2 SATISFIED for the
+  compile-time surface with both Rung-D blockers carried forward by name, not silently dropped. Commits:
+  af36072 (Task 1 measurement), 14e3fe2 (Task 2 permanent test, both matrix legs). See
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md. NEXT STEP: plan 37-05 (FBOUND-01 engine
+  fix: thread typeParamBounds through JvmDescriptors/JvmErasure and RuntimeBackingSpec's method-forwarder
+  call site, backed by fresh kotlinc+javap ground truth and a second golden-byte-movement audit).
+  // PRIOR: Phase 37 plan 37-03 (LENS-01 mapper half) COMPLETE 2026-09-13 -- flipped the four POSITIVE
   EnclosingClassTypeParamBoundRefusalTest cases RED-first (assert survival with a concrete upperBound
   instead of refusal), then deleted the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse block in
   KotlinToScala3Mapper.kt's mapTypeParam (all 10 tests green). Removed the entire now-dead
@@ -101,23 +125,26 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
-Plan: 3 of 7 in current phase
-Status: Plan 37-03 (LENS-01 mapper half) COMPLETE. 4 plans remain in Phase 37 (37-04 through 37-07).
-Last activity: 2026-09-13 — Executed plan 37-03: removed the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND
-  mapper refuse (flip-then-delete, RED-first), removed its entire now-dead
-  enclosingClassTypeParamNames threading mechanism (zero surviving readers), and flipped
-  Http4kConsumerProofTest's real-http4k assertion to an empty refusal set + .tasty anti-vacuity proof. LENS-01
-  is closed end-to-end (37-01 + 37-02 + 37-03) but not yet ticked in REQUIREMENTS.md. Plan 37-04 is next
-  (LENS-01 rung-3 consumer-surface probe).
+Plan: 4 of 7 in current phase
+Status: Plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE. 3 plans remain in Phase 37
+  (37-05 through 37-07).
+Last activity: 2026-09-13 — Executed plan 37-04: measured rungs A/B/C/D against real, unmodified
+  http4k-core-6.58.0.0. Rungs A (bare reference), B (the literal LENS-01 fun <R : OUT> inject surface), and
+  C (SC2's literal Query.string()/Path.of() DSL construction) all compile -Werror clean. Rung D (real JVM
+  execution) is honestly BLOCKED by two non-LENS-01 gaps: an unnamed Query$ module-facade supertype defect
+  (new finding) and COMPANION-02 (Request.create bridging, Phase 38's scope) — both root-caused via javap on
+  the real derived jar. Landed one permanent, anti-vacuity-guarded test asserting Rung C, green on both
+  Scala 3 matrix legs. LENS-01 is proven at compile time for its own surface (37-01+37-02+37-03+37-04) but
+  not yet ticked in REQUIREMENTS.md. Plan 37-05 is next (FBOUND-01 engine fix).
 
-Progress: [██░░░░░░░░] 20% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
-  fully done, Phase 37 in progress at 3/7 plans)
+Progress: [███░░░░░░░] 23% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
+  fully done, Phase 37 in progress at 4/7 plans)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 5 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03)
+- v1.5: 6 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03, 37-04)
 
 **By Milestone:**
 
@@ -128,13 +155,14 @@ Progress: [██░░░░░░░░] 20% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 4 | In progress |
+| v1.5 | 6 | 6 | In progress |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
   day as v1.5's own kickoff. Phase 37 plan 01 (LENS-01 engine fix) completed 2026-09-13, ~14 min. Phase 37
   plan 02 (robustness-fixture addendum) completed 2026-09-13, ~20 min. Phase 37 plan 03 (LENS-01 mapper
-  half) completed 2026-09-13, ~55 min.
+  half) completed 2026-09-13, ~55 min. Phase 37 plan 04 (LENS-01 rung-3 consumer-surface measurement)
+  completed 2026-09-13, ~30 min.
 
 *Updated after each plan completion*
 
@@ -177,6 +205,15 @@ Recent decisions affecting current work:
   EMPTY refusal set plus a positive anti-vacuity check that `LensExtractor`/`LensInjector`/`BiDiLens` still
   emit real `.tasty` — a future regression in either direction (refusal reappears, OR the types silently
   stop deriving) will fail this test.
+- Plan 37-04 (2026-09-13): Rung D (real JVM execution) is measured but deliberately NOT asserted by the
+  permanent regression test — it is blocked by two real, distinct, non-LENS-01 gaps found by extracting and
+  `javap`-ing the actual derived jar (not just reading the surface diagnostic): a new, unnamed `Query$`
+  module-facade supertype-backing defect (no existing v1.5 requirement ID covers it — `Query$`'s real
+  `super_class` is `java/lang/Object`, not `BiDiLensSpec`, despite the `.tasty` signature typechecking it as
+  one), and COMPANION-02 (`Request.create(...)`, the exact shape REQUIREMENTS.md's own `Response.create(...)`
+  example names, absent from the derived `Request$` facade which only forwards `invoke`/`apply`). Both are
+  named explicitly in the permanent test's own KDoc and in `evidence/37-04-lens-rung3-scala-3.8.4.txt` for
+  Phase 38/41 to pick up — carried forward, not silently dropped.
 
 ### Pending Todos
 
@@ -184,8 +221,19 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 37 is 3/7 plans complete; plan 37-04 (LENS-01 rung-3 consumer-surface probe) is
-next.
+No active blockers. Phase 37 is 4/7 plans complete; plan 37-05 (FBOUND-01 engine fix) is next.
+
+**Non-blocking, new finding (37-04, 2026-09-13):** the derived `org/http4k/lens/Query$.class` module-facade
+(Kettle's synthetic Scala-module wrapper for a plain Kotlin `object X : SomeGenericSuperclass(...)`, as
+opposed to a companion object) does not propagate that object's own real supertype onto the facade class —
+real, measured JVM `VerifyError` (`Type 'org/http4k/lens/Query$' ... is not assignable to
+'org/http4k/lens/BiDiLensSpec'`) when a value typed via that object is passed where its declared supertype is
+statically required, even though it type-checks cleanly at compile time from the `.tasty` signature. Not
+caught by any existing `frontEndDiagnostics`/`mapperUnsupported`/`skipped` diagnostic. Does not match
+COMPANION-01 (constant getters) or COMPANION-02 (invoke-style factories) by their own REQUIREMENTS.md
+definitions — no requirement ID names it today. Full technical detail:
+`.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-04-lens-rung3-scala-3.8.4.txt`. Not fixed (outside
+this plan's frozen boundary); handed to Phase 38/41 for scoping.
 
 **Non-blocking (37-03, 2026-09-13):** `kettle-testkit`'s `kettle.dataObjectEvidence.dir` Gradle property
 still points at the pre-archival `.planning/phases/31-data-object-derivation/evidence` path (v1.4's own
@@ -222,19 +270,18 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-13 — Executed 37-03-PLAN.md (Phase 37's third plan): Task 1 flipped the four
-  POSITIVE `EnclosingClassTypeParamBoundRefusalTest` cases RED-first (`d90833e`), then deleted the
-  Phase-31 `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse block in `KotlinToScala3Mapper.kt`'s `mapTypeParam`
-  (`d43e628`), turning all 10 tests green. Task 2 (`3bc0d67`) removed the entire now-dead
-  `enclosingClassTypeParamNames` threading mechanism (parameters, helper, locals, call-site arguments) —
-  confirmed zero surviving readers by grep + compile-guided removal; `:kettle-mapper:test`,
-  `:kettle-tasty-emitter:test`, `:kettle-compiler-plugin:test` all green, confined to
-  `KotlinToScala3Mapper.kt`. Task 3 (`532b0a7`) flipped `Http4kConsumerProofTest`'s real-http4k
-  `assertEquals` (previously pinning exactly three refused types) to an empty-set assertion plus a new
-  anti-vacuity `.tasty`-presence check; all 6 tests green against real, unmodified
-  `org.http4k:http4k-core:6.58.0.0`. Also logged (not fixed) an unrelated pre-existing stale-Gradle-property
-  discovery in `deferred-items.md` and gitignored the stray directory it regenerates.
-Stopped at: Plan 37-03 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md.
-  Next: plan 37-04 (LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung,
-  then land the highest achievable rung as a permanent test on both Scala 3 matrix legs).
-Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md
+Last session: 2026-09-13 — Executed 37-04-PLAN.md (Phase 37's fourth plan): Task 1 (`af36072`) measured
+  rungs A/B/C/D against real, unmodified `org.http4k:http4k-core:6.58.0.0` in a scratch probe. Rungs A (bare
+  reference), B (the literal `fun <R : OUT> inject(...)` LENS-01 surface), and C (SC2's literal
+  `Query.string()`/`Path.of()` DSL construction, real spelling `LensSpecKt.string(Query)`) all compiled
+  `-Werror` clean. Rung D (real JVM execution) failed on both attempted paths; extracted and `javap`'d the
+  actual derived jar to root-cause both: a new, unnamed `Query$` module-facade supertype-backing defect, and
+  COMPANION-02 (`Request.create(...)` bridging). Task 2 (`14e3fe2`) replaced the scratch probe with one
+  permanent, anti-vacuity-guarded test asserting Rung C, run STRICTLY SEQUENTIALLY on both Scala 3 matrix
+  legs (3.9.0 default, 3.3.8 LTS floor) — both `BUILD SUCCESSFUL`, 7/7 tests, 0 failures/errors each, zero
+  production code touched.
+Stopped at: Plan 37-04 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md.
+  Next: plan 37-05 (FBOUND-01 engine fix: thread `typeParamBounds` through `JvmDescriptors`/`JvmErasure` and
+  `RuntimeBackingSpec`'s method-forwarder call site, backed by fresh `kotlinc`+`javap` ground truth and a
+  second golden-byte-movement audit).
+Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md

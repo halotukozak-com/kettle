@@ -251,9 +251,17 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}` with an empty refusal set and all three real
   `.tasty` entries present (anti-vacuity proven). Frozen boundary honored: only `KotlinToScala3Mapper.kt`
   touched in `src/main`. See `.planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md`.
-- [ ] 37-04-PLAN.md — LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung,
+- [x] 37-04-PLAN.md — LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung,
   then land the highest achievable rung as a permanent test on both Scala 3 matrix legs (SC2, with any
-  shortfall attributed to named still-open requirement IDs).
+  shortfall attributed to named still-open requirement IDs) — **COMPLETE**: rungs A (bare reference), B (the
+  literal `fun <R : OUT> inject(...)` LENS-01 surface), and C (SC2's literal `Query.string()`/`Path.of()` DSL
+  construction) all compile `-Werror` clean, zero `enclosing class` diagnostics; rung D (real JVM execution)
+  is honestly BLOCKED by two gaps neither of which is LENS-01 — an unnamed `Query$` module-facade
+  supertype-backing defect (new finding, no existing requirement ID) and COMPANION-02 (`Request.create(...)`
+  companion-factory bridging, Phase 38's own scope), both root-caused down to the real derived-jar bytecode.
+  Permanent regression test (Rung C, anti-vacuity-guarded) green on both Scala 3 matrix legs (3.9.0 default
+  and 3.3.8 LTS floor, 7/7 tests each, 0 failures/errors). Zero production code touched. See
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md`.
 - [ ] 37-05-PLAN.md — FBOUND-01 engine fix: thread `typeParamBounds` through the `JvmDescriptors`/`JvmErasure`
   duplicate pair and `RuntimeBackingSpec`'s method-forwarder call site, backed by fresh `kotlinc`+`javap`
   ground truth and a second golden-byte-movement audit.
