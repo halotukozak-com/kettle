@@ -76,3 +76,21 @@ fun dataEnumEntryNames(): List<String> =
     ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
         zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".class") }.map { it.name }.toList()
     }
+
+/** The Phase-38 companion-surface fixture jar (`kettle.companion.*`), reachable as
+ * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 38-01). */
+val companionFixtureJar: Path =
+    Path.of(
+        System.getProperty("kettle.companionFixture.jar")
+            ?: error(
+                "system property kettle.companionFixture.jar is not set — " +
+                    "see kettle-metadata-frontend/build.gradle.kts",
+            ),
+    )
+
+/** Reads one entry's raw bytes out of [companionFixtureJar], e.g. `"kettle/companion/Signal.class"`. */
+fun companionEntry(name: String): ByteArray =
+    ZipFile(companionFixtureJar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: error("no entry '$name' in $companionFixtureJar")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }

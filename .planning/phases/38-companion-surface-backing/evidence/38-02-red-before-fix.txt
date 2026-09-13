@@ -1,0 +1,82 @@
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processTestResources NO-SOURCE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileCompanionFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileCompanionFixtureJava NO-SOURCE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-testkit:processCompanionFixtureResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-testkit:companionFixtureClasses UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-testkit:companionFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileCoreFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileCoreFixtureJava NO-SOURCE
+> Task :kettle-testkit:processCoreFixtureResources NO-SOURCE
+> Task :kettle-testkit:coreFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:coreFixtureJar UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-testkit:compileDataEnumSealedFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileDataEnumSealedFixtureJava NO-SOURCE
+> Task :kettle-testkit:processDataEnumSealedFixtureResources NO-SOURCE
+> Task :kettle-testkit:dataEnumSealedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:dataEnumSealedFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileDataObjectFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileDataObjectFixtureJava NO-SOURCE
+> Task :kettle-testkit:processDataObjectFixtureResources NO-SOURCE
+> Task :kettle-testkit:dataObjectFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:dataObjectFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileNestedClassifierFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileNestedClassifierFixtureJava NO-SOURCE
+> Task :kettle-testkit:processNestedClassifierFixtureResources NO-SOURCE
+> Task :kettle-testkit:nestedClassifierFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:nestedClassifierFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileReachFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileReachFixtureJava NO-SOURCE
+> Task :kettle-testkit:processReachFixtureResources NO-SOURCE
+> Task :kettle-testkit:reachFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:reachFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureJava NO-SOURCE
+> Task :kettle-testkit:processToyFixtureResources NO-SOURCE
+> Task :kettle-testkit:toyFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:toyFixtureJar UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureOldKotlin UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureOldJava NO-SOURCE
+> Task :kettle-testkit:processToyFixtureOldResources NO-SOURCE
+> Task :kettle-testkit:toyFixtureOldClasses UP-TO-DATE
+> Task :kettle-testkit:toyFixtureOldJar UP-TO-DATE
+
+> Task :kettle-metadata-frontend:compileTestKotlin FAILED
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:30:25 Unresolved reference 'jvmGetterName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:31:36 Unresolved reference 'jvmFieldName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:42:25 Unresolved reference 'jvmGetterName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:43:35 Unresolved reference 'jvmFieldName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:54:39 Unresolved reference 'jvmGetterName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:55:36 Unresolved reference 'jvmFieldName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:66:37 Unresolved reference 'jvmMethodName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt:77:25 Unresolved reference 'jvmMethodName'.
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-metadata-frontend:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+21 actionable tasks: 1 executed, 20 up-to-date
