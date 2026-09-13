@@ -1,0 +1,20 @@
+Phase 37 / 37-01 (LENS-01) -- pre-fix :kettle-tasty-emitter:test baseline.
+
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+Git HEAD sha (at measurement time, ZERO src/main changes on the tree): c404567778c4433eaa5084f90fba9aa5d5aedbc8
+Scala matrix leg: 3.8.4 (default leg -- kettleScalaLatestVersion)
+
+BUILD SUCCESSFUL
+
+Counts (read from the real JUnit XML under kettle-tasty-emitter/build/test-results/test/, never console grep):
+  test classes: 54
+  tests: 438
+  failures: 0
+  errors: 0
+  skipped: 0
+
+This is the PRE-FIX baseline for :kettle-tasty-emitter:test. 37-01's own golden-byte audit (Task 3, the plan
+that threads the real enclosing owner into defDef's type-parameter-bound pickling) MUST diff its own
+post-fix :kettle-tasty-emitter:test counts against these five numbers -- any count change other than this
+plan's own deliberate addition (EnclosingClassTypeParamBoundShapeAcceptanceTest, 3 @Test methods) is
+golden-byte movement that must be explained, never silently absorbed.
