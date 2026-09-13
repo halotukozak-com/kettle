@@ -1617,31 +1617,12 @@ class KotlinToScala3Mapper {
             return null
         }
 
-        // Phase 31 / PROJECT.md 2026-09-09 user decision: a METHOD or CONSTRUCTOR type parameter whose upper
-        // bound references an ENCLOSING CLASS type parameter crashes Scala3TreePickler.defDef ->
-        // selfAwareConstructorLevelTypeParam(owner = null) and, because the emit loop has no per-unit catch,
-        // aborts the WHOLE jar (3 real org.http4k.lens.* units). Refuse the member instead. The real generics
-        // fix is a v1.5 item -- do NOT attempt it here. NARROW BY CONSTRUCTION: only names in
-        // `enclosingClassTypeParamNames` count, so a bound referencing another METHOD type parameter of the same
-        // method (Arrow's `Atomic.update <V, U : V, R>`) is untouched, as is any ordinary-typed bound. The
-        // caller (mapFunction) already subtracted the method's OWN type-param names from
-        // `enclosingClassTypeParamNames` before calling here, so a method type parameter that SHADOWS an
-        // enclosing class one (same name) does not misfire either.
-        if (ownerIsMethod && enclosingClassTypeParamNames.isNotEmpty()) {
-            val offending = remainingBounds.firstNotNullOfOrNull { referencedEnclosingClassTypeParam(it, enclosingClassTypeParamNames) }
-            if (offending != null) {
-                refuse(
-                    UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND,
-                    "type parameter",
-                    "$ownerFullName.${param.name}",
-                    "its upper bound references the enclosing class's type parameter '$offending', which Kettle " +
-                        "cannot qualify when pickling a method-level type parameter; the member is skipped " +
-                        "(v1.5 candidate — see .planning/research/post-v1.4-candidates.md § Thread 2)",
-                    ownerLocation,
-                )
-                return null
-            }
-        }
+        // Phase 31's enclosing-class-type-parameter-bound refuse (ENCLOSING_CLASS_TYPE_PARAM_BOUND) lived
+        // here. Phase 37 (LENS-01) removed it: the pickler crash it guarded is fixed -- Scala3TreePickler
+        // .defDef now threads its real enclosing Scala3ClassDef through selfAwareConstructorLevelTypeParam,
+        // so a method type parameter bounded by an enclosing class type parameter emits a real
+        // TYPEREF -> THIS -> TYPEREF <owner> chain. The corresponding UnsupportedConstruct enum entry is
+        // RETAINED but unused, per UnsupportedFeature.kt's retained-but-unused convention.
 
         return Scala3TypeParam(
             name = param.name,
