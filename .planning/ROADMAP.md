@@ -221,7 +221,27 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   4. A consumer call to a bounded-method-type-parameter function succeeds at runtime instead of failing with a
      descriptor mismatch.
   5. Both regression fixtures and the real http4k-core re-derivation pass on both Scala 3 matrix legs.
-**Plans**: TBD
+**Plans**: 7 plans
+- [ ] 37-01-PLAN.md — LENS-01 engine fix: thread the real enclosing `owner` through `Scala3TreePickler.defDef`'s
+  type-param-bound chain (`selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/`andTypePicked`), with a
+  RED-first real-scalac acceptance test and a golden-byte-movement audit (`UNEXPECTED: 0`).
+- [ ] 37-02-PLAN.md — Phase 36 addendum: measurement spike + re-point `PerUnitEmissionRobustnessTest`'s
+  dangling-bound trigger from the now-fixed METHOD-level path onto a CLASS-level type parameter (which
+  `primaryConstructor` deliberately keeps at `owner = null`), preserving ROBUST-01's `skipped` assertions.
+- [ ] 37-03-PLAN.md — LENS-01 mapper half: delete the obsolete `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse and
+  its dead threading, flip the four mapper refusal tests to SUPPORT assertions, and flip
+  `Http4kConsumerProofTest`'s real-http4k `assertEquals` to an empty refusal set + `.tasty` presence.
+- [ ] 37-04-PLAN.md — LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung,
+  then land the highest achievable rung as a permanent test on both Scala 3 matrix legs (SC2, with any
+  shortfall attributed to named still-open requirement IDs).
+- [ ] 37-05-PLAN.md — FBOUND-01 engine fix: thread `typeParamBounds` through the `JvmDescriptors`/`JvmErasure`
+  duplicate pair and `RuntimeBackingSpec`'s method-forwarder call site, backed by fresh `kotlinc`+`javap`
+  ground truth and a second golden-byte-movement audit.
+- [ ] 37-06-PLAN.md — FBOUND-01 mapper half: NARROW (not delete) `FBOUNDED_METHOD_TYPE_PARAMETER` to
+  `remainingBounds.size > 1`, add the Wave-0 narrowing-boundary regression test, and flip
+  `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute (`maxOf[Int](3, 7) == 7`) proof.
+- [ ] 37-07-PLAN.md — CLOSING: full blanket gate on both Scala 3 matrix legs (strictly sequential),
+  frozen-boundary proof, `37-GATE-EVIDENCE.md` with five SC verdicts, and the LENS-01 + FBOUND-01 tick.
 
 ### Phase 38: Companion-Surface Backing
 **Goal**: Kotlin companion-surface members Kettle derives — `@JvmField`-hoisted static constants and
