@@ -421,6 +421,107 @@ class Http4kConsumerProofTest {
      * `bind`/`routes` DSL compile is instead exercised for real by A1FIX-02's own `EventApi` swap
      * (34.1-05).
      */
+    /** SCRATCH -- 37-04 Task 1 measurement probe. Replaced by the permanent test in Task 2. */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `SCRATCH 37-04 measure the reachable Lens consumer surface`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "37-04-http4k-lens-probe")
+
+        val rungASrc =
+            """
+            package kettle.consumer.http4k
+            object LensProbeA {
+              def id(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String]): org.http4k.lens.BiDiLens[org.http4k.core.Request, String] = l
+            }
+            """.trimIndent()
+        val rungA =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("LensProbeA.scala" to rungASrc), tmp.resolve("out-rung-a"), listOf(d.jar) + http4kSiblingJars,
+            )
+        println("=== RUNG A ===\nsuccess=${rungA.success} errorCount=${rungA.errorCount}\n${rungA.output}")
+
+        val rungBSrc =
+            """
+            package kettle.consumer.http4k
+            object LensProbeB {
+              def run(l: org.http4k.lens.BiDiLens[org.http4k.core.Request, String], value: String, target: org.http4k.core.Request): org.http4k.core.Request =
+                l.inject(value, target)
+            }
+            """.trimIndent()
+        val rungB =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("LensProbeB.scala" to rungBSrc), tmp.resolve("out-rung-b"), listOf(d.jar) + http4kSiblingJars,
+            )
+        println("=== RUNG B ===\nsuccess=${rungB.success} errorCount=${rungB.errorCount}\n${rungB.output}")
+
+        val rungCSrc =
+            """
+            package kettle.consumer.http4k
+            object LensProbeC {
+              def buildQueryLens(): org.http4k.lens.BiDiLens[org.http4k.core.Request, String] = {
+                val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+                spec.required("name", "", java.util.Collections.emptyMap())
+              }
+              def buildPathLens(): org.http4k.lens.BiDiPathLens[String] =
+                org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
+            }
+            """.trimIndent()
+        val rungC =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("LensProbeC.scala" to rungCSrc), tmp.resolve("out-rung-c"), listOf(d.jar) + http4kSiblingJars,
+            )
+        println("=== RUNG C ===\nsuccess=${rungC.success} errorCount=${rungC.errorCount}\n${rungC.output}")
+
+        // Rung D: execute the highest compiling rung on a real JVM.
+        if (rungC.success) {
+            val execResult =
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
+                        tmp.resolve("out-rung-c"),
+                        "kettle.consumer.http4k.LensProbeC",
+                        "buildQueryLens",
+                    )
+                }
+            println("=== RUNG D (execute LensProbeC.buildQueryLens) ===\n$execResult")
+        }
+        if (rungB.success) {
+            val rungDSrc =
+                """
+                package kettle.consumer.http4k
+                object LensProbeD {
+                  def run(): String = {
+                    val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+                    val lens: org.http4k.lens.BiDiLens[org.http4k.core.Request, String] =
+                      spec.required("name", "", java.util.Collections.emptyMap())
+                    val req = org.http4k.core.Request.create(org.http4k.core.Method.GET, "/")
+                    val injected = lens.inject("hello", req)
+                    lens.invoke(injected)
+                  }
+                }
+                """.trimIndent()
+            val rungDCompile =
+                ConsumerJarOracle.compileAgainst(
+                    mapOf("LensProbeD.scala" to rungDSrc), tmp.resolve("out-rung-d"), listOf(d.jar) + http4kSiblingJars,
+                )
+            println("=== RUNG D (compile round-trip) ===\nsuccess=${rungDCompile.success} errorCount=${rungDCompile.errorCount}\n${rungDCompile.output}")
+            if (rungDCompile.success) {
+                val execResult =
+                    runCatching {
+                        ConsumerJarOracle.run(
+                            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
+                            tmp.resolve("out-rung-d"),
+                            "kettle.consumer.http4k.LensProbeD",
+                            "run",
+                        )
+                    }
+                println("=== RUNG D (execute round-trip) ===\n$execResult")
+            }
+        }
+    }
+
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `org http4k routing RoutingHttpHandler no longer crashes the reader`(
