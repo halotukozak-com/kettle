@@ -61,11 +61,11 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  *   nothing synthesized on the metadata surface for an enum's own `KmClass` to filter out.
  *
  * `jvmOwnerInternalName` is passed in by the caller (the class's own JVM internal name) — the ONE
- * authoritative source for that field. The real erased descriptor and any `@JvmName`/mangled JVM member name
- * are NOT read here: they come off the metadata signature objects via [JvmSignatureFacts.erasedDescriptor]/
- * [JvmSignatureFacts.jvmName] (plan 20-02) when a future runtime-backing-forwarder caller needs them — never
- * an ASM scan, and not currently consumed by `KFunctionDecl`/`KPropertyDecl` themselves (neither type carries
- * a per-member JVM name field beyond `jvmOwnerInternalName`).
+ * authoritative source for that field. Phase 38 (COMPANION-01/COMPANION-02) is the "future
+ * runtime-backing-forwarder caller" this class's own KDoc once only anticipated: [extractProperty] and
+ * [extractFunction] now derive [KPropertyDecl.jvmGetterName]/[KPropertyDecl.jvmFieldName]/
+ * [KFunctionDecl.jvmMethodName] straight off the `KmProperty`/`KmFunction` argument already in hand, via
+ * [JvmSignatureFacts] — never an ASM scan, never a name heuristic.
  */
 class MetadataMemberExtractor(
     private val types: MetadataTypeMapper,
@@ -125,6 +125,7 @@ class MetadataMemberExtractor(
             location = location,
             jvmOwnerInternalName = ownerInternalName,
             isOperator = fn.isOperator,
+            jvmMethodName = JvmSignatureFacts.jvmName(fn)?.takeIf { it != fn.name },
         )
     }
 
@@ -172,6 +173,8 @@ class MetadataMemberExtractor(
             visibility = types.toKVisibility(property.visibility),
             location = location,
             jvmOwnerInternalName = ownerInternalName,
+            jvmGetterName = JvmSignatureFacts.getterName(property),
+            jvmFieldName = JvmSignatureFacts.fieldName(property),
         )
     }
 

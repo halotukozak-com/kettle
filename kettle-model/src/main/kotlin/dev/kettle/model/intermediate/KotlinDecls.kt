@@ -206,6 +206,14 @@ data class KFunctionDecl(
      * method.
      */
     val isOperator: Boolean = false,
+    /**
+     * COMPANION-02: the real compiled JVM method name (`KmFunction.signature?.name`) when it DIVERGES from
+     * [name] — i.e. an `@JvmName`-renamed declaration such as http4k's
+     * `@JvmName("create") operator fun invoke`. Null whenever the two agree (the overwhelmingly common
+     * case) and null on the IR extraction path, so every consumer's `?: <source name>` fallback preserves
+     * pre-Phase-38 behaviour by construction.
+     */
+    val jvmMethodName: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
@@ -256,6 +264,17 @@ data class KPropertyDecl(
      * unknown; a runtime-backing forwarder is then skipped rather than guessed (08-05).
      */
     val jvmOwnerInternalName: String = "",
+    /**
+     * COMPANION-01: the real compiled getter-method name (`KmProperty.getterSignature?.name`), or null when
+     * kotlinc compiled NO getter at all — the `@JvmField` shape, where the property is a hoisted static
+     * field instead. Null on the IR extraction path, which does not compute this fact (38-RESEARCH.md Open
+     * Question 2): every consumer must fall back to its pre-Phase-38 behaviour when this is null.
+     */
+    val jvmGetterName: String? = null,
+    /** COMPANION-01: the real compiled backing-field name (`KmProperty.fieldSignature?.name`), or null when
+     *  the property has no backing field. An ORDINARY `val` has BOTH this and [jvmGetterName]; only a
+     *  `@JvmField`-hoisted one has this WITHOUT [jvmGetterName]. */
+    val jvmFieldName: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }
