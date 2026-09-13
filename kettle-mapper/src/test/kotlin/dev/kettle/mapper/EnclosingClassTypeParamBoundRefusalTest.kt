@@ -20,17 +20,33 @@ private const val PKG = "kettle.enclosingbound"
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
 
 /**
- * Phase 31 / plan 05: proof that `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard fires for
- * EXACTLY one shape -- a METHOD (or constructor) type parameter whose upper bound references a type
- * parameter declared by an ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT>
- * invoke(v: R, t: IN): IN }`) -- and for NOTHING else: not an ordinary bound, not a SIBLING method type
- * parameter's bound (Arrow's real `Atomic.update <V, U : V, R>` shape), not an unbounded type parameter, not
- * a class-level bound, not a top-level function (no enclosing class at all), and not a method type parameter
- * that merely SHADOWS an enclosing class type parameter's name.
+ * Phase 31 / plan 05 originally proved that `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard
+ * fired for EXACTLY one shape -- a METHOD (or constructor) type parameter whose upper bound references a
+ * type parameter declared by an ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT>
+ * invoke(v: R, t: IN): IN }`) -- and for NOTHING else.
+ *
+ * Phase 31's guard was a STOPGAP for a real pickler crash: `Scala3TreePickler.defDef` hardcoded
+ * `owner = null` when pickling a method type parameter's upper bound, so a bound referencing the enclosing
+ * class's own type parameter crashed `Scala3TreePickler.typeRef`'s `requireNotNull(owner)` guard, aborting
+ * the whole jar (no per-unit catch existed at the time). Phase 37's plan 37-01 (LENS-01) fixed the pickler:
+ * `defDef` now threads its REAL enclosing `Scala3ClassDef` through
+ * `selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/`andTypePicked`, reusing `typeRef`'s
+ * pre-existing `TYPEREF -> THIS -> TYPEREF <owner>` writer -- so this exact shape now emits a real,
+ * scalac-accepted TASTY chain. Plan 37-03 removed the now-obsolete mapper-side refuse; these tests now pin
+ * SUPPORT, not refusal, for the four previously-POSITIVE shapes, per this project's own Phase-15
+ * "flip, don't delete" convention (`15-02-SUMMARY.md`). The `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_
+ * PARAM_BOUND` enum entry is RETAINED, unused, per `UnsupportedFeature.kt`'s own retained-but-unused
+ * convention.
+ *
+ * The six NEGATIVE tests below are UNCHANGED -- they already proved the guard never misfired for an
+ * ordinary bound, a SIBLING method type parameter's bound (Arrow's real `Atomic.update <V, U : V, R>`
+ * shape), an unbounded type parameter, a class-level bound, a top-level function (no enclosing class at
+ * all), or a method type parameter that merely SHADOWS an enclosing class type parameter's name -- and stay
+ * true now that the guard is gone entirely.
  *
  * Mirrors `NestedObjectSealedChildTest`'s `KModule`/`KClassDecl` construction style directly -- no kotlinc,
- * no real derivation; this is the mapper's own narrow-guard proof. `Http4kConsumerProofTest` (31-05 Task 2)
- * proves the resulting real-jar behaviour.
+ * no real derivation; this is the mapper's own narrow-shape proof. `Http4kConsumerProofTest` (31-05 Task 2,
+ * flipped by 37-03 Task 3) proves the resulting real-jar behaviour.
  */
 class EnclosingClassTypeParamBoundRefusalTest {
     private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
@@ -44,11 +60,11 @@ class EnclosingClassTypeParamBoundRefusalTest {
         result.unsupported.filter { it.construct == UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND }
 
     // ---------------------------------------------------------------------------------------------------
-    // POSITIVE: the exact crashing shape and its variants
+    // SUPPORTED (LENS-01, Phase 37): the exact shape Phase 31 refused is now representable end-to-end
     // ---------------------------------------------------------------------------------------------------
 
     @Test
-    fun `a class method type parameter bounded by the enclosing class's own type parameter is refused`() {
+    fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED (LENS-01, Phase 37)`() {
         // class C<IN, OUT> { fun <R : OUT> f(x: R): R }
         val fn =
             KFunctionDecl(
@@ -68,18 +84,17 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        val refusals = encRefusals(result)
-        assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
-        assertEquals("kettle.enclosingbound.C.f.R", refusals.single().declarationName)
-        assertTrue(refusals.single().reason.contains("OUT"), "reason should name the offending bound: ${refusals.single().reason}")
-        // the class itself still maps -- only the offending member is dropped.
+        assertTrue(encRefusals(result).isEmpty(), "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.none { it.name == "f" }, "the offending method must not survive into methods")
+        val method = classDef.methods.single { it.name == "f" }
+        val typeParam = method.typeParams.single()
+        assertEquals("OUT", typeParam.upperBound.simpleName)
+        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing class's OUT")
     }
 
     @Test
-    fun `an interface method type parameter bounded by the enclosing interface's own type parameter is refused -- the real LensInjector shape`() {
+    fun `an interface method type parameter bounded by the enclosing interface's own type parameter is SUPPORTED -- the real LensInjector shape`() {
         // interface L<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }
         val invokeFn =
             KFunctionDecl(
@@ -99,18 +114,18 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        val refusals = encRefusals(result)
-        assertEquals(1, refusals.size, "expected exactly one refusal, got: ${result.unsupported}")
-        assertEquals("kettle.enclosingbound.L.invoke.R", refusals.single().declarationName)
-        assertTrue(refusals.single().reason.contains("OUT"))
+        assertTrue(encRefusals(result).isEmpty(), "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}")
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.isTrait)
-        assertTrue(classDef.methods.none { it.name == "invoke" })
+        val method = classDef.methods.single { it.name == "invoke" }
+        val typeParam = method.typeParams.single()
+        assertEquals("OUT", typeParam.upperBound.simpleName)
+        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing interface's OUT")
     }
 
     @Test
-    fun `a bound referencing the enclosing class type parameter NESTED in a type argument is also refused`() {
+    fun `a bound referencing the enclosing class type parameter NESTED in a type argument is also SUPPORTED`() {
         // class C<OUT> { fun <R : List<OUT>> f(x: R): R }
         val listOfOut = KTypeRef("kotlin.collections", "List", typeArguments = listOf(tp("OUT")))
         val fn =
@@ -131,9 +146,18 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        val refusals = encRefusals(result)
-        assertEquals(1, refusals.size, "a bound referencing OUT nested inside List<OUT> must still be refused: ${result.unsupported}")
-        assertTrue(refusals.single().reason.contains("OUT"))
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "a bound referencing OUT nested inside List<OUT> must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val method = classDef.methods.single { it.name == "f" }
+        val typeParam = method.typeParams.single()
+        assertTrue(typeParam.upperBound.isApplied, "the upper bound must be the applied List[OUT] shape")
+        val typeArg = typeParam.upperBound.typeArguments.single()
+        assertEquals("OUT", typeArg.simpleName)
+        assertTrue(typeArg.isTypeParamRef, "the nested type argument must resolve to the enclosing class's own OUT")
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -274,10 +298,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     @Test
-    fun `a method type parameter that shadows an enclosing class type parameter but ALSO references a DIFFERENT enclosing type parameter is still refused`() {
+    fun `a method type parameter that shadows an enclosing class type parameter but ALSO references a DIFFERENT enclosing type parameter is SUPPORTED`() {
         // class C<IN, OUT> { fun <OUT : IN> f(x: OUT): OUT } -- the method's own "OUT" shadows the
         // enclosing class's "OUT", but its bound references the enclosing class's OTHER type parameter,
-        // "IN", which is not shadowed -- must still be refused.
+        // "IN", which is not shadowed -- this shape is now supported like any other enclosing-class bound.
         val fn =
             KFunctionDecl(
                 name = "f",
@@ -296,8 +320,15 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        val refusals = encRefusals(result)
-        assertEquals(1, refusals.size, "the reference to the enclosing class's un-shadowed 'IN' must still be refused: ${result.unsupported}")
-        assertTrue(refusals.single().reason.contains("IN"))
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "the reference to the enclosing class's un-shadowed 'IN' must not be refused: ${result.unsupported}",
+        )
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val method = classDef.methods.single { it.name == "f" }
+        val typeParam = method.typeParams.single()
+        assertEquals("IN", typeParam.upperBound.simpleName)
+        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing class's IN")
     }
 }
