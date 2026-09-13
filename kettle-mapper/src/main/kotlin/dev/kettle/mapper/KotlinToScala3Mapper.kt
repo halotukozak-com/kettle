@@ -1547,28 +1547,42 @@ class KotlinToScala3Mapper {
             }
         }
 
-        // BOUNDS-02 (Phase 16, 16-03): a METHOD-level type parameter whose own upper bound transitively
-        // references itself (`fun <T : Comparable<T>> maxOf(...)`) hits Phase 15's own Problem B
-        // (`15-02-SUMMARY.md`): `JvmErasure` erases the bounded method type-param to `Object` in the
-        // module-facade forwarder's descriptor, which no longer matches kotlinc's real, bound-erased
-        // method -- `RuntimeBackingSpec` skips the forwarder (`runtimeBacking.skipped`) and a real Scala
-        // caller's typecheck/call fails. MEASURED here (16-03 Task 2 probe): the single-bound case hits
-        // the identical `runtimeBacking.skipped` shape Phase 15 already found for the multi-bound
-        // self-referential case (`where T : Comparable<T>, T : Serializable`) -- neither shape has ever
-        // shipped end-to-end (executed) through the mapper; only their TASTY typecheck-time shape was
-        // proven, at the emitter layer, bypassing this mapper entirely (`IntersectionBoundShapeAcceptanceTest`).
-        // Refuse rather than expose a runtime trap, per the user's 2026-09-03 decision; do NOT fix
-        // `JvmErasure` (that is v2, `REQUIREMENTS.md` § v2+ BOUNDS-01 residual). A SIBLING-typed bound
-        // (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT self-referential and must
-        // NOT be refused; the detector below only matches when `param.name` itself appears, transitively,
-        // inside one of `param`'s own upper bounds' type arguments.
-        if (ownerIsMethod && remainingBounds.any { boundReferencesTypeParam(it, param.name) }) {
+        // BOUNDS-02 (Phase 16, 16-03) / FBOUND-01 (Phase 37, plans 37-05/37-06): a METHOD-level type
+        // parameter whose own upper bound transitively references itself (`fun <T : Comparable<T>>
+        // maxOf(...)`) USED to hit Phase 15's own Problem B (`15-02-SUMMARY.md`): `JvmErasure` erased the
+        // bounded method type-param to `Object` in the module-facade forwarder's descriptor, mismatching
+        // kotlinc's real, bound-erased method. Plan 37-05 fixed this for the SINGLE-bound case: a
+        // `typeParamBounds: Map<String, Scala3TypeRef>` threaded into the bound-aware `descriptorOf`/
+        // `JvmErasure.descriptorOf` duplicate pair, via `def.typeParams.associate { it.name to
+        // it.upperBound }` at `RuntimeBackingSpec`'s method-forwarder call site, now erases a single bound
+        // to that bound's OWN raw erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
+        // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor -- confirmed by
+        // fresh kotlinc+javap ground truth. The single-bound case is therefore SUPPORTED as of Phase 37
+        // (FBOUND-01); the guard below is narrowed, not deleted, to `remainingBounds.size > 1`.
+        //
+        // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) remains refused -- NOT because
+        // of Object erasure anymore, but because Kotlin erases a multi-bound method type parameter to its
+        // FIRST bound while Scala's `TypeErasure.erasedGlb` uses a lexicographic tie-break
+        // (`Comparable & Serializable` -> `Serializable` in Scala, `Comparable` in Kotlin) -- a real,
+        // still-unfixed descriptor divergence (`15-02-SUMMARY.md` "Problem A", descoped to v2). Do NOT fix
+        // `TypeErasure.erasedGlb`'s ordering (that is v2, `REQUIREMENTS.md` § v2+ BOUNDS-01 residual).
+        // `FBoundedMethodTypeParamNarrowingTest` pins this exact boundary -- do not widen or delete this
+        // guard without updating that test's own KDoc first.
+        //
+        // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
+        // self-referential and must NOT be refused; `boundReferencesTypeParam` below only matches when
+        // `param.name` itself appears, transitively, inside one of `param`'s own upper bounds' type
+        // arguments -- untouched by this narrowing.
+        if (ownerIsMethod && remainingBounds.size > 1 && remainingBounds.any { boundReferencesTypeParam(it, param.name) }) {
             refuse(
                 UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
                 "type parameter",
                 "$ownerFullName.${param.name}",
-                "the method type parameter's upper bound references itself; Kettle erases it to Object in " +
-                    "the module forwarder (BOUNDS-02 residual, v2)",
+                "the method type parameter has MULTIPLE upper bounds and one of them references itself; " +
+                    "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
+                    "uses a lexicographic tie-break, so Kettle's forwarder descriptor cannot match " +
+                    "kotlinc's (BOUNDS-02 residual / 15-02-SUMMARY.md 'Problem A', v2). The SINGLE-bound " +
+                    "case is supported as of Phase 37 (FBOUND-01).",
                 ownerLocation,
             )
             return null
