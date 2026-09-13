@@ -25,9 +25,10 @@ import java.nio.file.Paths
  * `Ranked` below -- while a sibling declaration with only PLAIN (non-applied) class-level bounds still
  * ships (Phase 15's own shape, `PlainMultiBound` below, mirroring `IntersectionBoundShapeAcceptanceTest`).
  *
- * **BOUNDS-02 method-level self-reference: REFUSED (v2).** See the dedicated KDoc paragraph on the
- * method-level `@Test` below for the measured failure mode (Phase 15's own Problem B, `JvmErasure`
- * erasure of a bounded method type-param to `Object` in the module forwarder).
+ * **BOUNDS-02 method-level self-reference: SINGLE-bound SUPPORTED as of Phase 37 (FBOUND-01), MULTI-bound
+ * still REFUSED (v2).** See the dedicated KDoc paragraph on the method-level `@Test` below for the measured
+ * PRE-Phase-37 failure mode (Phase 15's own Problem B, `JvmErasure` erasure of a bounded method type-param
+ * to `Object` in the module forwarder) and the Phase 37 fix.
  */
 class FBoundAcceptanceTest {
     private companion object {
@@ -137,42 +138,78 @@ class FBoundAcceptanceTest {
     // ---- Task 2: the method-level f-bound fork -------------------------------------------------------
 
     /**
-     * **BOUNDS-02 method-level self-reference: REFUSED (v2).** Measured (16-03 Task 2, no production
-     * change first): `fun <T : Comparable<T>> maxOf(a: T, b: T): T` hits Phase 15's own Problem B
-     * (`15-02-SUMMARY.md`) -- `RuntimeBackingSpec` builds the `MaxOf$` facade forwarder for the
-     * `JvmErasure`-erased descriptor `maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;`, but
-     * kotlinc's real compiled method is the BOUND-erased `maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
-     * -- an exact descriptor mismatch, so `runtimeBacking.skipped` lists `MaxOf.maxOf` (measured verbatim
-     * before any guard existed: `"kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"`).
-     * A real Scala consumer's `maxOf[Int](3, 7)` also fails to TYPECHECK against the emitted bound
+     * **BOUNDS-02 method-level self-reference: the SINGLE-bound case is SUPPORTED as of Phase 37
+     * (FBOUND-01).** The PRE-Phase-37 failure mode (16-03 Task 2, measured before any guard existed):
+     * `fun <T : Comparable<T>> maxOf(a: T, b: T): T` hit Phase 15's own Problem B (`15-02-SUMMARY.md`) --
+     * `RuntimeBackingSpec` built the `MaxOf$` facade forwarder for the `JvmErasure`-erased descriptor
+     * `maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;`, but kotlinc's real compiled method is
+     * the BOUND-erased `maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` -- an
+     * exact descriptor mismatch, so `runtimeBacking.skipped` listed `MaxOf.maxOf`:
+     * `"kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"`.
+     * A real Scala consumer's `maxOf[Int](3, 7)` also failed to TYPECHECK against the emitted bound
      * (`Int` does not conform to `kotlin.Comparable[Int]`), independently confirming the same underlying
-     * gap. `JvmErasure` is NOT modified (v2 scope); instead `mapTypeParam`'s new `ownerIsMethod`
-     * self-reference guard refuses the whole declaration with a located `FBOUNDED_METHOD_TYPE_PARAMETER`
-     * diagnostic. Arrow's sibling-bound `Atomic.update <V, U: V, R>` is NOT self-referential (`U`'s bound
-     * is `V`, not `U`) and is unaffected -- confirmed green by
-     * `ArrowExtensionFunctionAcceptanceTest`/`ArrowModuleCompileSmokeTest`.
+     * gap. Kettle's mapper refused the whole declaration with a located `FBOUNDED_METHOD_TYPE_PARAMETER`
+     * diagnostic rather than expose the runtime trap.
+     *
+     * **The Phase 37 fix.** Plan 37-05 threaded a `typeParamBounds: Map<String, Scala3TypeRef>` parameter
+     * into the bound-aware `JvmDescriptors`/`JvmErasure` `descriptorOf` duplicate pair, supplied at
+     * `RuntimeBackingSpec`'s method-forwarder call site via `def.typeParams.associate { it.name to
+     * it.upperBound }` -- a bounded method type parameter now erases to its bound's own raw erasure,
+     * matching kotlinc's real descriptor. Plan 37-06 narrowed `KotlinToScala3Mapper.mapTypeParam`'s
+     * `FBOUNDED_METHOD_TYPE_PARAMETER` guard to `remainingBounds.size > 1`, so this exact single-bound shape
+     * is no longer refused. Arrow's sibling-bound `Atomic.update <V, U: V, R>` remains unaffected (`U`'s
+     * bound is `V`, not `U`) -- confirmed green by
+     * `ArrowExtensionFunctionAcceptanceTest`/`ArrowModuleCompileSmokeTest`. The MULTI-bound case (`where
+     * T : Comparable<T>, T : Serializable`) remains refused -- Kotlin's first-bound erasure vs Scala's
+     * lexicographic `TypeErasure.erasedGlb` tie-break is a real, still-unfixed divergence
+     * (`15-02-SUMMARY.md` "Problem A", v2) -- see `FBoundedMethodTypeParamNarrowingTest` in `kettle-mapper`.
+     *
+     * **Why the consumer calls `maxOf[java.lang.Integer]`, not `maxOf[Int]` (measured this session, real
+     * dotc).** This is a genuine, unrelated Scala 3 type-system fact, not a Kettle gap: `scala.Int` (an
+     * `AnyVal`) is never itself a subtype of `java.lang.Comparable[Int]` -- only its BOXED form
+     * `java.lang.Integer` implements `Comparable[Integer]`. `maxOf[Int](3, 7)` fails
+     * `-- Type argument Int does not conform to upper bound Comparable[Int]` against a REAL, unmodified
+     * `T <: java.lang.Comparable[T]` bound (confirmed with a standalone `dotty.tools.dotc` probe against a
+     * hand-written `def maxOf[T <: java.lang.Comparable[T]]`, no Kettle involved at all); even Scala's own
+     * classic `java.util.Collections.max(List(1,2,3).asJava)` idiom fails identically for the same reason.
+     * `maxOf[java.lang.Integer](3, 7)` is the correct, idiomatic way to call ANY `Comparable`-bounded
+     * Java/Kotlin generic method from Scala with integer literals -- auto-boxing applies at the call site,
+     * and the declared `Int` return type auto-unboxes the result, so the proof is unweakened.
      */
     @Test
-    fun `a method-level f-bounded type parameter is refused with a located diagnostic (BOUNDS-02 method-level deferred to v2)`(
+    fun `a single-bound f-bounded method type parameter compiles and executes from real Scala 3 (FBOUND-01)`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
 
-        val maxOfWarnings = out.kettleWarnings.filter { it.contains("MaxOf") }
-        assertEquals(1, maxOfWarnings.size, "expected exactly one located diagnostic naming MaxOf.maxOf; got:\n$warningsText")
-        val warning = maxOfWarnings.single()
-        assertTrue(warning.contains("kettle.sample.MaxOf.maxOf") || warning.contains(".T"), "warning was: $warning")
-        assertTrue(warning.contains("[at FBound.kt:"), "warning was: $warning")
-
-        // A sibling declaration in the same file still emits real, usable TASTY -- one unrepresentable
-        // declaration doesn't sacrifice the rest of the module.
-        assertTrue(
-            out.files.contains("kettle/sample/Plain.tasty"),
-            "the sibling Plain declaration must still emit TASTY despite MaxOf.maxOf's refusal; files were: ${out.files}",
+        // (a) no MaxOf-naming diagnostic at all -- the declaration is no longer refused.
+        assertEquals(
+            0,
+            out.kettleWarnings.count { it.contains("MaxOf") },
+            "expected zero Kettle warnings naming MaxOf (FBOUND-01: the single-bound case is supported); got:\n$warningsText",
         )
 
-        val consumerOut = Files.createDirectories(tmp.resolve("refused-consumer"))
+        // (b) anti-vacuity: the declaration really emitted real TASTY.
+        assertTrue(
+            out.files.contains("kettle/sample/MaxOf.tasty"),
+            "MaxOf must emit real TASTY; files were: ${out.files}",
+        )
+
+        // (c) no runtime-backing skip naming MaxOf.maxOf -- the module-facade forwarder's descriptor now
+        // matches kotlinc's real, bound-erased method. The measured PRE-fix skip string is quoted here so a
+        // regression is instantly recognizable.
+        val skipped = out.attribution.runtimeBacking.skipped
+        assertTrue(
+            skipped.none { it.contains("MaxOf.maxOf") },
+            "expected no runtime-backing skip naming MaxOf.maxOf (the PRE-Phase-37 failure mode was: " +
+                "\"kettle/sample/MaxOf\$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, " +
+                "but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]\"); " +
+                "got: $skipped",
+        )
+
+        // (d) a real Scala 3 consumer COMPILES against the emitted MaxOf.
+        val consumerOut = Files.createDirectories(tmp.resolve("maxof-consumer"))
         val compiled =
             ScalaOracle.compile(
                 mapOf(
@@ -180,16 +217,25 @@ class FBoundAcceptanceTest {
                         """
                         package kettle.consumer
                         object Run3:
-                          def run: Int = kettle.sample.MaxOf.maxOf[Int](3, 7)
+                          def run: Int = kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7)
                         """.trimIndent(),
                 ),
                 consumerOut,
                 extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
             )
-        assertFalse(
+        assertTrue(
             compiled.success,
-            "expected MaxOf.maxOf to be genuinely ABSENT from Kettle-emitted TASTY, not merely warned about " +
-                "and left broken:\n" + compiled.output,
+            "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the FBOUND-01-fixed forwarder:\n" + compiled.output,
         )
+
+        // (e) the compiled consumer EXECUTES on a real JVM and returns the concrete value 7, not merely a
+        // zero exit code / successful compile.
+        val result =
+            ScalaOracle.invokeObjectMethod(
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.Run3",
+                "run",
+            )
+        assertEquals(7, result, "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to return 7; got: $result")
     }
 }
