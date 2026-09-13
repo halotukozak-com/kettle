@@ -343,7 +343,14 @@ class Scala3TreePickler(
         val ctorTypeParamLabels = cls.typeParams.associate { it.name to "ctor$scopeId:${it.name}" }
         val typeParams =
             cls.typeParams.map { param ->
-                val picked = selfAwareConstructorLevelTypeParam(param, ctorTypeParamLabels)
+                // Phase 37 (LENS-01), DELIBERATE: a class is NOT its own enclosing class. `ctorTypeParamLabels`
+                // already covers every name in `cls.typeParams`, so a bound naming one of the class's OWN type
+                // parameters is resolved by selfAwareTypeRef's self-reference match before typeRef's owner branch is
+                // ever reached. Passing `cls` here would be semantically wrong. This asymmetry with defDef (line ~616,
+                // which DOES get the real owner) is load-bearing: Phase 36's PerUnitEmissionRobustnessTest re-points
+                // its dangling-bound trigger onto a CLASS-level type parameter precisely because THIS path still
+                // reaches typeRef's requireNotNull(owner) throw. See 37-RESEARCH.md Pitfall 3.
+                val picked = selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)
                 picked.copy(labels = picked.labels + (ctorTypeParamLabels.getValue(param.name) to 0))
             }
         val clause =
@@ -613,7 +620,7 @@ class Scala3TreePickler(
         // final offset with no separate offset bookkeeping here.
         val typeParams =
             def.typeParams.map { param ->
-                val picked = selfAwareConstructorLevelTypeParam(param, methodTypeParamLabels)
+                val picked = selfAwareConstructorLevelTypeParam(param, owner, methodTypeParamLabels)
                 picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
             }
 
@@ -981,23 +988,25 @@ class Scala3TreePickler(
     /** [upperBoundTree]'s self-aware `Picked` counterpart for [selfAwareConstructorLevelTypeParam]. */
     private fun upperBoundTreePicked(
         param: Scala3TypeParam,
+        owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
     ): Picked =
         if (param.additionalUpperBounds.isEmpty()) {
-            selfAwareTypeRef(param.upperBound, owner = null, methodTypeParamLabels)
+            selfAwareTypeRef(param.upperBound, owner, methodTypeParamLabels)
         } else {
-            andTypePicked(listOf(param.upperBound) + param.additionalUpperBounds, methodTypeParamLabels)
+            andTypePicked(listOf(param.upperBound) + param.additionalUpperBounds, owner, methodTypeParamLabels)
         }
 
     /** [andType]'s `Picked` counterpart — routes each operand through [selfAwareTypeRef]. */
     private fun andTypePicked(
         refs: List<Scala3TypeRef>,
+        owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
     ): Picked =
-        refs.drop(1).fold(selfAwareTypeRef(refs.first(), owner = null, methodTypeParamLabels)) { acc, r ->
+        refs.drop(1).fold(selfAwareTypeRef(refs.first(), owner, methodTypeParamLabels)) { acc, r ->
             lengthFramedPicked(
                 TastyFormat.ANDtype(),
-                concatPicked(listOf(acc, selfAwareTypeRef(r, owner = null, methodTypeParamLabels))),
+                concatPicked(listOf(acc, selfAwareTypeRef(r, owner, methodTypeParamLabels))),
             )
         }
 
@@ -1069,15 +1078,21 @@ class Scala3TreePickler(
      * upper bound is bare `V`, which needs the SAME [selfReference] address-patch machinery a receiver/
      * parameter/return-type self-reference already uses (`selfAwareTpt`/[defDef]'s own KDoc) — a class
      * type parameter's bound has a nameable owner-qualified path ([typeRef]'s existing `owner` chain), but
-     * a METHOD type parameter's bound, like a method type parameter's own USE, has none. Used ONLY by
-     * [defDef]; [primaryConstructor]/[pickleClass] keep calling the plain, unaware [constructorLevelTypeParam]
-     * unchanged, since a class-level type-parameter bound is a pre-existing, out-of-08-06-scope concern
-     * (unaffected either way — bounds there were already written with `owner = null`, before this plan).
+     * a METHOD type parameter's bound, like a method type parameter's own USE, has none. Used by both
+     * [defDef] and [primaryConstructor].
+     *
+     * Phase 37 (LENS-01): [owner] threads the REAL enclosing [Scala3ClassDef] so a bound naming an
+     * ENCLOSING class's own type parameter (http4k's `class LensInjector<IN, OUT> { fun <R : OUT>
+     * invoke(...) }`) resolves through [typeRef]'s pre-existing `TYPEREF -> THIS -> TYPEREF <owner>` writer
+     * instead of throwing, rather than always being written with `owner = null` as before this plan.
+     * [defDef] passes its own real `owner`; [primaryConstructor] DELIBERATELY passes `owner = null` — see
+     * [primaryConstructor]'s own call site for the rationale.
      * Bounds are written UNWRAPPED (no [identTpt] sugar), matching [constructorLevelTypeParam]'s own
      * established simplification for every other bound.
      */
     private fun selfAwareConstructorLevelTypeParam(
         param: Scala3TypeParam,
+        owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
     ): Picked {
         val bounds =
@@ -1085,8 +1100,8 @@ class Scala3TreePickler(
                 TastyFormat.TYPEBOUNDStpt(),
                 concatPicked(
                     listOf(
-                        selfAwareTypeRef(param.lowerBound, owner = null, methodTypeParamLabels),
-                        upperBoundTreePicked(param, methodTypeParamLabels),
+                        selfAwareTypeRef(param.lowerBound, owner, methodTypeParamLabels),
+                        upperBoundTreePicked(param, owner, methodTypeParamLabels),
                     ),
                 ),
             )
