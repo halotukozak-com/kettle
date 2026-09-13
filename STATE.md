@@ -219,7 +219,9 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 Phase: 38 of 41 (Companion-Surface Backing)
 Plan: 0 of TBD in current phase
-Status: Phase 37 complete, ready to plan Phase 38
+Status: Phase 38 context gathered (38-CONTEXT.md), ready to plan. Auto mode — COMPANION-01/02 investigated
+  together as one research pass per post-v1.4-candidates.md Thread 7's own suggestion; also check whether
+  Phase 37's new unnamed Query$ supertype-backing finding shares this phase's root cause.
 Last activity: 2026-09-13 — Executed plan 37-07 (Phase 37's closing plan): full blanket gate green on both
   Scala 3 matrix legs (default leg 255c/1690t/0f, including the root `check` whole-build sweep; LTS 3.3.8
   204c/1396t/0f/3 pre-existing skips), frozen boundary proven (six `src/main` files — the five expected
