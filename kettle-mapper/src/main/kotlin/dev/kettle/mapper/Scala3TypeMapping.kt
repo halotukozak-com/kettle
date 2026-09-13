@@ -78,6 +78,17 @@ object Scala3TypeMapping {
             "kotlin.Double" to Scala3TypeRef("scala", "Double"),
             "kotlin.String" to Scala3TypeRef("java.lang", "String"),
             "kotlin.CharSequence" to Scala3TypeRef("java.lang", "CharSequence"),
+            // FBOUND-01 (Phase 37, plan 37-06): found by plan 37-05 building its own bound-aware-erasure
+            // test fixture -- kotlin.Comparable is a Kotlin-compiler-only SOURCE-level view (the same shape
+            // FIDELITY-07/the kotlin.collections.* rows above already fixed): kotlinc's real Java-interop
+            // "mapped types" table erases it to the REAL java.lang.Comparable at the JVM level, with no
+            // kotlin.Comparable class file anywhere. Without this row, a real `T : Comparable<T>` bound
+            // mapped to `Scala3TypeRef("kotlin", "Comparable", ...)`, which JvmDescriptors/JvmErasure's
+            // (unchanged, correct) applied-type-drop-args erasure then erased to `Lkotlin/Comparable;` --
+            // NOT kotlinc's real, javap-measured `Ljava/lang/Comparable;` -- so RuntimeBackingSpec still
+            // skipped the module-facade forwarder for the exact self-referencing Comparable shape
+            // plan 37-05's own typeParamBounds threading was built to fix.
+            "kotlin.Comparable" to Scala3TypeRef("java.lang", "Comparable"),
             "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", "Iterable"),
             "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", "Iterable"),
             "kotlin.collections.Iterator" to Scala3TypeRef("java.util", "Iterator"),
