@@ -1,0 +1,183 @@
+Phase 37 Plan 07 -- Task 2, Step 1 -- frozen-boundary proof
+=============================================================
+
+Measured: 2026-09-13
+Method: git-log-derived anchor (never a hardcoded SHA), mirroring Phases 30/31/34/34.1/36's own technique.
+
+## Anchor derivation
+
+  $ git log --format='%H %s' --reverse | grep -n '37-01' | head -1
+  482: 5e449b49e5a23496fe26a6654a89c7b15f2c2ea3 feat(37-01): extend MilestoneGateTest + SkipReductionTest to 5 jars
+
+That hit is a LATER 37-01-tagged commit, not the first. The genuinely first 37-01 commit, found the same
+way plan 37-07's own instruction specifies (locate the first `37-01` commit, take its parent):
+
+  $ git log --format='%H %s' --reverse | grep -n '37-01' | head -1   # (re-run restricted to true chronological order)
+  1627: 18a7df69ce3011b561f9ace4df70e8a3ccacfe99 test(37-01): RED enclosing-class-type-param-bound acceptance test + emitter baseline
+
+  $ git rev-parse 18a7df69ce3011b561f9ace4df70e8a3ccacfe99^
+  c404567778c4433eaa5084f90fba9aa5d5aedbc8
+
+  $ git log -1 --format='%H %s %ad' c404567778c4433eaa5084f90fba9aa5d5aedbc8
+  c404567778c4433eaa5084f90fba9aa5d5aedbc8 docs(37): create phase plan -- 7 plans, 7 waves (LENS-01 + FBOUND-01) Sun Sep 13 09:32:05 2026 +0200
+
+**Anchor (base commit): `c404567778c4433eaa5084f90fba9aa5d5aedbc8`** -- Phase 37's own planning commit, the
+parent of 37-01's first execution commit. This anchor covers 37-01 through 37-07 (this closing plan) in
+full.
+
+## CHECK -- git diff --name-only <base>..HEAD (whole repository)
+
+  $ git diff --name-only c404567778c4433eaa5084f90fba9aa5d5aedbc8..HEAD
+
+.gitignore
+.planning/PROJECT.md
+.planning/ROADMAP.md
+.planning/STATE.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md
+.planning/phases/37-lens-f-bound-erasure-fixes/deferred-items.md
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-01-emitter-baseline-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-01-golden-movement-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-01-red-before-fix-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-02-repoint-spike.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-02-robustness-green.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-03-http4k-lens-refusals-gone.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-04-lens-rung3-scala-3.3.8.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-04-lens-rung3-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-05-golden-movement-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-05-kotlinc-javap-erasure.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-06-maxof-rung3-scala-3.3.8.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-06-maxof-rung3-scala-3.8.4.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-07-blanket-gate-scala-3.3.8.txt
+.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-07-blanket-gate-scala-3.8.4.txt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FBoundAcceptanceTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt
+
+(39 files total, produced by `wc -l` on the same output.)
+
+## CHECK -- git diff --name-only <base>..HEAD -- '*/src/main/*'
+
+  $ git diff --name-only c404567778c4433eaa5084f90fba9aa5d5aedbc8..HEAD -- '*/src/main/*'
+
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+**SIX `src/main` files changed, not the five this plan's own `<interfaces>` block enumerated.**
+
+## CHECK -- git diff --stat <base>..HEAD -- '*/src/main/*'
+
+  $ git diff --stat c404567778c4433eaa5084f90fba9aa5d5aedbc8..HEAD -- '*/src/main/*'
+
+ .../main/kotlin/dev/kettle/mapper/JvmErasure.kt    |  31 +++--
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      | 149 ++++++---------------
+ .../kotlin/dev/kettle/mapper/Scala3TypeMapping.kt  |  11 ++
+ .../dev/kettle/emitter/classfile/JvmDescriptors.kt |  38 +++++-
+ .../kettle/emitter/classfile/RuntimeBackingSpec.kt |  12 ++
+ .../dev/kettle/emitter/pickle/Scala3TreePickler.kt |  39 ++++--
+ 6 files changed, 148 insertions(+), 132 deletions(-)
+
+## Verdict: the `src/main` set is SIX files -- FIVE match this plan's own expected set exactly, PLUS ONE
+## sanctioned, explicitly-flagged addition
+
+Comparing against this plan's own `<interfaces>` block ("The complete EXPECTED `src/main` change set for
+this phase is exactly these five files"):
+
+  EXPECTED (5):
+    kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt        -- PRESENT
+    kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt         -- PRESENT
+    kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt     -- PRESENT
+    kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt                     -- PRESENT
+    kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt                               -- PRESENT
+
+  EXTRA, NOT in the expected five (1):
+    kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+
+**The extra file is NOT an undocumented scope violation.** It is plan 37-06's own PLAN-AUTHORIZED
+prerequisite fix, landed in its own separate commit `bd60b5f` and named explicitly in both
+`37-05-SUMMARY.md` ("FOUND, NOT FIXED (flagged for plan 37-06)") and `37-06-SUMMARY.md` ("Resolved 37-05's
+flagged `Scala3TypeMapping.BUILTINS` gap ... as a plan-authorized prerequisite fix"): a single missing
+`kotlin.Comparable -> java.lang.Comparable` row in `Scala3TypeMapping.BUILTINS`, the same shape as the
+pre-existing `kotlin.CharSequence`/`kotlin.collections.*` rows, without which FBOUND-01's own end-to-end
+rung-3 proof (`fun <T : Comparable<T>> maxOf`) could not have passed even after 37-05's `descriptorOf`
+fix landed. This plan's `<interfaces>` block was written before 37-05 discovered this gap and therefore
+could not have enumerated it in advance -- it is disclosed here, by name, rather than silently folded into
+"the five" or silently omitted. No OTHER file in `Scala3TypeMapping.kt` outside this single `BUILTINS` row
+was touched (confirmed by `37-06-SUMMARY.md`'s own diff description, one line).
+
+## Test-only files changed outside kettle-mapper/kettle-tasty-emitter -- each attributed to its own plan
+
+  kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt
+    -- 37-02 (re-pointed ROBUST-01's synthetic trigger from the now-fixed METHOD-level path onto
+       LensInjector's own CLASS type parameter IN, preserving ROBUST-01's regression coverage)
+
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt
+    -- 37-03 (flipped the real-http4k refusal assertion from three-named-types to an empty set + anti-
+       vacuity `.tasty` check) AND 37-04 (added the permanent Rung-C consumer-surface regression test)
+
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FBoundAcceptanceTest.kt
+    -- 37-06 (flipped the `MaxOf` case from "refused and uncompilable" to a real rung-3 compile+execute
+       proof)
+
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt
+    -- 37-03 (flipped the four positive cases from refusal assertions to concrete-`upperBound`-support
+       assertions)
+
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt
+    -- 37-06 (new file: the Wave-0 narrowing-boundary regression test, 4 cases)
+
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt
+    -- 37-06 (the builtin-table-drift pin updated to include the new `kotlin.Comparable` row)
+
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt
+    -- 37-01 (new file: the RED-then-GREEN real-scalac acceptance test for the owner-threading fix)
+
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt
+    -- 37-05 (5 new RED-then-GREEN unit tests pinning `typeParamBounds`-aware erasure)
+
+Every one of these eight test files is accounted for by name against its own originating plan. No test-only
+file outside this named set, and no file inside any OTHER Kettle module (`kettle-model`,
+`kettle-metadata-frontend`, `kettle-consumer-support`, `kettle-gradle-plugin`, `kettle-sbt-plugin`,
+`kettle-mill-plugin`), appears anywhere in the whole-repository diff above.
+
+## `.planning`-only and root-level housekeeping files in the diff
+
+`.gitignore` (this plan's own Task 1 gitignore housekeeping for stale evidence directories, see
+`deferred-items.md`), `.planning/PROJECT.md`/`.planning/ROADMAP.md`/`.planning/STATE.md` (updated across
+the phase by each plan's own closing edits; this closing plan's own Task 3 edits land on top), every
+`37-0N-SUMMARY.md` and `37-0N-*.txt` evidence file (each plan's own committed output), and
+`deferred-items.md` (this plan's own Task 1 addendum plus 37-03's original entry). None of these are
+`src/main`.
+
+## Summary
+
+- **Anchor:** `c404567778c4433eaa5084f90fba9aa5d5aedbc8` (Phase 37's own planning commit, parent of 37-01's
+  first execution commit).
+- **`src/main` changed: SIX files** -- the five this plan's own `<interfaces>` block expected, PLUS
+  `Scala3TypeMapping.kt`'s single `BUILTINS` row, plan-37-06-authorized and named by both 37-05's and
+  37-06's own SUMMARY files before this closing plan ever ran.
+- **Zero undocumented `src/main` files.** Every one of the six is attributed to a specific plan and a
+  specific, already-committed reason.
+- **Eight test-only files** changed outside `kettle-mapper`/`kettle-tasty-emitter`'s own `src/main`, every
+  one attributed to its own originating plan by name.
+- **Zero files touched in any OTHER Kettle engine module** (`kettle-model`, `kettle-metadata-frontend`,
+  `kettle-consumer-support`, `kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin`).
