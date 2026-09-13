@@ -150,7 +150,7 @@ modules v1.4 touched for similar fix work — `kettle-model`, `kettle-mapper`, `
 
 - [x] **Phase 36: Per-Unit Derivation Robustness** - `DerivedJarAssembler`'s emit loop isolates one throwing
   unit as a located skip instead of aborting the whole jar; lands first to de-risk every phase below.
-- [ ] **Phase 37: Lens & F-Bound Erasure Fixes** - http4k's typed `Lens` API's `owner = null` emission bug and
+- [x] **Phase 37: Lens & F-Bound Erasure Fixes** - http4k's typed `Lens` API's `owner = null` emission bug and
   the bounded-method-type-parameter forwarder-erasure mismatch, batched (same pickler/erasure territory).
 - [ ] **Phase 38: Companion-Surface Backing** - `Status`'s hoisted static constants and `Response`'s
   invoke-style/`create(...)` companion factories get real, reachable classfile backing.
@@ -296,8 +296,24 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   Full verification (`:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
   --rerun-tasks`) green: 20/237/0/0/0, 55/446/0/0/0, 77/452/0/0/0. See
   `.planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md`.
-- [ ] 37-07-PLAN.md — CLOSING: full blanket gate on both Scala 3 matrix legs (strictly sequential),
-  frozen-boundary proof, `37-GATE-EVIDENCE.md` with five SC verdicts, and the LENS-01 + FBOUND-01 tick.
+- [x] 37-07-PLAN.md — CLOSING: full blanket gate on both Scala 3 matrix legs (strictly sequential),
+  frozen-boundary proof, `37-GATE-EVIDENCE.md` with five SC verdicts, and the LENS-01 + FBOUND-01 tick —
+  **COMPLETE**: full blanket gate green on both Scala 3 matrix legs (default leg, nominal "3.8.4" label,
+  5 module-scoped commands + the root `check` whole-build sweep across all nine subprojects: 255
+  classes/1690 tests/0 failures; LTS 3.3.8 floor, the same 5 commands: 204 classes/1396 tests/0 failures/3
+  pre-existing version-gated skips), run strictly sequentially throughout. Frozen boundary proven: SIX
+  `src/main` files changed — the five expected (`Scala3TreePickler.kt`, `JvmDescriptors.kt`,
+  `RuntimeBackingSpec.kt`, `KotlinToScala3Mapper.kt`, `JvmErasure.kt`) plus 37-06's own plan-authorized
+  `Scala3TypeMapping.kt` BUILTINS row, named explicitly rather than silently folded in.
+  `37-GATE-EVIDENCE.md` renders four PASS verdicts (SC1, SC3, SC4, SC5) and one honest `PARTIAL` (SC2: the
+  compile-time rung, including SC2's own named `Query.string()`/`Path.of()` construction, is fully proven
+  on both matrix legs; real JVM execution is blocked by two named, non-LENS-01/FBOUND-01 gaps — an unnamed
+  `Query$` module-facade supertype-backing defect, and COMPANION-02 — both carried forward to Phase 38/41
+  rather than absorbed into this phase's own scope). LENS-01 and FBOUND-01 both ticked `[x]`/Validated in
+  `REQUIREMENTS.md`, confirmed as the ONLY plan across the whole phase to touch that file (`git log
+  --oneline <base>..HEAD -- .planning/REQUIREMENTS.md` shows exactly one commit). See
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md` and
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-07-SUMMARY.md`.
 
 ### Phase 38: Companion-Surface Backing
 **Goal**: Kotlin companion-surface members Kettle derives — `@JvmField`-hoisted static constants and
@@ -422,8 +438,8 @@ ROADMAP CREATED 2026-09-12).
 | 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
-| 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 6/7            | In Progress | -          |
+| 36. Per-Unit Derivation Robustness                | v1.5      | 2/2            | Complete    | 2026-09-12 |
+| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
@@ -609,7 +625,23 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 0/6 phases, 0 plans complete — ROADMAP CREATED 2026-09-12.** "Engine Gap Closure" — 8/8 requirements
+**v1.5: 2/6 phases, 9 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
+`:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
+`DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
+CLOSED 2026-09-13 via its own 37-07 closing plan: LENS-01 + FBOUND-01 Validated, full blanket gate green
+on both Scala 3 matrix legs (default: 255c/1690t/0f; LTS 3.3.8: 204c/1396t/0f/3 pre-existing skips, both
+across the same 5-command module-scoped gate, default leg also swept via the root `check` whole-build
+task), frozen boundary honored (six `src/main` files — the five expected plus 37-06's own
+plan-authorized `Scala3TypeMapping.kt` BUILTINS row, named explicitly) — see `37-GATE-EVIDENCE.md`. One
+success criterion (SC2, real-JVM execution of the Lens API) closed honestly `PARTIAL`: the compile-time
+rung is fully proven on both matrix legs, but real execution is blocked by two named, non-LENS-01/
+FBOUND-01 gaps (an unnamed `Query$` module-facade supertype-backing defect, and COMPANION-02) carried
+forward to Phase 38/41 rather than absorbed into Phase 37's own scope. **Validated: 3/8 requirements
+(ROBUST-01, LENS-01, FBOUND-01); Pending: COMPANION-01/02 (Phase 38), DEFAULTBRIDGE-01 (Phase 39),
+VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).**
+
+"Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
 DEFAULTBRIDGE-01 → 39; VARARG-01 → 40; EXAMPLE-02 → 41), zero orphaned requirements. Sequencing follows the
 user's own pre-discussed grouping: Phase 36 (small, robustness-only) lands first to de-risk every phase below
