@@ -1,0 +1,67 @@
+=== 37-02 Task 2: robustness fixture re-pointed onto LensInjector's CLASS type parameter IN -- GREEN ===
+
+--------------------------------------------------------------------------------------------------
+1. Targeted re-run: PerUnitEmissionRobustnessTest alone, post re-point
+
+   Command: ./gradlew :kettle-consumer:test --tests 'dev.kettle.consumer.PerUnitEmissionRobustnessTest' --rerun-tasks
+
+   Console tail:
+
+> Task :kettle-consumer:test
+
+BUILD SUCCESSFUL in 24s
+23 actionable tasks: 23 executed
+
+   JUnit XML (kettle-consumer/build/test-results/test/TEST-dev.kettle.consumer.PerUnitEmissionRobustnessTest.xml):
+
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.kettle.consumer.PerUnitEmissionRobustnessTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-09-13T07:55:10.254Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="9.838">
+  <properties/>
+  <testcase name="the other units still derive into the completed jar despite the throwing unit(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="6.234"/>
+  <testcase name="the in-process fixture jar compiles and carries all four units(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.233"/>
+  <testcase name="the emission-failure skip message names the unit and the causing exception(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.074"/>
+  <testcase name="a throwing unit is recorded as a located skip instead of aborting the whole jar(Path)" classname="dev.kettle.consumer.PerUnitEmissionRobustnessTest" time="1.159"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
+
+   ALL FOUR tests GREEN (0 failures, 0 errors) -- exactly the pre-re-point RED (3 of 4 failing, per
+   37-02-repoint-spike.txt section 1) is now fixed by re-pointing the trigger, not by weakening any
+   assertion.
+
+--------------------------------------------------------------------------------------------------
+2. The resulting `skipped` message, VERBATIM, from the re-pointed fixture (captured via a temporary
+   diagnostic `println` inside the fourth test method during this measurement, reverted before commit --
+   the committed test file carries zero prints, only its original assertions):
+
+EVIDENCE-CAPTURE-37-02-skip-message: kettle: kettle.robustness.LensInjector emission failed (IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it); unit skipped from the derived jar
+
+   IDENTICAL in shape and content to Task 1's spike measurement (same forged danglingId=999, same unit
+   name, same exception type/message) -- confirms the re-pointed fixture reaches the exact same throw
+   site as the spike proved, via `primaryConstructor`'s `owner = null` path, now driven by the REAL
+   fixture (`injectDanglingClassTypeParameterBound(bytes, typeParamName = "IN")`) rather than the
+   throwaway spike helper.
+
+--------------------------------------------------------------------------------------------------
+3. Whole-module re-run: :kettle-consumer:test (all suites, not just PerUnitEmissionRobustnessTest)
+
+   Command: ./gradlew :kettle-consumer:test --rerun-tasks
+
+   Console tail:
+
+> Task :kettle-consumer:test
+
+BUILD SUCCESSFUL in 21s
+23 actionable tasks: 23 executed
+
+   JUnit-XML counts across kettle-consumer/build/test-results/test/ (7 test classes):
+
+   classes=7 tests=37 failures=0 errors=0 skipped=0
+
+   Zero regressions anywhere else in the module. Full suite green.
+
+--------------------------------------------------------------------------------------------------
+VERDICT: ROBUST-01's per-unit isolation coverage is exercised again by a real, still-throwing trigger
+-- now forged onto LensInjector's own CLASS type parameter IN instead of the now-fixed method type
+parameter R. `skipped.size == 1` and all three skip-message content assertions pass unmodified. Zero
+production code (`*/src/main/*`) touched by this plan.
