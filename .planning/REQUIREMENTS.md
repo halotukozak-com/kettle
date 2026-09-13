@@ -21,13 +21,19 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Generics & Erasure
 
-- [ ] **LENS-01**: A method/constructor type parameter whose bound references an enclosing class type
+- [x] **LENS-01**: A method/constructor type parameter whose bound references an enclosing class type
   parameter (e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }`) no longer throws
   `IllegalArgumentException` at Kettle's emission time — confirmed fixed against real
-  `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`
-- [ ] **FBOUND-01**: A bounded method type parameter (`fun <T : Comparable<T>> maxOf(...)`) is no longer
+  `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`. Validated:
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md` (SC1, PASS). Note: SC2's real-JVM
+  execution rung is separately blocked by an unnamed `Query$` module-facade supertype-backing defect and by
+  COMPANION-02 (Phase 38) — LENS-01's OWN criterion (SC1) is fully Validated; those two blockers are a
+  DIFFERENT, already-scoped-elsewhere gap, tracked for convergence at Phase 41 (EXAMPLE-02), not a LENS-01
+  shortfall.
+- [x] **FBOUND-01**: A bounded method type parameter (`fun <T : Comparable<T>> maxOf(...)`) is no longer
   erased to `Object` in the module-facade forwarder's descriptor, so the consumer call succeeds instead of
-  failing with a descriptor mismatch
+  failing with a descriptor mismatch. Validated:
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md` (SC3 + SC4, both PASS).
 
 ### Companion-Surface Backing
 
@@ -98,8 +104,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | ROBUST-01 | Phase 36 | Validated |
-| LENS-01 | Phase 37 | Pending |
-| FBOUND-01 | Phase 37 | Pending |
+| LENS-01 | Phase 37 | Validated |
+| FBOUND-01 | Phase 37 | Validated |
 | COMPANION-01 | Phase 38 | Pending |
 | COMPANION-02 | Phase 38 | Pending |
 | DEFAULTBRIDGE-01 | Phase 39 | Pending |
@@ -113,7 +119,13 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-12 — ROADMAP.md created by `/gsd:new-milestone`'s roadmapper: 6 phases (36-41),
+*Last updated: 2026-09-13 — Phase 37 closed (37-07): LENS-01 / FBOUND-01 ticked Validated, evidence
+`.planning/phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md` (four PASS verdicts + one honest
+PARTIAL for SC2's real-JVM-execution rung, blocked by an unnamed Query$ defect + COMPANION-02, both
+carried forward to Phase 38/41; full blanket gate green on both Scala 3 matrix legs; six `src/main` files
+changed — the five expected plus 37-06's own plan-authorized `Scala3TypeMapping.kt` BUILTINS row). 3/8
+requirements Validated, 5 Pending.*
+*Prior: 2026-09-12 — ROADMAP.md created by `/gsd:new-milestone`'s roadmapper: 6 phases (36-41),
 8/8 requirements mapped, zero orphaned requirements. Sequencing: Phase 36 (ROBUST-01, lands first to
 de-risk everything downstream) -> Phase 37 (LENS-01 + FBOUND-01, batched generics/erasure fix) ->
 Phase 38 (COMPANION-01 + COMPANION-02, batched companion-surface backing fix) -> Phase 39
