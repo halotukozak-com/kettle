@@ -174,6 +174,66 @@ class JvmDescriptorsTest {
         assertNull(JvmDescriptors.boxesRunTimeUnboxMethod("Ljava/lang/String;"))
     }
 
+    // FBOUND-01 (Phase 37, plan 37-05): descriptorOf/methodDescriptor gain a defaulted
+    // `typeParamBounds: Map<String, Scala3TypeRef>` parameter -- a BOUNDED type parameter now erases to its
+    // first bound's own raw erasure (matching real kotlinc+javap, re-measured in
+    // evidence/37-05-kotlinc-javap-erasure.txt), instead of unconditionally to Object.
+    //
+    // `comparableOfT` below is built directly with packageName "java.lang" (not "kotlin"), matching the
+    // REAL kotlinc-measured erasure target `Ljava/lang/Comparable;` exactly. This is a deliberate unit-test
+    // simplification: `kettle-mapper`'s `Scala3TypeMapping.BUILTINS` table has NO entry mapping
+    // `kotlin.Comparable` to `java.lang.Comparable` today, so `KotlinToScala3Mapper.mapTypeParam`'s real
+    // output for `T : Comparable<T>`'s upper bound is actually `Scala3TypeRef("kotlin", "Comparable", ...)`
+    // -- which THIS module's `descriptorOf` (fed that ref) would erase to `Lkotlin/Comparable;`, not
+    // `Ljava/lang/Comparable;`. That is a SEPARATE, out-of-scope `Scala3TypeMapping` gap (not a
+    // `JvmDescriptors` gap): `descriptorOf` correctly erases WHATEVER applied ref it is given by dropping
+    // its type arguments; it is not this module's job to know that Kotlin's `kotlin.Comparable` and Java's
+    // `java.lang.Comparable` are the same runtime type. Flagged for plan 37-06 (which narrows the mapper's
+    // own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse) to confirm/address before the end-to-end forwarder for a
+    // REAL `T : Comparable<T>` bound can match kotlinc's real descriptor.
+    @Test
+    fun `a bounded type parameter erases to its bound's raw erasure`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        val typeParamBounds = mapOf("T" to comparableOfT)
+        assertEquals("Ljava/lang/Comparable;", JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
+    }
+
+    @Test
+    fun `an unbounded type parameter still erases to Object, with no map or an empty one`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(tRef))
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(tRef, typeParamBounds = emptyMap()))
+    }
+
+    @Test
+    fun `a type parameter bounded by a non-self-referencing ordinary type erases to that type`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val typeParamBounds = mapOf("T" to Scala3TypeRef("kettle.sample", "Named"))
+        assertEquals("Lkettle/sample/Named;", JvmDescriptors.descriptorOf(tRef, typeParamBounds = typeParamBounds))
+    }
+
+    @Test
+    fun `methodDescriptor threads the bounds map through params AND return type`() {
+        val tRef = Scala3TypeRef.typeParam("T")
+        val comparableOfT = Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(tRef))
+        val typeParamBounds = mapOf("T" to comparableOfT)
+        assertEquals(
+            "(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;",
+            JvmDescriptors.methodDescriptor(listOf(tRef, tRef), tRef, typeParamBounds = typeParamBounds),
+        )
+    }
+
+    @Test
+    fun `a bound that is itself a bare type parameter does not infinitely recurse`() {
+        val uRef = Scala3TypeRef.typeParam("U")
+        // U's own "bound" is U itself -- a synthetic self-referential shape, pinning the termination rule:
+        // the bound is looked up ONCE, then resolved with an EMPTY map, so the recursive call's own lookup
+        // of "U" fails and falls through to Object rather than looping forever.
+        val typeParamBounds = mapOf("U" to uRef)
+        assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(uRef, typeParamBounds = typeParamBounds))
+    }
+
     companion object {
         @JvmStatic
         fun primitiveTable(): List<Array<Any>> =
