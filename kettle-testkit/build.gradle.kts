@@ -502,6 +502,26 @@ val dataObjectFixtureElements =
     }
 artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 
+// Phase 38 / COMPANION-01+02: the companion-surface fixture (`kettle.companion.*`) — a @JvmField-hoisted
+// companion constant and an @JvmName("create")-renamed `operator fun invoke`, each with its own
+// non-diverging negative control. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
+val companionFixture: SourceSet = sourceSets.create("companionFixture")
+
+val companionFixtureJar =
+    tasks.register<Jar>("companionFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc companion-surface fixture (kettle.companion.*) Phase 38 consumes."
+        archiveClassifier.set("companion-fixture")
+        from(companionFixture.output)
+    }
+
+val companionFixtureElements =
+    configurations.create("companionFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(companionFixtureElements.name, companionFixtureJar)
+
 // Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
 // real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
@@ -651,6 +671,7 @@ dependencies {
     "reachFixtureImplementation"(kotlin("stdlib"))
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
+    "companionFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
@@ -697,6 +718,7 @@ tasks.test {
     inputs.files(corruptFixtureJar).withPropertyName("corruptFixtureJar")
     inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
+    inputs.files(companionFixtureJar).withPropertyName("companionFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
@@ -762,6 +784,12 @@ tasks.test {
                 "-Dkettle.a1Evidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/34.1-a1-tag-confusion-family-fix/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.companionFixture.jar=" +
+                    companionFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.companionEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/38-companion-surface-backing/evidence")
                         .asFile.absolutePath,
             )
         },
