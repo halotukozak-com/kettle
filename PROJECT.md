@@ -692,6 +692,16 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
   quick-check commands (Wave 0 pins, single-file `--tests` runs during normal plan execution) should NOT add
   `--rerun-tasks` — let Gradle's cache do its job. Apply starting Phase 38 (Phase 37's own already-launched
   37-07 closing gate keeps its planned `--rerun-tasks` invocations to avoid disrupting in-flight work).
+- **New-code style preferences, v1.5+** (user decision 2026-09-13, during Phase 38 — a general codebase
+  observation, not tied to one file): less comment volume than this codebase's existing average (matches
+  the already-deferred Thread 5 "no AI slop" comment pass, `.planning/research/post-v1.4-candidates.md`),
+  and prefer recursion over `while` loops that use `continue`/`break` for control flow, reaching for `while`
+  only when recursion would be genuinely awkward (deeply performance-sensitive hot loops, or a shape
+  recursion can't express cleanly). A multi-step `filter`/`map`/etc. chain on a Kotlin `Collection` should
+  use `.asSequence()` + a terminal `.toList()`/`.toSet()`/etc. rather than chaining directly on the eager
+  collection type (avoids an intermediate list allocation per stage). Applies to NEW code written from
+  Phase 38 onward — no retroactive refactor of existing code mid-milestone; all three preferences fold into
+  Thread 5's eventual comment-de-slop pass, applied together in one sweep.
 
 ## Key Decisions
 
