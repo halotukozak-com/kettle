@@ -679,6 +679,19 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
   not depend on the consumer's scalac version. **Phases 34 and 35 keep the FULL blanket both-legs gate** —
   Phase 34 is the "everything holds together" milestone-acceptance proof; Phase 35's whole purpose is a
   full-matrix re-gate on the new Scala. Phase 31 (already planned) keeps the full gate too.
+- **`--rerun-tasks` cadence, v1.5+** (user decision 2026-09-13, during Phase 37 — a speed measure, found
+  mid-milestone when Phase 37's own per-task RED/GREEN checks were taking as long as a phase-closing gate):
+  Gradle's own incremental up-to-date checking (`org.gradle.caching=true`/`org.gradle.parallel=true`, both
+  already on repo-wide) is trustworthy for ROUTINE intra-plan verification — a task's declared inputs
+  correctly capture what it depends on, so a real code change always invalidates the cache; there is no
+  known case in this project's history of a stale-cache false-green. Reserve `--rerun-tasks` (which bypasses
+  the cache and forces a full re-execution) for the two places freshness actually matters: (1) a phase's
+  CLOSING plan's full blanket gate (this project's own rung-3 evidentiary bar — the same discipline that
+  caught real regressions in v1.4), and (2) any RED-first check whose whole point is confirming a genuinely
+  fresh failure (a stale cached PASS there would silently invalidate the TDD step). Routine per-task
+  quick-check commands (Wave 0 pins, single-file `--tests` runs during normal plan execution) should NOT add
+  `--rerun-tasks` — let Gradle's cache do its job. Apply starting Phase 38 (Phase 37's own already-launched
+  37-07 closing gate keeps its planned `--rerun-tasks` invocations to avoid disrupting in-flight work).
 
 ## Key Decisions
 
