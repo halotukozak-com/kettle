@@ -1,0 +1,95 @@
+Phase 37 / 37-05 (FBOUND-01) -- real kotlinc + javap ground truth, re-measured this session (not cited
+from 37-RESEARCH.md alone).
+
+$ kotlinc -version
+info: kotlinc-jvm 2.0.21 (JRE 21.0.10)
+
+Three probes compiled together in one scratch directory:
+  $ kotlinc Probe.kt Probe2.kt Probe3.kt -d out
+
+=== Probe 1: BOUNDED type parameter (self-referencing F-bound) ===
+
+Source (Probe.kt):
+  object Probe {
+      fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a > b) a else b
+  }
+
+$ javap -p -s -classpath out Probe
+Compiled from "Probe.kt"
+public final class Probe {
+  public static final Probe INSTANCE;
+    descriptor: LProbe;
+  private Probe();
+    descriptor: ()V
+
+  public final <T extends java.lang.Comparable<? super T>> T maxOf(T, T);
+    descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+  static {};
+    descriptor: ()V
+}
+
+TARGET DESCRIPTOR: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+This matches 37-RESEARCH.md's own prior claim verbatim -- no discrepancy to record.
+
+=== Probe 2: UNBOUNDED type parameter (control) ===
+
+Source (Probe2.kt):
+  object Probe2 {
+      fun <T> plain(a: T): T = a
+  }
+
+$ javap -p -s -classpath out Probe2
+Compiled from "Probe2.kt"
+public final class Probe2 {
+  public static final Probe2 INSTANCE;
+    descriptor: LProbe2;
+  private Probe2();
+    descriptor: ()V
+
+  public final <T> T plain(T);
+    descriptor: (Ljava/lang/Object;)Ljava/lang/Object;
+
+  static {};
+    descriptor: ()V
+}
+
+TARGET DESCRIPTOR: (Ljava/lang/Object;)Ljava/lang/Object; -- confirms nothing that worked changes.
+
+=== Probe 3: ordinary, NON-self-referencing bound (control) ===
+
+Source (Probe3.kt):
+  interface Named
+  object Probe3 {
+      fun <T : Named> g(t: T): T = t
+  }
+
+$ javap -p -s -classpath out Probe3
+Compiled from "Probe3.kt"
+public final class Probe3 {
+  public static final Probe3 INSTANCE;
+    descriptor: LProbe3;
+  private Probe3();
+    descriptor: ()V
+
+  public final <T extends Named> T g(T);
+    descriptor: (LNamed;)LNamed;
+
+  static {};
+    descriptor: ()V
+}
+
+TARGET DESCRIPTOR: (LNamed;)LNamed; -- confirms an ordinary (non-self-referencing) bounded type parameter
+erases to its bound too, not just the F-bound self-referencing case. This is the side effect
+37-RESEARCH.md called out: previously latent-broken (never refused by the mapper), now correctly erased
+by this plan's fix.
+
+=== Summary ===
+
+  | Probe                              | kotlinc/javap descriptor                                  |
+  |-------------------------------------|------------------------------------------------------------|
+  | Probe (T : Comparable<T>, F-bound)  | (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable; |
+  | Probe2 (T, unbounded)               | (Ljava/lang/Object;)Ljava/lang/Object;                     |
+  | Probe3 (T : Named, ordinary bound)  | (LNamed;)LNamed;                                            |
+
+No discrepancy against 37-RESEARCH.md's own claim -- the measurement confirms it exactly.
