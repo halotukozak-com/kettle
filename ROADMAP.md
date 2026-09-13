@@ -231,9 +231,16 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   throws (needed by plan 37-02's re-point). Golden-byte audit: 55/441/0/0/0 post-fix vs. 54/438/0/0/0
   pre-fix, only this plan's own 3 new tests accounting for the delta. See
   `.planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md`.
-- [ ] 37-02-PLAN.md — Phase 36 addendum: measurement spike + re-point `PerUnitEmissionRobustnessTest`'s
+- [x] 37-02-PLAN.md — Phase 36 addendum: measurement spike + re-point `PerUnitEmissionRobustnessTest`'s
   dangling-bound trigger from the now-fixed METHOD-level path onto a CLASS-level type parameter (which
-  `primaryConstructor` deliberately keeps at `owner = null`), preserving ROBUST-01's `skipped` assertions.
+  `primaryConstructor` deliberately keeps at `owner = null`), preserving ROBUST-01's `skipped` assertions —
+  **COMPLETE**: measured the predicted staleness for real (method-level trigger's `skipped` went empty
+  after 37-01), spiked the CLASS-level replacement against the real pipeline (raw stack trace confirmed
+  `primaryConstructor` -> `selfAwareConstructorLevelTypeParam` -> `upperBoundTreePicked` ->
+  `selfAwareTypeRef` -> `typeRef`), then re-pointed the real fixture onto `LensInjector`'s own type
+  parameter `IN`. All four `PerUnitEmissionRobustnessTest` cases green again (`skipped.size == 1` intact),
+  whole `:kettle-consumer:test` suite green (37 tests, 0 failures/errors), zero production code touched.
+  See `.planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md`.
 - [ ] 37-03-PLAN.md — LENS-01 mapper half: delete the obsolete `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse and
   its dead threading, flip the four mapper refusal tests to SUPPORT assertions, and flip
   `Http4kConsumerProofTest`'s real-http4k `assertEquals` to an empty refusal set + `.tasty` presence.
@@ -373,7 +380,7 @@ ROADMAP CREATED 2026-09-12).
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 | 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 1/7            | In Progress | -          |
+| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 2/7            | In Progress | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
