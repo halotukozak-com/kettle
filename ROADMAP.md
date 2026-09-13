@@ -333,7 +333,26 @@ real names, matching what actually exists in the real jar.
      under their real name, not just the invoke-sugar form.
   4. Both fixes are confirmed against real `org.http4k.core.Status`/`Response`, real derive → real scalac
      compile → real JVM execution, both Scala 3 matrix legs.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 38-01-PLAN.md — companion fixture infrastructure: a `companionFixture` source set carrying a
+  `@JvmField`-hoisted companion constant and an `@JvmName("create")`-renamed `operator fun invoke` (each with
+  its own non-diverging negative control), its jar/configuration wiring into `kettle-testkit` and
+  `kettle-metadata-frontend`, a Phase-38-scoped `CompanionEvidence` recorder, and the committed RED baseline.
+- [ ] 38-02-PLAN.md — JVM-ABI facts plumbing: wire the already-built-but-dead `JvmSignatureFacts` (Phase 20,
+  zero production call sites) into `MetadataMemberExtractor`, add `KPropertyDecl.jvmGetterName`/`.jvmFieldName`
+  and `KFunctionDecl.jvmMethodName`, thread them through the mapper onto `Scala3ValDef`/`Scala3DefDef`.
+  No behaviour change; gated by a zero-movement golden-byte audit.
+- [ ] 38-03-PLAN.md — COMPANION-01: a new `CompanionFieldRuntimeBacking.kt` sibling in the `*RuntimeBacking`
+  family emitting `GETSTATIC <outer>.<field>` for a getter-less, `@JvmField`-hoisted companion constant, its
+  `RuntimeBackingSpec`/sidecar/`ModuleFacadeRuntimeBacking` wiring, and a rung-3 fixture proof on both matrix legs.
+- [ ] 38-04-PLAN.md — COMPANION-02: the mapper emits an ADDITIONAL member under the real `@JvmName` name, and
+  both emitter forwarder paths (`methodForwarders`' `hostName`, `buildOperatorAlias`'s `realMethodName`)
+  target the real compiled JVM name; rung-3 fixture proof on both matrix legs plus the residual-findings log.
+- [ ] 38-05-PLAN.md — real-http4k rung-3 proof: permanent, hard-asserted `Http4kConsumerProofTest` methods for
+  `Status.OK`/`Status.CREATED` and `Response(...)`/`Response.create(...)` against the real, unmodified
+  `http4k-core:6.58.0.0`, real derive → real `-Werror` scalac compile → real JVM execution, both matrix legs.
+- [ ] 38-06-PLAN.md — CLOSING: full blanket gate on both matrix legs, frozen-boundary proof,
+  `38-GATE-EVIDENCE.md` with four SC verdicts, and the COMPANION-01 + COMPANION-02 tick in REQUIREMENTS.md.
 
 ### Phase 39: Default-Parameter Bridge Exposure
 **Goal**: A Kotlin function using the compiler's internal `$default`/`OverloadMarker` default-parameter
