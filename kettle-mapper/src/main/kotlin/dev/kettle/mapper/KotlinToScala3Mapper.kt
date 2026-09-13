@@ -341,10 +341,6 @@ class KotlinToScala3Mapper {
                 // performs for a nested Scala3TypeRef. A null result (an unrepresentable super-interface, say) is simply
                 // left out of the emittable set, so `childIsEmittable` below correctly returns false and the hierarchy
                 // degrades gracefully -- SealedHierarchySynthesis' entire reason to exist.
-                // Phase 31: decl's own type-parameter names are threaded through so a nested sealed-child
-                // object's method bound referencing the ENCLOSING sealed class's type parameter is refused,
-                // not crashed on -- symmetrical with mapClassDef's own root-class handling above.
-                val enclosingSealedTypeParamNames = decl.typeParameters.map { it.name }.toSet()
                 val nestedSealedChildMapped =
                     nestedSealedChildObjects.mapNotNull { childDecl ->
                         mapObjectDef(
@@ -352,7 +348,6 @@ class KotlinToScala3Mapper {
                             childDecl.simpleName,
                             childDecl,
                             isSynthetic = false,
-                            enclosingClassTypeParamNames = enclosingSealedTypeParamNames,
                         )?.let { mapped ->
                             val ownerRef = Scala3TypeRef(pkg, decl.simpleName)
                             mapped.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(Scala3TypeRef("", childDecl.simpleName, owner = ownerRef)))
@@ -373,15 +368,11 @@ class KotlinToScala3Mapper {
                     if (decl.isData) {
                         mapDataClassCompanion(pkg, decl, classDef, companion) ?: return
                     } else if (companion != null) {
-                        // Phase 31: the companion is decl's own OWNER-nested object -- decl's type-parameter
-                        // names are threaded through so a companion method's bound referencing decl's own
-                        // type parameter is refused, not crashed on.
                         mapObjectDef(
                             pkg,
                             decl.simpleName,
                             companion,
                             isSynthetic = false,
-                            enclosingClassTypeParamNames = decl.typeParameters.map { it.name }.toSet(),
                         ) ?: return
                     } else {
                         null
@@ -458,13 +449,10 @@ class KotlinToScala3Mapper {
 
         // An enum root's own methods get no module-class forwarder -- CASE_CLASS/ENUM already own real
         // runtime backing for the root class itself (Phase 4); jvmOwnerIsStatic is irrelevant here.
-        // Phase 31: Kotlin enum classes cannot declare their own type parameters, so decl.typeParameters is
-        // always empty here -- threaded through anyway for consistency with every other owner call site.
-        val enclosingTypeParamNames = decl.typeParameters.map { it.name }.toSet()
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false, enclosingClassTypeParamNames = enclosingTypeParamNames) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
                 .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
@@ -510,22 +498,12 @@ class KotlinToScala3Mapper {
         val companion = decl.companion
         // The enum's companion is backed by ENUM runtime backing (Phase 4), not MODULE_FACADE -- same
         // "irrelevant" reasoning as decl.functions above.
-        // Phase 31: the companion's OWNER is decl (the enum class), not the companion itself -- a
-        // companion never declares its own type parameters -- so a companion method's bound referencing
-        // decl's own (always-empty, for an enum) type parameter uses decl.typeParameters here too.
         val companionMethods =
             (
                 companion
                     ?.functions
                     ?.filter { it.visibility == KVisibility.PUBLIC }
-                    ?.flatMap {
-                        mapFunction(
-                            companion.fullName,
-                            it,
-                            jvmOwnerIsStatic = false,
-                            enclosingClassTypeParamNames = enclosingTypeParamNames,
-                        )
-                    }
+                    ?.flatMap { mapFunction(companion.fullName, it, jvmOwnerIsStatic = false) }
                     ?.let { resolveOperatorAliasCollisions(it, companion.fullName) }
                     ?.let { resolveDefaultOverloadCollisions(it, companion.fullName, companion.location) }
                     ?: emptyList()
@@ -598,15 +576,12 @@ class KotlinToScala3Mapper {
                 typeAliases = mirrorTypeAliases,
             )
         }
-        // Phase 31: decl's own type-parameter names are threaded through so a data class's user-declared
-        // companion method's bound referencing decl's own type parameter is refused, not crashed on.
         val mapped =
             mapObjectDef(
                 pkg,
                 decl.simpleName,
                 companion,
                 isSynthetic = false,
-                enclosingClassTypeParamNames = decl.typeParameters.map { it.name }.toSet(),
             ) ?: return null
         val existingNames = mapped.methods.map { it.name }.toSet()
         val toAppend =
@@ -766,14 +741,10 @@ class KotlinToScala3Mapper {
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing (Phase 4)
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
-        // Phase 31 / ENCLOSING_CLASS_TYPE_PARAM_BOUND: decl's own type-parameter names are threaded through
-        // so a method type parameter bounded by one of decl's type parameters (http4k's real
-        // `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...) }` shape) is refused, not crashed on.
-        val enclosingTypeParamNames = decl.typeParameters.map { it.name }.toSet()
         var methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false, enclosingClassTypeParamNames = enclosingTypeParamNames) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
                 .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
@@ -988,7 +959,6 @@ class KotlinToScala3Mapper {
         simpleName: String,
         decl: KClassDecl,
         isSynthetic: Boolean,
-        enclosingClassTypeParamNames: Set<String> = emptySet(),
     ): Scala3ObjectDef? {
         val mappedInterfaces = mutableListOf<Scala3TypeRef>()
         for (ref in decl.superInterfaces) {
@@ -1021,14 +991,10 @@ class KotlinToScala3Mapper {
         // A plain Kotlin object's own methods are JVM INSTANCE methods on the object's own class, reached
         // through its INSTANCE field (08-02 measured fact) -- ModuleFacadeRuntimeBacking's forwarder must
         // therefore GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC.
-        // Phase 31: [decl] here is the OBJECT/COMPANION itself, which never declares its own type
-        // parameters -- [enclosingClassTypeParamNames] is passed IN by the caller (the outer class's type
-        // parameters, when this object is a companion) so a companion method's bound referencing the
-        // outer's type parameter is refused, not crashed on.
         val methods =
             decl.functions
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false, enclosingClassTypeParamNames = enclosingClassTypeParamNames) }
+                .flatMap { mapFunction(decl.fullName, it, jvmOwnerIsStatic = false) }
                 .let { resolveOperatorAliasCollisions(it, decl.fullName) }
                 .let { resolveDefaultOverloadCollisions(it, decl.fullName, decl.location) }
         val values =
@@ -1192,15 +1158,8 @@ class KotlinToScala3Mapper {
         ownerFullName: String,
         fn: KFunctionDecl,
         jvmOwnerIsStatic: Boolean = true,
-        enclosingClassTypeParamNames: Set<String> = emptySet(),
     ): List<Scala3DefDef> {
         val fullName = "$ownerFullName.${fn.name}"
-
-        // Phase 31 / ENCLOSING_CLASS_TYPE_PARAM_BOUND: a method type parameter that SHADOWS an enclosing
-        // class type parameter of the same name must NOT trip the new guard below -- it is a genuinely
-        // different, method-local type parameter, not a reference to the enclosing one. Subtract the
-        // method's own type-param names once, here, before the mapTypeParam loop below ever sees them.
-        val ownEnclosingClassTypeParamNames = enclosingClassTypeParamNames - fn.typeParameters.map { it.name }.toSet()
 
         // FUTURE-01 (found 2026-08-29, previously an UNUSED registry entry -- reified functions were
         // silently mapped as ordinary generic methods with no refusal at all): a `reified` type parameter
@@ -1237,7 +1196,6 @@ class KotlinToScala3Mapper {
                     param,
                     fn.location,
                     ownerIsMethod = true,
-                    enclosingClassTypeParamNames = ownEnclosingClassTypeParamNames,
                 ) ?: return emptyList()
             mappedTypeParams += mapped
         }
@@ -1537,7 +1495,6 @@ class KotlinToScala3Mapper {
         ownerLocation: KSourceLocation = KSourceLocation.UNKNOWN,
         ownerIsClass: Boolean = false,
         ownerIsMethod: Boolean = false,
-        enclosingClassTypeParamNames: Set<String> = emptySet(),
     ): Scala3TypeParam? {
         val variance = mapVariance(param.variance)
 
@@ -1639,23 +1596,6 @@ class KotlinToScala3Mapper {
     ): Boolean =
         bound.typeArguments.any { arg ->
             (arg.isTypeParameterRef && arg.simpleName == paramName) || boundReferencesTypeParam(arg, paramName)
-        }
-
-    /**
-     * The first enclosing-class type-parameter name [bound] references, at its own root or transitively in a
-     * type argument; null when it references none. Deliberately a SEPARATE predicate from
-     * [boundReferencesTypeParam] (which inspects only `bound.typeArguments`, never `bound`'s own root --
-     * BOUNDS-02's self-reference semantics depend on that): `fun <R : OUT>` has `OUT` at the bound's own
-     * ROOT, not nested in a type argument, so a root check is required here.
-     */
-    private fun referencedEnclosingClassTypeParam(
-        bound: KTypeRef,
-        names: Set<String>,
-    ): String? =
-        if (bound.isTypeParameterRef && bound.simpleName in names) {
-            bound.simpleName
-        } else {
-            bound.typeArguments.firstNotNullOfOrNull { referencedEnclosingClassTypeParam(it, names) }
         }
 
     private fun mapVariance(variance: KVariance): Scala3Variance =
