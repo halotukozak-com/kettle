@@ -244,3 +244,35 @@ blockers are OTHER, already-named-or-newly-found v1.5-family gaps, external to t
 (37-01/37-02/37-03 already closed LENS-01 end-to-end at the mapper/pickler level; this plan's own job is to
 measure, not to fix, those other gaps). Per this plan's own honesty mandate, no rung was weakened to force a
 pass.
+
+--------------------------------------------------------------------------------------------------
+Task 2 addendum: the permanent test, default (3.9.0) matrix leg
+
+Command: ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest' --rerun-tasks
+
+Verbatim console tail:
+> Task :kettle-testkit:test
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler no longer crashes the reader(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) PASSED
+
+Http4kConsumerProofTest > a Scala 3 consumer compiles and executes against real http4k Lens generic methods (LENS-01)(Path) PASSED
+
+Http4kConsumerProofTest > real scalac compiles and executes http4k's real data object singletons(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar's sealed data object hierarchies survive mapping(Path) PASSED
+
+Http4kConsumerProofTest > every derived http4k-core tasty loads under the real dotc reader(Path) PASSED
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path) PASSED
+
+BUILD SUCCESSFUL in 35s
+49 actionable tasks: 49 executed
+
+JUnit-XML counts (kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.Http4kConsumerProofTest.xml):
+    tests="7" skipped="0" failures="0" errors="0"
+
+The permanent test (Task 1's own Rung C shape, `injectRoundTrip` + `buildQueryLens`/`buildPathLens` combined
+into one probe, anti-vacuity-guarded) is GREEN on this default leg. See evidence/37-04-lens-rung3-scala-3.3.8.txt
+for the identical result on the 3.3.8 LTS-floor leg.

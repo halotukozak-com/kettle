@@ -1,0 +1,39 @@
+=== 37-04 Task 2: permanent rung-3 Lens consumer test -- 3.3.8 (LTS floor) matrix leg ===
+
+Command: ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest' --rerun-tasks -PscalaTestVersion=3.3.8
+(this repo's own established per-invocation matrix-leg override, per
+.planning/milestones/v1.4-phases/34.1-a1-tag-confusion-family-fix/evidence/34.1-08-gate-scala-3.3.8.txt --
+`kettleScalaLtsVersion=3.3.8` in gradle.properties is the value this flag pins to)
+
+Scala version actually resolved for this run: 3.3.8 (`-Dkettle.scalaOracle.version=3.3.8` on the real Gradle
+Test Executor command line, confirmed live).
+
+Verbatim console tail:
+> Task :kettle-testkit:test
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler no longer crashes the reader(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) PASSED
+
+Http4kConsumerProofTest > a Scala 3 consumer compiles and executes against real http4k Lens generic methods (LENS-01)(Path) PASSED
+
+Http4kConsumerProofTest > real scalac compiles and executes http4k's real data object singletons(Path) PASSED
+
+Http4kConsumerProofTest > the real http4k-core jar's sealed data object hierarchies survive mapping(Path) PASSED
+
+Http4kConsumerProofTest > every derived http4k-core tasty loads under the real dotc reader(Path) PASSED
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path) PASSED
+
+BUILD SUCCESSFUL in 37s
+49 actionable tasks: 49 executed
+
+JUnit-XML counts (kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.Http4kConsumerProofTest.xml):
+    tests="7" skipped="0" failures="0" errors="0"
+
+VERDICT: the new permanent test (`a Scala 3 consumer compiles and executes against real http4k Lens generic
+methods (LENS-01)`) -- asserting Rung C's compile success (the real LENS-01 `BiDiLens.inject` surface plus
+SC2's literal `Query.string()`/`Path.of()` DSL construction, anti-vacuity-guarded) -- is GREEN on the 3.3.8
+LTS-floor matrix leg, identically to the 3.9.0 default leg (see
+evidence/37-04-lens-rung3-scala-3.8.4.txt's own appended default-leg result). All 6 pre-existing
+Http4kConsumerProofTest cases remain green, zero regressions, both legs.
