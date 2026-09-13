@@ -1,0 +1,17 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-companion-fixture.jar
+kettle/companion/Signal.class fields:
+  Companion : Lkettle/companion/Signal$Companion; (access=0x0019)
+  code : I (access=0x0012)
+  READY : Lkettle/companion/Signal; (access=0x0019)
+  DONE : Lkettle/companion/Signal; (access=0x0019)
+  PLAIN : Lkettle/companion/Signal; (access=0x001a)
+kettle/companion/Signal$Companion.class methods:
+  <init>()V
+  getPLAIN()Lkettle/companion/Signal;
+  <init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+kettle/companion/Envelope$Companion.class methods:
+  <init>()V
+  create(Ljava/lang/String;I)Lkettle/companion/Envelope;
+  plainFactory(Ljava/lang/String;)Lkettle/companion/Envelope;
+  <init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V

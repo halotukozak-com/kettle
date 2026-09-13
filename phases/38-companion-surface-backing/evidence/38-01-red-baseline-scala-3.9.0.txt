@@ -1,0 +1,28 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-companion-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7735747368000936813/companion-fixture-derived.jar
+skipped (4): [kettle: kettle/companion/Envelope$.invoke expected kettle/companion/Envelope$Companion.invoke(Ljava/lang/String;I)Lkettle/companion/Envelope;, but that host declares under 'invoke': [], kettle: expected kettle/companion/Envelope$Companion.invoke(Ljava/lang/String;I)Lkettle/companion/Envelope;, but that host declares no such member (the real operator method genuinely does not exist); skipped, kettle: kettle/companion/Signal$.READY expected kettle/companion/Signal$Companion.getREADY()Lkettle/companion/Signal;, but that host declares under 'getREADY': [], kettle: kettle/companion/Signal$.DONE expected kettle/companion/Signal$Companion.getDONE()Lkettle/companion/Signal;, but that host declares under 'getDONE': []]
+mapperUnsupported (0):
+frontEndDiagnostics (0):
+derived .tasty entries: [kettle/companion/Envelope.tasty, kettle/companion/Signal.tasty]
+
+compiled source:
+package kettle.consumer.companion
+object CompanionRedBaseline {
+  def readyCode(): Int = kettle.companion.Signal.READY.code
+  def plainCode(): Int = kettle.companion.Signal.PLAIN.code
+  def envelopeViaApply(): String = kettle.companion.Envelope("a", 1).label
+  def envelopeViaCreate(): String = kettle.companion.Envelope.create("b", 2).label
+}
+
+compile result.success = false
+compile result.errorCount = 1
+FULL COMPILER OUTPUT:
+-- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src4576871465439242652/CompanionRedBaseline.scala:6:62 
+6 |  def envelopeViaCreate(): String = kettle.companion.Envelope.create("b", 2).label
+  |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |          value create is not a member of object kettle.companion.Envelope
+1 error found
+
+
+execution outcomes:
