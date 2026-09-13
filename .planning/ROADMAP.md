@@ -262,9 +262,21 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   Permanent regression test (Rung C, anti-vacuity-guarded) green on both Scala 3 matrix legs (3.9.0 default
   and 3.3.8 LTS floor, 7/7 tests each, 0 failures/errors). Zero production code touched. See
   `.planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md`.
-- [ ] 37-05-PLAN.md — FBOUND-01 engine fix: thread `typeParamBounds` through the `JvmDescriptors`/`JvmErasure`
+- [x] 37-05-PLAN.md — FBOUND-01 engine fix: thread `typeParamBounds` through the `JvmDescriptors`/`JvmErasure`
   duplicate pair and `RuntimeBackingSpec`'s method-forwarder call site, backed by fresh `kotlinc`+`javap`
-  ground truth and a second golden-byte-movement audit.
+  ground truth and a second golden-byte-movement audit — **COMPLETE**: re-measured kotlinc 2.0.21 + javap
+  ground truth this session (F-bound, unbounded control, ordinary-bound control, all matching
+  37-RESEARCH.md verbatim); `descriptorOf`/`methodDescriptor` gain a defaulted `typeParamBounds` parameter,
+  mirrored byte-for-byte in both `JvmDescriptors.kt` and `JvmErasure.kt`, with a non-recursion rule
+  (`descriptorOf(bound, emptyMap())`) making self-referential-bound recursion structurally impossible.
+  `RuntimeBackingSpec`'s method-forwarder call site threads the map; the three ctor-descriptor call sites
+  and `JvmErasure.overloadKey` deliberately keep the empty-map default. Golden-byte audit: 55/446/0/0/0
+  post-fix vs. 55/441/0/0/0 pre-fix, only this plan's own 5 new tests accounting for the delta,
+  `UNEXPECTED: 0`. **Found, not fixed (flagged for 37-06):** `Scala3TypeMapping.BUILTINS` has no
+  `kotlin.Comparable` -> `java.lang.Comparable` entry, so the real mapper-produced bound for
+  `T : Comparable<T>` erases to `Lkotlin/Comparable;`, not the kotlinc-measured `Ljava/lang/Comparable;` --
+  37-06 must resolve this before its own `FBoundAcceptanceTest` end-to-end flip can pass. See
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md`.
 - [ ] 37-06-PLAN.md — FBOUND-01 mapper half: NARROW (not delete) `FBOUNDED_METHOD_TYPE_PARAMETER` to
   `remainingBounds.size > 1`, add the Wave-0 narrowing-boundary regression test, and flip
   `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute (`maxOf[Int](3, 7) == 7`) proof.
@@ -395,7 +407,7 @@ ROADMAP CREATED 2026-09-12).
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 | 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 3/7            | In Progress | -          |
+| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 5/7            | In Progress | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |

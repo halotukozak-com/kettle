@@ -2,7 +2,37 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 37 plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE 2026-09-13 -- measured
+status: "Phase 37 plan 37-05 (FBOUND-01 engine fix) COMPLETE 2026-09-13 -- re-measured kotlinc 2.0.21 +
+  javap ground truth this session for a self-referencing F-bound (T : Comparable<T> -> descriptor
+  (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;), an unbounded control (Object), and
+  an ordinary non-self-referencing bound control (T : Named -> (LNamed;)LNamed;), all confirming
+  37-RESEARCH.md's prior claim verbatim. Threaded a defaulted typeParamBounds: Map<String, Scala3TypeRef>
+  parameter through the documented duplicate pair JvmDescriptors.descriptorOf/methodDescriptor and
+  JvmErasure.descriptorOf (mirrored byte-for-byte in both files), with a non-recursion rule
+  (descriptorOf(bound, emptyMap()) on the inner recursive call) making self-referential-bound recursion
+  structurally impossible. RuntimeBackingSpec's module-facade method-forwarder call site (the ONE call site
+  in scope) now supplies this map via def.typeParams.associate { it.name to it.upperBound }; the three
+  ctor-descriptor call sites and JvmErasure.overloadKey (the DEFARG-02 collision guard) deliberately keep
+  the empty-map default (grep -c typeParamBounds RuntimeBackingSpec.kt == 2, no speculative widening). 5 new
+  RED-then-GREEN unit tests in JvmDescriptorsTest pin the target behavior. Golden-byte-movement audit:
+  55/446/0/0/0 post-fix vs. 55/441/0/0/0 pre-fix (37-01's own post-fix baseline), only this plan's own 5 new
+  tests accounting for the delta, UNEXPECTED: 0. FOUND, NOT FIXED (flagged for plan 37-06): kettle-mapper's
+  Scala3TypeMapping.BUILTINS table has no kotlin.Comparable -> java.lang.Comparable entry (unlike
+  kotlin.CharSequence/Iterable/List/etc., which ARE present) -- the real KotlinToScala3Mapper-produced bound
+  for T : Comparable<T> is Scala3TypeRef(\"kotlin\", \"Comparable\", ...), which this plan's own descriptorOf
+  correctly erases (by dropping type arguments, an unchanged pre-existing branch) to Lkotlin/Comparable;,
+  NOT the kotlinc-measured Ljava/lang/Comparable; -- a real descriptor mismatch that would still make
+  RuntimeBackingSpec skip the forwarder for the actual self-referencing Comparable shape until 37-06
+  resolves it. Not fixed here: outside this plan's frozen files_modified boundary (JvmDescriptors.kt/
+  JvmErasure.kt/RuntimeBackingSpec.kt/the test file/two evidence files only, not Scala3TypeMapping.kt).
+  FBOUND-01 is NOT ticked in REQUIREMENTS.md by this plan -- only plan 37-07 (the phase's closing plan)
+  does that. Commits: e56b1b1 (Task 1 RED tests + kotlinc/javap measurement), 3dafc81 (Task 2 the fix),
+  41757b8 (Task 3 golden-byte-movement audit). See
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md. NEXT STEP: plan 37-06 (FBOUND-01 mapper
+  half: narrow, not delete, FBOUNDED_METHOD_TYPE_PARAMETER to the single-bound case, add the Wave-0
+  narrowing-boundary regression test, resolve the kotlin.Comparable BUILTINS gap found above, and flip
+  FBoundAcceptanceTest's MaxOf test to a real compile+execute proof).
+  // PRIOR: Phase 37 plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE 2026-09-13 -- measured
   rungs A (bare BiDiLens[Request,String] reference), B (the literal LENS-01 fun <R : OUT> inject(...)
   acceptance surface), C (SC2's literal Query.string()/Path.of() DSL construction, via LensSpecKt.string(Query)
   -- a top-level Kotlin extension function maps to a plain leading parameter, never a Scala 3 extension
@@ -125,26 +155,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
-Plan: 4 of 7 in current phase
-Status: Plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE. 3 plans remain in Phase 37
-  (37-05 through 37-07).
-Last activity: 2026-09-13 — Executed plan 37-04: measured rungs A/B/C/D against real, unmodified
-  http4k-core-6.58.0.0. Rungs A (bare reference), B (the literal LENS-01 fun <R : OUT> inject surface), and
-  C (SC2's literal Query.string()/Path.of() DSL construction) all compile -Werror clean. Rung D (real JVM
-  execution) is honestly BLOCKED by two non-LENS-01 gaps: an unnamed Query$ module-facade supertype defect
-  (new finding) and COMPANION-02 (Request.create bridging, Phase 38's scope) — both root-caused via javap on
-  the real derived jar. Landed one permanent, anti-vacuity-guarded test asserting Rung C, green on both
-  Scala 3 matrix legs. LENS-01 is proven at compile time for its own surface (37-01+37-02+37-03+37-04) but
-  not yet ticked in REQUIREMENTS.md. Plan 37-05 is next (FBOUND-01 engine fix).
+Plan: 5 of 7 in current phase
+Status: Plan 37-05 (FBOUND-01 engine fix) COMPLETE. 2 plans remain in Phase 37 (37-06, 37-07).
+Last activity: 2026-09-13 — Executed plan 37-05: re-measured kotlinc+javap ground truth, threaded a
+  typeParamBounds map through JvmDescriptors/JvmErasure's duplicate pair and RuntimeBackingSpec's
+  method-forwarder call site. A bounded type parameter now erases to its bound's raw erasure instead of
+  Object. Golden-byte audit UNEXPECTED: 0. Found (not fixed, flagged for 37-06): Scala3TypeMapping.BUILTINS
+  has no kotlin.Comparable -> java.lang.Comparable entry. FBOUND-01 is engine-side proven for the erasure
+  mechanism but not yet ticked in REQUIREMENTS.md. Plan 37-06 is next (FBOUND-01 mapper half).
 
-Progress: [███░░░░░░░] 23% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
-  fully done, Phase 37 in progress at 4/7 plans)
+Progress: [███░░░░░░░] 24% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
+  fully done, Phase 37 in progress at 5/7 plans)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 6 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03, 37-04)
+- v1.5: 7 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03, 37-04, 37-05)
 
 **By Milestone:**
 
@@ -155,14 +182,14 @@ Progress: [███░░░░░░░] 23% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 6 | In progress |
+| v1.5 | 6 | 7 | In progress |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
   day as v1.5's own kickoff. Phase 37 plan 01 (LENS-01 engine fix) completed 2026-09-13, ~14 min. Phase 37
   plan 02 (robustness-fixture addendum) completed 2026-09-13, ~20 min. Phase 37 plan 03 (LENS-01 mapper
   half) completed 2026-09-13, ~55 min. Phase 37 plan 04 (LENS-01 rung-3 consumer-surface measurement)
-  completed 2026-09-13, ~30 min.
+  completed 2026-09-13, ~30 min. Phase 37 plan 05 (FBOUND-01 engine fix) completed 2026-09-13, ~40 min.
 
 *Updated after each plan completion*
 
@@ -214,6 +241,13 @@ Recent decisions affecting current work:
   example names, absent from the derived `Request$` facade which only forwards `invoke`/`apply`). Both are
   named explicitly in the permanent test's own KDoc and in `evidence/37-04-lens-rung3-scala-3.8.4.txt` for
   Phase 38/41 to pick up — carried forward, not silently dropped.
+- Plan 37-05 (2026-09-13): `descriptorOf`/`methodDescriptor`'s new `typeParamBounds` parameter is threaded
+  into ONLY `RuntimeBackingSpec`'s module-facade method-forwarder call site — the three ctor-descriptor call
+  sites and `JvmErasure.overloadKey` (the DEFARG-02 collision guard) deliberately keep the empty-map
+  default, per 37-RESEARCH.md's own "Anti-Patterns to Avoid" (do not widen speculatively). The
+  non-recursion rule (`descriptorOf(bound, emptyMap())` on the inner recursive call, never threading the
+  original map through) is a STRUCTURAL guarantee, not merely a tested one — plan 37-06 relies on this when
+  narrowing the mapper's own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse.
 
 ### Pending Todos
 
@@ -221,7 +255,20 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 37 is 4/7 plans complete; plan 37-05 (FBOUND-01 engine fix) is next.
+No active blockers. Phase 37 is 5/7 plans complete; plan 37-06 (FBOUND-01 mapper half) is next.
+
+**Non-blocking, new finding (37-05, 2026-09-13):** `kettle-mapper`'s `Scala3TypeMapping.BUILTINS` table has
+no entry mapping `kotlin.Comparable` to `java.lang.Comparable` (unlike `kotlin.CharSequence`/`Iterable`/
+`List`/etc., which ARE present). The real `KotlinToScala3Mapper.mapTypeParam`-produced upper bound for a
+Kotlin `T : Comparable<T>` is therefore `Scala3TypeRef("kotlin", "Comparable", ...)`, which
+`JvmDescriptors.descriptorOf` (correctly, per its own unchanged applied-type-drop-args branch) erases to
+`Lkotlin/Comparable;` — NOT the real kotlinc-measured `Ljava/lang/Comparable;`. This is a real descriptor
+mismatch that would still make `RuntimeBackingSpec` skip the module-facade forwarder for the actual
+self-referencing `Comparable` shape, even after plan 37-05's own fix. Not fixed by 37-05 (outside its frozen
+`files_modified` boundary — `Scala3TypeMapping.kt` was not in scope). **Plan 37-06 must resolve this** (e.g.
+add the missing `BUILTINS` entry) before its own `FBoundAcceptanceTest.kt` `MaxOf` end-to-end
+compile+execute flip can pass. Full detail:
+`.planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md`.
 
 **Non-blocking, new finding (37-04, 2026-09-13):** the derived `org/http4k/lens/Query$.class` module-facade
 (Kettle's synthetic Scala-module wrapper for a plain Kotlin `object X : SomeGenericSuperclass(...)`, as
@@ -270,18 +317,20 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-13 — Executed 37-04-PLAN.md (Phase 37's fourth plan): Task 1 (`af36072`) measured
-  rungs A/B/C/D against real, unmodified `org.http4k:http4k-core:6.58.0.0` in a scratch probe. Rungs A (bare
-  reference), B (the literal `fun <R : OUT> inject(...)` LENS-01 surface), and C (SC2's literal
-  `Query.string()`/`Path.of()` DSL construction, real spelling `LensSpecKt.string(Query)`) all compiled
-  `-Werror` clean. Rung D (real JVM execution) failed on both attempted paths; extracted and `javap`'d the
-  actual derived jar to root-cause both: a new, unnamed `Query$` module-facade supertype-backing defect, and
-  COMPANION-02 (`Request.create(...)` bridging). Task 2 (`14e3fe2`) replaced the scratch probe with one
-  permanent, anti-vacuity-guarded test asserting Rung C, run STRICTLY SEQUENTIALLY on both Scala 3 matrix
-  legs (3.9.0 default, 3.3.8 LTS floor) — both `BUILD SUCCESSFUL`, 7/7 tests, 0 failures/errors each, zero
-  production code touched.
-Stopped at: Plan 37-04 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md.
-  Next: plan 37-05 (FBOUND-01 engine fix: thread `typeParamBounds` through `JvmDescriptors`/`JvmErasure` and
-  `RuntimeBackingSpec`'s method-forwarder call site, backed by fresh `kotlinc`+`javap` ground truth and a
-  second golden-byte-movement audit).
-Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md
+Last session: 2026-09-13 — Executed 37-05-PLAN.md (Phase 37's fifth plan): Task 1 (`e56b1b1`) re-measured
+  real kotlinc 2.0.21 + javap ground truth (F-bound, unbounded control, ordinary-bound control) and added 5
+  RED unit tests to `JvmDescriptorsTest` (compileTestKotlin failed naming the not-yet-existing
+  `typeParamBounds` parameter). Task 2 (`3dafc81`) threaded a defaulted `typeParamBounds: Map<String,
+  Scala3TypeRef>` parameter through `JvmDescriptors.descriptorOf`/`methodDescriptor` and
+  `JvmErasure.descriptorOf` (mirrored byte-for-byte in both files), with a non-recursion rule
+  (`descriptorOf(bound, emptyMap())`), and threaded the map into `RuntimeBackingSpec`'s module-facade
+  method-forwarder call site only — `:kettle-mapper:test`/`:kettle-tasty-emitter:test` both green. Task 3
+  (`41757b8`) ran the golden-byte-movement audit: 55/446/0/0/0 post-fix vs. 55/441/0/0/0 pre-fix, `tests: +5`
+  fully accounted for, `UNEXPECTED: 0`. Found (not fixed, flagged for 37-06):
+  `Scala3TypeMapping.BUILTINS` has no `kotlin.Comparable` -> `java.lang.Comparable` entry.
+Stopped at: Plan 37-05 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md.
+  Next: plan 37-06 (FBOUND-01 mapper half: narrow, not delete, `FBOUNDED_METHOD_TYPE_PARAMETER` to the
+  single-bound case, add the Wave-0 narrowing-boundary regression test, resolve the `kotlin.Comparable`
+  `BUILTINS` gap found by 37-05, and flip `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute
+  proof).
+Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md
