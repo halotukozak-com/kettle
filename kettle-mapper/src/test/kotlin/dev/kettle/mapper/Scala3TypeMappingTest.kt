@@ -47,6 +47,7 @@ class Scala3TypeMappingTest {
                 "kotlin.Double" to "scala.Double",
                 "kotlin.String" to "java.lang.String",
                 "kotlin.CharSequence" to "java.lang.CharSequence",
+                "kotlin.Comparable" to "java.lang.Comparable",
                 "kotlin.collections.Iterable" to "java.lang.Iterable",
                 "kotlin.collections.MutableIterable" to "java.lang.Iterable",
                 "kotlin.collections.Iterator" to "java.util.Iterator",
