@@ -1,0 +1,65 @@
+Phase 37 Plan 06 (FBOUND-01, mapper half) -- rung-3 MaxOf compile+execute proof, Scala 3.3.8 LTS leg
+=====================================================================================================
+
+Measured: 2026-09-13 (strictly sequential, run immediately after the 3.8.4 leg's own BUILD SUCCESSFUL).
+Git HEAD sha: bd60b5fa7710930b4ab9a0c28541681024177aec (identical to the 3.8.4 leg -- no working-tree change
+between the two runs).
+
+Command (exact, verbatim, matching this project's own documented LTS-floor invocation shape from
+`.planning/milestones/v1.4-phases/34.1-a1-tag-confusion-family-fix/evidence/34.1-08-gate-scala-3.3.8.txt`):
+
+  ./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.FBoundAcceptanceTest' \
+    --rerun-tasks -PscalaTestVersion=3.3.8
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 23s" / "16 actionable tasks: 16 executed"
+
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.FBoundAcceptanceTest.xml:
+  tests="4" skipped="0" failures="0" errors="0"
+
+Identical to the 3.8.4 leg's own totals (4/4/0/0) -- the correct full-matrix signature: this test set adds
+no version-conditional behavior, so both legs must (and do) reproduce the same numbers.
+
+All 4 FBoundAcceptanceTest cases green, including the flipped rung-3 test:
+  - an applied f-bound component inside a class-level multi-bound is also refused (Comparable of T triggers the same guard) -- PASSED
+  - a class-level multi-bound of PLAIN (non-applied) traits is unaffected (Phase 15 shape) -- PASSED
+  - a class-level applied f-bound is refused with a located diagnostic, not emitted broken -- PASSED
+  - a single-bound f-bounded method type parameter compiles and executes from real Scala 3 (FBOUND-01) -- PASSED
+
+## Scala consumer source (identical to the 3.8.4 leg)
+
+  package kettle.consumer
+  object Run3:
+    def run: Int = kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7)
+
+`compiled.success == true` on this LTS floor too; `ScalaOracle.invokeObjectMethod` executes
+`kettle.consumer.Run3.run` on a real JVM and returns the concrete value `7`. See the 3.8.4 leg's own
+evidence file (`37-06-maxof-rung3-scala-3.8.4.txt`) for the full "why java.lang.Integer, not Int" account
+(a real, pre-existing Scala 3 type-system fact -- scala.Int is not itself Comparable[Int], only its boxed
+java.lang.Integer form is -- unrelated to Kettle and identical across both matrix legs) and the standalone
+`ScalaOracle`-probe measurement backing that claim.
+
+## The javap-measured, ACTUAL emitted forwarder descriptor for MaxOf.maxOf
+
+The TASTY/class-file emission itself is produced by kotlinc + the Kettle compiler plugin, not by the Scala
+oracle -- this descriptor is identical across both matrix legs (it never depends on which scalac version
+later reads the classpath). Re-confirmed this leg by the same javap extraction Task 3 performed:
+
+  public final class kettle.sample.MaxOf$ {
+    public static final kettle.sample.MaxOf$ MODULE$;
+      descriptor: Lkettle/sample/MaxOf$;
+    private kettle.sample.MaxOf$();
+      descriptor: ()V
+
+    public java.lang.Comparable maxOf(java.lang.Comparable, java.lang.Comparable);
+      descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+    public boolean equals(java.lang.Object);
+      descriptor: (Ljava/lang/Object;)Z
+
+    static {};
+      descriptor: ()V
+  }
+
+`(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` -- matching kotlinc's real descriptor
+(37-05 ground truth) on both matrix legs.
