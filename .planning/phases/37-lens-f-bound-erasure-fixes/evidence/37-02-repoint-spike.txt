@@ -1,0 +1,158 @@
+=== 37-02 Task 1: Measurement spike -- CLASS-level dangling bound still throws after 37-01's fix ===
+
+--------------------------------------------------------------------------------------------------
+1. BEFORE run (staleness proof): the ORIGINAL, un-re-pointed PerUnitEmissionRobustnessTest, run
+   AFTER plan 37-01's fix landed (commits 18a7df6, 7ded714, df811ea):
+
+   Command: ./gradlew :kettle-consumer:test --tests 'dev.kettle.consumer.PerUnitEmissionRobustnessTest' --rerun-tasks
+
+   Verbatim console tail:
+
+> Task :kettle-consumer:test
+
+PerUnitEmissionRobustnessTest > the other units still derive into the completed jar despite the throwing unit(Path) FAILED
+    org.opentest4j.AssertionFailedError at PerUnitEmissionRobustnessTest.kt:182
+
+PerUnitEmissionRobustnessTest > the emission-failure skip message names the unit and the causing exception(Path) FAILED
+    java.util.NoSuchElementException at PerUnitEmissionRobustnessTest.kt:191
+
+PerUnitEmissionRobustnessTest > a throwing unit is recorded as a located skip instead of aborting the whole jar(Path) FAILED
+    org.opentest4j.AssertionFailedError at PerUnitEmissionRobustnessTest.kt:170
+
+4 tests completed, 3 failed
+
+> Task :kettle-consumer:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-consumer:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-consumer/build/reports/tests/test/index.html
+
+BUILD FAILED in 21s
+23 actionable tasks: 23 executed
+
+   CONFIRMED: exactly the predicted staleness. `derive(tmp).skipped` is now EMPTY -- the METHOD-level
+   trigger (LensInjector.inject's own type parameter R) no longer throws, because plan 37-01 threaded
+   `defDef`'s real enclosing owner all the way through `selfAwareConstructorLevelTypeParam` ->
+   `upperBoundTreePicked` -> `selfAwareTypeRef` -> `typeRef`, so `requireNotNull(owner)` now resolves
+   cleanly instead of throwing for this path. `AssertionFailedError` (expected skipped.size == 1, got 0)
+   and `NoSuchElementException` (skipped.single() on an empty list) are exactly the failure shapes this
+   predicts. Not a false staleness signal -- proceeding to the re-point spike as planned.
+
+--------------------------------------------------------------------------------------------------
+2. The exact forging code used in the spike (a throwaway `@Test` temporarily added to
+   PerUnitEmissionRobustnessTest.kt, deleted before this evidence file was committed):
+
+private fun spikeInjectDanglingClassTypeParameterBound(
+    classBytes: ByteArray,
+    typeParamName: String,
+    danglingId: Int = 999,
+): ByteArray {
+    val node = classNodeOf(classBytes)
+    val annotation =
+        (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+            ?: error("no @Metadata annotation on ${node.name}")
+    val original =
+        Metadata(
+            kind = annotation.annotationValue<Int>("k"),
+            metadataVersion = annotation.annotationValue<List<Int>>("mv")?.toIntArray(),
+            data1 = annotation.annotationValue<List<String>>("d1")?.toTypedArray(),
+            data2 = annotation.annotationValue<List<String>>("d2")?.toTypedArray(),
+            extraString = annotation.annotationValue<String>("xs"),
+            packageName = annotation.annotationValue<String>("pn"),
+            extraInt = annotation.annotationValue<Int>("xi"),
+        )
+    val parsed = KotlinClassMetadata.readStrict(original) as KotlinClassMetadata.Class
+    val typeParam = parsed.kmClass.typeParameters.single { it.name == typeParamName }   // <-- CLASS scope
+    typeParam.upperBounds.clear()
+    typeParam.upperBounds += KmType().apply { classifier = KmClassifier.TypeParameter(danglingId) }
+    val patched = parsed.write()
+
+    annotation.setAnnotationValue("k", patched.kind)
+    annotation.setAnnotationValue("mv", patched.metadataVersion.toList())
+    annotation.setAnnotationValue("d1", patched.data1.toList())
+    annotation.setAnnotationValue("d2", patched.data2.toList())
+    annotation.setAnnotationValue("xi", patched.extraInt)
+
+    val writer = ClassWriter(0)
+    node.accept(writer)
+    return writer.toByteArray()
+}
+
+   Invoked as: spikeInjectDanglingClassTypeParameterBound(bytes, typeParamName = "IN") on
+   kettle/robustness/LensInjector.class's compiled bytecode, forging LensInjector's own CLASS type
+   parameter IN's upper bound into a dangling KmClassifier.TypeParameter(999) reference -- the only
+   change from the existing method-scoped helper is `parsed.kmClass.typeParameters.single { it.name ==
+   typeParamName }` replacing the two `function.`-scoped lines.
+
+   The spike test then (a) called the REAL `DerivedJarAssembler.assemble(...)` entry point to confirm
+   ROBUST-01 still catches the throw into `result.skipped` exactly as production does, and (b) made a
+   second, direct call through the SAME real, unmodified pipeline components
+   (`MetadataModuleExtractor.extractFrom` -> `KotlinToScala3Mapper().map` ->
+   `Scala3TastyEmitter().writeTo`) bypassing ONLY `DerivedJarAssembler`'s per-unit try/catch, purely to
+   capture the raw, uncaught exception's full stack trace for this evidence file (DerivedJarAssembler's
+   own skip-message format intentionally omits the stack trace, per its own KDoc "no stack trace,
+   just class + message").
+
+   Command: ./gradlew :kettle-consumer:test --tests 'dev.kettle.consumer.PerUnitEmissionRobustnessTest.spike CLASS-level dangling bound still throws' --rerun-tasks
+   Result: BUILD SUCCESSFUL (both spike assertions -- `assembled.skipped.isNotEmpty()` and
+   `raw != null` -- passed).
+
+--------------------------------------------------------------------------------------------------
+3. The resulting `skipped` message, VERBATIM (from `assembled.skipped`, the real `assemble()` path):
+
+assembled.skipped=[kettle: kettle.robustness.LensInjector emission failed (IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it); unit skipped from the derived jar]
+
+   Contains all three required phrases: "has no enclosing class to qualify it",
+   "kettle.robustness.LensInjector", "IllegalArgumentException". IDENTICAL shape to the METHOD-level
+   trigger's pre-37-01 message (compare `.planning/phases/36-per-unit-derivation-robustness/evidence/
+   36-01-red-before-fix.txt`), only the pickler call path underneath differs (see section 5).
+
+--------------------------------------------------------------------------------------------------
+4. The full stack trace, VERBATIM (from the direct, uncaught pipeline call -- captured for evidence
+   only, bypassing DerivedJarAssembler's per-unit catch, which itself is unmodified and still catches
+   this exact exception into the message in section 3 above):
+
+java.lang.IllegalArgumentException: type-parameter reference 'T999' has no enclosing class to qualify it
+	at dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1161)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef(Scala3TreePickler.kt:1410)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default(Scala3TreePickler.kt:1402)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:995)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1104)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.primaryConstructor(Scala3TreePickler.kt:353)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickleClass(Scala3TreePickler.kt:153)
+	at dev.kettle.emitter.pickle.Scala3TreePickler.pickle(Scala3TreePickler.kt:134)
+	at dev.kettle.emitter.Scala3TastyEmitter.emit(Scala3TastyEmitter.kt:44)
+	at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:76)
+	at dev.kettle.consumer.PerUnitEmissionRobustnessTest.spike CLASS-level dangling bound still throws(PerUnitEmissionRobustnessTest.kt:257)
+	... (JUnit/Gradle worker + reflection frames omitted below this point -- irrelevant to the pickler
+	    call chain; every kettle-owned frame above this line is reproduced verbatim from the raw capture)
+
+   The current (post-37-01) line number for the `requireNotNull(owner)` throw site is
+   `Scala3TreePickler.kt:1161` (it was `:1146` before 37-01 added the `owner` parameter threading,
+   shifting downstream line numbers -- confirmed by comparing against
+   `.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-red-before-fix.txt`'s
+   `Scala3TreePickler.kt:1146` capture, same guard, pre-37-01 line numbering).
+
+--------------------------------------------------------------------------------------------------
+5. Which pickler path carried it, CONFIRMED FROM THE STACK (not inferred):
+
+   dev.kettle.emitter.pickle.Scala3TreePickler.primaryConstructor(Scala3TreePickler.kt:353)
+     -> dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareConstructorLevelTypeParam(Scala3TreePickler.kt:1104)
+     -> dev.kettle.emitter.pickle.Scala3TreePickler.upperBoundTreePicked(Scala3TreePickler.kt:995)
+     -> dev.kettle.emitter.pickle.Scala3TreePickler.selfAwareTypeRef$default / selfAwareTypeRef(Scala3TreePickler.kt:1402/1410)
+     -> dev.kettle.emitter.pickle.Scala3TreePickler.typeRef(Scala3TreePickler.kt:1161)  [requireNotNull(owner) throws here]
+
+   This is EXACTLY `primaryConstructor`'s call site (Scala3TreePickler.kt line ~353, `owner = null`,
+   commented "Phase 37 (LENS-01), DELIBERATE"), NOT `defDef`'s call site (which plan 37-01 fixed to pass
+   the real owner). Confirms 37-RESEARCH.md's Pitfall 3 / Open Question 2 recommendation exactly:
+   forging the dangling bound onto a CLASS-level type parameter (`IN`) reaches `primaryConstructor`'s
+   still-`owner = null` re-pickling of the class's own type parameters, not `defDef`'s now-fixed method-
+   level path -- so the trigger keeps throwing the identical exception shape after 37-01.
+
+--------------------------------------------------------------------------------------------------
+VERDICT: The CLASS-level dangling bound trigger (forged onto LensInjector's own type parameter IN)
+DOES still throw, via primaryConstructor's deliberately-preserved owner = null path, after plan 37-01's
+fix. Proceeding to Task 2: re-point the real fixture from the method-level trigger (R) to this
+class-level trigger (IN).
