@@ -2,10 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 36 (Per-Unit Derivation Robustness) COMPLETE 2026-09-12 -- ROBUST-01 Validated, 2 plans,
+status: "Phase 37 plan 37-01 (LENS-01 engine fix) COMPLETE 2026-09-13 -- threaded the real enclosing owner
+  through Scala3TreePickler.defDef's type-parameter-bound chain (selfAwareConstructorLevelTypeParam/
+  upperBoundTreePicked/andTypePicked); a method type parameter bounded by an enclosing class's own type
+  parameter (http4k's LensInjector<IN, OUT> shape) now emits real, scalac-accepted TASTY.
+  primaryConstructor's own call site deliberately keeps owner = null so a class-level dangling bound still
+  throws. Golden-byte audit: 55/441/0/0/0 post-fix vs. 54/438/0/0/0 pre-fix, delta fully accounted for by
+  this plan's own 3 new tests, UNEXPECTED: 0. Commits: 18a7df6 (RED test + baseline), 7ded714 (the fix),
+  df811ea (golden-movement audit). See
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md. NEXT STEP: plan 37-02 (re-point Phase
+  36's PerUnitEmissionRobustnessTest dangling-bound trigger from the now-fixed METHOD-level path onto a
+  CLASS-level type parameter -- required per this plan's own output spec, since the METHOD-level trigger
+  used by that test now resolves cleanly instead of throwing).
+  // PRIOR: Phase 36 (Per-Unit Derivation Robustness) COMPLETE 2026-09-12 -- ROBUST-01 Validated, 2 plans,
   full blanket gate green (:kettle-consumer:check + :kettle-testkit:test), frozen boundary honored (only
-  kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt changed). NEXT STEP:
-  /gsd:plan-phase 37.
+  kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt changed).
   // PRIOR: v1.5 Engine Gap Closure ROADMAP CREATED 2026-09-12. 6 phases (36-41), 8 requirements
   (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01, VARARG-01, EXAMPLE-02),
   100% coverage, zero orphaned requirements. Phase 36 (Per-Unit Derivation Robustness) is next, lands
@@ -61,22 +72,22 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
-Plan: 0 of TBD in current phase
-Status: Phase 37 context gathered (37-CONTEXT.md), ready to plan
-Last activity: 2026-09-12 — Phase 37 context gathered (auto mode). IMPORTANT correction found: LENS-01 no
-  longer throws at emission time (v1.4 Phase 31's own mapper refuse already intercepts it) — the real fix
-  is threading owner into Scala3TreePickler's defDef type-param-bound pickling + removing the now-obsolete
-  KotlinToScala3Mapper refuse, not "stop a crash." See 37-CONTEXT.md and the
-  project_kettle_lens01_already_refused memory.
+Plan: 1 of 7 in current phase
+Status: Plan 37-01 (LENS-01 engine fix) COMPLETE. 6 plans remain in Phase 37 (37-02 through 37-07).
+Last activity: 2026-09-13 — Executed plan 37-01: threaded the real enclosing owner through
+  Scala3TreePickler's defDef type-parameter-bound pickling chain, landing a RED-first real-scalac
+  acceptance test and a golden-byte-movement audit (UNEXPECTED: 0). Plan 37-02 must now re-point Phase
+  36's PerUnitEmissionRobustnessTest dangling-bound trigger onto a CLASS-level type parameter, since the
+  METHOD-level trigger it currently uses no longer throws after this fix.
 
-Progress: [█░░░░░░░░░] 17% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
-  done)
+Progress: [█░░░░░░░░░] 18% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
+  fully done, Phase 37 in progress at 1/7 plans)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 2 plans completed so far (36-01, 36-02)
+- v1.5: 3 plans completed so far (36-01, 36-02, 37-01)
 
 **By Milestone:**
 
@@ -87,11 +98,11 @@ Progress: [█░░░░░░░░░] 17% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 2 | In progress |
+| v1.5 | 6 | 3 | In progress |
 
 **Recent Trend:**
-- v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12,
-  same day as v1.5's own kickoff.
+- v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
+  day as v1.5's own kickoff. Phase 37 plan 01 (LENS-01 engine fix) completed 2026-09-13, ~14 min.
 
 *Updated after each plan completion*
 
@@ -111,6 +122,11 @@ Recent decisions affecting current work:
 - Phase 37 batches LENS-01 + FBOUND-01 (same pickler/erasure territory); Phase 38 batches COMPANION-01 +
   COMPANION-02 (suspected shared root cause); Phase 39 (DEFAULTBRIDGE-01) and Phase 40 (VARARG-01) are
   each independent root-cause investigations; Phase 41 is the milestone's closing acceptance phase.
+- Plan 37-01 (2026-09-13): `primaryConstructor`'s call site deliberately keeps `owner = null` while only
+  `defDef` receives the real enclosing owner — a class is not its own enclosing class, and
+  `ctorTypeParamLabels` already resolves a class's own-type-parameter self-references before `typeRef`'s
+  owner branch is ever reached. This asymmetry is deliberate and load-bearing for plan 37-02's re-point
+  (see Blockers/Concerns below).
 
 ### Pending Todos
 
@@ -118,10 +134,13 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-`PerUnitEmissionRobustnessTest`'s deliberately-throwing trigger IS the still-open LENS-01 bug. Phase 37
-fixes LENS-01, which will make that test FAIL LOUDLY by design (36-RESEARCH.md Pitfall 3). Phase 37 MUST
-re-point the trigger at a still-open gap or a synthetic fault-injection seam — never delete the
-`skipped.isNotEmpty()` assertions, which are ROBUST-01's only regression coverage.
+**ACTIVE, CONFIRMED (37-01, 2026-09-13):** `PerUnitEmissionRobustnessTest`'s synthetic dangling-bound
+trigger (a forged `@kotlin.Metadata` dangling type-parameter-id bound, landed 36-01) sits at a METHOD-level
+type parameter — the exact path plan 37-01 just fixed. That trigger will now resolve cleanly instead of
+throwing, silently disabling ROBUST-01's only regression coverage unless re-pointed. Plan 37-02 MUST
+re-point the trigger onto a CLASS-level type parameter (`primaryConstructor`'s call site, which 37-01
+deliberately keeps at `owner = null` and verified still throws — see 37-01's own Test 3) — never delete the
+`skipped.isNotEmpty()` assertions.
 
 **RESOLVED (36-01, 2026-09-12):** Plan 36-01's Task 2 regression fixture could not reproduce LENS-01 (the
 `Lens owner=null` emission-time throw) at `DerivedJarAssembler`'s catch site — `kettle-mapper`'s
@@ -141,11 +160,15 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-12 — Completed 36-02-PLAN.md (Phase 36's closing plan): ran the full blanket gate
-  strictly sequentially (`:kettle-consumer:check` 24/24 fresh tasks, `:kettle-testkit:test` 223/223 tests,
-  both BUILD SUCCESSFUL), proved the frozen boundary (only `kettle-consumer/src/main/kotlin/dev/kettle/
-  consumer/DerivedJarAssembler.kt` changed all phase), wrote `36-GATE-EVIDENCE.md` with four PASS verdicts,
-  and ticked `ROBUST-01` `[x]`/Validated in REQUIREMENTS.md.
-Stopped at: Phase 36 COMPLETE — see .planning/phases/36-per-unit-derivation-robustness/36-02-SUMMARY.md.
-  Next: `/gsd:plan-phase 37` (Lens & F-Bound Erasure Fixes, LENS-01 + FBOUND-01).
-Resume file: .planning/phases/36-per-unit-derivation-robustness/36-02-SUMMARY.md
+Last session: 2026-09-13 — Executed 37-01-PLAN.md (Phase 37's first plan): Task 1 (`18a7df6`) landed a RED
+  real-scalac acceptance test (`EnclosingClassTypeParamBoundShapeAcceptanceTest`, 2 positive + 1
+  anti-vacuity control) plus a pre-fix `:kettle-tasty-emitter:test` baseline (54 classes/438 tests/0/0/0).
+  Task 2 (`7ded714`) threaded `owner: Scala3ClassDef?` through `selfAwareConstructorLevelTypeParam`/
+  `upperBoundTreePicked`/`andTypePicked`, with `defDef`'s call site now passing its real owner and
+  `primaryConstructor`'s call site keeping an explicit, commented `owner = null`; all 3 new tests went
+  green. Task 3 (`df811ea`) ran the full golden-byte-movement audit (55/441/0/0/0 post-fix, delta fully
+  attributable to this plan's own 3 tests, `UNEXPECTED: 0`).
+Stopped at: Plan 37-01 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md.
+  Next: plan 37-02 (Phase 36 addendum: re-point `PerUnitEmissionRobustnessTest`'s dangling-bound trigger
+  from the now-fixed METHOD-level path onto a CLASS-level type parameter).
+Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md
