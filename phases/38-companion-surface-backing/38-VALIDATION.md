@@ -1,9 +1,9 @@
 ---
 phase: 38
 slug: companion-surface-backing
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: approved
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-09-13
 ---
 
