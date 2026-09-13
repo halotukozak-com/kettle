@@ -1,0 +1,103 @@
+Phase 37 Plan 06 (FBOUND-01, mapper half) -- rung-3 MaxOf compile+execute proof, Scala 3.8.4 leg
+==================================================================================================
+
+Measured: 2026-09-13
+Git HEAD sha (at the moment this leg was run, immediately after Task 3's own commit prep, includes
+all of this plan's prior commits: b786bfc Wave-0 RED test, 8f76052 the guard narrowing, bd60b5f the
+Scala3TypeMapping.BUILTINS kotlin.Comparable fix): bd60b5fa7710930b4ab9a0c28541681024177aec
+
+NOTE ON THE LEG LABEL. gradle.properties' kettleScalaLatestVersion was bumped 3.8.4 -> 3.9.0 in Phase 35
+(commit 9e38c53), before this plan ran -- the bare "default leg" today actually resolves to 3.9.0, not
+3.8.4. This evidence file's own name (and 37-04/37-05's identically-named siblings) fixes the LABEL
+"3.8.4" as this project's own non-LTS reference point, so this leg was run with an EXPLICIT
+`-PscalaTestVersion=3.8.4` override rather than the bare (now-3.9.0) default, keeping the filename
+literally true rather than silently mismatched. `-PscalaTestVersion=<X>` is this project's own documented,
+sanctioned per-invocation override mechanism (gradle.properties' own comment) -- no new mechanism invented.
+
+Command (exact, verbatim):
+
+  ./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.FBoundAcceptanceTest' \
+    --rerun-tasks -PscalaTestVersion=3.8.4
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 25s" / "16 actionable tasks: 16 executed"
+
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.FBoundAcceptanceTest.xml:
+  tests="4" skipped="0" failures="0" errors="0"
+
+All 4 FBoundAcceptanceTest cases green, including the flipped rung-3 test:
+  - an applied f-bound component inside a class-level multi-bound is also refused (Comparable of T triggers the same guard) -- PASSED
+  - a class-level multi-bound of PLAIN (non-applied) traits is unaffected (Phase 15 shape) -- PASSED
+  - a class-level applied f-bound is refused with a located diagnostic, not emitted broken -- PASSED
+  - a single-bound f-bounded method type parameter compiles and executes from real Scala 3 (FBOUND-01) -- PASSED
+
+## The flipped test's own five assertions, in order
+
+(a) ZERO Kettle warnings naming "MaxOf" -- `out.kettleWarnings.count { it.contains("MaxOf") } == 0`.
+    PASSED: the FBOUNDED_METHOD_TYPE_PARAMETER refuse no longer fires for this single-bound shape.
+
+(b) `out.files` contains `kettle/sample/MaxOf.tasty` -- PASSED (anti-vacuity: the declaration really
+    emitted).
+
+(c) No runtime-backing skip naming "MaxOf.maxOf" in `out.attribution.runtimeBacking.skipped` -- PASSED.
+    The measured PRE-fix skip string this assertion's own failure message quotes verbatim:
+      "kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;,
+       but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"
+    No such skip exists post-fix.
+
+(d) The Scala consumer source:
+      package kettle.consumer
+      object Run3:
+        def run: Int = kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7)
+    COMPILES (`compiled.success == true`). See "Why java.lang.Integer, not Int" below.
+
+(e) The compiled consumer EXECUTES on a real JVM (`ScalaOracle.invokeObjectMethod`) and
+    `kettle.consumer.Run3.run` returns the concrete value `7` (java.lang.Integer autoboxed/unboxed at the
+    Int-typed `run` return position) -- PASSED, asserted via `assertEquals(7, result)`, not merely a
+    successful invocation.
+
+## Why the consumer calls maxOf[java.lang.Integer], not maxOf[Int] (measured this session, real dotc)
+
+This is a genuine, PRE-EXISTING Scala 3 type-system fact, unrelated to Kettle: `scala.Int` (an `AnyVal`) is
+never itself a subtype of `java.lang.Comparable[Int]` -- only its BOXED form `java.lang.Integer` implements
+`Comparable[Integer]`. Confirmed with a standalone `ScalaOracle.compile` probe against a hand-written,
+Kettle-uninvolved fixture:
+
+  object Probe:
+    def maxOf[T <: java.lang.Comparable[T]](a: T, b: T): T = if a.compareTo(b) >= 0 then a else b
+    def run1: Int = maxOf(3, 7)          // inferred T -- FAILS: "Found: (3:Int) Required: Nothing" x2
+    def run2: Int = maxOf[Int](3, 7)     // explicit T=Int -- FAILS: "Type argument Int does not conform
+                                          //                          to upper bound Comparable[Int]"
+
+Even Scala's own classic `java.util.Collections.max(List(1,2,3).asJava)` idiom fails identically for the
+same reason (probed: "Found: java.util.List[Int], Required: java.util.Collection[? <: Nothing]"). Explicit
+boxing (`maxOf[java.lang.Integer](3, 7)`) compiles and runs correctly -- confirmed by the same probe
+harness (SUCCESS=true) before being applied to the real FBoundAcceptanceTest above. This is the correct,
+idiomatic way to call ANY `Comparable`-bounded Java/Kotlin generic method from Scala with integer literals;
+it does not weaken the proof of FBOUND-01's own forwarder-descriptor fix in any way.
+
+## The javap-measured, ACTUAL emitted forwarder descriptor for MaxOf.maxOf
+
+Obtained by extracting kettle/sample/MaxOf$.class from a fresh KettleEmittedClasspath.from(...) run (same
+fixture source Task 3 uses) and running `javap -p -s` on it directly:
+
+  public final class kettle.sample.MaxOf$ {
+    public static final kettle.sample.MaxOf$ MODULE$;
+      descriptor: Lkettle/sample/MaxOf$;
+    private kettle.sample.MaxOf$();
+      descriptor: ()V
+
+    public java.lang.Comparable maxOf(java.lang.Comparable, java.lang.Comparable);
+      descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+    public boolean equals(java.lang.Object);
+      descriptor: (Ljava/lang/Object;)Z
+
+    static {};
+      descriptor: ()V
+  }
+
+The emitted forwarder's real descriptor is `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
+-- matching kotlinc's own real, previously-measured (37-05) descriptor exactly, confirming plan 37-05's
+typeParamBounds threading + plan 37-06's Scala3TypeMapping.BUILTINS kotlin.Comparable entry together
+produce the correct forwarder end-to-end.
