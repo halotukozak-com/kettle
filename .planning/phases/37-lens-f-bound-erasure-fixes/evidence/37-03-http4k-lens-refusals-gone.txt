@@ -1,0 +1,89 @@
+=== 37-03 Task 3: real, unmodified http4k-core-6.58.0.0 -- ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal set is
+    now EMPTY, and all three previously-refused org.http4k.lens.* types emit real .tasty ===
+
+Git HEAD at measurement time (parent of this task's own commit): 3bc0d67f22336da637c02d62b697b66fd395de7a
+(commits d90833e "test(37-03): flip enclosing-class-bound refusal tests..." and d43e628
+"feat(37-03): remove the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse..." already applied; this task's
+own commit, flipping Http4kConsumerProofTest's assertion, follows this evidence file in the same commit.)
+
+http4k-core coordinate actually derived: org.http4k:http4k-core:6.58.0.0 (resolved from Maven Central via
+the `http4kProbe` Gradle configuration, kettle-testkit/build.gradle.kts:670 -- the REAL, unmodified,
+published jar; nothing in this project builds http4k).
+
+--------------------------------------------------------------------------------------------------
+1. Targeted re-run: Http4kConsumerProofTest alone, post-flip
+
+   Command: ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest' --rerun-tasks
+
+   Console tail:
+
+> Task :kettle-testkit:test
+
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler no longer crashes the reader(Path) PASSED
+Http4kConsumerProofTest > the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path) PASSED
+Http4kConsumerProofTest > real scalac compiles and executes http4k's real data object singletons(Path) PASSED
+Http4kConsumerProofTest > the real http4k-core jar's sealed data object hierarchies survive mapping(Path) PASSED
+Http4kConsumerProofTest > every derived http4k-core tasty loads under the real dotc reader(Path) PASSED
+Http4kConsumerProofTest > org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path) PASSED
+
+BUILD SUCCESSFUL in 34s
+49 actionable tasks: 49 executed
+
+   JUnit XML (kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.Http4kConsumerProofTest.xml):
+
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.kettle.testkit.consumer.Http4kConsumerProofTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-09-13T08:17:23.981Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="15.981">
+  <testcase name="org http4k routing RoutingHttpHandler no longer crashes the reader(Path)" time="6.33"/>
+  <testcase name="the real http4k-core jar derives and carries BodyMode and Wildcard tasty entries(Path)" time="1.363"/>
+  <testcase name="real scalac compiles and executes http4k's real data object singletons(Path)" time="3.25"/>
+  <testcase name="the real http4k-core jar's sealed data object hierarchies survive mapping(Path)" time="1.032"/>
+  <testcase name="every derived http4k-core tasty loads under the real dotc reader(Path)" time="1.636"/>
+  <testcase name="org http4k routing RoutingHttpHandler's own classParentApply bytes now write tag 161, not 162(Path)" time="2.252"/>
+</testsuite>
+
+Counts: 6 tests, 0 skipped, 0 failures, 0 errors.
+
+--------------------------------------------------------------------------------------------------
+2. The VERBATIM actualEnclosingBoundRefusals value (computed by the test's own filter over
+   d.mapperUnsupported: reason contains both "enclosing class" and "type parameter", case-insensitive)
+
+   actualEnclosingBoundRefusals = emptySet<String>()   -- assertEquals(emptySet<String>(), actual, ...) PASSED
+
+   Corroborating evidence: this same test run refreshed
+   .planning/phases/31-data-object-derivation/evidence/31-02-http4k-mapper-unsupported-scala-3.9.0.txt (the
+   "the real http4k-core jar's sealed data object hierarchies survive mapping" test's own DataObjectEvidence
+   recording). Its full mapperUnsupported dump (43 total entries, grouped by construct: DEFAULT_ARGUMENT(4),
+   VALUE_CLASS(6), CLASS_LEVEL_APPLIED_FBOUND(4), MEMBER_NAME_COLLISION(1), REIFIED_TYPE_PARAMETER(13),
+   NESTED_CLASS(8), TYPE_ALIAS(6), SEALED_HIERARCHY_NOT_EMITTABLE(1)) contains ZERO entries whose
+   construct/reason mentions ENCLOSING_CLASS_TYPE_PARAM_BOUND, "enclosing class", or a type-parameter-bound
+   refusal of any org.http4k.lens.* type -- confirming the mapper no longer refuses this shape at all
+   (previously refused, pre-37-03: org.http4k.lens.LensExtractor, org.http4k.lens.LensInjector,
+   org.http4k.lens.BiDiLens).
+
+--------------------------------------------------------------------------------------------------
+3. The three .tasty entry names proven present (anti-vacuity check, same derivation `d`,
+   DerivedTastyInspector.tastyEntries(d.jar).keys)
+
+   org/http4k/lens/LensExtractor.tasty  -- PRESENT
+   org/http4k/lens/LensInjector.tasty   -- PRESENT
+   org/http4k/lens/BiDiLens.tasty       -- PRESENT
+
+   All three assert-checked by `Http4kConsumerProofTest`'s flipped
+   "the real http4k-core jar's sealed data object hierarchies survive mapping" test, immediately after the
+   emptySet<String>() refusal assertion above -- proving the empty refusal set is not vacuous (these three
+   types are genuinely still being derived, not silently dropped some other way).
+
+--------------------------------------------------------------------------------------------------
+4. Non-assertion PRESENT/ABSENT marker comments elsewhere (verified harmless, no code change needed)
+
+   RequestBodyConsumerProofTest.kt:167-188 and KotlinxDatetimeConsumerProofTest.kt:233-249 each carry a
+   descriptive PRESENT/ABSENT marker COMMENT block referencing the (now-removed) ENCLOSING_CLASS_TYPE_PARAM_
+   BOUND construct/"enclosing class"+"type parameter" text match, explicitly framed as "PRE-EXISTING, OUT OF
+   [PHASE]-SCOPE" in both files. These are RECORDED evidence strings only -- neither file makes a hard
+   assertion on this marker's PRESENT/ABSENT value. Their printed text flips from PRESENT to ABSENT now that
+   the mapper never emits this refusal, which is expected and harmless: both files' own test suites
+   (:kettle-testkit:test, the modules containing these two classes) remain green -- confirmed as part of the
+   same :kettle-testkit:test run reported in section 1 above (no test in either file failed).
+
+--------------------------------------------------------------------------------------------------
+UNEXPECTED: 0

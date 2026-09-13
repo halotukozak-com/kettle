@@ -25,15 +25,16 @@ import java.util.concurrent.TimeUnit
  * `31-RESEARCH.md` with HIGH confidence; this file is the committed, re-runnable proof, not a
  * re-investigation.
  *
- * **EXPECTED STATE UNTIL 31-03, 31-04 AND 31-05 LAND: this class is RED.** Today the derivation aborts at
- * extraction (`KotlinDecls.kt:404`, on `BodyMode$Memory`). 31-03's `kettle-model` relaxation lets extraction
- * through and reveals the second blocker; 31-04's `kettle-mapper`/emitter nested-sealed-child route makes
- * `BodyMode.Memory`/`.Stream` referenceable; 31-05's `kettle-mapper` `refuse` for a method type parameter
- * bounded by an enclosing class type parameter stops the three `org.http4k.lens.*` units aborting the whole
- * jar. Per the USER DECISION recorded in `.planning/research/post-v1.4-candidates.md` § "Thread 2"
- * (2026-09-09), the real generics fix for that third item is a **v1.5** candidate -- Phase 31 only refuses
- * it, and this test pins the refusal set to exactly three named types so the refusal can never silently
- * widen.
+ * **HISTORICAL STATE UNTIL 31-03, 31-04 AND 31-05 LAND: this class was RED.** Originally the derivation
+ * aborted at extraction (`KotlinDecls.kt:404`, on `BodyMode$Memory`). 31-03's `kettle-model` relaxation let
+ * extraction through and revealed the second blocker; 31-04's `kettle-mapper`/emitter nested-sealed-child
+ * route made `BodyMode.Memory`/`.Stream` referenceable; 31-05's `kettle-mapper` `refuse` for a method type
+ * parameter bounded by an enclosing class type parameter stopped the three `org.http4k.lens.*` units
+ * aborting the whole jar (a v1.4 stopgap, per `.planning/research/post-v1.4-candidates.md` § "Thread 2").
+ *
+ * **LENS-01 (Phase 37, plan 37-03) SUPERSEDES the 31-05 stopgap**: the pickler crash that refuse guarded
+ * against is fixed (plan 37-01), so `KotlinToScala3Mapper` no longer refuses this shape at all -- the three
+ * named `org.http4k.lens.*` types now derive with a real, correct TASTY chain instead of being skipped.
  */
 class Http4kConsumerProofTest {
     /**
@@ -54,13 +55,10 @@ class Http4kConsumerProofTest {
     /** kotlin-stdlib and its own annotations jar -- resolve-only classpath, NEVER a plainJar under test. */
     private val http4kSiblingJars: List<Path> = http4kFiles.filterNot { it == http4kCoreJar }
 
-    /**
-     * The three units 31-RESEARCH.md step 9 measured throwing in Scala3TreePickler (`fun <R : OUT>` -- a
-     * method type parameter bounded by an ENCLOSING CLASS type parameter). Per the USER DECISION recorded
-     * in `.planning/research/post-v1.4-candidates.md` § "Thread 2" (2026-09-09): refused in v1.4, real fix
-     * deferred to v1.5.
-     */
-    private val expectedEnclosingBoundRefusals: Set<String> =
+    /** LENS-01 (Phase 37): these three real org.http4k.lens.* types were refused by Phase 31's
+     *  ENCLOSING_CLASS_TYPE_PARAM_BOUND stopgap. Phase 37 removed that refuse (the pickler now threads
+     *  the real enclosing owner), so they must now derive with ZERO such refusals. */
+    private val previouslyEnclosingBoundRefused: Set<String> =
         setOf("org.http4k.lens.LensExtractor", "org.http4k.lens.LensInjector", "org.http4k.lens.BiDiLens")
 
     /**
@@ -191,22 +189,40 @@ class Http4kConsumerProofTest {
                 "Offending entries: ${namedHierarchyRefusals.map { it.render() }}",
         )
 
-        // (b) the deferred fun <R : OUT> refusal is bounded to EXACTLY these three named types -- 31-05's
-        // job, not this plan's; until it lands there is no such construct at all, so this is RED here.
+        // (b) LENS-01 (Phase 37, plan 37-03): the fun <R : OUT> refusal that used to bound EXACTLY these
+        // three named types is now GONE entirely -- the mapper no longer refuses this shape at all, so the
+        // refusal set must be empty.
         val actualEnclosingBoundRefusals =
             d.mapperUnsupported
                 .filter {
                     it.reason.contains("enclosing class", ignoreCase = true) &&
                         it.reason.contains("type parameter", ignoreCase = true)
-                    // 31-05: declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
+                    // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
                 }.map { it.declarationName.substringBeforeLast('.').substringBeforeLast('.') }
                 .toSet()
         assertEquals(
-            expectedEnclosingBoundRefusals,
+            emptySet<String>(),
             actualEnclosingBoundRefusals,
-            "expected EXACTLY the three named org.http4k.lens.* enclosing-class-type-parameter-bound " +
-                "refusals (31-RESEARCH.md step 9); actual refusal set: $actualEnclosingBoundRefusals. Full " +
+            "LENS-01 (Phase 37): no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal may remain after the pickler " +
+                "owner-threading fix; previously refused: $previouslyEnclosingBoundRefused. Full " +
                 "mapperUnsupported: ${d.mapperUnsupported.map { it.render() }}",
+        )
+
+        // Anti-vacuity: an empty refusal set could pass vacuously if these three types stopped being
+        // derived at all -- prove each of them still emits a real .tasty entry (same accessor pattern as
+        // the BodyMode/Wildcard probe above).
+        val entries = DerivedTastyInspector.tastyEntries(d.jar)
+        val expectedTastyPaths =
+            setOf(
+                "org/http4k/lens/LensExtractor.tasty",
+                "org/http4k/lens/LensInjector.tasty",
+                "org/http4k/lens/BiDiLens.tasty",
+            )
+        assertTrue(
+            expectedTastyPaths.all { it in entries.keys },
+            "expected all three previously-refused org.http4k.lens.* types ($expectedTastyPaths) to now " +
+                "emit real .tasty entries; derived .tasty key set size = ${entries.size}; org/http4k/lens/ " +
+                "entries present: ${entries.keys.filter { it.startsWith("org/http4k/lens/") }.sorted()}",
         )
     }
 
