@@ -19,6 +19,10 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * model (08-07) rests on. An applied ref (08-06) erases like the JVM itself erases generics: `scala.Array[T]`
  * keeps its element type as part of the descriptor (`[T`), every other applied type (`Box[String]`) drops
  * its type arguments and erases to its raw head's descriptor.
+ *
+ * FBOUND-01 (Phase 37): a type-parameter ref erases to its first bound's own raw erasure when the caller
+ * supplies a `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the historical, still-default
+ * behaviour for every caller that does not pass a map). See [descriptorOf]'s own KDoc for the exact rule.
  */
 object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -92,9 +96,27 @@ object JvmDescriptors {
         }
     }
 
-    /** The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails. */
-    fun descriptorOf(ref: Scala3TypeRef): String {
-        if (ref.isTypeParamRef) return OBJECT_DESCRIPTOR
+    /**
+     * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
+     *
+     * FBOUND-01 (Phase 37): a BOUNDED type parameter erases to its first bound's own raw erasure, measured
+     * against real kotlinc+javap:
+     *   `fun <T : Comparable<T>> maxOf(a: T, b: T): T`
+     *     -> `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
+     * (see `.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-05-kotlinc-javap-erasure.txt`). An
+     * UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the historical
+     * Object erasure. The bound is looked up ONCE and resolved with an EMPTY map, which makes
+     * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
+     * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call.
+     */
+    fun descriptorOf(
+        ref: Scala3TypeRef,
+        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+    ): String {
+        if (ref.isTypeParamRef) {
+            val bound = typeParamBounds[ref.simpleName] ?: return OBJECT_DESCRIPTOR
+            return descriptorOf(bound, emptyMap())
+        }
         // 08-07: a nested ref reaches a real descriptor position now -- runtime backing for a Kotlin
         // nested case class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
         if (ref.isNested) return "L${internalNameOf(ref)};"
@@ -121,11 +143,17 @@ object JvmDescriptors {
         return "L$internalPackage${ref.simpleName};"
     }
 
-    /** Composes a JVM method descriptor from ordered [params] and [returnType]. */
+    /**
+     * Composes a JVM method descriptor from ordered [params] and [returnType]. [typeParamBounds] (FBOUND-01,
+     * Phase 37) is forwarded to every [descriptorOf] call, params and return type alike, defaulted to empty
+     * for every existing caller.
+     */
     fun methodDescriptor(
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
-    ): String = params.joinToString("", "(", ")") { descriptorOf(it) } + descriptorOf(returnType)
+        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+    ): String =
+        params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds) } + descriptorOf(returnType, typeParamBounds)
 
     /** True when [descriptor] is one of the nine one-letter primitive descriptors. */
     fun isPrimitive(descriptor: String): Boolean = descriptor.length == 1 && descriptor in PRIMITIVE_LETTERS

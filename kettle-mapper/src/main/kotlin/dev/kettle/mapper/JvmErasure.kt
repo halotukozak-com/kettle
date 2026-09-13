@@ -15,11 +15,14 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt` (`descriptorOf` /
  * `internalNameOf`) and vice versa.
  *
- * The algorithm mirrors `JvmDescriptors.descriptorOf` exactly: a type-parameter ref erases to
- * `Ljava/lang/Object;`; an owner-qualified (nested) ref erases to `L<Owner$Inner>;`; the nine primitives
- * and five reference aliases are written literally; `scala.Array[T]` keeps its single element type
- * (`[` + element descriptor); every other applied type erases to its raw head's descriptor (the JVM drops
- * generic type arguments).
+ * The algorithm mirrors `JvmDescriptors.descriptorOf` exactly: a type-parameter ref erases to its bound's
+ * raw erasure when a `typeParamBounds` map names it (FBOUND-01, Phase 37), else to `Ljava/lang/Object;`; an
+ * owner-qualified (nested) ref erases to `L<Owner$Inner>;`; the nine primitives and five reference aliases
+ * are written literally; `scala.Array[T]` keeps its single element type (`[` + element descriptor); every
+ * other applied type erases to its raw head's descriptor (the JVM drops generic type arguments).
+ *
+ * [overloadKey] (the DEFARG-02 collision guard) deliberately keeps the empty-map default -- 37-RESEARCH.md's
+ * own "Anti-Patterns to Avoid" warns against speculatively widening it.
  */
 internal object JvmErasure {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -60,9 +63,21 @@ internal object JvmErasure {
         }
     }
 
-    /** The exact JVM descriptor [ref] erases to. */
-    fun descriptorOf(ref: Scala3TypeRef): String {
-        if (ref.isTypeParamRef) return OBJECT_DESCRIPTOR
+    /**
+     * The exact JVM descriptor [ref] erases to.
+     *
+     * FBOUND-01 (Phase 37): a BOUNDED type parameter erases to its first bound's own raw erasure (mirrors
+     * `JvmDescriptors.descriptorOf` exactly, including its non-recursion rule: the bound is resolved with
+     * an EMPTY map, so [typeParamBounds] is never forwarded through the recursive call).
+     */
+    fun descriptorOf(
+        ref: Scala3TypeRef,
+        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+    ): String {
+        if (ref.isTypeParamRef) {
+            val bound = typeParamBounds[ref.simpleName] ?: return OBJECT_DESCRIPTOR
+            return descriptorOf(bound, emptyMap())
+        }
         if (ref.isNested) return "L${internalNameOf(ref)};"
 
         PRIMITIVES[ref.dottedName]?.let { return it }

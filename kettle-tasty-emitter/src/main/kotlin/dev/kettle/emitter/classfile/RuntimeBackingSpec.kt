@@ -688,6 +688,17 @@ data class RuntimeBackingSpec(
                     // ever did not, the forwarder would be emitted with a descriptor that does not exist on
                     // the host class -- a NoSuchMethodError at the first real call, which is precisely what
                     // ContextParameterAcceptanceTest (Task 2/3) executes to rule out.
+                    // FBOUND-01 (Phase 37): kotlinc erases a BOUNDED method type parameter to its first
+                    // bound, not to Object. Without this map the forwarder's descriptor cannot match the
+                    // real host method and RuntimeBackingSpec skips it (the measured skip:
+                    // "kettle/sample/MaxOf$.maxOf expected
+                    // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
+                    // that host declares under 'maxOf':
+                    // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
+                    // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
+                    // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard
+                    // (15-02-SUMMARY.md "Problem A").
+                    val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
                     val descriptor =
                         runCatching {
                             JvmDescriptors.methodDescriptor(
@@ -695,6 +706,7 @@ data class RuntimeBackingSpec(
                                     listOfNotNull(def.receiverParam?.type) +
                                     def.params.map { it.type },
                                 def.returnType,
+                                typeParamBounds,
                             )
                         }.getOrNull() ?: return@mapNotNull null
                     Forwarder(
