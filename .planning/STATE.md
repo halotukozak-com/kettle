@@ -2,7 +2,37 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 37 plan 37-05 (FBOUND-01 engine fix) COMPLETE 2026-09-13 -- re-measured kotlinc 2.0.21 +
+status: "Phase 37 plan 37-06 (FBOUND-01 mapper half) COMPLETE 2026-09-13 -- narrowed
+  KotlinToScala3Mapper.mapTypeParam's FBOUNDED_METHOD_TYPE_PARAMETER refuse by adding
+  remainingBounds.size > 1 to its condition: a SINGLE-bound self-referencing method type parameter
+  (fun <T : Comparable<T>> maxOf) is now representable; a MULTI-bound one (where T : Comparable<T>,
+  T : Serializable) stays refused (Kotlin's first-bound erasure vs Scala's lexicographic
+  TypeErasure.erasedGlb tie-break, 15-02-SUMMARY.md 'Problem A', v2). Landed a dedicated
+  FBoundedMethodTypeParamNarrowingTest (4 cases) test-first: the single-bound case RED before the fix,
+  the multi-bound-still-refused case green throughout (the pin that makes this a narrowing, not a
+  deletion). Also resolved 37-05's flagged Scala3TypeMapping.BUILTINS gap as a plan-authorized
+  prerequisite fix: added kotlin.Comparable -> java.lang.Comparable (same shape as the existing
+  kotlin.CharSequence/kotlin.collections.* rows), its own separate commit. Flipped
+  FBoundAcceptanceTest's MaxOf test from 'refused and uncompilable' to a real rung-3 proof: zero MaxOf
+  warnings, MaxOf.tasty emitted, no runtime-backing skip, a real Scala 3 consumer compiles
+  (maxOf[java.lang.Integer](3, 7) -- see below for why Integer not Int) and executes on a real JVM
+  returning 7, on both matrix legs (3.8.4, 3.3.8 via explicit -PscalaTestVersion overrides, since
+  kettleScalaLatestVersion was bumped to 3.9.0 in Phase 35). javap-confirmed the real emitted forwarder
+  descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;, matching kotlinc's
+  own descriptor exactly. FOUND (Kettle-unrelated, worked around, not a gap): scala.Int is never itself
+  a subtype of java.lang.Comparable[Int] -- only boxed java.lang.Integer is -- confirmed with a
+  standalone dotc probe (even Collections.max(List(1,2,3).asJava) fails identically); the plan's
+  illustrative maxOf[Int](3, 7) literal was changed to maxOf[java.lang.Integer](3, 7) accordingly, with
+  the reasoning documented in the test's own KDoc and both evidence files. Full verification
+  (:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test --rerun-tasks) BUILD
+  SUCCESSFUL: 20/237/0/0/0, 55/446/0/0/0, 77/452/0/0/0 respectively (classes/tests/failures/errors/
+  skipped), all green. FBOUND-01 is NOT ticked in REQUIREMENTS.md by this plan -- only plan 37-07 (the
+  phase's closing plan) does that. Commits: b786bfc (Task 1 RED test), 8f76052 (Task 2 the narrowing),
+  bd60b5f (the BUILTINS prerequisite fix), e775015 (Task 3 rung-3 proof, both matrix legs). See
+  .planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md. NEXT STEP: plan 37-07 (CLOSING: full
+  blanket gate on both Scala 3 matrix legs, frozen-boundary proof, 37-GATE-EVIDENCE.md with five SC
+  verdicts, and the LENS-01 + FBOUND-01 tick in REQUIREMENTS.md).
+  // PRIOR: Phase 37 plan 37-05 (FBOUND-01 engine fix) COMPLETE 2026-09-13 -- re-measured kotlinc 2.0.21 +
   javap ground truth this session for a self-referencing F-bound (T : Comparable<T> -> descriptor
   (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;), an unbounded control (Object), and
   an ordinary non-self-referencing bound control (T : Named -> (LNamed;)LNamed;), all confirming
@@ -155,23 +185,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 37 of 41 (Lens & F-Bound Erasure Fixes)
-Plan: 5 of 7 in current phase
-Status: Plan 37-05 (FBOUND-01 engine fix) COMPLETE. 2 plans remain in Phase 37 (37-06, 37-07).
-Last activity: 2026-09-13 — Executed plan 37-05: re-measured kotlinc+javap ground truth, threaded a
-  typeParamBounds map through JvmDescriptors/JvmErasure's duplicate pair and RuntimeBackingSpec's
-  method-forwarder call site. A bounded type parameter now erases to its bound's raw erasure instead of
-  Object. Golden-byte audit UNEXPECTED: 0. Found (not fixed, flagged for 37-06): Scala3TypeMapping.BUILTINS
-  has no kotlin.Comparable -> java.lang.Comparable entry. FBOUND-01 is engine-side proven for the erasure
-  mechanism but not yet ticked in REQUIREMENTS.md. Plan 37-06 is next (FBOUND-01 mapper half).
+Plan: 6 of 7 in current phase
+Status: Plan 37-06 (FBOUND-01 mapper half) COMPLETE. 1 plan remains in Phase 37 (37-07, the closing plan).
+Last activity: 2026-09-13 — Executed plan 37-06: narrowed FBOUNDED_METHOD_TYPE_PARAMETER to the
+  multi-bound case only (remainingBounds.size > 1), resolved the Scala3TypeMapping.BUILTINS
+  kotlin.Comparable gap 37-05 flagged, and flipped FBoundAcceptanceTest's MaxOf test to a real rung-3
+  compile+execute proof (maxOf[java.lang.Integer](3, 7) == 7) on both matrix legs, javap-confirmed
+  forwarder descriptor. FBOUND-01 is now fully proven end-to-end but not yet ticked in REQUIREMENTS.md.
+  Plan 37-07 is next (CLOSING: full blanket gate, 37-GATE-EVIDENCE.md, LENS-01 + FBOUND-01 tick).
 
-Progress: [███░░░░░░░] 24% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
-  fully done, Phase 37 in progress at 5/7 plans)
+Progress: [███░░░░░░░] 25% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 1 of 6 v1.5 phases
+  fully done, Phase 37 in progress at 6/7 plans)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 7 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03, 37-04, 37-05)
+- v1.5: 8 plans completed so far (36-01, 36-02, 37-01, 37-02, 37-03, 37-04, 37-05, 37-06)
 
 **By Milestone:**
 
@@ -182,7 +212,7 @@ Progress: [███░░░░░░░] 24% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 7 | In progress |
+| v1.5 | 6 | 8 | In progress |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -190,6 +220,7 @@ Progress: [███░░░░░░░] 24% (v1.5; v1.0-v1.4 all previously s
   plan 02 (robustness-fixture addendum) completed 2026-09-13, ~20 min. Phase 37 plan 03 (LENS-01 mapper
   half) completed 2026-09-13, ~55 min. Phase 37 plan 04 (LENS-01 rung-3 consumer-surface measurement)
   completed 2026-09-13, ~30 min. Phase 37 plan 05 (FBOUND-01 engine fix) completed 2026-09-13, ~40 min.
+  Phase 37 plan 06 (FBOUND-01 mapper half + rung-3 MaxOf proof) completed 2026-09-13, ~75 min.
 
 *Updated after each plan completion*
 
@@ -248,6 +279,14 @@ Recent decisions affecting current work:
   non-recursion rule (`descriptorOf(bound, emptyMap())` on the inner recursive call, never threading the
   original map through) is a STRUCTURAL guarantee, not merely a tested one — plan 37-06 relies on this when
   narrowing the mapper's own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse.
+- Plan 37-06 (2026-09-13): `KotlinToScala3Mapper.mapTypeParam`'s `FBOUNDED_METHOD_TYPE_PARAMETER` guard
+  gained exactly one condition, `remainingBounds.size > 1` — narrowed, never deleted, per 37-RESEARCH.md's
+  own Pitfall 2. Resolved 37-05's flagged `Scala3TypeMapping.BUILTINS` gap
+  (`kotlin.Comparable -> java.lang.Comparable`) as a plan-authorized prerequisite fix, kept as its own
+  separate commit (`bd60b5f`) from the guard-narrowing commit. The real Scala consumer in
+  `FBoundAcceptanceTest` calls `maxOf[java.lang.Integer](3, 7)`, not `maxOf[Int](3, 7)` — `scala.Int` is
+  never itself a subtype of `java.lang.Comparable[Int]` (only boxed `java.lang.Integer` is), a real,
+  pre-existing Scala 3 fact confirmed by a standalone `dotc` probe, unrelated to Kettle.
 
 ### Pending Todos
 
@@ -255,20 +294,18 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 37 is 5/7 plans complete; plan 37-06 (FBOUND-01 mapper half) is next.
+No active blockers. Phase 37 is 6/7 plans complete; plan 37-07 (the phase's CLOSING plan) is next.
 
-**Non-blocking, new finding (37-05, 2026-09-13):** `kettle-mapper`'s `Scala3TypeMapping.BUILTINS` table has
-no entry mapping `kotlin.Comparable` to `java.lang.Comparable` (unlike `kotlin.CharSequence`/`Iterable`/
-`List`/etc., which ARE present). The real `KotlinToScala3Mapper.mapTypeParam`-produced upper bound for a
-Kotlin `T : Comparable<T>` is therefore `Scala3TypeRef("kotlin", "Comparable", ...)`, which
-`JvmDescriptors.descriptorOf` (correctly, per its own unchanged applied-type-drop-args branch) erases to
-`Lkotlin/Comparable;` — NOT the real kotlinc-measured `Ljava/lang/Comparable;`. This is a real descriptor
-mismatch that would still make `RuntimeBackingSpec` skip the module-facade forwarder for the actual
-self-referencing `Comparable` shape, even after plan 37-05's own fix. Not fixed by 37-05 (outside its frozen
-`files_modified` boundary — `Scala3TypeMapping.kt` was not in scope). **Plan 37-06 must resolve this** (e.g.
-add the missing `BUILTINS` entry) before its own `FBoundAcceptanceTest.kt` `MaxOf` end-to-end
-compile+execute flip can pass. Full detail:
-`.planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md`.
+**RESOLVED (37-06, 2026-09-13):** `kettle-mapper`'s `Scala3TypeMapping.BUILTINS` table had no entry
+mapping `kotlin.Comparable` to `java.lang.Comparable` (unlike `kotlin.CharSequence`/`Iterable`/`List`/etc.,
+which were already present) — the real `KotlinToScala3Mapper.mapTypeParam`-produced upper bound for a
+Kotlin `T : Comparable<T>` erased to `Lkotlin/Comparable;`, NOT the real kotlinc-measured
+`Ljava/lang/Comparable;`. Fixed by adding the single `BUILTINS` row
+(`"kotlin.Comparable" to Scala3TypeRef("java.lang", "Comparable")`), the same shape as the pre-existing
+`kotlin.CharSequence`/`kotlin.collections.*` rows. Confirmed resolved: `FBoundAcceptanceTest`'s `MaxOf`
+test now compiles and executes end-to-end on both matrix legs, with the `javap`-measured real forwarder
+descriptor (`(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`) matching kotlinc's own.
+See `.planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md`.
 
 **Non-blocking, new finding (37-04, 2026-09-13):** the derived `org/http4k/lens/Query$.class` module-facade
 (Kettle's synthetic Scala-module wrapper for a plain Kotlin `object X : SomeGenericSuperclass(...)`, as
@@ -317,20 +354,22 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-13 — Executed 37-05-PLAN.md (Phase 37's fifth plan): Task 1 (`e56b1b1`) re-measured
-  real kotlinc 2.0.21 + javap ground truth (F-bound, unbounded control, ordinary-bound control) and added 5
-  RED unit tests to `JvmDescriptorsTest` (compileTestKotlin failed naming the not-yet-existing
-  `typeParamBounds` parameter). Task 2 (`3dafc81`) threaded a defaulted `typeParamBounds: Map<String,
-  Scala3TypeRef>` parameter through `JvmDescriptors.descriptorOf`/`methodDescriptor` and
-  `JvmErasure.descriptorOf` (mirrored byte-for-byte in both files), with a non-recursion rule
-  (`descriptorOf(bound, emptyMap())`), and threaded the map into `RuntimeBackingSpec`'s module-facade
-  method-forwarder call site only — `:kettle-mapper:test`/`:kettle-tasty-emitter:test` both green. Task 3
-  (`41757b8`) ran the golden-byte-movement audit: 55/446/0/0/0 post-fix vs. 55/441/0/0/0 pre-fix, `tests: +5`
-  fully accounted for, `UNEXPECTED: 0`. Found (not fixed, flagged for 37-06):
-  `Scala3TypeMapping.BUILTINS` has no `kotlin.Comparable` -> `java.lang.Comparable` entry.
-Stopped at: Plan 37-05 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md.
-  Next: plan 37-06 (FBOUND-01 mapper half: narrow, not delete, `FBOUNDED_METHOD_TYPE_PARAMETER` to the
-  single-bound case, add the Wave-0 narrowing-boundary regression test, resolve the `kotlin.Comparable`
-  `BUILTINS` gap found by 37-05, and flip `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute
-  proof).
-Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md
+Last session: 2026-09-13 — Executed 37-06-PLAN.md (Phase 37's sixth plan): Task 1 (`b786bfc`) landed a
+  dedicated `FBoundedMethodTypeParamNarrowingTest` (4 cases) test-first: single-bound RED, multi-bound
+  still-refused + ordinary-bound + Arrow's sibling-bound cases all green. Task 2 (`8f76052`) narrowed
+  `KotlinToScala3Mapper.mapTypeParam`'s `FBOUNDED_METHOD_TYPE_PARAMETER` guard by adding
+  `remainingBounds.size > 1` to its condition, with a rewritten diagnostic + rationale comment; all 4
+  narrowing tests green, whole `:kettle-mapper:test` green. A plan-authorized prerequisite fix (`bd60b5f`)
+  resolved 37-05's flagged `Scala3TypeMapping.BUILTINS` gap (`kotlin.Comparable -> java.lang.Comparable`).
+  Task 3 (`e775015`) flipped `FBoundAcceptanceTest`'s `MaxOf` test to a real rung-3 compile+execute proof
+  (zero warnings, `.tasty` emitted, no runtime-backing skip, consumer compiles + executes returning `7`),
+  run on both matrix legs (3.8.4, 3.3.8 via explicit `-PscalaTestVersion` overrides); discovered along the
+  way (worked around, not a Kettle gap) that `scala.Int` is never itself `Comparable[Int]` — only boxed
+  `java.lang.Integer` is — so the consumer calls `maxOf[java.lang.Integer](3, 7)`. Full verification
+  (`:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test --rerun-tasks`) BUILD
+  SUCCESSFUL: 20/237/0/0/0, 55/446/0/0/0, 77/452/0/0/0 (classes/tests/failures/errors/skipped), all green.
+Stopped at: Plan 37-06 COMPLETE — see .planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md.
+  Next: plan 37-07 (CLOSING: full blanket gate on both Scala 3 matrix legs, strictly sequential,
+  frozen-boundary proof, `37-GATE-EVIDENCE.md` with five SC verdicts, and the LENS-01 + FBOUND-01 tick in
+  REQUIREMENTS.md).
+Resume file: .planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md

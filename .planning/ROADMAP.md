@@ -277,9 +277,25 @@ forwarder-descriptor logic), `kettle-mapper` (`JvmErasure.descriptorOf`)
   `T : Comparable<T>` erases to `Lkotlin/Comparable;`, not the kotlinc-measured `Ljava/lang/Comparable;` --
   37-06 must resolve this before its own `FBoundAcceptanceTest` end-to-end flip can pass. See
   `.planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md`.
-- [ ] 37-06-PLAN.md — FBOUND-01 mapper half: NARROW (not delete) `FBOUNDED_METHOD_TYPE_PARAMETER` to
+- [x] 37-06-PLAN.md — FBOUND-01 mapper half: NARROW (not delete) `FBOUNDED_METHOD_TYPE_PARAMETER` to
   `remainingBounds.size > 1`, add the Wave-0 narrowing-boundary regression test, and flip
-  `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute (`maxOf[Int](3, 7) == 7`) proof.
+  `FBoundAcceptanceTest`'s `MaxOf` test to a real compile+execute (`maxOf[Int](3, 7) == 7`) proof —
+  **COMPLETE**: landed `FBoundedMethodTypeParamNarrowingTest` (4 cases) test-first (single-bound RED
+  before the fix, multi-bound-still-refused green throughout — the pin that makes this a narrowing, not a
+  deletion), then narrowed the guard by adding `remainingBounds.size > 1`, with a rewritten diagnostic and
+  rationale comment naming the real remaining divergence (`erasedGlb`'s lexicographic tie-break, not the
+  now-false "erases to Object" claim). Resolved 37-05's flagged `Scala3TypeMapping.BUILTINS` gap
+  (`kotlin.Comparable -> java.lang.Comparable`, one table row) as a plan-authorized prerequisite fix, its
+  own separate commit. Flipped `FBoundAcceptanceTest`'s `MaxOf` test to a real rung-3 proof: zero `MaxOf`
+  warnings, `MaxOf.tasty` emitted, no runtime-backing skip, a real Scala 3 consumer compiles
+  (`maxOf[java.lang.Integer](3, 7)` — `scala.Int` is never itself `Comparable[Int]`, only boxed
+  `java.lang.Integer` is, a real pre-existing Scala 3 fact confirmed by a standalone `dotc` probe,
+  unrelated to Kettle) and executes on a real JVM returning `7`, on both matrix legs (3.8.4, 3.3.8), with
+  the `javap`-measured real forwarder descriptor
+  (`(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`) matching kotlinc's own exactly.
+  Full verification (`:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+  --rerun-tasks`) green: 20/237/0/0/0, 55/446/0/0/0, 77/452/0/0/0. See
+  `.planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md`.
 - [ ] 37-07-PLAN.md — CLOSING: full blanket gate on both Scala 3 matrix legs (strictly sequential),
   frozen-boundary proof, `37-GATE-EVIDENCE.md` with five SC verdicts, and the LENS-01 + FBOUND-01 tick.
 
@@ -407,7 +423,7 @@ ROADMAP CREATED 2026-09-12).
 | 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 | 36. Per-Unit Derivation Robustness                | v1.5      | 1/2            | In Progress | -    |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 5/7            | In Progress | -          |
+| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 6/7            | In Progress | -          |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
