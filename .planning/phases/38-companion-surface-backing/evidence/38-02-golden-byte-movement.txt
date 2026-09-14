@@ -1,0 +1,33 @@
+Phase 38 Plan 02 -- Task 3 golden-byte-movement audit
+Command: ./gradlew :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+(strictly sequential, no --rerun-tasks, matching this project's testing-cadence convention)
+Counts extracted from build/test-results/test/*.xml per module (classes/tests/failures/errors/skipped).
+
+BEFORE (commit 841fb50, before Task 3's Scala3Tree.kt/KotlinToScala3Mapper.kt change and before
+JvmAbiFactMappingTest.kt existed on disk -- verified via git stash of the model/mapper edits):
+  kettle-mapper:          classes=20 tests=237 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter:   classes=55 tests=446 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 8m 46s
+
+AFTER (Task 3's Scala3ValDef.jvmGetterName/.jvmFieldName, Scala3DefDef.jvmMethodName, and their
+KotlinToScala3Mapper.mapProperty/mapFunction wiring landed; JvmAbiFactMappingTest.kt present):
+  kettle-mapper:          classes=21 tests=241 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter:   classes=55 tests=446 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 16m 41s
+
+DELTA:
+  kettle-mapper:          +1 class, +4 tests -- exactly JvmAbiFactMappingTest.kt's own 4 new test methods
+  kettle-tasty-emitter:   +0 classes, +0 tests -- confirms the emitter does not yet read the new fields
+                          (grep -rn 'jvmMethodName\|jvmFieldName\|jvmGetterName' kettle-tasty-emitter/src/main/
+                          returns nothing)
+  kettle-compiler-plugin: +0 classes, +0 tests -- the differential-harness fix (KModuleNormalizer.kt,
+                          commit 841fb50) already landed and is folded into BOTH runs' baseline; no further
+                          movement here from Task 3 itself
+
+UNEXPECTED: 0
+
+Every observed delta is this plan's own new test file. No pre-existing test changed outcome; no emitted
+byte moved (the emitter's own source tree is untouched by this plan, confirmed by the zero-match grep
+above, which is also one of Task 3's own acceptance criteria).
