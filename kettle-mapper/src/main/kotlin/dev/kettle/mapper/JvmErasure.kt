@@ -2,7 +2,6 @@ package dev.kettle.mapper
 
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
-import sun.jvm.hotspot.oops.CellTypeState.ref
 
 /**
  * DEFARG-02's JVM-erasure descriptor computation, used only for the erased-signature collision guard in

@@ -1,6 +1,5 @@
 package dev.kettle.emitter.classfile
 
-import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.pushDummy
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
