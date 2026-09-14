@@ -1,0 +1,117 @@
+Phase 38 Plan 06 -- Task 2 -- FROZEN BOUNDARY PROOF
+=====================================================
+
+Measured: 2026-09-14
+Anchor (phase-base) commit: a6ed35a9377bbf5c2c3d227c42290623ca40880c
+  ("docs(38): create phase plan (6 plans, COMPANION-01 + COMPANION-02)" -- the commit that created the six
+  `38-*-PLAN.md` files, the same convention Phase 37's own 37-07 used for its own anchor
+  (`c404567778c4433eaa5084f90fba9aa5d5aedbc8`, "docs(37): create phase plan").
+HEAD at measurement time: 03dccfe77bccfdaaa1a3bacc4b127f0618c951d1 (Task 1's own blanket-gate commit)
+
+## Command 1 -- git diff --name-only <phase-base>..HEAD -- '*/src/main/*'
+
+```
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionFieldRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+```
+
+**SEVEN files.** Classified below against this plan's own `<interfaces>` block, which named the EXPECTED
+ACTUAL boundary in advance (as opposed to ROADMAP Phase 38's own narrower two-module frozen-boundary
+EXPECTATION written before any plan executed):
+
+| File | Classification | Authorizing plan | Reason |
+|------|-----------------|-------------------|--------|
+| `KotlinToScala3Mapper.kt` | EXPECTED (ROADMAP) | -- | `KotlinToScala3Mapper`'s companion-surface derivation, named verbatim in ROADMAP Phase 38's own frozen-boundary expectation |
+| `RuntimeBackingSpec.kt` | EXPECTED (ROADMAP) | -- | Named verbatim in ROADMAP Phase 38's own frozen-boundary expectation |
+| `ModuleFacadeRuntimeBacking.kt` | EXPECTED (ROADMAP) | -- | Named verbatim in ROADMAP Phase 38's own frozen-boundary expectation |
+| `CompanionFieldRuntimeBacking.kt` | PLAN-AUTHORIZED-BEYOND-EXPECTATION | 38-03 | NEW sibling in the `*RuntimeBacking.kt` family, resolving 38-RESEARCH.md's own Open Question 1 (no new `RuntimeBackingKind` needed) -- a new file was always the only way to add a field-backed accessor without ROADMAP having pre-named a file that did not exist before this phase |
+| `MetadataMemberExtractor.kt` | PLAN-AUTHORIZED-BEYOND-EXPECTATION | 38-02 | 38-RESEARCH.md's own root-cause analysis established the fix must originate at the metadata/mapper boundary (where `JvmSignatureFacts` becomes real `KPropertyDecl`/`KFunctionDecl` fields), not the emitter -- Pitfall 1 |
+| `KotlinDecls.kt` | PLAN-AUTHORIZED-BEYOND-EXPECTATION | 38-02 | Carries the new JVM-ABI fact fields (`jvmGetterName`/`jvmFieldName`/`jvmMethodName`) on the intermediate-model side |
+| `Scala3Tree.kt` | PLAN-AUTHORIZED-BEYOND-EXPECTATION | 38-02 | Carries the same new JVM-ABI fact fields on the Scala3-model side, mirroring `KotlinDecls.kt` |
+
+**This SEVEN-file real diff is IDENTICAL to the seven-file list this plan's own `<interfaces>` block
+enumerated in advance** -- nothing silently folded in, nothing omitted, nothing beyond what was already
+named before this closing plan began.
+
+**NOT touched, confirmed** (both named in ROADMAP Phase 38's own frozen-boundary expectation but needing no
+change): `CompanionClassWriter.kt` and `TastyAttributionPass.kt` -- neither appears anywhere in the
+seven-file diff above. `CompanionClassWriter.kt`'s existing companion-class-emission shape and
+`TastyAttributionPass.kt`'s existing attribution logic were already sufficient for both COMPANION-01 (a new
+runtime-backing SIBLING, not a new class-writing path) and COMPANION-02 (a new FORWARDER member, not a new
+attribution rule) -- an unused expectation, named here as a one-line finding rather than silently omitted.
+
+## Command 2 -- git diff --name-only <phase-base>..HEAD -- '*/src/test/*'
+
+```
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt   (38-02, collateral Rule-1 fix)
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmAbiFactMappingTest.kt                (38-02, new)
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmNameAlternateMemberTest.kt           (38-04, new)
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CoreFixtureJars.kt         (38-02)
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt (38-02, new)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt (38-03, new)
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt       (38-03 + 38-04)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionEvidence.kt         (38-01, new)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt      (38-01/38-03/38-04, extended each plan)
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt   (38-05, extended)
+```
+
+TEN test-only files, each attributed to its own originating plan (per the SUMMARY.md files read for this
+task). Zero files touched in any OTHER Kettle engine module's `src/test` (`kettle-model`, `kettle-consumer`,
+`kettle-consumer-support`, `kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin`).
+
+## Command 3 -- git diff --name-only <phase-base>..HEAD -- '*/build.gradle.kts'
+
+```
+kettle-metadata-frontend/build.gradle.kts   (38-01, resolvable companionFixture configuration wiring)
+kettle-testkit/build.gradle.kts             (38-01, companionFixture source set/jar/consumable configuration)
+```
+
+TWO build files, both plan 38-01's own fixture-substrate wiring, copied verbatim from the existing
+`coreFixture`/`dataObjectFixture` recipe (per 38-01-SUMMARY.md).
+
+## Command 4 -- git status --porcelain -- '*/src/main/*'
+
+```
+ M kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+```
+
+**This is the user's OWN, pre-existing, in-progress, uncommitted `.asSequence()` style edit, predating this
+whole phase** -- NOT staged, NOT committed, NOT authored by any Phase 38 plan. Confirmed by:
+
+```
+$ git log --oneline a6ed35a9377bbf5c2c3d227c42290623ca40880c..HEAD -- kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+(empty)
+```
+
+Zero commits across the whole phase touch that file in committed history -- the ONLY appearance of
+`MetadataModuleExtractor.kt` anywhere in this phase's own record is this one line of `git status` output,
+which is the user's own live IDE edit: not staged, not committed, not read-as-HEAD by any Phase 38 plan
+(38-01 through this plan). This is the SAME file 38-02/38-03/38-04/38-05 each independently verified
+untouched before and after their own execution (per each plan's own SUMMARY.md "Next Phase Readiness"/
+"Issues Encountered" section).
+
+## Negative proofs
+
+- `git diff <phase-base>..HEAD -- kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt | grep -c resolveSuperInit` returns **0** -- the `Query$` supertype-backing
+  territory (Phase 37/41's own, structurally distinct root cause per `deferred-items.md`) is confirmed
+  untouched, even though `ModuleFacadeRuntimeBacking.kt` itself WAS changed (for the new `fieldForwarders`
+  emission loop, 38-03).
+- `git diff --name-only <phase-base>..HEAD -- kettle-compiler-plugin/src/main/` is **empty** -- the IR-path
+  extraction front end (`IrModuleExtractor.kt`) received zero changes anywhere in this phase, confirming the
+  IR-path asymmetry (`deferred-items.md` item 3) is deliberate, not an oversight.
+- `CompanionClassWriter.kt`/`TastyAttributionPass.kt` are **absent** from the seven-file `src/main` diff --
+  both named in ROADMAP Phase 38's own frozen-boundary expectation, both needed no change.
+
+## Summary
+
+The phase's whole `src/main` boundary is SEVEN files, matching this plan's own `<interfaces>`-block-stated
+expected shape EXACTLY -- no divergence between the expected and the real diff, every file classified as
+either directly named in ROADMAP's own narrower two-module expectation or plan-authorized-beyond-expectation
+with its originating plan cited. The user's own live-edited `MetadataModuleExtractor.kt` is confirmed
+untouched from committed history across the whole phase. Ten test-only files and two build files round out
+the complete boundary, each attributed to its originating plan.
