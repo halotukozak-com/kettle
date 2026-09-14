@@ -6,22 +6,16 @@ import java.util.jar.Attributes
 import java.util.jar.Manifest
 
 /**
- * DJAR-04's signed-jar half: the pure logic for turning a genuinely signed dependency jar into an
- * assembler-safe one. Two responsibilities, both side-effect-free (no `Files`/`ZipFile` I/O lives here so
- * the functions stay directly unit-testable against in-memory byte arrays):
+ * Turns a genuinely signed dependency jar into one the assembler can safely rewrite: dropping a signed
+ * jar's signature files without regenerating its manifest leaves an inconsistent signature the JVM's jar
+ * verifier rejects at load time, so [isSignatureFile] identifies what to drop and [stripSignature]
+ * regenerates a manifest the verifier accepts.
  *
- *  1. [isSignatureFile] -- identify the `META-INF/<ALIAS>.SF` signature file and its `.RSA`/`.DSA`/`.EC`
- *     signature block (any alias) so [DerivedJarAssembler]'s explode step can drop them before any pass
- *     runs. A jarsigner-signed jar carries exactly these three artifact kinds; deleting them is the
- *     established Shadow/Shade-plugin precedent (22-RESEARCH.md Finding 5).
- *
- *  2. [stripSignature] -- regenerate `META-INF/MANIFEST.MF` so the JVM's own jar verifier no longer sees a
- *     signed jar with its signature files removed (which it would reject at load time). The regenerated
- *     manifest keeps every non-signature attribute -- crucially `Multi-Release` (Pitfall 5: a fresh
- *     `Manifest()` that silently drops `Multi-Release: true` breaks a jar that is both signed and
- *     multi-release) -- and drops only the per-entry `*-Digest` attributes jarsigner added and any
- *     `Sealed:` attribute (main-section or per-package). A per-entry section left with zero attributes
- *     after stripping is removed entirely rather than emitted as a pointless `Name:`-only stanza.
+ * [stripSignature] keeps every non-signature manifest attribute -- notably `Multi-Release`, since a fresh
+ * `Manifest()` silently drops it, which would break a jar that is both signed and multi-release -- and
+ * drops only the per-entry `*-Digest` attributes jarsigner added and any `Sealed:` attribute. A per-entry
+ * section left with zero attributes after stripping is removed entirely rather than emitted as a pointless
+ * `Name:`-only stanza.
  */
 object SignedJarHygiene {
     /** Case-sensitive, matching jarsigner's own uppercased output: `.SF`, `.RSA`, `.DSA`, `.EC`. */
@@ -55,9 +49,8 @@ object SignedJarHygiene {
         if (regenerated.mainAttributes.getValue("Manifest-Version") == null) {
             regenerated.mainAttributes.putValue("Manifest-Version", "1.0")
         }
-        // Pitfall 5 (22-RESEARCH.md): NEVER drop Multi-Release: true when regenerating. It is a plain
-        // main-section attribute, so copyKeeping already carried it forward -- this line makes that
-        // guarantee explicit and keeps the exact key spelling ("Multi-Release") stable.
+        // copyKeeping already carries Multi-Release forward as a plain main-section attribute; this makes
+        // that guarantee explicit and pins the exact key spelling.
         original.mainAttributes.getValue(Attributes.Name.MULTI_RELEASE)?.let {
             regenerated.mainAttributes.putValue("Multi-Release", it)
         }

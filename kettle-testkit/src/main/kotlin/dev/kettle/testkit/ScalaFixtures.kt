@@ -1,9 +1,6 @@
 package dev.kettle.testkit
 
-/**
- * Hand-written Scala 3 sources used as stand-ins for Kettle-emitted TASTY until the real emitter
- * exists (Phase 2+). Compiled in-process by [ScalaOracle].
- */
+/** Hand-written Scala 3 sources used as stand-ins for Kettle-emitted TASTY. Compiled in-process by [ScalaOracle]. */
 object ScalaFixtures {
     const val PLACEHOLDER_FILE_NAME: String = "Placeholder.scala"
     const val PLACEHOLDER_CLASS: String = "kettle.fixture.Placeholder"

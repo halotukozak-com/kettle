@@ -4,10 +4,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Headless entry point for [DerivedJarAssembler], mirroring
- * [dev.kettle.emitter.classfile.TastyAttributionMain]'s shape. No build-tool dependency here -- wiring this
- * into a build's own task graph is Phase 23's job (`TastyAttributionMain.kt`'s own "needs a v1.2 caller"
- * open item, `19-SPIKE-VERDICT.md` §6, discharged by this class).
+ * Headless entry point for [DerivedJarAssembler]. No build-tool dependency here -- wiring this into a
+ * build's own task graph is left to the caller.
  *
  * Usage: `ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`
  */
@@ -27,8 +25,8 @@ object ConsumerMain {
                 "created=${derived.report.created.size} backed=${derived.report.runtimeBacking.backed.size} " +
                 "skipped=${derived.skipped.size}",
         )
-        // Each skipped runtime-backing forwarder and each front-end diagnostic is printed on its own line --
-        // a silent skip is the exact failure mode this entry point exists to prevent.
+        // Print each skip/diagnostic on its own line rather than swallowing it -- a silent skip is the
+        // failure mode this entry point exists to prevent.
         derived.skipped.forEach { println("Kettle: skipped $it") }
         derived.frontEndDiagnostics.forEach { println("Kettle: $it") }
     }
