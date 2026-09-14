@@ -1,0 +1,40 @@
+Phase 39 / DEFAULTBRIDGE-01, plan 39-02, Task 2 -- golden-byte-movement audit.
+
+Scope: KotlinToScala3Mapper.mapFunction's default-overload-synthesis gate relaxed from
+`receiverParam == null` to `receiverParam == null || jvmOwnerIsStatic`
+(kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt only -- confirmed by
+`git diff --name-only HEAD -- kettle-tasty-emitter/src/main/` being empty).
+
+=== kettle-mapper ===
+BEFORE (Task 1's own RED capture, evidence/39-02-red-before-fix.txt):
+  classes=22 tests=246 failures=1 errors=0 skipped=0
+  The single failure is Task 1's own new positive-case test
+  ("a top-level extension function with a trailing default parameter synthesizes a reduced-arity
+  overload"), the genuine RED this plan pins.
+
+AFTER (this task, full :kettle-mapper:test run, no --rerun-tasks):
+  classes=22 tests=246 failures=0 errors=0 skipped=0
+
+DELTA: exactly 1 test flips FAILING -> PASSING (Task 1's own new test). Every other of the 245
+pre-existing kettle-mapper tests -- including DefaultArgumentMappingTest's own
+"abstract members, extension functions and contextual functions still get no overload at all"
+(the class-member-extension-function exclusion regression guard, SC4) -- stays green, assertion
+unchanged.
+
+=== kettle-tasty-emitter ===
+BEFORE == AFTER (this task touches zero files in this module; 39-01 already landed and is
+unaffected by this task's mapper-only change):
+  classes=56 tests=465 failures=0 errors=0 skipped=0
+
+=== kettle-compiler-plugin ===
+BEFORE == AFTER (this task touches zero files in this module):
+  classes=77 tests=452 failures=0 errors=0 skipped=0
+
+=== kettle-consumer ===
+BEFORE == AFTER (this task touches zero files in this module):
+  classes=7 tests=37 failures=0 errors=0 skipped=0
+
+Full sweep command (this session, backgrounded, BUILD SUCCESSFUL in 9m 32s):
+  ./gradlew :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test :kettle-consumer:test
+
+UNEXPECTED: 0

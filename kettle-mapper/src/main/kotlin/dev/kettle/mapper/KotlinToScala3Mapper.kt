@@ -1371,22 +1371,25 @@ class KotlinToScala3Mapper {
                 jvmMethodName = fn.jvmMethodName,
             )
 
-        // FIDELITY-01's default-value overloads stay scoped as before: non-abstract, no extension
-        // receiver, no context parameter (kept simple deliberately -- see that block's own comment,
-        // gated below on `receiverParam == null`). FIDELITY-02's operator alias (below) is RELAXED as of
-        // 22-02: an extension receiver no longer blocks it -- only `isAbstract`/a context parameter still
-        // do (measured/designed in 22-02-PLAN.md Task 1 -- default-argument forwarders and copy overloads
-        // are a separate, unrelated, deliberately narrower scope; the operator-alias block needs no such
-        // restriction, since its alias is a `primary.copy(...)` that automatically carries whatever
-        // `receiverParam`/`params` shape `primary` already has). `params`/`fn.valueParameters` are the
-        // same length and order (the loop above builds `params` by iterating `fn.valueParameters` 1:1),
-        // so index-aligning them is safe.
+        // FIDELITY-01's default-value overloads: non-abstract, no context parameter, and EITHER no
+        // extension receiver OR a JVM-static owner (DEFAULTBRIDGE-01, 39-02). `jvmOwnerIsStatic` is only
+        // ever `true` at `mapFile`'s own top-level-function call site (file-facade members are JVM statics,
+        // 08-02 measured fact) -- so this admits exactly a top-level/file-facade extension function (the
+        // real `kotlinx-datetime` `TimeZoneKt.atStartOfDayIn`-style shape) while deliberately continuing to
+        // exclude a class/object/companion-MEMBER extension function (`jvmOwnerIsStatic == false` at every
+        // other call site), whose combination with `LOAD_LEADING_PARAM` (39-01) does not by itself
+        // correctly represent a separate object-instance dispatch receiver -- confirmed unchanged by
+        // `DefaultArgumentMappingTest`'s own class-member-extension-function exclusion test (SC4). This
+        // mirrors FIDELITY-02's operator alias (below), RELAXED as of 22-02 in the analogous direction: an
+        // extension receiver no longer blocks it either -- only `isAbstract`/a context parameter still do.
+        // `params`/`fn.valueParameters` are the same length and order (the loop above builds `params` by
+        // iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
         if (fn.isAbstract || contextParams.isNotEmpty()) {
             return listOf(primary)
         }
         val forwarders = mutableListOf<Scala3DefDef>()
 
-        if (receiverParam == null) {
+        if (receiverParam == null || jvmOwnerIsStatic) {
             // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
             // parameters gets one extra Scala-callable overload per dropped suffix length.
             var trailingDefaultRun = 0
