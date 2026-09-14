@@ -1,0 +1,30 @@
+39-01 golden-byte-movement audit
+=================================
+
+Command: ./gradlew :kettle-tasty-emitter:test  (no --rerun-tasks, per project testing-cadence convention)
+
+BEFORE (Task 1's own RED run, .planning/phases/39-default-parameter-bridge-exposure/evidence/39-01-red-before-fix.txt):
+  compileTestKotlin FAILED -- 3 unresolved-reference errors naming LOAD_LEADING_PARAM.
+  Zero tests executed (compile failure blocks the test task entirely).
+
+Derived pre-Phase-39 baseline (Task 1 added ONLY test code -- 4 new test methods, zero production
+changes, zero edits to any pre-existing test -- so the pre-Phase-39 suite size is exactly today's
+suite size minus those 4 new tests):
+  classes:  unchanged
+  tests:    465 - 4 = 461 PASSED, 0 FAILED, 5 SKIPPED (pre-existing skips, unrelated to this plan)
+
+AFTER (Task 2's run, kettle-tasty-emitter:test, full log at /tmp/kettle-39-01-green2.txt):
+  BUILD SUCCESSFUL in 1m 34s
+  tests:    465 PASSED, 0 FAILED, 0 ERRORS, 5 SKIPPED
+
+DELTA: +4 PASSED (Task 1's own new tests, now GREEN), +0 FAILED, +0 ERRORS, +0 SKIPPED.
+
+Every one of the 4 new tests, by name:
+  DefaultForwarderRuntimeBackingTest > an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC -- DEFAULTBRIDGE-01() PASSED
+  DefaultForwarderRuntimeBackingTest > a NON-trailing drop through an extension receiver keeps the dummy at its original position, slots shifted by the receiver() PASSED
+  RuntimeBackingSpecTest > render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM -- DEFAULTBRIDGE-01() PASSED
+  RuntimeBackingSpecTest > a sidecar with no leading_param token anywhere still parses every other receiver-source case unchanged() PASSED
+
+No pre-existing test's PASSED/FAILED/SKIPPED status changed.
+
+UNEXPECTED: 0

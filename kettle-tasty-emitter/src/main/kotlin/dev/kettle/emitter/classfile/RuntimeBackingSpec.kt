@@ -75,6 +75,14 @@ enum class DefaultReceiverSource {
      * with [RuntimeBackingSpec.Forwarder.companionOuterInternalName]/[RuntimeBackingSpec.Forwarder.companionFieldName] set.
      */
     GETSTATIC_COMPANION_FIELD,
+
+    /**
+     * This new method's OWN first declared parameter IS the receiver — load it from local slot 1, never
+     * `this`/`GETSTATIC` (DEFAULTBRIDGE-01). The ONLY case for an EXTENSION function's own receiver
+     * (`Scala3DefDef.receiverParam != null`) — see `facadeForwarders`' `defaultForwarders` val for the exact
+     * decision-tree placement.
+     */
+    LOAD_LEADING_PARAM,
 }
 
 /**
@@ -346,6 +354,7 @@ data class RuntimeBackingSpec(
         private const val RECEIVER_ALOAD_THIS = "this"
         private const val RECEIVER_GETSTATIC_INSTANCE = "instance"
         private const val RECEIVER_GETSTATIC_COMPANION_FIELD = "companion"
+        private const val RECEIVER_LOAD_LEADING_PARAM = "leading_param"
 
         /**
          * Every [RuntimeBackingSpec] [unit] needs: the unit's own spec (if any), PLUS one per nested case
@@ -815,6 +824,7 @@ data class RuntimeBackingSpec(
                     if (host.isEmpty()) return@mapNotNull null
                     val receiverSource =
                         when {
+                            def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
                             def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
                             companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
                             else -> DefaultReceiverSource.GETSTATIC_INSTANCE
@@ -921,8 +931,22 @@ data class RuntimeBackingSpec(
         ): DefaultForwarder? {
             val forward = def.defaultForward ?: return null
             return runCatching {
-                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
-                val receiverDescriptor = if (receiverSource == DefaultReceiverSource.NONE) "" else "L$host;"
+                val descriptor =
+                    JvmDescriptors.methodDescriptor(
+                        listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
+                        def.returnType,
+                    )
+                val receiverDescriptor =
+                    when (receiverSource) {
+                        DefaultReceiverSource.NONE -> ""
+                        DefaultReceiverSource.LOAD_LEADING_PARAM ->
+                            JvmDescriptors.descriptorOf(
+                                requireNotNull(def.receiverParam) {
+                                    "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
+                                }.type,
+                            )
+                        else -> "L$host;"
+                    }
                 val fullParamDescriptors =
                     (def.params.map { it.type } + forward.droppedParams.map { it.type })
                         .joinToString("") { JvmDescriptors.descriptorOf(it) }
@@ -1103,6 +1127,7 @@ data class RuntimeBackingSpec(
                         DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
                         DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
                         DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                        DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                     }
                 val companionSuffix =
                     if (it.companionOuterInternalName != null && it.companionFieldName != null) {
@@ -1131,6 +1156,7 @@ data class RuntimeBackingSpec(
                         DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
                         DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
                         DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                        DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
                     }
                 val companionSuffix =
                     if (it.companionOuterInternalName != null && it.companionFieldName != null) {
@@ -1268,6 +1294,7 @@ data class RuntimeBackingSpec(
                                 // sibling constant HOST_INSTANCE, not with any other defaultforward token,
                                 // so this branch is unambiguous within this line's own 7/10-part shape.
                                 RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                                RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
                                 else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                             }
                         val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
@@ -1310,6 +1337,7 @@ data class RuntimeBackingSpec(
                                 // Same unambiguous-within-this-line's-own-shape reasoning as `defaultforward`'s
                                 // own RECEIVER_GETSTATIC_INSTANCE branch above.
                                 RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                                RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
                                 else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                             }
                         val (companionOuter, companionField) =

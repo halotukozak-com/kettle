@@ -127,6 +127,12 @@ internal object OperatorAliasRuntimeBacking {
                         },
                         "L${alias.hostInternalName};",
                     )
+                // DEFAULTBRIDGE-01/22-02: an OperatorAlias never actually carries LOAD_LEADING_PARAM in
+                // practice -- an EXTENSION operator's alias is routed through the ordinary Forwarder shape
+                // instead (`extensionOperatorAliasForwarders`, RuntimeBackingSpec.kt), never OperatorAlias.
+                // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
+                DefaultReceiverSource.LOAD_LEADING_PARAM ->
+                    error("${alias.name}: OperatorAlias never carries LOAD_LEADING_PARAM -- see extensionOperatorAliasForwarders")
             }
 
             var slot = 1
