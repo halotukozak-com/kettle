@@ -415,7 +415,7 @@ object Scala3TypeMapping {
         // though 17-01 measured that a direct-position `bump(o: Ordinal)` would still functionally erase).
         // The four stdlib unsigned primitives are exempt: they implement `Comparable` but are a
         // VALCLASS-02 deliverable -- see SANCTIONED_UNSIGNED_PRIMITIVES.
-        assume(ref.valueClassHasExtraSupertype && ref.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+        assume(!(ref.valueClassHasExtraSupertype && ref.dottedName !in SANCTIONED_UNSIGNED_PRIMITIVES))
 
         underlying.toScala3() // reuses BUILTINS; underlying is a proven-representable primitive/String
     }
