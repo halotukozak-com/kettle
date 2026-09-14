@@ -1070,4 +1070,103 @@ class RuntimeBackingSpecTest {
         assertEquals(RuntimeBackingKind.DEFAULT_FORWARD, defaultForwardSpecParsed.kind)
         assertEquals("handle", defaultForwardSpecParsed.defaultForwarders.single().name)
     }
+
+    // ---- COMPANION-01: fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
+
+    @Test
+    fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = "kettle/companion/Signal",
+                moduleInternalName = $$"kettle/companion/Signal$Companion$",
+                simpleName = "Signal",
+                fieldForwarders =
+                    listOf(
+                        RuntimeBackingSpec.FieldForwarder(
+                            name = "READY",
+                            descriptor = "()Lkettle/companion/Signal;",
+                            fieldOwnerInternalName = "kettle/companion/Signal",
+                            fieldName = "READY",
+                        ),
+                    ),
+            )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
+    }
+
+    @Test
+    fun `a sidecar with no fieldforwarder line parses to an empty fieldForwarders list -- backward compatibility`() {
+        // twoForwarderFacadeSpec predates COMPANION-01 entirely -- every pre-Phase-38 sidecar must still parse.
+        val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
+        assertTrue(!rendered.contains("fieldforwarder"), "rendered was: $rendered")
+        val parsed = RuntimeBackingSpec.parse(rendered)
+        assertTrue(parsed.fieldForwarders.isEmpty(), "fieldForwarders was: ${parsed.fieldForwarders}")
+    }
+
+    @Test
+    fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01`() {
+        val signalRef = Scala3TypeRef("kettle.companion", "Signal")
+        val companionObjectDef =
+            Scala3ObjectDef(
+                packageName = "kettle.companion",
+                simpleName = "Signal",
+                values =
+                    listOf(
+                        Scala3ValDef(
+                            "READY",
+                            signalRef,
+                            jvmOwnerInternalName = $$"kettle/companion/Signal$Companion",
+                            jvmOwnerIsStatic = false,
+                            jvmGetterName = null,
+                            jvmFieldName = "READY",
+                        ),
+                    ),
+                jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
+            )
+        val classDef =
+            Scala3ClassDef(packageName = "kettle.companion", simpleName = "Signal", classParent = Scala3TypeRef.OBJECT)
+        val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.MODULE_FACADE, spec.kind)
+        assertEquals(1, spec.fieldForwarders.size, "fieldForwarders was: ${spec.fieldForwarders}")
+        val field = spec.fieldForwarders.single()
+        assertEquals("READY", field.name)
+        assertEquals("kettle/companion/Signal", field.fieldOwnerInternalName, "must be the OUTER class, never the companion")
+        assertEquals("READY", field.fieldName)
+        assertTrue(spec.forwarders.none { it.name == "READY" }, "forwarders was: ${spec.forwarders}")
+    }
+
+    @Test
+    fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path`() {
+        val signalRef = Scala3TypeRef("kettle.companion", "Signal")
+        val companionObjectDef =
+            Scala3ObjectDef(
+                packageName = "kettle.companion",
+                simpleName = "Signal",
+                values =
+                    listOf(
+                        Scala3ValDef(
+                            "PLAIN",
+                            signalRef,
+                            jvmOwnerInternalName = $$"kettle/companion/Signal$Companion",
+                            jvmOwnerIsStatic = false,
+                            jvmGetterName = "getPLAIN",
+                            jvmFieldName = "PLAIN",
+                        ),
+                    ),
+                jvmFacadeInternalName = $$"kettle/companion/Signal$Companion",
+            )
+        val classDef =
+            Scala3ClassDef(packageName = "kettle.companion", simpleName = "Signal", classParent = Scala3TypeRef.OBJECT)
+        val unit = Scala3SourceUnit("kettle.companion", "Signal", classDef, companionObjectDef)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertTrue(spec.fieldForwarders.isEmpty(), "fieldForwarders was: ${spec.fieldForwarders}")
+        assertEquals(1, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        val forwarder = spec.forwarders.single()
+        assertEquals("PLAIN", forwarder.name)
+        assertEquals("getPLAIN", forwarder.hostName)
+    }
 }
