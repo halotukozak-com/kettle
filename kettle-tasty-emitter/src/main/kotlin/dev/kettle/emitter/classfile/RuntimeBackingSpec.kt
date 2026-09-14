@@ -137,6 +137,12 @@ data class RuntimeBackingSpec(
      * kotlinc's-own-marker+mask-`<init>` body.
      */
     val ctorDefaultForwarders: List<CtorDefaultForwarder> = emptyList(),
+    /**
+     * One entry per getter-less, `@JvmField`-hoisted companion `val` (COMPANION-01) whose new module-class
+     * accessor lands on THIS spec's own [moduleInternalName] -- same target [forwarders] already uses. See
+     * [CompanionFieldRuntimeBacking] for the `GETSTATIC`-bodied backing it turns each entry into.
+     */
+    val fieldForwarders: List<FieldForwarder> = emptyList(),
 ) {
     /**
      * One synthesized partial-`copy` overload's runtime backing (DEFARG-01): a NEW instance method named
@@ -297,6 +303,26 @@ data class RuntimeBackingSpec(
     /** See [Forwarder.hostNameResolution]. */
     enum class HostNameResolution { EXACT, KOTLIN_VALUE_CLASS_MANGLED }
 
+    /**
+     * One module-class accessor whose real backing is a `@JvmField`-hoisted STATIC FIELD on the
+     * companion's OUTER class, never a getter method on the companion itself (COMPANION-01): http4k's real
+     * `Status.OK` measured off `org/http4k/core/Status.class` -- `KmProperty.getterSignature == null`,
+     * `KmProperty.fieldSignature == "OK:Lorg/http4k/core/Status;"`. See [CompanionFieldRuntimeBacking].
+     */
+    data class FieldForwarder(
+        /** The Scala-visible zero-arg accessor name on the module class (the property's own TASTY name). */
+        val name: String,
+        /** Its JVM method descriptor, e.g. `()Lkettle/companion/Signal;`. */
+        val descriptor: String,
+        /** The class that really declares the static field -- the companion's OUTER class. */
+        val fieldOwnerInternalName: String,
+        /** The real field name ([dev.kettle.model.scala3.Scala3ValDef.jvmFieldName]). */
+        val fieldName: String,
+    ) {
+        /** The field's own descriptor -- always [descriptor]'s return type. */
+        val fieldDescriptor: String get() = descriptor.substringAfter(')')
+    }
+
     companion object {
         const val SIDECAR_EXTENSION: String = "kettle-backing"
         const val FORMAT_HEADER: String = "kettle-backing 1"
@@ -359,6 +385,7 @@ data class RuntimeBackingSpec(
                             forwarders = facade.forwarders,
                             defaultForwarders = facade.defaultForwarders,
                             operatorAliases = facade.operatorAliases,
+                            fieldForwarders = facade.fieldForwarders,
                             parentInternalName =
                                 obj.classParent
                                     .takeIf { it != Scala3TypeRef.OBJECT }
@@ -385,6 +412,7 @@ data class RuntimeBackingSpec(
                             forwarders = facade?.forwarders ?: emptyList(),
                             defaultForwarders = facade?.defaultForwarders ?: emptyList(),
                             operatorAliases = facade?.operatorAliases ?: emptyList(),
+                            fieldForwarders = facade?.fieldForwarders ?: emptyList(),
                             // DEFARG-01: one entry per synthesized reduced-arity `copy` overload among the
                             // synthesized case-class members -- patched directly onto the real root class.
                             copyOverloads =
@@ -527,6 +555,7 @@ data class RuntimeBackingSpec(
                         forwarders = facade.forwarders,
                         defaultForwarders = facade.defaultForwarders,
                         operatorAliases = facade.operatorAliases,
+                        fieldForwarders = facade.fieldForwarders,
                     )
                 } else {
                     null
@@ -647,6 +676,7 @@ data class RuntimeBackingSpec(
             val forwarders: List<Forwarder>,
             val defaultForwarders: List<DefaultForwarder>,
             val operatorAliases: List<OperatorAlias> = emptyList(),
+            val fieldForwarders: List<FieldForwarder> = emptyList(),
         )
 
         private fun facadeForwarders(
@@ -731,6 +761,9 @@ data class RuntimeBackingSpec(
             // bare name is exactly what produced a real, reproduced NoSuchMethodError.
             val valueForwarders =
                 objectDef.values.mapNotNull { value ->
+                    // COMPANION-01: a getter-less, @JvmField-hoisted value has no Kotlin getter to forward
+                    // to at all -- it is routed to fieldForwarders below instead.
+                    if (value.jvmGetterName == null && value.jvmFieldName != null) return@mapNotNull null
                     val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     if (host.isEmpty()) return@mapNotNull null
                     val descriptor =
@@ -744,6 +777,27 @@ data class RuntimeBackingSpec(
                         hostName = kotlinGetterName(value.name),
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            // COMPANION-01: a getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature ==
+            // null, KmProperty.fieldSignature set -- http4k's real Status.OK shape) has no Kotlin getter at
+            // all; its real backing is a static FIELD read instead. Inside a companion object that field is
+            // hoisted onto the immediate OUTER class (companionOuterInternalName); a plain top-level object
+            // has no hoisting, so the field sits on the object class itself (host) -- the documented,
+            // stable Kotlin @JvmField JVM-ABI convention (38-RESEARCH.md "Don't Hand-Roll" row 3).
+            val fieldForwarders =
+                objectDef.values.mapNotNull { value ->
+                    if (value.jvmGetterName != null || value.jvmFieldName == null) return@mapNotNull null
+                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    if (host.isEmpty()) return@mapNotNull null
+                    val descriptor =
+                        runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
+                            ?: return@mapNotNull null
+                    FieldForwarder(
+                        name = value.name,
+                        descriptor = descriptor,
+                        fieldOwnerInternalName = companionOuterInternalName ?: host,
+                        fieldName = requireNotNull(value.jvmFieldName),
                     )
                 }
             // FIDELITY-01 (default-value half): one DefaultForwarder per trailing-default-suffix overload
@@ -842,6 +896,7 @@ data class RuntimeBackingSpec(
                 methodForwarders + valueForwarders + extensionOperatorAliasForwarders,
                 defaultForwarders,
                 operatorAliases,
+                fieldForwarders,
             )
         }
 
@@ -1027,6 +1082,11 @@ data class RuntimeBackingSpec(
                     "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
                         (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
             }
+            // COMPANION-01: one line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
+            // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
+            spec.fieldForwarders.forEach {
+                lines += "fieldforwarder ${it.name} ${it.descriptor} ${it.fieldOwnerInternalName} ${it.fieldName}"
+            }
             // FIDELITY-01 (default-value half): one line per trailing-default-suffix overload. Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
             // contains a comma either), so this splits by space exactly like `forwarder` does.
@@ -1106,6 +1166,7 @@ data class RuntimeBackingSpec(
             val operatorAliases = mutableListOf<OperatorAlias>()
             val copyOverloads = mutableListOf<CopyOverload>()
             val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
+            val fieldForwarders = mutableListOf<FieldForwarder>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -1264,6 +1325,18 @@ data class RuntimeBackingSpec(
                             )
                     }
 
+                    line.startsWith("fieldforwarder ") -> {
+                        val parts = line.removePrefix("fieldforwarder ").split(" ")
+                        require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
+                        fieldForwarders +=
+                            FieldForwarder(
+                                name = parts[0],
+                                descriptor = parts[1],
+                                fieldOwnerInternalName = parts[2],
+                                fieldName = parts[3],
+                            )
+                    }
+
                     line.startsWith("ctordefaultforward ") -> {
                         val parts = line.removePrefix("ctordefaultforward ").split(" ")
                         require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
@@ -1296,6 +1369,7 @@ data class RuntimeBackingSpec(
                 operatorAliases = operatorAliases,
                 copyOverloads = copyOverloads,
                 ctorDefaultForwarders = ctorDefaultForwarders,
+                fieldForwarders = fieldForwarders,
             )
         }
     }

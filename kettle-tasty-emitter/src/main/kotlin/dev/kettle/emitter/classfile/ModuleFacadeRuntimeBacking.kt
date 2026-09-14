@@ -340,6 +340,21 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                 }
 
+                // COMPANION-01: one new method per getter-less, @JvmField-hoisted companion val -- identical
+                // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
+                // instead of a real method. Verified against the real field owner's own compiled bytes
+                // before being emitted -- never bytecode that lies.
+                spec.fieldForwarders.forEach { forwarder ->
+                    val reason = CompanionFieldRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.fieldOwnerInternalName))
+                    if (reason != null) {
+                        skippedMembers += reason
+                        return@forEach
+                    }
+                    method(forwarder.name, forwarder.descriptor) {
+                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                    }
+                }
+
                 // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
                 // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
                 // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
