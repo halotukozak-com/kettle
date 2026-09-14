@@ -1,0 +1,60 @@
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processTestResources NO-SOURCE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-testkit:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+
+> Task :kettle-tasty-emitter:compileTestKotlin FAILED
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt:214:56 Unresolved reference 'LOAD_LEADING_PARAM'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt:242:56 Unresolved reference 'LOAD_LEADING_PARAM'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:849:56 Unresolved reference 'LOAD_LEADING_PARAM'.
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-tasty-emitter:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 8s
+13 actionable tasks: 1 executed, 12 up-to-date
+EXIT:1
