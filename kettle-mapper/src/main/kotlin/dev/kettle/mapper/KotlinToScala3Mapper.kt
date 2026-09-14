@@ -1459,6 +1459,16 @@ class KotlinToScala3Mapper {
             }
         }
 
+        // COMPANION-02: an @JvmName-renamed declaration is reachable in real Kotlin bytecode under a name the
+        // Kotlin source never spells (http4k's `@JvmName("create") operator fun invoke`). Expose that REAL name as
+        // an additional, ordinarily-named Scala member pointing at the SAME declaration -- without this, `create`
+        // is absent from the derived .tasty's own names table and a Scala consumer's `Response.create(...)` fails
+        // to COMPILE, not merely at runtime (38-RESEARCH.md, measured). Deliberately NOT gated on `fn.isOperator`:
+        // @JvmName divergence is independent of the operator modifier.
+        fn.jvmMethodName?.let { realJvmName ->
+            forwarders += primary.copy(name = realJvmName)
+        }
+
         // DEFARG-02: refuse any synthesized overload whose JVM-erased signature collides with an earlier
         // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
         // `(III)`). Done here, with this function's own precise `fn.location`, so a single-declaration
