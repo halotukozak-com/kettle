@@ -1,0 +1,33 @@
+Phase 38 Plan 04 -- Task 2 golden-byte-movement audit
+Command: ./gradlew :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+(strictly sequential, no --rerun-tasks, matching this project's testing-cadence convention)
+Counts extracted from build/test-results/test/*.xml per module (classes/tests/failures/errors/skipped).
+
+BEFORE (commit 128c96f, 38-03's last commit -- before this plan's RED tests or implementation
+existed on disk; measured via a separate `git worktree add --detach` checkout at that commit, so
+the live-edited kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+in the main working tree was never touched):
+  kettle-mapper:          classes=21 tests=241 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter:   classes=56 tests=457 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 8m 45s
+
+AFTER (Task 1's JvmNameAlternateMemberTest.kt + RuntimeBackingSpecTest.kt's 4 new COMPANION-02
+cases, and Task 2's KotlinToScala3Mapper.kt alternate-name-member emission plus
+RuntimeBackingSpec.kt's hostName/realMethodName real-JvmName targeting, all landed):
+  kettle-mapper:          classes=22 tests=245 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter:   classes=56 tests=461 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 8m 43s
+
+DELTA:
+  kettle-mapper:          +1 class, +4 tests -- exactly JvmNameAlternateMemberTest.kt (1 new class,
+                          4 new test methods)
+  kettle-tasty-emitter:   +0 classes, +4 tests -- exactly RuntimeBackingSpecTest.kt's own 4 new
+                          COMPANION-02 test methods added to the existing class
+  kettle-compiler-plugin: +0 classes, +0 tests -- this plan touches no kettle-compiler-plugin file
+
+UNEXPECTED: 0
+
+Every observed delta is this plan's own new test methods; Task 1's RED failures are now GREEN.
+No pre-existing test changed outcome; kettle-compiler-plugin's suite is byte-for-byte unmoved.

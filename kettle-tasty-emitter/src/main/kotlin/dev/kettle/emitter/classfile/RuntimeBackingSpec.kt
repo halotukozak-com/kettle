@@ -744,6 +744,10 @@ data class RuntimeBackingSpec(
                         descriptor = descriptor,
                         hostInternalName = host,
                         hostIsStatic = def.jvmOwnerIsStatic,
+                        // COMPANION-02: an @JvmName-renamed declaration's real compiled method name diverges
+                        // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
+                        // target the real name, falling back to `def.name` for every non-diverging member.
+                        hostName = def.jvmMethodName ?: def.name,
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
                         // VALCLASS-01: a value-class-erased `fun` forwards to kotlinc's name-mangled method.
@@ -963,7 +967,9 @@ data class RuntimeBackingSpec(
                     name = scalaJvmOperatorName(def.name),
                     descriptor = descriptor,
                     hostInternalName = host,
-                    realMethodName = realName,
+                    // COMPANION-02: target the real @JvmName-compiled method name, falling back to the
+                    // Kotlin operator name (realName) for every non-diverging alias.
+                    realMethodName = def.jvmMethodName ?: realName,
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
