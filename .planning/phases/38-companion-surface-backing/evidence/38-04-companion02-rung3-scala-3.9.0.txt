@@ -1,0 +1,24 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-companion-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-4521698980302864398/companion-fixture-derived.jar
+skipped (0): []
+derived .tasty entries: [kettle/companion/Envelope.tasty, kettle/companion/Signal.tasty]
+Envelope.tasty containsNameCreate: true
+
+compiled source:
+package kettle.consumer.companion
+object Companion02Probe {
+  def viaInvokeSugar(): String = kettle.companion.Envelope("a", 1).label
+  def viaRealJvmName(): String = kettle.companion.Envelope.create("b", 2).label
+  def viaPlainFactory(): String = kettle.companion.Envelope.plainFactory("c").label
+}
+
+compile result.success = true
+compile result.errorCount = 0
+FULL COMPILER OUTPUT:
+
+
+execution outcomes:
+  viaInvokeSugar -> SUCCEEDED: a
+  viaRealJvmName -> SUCCEEDED: b
+  viaPlainFactory -> SUCCEEDED: c
