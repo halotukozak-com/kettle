@@ -23,8 +23,14 @@ object KModuleNormalizer {
     /**
      * `KSourceLocation.line` -> 0 on BOTH sides. `19-SPIKE-VERDICT.md` §4's losses list: `@Metadata`
      * carries no source positions at all; `line = 0` is a legal value (`KSourceLocation.init{}` only
-     * requires `line >= 0`) and already renders as the bare file name (verdict §7). This is the ONE
-     * degrading field this whole differential harness has to tolerate.
+     * requires `line >= 0`) and already renders as the bare file name (verdict §7).
+     *
+     * `KFunctionDecl.jvmMethodName`/`KPropertyDecl.jvmGetterName`/`.jvmFieldName` -> null on BOTH sides
+     * (38-02, COMPANION-01/02): 38-RESEARCH.md Open Question 2 deliberately scopes these JVM-ABI facts to
+     * the metadata path only -- `IrModuleExtractor` never computes them, by design, not by omission -- so
+     * this differential harness (which compares the IR oracle against the metadata path) must neutralize
+     * this KNOWN, DELIBERATE asymmetry the same way it already tolerates the location-line one, rather than
+     * reporting it as a spurious fidelity divergence.
      *
      * Deterministic ordering: `KModule.files` sorted by `(packageName, fileName)`; within a file `classes`
      * by `simpleName`, `topLevelFunctions` by `(name, valueParameters.size)`, `topLevelProperties` by
@@ -58,9 +64,10 @@ object KModuleNormalizer {
             location = decl.location.zeroLine(),
         )
 
-    private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl = fn.copy(location = fn.location.zeroLine())
+    private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl = fn.copy(location = fn.location.zeroLine(), jvmMethodName = null)
 
-    private fun normalizeProperty(prop: KPropertyDecl): KPropertyDecl = prop.copy(location = prop.location.zeroLine())
+    private fun normalizeProperty(prop: KPropertyDecl): KPropertyDecl =
+        prop.copy(location = prop.location.zeroLine(), jvmGetterName = null, jvmFieldName = null)
 
     private fun normalizeTypeAlias(alias: KTypeAliasDecl): KTypeAliasDecl = alias.copy(location = alias.location.zeroLine())
 
