@@ -131,7 +131,11 @@ class AppliedGenericShapeAcceptanceTest {
                 extraClasspath = listOf(dep),
                 options = listOf("-Werror"),
             )
-        assertTrue(ok.success, "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" +
+                ok.output,
+        )
     }
 
     private fun writeUnits(tmp: Path): Path {

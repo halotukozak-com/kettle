@@ -70,13 +70,12 @@ class ExtensionRuntimeRoundTripTest {
             fileName: String,
             source: String,
             werror: Boolean = true,
-        ): ScalaCompileResult =
-            ScalaOracle.compile(
-                mapOf(fileName to source),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir),
-                options = if (werror) listOf("-Werror") else emptyList(),
-            )
+        ): ScalaCompileResult = ScalaOracle.compile(
+            mapOf(fileName to source),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = if (werror) listOf("-Werror") else emptyList(),
+        )
     }
 
     @Test
@@ -206,9 +205,13 @@ class ExtensionRuntimeRoundTripTest {
         // warning promoted to an error (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).
         val compiled = compile(out, consumerOut, "WrongArgConsumer.scala", wrongArgConsumer, werror = false)
 
-        assertFalse(compiled.success, "expected greet(42) -- a String param called with Int -- to be rejected:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "expected greet(42) -- a String param called with Int -- to be rejected:\n" + compiled.output,
+        )
         assertTrue(
-            compiled.output.contains("greet") || compiled.output.lowercase().contains("found") || compiled.output.contains("Int"),
+            compiled.output.contains("greet") || compiled.output.lowercase().contains("found") ||
+                compiled.output.contains("Int"),
             "expected the diagnostic to mention a type mismatch:\n" + compiled.output,
         )
     }

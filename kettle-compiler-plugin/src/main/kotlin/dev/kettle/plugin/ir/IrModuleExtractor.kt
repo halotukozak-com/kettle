@@ -125,28 +125,43 @@ class IrModuleExtractor {
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun extractFile(file: IrFile): KFileDecl {
         val pkg = file.packageFqName.asString()
         val classes = mutableListOf<KClassDecl>()
         val functions = mutableListOf<KFunctionDecl>()
         val properties = mutableListOf<KPropertyDecl>()
         val typeAliases = mutableListOf<KTypeAliasDecl>()
-        file.declarations.forEach { decl ->
+        for (decl in file.declarations) {
             when (decl) {
-                is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
-                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
-                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
-                is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC ->
+                is IrClass -> {
+                    extractClass(pkg, decl, file)?.let(classes::add)
+                }
+
+                is IrSimpleFunction if decl.isEligibleMember() -> {
+                    functions += extractFunction(decl, file)
+                }
+
+                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> {
+                    properties +=
+                        extractProperty(decl, file)
+                }
+
+                is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC -> {
                     typeAliases +=
                         KTypeAliasDecl(
                             name = decl.name.asString(),
-                            target = decl.expandedType.toKTypeRef(),
+                            target = decl.expandedType.toK(),
                             // A GENERIC alias is carried through (not filtered) so the mapper -- the only
                             // component with an UnsupportedFeature channel -- can refuse it with a location.
                             typeParameterNames = decl.typeParameters.map { it.name.asString() },
                             location = decl.locationIn(file),
                         )
-                else -> Unit // IrScript, IrField, non-public type aliases, fake overrides: out of scope
+                }
+
+                else -> {
+                    // IrScript, IrField, non-public type aliases, fake overrides: out of scope
+                }
             }
         }
         // KFileDecl.jvmFacadeInternalName's own contract: empty when the file declares no top-level
@@ -154,7 +169,11 @@ class IrModuleExtractor {
         // target on this file's facade, and computing it unconditionally would be a wasted IR read. A type
         // alias is a pure TASTY-level declaration with no JVM member behind it, so a typealias-only file
         // still has an empty facade name -- kotlinc emits no facade class for it to target.
-        val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) file.jvmFacadeInternalName() else ""
+        val facadeInternalName = if (functions.isNotEmpty() || properties.isNotEmpty()) {
+            file.jvmFacadeInternalName()
+        } else {
+            ""
+        }
         return KFileDecl(
             packageName = pkg,
             fileName = file.fileEntry.name.substringAfterLast('/'),
@@ -179,8 +198,10 @@ class IrModuleExtractor {
      * measured that a `@file:JvmMultifileClass` facade — not either part class — carries the public static
      * forwarders a runtime-backing forwarder must target.
      */
-    private fun IrFile.jvmFacadeInternalName(): String = getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
+    private fun IrFile.jvmFacadeInternalName(): String =
+        getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
 
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun extractClass(
         pkg: String,
         irClass: IrClass,
@@ -212,7 +233,11 @@ class IrModuleExtractor {
         // ("type-parameter reference ... has no enclosing class to qualify it") instead of a diagnosable
         // skip. A general, diagnosable "unsupported feature registry" is still 08-04's job; this is only
         // the narrow fix that prevents one out-of-scope class from crashing every OTHER class in the file.
-        if (irClass.kind == ClassKind.ANNOTATION_CLASS || irClass.kind == ClassKind.ENUM_ENTRY || irClass.isValue) return null
+        if (irClass.kind == ClassKind.ANNOTATION_CLASS || irClass.kind == ClassKind.ENUM_ENTRY ||
+            irClass.isValue
+        ) {
+            return null
+        }
         // superTypes is FLAT with no guaranteed ordering — partition, never index (Pitfall C).
         val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
         require(classes.size <= 1) {
@@ -229,7 +254,7 @@ class IrModuleExtractor {
         // "superclass". For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately
         // empty and `superClass` is null — callers must treat null as "implicitly kotlin.Any", the same
         // way plain `class Foo` (no declared supertypes at all) resolves to an explicit Any here.
-        val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toKTypeRef()
+        val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toK()
         // Extracted for every class, not just data classes — Phase 5's sealed subtypes need primary-
         // constructor parameters too, and a non-data class's parameters are otherwise unreachable.
         val declaredCtorParams =
@@ -237,7 +262,7 @@ class IrModuleExtractor {
                 ?.parameters
                 .orEmpty()
                 .filter { it.kind == IrParameterKind.Regular }
-                .map { it.toKValueParam() }
+                .map { it.toK() }
         // INNER-01 (Phase 13): an `inner class`'s primary constructor additionally carries a leading
         // IrParameterKind.DispatchReceiver parameter holding the OUTER INSTANCE — measured
         // (13-INNER-VERDICT.md) as the first JVM argument, `Outer$Inner.<init>(Lkettle/sample/Outer;I)V`.
@@ -249,20 +274,19 @@ class IrModuleExtractor {
         // primaryConstructorParams uniformly. The IR name of this parameter is a compiler-internal
         // synthetic and not a legal Scala identifier, so a collision-safe name is synthesized from
         // OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
-        val outerParam =
-            if (irClass.isInner) {
-                irClass.primaryConstructor
-                    ?.parameters
-                    ?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
-                    ?.let { dispatch ->
-                        KValueParam(
-                            name = outerParamName(declaredCtorParams.map { it.name }),
-                            type = dispatch.type.toKTypeRef(),
-                        )
-                    }
-            } else {
-                null
-            }
+        val outerParam = if (irClass.isInner) {
+            irClass.primaryConstructor
+                ?.parameters
+                ?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
+                ?.let { dispatch ->
+                    KValueParam(
+                        name = outerParamName(declaredCtorParams.map { it.name }),
+                        type = dispatch.type.toK(),
+                    )
+                }
+        } else {
+            null
+        }
         val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
         // DEFARG-03 (secondary ctor scope: refuse, 14-DEFARG-VERDICT.md Table C): the minimum extractor
         // read needed to DIAGNOSE a secondary constructor, even though it is never represented/emitted --
@@ -278,7 +302,9 @@ class IrModuleExtractor {
                 .filter { !it.isPrimary }
                 .map { ctor ->
                     KSecondaryConstructor(
-                        params = ctor.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.toKValueParam() },
+                        params = ctor.parameters.filter {
+                            it.kind == IrParameterKind.Regular
+                        }.map { it.toK() },
                         location = ctor.locationIn(file),
                     )
                 }
@@ -289,14 +315,13 @@ class IrModuleExtractor {
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
         // order is IR declaration order, which is Kotlin's ordinal order.
-        val entries =
-            if (kind == KDeclKind.ENUM_CLASS) {
-                irClass.declarations.filterIsInstance<IrEnumEntry>().map {
-                    KEnumEntry(name = it.name.asString(), hasBodyOverride = it.correspondingClass != null)
-                }
-            } else {
-                emptyList()
+        val entries = if (kind == KDeclKind.ENUM_CLASS) {
+            irClass.declarations.filterIsInstance<IrEnumEntry>().map {
+                KEnumEntry(name = it.name.asString(), hasBodyOverride = it.correspondingClass != null)
             }
+        } else {
+            emptyList()
+        }
         // SEALED-02 is satisfied by READING, not by building an analysis pass. Kotlin's K2 frontend runs
         // FirSealedClassInheritorsProcessor (FirResolvePhase.SEALED_CLASS_INHERITORS) as a genuine
         // two-pass collector/transformer over EVERY FirFile in the module, and Fir2Ir copies the result
@@ -312,24 +337,25 @@ class IrModuleExtractor {
         // companion object, FIDELITY-09) -- kotlinc's own real `$`-joined nested-class naming, matching
         // JvmDescriptors.internalNameOf's owner-qualified case elsewhere in this pipeline. Still only a
         // single `$`-join: a class nested more than one level down is out of scope here, same as before.
-        val classInternalName =
-            when {
-                ownerInternalName != null -> "$ownerInternalName\$${irClass.name.asString()}"
-                pkg.isEmpty() -> irClass.name.asString()
-                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
-            }
+        val classInternalName = when {
+            ownerInternalName != null -> "$ownerInternalName\$${irClass.name.asString()}"
+            pkg.isEmpty() -> irClass.name.asString()
+            else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
+        }
         return KClassDecl(
             packageName = pkg,
             simpleName = irClass.name.asString(),
             kind = kind,
             typeParameters = irClass.typeParameters.map { it.toKTypeParam() },
             superClass = superClass,
-            superInterfaces = interfaces.map { it.toKTypeRef() },
+            superInterfaces = interfaces.map { it.toK() },
             functions =
                 irClass.declarations
+                    .asSequence()
                     .filterIsInstance<IrSimpleFunction>()
                     .filter { it.isEligibleMember() }
-                    .map { extractFunction(it, file).copy(jvmOwnerInternalName = classInternalName) },
+                    .map { extractFunction(it, file).copy(jvmOwnerInternalName = classInternalName) }
+                    .toList(),
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the
             // property leaked straight into the mapper, which has no representation for the generic
@@ -348,11 +374,13 @@ class IrModuleExtractor {
             // all, so nothing before this construct could have surfaced it.
             properties =
                 irClass.declarations
+                    .asSequence()
                     .filterIsInstance<IrProperty>()
                     .filter { !it.isFakeOverride }
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                     .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
-                    .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) },
+                    .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) }
+                    .toList(),
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
             secondaryConstructors = secondaryConstructors,
@@ -360,26 +388,23 @@ class IrModuleExtractor {
             isSealed = isSealed,
             sealedSubclasses = sealedChildren,
             // A nested class's location is in the same file as its owner.
-            nested =
-                irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
-                    extractClass(pkg, it, file, ownerInternalName = classInternalName)
-                },
+            nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
+                extractClass(pkg, it, file, ownerInternalName = classInternalName)
+            },
             isCompanion = irClass.isCompanion,
             isValueClass = irClass.isValue,
             isInner = irClass.isInner,
             isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
             // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
-            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED || irClass.kind == ClassKind.INTERFACE,
+            isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||
+                irClass.kind == ClassKind.INTERFACE,
             visibility = irClass.visibility.toKVisibility(),
             location = irClass.locationIn(file),
         )
     }
 
-    private fun extractFunction(
-        function: IrSimpleFunction,
-        file: IrFile,
-    ): KFunctionDecl {
+    private fun extractFunction(function: IrSimpleFunction, file: IrFile): KFunctionDecl {
         // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` in the
         // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
         // implicit `this`) is simply ignored; it has no representation in KFunctionDecl, and that is
@@ -400,17 +425,19 @@ class IrModuleExtractor {
         val skipped = emptyList<String>()
         return KFunctionDecl(
             name = function.name.asString(),
-            returnType = function.returnType.toKTypeRef(),
+            returnType = function.returnType.toK(),
             typeParameters = function.typeParameters.map { it.toKTypeParam() },
-            valueParameters = regular.map { it.toKValueParam() },
-            extensionReceiver =
-                receiver?.let {
-                    KValueParam(
-                        name = receiverName(it, regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() }),
-                        type = it.type.toKTypeRef(),
-                    )
-                },
-            contextParameters = contextParams.map { it.toKValueParam() },
+            valueParameters = regular.map { it.toK() },
+            extensionReceiver = receiver?.let {
+                KValueParam(
+                    name = receiverName(
+                        it,
+                        regular.map { p -> p.name.asString() } + contextParams.map { p -> p.name.asString() },
+                    ),
+                    type = it.type.toK(),
+                )
+            },
+            contextParameters = contextParams.map { it.toK() },
             hasParameterClause = true,
             isAbstract = function.modality == Modality.ABSTRACT,
             visibility = function.visibility.toKVisibility(),
@@ -438,10 +465,7 @@ class IrModuleExtractor {
      * This choice is forward-visible to Phase 7 (BODY-01): translated method bodies must reference the
      * receiver by exactly this name, so it must stay stable.
      */
-    private fun receiverName(
-        receiver: IrValueParameter,
-        takenNames: List<String>,
-    ): String {
+    private fun receiverName(receiver: IrValueParameter, takenNames: List<String>): String {
         val raw = receiver.name.asString()
         val base = if (PLAIN_IDENTIFIER.matches(raw)) raw else RECEIVER_BASE_NAME
         return generateSequence(base) { it + "_" }.first { it !in takenNames }
@@ -471,17 +495,14 @@ class IrModuleExtractor {
      * it`). Skipping the property is the narrow, targeted fix; properly representing an extension
      * property's receiver (the underlying gap this comment already documented) remains out of scope here.
      */
-    private fun extractProperty(
-        property: IrProperty,
-        file: IrFile,
-    ): KPropertyDecl {
+    private fun extractProperty(property: IrProperty, file: IrFile): KPropertyDecl {
         val type =
             property.getter?.returnType
                 ?: property.backingField?.type
                 ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
         return KPropertyDecl(
             name = property.name.asString(),
-            type = type.toKTypeRef(),
+            type = type.toK(),
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
@@ -496,15 +517,10 @@ class IrModuleExtractor {
      * guarded here so a synthetic declaration never throws. `getLineNumber` is 0-based, hence the `+ 1`
      * (08-04).
      */
-    private fun IrDeclaration.locationIn(file: IrFile): KSourceLocation =
-        if (startOffset < 0) {
-            KSourceLocation(file.fileEntry.name.substringAfterLast('/'), 0)
-        } else {
-            KSourceLocation(
-                file.fileEntry.name.substringAfterLast('/'),
-                file.fileEntry.getLineNumber(startOffset) + 1,
-            )
-        }
+    private fun IrDeclaration.locationIn(file: IrFile): KSourceLocation = KSourceLocation(
+        file.fileEntry.name.substringAfterLast('/'),
+        if (startOffset < 0) 0 else file.fileEntry.getLineNumber(startOffset) + 1,
+    )
 
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
     private fun IrProperty.hasExtensionReceiver(): Boolean =
@@ -533,11 +549,10 @@ class IrModuleExtractor {
      * parameter, never to represent/emit the secondary constructor itself; see
      * [KSecondaryConstructor][dev.kettle.model.intermediate.KSecondaryConstructor]'s own KDoc.
      */
-    private fun IrSimpleFunction.isEligibleMember(): Boolean =
-        !isFakeOverride &&
-            correspondingPropertySymbol == null &&
-            !isSynthesizedDataClassMember() &&
-            !isSynthesizedEnumMember()
+    private fun IrSimpleFunction.isEligibleMember(): Boolean = !isFakeOverride &&
+        correspondingPropertySymbol == null &&
+        !isSynthesizedDataClassMember() &&
+        !isSynthesizedEnumMember()
 
     /**
      * Kotlin's Fir2Ir generates equals/hashCode/toString with bodies (origin
@@ -554,8 +569,8 @@ class IrModuleExtractor {
         val owner = parent as? IrClass ?: return false
         if (!owner.isData) return false
         val simple = name.asString()
-        if (simple == "copy" || COMPONENT_N.matches(simple)) return true
-        return simple in DATA_CLASS_OVERRIDABLE && origin.toString() == SYNTHESIZED_MEMBER_ORIGIN
+        return simple == "copy" || COMPONENT_N.matches(simple) ||
+            (simple in DATA_CLASS_OVERRIDABLE && origin.toString() == SYNTHESIZED_MEMBER_ORIGIN)
     }
 
     /**
@@ -567,71 +582,66 @@ class IrModuleExtractor {
         return owner.kind == ClassKind.ENUM_CLASS && name.asString() in ENUM_SYNTHETIC_NAMES
     }
 
-    private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind =
-        when (this) {
-            ClassKind.CLASS -> {
-                KDeclKind.CLASS
-            }
-
-            ClassKind.INTERFACE -> {
-                KDeclKind.INTERFACE
-            }
-
-            ClassKind.OBJECT -> {
-                KDeclKind.OBJECT
-            }
-
-            ClassKind.ENUM_CLASS -> {
-                KDeclKind.ENUM_CLASS
-            }
-
-            ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS -> {
-                throw kotlin.UnsupportedOperationException(
-                    "${owner.name.asString()}: ClassKind.$this is out of Phase 4 scope",
-                )
-            }
+    private fun ClassKind.toKDeclKind(owner: IrClass): KDeclKind = when (this) {
+        ClassKind.CLASS -> {
+            KDeclKind.CLASS
         }
 
-    private fun Variance.toKVariance(): KVariance =
-        when (this) {
-            Variance.INVARIANT -> KVariance.INVARIANT
-            Variance.IN_VARIANCE -> KVariance.IN
-            Variance.OUT_VARIANCE -> KVariance.OUT
+        ClassKind.INTERFACE -> {
+            KDeclKind.INTERFACE
         }
 
-    private fun IrTypeParameter.toKTypeParam(): KTypeParam =
-        KTypeParam(
-            name = name.asString(),
-            variance = variance.toKVariance(),
-            upperBounds = superTypes.map { it.toKTypeRef() },
-            isReified = isReified,
-        )
+        ClassKind.OBJECT -> {
+            KDeclKind.OBJECT
+        }
 
-    private fun IrValueParameter.toKValueParam(): KValueParam =
-        KValueParam(
-            name = name.asString(),
-            type = type.toKTypeRef(),
-            // FIDELITY-01 (trailing-default-overload half): kotlinc always compiles a default-valued
-            // parameter to a real, separate `<name>$default(..., int mask, Object marker)` synthetic
-            // static method alongside the real one -- this flag just records which parameters carry a
-            // Kotlin default so KotlinToScala3Mapper can find a function's trailing default run.
-            hasDefault = this.defaultValue != null,
-        )
+        ClassKind.ENUM_CLASS -> {
+            KDeclKind.ENUM_CLASS
+        }
 
-    private fun IrType.toKTypeRef(): KTypeRef {
+        ClassKind.ENUM_ENTRY, ClassKind.ANNOTATION_CLASS -> {
+            throw kotlin.UnsupportedOperationException(
+                "${owner.name.asString()}: ClassKind.$this is out of Phase 4 scope",
+            )
+        }
+    }
+
+    private fun Variance.toK(): KVariance = when (this) {
+        Variance.INVARIANT -> KVariance.INVARIANT
+        Variance.IN_VARIANCE -> KVariance.IN
+        Variance.OUT_VARIANCE -> KVariance.OUT
+    }
+
+    private fun IrTypeParameter.toKTypeParam(): KTypeParam = KTypeParam(
+        name = name.asString(),
+        variance = variance.toK(),
+        upperBounds = superTypes.map { it.toK() },
+        isReified = isReified,
+    )
+
+    private fun IrValueParameter.toK(): KValueParam = KValueParam(
+        name = name.asString(),
+        type = type.toK(),
+        // FIDELITY-01 (trailing-default-overload half): kotlinc always compiles a default-valued
+        // parameter to a real, separate `<name>$default(..., int mask, Object marker)` synthetic
+        // static method alongside the real one -- this flag just records which parameters carry a
+        // Kotlin default so KotlinToScala3Mapper can find a function's trailing default run.
+        hasDefault = this.defaultValue != null,
+    )
+
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrType.toK(): KTypeRef {
         val classifier = classifierOrNull
         if (classifier is IrTypeParameterSymbol) {
             return KTypeRef.typeParameter(classifier.owner.name.asString())
         }
-        val classSymbol =
-            classOrNull
-                ?: error("$this: type has neither a type-parameter nor a class classifier")
+        val classSymbol = classOrNull
+            ?: error("$this: type has neither a type-parameter nor a class classifier")
         val classId = classSymbol.owner.classIdOrFail
-        val typeArguments =
-            (this as? IrSimpleType)
-                ?.arguments
-                .orEmpty()
-                .mapNotNull { it.typeOrNull?.toKTypeRef() } // star projections (typeOrNull == null) are dropped
+        val typeArguments = (this as? IrSimpleType)
+            ?.arguments
+            .orEmpty()
+            .mapNotNull { it.typeOrNull?.toK() } // star projections (typeOrNull == null) are dropped
         return KTypeRef(
             packageName = classId.packageFqName.asString(),
             simpleName = classId.relativeClassName.asString(),
@@ -652,7 +662,7 @@ class IrModuleExtractor {
                         ?.parameters
                         ?.singleOrNull { it.kind == IrParameterKind.Regular }
                         ?.type
-                        ?.toKTypeRef()
+                        ?.toK()
                 } else {
                     null
                 },
@@ -666,7 +676,7 @@ class IrModuleExtractor {
     }
 
     /**
-     * True when [this] refers to `kotlin.Any` — used by [toKTypeRef] to decide whether a `@JvmInline value
+     * True when [this] refers to `kotlin.Any` — used by [toK] to decide whether a `@JvmInline value
      * class` declares an EXTRA supertype (an interface). Measured (17-01): kotlinc omits the implicit `Any`
      * from a class's `superTypes` the moment any explicit supertype is present, so an interface-implementing
      * value class's `superTypes` is `[Comparable<...>]` (no `Any`) while a plain one's is `[Any]`; checking
@@ -696,22 +706,20 @@ class IrModuleExtractor {
         val subclass = owner
         val classId = subclass.classIdOrFail
         return KSealedSubclass(
-            type =
-                KTypeRef(
-                    packageName = classId.packageFqName.asString(),
-                    simpleName = classId.relativeClassName.asString(),
-                ),
+            type = KTypeRef(
+                packageName = classId.packageFqName.asString(),
+                simpleName = classId.relativeClassName.asString(),
+            ),
             isObject = subclass.kind == ClassKind.OBJECT,
             isTopLevel = subclass.parent is IrFile,
         )
     }
 
-    private fun DescriptorVisibility.toKVisibility(): KVisibility =
-        when (name) {
-            "public" -> KVisibility.PUBLIC
-            "protected" -> KVisibility.PROTECTED
-            "internal" -> KVisibility.INTERNAL
-            "private" -> KVisibility.PRIVATE
-            else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
-        }
+    private fun DescriptorVisibility.toKVisibility(): KVisibility = when (name) {
+        "public" -> KVisibility.PUBLIC
+        "protected" -> KVisibility.PROTECTED
+        "internal" -> KVisibility.INTERNAL
+        "private" -> KVisibility.PRIVATE
+        else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
+    }
 }

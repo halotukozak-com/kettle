@@ -61,35 +61,33 @@ class RequestBodyFixtureTest {
         )
 
     /** Drives the fixture jar through the REAL production assembler. */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = requestBodyFixtureJar,
-            classpath = emptyList(),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("request-body-fixture-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = requestBodyFixtureJar,
+        classpath = emptyList(),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("request-body-fixture-derived.jar"),
+    )
 
     /** The full derivation report — recorded BEFORE any assertion so a red run keeps its evidence. */
-    private fun reportOf(d: DerivedJarAssembler.DerivedJar): String =
-        buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("fixture jar: $requestBodyFixtureJar")
-            appendLine(
-                "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                    "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                    "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                    "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-            )
-            appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-            appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-            d.frontEndDiagnostics.forEach { appendLine("  $it") }
-            appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-            d.mapperUnsupported.forEach { appendLine("  $it") }
-            appendLine(
-                "derived .tasty entries: " +
-                    DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-            )
-        }
+    private fun reportOf(d: DerivedJarAssembler.DerivedJar): String = buildString {
+        appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+        appendLine("fixture jar: $requestBodyFixtureJar")
+        appendLine(
+            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+        )
+        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+        d.frontEndDiagnostics.forEach { appendLine("  $it") }
+        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+        d.mapperUnsupported.forEach { appendLine("  $it") }
+        appendLine(
+            "derived .tasty entries: " +
+                DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
+        )
+    }
 
     private fun classBytesFromFixtureJar(entry: String): ByteArray =
         ZipFile(requestBodyFixtureJar.toFile()).use { zip ->
@@ -120,10 +118,7 @@ class RequestBodyFixtureTest {
                 ?.let { "unresolvable reference kotlin.${it.groupValues[1]}" }
 
     /** Every printable-ASCII run of length >= [min] in [bytes] — a `strings`-style scan of a name table. */
-    private fun printableRuns(
-        bytes: ByteArray,
-        min: Int = 3,
-    ): List<String> {
+    private fun printableRuns(bytes: ByteArray, min: Int = 3): List<String> {
         val runs = mutableListOf<String>()
         val sb = StringBuilder()
         for (b in bytes) {
@@ -380,7 +375,16 @@ class RequestBodyFixtureTest {
         val allArraysTasty = DerivedTastyInspector.tastyEntries(d.jar)["kettle/requestbody/AllArrays.tasty"]
         val nameRuns = allArraysTasty?.let { printableRuns(it) } ?: emptyList()
         val arraySimpleNames =
-            listOf("ByteArray", "IntArray", "LongArray", "ShortArray", "FloatArray", "DoubleArray", "BooleanArray", "CharArray")
+            listOf(
+                "ByteArray",
+                "IntArray",
+                "LongArray",
+                "ShortArray",
+                "FloatArray",
+                "DoubleArray",
+                "BooleanArray",
+                "CharArray",
+            )
         val leakedArrayNames = arraySimpleNames.filter { name -> nameRuns.any { it.contains(name) } }
 
         RequestBodyEvidence.record(
@@ -501,7 +505,9 @@ class RequestBodyFixtureTest {
                 appendLine("unimplemented members dotc listed:")
                 unimplementedLines.forEach { appendLine("  ${it.trim()}") }
                 appendLine()
-                appendLine("CONCRETE members wrongly listed as unimplemented (must be empty post-32-04): $concreteWronglyUnimplemented")
+                appendLine(
+                    "CONCRETE members wrongly listed as unimplemented (must be empty post-32-04): $concreteWronglyUnimplemented",
+                )
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")
                 appendLine(result.output)

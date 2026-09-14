@@ -41,7 +41,4 @@ fun noScores(): Ior<String, Int> = Ior.Left("no scores provided")
 
 fun oneScore(value: Int): Ior<String, Int> = Ior.Right(value)
 
-fun bothScores(
-    a: Int,
-    b: Int,
-): Ior<String, Int> = Ior.Both("both scores provided, summing", a + b)
+fun bothScores(a: Int, b: Int,): Ior<String, Int> = Ior.Both("both scores provided, summing", a + b)

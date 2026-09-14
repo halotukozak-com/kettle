@@ -10,7 +10,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -49,10 +48,19 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
  * flipped by 37-03 Task 3) proves the resulting real-jar behaviour.
  */
 class EnclosingClassTypeParamBoundRefusalTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
-    private fun topLevelFileWith(fn: KFunctionDecl): KModule =
-        KModule(listOf(KFileDecl(PKG, "Fixture.kt", topLevelFunctions = listOf(fn), jvmFacadeInternalName = "kettle/enclosingbound/FixtureKt")))
+    private fun topLevelFileWith(fn: KFunctionDecl): KModule = KModule(
+        listOf(
+            KFileDecl(
+                PKG,
+                "Fixture.kt",
+                topLevelFunctions = listOf(fn),
+                jvmFacadeInternalName = "kettle/enclosingbound/FixtureKt",
+            ),
+        ),
+    )
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -84,13 +92,19 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(encRefusals(result).isEmpty(), "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}")
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "f" }
         val typeParam = method.typeParams.single()
         assertEquals("OUT", typeParam.upperBound.simpleName)
-        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing class's OUT")
+        assertTrue(
+            typeParam.upperBound.isTypeParamRef,
+            "the upper bound must be a type-parameter reference to the enclosing class's OUT",
+        )
     }
 
     @Test
@@ -114,14 +128,20 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(encRefusals(result).isEmpty(), "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}")
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.isTrait)
         val method = classDef.methods.single { it.name == "invoke" }
         val typeParam = method.typeParams.single()
         assertEquals("OUT", typeParam.upperBound.simpleName)
-        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing interface's OUT")
+        assertTrue(
+            typeParam.upperBound.isTypeParamRef,
+            "the upper bound must be a type-parameter reference to the enclosing interface's OUT",
+        )
     }
 
     @Test
@@ -207,7 +227,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(encRefusals(result).isEmpty(), "Arrow's sibling-bound shape must not be refused: ${result.unsupported}")
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
+        )
         assertTrue(
             result.unsupported.none { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER },
             "the sibling bound must not be misclassified as self-referential either: ${result.unsupported}",
@@ -244,7 +267,12 @@ class EnclosingClassTypeParamBoundRefusalTest {
         // untouched by ENCLOSING_CLASS_TYPE_PARAM_BOUND, which only ever fires for ownerIsMethod = true.
         val charSequence = KTypeRef("kotlin", "CharSequence")
         val decl =
-            KClassDecl(PKG, "C", KDeclKind.CLASS, typeParameters = listOf(KTypeParam("T", upperBounds = listOf(charSequence))))
+            KClassDecl(
+                PKG,
+                "C",
+                KDeclKind.CLASS,
+                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(charSequence))),
+            )
 
         val result = mapModule(fileWith(decl))
 
@@ -269,7 +297,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(topLevelFileWith(fn))
 
-        assertTrue(encRefusals(result).isEmpty(), "a top-level function must never be refused by this guard: ${result.unsupported}")
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "a top-level function must never be refused by this guard: ${result.unsupported}",
+        )
     }
 
     @Test
@@ -291,7 +322,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(encRefusals(result).isEmpty(), "a shadowing method type parameter must not misfire the guard: ${result.unsupported}")
+        assertTrue(
+            encRefusals(result).isEmpty(),
+            "a shadowing method type parameter must not misfire the guard: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "f" }, "the shadowing method must survive")
@@ -329,6 +363,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val method = classDef.methods.single { it.name == "f" }
         val typeParam = method.typeParams.single()
         assertEquals("IN", typeParam.upperBound.simpleName)
-        assertTrue(typeParam.upperBound.isTypeParamRef, "the upper bound must be a type-parameter reference to the enclosing class's IN")
+        assertTrue(
+            typeParam.upperBound.isTypeParamRef,
+            "the upper bound must be a type-parameter reference to the enclosing class's IN",
+        )
     }
 }

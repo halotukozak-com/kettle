@@ -70,13 +70,12 @@ class Http4kConsumerProofTest {
      * expected and out of scope, the same honest framing `OkHttpConsumerProofTest` uses for OkHttp's
      * `skipped=261`.
      */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = http4kCoreJar,
-            classpath = http4kSiblingJars,
-            workRoot = tmp.resolve("http4k-work"),
-            outJar = tmp.resolve("http4k-core-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = http4kCoreJar,
+        classpath = http4kSiblingJars,
+        workRoot = tmp.resolve("http4k-work"),
+        outJar = tmp.resolve("http4k-core-derived.jar"),
+    )
 
     /**
      * Wraps [derive] in `runCatching`, records -- via [DataObjectEvidence], BEFORE rethrowing -- the Scala
@@ -85,10 +84,7 @@ class Http4kConsumerProofTest {
      * rethrow so a red run never destroys its own evidence. Identical contract to
      * `DataObjectFixtureTest.deriveRecording`.
      */
-    private fun deriveRecording(
-        tmp: Path,
-        baseName: String,
-    ): DerivedJarAssembler.DerivedJar {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
         val report =
             buildString {
@@ -331,7 +327,9 @@ class Http4kConsumerProofTest {
                 appendLine("FULL COMPILER OUTPUT (BodyMode):")
                 appendLine(result.output)
                 appendLine()
-                appendLine("compiled source (Wildcard -- compile HARD-asserted post-34.1-02; execution RECORDED, NOT hard-asserted; see the finding above):")
+                appendLine(
+                    "compiled source (Wildcard -- compile HARD-asserted post-34.1-02; execution RECORDED, NOT hard-asserted; see the finding above):",
+                )
                 appendLine(wildcardSrc)
                 appendLine()
                 appendLine("wildcardResult.success = ${wildcardResult.success}")
@@ -421,6 +419,7 @@ class Http4kConsumerProofTest {
      * `bind`/`routes` DSL compile is instead exercised for real by A1FIX-02's own `EventApi` swap
      * (34.1-05).
      */
+
     /**
      * LENS-01's rung-3 proof for ROADMAP Phase 37 SC2 ("A Scala 3 consumer constructs and invokes http4k's
      * typed `Lens` API (`Query.string()`, `Path.of()`, `Body.auto()`), compiling and executing on a real
@@ -489,7 +488,9 @@ class Http4kConsumerProofTest {
             """.trimIndent()
         val result =
             ConsumerJarOracle.compileAgainst(
-                mapOf("LensRung3Probe.scala" to src), tmp.resolve("out-lens-rung3"), listOf(d.jar) + http4kSiblingJars,
+                mapOf("LensRung3Probe.scala" to src),
+                tmp.resolve("out-lens-rung3"),
+                listOf(d.jar) + http4kSiblingJars,
             )
 
         // Anti-vacuity: the compiled source must textually reference the real LENS-01-unblocked types, and
@@ -567,7 +568,9 @@ class Http4kConsumerProofTest {
         val outDir = tmp.resolve("out-companion01-status")
         val result =
             ConsumerJarOracle.compileAgainst(
-                mapOf("Companion01StatusProbe.scala" to src), outDir, listOf(d.jar) + http4kSiblingJars,
+                mapOf("Companion01StatusProbe.scala" to src),
+                outDir,
+                listOf(d.jar) + http4kSiblingJars,
             )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
@@ -685,7 +688,9 @@ class Http4kConsumerProofTest {
         val outDir = tmp.resolve("out-companion02-response")
         val result =
             ConsumerJarOracle.compileAgainst(
-                mapOf("Companion02ResponseProbe.scala" to src), outDir, listOf(d.jar) + http4kSiblingJars,
+                mapOf("Companion02ResponseProbe.scala" to src),
+                outDir,
+                listOf(d.jar) + http4kSiblingJars,
             )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
@@ -693,7 +698,12 @@ class Http4kConsumerProofTest {
             if (result.success) {
                 listOf("viaInvokeSugar", "viaRealJvmName").associateWith { method ->
                     runCatching {
-                        ConsumerJarOracle.run(derived, outDir, "kettle.consumer.http4k.Companion02ResponseProbe", method)
+                        ConsumerJarOracle.run(
+                            derived,
+                            outDir,
+                            "kettle.consumer.http4k.Companion02ResponseProbe",
+                            method,
+                        )
                     }
                 }
             } else {
@@ -874,9 +884,25 @@ class Http4kConsumerProofTest {
         // precisely, not merely "any 0xA1/0xA2 byte in the file".
         val suffix =
             byteArrayOf(
-                0x90.toByte(), 0x75, 0x88.toByte(), 0x40, 0x85.toByte(), 0x75, 0x8b.toByte(), 0x40,
-                0x8d.toByte(), 0x75, 0x8e.toByte(), 0x40, 0x8d.toByte(), 0x75, 0x86.toByte(), 0x40, 0x85.toByte(),
+                0x90.toByte(),
+                0x75,
+                0x88.toByte(),
+                0x40,
+                0x85.toByte(),
+                0x75,
+                0x8b.toByte(),
+                0x40,
+                0x8d.toByte(),
+                0x75,
+                0x8e.toByte(),
+                0x40,
+                0x8d.toByte(),
+                0x75,
+                0x86.toByte(),
+                0x40,
+                0x85.toByte(),
             )
+
         fun countTagBefore(tag: Byte): Int {
             var count = 0
             var i = 0
@@ -886,6 +912,7 @@ class Http4kConsumerProofTest {
             }
             return count
         }
+
         val appliedTypeCount = countTagBefore(TastyFormat.APPLIEDtype().toByte()) // 161 -- semantic tag
         val appliedTptCount = countTagBefore(TastyFormat.APPLIEDtpt().toByte()) // 162 -- tree tag
 
@@ -966,8 +993,14 @@ class Http4kConsumerProofTest {
                 appendLine(
                     "MARKER: the SEPARATE, already-routed kotlin.Array<T> generic gap (32-RESEARCH.md OQ1, " +
                         "v1.5) on routes(RoutingHttpHandler...)'s vararg overload -> " +
-                        (if (dslHasArrayGap) "PRESENT (masks any classParentApply signal in this exact " +
-                            "snippet, identically on both sides of the fix)" else "ABSENT"),
+                        (
+                            if (dslHasArrayGap) {
+                                "PRESENT (masks any classParentApply signal in this exact " +
+                                    "snippet, identically on both sides of the fix)"
+                            } else {
+                                "ABSENT"
+                            }
+                        ),
                 )
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")

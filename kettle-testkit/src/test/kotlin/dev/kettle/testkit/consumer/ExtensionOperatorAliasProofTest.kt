@@ -57,26 +57,24 @@ class ExtensionOperatorAliasProofTest {
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray? =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: return null
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: return null
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
-    private fun entryNames(jar: Path): Set<String> =
-        ZipFile(jar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
-        }
+    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
+        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+    }
 
     @Test
     fun `p1 + p2 resolves and executes via the real derived jar -- empty skip list`(
         @TempDir tmp: Path,
     ) {
         val derivedResult = derived(tmp)
-        assertTrue(derivedResult.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${derivedResult.skipped}")
+        assertTrue(
+            derivedResult.skipped.isEmpty(),
+            "expected zero runtime-backing skips, got: ${derivedResult.skipped}",
+        )
 
         val src =
             """
@@ -130,12 +128,20 @@ class ExtensionOperatorAliasProofTest {
         val excludedByName = setOf("kettle/extctx/Point.class", "kettle/extctx/Logger.class")
 
         for (name in neverPatched) {
-            val before = requireNotNull(entryBytes(extContextFixtureJar, name)) { "$name missing from the original fixture jar" }
-            val after = requireNotNull(entryBytes(derivedResult.derivedJar, name)) { "$name missing from the derived jar" }
+            val before =
+                requireNotNull(entryBytes(extContextFixtureJar, name)) { "$name missing from the original fixture jar" }
+            val after =
+                requireNotNull(entryBytes(derivedResult.derivedJar, name)) { "$name missing from the derived jar" }
             val beforeDigest = sha256(before)
             val afterDigest = sha256(after)
-            assertEquals(beforeDigest, afterDigest, "$name must be byte-unchanged (SHA-256) -- the operator alias must never mutate the real host class")
-            println("[ExtensionOperatorAliasProofTest] leg=${ScalaOracle.scalaVersion} $name SHA-256 before=$beforeDigest after=$afterDigest")
+            assertEquals(
+                beforeDigest,
+                afterDigest,
+                "$name must be byte-unchanged (SHA-256) -- the operator alias must never mutate the real host class",
+            )
+            println(
+                "[ExtensionOperatorAliasProofTest] leg=${ScalaOracle.scalaVersion} $name SHA-256 before=$beforeDigest after=$afterDigest",
+            )
         }
 
         // The new alias landed on a genuinely NEW class entry, not present in the original jar at all.
@@ -151,7 +157,10 @@ class ExtensionOperatorAliasProofTest {
 
         // Excluded-by-name classes are still present (never dropped), just not asserted byte-identical here.
         for (name in excludedByName) {
-            assertTrue(entryBytes(derivedResult.derivedJar, name) != null, "$name unexpectedly missing from the derived jar")
+            assertTrue(
+                entryBytes(derivedResult.derivedJar, name) != null,
+                "$name unexpectedly missing from the derived jar",
+            )
         }
     }
 }

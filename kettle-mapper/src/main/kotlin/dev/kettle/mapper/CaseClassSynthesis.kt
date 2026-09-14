@@ -52,7 +52,11 @@ internal object CaseClassSynthesis {
                 Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
                 Scala3DefDef("hashCode", Scala3TypeRef.INT, hasParamClause = false),
                 Scala3DefDef("toString", Scala3TypeRef.STRING, hasParamClause = false),
-                Scala3DefDef("canEqual", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),
+                Scala3DefDef(
+                    "canEqual",
+                    Scala3TypeRef.BOOLEAN,
+                    params = listOf(Scala3Param("that", Scala3TypeRef.ANY)),
+                ),
                 Scala3DefDef("productArity", Scala3TypeRef.INT, hasParamClause = false),
                 Scala3DefDef("productPrefix", Scala3TypeRef.STRING, hasParamClause = false),
                 Scala3DefDef(
@@ -91,10 +95,7 @@ internal object CaseClassSynthesis {
      * Consequence, documented honestly: for a data class whose fields share a JVM type, only the
      * trailing-suffix drops survive -- `p.copy(x = 10)` works on `Point(x, y)`, `p.copy(y = 20)` does not.
      */
-    fun copyOverloads(
-        selfType: Scala3TypeRef,
-        ctorParams: List<Scala3Param>,
-    ): List<Scala3DefDef> {
+    fun copyOverloads(selfType: Scala3TypeRef, ctorParams: List<Scala3Param>): List<Scala3DefDef> {
         val n = ctorParams.size
         val trailingDrops = (1..n).map { k -> (0 until n - k).toList() }
         val singleNonFinalDrops = (0 until n - 1).map { i -> (0 until n).filter { it != i } }
@@ -130,11 +131,10 @@ internal object CaseClassSynthesis {
         selfType: Scala3TypeRef,
         ctorParams: List<Scala3Param>,
         typeParams: List<Scala3TypeParam> = emptyList(),
-    ): List<Scala3DefDef> =
-        listOf(
-            Scala3DefDef("apply", selfType, typeParams = typeParams, params = ctorParams),
-            Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param($$"x$1", selfType))),
-        )
+    ): List<Scala3DefDef> = listOf(
+        Scala3DefDef("apply", selfType, typeParams = typeParams, params = ctorParams),
+        Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param($$"x$1", selfType))),
+    )
 
     /**
      * The `scala.deriving.Mirror.Product` surface: the companion's extra parent, its `MirroredMonoType`
@@ -153,8 +153,7 @@ internal object CaseClassSynthesis {
 
     fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias = Scala3TypeAlias("MirroredMonoType", selfType)
 
-    fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> =
-        listOf(
-            Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
-        )
+    fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = listOf(
+        Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
+    )
 }

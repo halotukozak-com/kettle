@@ -30,10 +30,7 @@ class KettleIrGenerationExtension(
     var lastReport: KettleTastyPipeline.Report? = null
         private set
 
-    override fun generate(
-        moduleFragment: IrModuleFragment,
-        pluginContext: IrPluginContext,
-    ) {
+    override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
         onIrModule(moduleFragment)
         val module = IrModuleExtractor().extract(moduleFragment)
         onModuleExtracted(module)

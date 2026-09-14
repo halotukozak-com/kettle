@@ -55,15 +55,10 @@ internal object EnumRuntimeBacking {
     /** What [apply] produced. */
     sealed interface EnumBackingResult {
         /** [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class. */
-        data class Backed(
-            val rootBytes: ByteArray,
-            val moduleBytes: ByteArray,
-        ) : EnumBackingResult
+        data class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : EnumBackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : EnumBackingResult
+        data class Skipped(val reason: String) : EnumBackingResult
     }
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----
@@ -99,10 +94,7 @@ internal object EnumRuntimeBacking {
      * derived here, for the same reason [CaseClassRuntimeBacking.moduleClass] takes `ctorDescriptor`:
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
-    fun moduleClass(
-        spec: RuntimeBackingSpec,
-        rootDescriptor: String,
-    ): ByteArray {
+    fun moduleClass(spec: RuntimeBackingSpec, rootDescriptor: String): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
         val module = spec.moduleInternalName
         val entryNames = spec.entryNames
@@ -180,10 +172,7 @@ internal object EnumRuntimeBacking {
     // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> true for every declared static field of the root's own descriptor, gathered without visiting code. */
-    private fun readEntryFieldNames(
-        rootClassBytes: ByteArray,
-        rootDescriptor: String,
-    ): Set<String> {
+    private fun readEntryFieldNames(rootClassBytes: ByteArray, rootDescriptor: String): Set<String> {
         val found = mutableSetOf<String>()
         ClassReader(rootClassBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
@@ -211,10 +200,7 @@ internal object EnumRuntimeBacking {
      * (`"L" + spec.rootInternalName + ";"`) — mirrors [CaseClassRuntimeBacking.apply]'s descriptor safety
      * rule: never trusts the sidecar blindly. Missing -> [EnumBackingResult.Skipped].
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        rootClassBytes: ByteArray,
-    ): EnumBackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): EnumBackingResult {
         val root = spec.rootInternalName
         val rootDescriptor = "L$root;"
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)

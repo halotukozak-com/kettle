@@ -5,7 +5,6 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -191,7 +190,10 @@ class NullableTypeAcceptanceTest {
                   def run: String = greetNonNull(null)
                 """.trimIndent(),
             )
-        assertTrue(compiled.success, "expected this to COMPILE clean (Scala's default mode has no null-tracking); output:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "expected this to COMPILE clean (Scala's default mode has no null-tracking); output:\n" + compiled.output,
+        )
         val out = fixture(tmp)
         val ex =
             org.junit.jupiter.api.Assertions.assertThrows(java.lang.reflect.InvocationTargetException::class.java) {

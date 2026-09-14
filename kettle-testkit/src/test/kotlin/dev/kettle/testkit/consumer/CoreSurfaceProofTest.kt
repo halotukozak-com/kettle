@@ -134,7 +134,11 @@ class CoreSurfaceProofTest {
                     e,
                 )
             }
-        assertEquals(7, value, "expected Crate[Any] widening to typecheck and c.item == 7 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            7,
+            value,
+            "expected Crate[Any] widening to typecheck and c.item == 7 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     @Test
@@ -170,7 +174,11 @@ class CoreSurfaceProofTest {
                     e,
                 )
             }
-        assertEquals(1, value, "expected Sink[Int] narrowing to typecheck and accept(7) == 1 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            1,
+            value,
+            "expected Sink[Int] narrowing to typecheck and accept(7) == 1 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -246,7 +254,11 @@ class CoreSurfaceProofTest {
                     e,
                 )
             }
-        assertEquals("registry", greetValue, "expected Registry.greet() == \"registry\" on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            "registry",
+            greetValue,
+            "expected Registry.greet() == \"registry\" on Scala ${ScalaOracle.scalaVersion}",
+        )
 
         val sizeSrc =
             """
@@ -351,7 +363,11 @@ class CoreSurfaceProofTest {
                     e,
                 )
             }
-        assertEquals(13, value, "expected alpha(1) + beta(3) + alphaTag.length == 2 + 6 + 5 == 13 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            13,
+            value,
+            "expected alpha(1) + beta(3) + alphaTag.length == 2 + 6 + 5 == 13 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**

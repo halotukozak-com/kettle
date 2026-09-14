@@ -113,7 +113,11 @@ class InternalVisibilityAcceptanceTest {
                 "kettle.consumer.internalvis.PublicCaller",
                 "run",
             )
-        assertEquals("public:internal-value", result, "expected publicFun() to call through to the real internal impl; got: $result")
+        assertEquals(
+            "public:internal-value",
+            result,
+            "expected publicFun() to call through to the real internal impl; got: $result",
+        )
     }
 
     @Test
@@ -134,7 +138,10 @@ class InternalVisibilityAcceptanceTest {
                 """.trimIndent(),
                 expectSuccess = false,
             )
-        assertFalse(success, "expected the consumer to FAIL to compile since internalFun should not be TASTY-visible; output:\n$output")
+        assertFalse(
+            success,
+            "expected the consumer to FAIL to compile since internalFun should not be TASTY-visible; output:\n$output",
+        )
         assertTrue(
             output.contains("internalFun", ignoreCase = true) || output.contains("not found", ignoreCase = true) ||
                 output.contains("not a member", ignoreCase = true),
@@ -160,7 +167,10 @@ class InternalVisibilityAcceptanceTest {
                 """.trimIndent(),
                 expectSuccess = false,
             )
-        assertFalse(success, "expected the consumer to FAIL to compile since InternalWidget should not be TASTY-visible; output:\n$output")
+        assertFalse(
+            success,
+            "expected the consumer to FAIL to compile since InternalWidget should not be TASTY-visible; output:\n$output",
+        )
     }
 
     @Test
@@ -194,7 +204,11 @@ class InternalVisibilityAcceptanceTest {
                 "kettle.consumer.internalvis.WidgetCaller",
                 "run",
             )
-        assertEquals("widget:internal-method", result, "expected publicMethod() to call through to the real internal impl; got: $result")
+        assertEquals(
+            "widget:internal-method",
+            result,
+            "expected publicMethod() to call through to the real internal impl; got: $result",
+        )
 
         val (internalMemberSuccess, internalMemberOutput) =
             run(

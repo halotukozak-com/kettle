@@ -28,19 +28,14 @@ class DerivedJarAssemblerTest {
     // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06's own tests already use.
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
-    private fun inputEntryNames(): List<String> =
-        ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
-        }
+    private fun inputEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
+        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
+    }
 
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray? =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: return null
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: return null
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
     @Test
     fun `assemble takes only a plain jar path and a classpath -- no caller-supplied KModule`(
@@ -87,7 +82,10 @@ class DerivedJarAssemblerTest {
             ZipFile(result.jar.toFile()).use { zip ->
                 zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
             }
-        assertTrue(outputNames.containsAll(inputNames), "derived jar dropped input entries: ${inputNames - outputNames}")
+        assertTrue(
+            outputNames.containsAll(inputNames),
+            "derived jar dropped input entries: ${inputNames - outputNames}",
+        )
         assertTrue(outputNames.any { it.endsWith(".tasty") }, "expected at least one .tasty entry in the derived jar")
     }
 
@@ -149,7 +147,11 @@ class DerivedJarAssemblerTest {
                 outJar = tmp.resolve("derived-no-classpath.jar"),
             )
 
-        assertEquals(expected, result.frontEndDiagnostics, "diagnostics must pass through unaltered, not be hidden or re-derived")
+        assertEquals(
+            expected,
+            result.frontEndDiagnostics,
+            "diagnostics must pass through unaltered, not be hidden or re-derived",
+        )
     }
 
     @Test

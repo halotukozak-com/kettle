@@ -16,11 +16,10 @@ data class EmittedSourceUnit(
     val tastyBytes: ByteArray,
     val uuid: ByteArray,
 ) {
-    override fun equals(other: Any?): Boolean =
-        this === other || (
-            other is EmittedSourceUnit && unit == other.unit &&
-                tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
-        )
+    override fun equals(other: Any?): Boolean = this === other || (
+        other is EmittedSourceUnit && unit == other.unit &&
+            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
+    )
 
     override fun hashCode(): Int = 31 * (31 * unit.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
 }

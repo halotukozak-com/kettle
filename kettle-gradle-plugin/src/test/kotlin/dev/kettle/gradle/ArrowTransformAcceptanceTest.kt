@@ -98,7 +98,9 @@ class ArrowTransformAcceptanceTest {
                 it.fileName.toString().startsWith(KettleConsumerSampleProject.ARROW_GLUE_NAME) &&
                     it.fileName.toString().endsWith("-kettle-derived.jar")
             }
-                ?: error("no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names")
+                ?: error(
+                    "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names",
+                )
 
         // Open Question 4 (24-RESEARCH.md): the Arrow sibling jars may be derived OR pass through — either
         // is acceptable, the build is green either way. Record which happened for the SUMMARY.
@@ -136,7 +138,9 @@ class ArrowTransformAcceptanceTest {
                 CONSUMER_FQN,
                 "run",
             )
-        println("[ArrowTransformAcceptanceTest] executed ArrowTransformConsumer.run() on Scala ${ScalaOracle.scalaVersion} => $executed")
+        println(
+            "[ArrowTransformAcceptanceTest] executed ArrowTransformConsumer.run() on Scala ${ScalaOracle.scalaVersion} => $executed",
+        )
         assertEquals(
             KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
             executed,

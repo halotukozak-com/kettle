@@ -63,7 +63,10 @@ class OperatorAliasMappingTest {
         val alias = methods.single { it.name == "unary_-" }
         assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
         val primaryMethod = methods.single { it.name == "unaryMinus" }
-        assertTrue(primaryMethod.hasParamClause, "the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()")
+        assertTrue(
+            primaryMethod.hasParamClause,
+            "the ordinary, plain-named Kotlin method is unaffected -- still callable as unaryMinus()",
+        )
     }
 
     @Test

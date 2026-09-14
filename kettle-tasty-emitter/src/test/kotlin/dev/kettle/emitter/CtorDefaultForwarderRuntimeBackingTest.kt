@@ -26,10 +26,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
     private class Recorder : MethodVisitor(Opcodes.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(
-            opcode: Int,
-            varIndex: Int,
-        ) {
+        override fun visitVarInsn(opcode: Int, varIndex: Int) {
             insns += "${opcodeName(opcode)} $varIndex"
         }
 
@@ -52,27 +49,29 @@ class CtorDefaultForwarderRuntimeBackingTest {
         }
     }
 
-    private fun emit(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: String = "kettle/sample/Sized"): List<String> {
+    private fun emit(
+        forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
+        rootInternalName: String = "kettle/sample/Sized",
+    ): List<String> {
         val recorder = Recorder()
         CtorDefaultForwarderRuntimeBacking.emitBody(recorder, forwarder, rootInternalName)
         return recorder.insns
     }
 
     companion object {
-        private fun opcodeName(op: Int): String =
-            when (op) {
-                Opcodes.ALOAD -> "ALOAD"
-                Opcodes.ILOAD -> "ILOAD"
-                Opcodes.LLOAD -> "LLOAD"
-                Opcodes.ICONST_0 -> "ICONST_0"
-                Opcodes.LCONST_0 -> "LCONST_0"
-                Opcodes.FCONST_0 -> "FCONST_0"
-                Opcodes.DCONST_0 -> "DCONST_0"
-                Opcodes.ACONST_NULL -> "ACONST_NULL"
-                Opcodes.INVOKESPECIAL -> "INVOKESPECIAL"
-                Opcodes.RETURN -> "RETURN"
-                else -> "OP_$op"
-            }
+        private fun opcodeName(op: Int): String = when (op) {
+            Opcodes.ALOAD -> "ALOAD"
+            Opcodes.ILOAD -> "ILOAD"
+            Opcodes.LLOAD -> "LLOAD"
+            Opcodes.ICONST_0 -> "ICONST_0"
+            Opcodes.LCONST_0 -> "LCONST_0"
+            Opcodes.FCONST_0 -> "FCONST_0"
+            Opcodes.DCONST_0 -> "DCONST_0"
+            Opcodes.ACONST_NULL -> "ACONST_NULL"
+            Opcodes.INVOKESPECIAL -> "INVOKESPECIAL"
+            Opcodes.RETURN -> "RETURN"
+            else -> "OP_$op"
+        }
 
         /** A minimal, real ASM-built class declaring only the FULL-ARITY `<init>` -- no marker+mask overload. */
         private fun classWithOnlyFullArityInit(): ByteArray {

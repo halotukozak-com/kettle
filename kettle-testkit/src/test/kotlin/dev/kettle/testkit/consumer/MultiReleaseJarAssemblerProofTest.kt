@@ -54,19 +54,13 @@ class MultiReleaseJarAssemblerProofTest {
         return DerivedJarResult(d.jar, d.skipped)
     }
 
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: error("$name not found in $jar")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: error("$name not found in $jar")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
-    private fun uuidIn(
-        haystack: ByteArray,
-        needle: List<Byte>,
-    ): Boolean = (0..haystack.size - needle.size).any { s -> haystack.toList().subList(s, s + needle.size) == needle }
+    private fun uuidIn(haystack: ByteArray, needle: List<Byte>): Boolean =
+        (0..haystack.size - needle.size).any { s -> haystack.toList().subList(s, s + needle.size) == needle }
 
     @Test
     fun `the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips`(
@@ -79,7 +73,10 @@ class MultiReleaseJarAssemblerProofTest {
                 workRoot = tmp,
                 outJar = tmp.resolve("derived.jar"),
             )
-        assertTrue(d.frontEndDiagnostics.isEmpty(), "expected zero front-end diagnostics, got: ${d.frontEndDiagnostics}")
+        assertTrue(
+            d.frontEndDiagnostics.isEmpty(),
+            "expected zero front-end diagnostics, got: ${d.frontEndDiagnostics}",
+        )
         assertTrue(d.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${d.skipped}")
 
         println("[MultiReleaseJarAssemblerProofTest] Scala ${ScalaOracle.scalaVersion}")
@@ -138,8 +135,14 @@ class MultiReleaseJarAssemblerProofTest {
 
         val baseClass = entryBytes(jar, baseEntry)
         val versionedClass = entryBytes(jar, versionedEntry)
-        assertTrue(String(baseClass, Charsets.ISO_8859_1).contains("TASTY"), "base Coupon.class carries no TASTY attribute")
-        assertTrue(String(versionedClass, Charsets.ISO_8859_1).contains("TASTY"), "versioned Coupon.class carries no TASTY attribute")
+        assertTrue(
+            String(baseClass, Charsets.ISO_8859_1).contains("TASTY"),
+            "base Coupon.class carries no TASTY attribute",
+        )
+        assertTrue(
+            String(versionedClass, Charsets.ISO_8859_1).contains("TASTY"),
+            "versioned Coupon.class carries no TASTY attribute",
+        )
         assertTrue(uuidIn(baseClass, wantUuid), "base Coupon.class does not carry the .tasty UUID bytes")
         assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
 
@@ -153,6 +156,8 @@ class MultiReleaseJarAssemblerProofTest {
         )
 
         // Recorded verbatim for the SUMMARY, per leg.
-        println("[MultiReleaseJarAssemblerProofTest] Scala ${ScalaOracle.scalaVersion} -- base/versioned TASTY UUID bytes = $wantUuid")
+        println(
+            "[MultiReleaseJarAssemblerProofTest] Scala ${ScalaOracle.scalaVersion} -- base/versioned TASTY UUID bytes = $wantUuid",
+        )
     }
 }

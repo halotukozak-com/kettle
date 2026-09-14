@@ -51,7 +51,8 @@ class ArrowOptionAcceptanceTest {
         }
     }
 
-    private fun execClasspath(consumerOut: Path): List<Path> = listOf(consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar)
+    private fun execClasspath(consumerOut: Path): List<Path> =
+        listOf(consumerOut, ArrowEmittedClasspath.output.classesDir, kotlinStdlibJar)
 
     private fun compileConsumer(
         tmp: Path,
@@ -107,7 +108,11 @@ class ArrowOptionAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.OptionSomeConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.OptionSomeConsumer",
+            "run",
+        ) as String
         assertEquals("7", result, "expected Some[Int](7).value to read back as 7; got: $result")
     }
 
@@ -128,7 +133,11 @@ class ArrowOptionAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.OptionNoneConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.OptionNoneConsumer",
+            "run",
+        ) as String
         // Real Kotlin `None` overrides toString() -> "Option.None" (arrow/core/Option.kt line ~566). Not
         // guessed: read from the vendored source before writing this assertion, per this task's own instruction.
         assertEquals("Option.None", result, "expected None.toString() to read back Kotlin's own override; got: $result")
@@ -158,14 +167,21 @@ class ArrowOptionAcceptanceTest {
                     describe(s) + "|" + describe(n)
                 """.trimIndent(),
             )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
+        )
         val result =
             ScalaOracle.invokeObjectMethod(
                 execClasspath(consumerOut),
                 "kettle.consumer.arrow.OptionMatchConsumer",
                 "run",
             ) as String
-        assertEquals("some:7|none", result, "expected both Some and None branches to dispatch and execute correctly; got: $result")
+        assertEquals(
+            "some:7|none",
+            result,
+            "expected both Some and None branches to dispatch and execute correctly; got: $result",
+        )
     }
 
     @Test
@@ -196,9 +212,13 @@ class ArrowOptionAcceptanceTest {
                     case Some(v) => "some:" + v
                 """.trimIndent(),
             )
-        assertFalse(compiled.success, "expected a non-exhaustive match over Option to fail under -Werror:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "expected a non-exhaustive match over Option to fail under -Werror:\n" + compiled.output,
+        )
         assertTrue(
-            compiled.output.contains("exhaustiv", ignoreCase = true) || compiled.output.contains("match", ignoreCase = true),
+            compiled.output.contains("exhaustiv", ignoreCase = true) ||
+                compiled.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + compiled.output,
         )
     }
@@ -223,7 +243,8 @@ class ArrowOptionAcceptanceTest {
             )
         assertFalse(
             compiled.success,
-            "expected Option[String] = Some[Int](7) to be rejected -- the type ARGUMENT must reach scalac:\n" + compiled.output,
+            "expected Option[String] = Some[Int](7) to be rejected -- the type ARGUMENT must reach scalac:\n" +
+                compiled.output,
         )
         assertTrue(compiled.errorCount >= 1)
     }

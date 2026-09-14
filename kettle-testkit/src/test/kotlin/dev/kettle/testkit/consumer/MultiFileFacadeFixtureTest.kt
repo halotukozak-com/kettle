@@ -5,8 +5,6 @@ import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -18,15 +16,22 @@ import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 // The same @Metadata-off-a-classfile reading recipe MultiFileClassGroundTruthTest.kt uses -- copied
 // (not imported, file-private in that file too) rather than shared, per this project's own established
 // convention for this exact recipe (see that file's own header comment).
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
+    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
+}
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.value(key: String): T? {
@@ -49,13 +54,12 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 }
 
 /** Every classfile entry under `kettle/multifile/` in [jar], keyed by its ZIP entry name, raw bytes. */
-private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> =
-    ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence()
-            .filter { !it.isDirectory && it.name.startsWith("kettle/multifile/") && it.name.endsWith(".class") }
-            .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-            .toList()
-    }
+private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
+    zip.entries().asSequence()
+        .filter { !it.isDirectory && it.name.startsWith("kettle/multifile/") && it.name.endsWith(".class") }
+        .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        .toList()
+}
 
 /**
  * Phase 33 / 33-02 (MULTIFILE-01), ROADMAP Phase 33 SC2 — the SYNTHETIC half of this phase's regression
@@ -134,7 +138,10 @@ class MultiFileFacadeFixtureTest {
         val facades = facts.filter { it.third is KotlinClassMetadata.MultiFileClassFacade }
         val parts = facts.filter { it.third is KotlinClassMetadata.MultiFileClassPart }
         val partFacadeNames =
-            parts.map { (name, _, decoded) -> name to (decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName }
+            parts.map { (name, _, decoded) ->
+                name to
+                    (decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName
+            }
         val partSourceFiles = parts.map { it.second }
         val renderOwners =
             parts.flatMap { (name, _, decoded) ->
@@ -149,7 +156,13 @@ class MultiFileFacadeFixtureTest {
                 appendLine("fixture jar: $fixtureJar")
                 appendLine()
                 for ((name, sourceFile, decoded) in facts) {
-                    appendLine("$name | SourceFile=$sourceFile | decoded=${decoded?.let { it::class.simpleName } ?: "null"}")
+                    appendLine(
+                        "$name | SourceFile=$sourceFile | decoded=${
+                            decoded?.let {
+                                it::class.simpleName
+                            } ?: "null"
+                        }",
+                    )
                 }
                 appendLine()
                 appendLine("facades=${facades.map { it.first }}")
@@ -163,17 +176,29 @@ class MultiFileFacadeFixtureTest {
         assertEquals(
             1,
             facades.size,
-            "expected exactly one kettle/multifile/Merged.class facade; observed=${facades.map { it.first }}\n\n$content",
+            "expected exactly one kettle/multifile/Merged.class facade; observed=${
+                facades.map {
+                    it.first
+                }
+            }\n\n$content",
         )
         assertEquals("kettle/multifile/Merged.class", facades.single().first, content)
         assertEquals(
             2,
             parts.size,
-            "expected exactly two kettle/multifile/Merged__*.class parts; observed=${parts.map { it.first }}\n\n$content",
+            "expected exactly two kettle/multifile/Merged__*.class parts; observed=${
+                parts.map {
+                    it.first
+                }
+            }\n\n$content",
         )
         assertTrue(
             parts.all { it.first.startsWith("kettle/multifile/Merged__") },
-            "every part's own classfile name must start with kettle/multifile/Merged__; observed=${parts.map { it.first }}",
+            "every part's own classfile name must start with kettle/multifile/Merged__; observed=${
+                parts.map {
+                    it.first
+                }
+            }",
         )
         partFacadeNames.forEach { (name, facadeName) ->
             assertEquals("kettle/multifile/Merged", facadeName, "$name's facadeClassName (xs) must name the facade")
@@ -241,7 +266,11 @@ class MultiFileFacadeFixtureTest {
         assertEquals(
             1,
             files.size,
-            "expected exactly ONE KFileDecl in package kettle.multifile post-fix; observed=${files.map { it.fileName }}. " +
+            "expected exactly ONE KFileDecl in package kettle.multifile post-fix; observed=${
+                files.map {
+                    it.fileName
+                }
+            }. " +
                 "$failureContext\n\n$content",
         )
         val merged = files.single()
@@ -274,7 +303,10 @@ class MultiFileFacadeFixtureTest {
         }
 
         val renderInt = merged.topLevelFunctions.single { it.valueParameters.singleOrNull()?.type?.simpleName == "Int" }
-        val renderString = merged.topLevelFunctions.single { it.valueParameters.singleOrNull()?.type?.simpleName == "String" }
+        val renderString = merged.topLevelFunctions.single {
+            it.valueParameters.singleOrNull()?.type?.simpleName ==
+                "String"
+        }
         assertEquals(
             "MergeA.kt",
             renderInt.location.fileName,
@@ -345,7 +377,9 @@ class MultiFileFacadeFixtureTest {
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
-                appendLine("MARKER: \"Toplevel definition render\" present -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}")
+                appendLine(
+                    "MARKER: \"Toplevel definition render\" present -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
+                )
                 appendLine("MARKER: derived \$package entries -> $packageEntries")
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")

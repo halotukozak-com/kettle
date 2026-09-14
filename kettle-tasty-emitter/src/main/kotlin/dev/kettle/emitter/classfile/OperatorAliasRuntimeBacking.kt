@@ -28,15 +28,10 @@ internal object OperatorAliasRuntimeBacking {
     /** What [apply] produced, for [RuntimeBackingKind.OPERATOR_ALIAS] (patches a real root class directly). */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class. */
-        data class Backed(
-            val rootBytes: ByteArray,
-            val skipped: List<String>,
-        ) : BackingResult
+        class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : BackingResult
+        class Skipped(val reason: String) : BackingResult
     }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code — the same
@@ -77,23 +72,26 @@ internal object OperatorAliasRuntimeBacking {
      * primary case this backs; a static hit is therefore reported skipped too, never silently accepted.
      * Returns a human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(
-        alias: RuntimeBackingSpec.OperatorAlias,
-        hostClassBytes: ByteArray?,
-    ): String? {
+    fun verify(alias: RuntimeBackingSpec.OperatorAlias, hostClassBytes: ByteArray?): String? {
         if (hostClassBytes == null) {
             return "kettle: ${alias.name} operator alias for Kotlin '${alias.realMethodName}' targets " +
                 "${alias.hostInternalName}, which has no compiled class file; skipped"
         }
         val key = "${alias.realMethodName}${alias.descriptor}"
         return when (readStaticMembers(hostClassBytes)[key]) {
-            null ->
+            null -> {
                 "kettle: expected ${alias.hostInternalName}.$key, but that host declares no such member " +
                     "(the real operator method genuinely does not exist); skipped"
-            true ->
+            }
+
+            true -> {
                 "kettle: expected ${alias.hostInternalName}.$key to be an instance method (a Kotlin operator " +
                     "convention function always needs a receiver); skipped"
-            false -> null
+            }
+
+            false -> {
+                null
+            }
         }
     }
 
@@ -106,17 +104,20 @@ internal object OperatorAliasRuntimeBacking {
      * method's — no dummy values, no mask, no marker, unlike [DefaultForwarderRuntimeBacking.emitBody]), and
      * return its result directly (same return type, no conversion).
      */
-    fun emitBody(
-        mv: MethodVisitor,
-        alias: RuntimeBackingSpec.OperatorAlias,
-    ) {
+    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias) {
         with(mv) {
             when (alias.receiverSource) {
                 DefaultReceiverSource.NONE -> {}
-                DefaultReceiverSource.ALOAD_THIS -> visitVarInsn(Opcodes.ALOAD, 0)
-                DefaultReceiverSource.GETSTATIC_INSTANCE ->
+
+                DefaultReceiverSource.ALOAD_THIS -> {
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                }
+
+                DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                     visitFieldInsn(Opcodes.GETSTATIC, alias.hostInternalName, "INSTANCE", "L${alias.hostInternalName};")
-                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD ->
+                }
+
+                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                     visitFieldInsn(
                         Opcodes.GETSTATIC,
                         requireNotNull(alias.companionOuterInternalName) {
@@ -127,12 +128,17 @@ internal object OperatorAliasRuntimeBacking {
                         },
                         "L${alias.hostInternalName};",
                     )
+                }
+
                 // DEFAULTBRIDGE-01/22-02: an OperatorAlias never actually carries LOAD_LEADING_PARAM in
                 // practice -- an EXTENSION operator's alias is routed through the ordinary Forwarder shape
                 // instead (`extensionOperatorAliasForwarders`, RuntimeBackingSpec.kt), never OperatorAlias.
                 // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
-                DefaultReceiverSource.LOAD_LEADING_PARAM ->
-                    error("${alias.name}: OperatorAlias never carries LOAD_LEADING_PARAM -- see extensionOperatorAliasForwarders")
+                DefaultReceiverSource.LOAD_LEADING_PARAM -> {
+                    error(
+                        "${alias.name}: OperatorAlias never carries LOAD_LEADING_PARAM -- see extensionOperatorAliasForwarders",
+                    )
+                }
             }
 
             var slot = 1
@@ -160,10 +166,7 @@ internal object OperatorAliasRuntimeBacking {
      * being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies, and never
      * aborts the others.
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        rootClassBytes: ByteArray,
-    ): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
         require(spec.kind == RuntimeBackingKind.OPERATOR_ALIAS) {
             "OperatorAliasRuntimeBacking.apply called with kind=${spec.kind} -- not an OPERATOR_ALIAS spec"
         }
@@ -176,13 +179,14 @@ internal object OperatorAliasRuntimeBacking {
             }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
-                skipped.firstOrNull() ?: "kettle: ${spec.rootInternalName} has no representable operator aliases; skipped",
+                skipped.firstOrNull()
+                    ?: "kettle: ${spec.rootInternalName} has no representable operator aliases; skipped",
             )
         }
 
         val augmentedRoot =
             ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-                ok.forEach { alias ->
+                for (alias in ok) {
                     method(alias.name, alias.descriptor) {
                         emitBody(this, alias)
                     }

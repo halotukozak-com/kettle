@@ -32,6 +32,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     KOTLIN_FUNCTION_TYPE("Kotlin function type", "v1 representability limit"),
     NESTED_CLASS("nested class", "v1 representability limit"),
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
+
     /**
      * A Kotlin `inner class` sub-case Kettle does not represent. Distinct from [NESTED_CLASS], which is
      * about a STATIC nested declaration Kettle cannot host on the outer's companion: this category is
@@ -42,6 +43,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     INNER_CLASS("inner class", "INNER-01"),
     METHOD_TYPE_PARAMETER("method-level type parameter", "v1 representability limit"),
+
     /**
      * Kotlin CONTEXT PARAMETERS (`context(name: Type)`) are represented — this constant no longer covers
      * them. It remains the refusal category for the residual constructs Kettle still cannot represent
@@ -53,6 +55,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
+
     /**
      * Used by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a synthesized non-trailing
      * single-drop overload's JVM-erased signature collides with an existing overload of the same name,
@@ -70,6 +73,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
+
     /**
      * A class-level (or trait/enum-class-level) type parameter whose upper bound is an APPLIED type — e.g.
      * `class Sorter<T : Comparable<T>>` — cannot currently be emitted for a real Scala consumer. The
@@ -80,6 +84,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * (non-applied) traits is UNAFFECTED and still ships.
      */
     CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
+
     /**
      * A METHOD (or top-level function) type parameter whose own upper bound transitively references
      * itself — e.g. `fun <T : Comparable<T>> maxOf(...)` — cannot currently be called from a real Scala
@@ -91,6 +96,7 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * is a DIFFERENT root cause and unaffected by this category.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
+
     /**
      * A METHOD or CONSTRUCTOR type parameter whose upper bound references a type parameter declared by an
      * ENCLOSING CLASS — e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`.
@@ -107,7 +113,10 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * TASTY tag-selection bug). A method bound referencing another METHOD type parameter of the same
      * method (Arrow's `Atomic.update <V, U : V, R>`) is NOT affected and still ships.
      */
-    ENCLOSING_CLASS_TYPE_PARAM_BOUND("method type-parameter bound referencing an enclosing class type parameter", "v1.5 candidate"),
+    ENCLOSING_CLASS_TYPE_PARAM_BOUND(
+        "method type-parameter bound referencing an enclosing class type parameter",
+        "v1.5 candidate",
+    ),
     OTHER("unsupported construct", "v1 representability limit"),
 }
 
@@ -129,8 +138,7 @@ data class UnsupportedFeature(
     }
 
     /** The human-readable diagnostic line. */
-    fun render(): String =
-        "$declarationKind $declarationName: $reason" +
-            (if (location == KSourceLocation.UNKNOWN) "" else " [at $location]") +
-            " [${construct.label}; tracked as ${construct.trackedAs}]"
+    fun render(): String = "$declarationKind $declarationName: $reason" +
+        (if (location == KSourceLocation.UNKNOWN) "" else " [at $location]") +
+        " [${construct.label}; tracked as ${construct.trackedAs}]"
 }

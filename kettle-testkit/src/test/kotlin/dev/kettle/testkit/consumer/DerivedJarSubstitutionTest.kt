@@ -83,7 +83,9 @@ class DerivedJarSubstitutionTest {
             "expected the ORIGINAL plain fixture jar alone to FAIL -Werror compilation " +
                 "(no Scala apply/copy surface on a plain Kotlin class) on Scala ${ScalaOracle.scalaVersion}",
         )
-        println("[DerivedJarSubstitutionTest] Control A (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}")
+        println(
+            "[DerivedJarSubstitutionTest] Control A (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}",
+        )
     }
 
     @Test
@@ -107,7 +109,11 @@ class DerivedJarSubstitutionTest {
                     e,
                 )
             }
-        assertEquals(5, value, "expected Money(3, \"EUR\").copy(amount = 5).amount == 5 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            5,
+            value,
+            "expected Money(3, \"EUR\").copy(amount = 5).amount == 5 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     @Test
@@ -126,7 +132,9 @@ class DerivedJarSubstitutionTest {
             "expected the derived jar to LOSE when the ORIGINAL jar precedes it on the classpath -- " +
                 "delivery must be substitution, never prepending. Scala ${ScalaOracle.scalaVersion} output:\n${result.output}",
         )
-        println("[DerivedJarSubstitutionTest] Control C (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}")
+        println(
+            "[DerivedJarSubstitutionTest] Control C (${ScalaOracle.scalaVersion}) compiler output:\n${result.output}",
+        )
     }
 
     @Test

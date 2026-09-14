@@ -307,10 +307,7 @@ object KettleConsumerSampleProject {
 
     fun scalaClassesDir(projectDir: Path): Path = projectDir.resolve("build/classes/scala/main")
 
-    private fun write(
-        file: Path,
-        content: String,
-    ) {
+    private fun write(file: Path, content: String,) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

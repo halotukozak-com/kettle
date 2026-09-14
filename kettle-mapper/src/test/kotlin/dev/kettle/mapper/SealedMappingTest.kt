@@ -19,7 +19,8 @@ private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
 
 class SealedMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 

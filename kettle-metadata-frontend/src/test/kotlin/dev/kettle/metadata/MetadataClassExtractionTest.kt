@@ -6,7 +6,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -42,7 +41,10 @@ class MetadataClassExtractionTest {
         assertEquals("Point", decl.simpleName)
         assertEquals(KDeclKind.CLASS, decl.kind)
         assertEquals(
-            listOf(KValueParam("x", KTypeRef(packageName = "kotlin", simpleName = "Int")), KValueParam("y", KTypeRef(packageName = "kotlin", simpleName = "Int"))),
+            listOf(
+                KValueParam("x", KTypeRef(packageName = "kotlin", simpleName = "Int")),
+                KValueParam("y", KTypeRef(packageName = "kotlin", simpleName = "Int")),
+            ),
             decl.primaryConstructorParams,
         )
         assertEquals(setOf("x", "y"), decl.properties.map { it.name }.toSet())
@@ -114,8 +116,14 @@ class MetadataClassExtractionTest {
         // differential test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR
         // oracle (`IrTypeParameter.superTypes` always carries this bound explicitly).
         val implicitAny = listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true))
-        assertEquals(listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)), crateDecl.typeParameters)
-        assertEquals(listOf(KTypeParam("T", variance = KVariance.IN, upperBounds = implicitAny)), sinkDecl.typeParameters)
+        assertEquals(
+            listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)),
+            crateDecl.typeParameters,
+        )
+        assertEquals(
+            listOf(KTypeParam("T", variance = KVariance.IN, upperBounds = implicitAny)),
+            sinkDecl.typeParameters,
+        )
     }
 
     @Test
@@ -131,7 +139,8 @@ class MetadataClassExtractionTest {
         val isolatedDiagnostics = MetadataDiagnostics()
         val isolatedTypes = MetadataTypeMapper(isolatedIndex, isolatedDiagnostics)
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
-        val isolatedExtractor = MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
+        val isolatedExtractor =
+            MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
         val resolved = isolatedIndex.resolve("kettle/core/EnglishGreeter") as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)

@@ -36,13 +36,12 @@ class InnerClassConsumerProofTest {
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = reachFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
-            workRoot = tmp,
-            outJar = tmp.resolve("reach-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = reachFixtureJar,
+        classpath = listOf(kotlinStdlibJar),
+        workRoot = tmp,
+        outJar = tmp.resolve("reach-derived.jar"),
+    )
 
     private fun plainJarHasClass(internalName: String): Boolean =
         ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
@@ -76,7 +75,10 @@ class InnerClassConsumerProofTest {
         val d = derive(tmp)
         val innerDiags =
             d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
-                d.mapperUnsupported.filter { it.declarationName.contains("Inner") && !it.declarationName.contains("GInner") }
+                d.mapperUnsupported.filter {
+                    it.declarationName.contains("Inner") &&
+                        !it.declarationName.contains("GInner")
+                }
                     .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
 
@@ -85,8 +87,13 @@ class InnerClassConsumerProofTest {
                 innerDiags.all { it.location.fileName != "<unknown>" },
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
             )
-            assertTrue(plainJarHasClass("kettle/reach/Outer\$Inner"), "Java-interop fallback: plain jar must carry Outer\$Inner.class")
-            println("[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips")
+            assertTrue(
+                plainJarHasClass("kettle/reach/Outer\$Inner"),
+                "Java-interop fallback: plain jar must carry Outer\$Inner.class",
+            )
+            println(
+                "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
+            )
             return
         }
 
@@ -112,7 +119,11 @@ class InnerClassConsumerProofTest {
             )
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.InnerConsumer", "run")
-        assertEquals("x:5", value, "expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            "x:5",
+            value,
+            "expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}",
+        )
         println("[InnerClassConsumerProofTest] Outer.Inner SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
     }
 
@@ -150,7 +161,10 @@ class InnerClassConsumerProofTest {
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("two-outers-out")
         val res = ConsumerJarOracle.compile(mapOf("TwoOutersConsumer.scala" to src), out, derived)
-        assertTrue(res.success, "TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+        assertTrue(
+            res.success,
+            "TwoOutersConsumer failed to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
+        )
         assertEquals(
             "a:1|b:2",
             ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run"),
@@ -172,7 +186,10 @@ class InnerClassConsumerProofTest {
         val d = derive(tmp)
         val located =
             d.frontEndDiagnostics.filter { it.subject.contains("View") || it.subject.contains("GenericOuter") } +
-                d.mapperUnsupported.filter { it.declarationName.contains("View") || it.declarationName.contains("GenericOuter") }
+                d.mapperUnsupported.filter {
+                    it.declarationName.contains("View") ||
+                        it.declarationName.contains("GenericOuter")
+                }
                     .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
@@ -183,8 +200,13 @@ class InnerClassConsumerProofTest {
                 located.any { it.reason.contains("generic outer") || it.reason.contains("type parameter") },
                 "expected the refusal reason to name the generic-outer cause: $located",
             )
-            assertTrue(plainJarHasClass("kettle/reach/GenericOuter\$View"), "Java-interop fallback: plain jar must carry GenericOuter\$View.class")
-            println("[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (mapper diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located")
+            assertTrue(
+                plainJarHasClass("kettle/reach/GenericOuter\$View"),
+                "Java-interop fallback: plain jar must carry GenericOuter\$View.class",
+            )
+            println(
+                "[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (mapper diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
+            )
             return
         }
         // No derive-time diagnostic: prove the consumer compile fails LOUDLY (never a silent gap).
@@ -205,7 +227,12 @@ class InnerClassConsumerProofTest {
             res.success,
             "expected GenericOuter.View (isOuterGeneric) to FAIL to compile on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
         )
-        assertTrue(plainJarHasClass("kettle/reach/GenericOuter\$View"), "Java-interop fallback: plain jar must carry GenericOuter\$View.class")
-        println("[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}")
+        assertTrue(
+            plainJarHasClass("kettle/reach/GenericOuter\$View"),
+            "Java-interop fallback: plain jar must carry GenericOuter\$View.class",
+        )
+        println(
+            "[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 }

@@ -1,7 +1,5 @@
 package dev.kettle.metadata
 
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.AnnotationNode
@@ -9,6 +7,8 @@ import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipFile
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 /**
  * Test-scope `@Metadata` plumbing for Phase 19's Blocker B measurement.
@@ -22,11 +22,13 @@ import java.util.zip.ZipFile
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped — nothing here executes a class. */
-fun classNodeOf(bytes: ByteArray): ClassNode =
-    ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none (stripped/not Kotlin). */
-fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 /** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
 @Suppress("UNCHECKED_CAST")
@@ -64,21 +66,21 @@ fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
  *
  * Returns `null` when the class carries no `@Metadata` annotation at all — a stripped or non-Kotlin class.
  */
-fun ClassNode.readMetadataLenient(): KotlinClassMetadata? = reconstructMetadataAnnotation()?.let(KotlinClassMetadata::readLenient)
+fun ClassNode.readMetadataLenient(): KotlinClassMetadata? =
+    reconstructMetadataAnnotation()?.let(KotlinClassMetadata::readLenient)
 
 /**
  * Returns [classBytes] with the `@Metadata` annotation's `mv` array replaced by [newMv]. Uses a
  * non-frame-computing `ClassWriter(0)` — `COMPUTE_FRAMES` would try to classload `kettle.sample` classes,
  * which are not on this module's classpath by design (`checkFrontendPurity`).
  */
-fun patchMetadataVersion(
-    classBytes: ByteArray,
-    newMv: List<Int>,
-): ByteArray {
+fun patchMetadataVersion(classBytes: ByteArray, newMv: List<Int>): ByteArray {
     val node = classNodeOf(classBytes)
     val ann = node.metadataAnnotation() ?: error("no @Metadata annotation to patch")
     val values = ann.values ?: error("@Metadata annotation on ${node.name} has no values")
-    val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" } ?: error("@Metadata annotation on ${node.name} has no 'mv' entry")
+    val mvIndex =
+        (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }
+            ?: error("@Metadata annotation on ${node.name} has no 'mv' entry")
     values[mvIndex * 2 + 1] = newMv
     val writer = ClassWriter(0)
     node.accept(writer)
@@ -99,20 +101,18 @@ fun stripMetadata(classBytes: ByteArray): ByteArray {
 }
 
 /** Reads one entry's raw bytes out of a jar at [jar], e.g. `"kettle/sample/Point.class"`. */
-fun classBytesFromJar(
-    jar: Path,
-    entry: String,
-): ByteArray =
-    ZipFile(jar.toFile()).use { zip ->
-        val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-        zip.getInputStream(zipEntry).use { it.readBytes() }
-    }
+fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
+    zip.getInputStream(zipEntry).use { it.readBytes() }
+}
 
 /** The pinned toy fixture jar (kotlinc matching Kettle's `kettleKotlinVersion` pin, `@Metadata` `mv` = 2.4.0's). */
 val PINNED_TOY_JAR: Path =
     Path.of(
         System.getProperty("kettle.toyFixture.jar")
-            ?: error("system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts"),
+            ?: error(
+                "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
+            ),
     )
 
 /**

@@ -45,32 +45,29 @@ class ExtensionAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
-    private fun topLevelFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Ext.kt" to
-                //language=kotlin
-                """
+    private fun topLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Ext.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Box(val value: Int)
@@ -78,15 +75,14 @@ class ExtensionAcceptanceTest {
                 fun Box.double(): Int = value * 2
                 fun Box.plus(n: Int): Int = value + n
                 fun plainDouble(b: Box): Int = b.value * 2
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun objectMemberFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Helpers.kt" to
-                //language=kotlin
-                """
+    private fun objectMemberFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Helpers.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Money(val cents: Int)
@@ -94,15 +90,14 @@ class ExtensionAcceptanceTest {
                 object Helpers {
                     fun Money.doubled(): Int = cents * 2
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun classMemberFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Holder.kt" to
-                //language=kotlin
-                """
+    private fun classMemberFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Holder.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Bar(val z: Int)
@@ -110,8 +105,8 @@ class ExtensionAcceptanceTest {
                 class Holder(val prefix: Int) {
                     fun Bar.combined(): Int = prefix + z
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     @Test
     fun `a Kotlin extension function compiles through the real plugin with no Kettle diagnostics`(

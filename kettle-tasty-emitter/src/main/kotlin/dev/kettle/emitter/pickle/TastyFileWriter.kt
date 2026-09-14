@@ -10,11 +10,10 @@ data class TastySectionData(
     val nameRef: Int,
     val bytes: ByteArray,
 ) {
-    override fun equals(other: Any?): Boolean =
-        this === other || (
-            other is TastySectionData && name == other.name && nameRef == other.nameRef &&
-                bytes.contentEquals(other.bytes)
-        )
+    override fun equals(other: Any?): Boolean = this === other || (
+        other is TastySectionData && name == other.name && nameRef == other.nameRef &&
+            bytes.contentEquals(other.bytes)
+    )
 
     override fun hashCode(): Int = 31 * (31 * name.hashCode() + nameRef) + bytes.contentHashCode()
 }
@@ -64,10 +63,7 @@ object TastyFileWriter {
      * trailing section. This is the production entry point; [names] is mutated (the padding name is
      * interned into it) and MUST be the same instance the ASTs bytes were pickled with.
      */
-    fun assemble(
-        names: NameTableWriter,
-        asts: ByteArray,
-    ): ByteArray {
+    fun assemble(names: NameTableWriter, asts: ByteArray): ByteArray {
         val paddingRef = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         return assemble(
             names.toByteArray(),
@@ -83,10 +79,7 @@ object TastyFileWriter {
      * name too (idempotent — [NameTableWriter.utf8] returns the existing index for a repeated name), so
      * both functions hash the IDENTICAL final name table regardless of which is called first.
      */
-    fun uuidBytes(
-        names: NameTableWriter,
-        asts: ByteArray,
-    ): ByteArray {
+    fun uuidBytes(names: NameTableWriter, asts: ByteArray): ByteArray {
         names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         return uuidBytes(names.toByteArray(), asts, otherSections = listOf(ByteArray(0)))
     }
@@ -95,10 +88,7 @@ object TastyFileWriter {
      * Assembles a file from [sections] in order. [nameTable] must already contain an entry for every
      * section name; each section carries its own [TastySectionData.nameRef] into that table.
      */
-    fun assemble(
-        nameTable: ByteArray,
-        sections: List<TastySectionData>,
-    ): ByteArray {
+    fun assemble(nameTable: ByteArray, sections: List<TastySectionData>): ByteArray {
         require(sections.isNotEmpty()) { "a TASTY file needs at least one section" }
         require(
             sections.first().name == NameTableWriter.ASTS_SECTION_NAME && sections.first().nameRef == 0,

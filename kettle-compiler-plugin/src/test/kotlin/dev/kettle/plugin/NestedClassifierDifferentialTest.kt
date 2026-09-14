@@ -37,7 +37,9 @@ class NestedClassifierDifferentialTest {
     private val fixtureSrcDir: Path =
         Path.of(
             System.getProperty("kettle.nestedClassifierFixture.srcDir")
-                ?: error("kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+                ?: error(
+                    "kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
+                ),
         )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
@@ -69,7 +71,9 @@ class NestedClassifierDifferentialTest {
         val normalizedMetadata = KModuleNormalizer.normalize(metadata.module)
         if (normalizedOracle != normalizedMetadata) {
             val diff = KModuleNormalizer.describe(oracle, metadata.module)
-            throw AssertionError("metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"))
+            throw AssertionError(
+                "metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"),
+            )
         }
     }
 
@@ -101,7 +105,15 @@ class NestedClassifierDifferentialTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
-        val perturbed = renameFunction(metadata.module, "kettle.nested", "NestedClassifiers.kt", "Wrapper", oldName = "describe", newName = "describe2")
+        val perturbed =
+            renameFunction(
+                metadata.module,
+                "kettle.nested",
+                "NestedClassifiers.kt",
+                "Wrapper",
+                oldName = "describe",
+                newName = "describe2",
+            )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertEquals(
             1,
@@ -123,10 +135,7 @@ class NestedClassifierDifferentialTest {
     }
 
     /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
-    private fun classIn(
-        module: KModule,
-        simpleName: String,
-    ): KClassDecl {
+    private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == simpleName) return c
@@ -140,21 +149,18 @@ class NestedClassifierDifferentialTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun topLevelTypeAliasNamed(
-        module: KModule,
-        name: String,
-    ) = module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
+    private fun topLevelTypeAliasNamed(module: KModule, name: String) =
+        module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl =
-        KModuleNormalizer
-            .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
-            .files
-            .single()
-            .classes
-            .single()
+    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .files
+        .single()
+        .classes
+        .single()
 
     private fun renameFunction(
         module: KModule,
@@ -163,24 +169,33 @@ class NestedClassifierDifferentialTest {
         className: String,
         oldName: String,
         newName: String,
-    ): KModule =
-        module.copy(
-            files =
-                module.files.map { f ->
-                    if (f.packageName == packageName && f.fileName == fileName) {
-                        f.copy(
-                            classes =
-                                f.classes.map { c ->
-                                    if (c.simpleName == className) {
-                                        c.copy(functions = c.functions.map { fn -> if (fn.name == oldName) fn.copy(name = newName) else fn })
-                                    } else {
-                                        c
-                                    }
-                                },
-                        )
-                    } else {
-                        f
-                    }
-                },
-        )
+    ): KModule = module.copy(
+        files =
+            module.files.map { f ->
+                if (f.packageName == packageName && f.fileName == fileName) {
+                    f.copy(
+                        classes =
+                            f.classes.map { c ->
+                                if (c.simpleName == className) {
+                                    c.copy(
+                                        functions = c.functions.map { fn ->
+                                            if (fn.name ==
+                                                oldName
+                                            ) {
+                                                fn.copy(name = newName)
+                                            } else {
+                                                fn
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    c
+                                }
+                            },
+                    )
+                } else {
+                    f
+                }
+            },
+    )
 }

@@ -29,7 +29,8 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 class InnerClassMappingTest {
     private val loc = KSourceLocation("Inner.kt", 5)
 
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Inner.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Inner.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -41,7 +42,10 @@ class InnerClassMappingTest {
                 "Inner",
                 KDeclKind.CLASS,
                 isInner = true,
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Outer")), KValueParam("n", INT_REF)),
+                primaryConstructorParams = listOf(
+                    KValueParam("outer", KTypeRef(PKG, "Outer")),
+                    KValueParam("n", INT_REF),
+                ),
             )
         val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(inner))
 
@@ -79,7 +83,10 @@ class InnerClassMappingTest {
                 KDeclKind.CLASS,
                 isInner = true,
                 isData = true,
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Outer")), KValueParam("v", INT_REF)),
+                primaryConstructorParams = listOf(
+                    KValueParam("outer", KTypeRef(PKG, "Outer")),
+                    KValueParam("v", INT_REF),
+                ),
                 location = loc,
             )
         val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(innerData))
@@ -136,13 +143,19 @@ class InnerClassMappingTest {
 
     @Test
     fun `refusing an inner class does not prevent the outer or a sibling nested class from emitting`() {
-        val badInner = KClassDecl(PKG, "BadInner", KDeclKind.CLASS, isInner = true, isOuterGeneric = true, location = loc)
+        val badInner =
+            KClassDecl(PKG, "BadInner", KDeclKind.CLASS, isInner = true, isOuterGeneric = true, location = loc)
         val siblingPlain = KClassDecl(PKG, "SiblingPlain", KDeclKind.CLASS, superClass = ANY_REF)
-        val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(badInner, siblingPlain))
+        val outer =
+            KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(badInner, siblingPlain))
 
         val result = mapModule(fileWith(outer))
         assertEquals(1, result.unsupported.size)
-        assertEquals(1, result.units.size, "the outer class must still emit its own unit -- skip with warning, never abort")
+        assertEquals(
+            1,
+            result.units.size,
+            "the outer class must still emit its own unit -- skip with warning, never abort",
+        )
         val objectDef = result.units.single().unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == "SiblingPlain" })
         assertTrue(objectDef.nestedClasses.none { it.simpleName == "BadInner" })

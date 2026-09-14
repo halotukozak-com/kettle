@@ -65,7 +65,8 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a higher-kinded reference is refused with a category`() {
-        val higherKinded = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
+        val higherKinded =
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
         assertNotNull(Scala3TypeMapping.unrepresentableReason(higherKinded))
         assertNotNull(Scala3TypeMapping.unrepresentableConstruct(higherKinded))
     }
@@ -106,7 +107,8 @@ class AppliedGenericMappingTest {
 
     @Test
     fun `a function with a higher-kinded parameter is still refused`() {
-        val higherKinded = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(STRING_REF), isTypeParameterRef = true)
+        val higherKinded =
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(STRING_REF), isTypeParameterRef = true)
         val fn = KFunctionDecl("take", STRING_REF, valueParameters = listOf(KValueParam("f", higherKinded)))
         val module = KModule(listOf(KFileDecl(PKG, "Tops.kt", topLevelFunctions = listOf(fn))))
         val result = mapModule(module)

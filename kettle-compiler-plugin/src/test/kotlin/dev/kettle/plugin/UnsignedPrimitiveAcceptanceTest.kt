@@ -126,7 +126,8 @@ class UnsignedPrimitiveAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // RAW round-trip, not unsigned-correct arithmetic.
-        val result = roundTrip(tmp, "kettle.consumer.u17short", "  def run: Int = kettle.sample.shortU(9.toShort).toInt")
+        val result =
+            roundTrip(tmp, "kettle.consumer.u17short", "  def run: Int = kettle.sample.shortU(9.toShort).toInt")
         assertEquals(9, result)
     }
 }

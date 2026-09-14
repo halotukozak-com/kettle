@@ -34,24 +34,22 @@ class MultiFileSealedHierarchyAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
     //language=kotlin
     private val shapeKt =
@@ -85,20 +83,18 @@ class MultiFileSealedHierarchyAcceptanceTest {
         data class Triangle(val base: Double) : Shape
         """.trimIndent()
 
-    private fun threeFileFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Shape.kt" to shapeKt,
-            "Circle.kt" to circleKt,
-            "Square.kt" to squareKt,
-        )
+    private fun threeFileFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Shape.kt" to shapeKt,
+        "Circle.kt" to circleKt,
+        "Square.kt" to squareKt,
+    )
 
-    private fun exhaustiveTwoOfTwo(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult =
-        consumerResult(
-            out,
-            tmp,
-            //language=Scala
-            """
+    private fun exhaustiveTwoOfTwo(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult = consumerResult(
+        out,
+        tmp,
+        //language=Scala
+        """
             package kettle.consumer
 
             object C {
@@ -107,15 +103,14 @@ class MultiFileSealedHierarchyAcceptanceTest {
                 case sq: kettle.sample.Square => 1
               }
             }
-            """.trimIndent(),
-        )
+        """.trimIndent(),
+    )
 
-    private fun nonExhaustiveMissingSquare(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult =
-        consumerResult(
-            out,
-            tmp,
-            //language=Scala
-            """
+    private fun nonExhaustiveMissingSquare(out: KettleEmittedOutput, tmp: Path): ScalaCompileResult = consumerResult(
+        out,
+        tmp,
+        //language=Scala
+        """
             package kettle.consumer2
 
             object C2 {
@@ -123,8 +118,8 @@ class MultiFileSealedHierarchyAcceptanceTest {
                 case c: kettle.sample.Circle => 0
               }
             }
-            """.trimIndent(),
-        )
+        """.trimIndent(),
+    )
 
     @Test
     fun `subclasses declared in separate files are all discovered`(
@@ -179,7 +174,10 @@ class MultiFileSealedHierarchyAcceptanceTest {
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
 
         val bad = nonExhaustiveMissingSquare(out, tmp)
-        assertFalse(bad.success, "expected a non-exhaustive match to still fail (root file passed last):\n" + bad.output)
+        assertFalse(
+            bad.success,
+            "expected a non-exhaustive match to still fail (root file passed last):\n" + bad.output,
+        )
         assertTrue(
             bad.output.contains("exhaustiv", ignoreCase = true) || bad.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + bad.output,
@@ -206,7 +204,8 @@ class MultiFileSealedHierarchyAcceptanceTest {
         val missingTriangle = exhaustiveTwoOfTwo(out, tmp)
         assertFalse(
             missingTriangle.success,
-            "expected a match missing the newly-added Triangle sibling to fail under -Werror:\n" + missingTriangle.output,
+            "expected a match missing the newly-added Triangle sibling to fail under -Werror:\n" +
+                missingTriangle.output,
         )
         assertTrue(
             missingTriangle.output.contains("exhaustiv", ignoreCase = true) ||
@@ -231,7 +230,10 @@ class MultiFileSealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertTrue(allThree.success, "scalac rejected a match covering all four siblings' three case children:\n" + allThree.output)
+        assertTrue(
+            allThree.success,
+            "scalac rejected a match covering all four siblings' three case children:\n" + allThree.output,
+        )
         assertTrue(allThree.output.isBlank(), "expected zero warnings, got:\n" + allThree.output)
     }
 

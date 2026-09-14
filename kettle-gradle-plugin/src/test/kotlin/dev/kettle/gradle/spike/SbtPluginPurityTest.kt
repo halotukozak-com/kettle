@@ -21,8 +21,14 @@ class SbtPluginPurityTest {
     /** Descriptor tokens that must NEVER appear in the published plugin's own POM/ivy. */
     private val descriptorDenylist =
         listOf(
-            "org.ow2.asm", "asm-", "kotlin-metadata", "kettle-metadata-frontend",
-            "kettle-tasty-emitter", "kettle-mapper", "kettle-model", "tasty-core",
+            "org.ow2.asm",
+            "asm-",
+            "kotlin-metadata",
+            "kettle-metadata-frontend",
+            "kettle-tasty-emitter",
+            "kettle-mapper",
+            "kettle-model",
+            "tasty-core",
         )
 
     @Test
@@ -34,7 +40,9 @@ class SbtPluginPurityTest {
         val repo = SbtPluginFixture.publishOnce()
 
         // 3. the published plugin jar exists at the cross-versioned coordinate
-        val artifactDir = repo.resolve("dev/kettle/${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX}/${SbtPluginFixture.VERSION}")
+        val artifactDir = repo.resolve(
+            "dev/kettle/${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX}/${SbtPluginFixture.VERSION}",
+        )
         val jars =
             if (Files.isDirectory(artifactDir)) {
                 Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
@@ -135,18 +143,30 @@ class SbtPluginPurityTest {
         // Assertions AFTER the evidence write, so a REFUTED measurement is still recorded verbatim.
         assertTrue(
             leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString("\n")}",
+            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString(
+                "\n",
+            )}",
         )
         assertTrue(
             supportOnCp,
-            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString("\n")}",
+            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString(
+                "\n",
+            )}",
         )
     }
 
     /** Kettle-*plugin*-specific tokens SBT-01 bars from a consumer's own build.sbt (the fixture coordinate
      *  `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting -- excluded deliberately). */
     private val kettlePluginSettingTokens =
-        listOf("kettletool", "kettlecache", "kettleplugin", "kettle-tool", "kettle-consumer", "kettle-sbt-plugin", "addsbtplugin")
+        listOf(
+            "kettletool",
+            "kettlecache",
+            "kettleplugin",
+            "kettle-tool",
+            "kettle-consumer",
+            "kettle-sbt-plugin",
+            "addsbtplugin",
+        )
 
     @Test
     fun `a bare addSbtPlugin consumer resolves the hidden kettle-tool config with no Kettle setting in its own build sbt`(
@@ -219,7 +239,9 @@ class SbtPluginPurityTest {
             "27-01-resolver-injection.txt",
             buildString {
                 appendLine("sbt version: ${SbtPluginFixture.SBT_1X}")
-                appendLine("plugin coordinate added: ${SbtPluginFixture.ORG} % ${SbtPluginFixture.NAME} % ${SbtPluginFixture.VERSION} (cross-resolved as ${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX})")
+                appendLine(
+                    "plugin coordinate added: ${SbtPluginFixture.ORG} % ${SbtPluginFixture.NAME} % ${SbtPluginFixture.VERSION} (cross-resolved as ${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX})",
+                )
                 appendLine("injected tool resolver URL (KettlePlugin.projectSettings resolvers ++=): $injectedResolver")
                 appendLine("KETTLE_TOOL_REPO / kettle.tool.repo override in effect: $overrideInEffect")
                 appendLine("KETTLE_CACHE_DIR (per-run, env only -- not a build setting): $cacheDir")
@@ -241,7 +263,10 @@ class SbtPluginPurityTest {
 
         // Assertions AFTER the evidence write.
         showResult.requireSuccess("sbt show kettleToolClasspath from a bare addSbtPlugin consumer")
-        assertTrue(hasAsm, "`show kettleToolClasspath` did not list asm -- the hidden scope did not resolve:\n$toolCpOutput")
+        assertTrue(
+            hasAsm,
+            "`show kettleToolClasspath` did not list asm -- the hidden scope did not resolve:\n$toolCpOutput",
+        )
         assertTrue(
             hasKotlinMetadata,
             "`show kettleToolClasspath` did not list kotlin-metadata -- the hidden scope did not resolve:\n$toolCpOutput",
@@ -265,7 +290,15 @@ class SbtPluginPurityTest {
 
         val addSbtPluginLines = pluginsSbtOnDisk.lines().filter { Regex("^addSbtPlugin\\(").containsMatchIn(it) }
         val resolverLines = pluginsSbtOnDisk.lines().filter { Regex("^resolvers \\+=").containsMatchIn(it) }
-        assertEquals(1, addSbtPluginLines.size, "project/plugins.sbt must have exactly one addSbtPlugin( line:\n$pluginsSbtOnDisk")
-        assertEquals(1, resolverLines.size, "project/plugins.sbt must have exactly one 'resolvers +=' line:\n$pluginsSbtOnDisk")
+        assertEquals(
+            1,
+            addSbtPluginLines.size,
+            "project/plugins.sbt must have exactly one addSbtPlugin( line:\n$pluginsSbtOnDisk",
+        )
+        assertEquals(
+            1,
+            resolverLines.size,
+            "project/plugins.sbt must have exactly one 'resolvers +=' line:\n$pluginsSbtOnDisk",
+        )
     }
 }

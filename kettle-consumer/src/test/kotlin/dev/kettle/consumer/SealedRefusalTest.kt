@@ -45,10 +45,7 @@ class SealedRefusalTest {
      * byte-for-byte. The ORIGINAL fixture jar handed to this method is never opened for writing and is
      * never mutated.
      */
-    private fun mutilatedJar(
-        out: Path,
-        omit: String,
-    ): Path {
+    private fun mutilatedJar(out: Path, omit: String): Path {
         val survivingEntries =
             ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
                 zip
@@ -124,7 +121,10 @@ class SealedRefusalTest {
         val module = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar)).module
         val mapped = KotlinToScala3Mapper().map(module)
 
-        val sealedRefusals = mapped.unsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
+        val sealedRefusals = mapped.unsupported.filter {
+            it.construct ==
+                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+        }
         assertEquals(
             1,
             sealedRefusals.size,
@@ -151,7 +151,14 @@ class SealedRefusalTest {
         val mapped = KotlinToScala3Mapper().map(module)
 
         val polygonUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Polygon" }
-        assertTrue(polygonUnit != null, "expected a mapped unit for Polygon, got units: ${mapped.units.map { it.unit.rootName }}")
+        assertTrue(
+            polygonUnit != null,
+            "expected a mapped unit for Polygon, got units: ${
+                mapped.units.map {
+                    it.unit.rootName
+                }
+            }",
+        )
         val polygonClassDef = requireNotNull(polygonUnit!!.unit.classDef)
         assertFalse(
             polygonClassDef.isSealed,
@@ -187,7 +194,14 @@ class SealedRefusalTest {
         val mapped = KotlinToScala3Mapper().map(module)
 
         val shapeUnit = mapped.units.singleOrNull { it.unit.classDef?.simpleName == "Shape" }
-        assertTrue(shapeUnit != null, "expected a mapped unit for Shape, got units: ${mapped.units.map { it.unit.rootName }}")
+        assertTrue(
+            shapeUnit != null,
+            "expected a mapped unit for Shape, got units: ${
+                mapped.units.map {
+                    it.unit.rootName
+                }
+            }",
+        )
         val shapeClassDef = requireNotNull(shapeUnit!!.unit.classDef)
 
         val shapeRefusal = mapped.unsupported.any { it.declarationName.contains("Shape") }
@@ -239,7 +253,10 @@ class SealedRefusalTest {
             sealedRefusals.single().declarationName.contains("Polygon"),
             "expected the surfaced refusal to name Polygon, got: ${sealedRefusals.single().declarationName}",
         )
-        assertTrue(Files.exists(result.jar), "expected assembly to succeed (never abort) and produce a derived jar at ${result.jar}")
+        assertTrue(
+            Files.exists(result.jar),
+            "expected assembly to succeed (never abort) and produce a derived jar at ${result.jar}",
+        )
         println(
             "[SealedRefusalTest] measured: DerivedJarAssembler.assemble() does NOT throw on this input -- " +
                 "it surfaces the refusal via mapperUnsupported=${result.mapperUnsupported} and still produces a jar",

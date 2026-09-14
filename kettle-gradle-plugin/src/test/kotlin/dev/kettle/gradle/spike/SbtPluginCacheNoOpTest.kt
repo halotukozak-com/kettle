@@ -53,20 +53,26 @@ class SbtPluginCacheNoOpTest {
 
         var verdictYes = true
         val failures = StringBuilder()
+
         fun fail(message: String) {
             verdictYes = false
             failures.appendLine(message)
         }
 
         val evidence = StringBuilder()
-        evidence.appendLine("sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion cacheDir=$cacheDir")
+        evidence.appendLine(
+            "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion cacheDir=$cacheDir",
+        )
         evidence.appendLine()
 
         // --- RUN 1 (cold) ---
         val run1 =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = env,
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = env,
             ).requireSuccess("sbt compile (run 1, cold Kettle cache)")
 
         evidence.appendLine("--- RUN 1 (cold) ---")
@@ -88,7 +94,9 @@ class SbtPluginCacheNoOpTest {
             )
         }
         if (run1.output.contains("Kettle: cache hit ")) {
-            fail("run 1 (cold cache) unexpectedly logged a cache hit -- the cache was not actually empty:\n${run1.output}")
+            fail(
+                "run 1 (cold cache) unexpectedly logged a cache hit -- the cache was not actually empty:\n${run1.output}",
+            )
         }
 
         val cacheFileNameRegex = Regex("^[0-9a-f]{64}-.*\\.jar$")
@@ -110,8 +118,11 @@ class SbtPluginCacheNoOpTest {
         // --- RUN 2 (warm) ---
         val run2 =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = env,
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = env,
             ).requireSuccess("sbt compile (run 2, warm Kettle cache)")
 
         evidence.appendLine("--- RUN 2 (warm) ---")
@@ -134,7 +145,9 @@ class SbtPluginCacheNoOpTest {
         val mtime2 = entry?.let { Files.getLastModifiedTime(it) }
         val sha2 = entry?.let { LocalMavenRepoFixture.sha256(it) }
         if (mtime1 != null && mtime2 != null && mtime1 != mtime2) {
-            fail("cache entry last-modified time CHANGED between run 1 ($mtime1) and run 2 ($mtime2) -- not a true no-op")
+            fail(
+                "cache entry last-modified time CHANGED between run 1 ($mtime1) and run 2 ($mtime2) -- not a true no-op",
+            )
         }
         if (sha1 != null && sha2 != null && sha1 != sha2) {
             fail("cache entry SHA-256 CHANGED between run 1 ($sha1) and run 2 ($sha2) -- not a true no-op")
@@ -146,8 +159,11 @@ class SbtPluginCacheNoOpTest {
         deleteRecursively(cacheDir)
         val run3 =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = env,
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = env,
             ).requireSuccess("sbt compile (run 3, cache deleted)")
 
         evidence.appendLine("--- RUN 3 (cache deleted) ---")

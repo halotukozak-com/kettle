@@ -36,10 +36,18 @@ class ConsumerTransformSanityProbeTest {
         val resolved = KettleConsumerSampleProject.resolvedCompileClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.toList() }
         val derivedJar = files.singleOrNull { it.fileName.toString().endsWith("-kettle-derived.jar") }
-        assertTrue(derivedJar != null, "expected exactly one *-kettle-derived.jar on the resolved compileClasspath, found: $files")
+        assertTrue(
+            derivedJar != null,
+            "expected exactly one *-kettle-derived.jar on the resolved compileClasspath, found: $files",
+        )
 
         val entries = ZipFile(derivedJar!!.toFile()).use { zip -> zip.stream().map { it.name }.toList() }
-        assertTrue(entries.any { it.endsWith(".tasty") }, "derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries")
+        assertTrue(
+            entries.any {
+                it.endsWith(".tasty")
+            },
+            "derived jar has no .tasty entry -- ConsumerMain did not run for real. entries: $entries",
+        )
         assertTrue(entries.any { it == "kettle/dataenum/Money.class" }, "derived jar entries: $entries")
     }
 }

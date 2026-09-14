@@ -28,10 +28,7 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class ExtensionReceiverIrProbeTest {
-    private fun captureIrModule(
-        fileName: String,
-        source: String,
-    ): IrModuleFragment {
+    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null
         val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
         check(result.success) { "reference compile failed:\n" + result.messages }

@@ -77,7 +77,11 @@ class ArrowSourceFixtureTest {
         val eitherClass = eitherFile!!.classes.singleOrNull { it.simpleName == "Either" }
         assertTrue(
             eitherClass != null,
-            "Either class was not found among Either.kt's extracted classes: ${eitherFile.classes.map { it.simpleName }}",
+            "Either class was not found among Either.kt's extracted classes: ${
+                eitherFile.classes.map {
+                    it.simpleName
+                }
+            }",
         )
         assertTrue(eitherClass!!.isSealed, "expected the real Kotlin Either to extract as sealed")
     }

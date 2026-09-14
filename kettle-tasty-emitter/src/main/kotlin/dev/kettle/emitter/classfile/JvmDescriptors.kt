@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.JvmDescriptors.OBJECT_DESCRIPTOR
 import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
@@ -105,10 +106,7 @@ object JvmDescriptors {
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
      * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call.
      */
-    fun descriptorOf(
-        ref: Scala3TypeRef,
-        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-    ): String {
+    fun descriptorOf(ref: Scala3TypeRef, typeParamBounds: Map<String, Scala3TypeRef> = emptyMap()): String {
         if (ref.isTypeParamRef) {
             val bound = typeParamBounds[ref.simpleName] ?: return OBJECT_DESCRIPTOR
             return descriptorOf(bound, emptyMap())
@@ -148,8 +146,8 @@ object JvmDescriptors {
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
         typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-    ): String =
-        params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds) } + descriptorOf(returnType, typeParamBounds)
+    ): String = params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds) } +
+        descriptorOf(returnType, typeParamBounds)
 
     /** True when [descriptor] is one of the nine one-letter primitive descriptors. */
     fun isPrimitive(descriptor: String): Boolean = descriptor.length == 1 && descriptor in PRIMITIVE_LETTERS

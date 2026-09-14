@@ -52,7 +52,9 @@ class ValueClassGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p -> p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList() }
+                Files.walk(out).use { p ->
+                    p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
+                }
                     .joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
@@ -62,6 +64,7 @@ class ValueClassGroundTruthTest {
     /** Preorder flattened tag list of the whole subtree rooted at [node] — the cheapest shape assertion. */
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
             n.children.forEach { visit(it) }
@@ -77,21 +80,16 @@ class ValueClassGroundTruthTest {
         root: AstNode,
         tag: Int,
         name: String,
-    ): AstNode =
-        descendants(root).firstOrNull { it.tag == tag && it.name == name }
-            ?: error("no node tag=$tag name=$name in:\n" + render(root))
+    ): AstNode = descendants(root).firstOrNull { it.tag == tag && it.name == name }
+        ?: error("no node tag=$tag name=$name in:\n" + render(root))
 
-    private fun render(
-        node: AstNode,
-        depth: Int = 0,
-    ): String =
-        buildString {
-            append("  ".repeat(depth))
-            append(node.tagName).append('(').append(node.tag).append(')')
-            node.name?.let { append(" name=\"").append(it).append('"') }
-            append('\n')
-            node.children.forEach { append(render(it, depth + 1)) }
-        }
+    private fun render(node: AstNode, depth: Int = 0): String = buildString {
+        append("  ".repeat(depth))
+        append(node.tagName).append('(').append(node.tag).append(')')
+        node.name?.let { append(" name=\"").append(it).append('"') }
+        append('\n')
+        node.children.forEach { append(render(it, depth + 1)) }
+    }
 
     companion object {
         //language=Scala

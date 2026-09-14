@@ -29,25 +29,23 @@ class TopLevelAndObjectAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
     // ---- top-level functions and properties -------------------------------------------------
 

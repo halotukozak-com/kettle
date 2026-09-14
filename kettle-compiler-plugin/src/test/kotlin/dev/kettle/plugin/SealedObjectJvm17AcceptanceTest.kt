@@ -122,6 +122,10 @@ class SealedObjectJvm17AcceptanceTest {
                   def run: String = describe(Off) + "|" + describe(On(5))
                 """.trimIndent(),
             )
-        assertEquals("off|on:5", result, "expected both Off and On branches to dispatch and execute correctly; got: $result")
+        assertEquals(
+            "off|on:5",
+            result,
+            "expected both Off and On branches to dispatch and execute correctly; got: $result",
+        )
     }
 }

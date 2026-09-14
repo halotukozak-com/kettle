@@ -53,30 +53,29 @@ internal object SealedHierarchySynthesis {
      * before this change — `ownerQualified` degrades to the plain top-level ref, so the `else` branch below
      * is untouched.
      */
-    fun childAnnotations(subclasses: List<KSealedSubclass>): List<Scala3Annotation> =
-        subclasses.map { sub ->
-            if (sub.isObject) {
-                if (sub.type.simpleName.contains('.')) {
-                    val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
-                    Scala3Annotation(
-                        Scala3TypeRef.CHILD_ANNOTATION,
-                        termArgumentOwner = qualified.owner,
-                        termArgumentName = qualified.simpleName,
-                    )
-                } else {
-                    Scala3Annotation(
-                        Scala3TypeRef.CHILD_ANNOTATION,
-                        termArgumentPackage = sub.type.packageName,
-                        termArgumentName = sub.type.simpleName,
-                    )
-                }
+    fun childAnnotations(subclasses: List<KSealedSubclass>): List<Scala3Annotation> = subclasses.map { sub ->
+        if (sub.isObject) {
+            if (sub.type.simpleName.contains('.')) {
+                val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
+                Scala3Annotation(
+                    Scala3TypeRef.CHILD_ANNOTATION,
+                    termArgumentOwner = qualified.owner,
+                    termArgumentName = qualified.simpleName,
+                )
             } else {
                 Scala3Annotation(
                     Scala3TypeRef.CHILD_ANNOTATION,
-                    typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
+                    termArgumentPackage = sub.type.packageName,
+                    termArgumentName = sub.type.simpleName,
                 )
             }
+        } else {
+            Scala3Annotation(
+                Scala3TypeRef.CHILD_ANNOTATION,
+                typeArgument = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName),
+            )
         }
+    }
 
     /**
      * Why this hierarchy must NOT be emitted sealed, or null when it can be.

@@ -110,10 +110,7 @@ class ScalaConsumerDependencyTest {
          * Copies [source] to [dest] verbatim EXCEPT for entries ending in `.tasty` -- the negative control
          * that proves the TASTY is load-bearing, not merely present alongside a Java-interop-readable jar.
          */
-        private fun stripTasty(
-            source: Path,
-            dest: Path,
-        ) {
+        private fun stripTasty(source: Path, dest: Path,) {
             ZipInputStream(Files.newInputStream(source)).use { zin ->
                 ZipOutputStream(Files.newOutputStream(dest)).use { zout ->
                     var entry = zin.nextEntry

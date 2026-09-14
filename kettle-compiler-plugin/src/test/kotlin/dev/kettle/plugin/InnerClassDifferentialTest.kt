@@ -102,7 +102,12 @@ class InnerClassDifferentialTest {
         val perturbed = renameNestedFunction(metadata.module, "Inner", oldName = "describe", newName = "describe2")
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Inner.describe, got none")
-        assertTrue(diff.any { it.contains("Inner.describe") }, "expected a divergence line naming Inner.describe, got: $diff")
+        assertTrue(
+            diff.any {
+                it.contains("Inner.describe")
+            },
+            "expected a divergence line naming Inner.describe, got: $diff",
+        )
     }
 
     // --- helpers -------------------------------------------------------------------------------------
@@ -113,10 +118,7 @@ class InnerClassDifferentialTest {
         assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
     }
 
-    private fun classIn(
-        module: KModule,
-        simpleName: String,
-    ): KClassDecl {
+    private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == simpleName) return c
@@ -130,13 +132,12 @@ class InnerClassDifferentialTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl =
-        KModuleNormalizer
-            .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
-            .files
-            .single()
-            .classes
-            .single()
+    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .files
+        .single()
+        .classes
+        .single()
 
     private fun renameNestedFunction(
         module: KModule,
@@ -144,11 +145,24 @@ class InnerClassDifferentialTest {
         oldName: String,
         newName: String,
     ): KModule {
-        fun rewrite(c: KClassDecl): KClassDecl =
-            c.copy(
-                functions = if (c.simpleName == nestedSimpleName) c.functions.map { if (it.name == oldName) it.copy(name = newName) else it } else c.functions,
-                nested = c.nested.map(::rewrite),
-            )
+        fun rewrite(c: KClassDecl): KClassDecl = c.copy(
+            functions = if (c.simpleName ==
+                nestedSimpleName
+            ) {
+                c.functions.map {
+                    if (it.name ==
+                        oldName
+                    ) {
+                        it.copy(name = newName)
+                    } else {
+                        it
+                    }
+                }
+            } else {
+                c.functions
+            },
+            nested = c.nested.map(::rewrite),
+        )
         return module.copy(files = module.files.map { f -> f.copy(classes = f.classes.map(::rewrite)) })
     }
 }

@@ -1,9 +1,5 @@
 package dev.kettle.metadata
 
-import kotlin.metadata.ClassKind
-import kotlin.metadata.KmClass
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.kind
 import org.objectweb.asm.Opcodes
 import java.io.File
 import java.nio.file.Files
@@ -12,6 +8,10 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
 import java.util.zip.ZipFile
+import kotlin.metadata.ClassKind
+import kotlin.metadata.KmClass
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.kind
 
 /** Where a `.class` entry physically lives: a jar entry, or a file under an exploded directory root. */
 data class ClassLocation(val root: Path, val entryName: String)
@@ -35,10 +35,8 @@ sealed interface ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    data class JavaOrMetadataless(
-        override val internalName: String,
-        override val classFile: KotlinClassFile,
-    ) : ResolvedClassifier {
+    data class JavaOrMetadataless(override val internalName: String, override val classFile: KotlinClassFile) :
+        ResolvedClassifier {
         override val isInterface: Boolean get() = (classFile.node.access and Opcodes.ACC_INTERFACE) != 0
     }
 }
@@ -68,10 +66,13 @@ class ClasspathIndex private constructor(
     fun bytesOf(internalName: String): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: String): ResolvedClassifier? = cache.computeIfAbsent(internalName) { name -> Optional.ofNullable(resolveUncached(name)) }.orElse(null)
+    fun resolve(internalName: String): ResolvedClassifier? = cache.computeIfAbsent(internalName) { name ->
+        Optional.ofNullable(resolveUncached(name))
+    }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
-    fun kmClassOf(internalName: String): KmClass? = (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
+    fun kmClassOf(internalName: String): KmClass? =
+        (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
     private fun resolveUncached(internalName: String): ResolvedClassifier? {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName) ?: return null
@@ -121,34 +122,33 @@ class ClasspathIndex private constructor(
             return ClasspathIndex(entries, roots, duplicates)
         }
 
-        private fun tocOf(root: Path): List<Pair<String, String>> =
-            if (Files.isDirectory(root)) {
-                Files.walk(root).use { stream ->
-                    stream
-                        .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
-                        .map { path ->
-                            val entryName = root.relativize(path).toString().replace(File.separatorChar, '/')
-                            entryName.removeSuffix(".class") to entryName
-                        }
-                        .collect(Collectors.toList())
-                }
-            } else {
-                ZipFile(root.toFile()).use { zip ->
-                    zip.entries().asSequence()
-                        .filter { !it.isDirectory && it.name.endsWith(".class") }
-                        .map { it.name.removeSuffix(".class") to it.name }
-                        .toList()
-                }
+        private fun tocOf(root: Path): List<Pair<String, String>> = if (Files.isDirectory(root)) {
+            Files.walk(root).use { stream ->
+                stream
+                    .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
+                    .map { path ->
+                        val entryName = root.relativize(path).toString().replace(File.separatorChar, '/')
+                        entryName.removeSuffix(".class") to entryName
+                    }
+                    .collect(Collectors.toList())
             }
+        } else {
+            ZipFile(root.toFile()).use { zip ->
+                zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.endsWith(".class") }
+                    .map { it.name.removeSuffix(".class") to it.name }
+                    .toList()
+            }
+        }
     }
 }
 
-private fun readBytes(location: ClassLocation): ByteArray =
-    if (Files.isDirectory(location.root)) {
-        Files.readAllBytes(location.root.resolve(location.entryName))
-    } else {
-        ZipFile(location.root.toFile()).use { zip ->
-            val entry = zip.getEntry(location.entryName) ?: error("no entry '${location.entryName}' in ${location.root}")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+private fun readBytes(location: ClassLocation): ByteArray = if (Files.isDirectory(location.root)) {
+    Files.readAllBytes(location.root.resolve(location.entryName))
+} else {
+    ZipFile(location.root.toFile()).use { zip ->
+        val entry =
+            zip.getEntry(location.entryName) ?: error("no entry '${location.entryName}' in ${location.root}")
+        zip.getInputStream(entry).use { it.readBytes() }
     }
+}

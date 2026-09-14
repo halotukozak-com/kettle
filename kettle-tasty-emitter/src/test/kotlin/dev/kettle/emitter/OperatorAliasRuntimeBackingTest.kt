@@ -90,7 +90,14 @@ class OperatorAliasRuntimeBackingTest {
         val internalName = "kettle/sample/OpsHost"
         val descriptor = "L$internalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "INSTANCE", descriptor, null, null)
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
@@ -319,7 +326,15 @@ class OperatorAliasRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubOpsHostBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/OpsHost") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/OpsHost"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -379,7 +394,13 @@ class OperatorAliasRuntimeBackingTest {
         val companionDescriptor = "L$companionInternalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
-        cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "Companion", companionDescriptor, null, null)
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "Companion",
+            companionDescriptor,
+            null,
+            null,
+        )
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
         init.visitCode()

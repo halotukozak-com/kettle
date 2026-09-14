@@ -45,13 +45,12 @@ class DataObjectFixtureTest {
         )
 
     /** Drives the fixture jar through the REAL production assembler. */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = dataObjectFixtureJar,
-            classpath = emptyList(),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("data-object-fixture-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = dataObjectFixtureJar,
+        classpath = emptyList(),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("data-object-fixture-derived.jar"),
+    )
 
     /**
      * Wraps [derive] in `runCatching`, records — via [DataObjectEvidence], BEFORE rethrowing — the Scala
@@ -59,10 +58,7 @@ class DataObjectFixtureTest {
      * or the full derivation report (post-fix). Recording ALWAYS happens before any assertion or rethrow so
      * a red run never destroys its own evidence.
      */
-    private fun deriveRecording(
-        tmp: Path,
-        baseName: String,
-    ): DerivedJarAssembler.DerivedJar {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
         val report =
             buildString {
@@ -99,11 +95,10 @@ class DataObjectFixtureTest {
         return outcome.getOrThrow()
     }
 
-    private fun classBytesFromFixtureJar(entry: String): ByteArray =
-        ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
-            val e = zip.getEntry(entry) ?: error("no $entry entry in $dataObjectFixtureJar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+    private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
+        val e = zip.getEntry(entry) ?: error("no $entry entry in $dataObjectFixtureJar")
+        zip.getInputStream(e).use { it.readBytes() }
+    }
 
     @Test
     fun `the dataObjectFixture jar really carries data object bytecode`(

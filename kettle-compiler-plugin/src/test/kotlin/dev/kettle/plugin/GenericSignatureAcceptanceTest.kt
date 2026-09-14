@@ -84,7 +84,10 @@ class GenericSignatureAcceptanceTest {
             fun <A> combine(a: A): String where A : Named, A : Aged = a.displayName + " (" + a.age + ")"
             """.trimIndent()
 
-        private fun genericsFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "Generics.kt" to GENERICS_SOURCE)
+        private fun genericsFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Generics.kt" to GENERICS_SOURCE,
+        )
 
         /** Test-harness-only classpath addition — same idiom as `ExtensionRuntimeRoundTripTest`. */
         private val kotlinStdlibJar: Path by lazy {
@@ -102,14 +105,12 @@ class GenericSignatureAcceptanceTest {
             fileName: String,
             source: String,
             werror: Boolean = true,
-        ): ScalaCompileResult =
-            ScalaOracle.compile(
-                mapOf(fileName to source),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir),
-                options = if (werror) listOf("-Werror") else emptyList(),
-            )
-
+        ): ScalaCompileResult = ScalaOracle.compile(
+            mapOf(fileName to source),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = if (werror) listOf("-Werror") else emptyList(),
+        )
     }
 
     @Test
@@ -154,7 +155,11 @@ class GenericSignatureAcceptanceTest {
                 a
             """.trimIndent()
         val widenOk = compile(out, tmp, "WidenConsumer.scala", widenConsumer)
-        assertTrue(widenOk.success, "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" + widenOk.output)
+        assertTrue(
+            widenOk.success,
+            "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" +
+                widenOk.output,
+        )
 
         //language=Scala
         val narrowConsumer =
@@ -169,7 +174,11 @@ class GenericSignatureAcceptanceTest {
             """.trimIndent()
         // No -Werror: a genuine type-mismatch error is expected here, not a warning.
         val narrowBad = compile(out, tmp, "NarrowConsumer.scala", narrowConsumer, werror = false)
-        assertFalse(narrowBad.success, "expected narrowing Box[Any] to Box[String] to be rejected -- +A must not reach scalac as invariant:\n" + narrowBad.output)
+        assertFalse(
+            narrowBad.success,
+            "expected narrowing Box[Any] to Box[String] to be rejected -- +A must not reach scalac as invariant:\n" +
+                narrowBad.output,
+        )
         assertTrue(narrowBad.errorCount >= 1)
     }
 
@@ -229,7 +238,10 @@ class GenericSignatureAcceptanceTest {
               def run: String = unboxOrDefault(new kettle.sample.Box[String]("x"), "y")
             """.trimIndent()
         val compiled = compile(out, tmp, "UnboxConsumer.scala", consumer)
-        assertTrue(compiled.success, "scalac rejected a generic top-level function with an applied parameter:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "scalac rejected a generic top-level function with an applied parameter:\n" + compiled.output,
+        )
         val result =
             ScalaOracle.invokeObjectMethod(
                 listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
@@ -278,7 +290,10 @@ class GenericSignatureAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "MultiBound.kt" to MULTI_BOUND_SOURCE)
-        assertTrue(out.kettleWarnings.isEmpty(), "a multi-upper-bound type parameter must not be refused: " + out.kettleWarnings)
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "a multi-upper-bound type parameter must not be refused: " + out.kettleWarnings,
+        )
 
         //language=Scala
         val consumer =

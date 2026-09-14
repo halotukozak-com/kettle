@@ -28,19 +28,14 @@ class DeterministicAssemblyTest {
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun entryNames(jar: Path): Set<String> =
-        ZipFile(jar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
-        }
+    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
+        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+    }
 
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray? =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: return null
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: return null
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
     @Test
     fun `assembling the same fixture jar twice into two fresh work dirs yields byte-identical derived jars`(
@@ -66,7 +61,10 @@ class DeterministicAssemblyTest {
 
         val bytesA = Files.readAllBytes(resultA.jar)
         val bytesB = Files.readAllBytes(resultB.jar)
-        assertTrue(bytesA.contentEquals(bytesB), "expected byte-identical derived jars across two independent assemblies")
+        assertTrue(
+            bytesA.contentEquals(bytesB),
+            "expected byte-identical derived jars across two independent assemblies",
+        )
 
         val digestA = sha256(bytesA)
         val digestB = sha256(bytesB)
@@ -124,7 +122,10 @@ class DeterministicAssemblyTest {
             val tastyBytes = requireNotNull(entryBytes(result.jar, tastyName))
             val classBytes = requireNotNull(entryBytes(result.jar, className))
             val classAscii = String(classBytes, Charsets.ISO_8859_1)
-            assertTrue(classAscii.contains("TASTY"), "$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap")
+            assertTrue(
+                classAscii.contains("TASTY"),
+                "$className has no TASTY attribute -- would arm the 3.8.4-only bare-.tasty trap",
+            )
 
             val expectedUuid = TastyAttributionPass.uuidOf(tastyBytes)
             assertEquals(16, expectedUuid.size, "uuidOf must return exactly 16 bytes")
@@ -151,6 +152,9 @@ class DeterministicAssemblyTest {
             )
         val inputNames = entryNames(dataEnumSealedFixtureJar)
         val outputNames = entryNames(result.jar)
-        assertTrue(outputNames.containsAll(inputNames), "derived jar dropped input entries: ${inputNames - outputNames}")
+        assertTrue(
+            outputNames.containsAll(inputNames),
+            "derived jar dropped input entries: ${inputNames - outputNames}",
+        )
     }
 }

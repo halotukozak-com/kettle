@@ -51,7 +51,11 @@ class ToyFixtureHygieneTest {
     fun `the toy fixture source set declares no dev-kettle dependency`() {
         var dir = Path.of(System.getProperty("user.dir")).toAbsolutePath()
         while (!Files.exists(dir.resolve("settings.gradle.kts"))) {
-            dir = dir.parent ?: error("could not locate settings.gradle.kts by walking up from ${System.getProperty("user.dir")}")
+            dir =
+                dir.parent
+                    ?: error(
+                        "could not locate settings.gradle.kts by walking up from ${System.getProperty("user.dir")}",
+                    )
         }
         val buildFile = dir.resolve("kettle-testkit").resolve("build.gradle.kts")
         assertTrue(Files.exists(buildFile), "build file not found: $buildFile")

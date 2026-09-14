@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.ExtensionGroundTruthTest.Companion.currentScalaHasSip54
 import dev.kettle.emitter.support.AstDecoder
 import dev.kettle.emitter.support.AstNode
 import dev.kettle.emitter.support.TastyDump
@@ -68,10 +69,7 @@ import java.nio.file.Files
  */
 class ExtensionGroundTruthTest {
     /** Compiles [source] and decodes EVERY .tasty scalac wrote under the output directory. */
-    private fun compileAll(
-        fileName: String,
-        source: String,
-    ): List<AstNode> {
+    private fun compileAll(fileName: String, source: String): List<AstNode> {
         val out = Files.createTempDirectory("kettle-extension-shape")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
         check(result.success) { "reference compile failed:\n" + result.output }
@@ -86,10 +84,7 @@ class ExtensionGroundTruthTest {
     }
 
     /** Depth-first search for the single DEFDEF named [defName] anywhere in [roots]. */
-    private fun defDefNamed(
-        roots: List<AstNode>,
-        defName: String,
-    ): AstNode {
+    private fun defDefNamed(roots: List<AstNode>, defName: String): AstNode {
         val found = mutableListOf<AstNode>()
 
         fun visit(n: AstNode) {
@@ -101,12 +96,11 @@ class ExtensionGroundTruthTest {
     }
 
     /** The parameter-clause marker tags of a DEFDEF, in written order: PARAM, EMPTYCLAUSE and SPLITCLAUSE only. */
-    private fun AstNode.clauseTags(): List<Int> =
-        children
-            .map { it.tag }
-            .filter {
-                it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
-            }
+    private fun AstNode.clauseTags(): List<Int> = children
+        .map { it.tag }
+        .filter {
+            it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
+        }
 
     /** All non-null `.name` values reachable from [node], including through nested children. */
     private fun collectNames(node: AstNode): List<String> {

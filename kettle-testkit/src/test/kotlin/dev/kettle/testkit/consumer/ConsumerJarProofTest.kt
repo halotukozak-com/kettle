@@ -36,28 +36,20 @@ import kotlin.io.path.outputStream
  * prepending).
  */
 class ConsumerJarProofTest {
-    private fun derivedJar(tmp: Path) =
-        DerivedJarAssembler.assemble(
-            plainJar = ConsumerJarOracle.toyFixtureJar,
-            module = ToyKModule.TOY_MODULE,
-            workRoot = tmp,
-            outJar = tmp.resolve("toy-derived.jar"),
-        )
+    private fun derivedJar(tmp: Path) = DerivedJarAssembler.assemble(
+        plainJar = ConsumerJarOracle.toyFixtureJar,
+        module = ToyKModule.TOY_MODULE,
+        workRoot = tmp,
+        outJar = tmp.resolve("toy-derived.jar"),
+    )
 
-    private fun readEntry(
-        jar: Path,
-        name: String,
-    ): ByteArray? =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: return null
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun readEntry(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: return null
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
     /** Writes a fresh jar at [out] containing exactly [entries] (name -> bytes), deterministically. */
-    private fun writeJar(
-        out: Path,
-        entries: Map<String, ByteArray>,
-    ) {
+    private fun writeJar(out: Path, entries: Map<String, ByteArray>) {
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
             for (name in entries.keys.sorted()) {
@@ -256,7 +248,8 @@ class ConsumerJarProofTest {
     ) {
         val derived = derivedJar(tmp)
         val pointTastyBytes = requireNotNull(readEntry(derived.derivedJar, "kettle/sample/Point.tasty"))
-        val unpatchedPointClassBytes = requireNotNull(readEntry(ConsumerJarOracle.toyFixtureJar, "kettle/sample/Point.class"))
+        val unpatchedPointClassBytes =
+            requireNotNull(readEntry(ConsumerJarOracle.toyFixtureJar, "kettle/sample/Point.class"))
         assertFalse(
             String(unpatchedPointClassBytes, Charsets.ISO_8859_1).contains("TASTY"),
             "test setup bug: the toy fixture's own Point.class should never carry a TASTY attribute",
@@ -282,13 +275,15 @@ class ConsumerJarProofTest {
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
         )
         when (ScalaOracle.scalaVersion) {
-            "3.3.8" ->
+            "3.3.8" -> {
                 assertFalse(
                     fieldResult.success,
                     "expected p.x to fail to COMPILE against a bare .tasty on 3.3.8 (matches 02-01 ground " +
                         "truth) -- got:\n${fieldResult.output}",
                 )
-            "3.9.0" ->
+            }
+
+            "3.9.0" -> {
                 assertTrue(
                     fieldResult.success,
                     "MEASURED 3.9.0 divergence from 3.3.8/19-RESEARCH.md, RE-CONFIRMED from 3.8.4 (Phase " +
@@ -296,7 +291,11 @@ class ConsumerJarProofTest {
                         "standalone-.tasty COMPILE-time mode first measured on 3.8.4 survives into 3.9.0) -- " +
                         "got:\n${fieldResult.output}",
                 )
-            else -> error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
+            }
+
+            else -> {
+                error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
+            }
         }
 
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
@@ -365,7 +364,8 @@ class ConsumerJarProofTest {
                     )
                 assertEquals(4, getterValue)
             }
-            "3.9.0" ->
+
+            "3.9.0" -> {
                 assertFalse(
                     javaShapeResult.success,
                     "MEASURED 3.9.0 divergence, RE-CONFIRMED from 3.8.4 (Phase 35 / 2026-09-12): expected " +
@@ -373,7 +373,11 @@ class ConsumerJarProofTest {
                         "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
                         "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",
                 )
-            else -> error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
+            }
+
+            else -> {
+                error("unexpected Scala version ${ScalaOracle.scalaVersion} -- possible matrix-leg mix-up")
+            }
         }
 
         // Newest-leg-only EXPLICIT-flag scan (per 19-02-PLAN.md's <output> instructions): this is a

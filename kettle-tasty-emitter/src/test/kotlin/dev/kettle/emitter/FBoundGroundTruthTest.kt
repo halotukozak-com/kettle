@@ -71,6 +71,7 @@ class FBoundGroundTruthTest {
     /** Preorder flattened tag list of the whole subtree rooted at [node]. */
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
             n.children.forEach { visit(it) }
@@ -81,26 +82,19 @@ class FBoundGroundTruthTest {
 
     private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
 
-    private fun render(
-        node: AstNode,
-        depth: Int = 0,
-    ): String =
-        buildString {
-            append("  ".repeat(depth))
-            append(node.tagName).append('(').append(node.tag).append(')')
-            node.name?.let { append(" name=\"").append(it).append('"') }
-            append('\n')
-            node.children.forEach { append(render(it, depth + 1)) }
-        }
+    private fun render(node: AstNode, depth: Int = 0): String = buildString {
+        append("  ".repeat(depth))
+        append(node.tagName).append('(').append(node.tag).append(')')
+        node.name?.let { append(" name=\"").append(it).append('"') }
+        append('\n')
+        node.children.forEach { append(render(it, depth + 1)) }
+    }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
     private fun AstNode.childrenWith(tag: Int): List<AstNode> = children.filter { it.tag == tag }
 
-    private fun classLevelTypeParamT(
-        c: Compiled,
-        className: String,
-    ): AstNode {
+    private fun classLevelTypeParamT(c: Compiled, className: String): AstNode {
         val cls = descendants(c.root).first { it.tag == TastyFormat.TYPEDEF() && it.name == className }
         val template = cls.child(TastyFormat.TEMPLATE()) ?: error("no TEMPLATE on $className:\n" + render(cls))
         return template.childrenWith(TastyFormat.TYPEPARAM()).firstOrNull { it.name == "T" }

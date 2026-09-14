@@ -51,10 +51,7 @@ internal object DerivedTastyLoadSweep {
     }
 
     /** A resolved, real dotc TASTY reader: its human description + a call that returns the reader output. */
-    private class Reader(
-        val description: String,
-        private val call: (Path) -> String,
-    ) {
+    private class Reader(val description: String, private val call: (Path) -> String) {
         fun read(file: Path): String = call(file)
     }
 
@@ -71,10 +68,7 @@ internal object DerivedTastyLoadSweep {
      * A sweep over a jar with zero `.tasty` entries is itself a failure — it `require`s a non-empty entry
      * set so this bar can never go vacuously green.
      */
-    fun sweep(
-        jar: Path,
-        tmp: Path,
-    ): List<TastyLoadFailure> {
+    fun sweep(jar: Path, tmp: Path): List<TastyLoadFailure> {
         val entries = DerivedTastyInspector.tastyEntries(jar)
         require(entries.isNotEmpty()) {
             "DerivedTastyLoadSweep over $jar found zero .tasty entries -- a vacuous sweep is a defect"
@@ -91,7 +85,7 @@ internal object DerivedTastyLoadSweep {
                 output = reader.read(file)
             } catch (t: Throwable) {
                 val cause = if (t is InvocationTargetException && t.cause != null) t.cause!! else t
-                failures += TastyLoadFailure(entry, bytes.size, "threw ${cause}")
+                failures += TastyLoadFailure(entry, bytes.size, "threw $cause")
                 continue
             }
             val marker = brokenMarkers.firstOrNull { output.contains(it) }

@@ -66,14 +66,20 @@ class ArrowIorAcceptanceTest {
                 "files: " + ArrowEmittedClasspath.output.files,
         )
         // 08-07's companion-object-member model: Left/Right/Both live inside Ior's own .tasty file.
-        assertFalse(ArrowEmittedClasspath.emittedTasty("Both"), "expected NO separate Both.tasty; files: " + ArrowEmittedClasspath.output.files)
+        assertFalse(
+            ArrowEmittedClasspath.emittedTasty("Both"),
+            "expected NO separate Both.tasty; files: " + ArrowEmittedClasspath.output.files,
+        )
 
         // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. Since
         // Phase 12 (12-02) a top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed
         // through the mapper, which REFUSES a generic alias with a located, categorized diagnostic -- a
         // Scala 3 generic alias needs a type lambda (LAMBDAtpt) whose TASTY shape Kettle has not measured.
         // It is never silently dropped and never emitted: no `.tasty`, one diagnostic that names it.
-        assertFalse(ArrowEmittedClasspath.emittedTasty("IorNel"), "IorNel is a typealias and must not have its own .tasty")
+        assertFalse(
+            ArrowEmittedClasspath.emittedTasty("IorNel"),
+            "IorNel is a typealias and must not have its own .tasty",
+        )
         // "IorNel" as a substring also matches `toIorNel` (an ordinary FUNCTION returning the IorNel alias)
         // -- FUTURE-05 (found 2026-08-29) refuses it because its real return type contains a @JvmInline
         // value class (NonEmptyList); excluded here by name so the remaining warning is the alias's own.
@@ -111,7 +117,11 @@ class ArrowIorAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.IorBothConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.IorBothConsumer",
+            "run",
+        ) as String
         assertEquals("boom/7", result, "expected Ior.Both's leftValue/rightValue to read back correctly; got: $result")
     }
 
@@ -137,7 +147,11 @@ class ArrowIorAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.IorLeftRightConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.IorLeftRightConsumer",
+            "run",
+        ) as String
         assertEquals("boom/7", result, "expected Ior.Left/Ior.Right's own value to read back correctly; got: $result")
     }
 
@@ -167,8 +181,15 @@ class ArrowIorAcceptanceTest {
                     List(describe(l), describe(r), describe(b)).mkString("|")
                 """.trimIndent(),
             )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.IorMatchConsumer", "run") as String
+        assertTrue(
+            compiled.success,
+            "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
+        )
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.IorMatchConsumer",
+            "run",
+        ) as String
         assertEquals(
             "left:boom|right:7|both:boom/7",
             result,
@@ -202,9 +223,13 @@ class ArrowIorAcceptanceTest {
                     case Ior.Right(v) => "right:" + v
                 """.trimIndent(),
             )
-        assertFalse(compiled.success, "expected a match missing Both over Ior to fail under -Werror:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "expected a match missing Both over Ior to fail under -Werror:\n" + compiled.output,
+        )
         assertTrue(
-            compiled.output.contains("exhaustiv", ignoreCase = true) || compiled.output.contains("match", ignoreCase = true),
+            compiled.output.contains("exhaustiv", ignoreCase = true) ||
+                compiled.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + compiled.output,
         )
     }
@@ -229,7 +254,11 @@ class ArrowIorAcceptanceTest {
                     w.toString
                 """.trimIndent(),
             )
-        assertTrue(widenCompiled.success, "expected widening Ior[Nothing, Int] to Ior[String, Int] to compile (out A/B variance):\n" + widenCompiled.output)
+        assertTrue(
+            widenCompiled.success,
+            "expected widening Ior[Nothing, Int] to Ior[String, Int] to compile (out A/B variance):\n" +
+                widenCompiled.output,
+        )
 
         val (_, narrowCompiled) =
             compileConsumer(
@@ -246,6 +275,9 @@ class ArrowIorAcceptanceTest {
                 """.trimIndent(),
                 werror = false,
             )
-        assertFalse(narrowCompiled.success, "expected narrowing Ior[String, Int] to Ior[Nothing, Int] to be rejected:\n" + narrowCompiled.output)
+        assertFalse(
+            narrowCompiled.success,
+            "expected narrowing Ior[String, Int] to Ior[Nothing, Int] to be rejected:\n" + narrowCompiled.output,
+        )
     }
 }

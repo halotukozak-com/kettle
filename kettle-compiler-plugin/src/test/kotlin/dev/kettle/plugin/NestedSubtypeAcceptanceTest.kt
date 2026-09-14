@@ -35,32 +35,29 @@ class NestedSubtypeAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
-    private fun outcomeFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Nested.kt" to
-                //language=kotlin
-                """
+    private fun outcomeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Nested.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 sealed class Outcome<out A, out B> {
@@ -68,8 +65,8 @@ class NestedSubtypeAcceptanceTest {
                     data class Success<out B>(val value: B) : Outcome<Nothing, B>()
                     data class Partial<out A, out B>(val error: A, val value: B) : Outcome<A, B>()
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     @Test
     fun `a nested subtype tasty is emitted`(
@@ -165,7 +162,10 @@ class NestedSubtypeAcceptanceTest {
                 extraClasspath = listOf(out.classesDir),
                 options = listOf("-Werror"),
             )
-        assertTrue(compiled.success, "exhaustive match over Failure/Success/Partial rejected under -Werror:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "exhaustive match over Failure/Success/Partial rejected under -Werror:\n" + compiled.output,
+        )
 
         val result =
             ScalaOracle.invokeObjectMethod(

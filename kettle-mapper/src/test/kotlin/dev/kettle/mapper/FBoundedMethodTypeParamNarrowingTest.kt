@@ -35,7 +35,8 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
  * mapper's own narrow-shape proof.
  */
 class FBoundedMethodTypeParamNarrowingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -57,7 +58,10 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(fboundRefusals(result).isEmpty(), "a single-bound self-referencing type parameter must not be refused: ${result.unsupported}")
+        assertTrue(
+            fboundRefusals(result).isEmpty(),
+            "a single-bound self-referencing type parameter must not be refused: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "maxOf" }
@@ -82,11 +86,20 @@ class FBoundedMethodTypeParamNarrowingTest {
         val result = mapModule(fileWith(decl))
 
         val refusals = fboundRefusals(result)
-        assertEquals(1, refusals.size, "exactly one FBOUNDED_METHOD_TYPE_PARAMETER refusal expected: ${result.unsupported}")
+        assertEquals(
+            1,
+            refusals.size,
+            "exactly one FBOUNDED_METHOD_TYPE_PARAMETER refusal expected: ${result.unsupported}",
+        )
         assertEquals("$PKG.Holder.pick.T", refusals.single().declarationName)
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
-        assertTrue(classDef.methods.none { it.name == "pick" }, "the multi-bound self-referencing method must NOT survive")
+        assertTrue(
+            classDef.methods.none {
+                it.name == "pick"
+            },
+            "the multi-bound self-referencing method must NOT survive",
+        )
     }
 
     @Test
@@ -104,7 +117,10 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(fboundRefusals(result).isEmpty(), "an ordinary non-self-referencing bound must not be refused: ${result.unsupported}")
+        assertTrue(
+            fboundRefusals(result).isEmpty(),
+            "an ordinary non-self-referencing bound must not be refused: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "greet" }, "the ordinary-bounded method must survive")
@@ -129,7 +145,10 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = mapModule(fileWith(decl))
 
-        assertTrue(fboundRefusals(result).isEmpty(), "Arrow's sibling-bound shape must not be refused: ${result.unsupported}")
+        assertTrue(
+            fboundRefusals(result).isEmpty(),
+            "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
+        )
         val classDef = result.units.single().unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "update" }, "Atomic.update must survive")

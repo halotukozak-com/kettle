@@ -1,12 +1,12 @@
 package dev.kettle.metadata
 
-import kotlin.metadata.jvm.KotlinClassMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Opcodes
+import kotlin.metadata.jvm.KotlinClassMetadata
 
 class AsmFactTest {
     @Test

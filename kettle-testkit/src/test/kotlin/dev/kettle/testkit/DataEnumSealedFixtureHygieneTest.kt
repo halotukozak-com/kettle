@@ -77,7 +77,10 @@ class DataEnumSealedFixtureHygieneTest {
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
-            assertTrue(mrjarEntries.isEmpty(), "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries")
+            assertTrue(
+                mrjarEntries.isEmpty(),
+                "found META-INF/versions/ entries, jar must be single-release: $mrjarEntries",
+            )
         }
     }
 

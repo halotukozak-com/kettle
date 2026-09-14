@@ -28,18 +28,16 @@ object MillPluginFixture {
     const val VERSION = "0.1.0-SNAPSHOT"
     const val MILL_VERSION = "1.0.6"
 
-    fun pluginDir(): Path =
-        Path.of(
-            requireNotNull(System.getProperty(MILL_PLUGIN_DIR_PROPERTY)) {
-                "$MILL_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            },
-        )
+    fun pluginDir(): Path = Path.of(
+        requireNotNull(System.getProperty(MILL_PLUGIN_DIR_PROPERTY)) {
+            "$MILL_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        },
+    )
 
     /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path =
-        Path.of(
-            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-        ).parent
+    fun buildDir(): Path = Path.of(
+        requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
+    ).parent
 
     @Volatile
     private var cachedLauncher: Path? = null
@@ -67,7 +65,10 @@ object MillPluginFixture {
             try {
                 client.send(request, HttpResponse.BodyHandlers.ofByteArray())
             } catch (e: Exception) {
-                throw IllegalStateException("failed to download mill-dist $MILL_VERSION launcher from $url: ${e.message}", e)
+                throw IllegalStateException(
+                    "failed to download mill-dist $MILL_VERSION launcher from $url: ${e.message}",
+                    e,
+                )
             }
         check(response.statusCode() == 200 && response.body().isNotEmpty()) {
             "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}"
@@ -103,15 +104,14 @@ object MillPluginFixture {
         val launcher = millLauncher()
         val log = StringBuilder()
 
-        fun run(args: List<String>) =
-            ExternalLauncher.runMill(
-                projectDir = pluginDir(),
-                isolation = isolation,
-                args = args,
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 25,
-                launcher = launcher,
-            )
+        fun run(args: List<String>) = ExternalLauncher.runMill(
+            projectDir = pluginDir(),
+            isolation = isolation,
+            args = args,
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 25,
+            launcher = launcher,
+        )
 
         fun recordRung(
             rung: String,
@@ -134,11 +134,20 @@ object MillPluginFixture {
         if (rung1.succeeded) {
             val artifactName = discoverArtifactName(devKettle)
             if (artifactName != null) {
-                val result = PublishResult(repo, "$ORG:$artifactName:$VERSION", artifactName, "publishM2Local-arg", log.toString())
+                val result =
+                    PublishResult(
+                        repo,
+                        "$ORG:$artifactName:$VERSION",
+                        artifactName,
+                        "publishM2Local-arg",
+                        log.toString(),
+                    )
                 published = result
                 return result
             }
-            log.appendLine("publishM2Local-arg reported success but no dev/kettle/$NAME* directory was found under $devKettle")
+            log.appendLine(
+                "publishM2Local-arg reported success but no dev/kettle/$NAME* directory was found under $devKettle",
+            )
         }
 
         // Rung 2: publishM2Local (bare) -> ~/.m2/repository, then copy the whole version dir over.
@@ -155,11 +164,20 @@ object MillPluginFixture {
                 Files.list(srcDir).use { s ->
                     s.forEach { f -> Files.copy(f, destDir.resolve(f.name), StandardCopyOption.REPLACE_EXISTING) }
                 }
-                val result = PublishResult(repo, "$ORG:$artifactName:$VERSION", artifactName, "publishM2Local-bare", log.toString())
+                val result =
+                    PublishResult(
+                        repo,
+                        "$ORG:$artifactName:$VERSION",
+                        artifactName,
+                        "publishM2Local-bare",
+                        log.toString(),
+                    )
                 published = result
                 return result
             }
-            log.appendLine("publishM2Local-bare reported success but no dev/kettle/$NAME* directory was found under $m2DevKettle")
+            log.appendLine(
+                "publishM2Local-bare reported success but no dev/kettle/$NAME* directory was found under $m2DevKettle",
+            )
         }
 
         // Rung 3: artifact-copy -- `show jar` / `show pom` / `show artifactName`, hand-assembled into a
@@ -556,10 +574,7 @@ object MillPluginFixture {
     fun resolveClasspathPaths(output: String): List<String> =
         showJsonEntries(output).map { entry -> PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry }
 
-    private fun write(
-        file: Path,
-        content: String,
-    ) {
+    private fun write(file: Path, content: String,) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

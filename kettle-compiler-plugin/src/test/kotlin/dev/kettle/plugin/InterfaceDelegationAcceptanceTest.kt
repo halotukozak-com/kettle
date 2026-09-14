@@ -130,7 +130,11 @@ class InterfaceDelegationAcceptanceTest {
                   def run: String = new Store(new Backing()).find(7)
                 """.trimIndent(),
             )
-        assertEquals("row7", result, "expected the delegated find(7) to forward to Backing and return \"row7\"; got: $result")
+        assertEquals(
+            "row7",
+            result,
+            "expected the delegated find(7) to forward to Backing and return \"row7\"; got: $result",
+        )
     }
 
     @Test
@@ -174,7 +178,11 @@ class InterfaceDelegationAcceptanceTest {
                     before.toString + "->" + s.cursor.toString
                 """.trimIndent(),
             )
-        assertEquals("0->9", result, "expected the delegated `var cursor` setter to forward too, not just the getter; got: $result")
+        assertEquals(
+            "0->9",
+            result,
+            "expected the delegated `var cursor` setter to forward too, not just the getter; got: $result",
+        )
     }
 
     @Test
@@ -195,6 +203,10 @@ class InterfaceDelegationAcceptanceTest {
                   def run: String = use(new Store(new Backing()))
                 """.trimIndent(),
             )
-        assertEquals("row1:3", result, "expected a Store to be accepted where a Repo is expected and execute through it; got: $result")
+        assertEquals(
+            "row1:3",
+            result,
+            "expected a Store to be accepted where a Repo is expected and execute through it; got: $result",
+        )
     }
 }

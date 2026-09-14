@@ -65,7 +65,10 @@ class SignedJarHygieneTest {
         assertFalse(text.contains("Sealed"), "regenerated manifest still carries a Sealed attribute:\n$text")
 
         // Both per-entry sections held ONLY strippable attributes -> both dropped entirely.
-        assertTrue(parsed.entries.isEmpty(), "expected all now-empty per-entry sections dropped, got: ${parsed.entries.keys}")
+        assertTrue(
+            parsed.entries.isEmpty(),
+            "expected all now-empty per-entry sections dropped, got: ${parsed.entries.keys}",
+        )
     }
 
     @Test

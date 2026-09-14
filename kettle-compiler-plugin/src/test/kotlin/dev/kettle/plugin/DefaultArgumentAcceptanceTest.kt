@@ -134,7 +134,11 @@ class DefaultArgumentAcceptanceTest {
                   def run: String = greet("bob")
                 """.trimIndent(),
             )
-        assertEquals("hello, bob", result, "expected greet(\"bob\") to use the real Kotlin default \"hello\"; got: $result")
+        assertEquals(
+            "hello, bob",
+            result,
+            "expected greet(\"bob\") to use the real Kotlin default \"hello\"; got: $result",
+        )
     }
 
     @Test
@@ -154,7 +158,11 @@ class DefaultArgumentAcceptanceTest {
                   def run: String = greet("bob", "hi")
                 """.trimIndent(),
             )
-        assertEquals("hi, bob", result, "expected greet(\"bob\", \"hi\") to use the explicit value unchanged; got: $result")
+        assertEquals(
+            "hi, bob",
+            result,
+            "expected greet(\"bob\", \"hi\") to use the explicit value unchanged; got: $result",
+        )
     }
 
     @Test
@@ -270,7 +278,10 @@ class DefaultArgumentAcceptanceTest {
                 """.trimIndent(),
                 out.classesDir,
             )
-        assertTrue(fullArityCompiled.success, "the full-arity call must still work unchanged:\n" + fullArityCompiled.output)
+        assertTrue(
+            fullArityCompiled.success,
+            "the full-arity call must still work unchanged:\n" + fullArityCompiled.output,
+        )
         val result =
             ScalaOracle.invokeObjectMethod(
                 listOf(tmp.resolve("MiddleDefaultFullArity"), out.classesDir, kotlinStdlibJar),

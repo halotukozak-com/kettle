@@ -83,11 +83,13 @@ class ArrowEitherAcceptanceTest {
         // their own -- see NESTED_CLASS_TASTY_FILE_LAYOUT (08-03) / NestedSubtypeAcceptanceTest.
         assertFalse(
             ArrowEmittedClasspath.emittedTasty("Left"),
-            "expected NO separate Left.tasty (08-07 companion-member model); files: " + ArrowEmittedClasspath.output.files,
+            "expected NO separate Left.tasty (08-07 companion-member model); files: " +
+                ArrowEmittedClasspath.output.files,
         )
         assertFalse(
             ArrowEmittedClasspath.emittedTasty("Right"),
-            "expected NO separate Right.tasty (08-07 companion-member model); files: " + ArrowEmittedClasspath.output.files,
+            "expected NO separate Right.tasty (08-07 companion-member model); files: " +
+                ArrowEmittedClasspath.output.files,
         )
     }
 
@@ -109,7 +111,11 @@ class ArrowEitherAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.EitherRightConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.EitherRightConsumer",
+            "run",
+        ) as String
         assertEquals("7", result, "expected Either.Right[Int](7).value to read back as 7; got: $result")
     }
 
@@ -132,8 +138,16 @@ class ArrowEitherAcceptanceTest {
                 """.trimIndent(),
             )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.EitherLeftConsumer", "run") as String
-        assertEquals("boom", result, "expected Either.Left[String](\"boom\").value to read back as \"boom\"; got: $result")
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.EitherLeftConsumer",
+            "run",
+        ) as String
+        assertEquals(
+            "boom",
+            result,
+            "expected Either.Left[String](\"boom\").value to read back as \"boom\"; got: $result",
+        )
     }
 
     @Test
@@ -160,9 +174,20 @@ class ArrowEitherAcceptanceTest {
                     describe(l) + "|" + describe(r)
                 """.trimIndent(),
             )
-        assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output)
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.EitherMatchConsumer", "run") as String
-        assertEquals("left:boom|right:7", result, "expected both Left and Right branches to dispatch and execute correctly; got: $result")
+        assertTrue(
+            compiled.success,
+            "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
+        )
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.EitherMatchConsumer",
+            "run",
+        ) as String
+        assertEquals(
+            "left:boom|right:7",
+            result,
+            "expected both Left and Right branches to dispatch and execute correctly; got: $result",
+        )
     }
 
     @Test
@@ -192,9 +217,13 @@ class ArrowEitherAcceptanceTest {
                     case Either.Right(v) => "right:" + v
                 """.trimIndent(),
             )
-        assertFalse(compiled.success, "expected a non-exhaustive match over Either to fail under -Werror:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "expected a non-exhaustive match over Either to fail under -Werror:\n" + compiled.output,
+        )
         assertTrue(
-            compiled.output.contains("exhaustiv", ignoreCase = true) || compiled.output.contains("match", ignoreCase = true),
+            compiled.output.contains("exhaustiv", ignoreCase = true) ||
+                compiled.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + compiled.output,
         )
     }
@@ -221,7 +250,11 @@ class ArrowEitherAcceptanceTest {
                     w.toString
                 """.trimIndent(),
             )
-        assertTrue(widenCompiled.success, "expected widening Either[Nothing, Int] to Either[String, Int] to compile (out A variance):\n" + widenCompiled.output)
+        assertTrue(
+            widenCompiled.success,
+            "expected widening Either[Nothing, Int] to Either[String, Int] to compile (out A variance):\n" +
+                widenCompiled.output,
+        )
 
         // Narrowing the reverse direction must NOT compile.
         val (_, narrowCompiled) =
@@ -239,7 +272,10 @@ class ArrowEitherAcceptanceTest {
                 """.trimIndent(),
                 werror = false,
             )
-        assertFalse(narrowCompiled.success, "expected narrowing Either[String, Int] to Either[Nothing, Int] to be rejected:\n" + narrowCompiled.output)
+        assertFalse(
+            narrowCompiled.success,
+            "expected narrowing Either[String, Int] to Either[Nothing, Int] to be rejected:\n" + narrowCompiled.output,
+        )
     }
 
     @Test
@@ -280,7 +316,11 @@ class ArrowEitherAcceptanceTest {
             )
             return
         }
-        val result = ScalaOracle.invokeObjectMethod(execClasspath(consumerOut), "kettle.consumer.arrow.EitherIsLeftConsumer", "run") as String
+        val result = ScalaOracle.invokeObjectMethod(
+            execClasspath(consumerOut),
+            "kettle.consumer.arrow.EitherIsLeftConsumer",
+            "run",
+        ) as String
         assertEquals("true/false", result, "expected Left.isLeft()==true and Right.isLeft()==false; got: $result")
     }
 }

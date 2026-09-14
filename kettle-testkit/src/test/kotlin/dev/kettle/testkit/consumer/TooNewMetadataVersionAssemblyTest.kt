@@ -95,16 +95,12 @@ class TooNewMetadataVersionAssemblyTest {
         return out
     }
 
-    private fun assemble(
-        plainJar: Path,
-        tmp: Path,
-    ): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = plainJar,
-            classpath = listOf(kotlinStdlibJar),
-            workRoot = tmp,
-            outJar = tmp.resolve("too-new-derived.jar"),
-        )
+    private fun assemble(plainJar: Path, tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = plainJar,
+        classpath = listOf(kotlinStdlibJar),
+        workRoot = tmp,
+        outJar = tmp.resolve("too-new-derived.jar"),
+    )
 
     @Test
     fun `exactly one too-new-mv frontEndDiagnostic through the real pipeline, skipped empty`(
@@ -138,7 +134,12 @@ class TooNewMetadataVersionAssemblyTest {
         val d = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
         // The <module> mv warning is advisory: it is EXPECTED to be present here and must never block
         // assembly or execution. skipped is still empty, so the rung-3 bar applies unchanged.
-        assertTrue(d.frontEndDiagnostics.any { it.subject == moduleSubject }, "expected the advisory <module> mv warning to be present")
+        assertTrue(
+            d.frontEndDiagnostics.any {
+                it.subject == moduleSubject
+            },
+            "expected the advisory <module> mv warning to be present",
+        )
         val derived = DerivedJarResult(d.jar, d.skipped)
 
         val src =
@@ -169,7 +170,9 @@ class TooNewMetadataVersionAssemblyTest {
                 )
             }
         assertEquals(8, value, "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}")
-        println("[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value")
+        println(
+            "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value",
+        )
     }
 
     @Test

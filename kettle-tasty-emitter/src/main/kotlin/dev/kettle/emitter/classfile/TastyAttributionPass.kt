@@ -110,5 +110,6 @@ object TastyAttributionPass {
      * the pass would just skip a file that then goes unattributed, surfacing as a scalac resolution failure
      * rather than as silently wrong TASTY.
      */
-    private fun hasTastyAttribute(classBytes: ByteArray): Boolean = String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
+    private fun hasTastyAttribute(classBytes: ByteArray): Boolean =
+        String(classBytes, Charsets.ISO_8859_1).contains(TASTY_ATTRIBUTE_NAME)
 }

@@ -22,10 +22,7 @@ internal object RequestBodyEvidence {
     const val DIR_PROPERTY: String = "kettle.requestBodyEvidence.dir"
 
     /** Writes `<dir>/<baseName>-scala-<version>.txt` and returns the path. */
-    fun record(
-        baseName: String,
-        content: String,
-    ): Path {
+    fun record(baseName: String, content: String): Path {
         val dirProperty =
             requireNotNull(System.getProperty(DIR_PROPERTY)) {
                 "$DIR_PROPERTY is not set -- see tasks.test in kettle-testkit/build.gradle.kts (32-01 Task 1)"

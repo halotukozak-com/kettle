@@ -64,14 +64,14 @@ class MillClasspathOverrideProbeTest {
                     "Maven Central -- bootstrap offline-blocked."
                 reason =
                     "1.x bootstrap offline-blocked; measured on installed 0.12.5 instead. " +
-                        "0.12->1.x authoring delta transcribed below so Phase 28 inherits the cost."
+                    "0.12->1.x authoring delta transcribed below so Phase 28 inherits the cost."
             } else {
                 System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, bootstrapLauncher.toString())
                 reason =
                     "STACK/ARCHITECTURE are 1.x-shaped, 1.x is the supported line, and the " +
-                        "defaultResolver-free repositoriesTask + Task{}/PathRef(Task.dest) override idiom " +
-                        "compiled and ran unmodified from MillScratchProject's 1.x template on a real " +
-                        "bootstrapped ${MillScratchProject.MILL_1X_CANDIDATE}."
+                    "defaultResolver-free repositoriesTask + Task{}/PathRef(Task.dest) override idiom " +
+                    "compiled and ran unmodified from MillScratchProject's 1.x template on a real " +
+                    "bootstrapped ${MillScratchProject.MILL_1X_CANDIDATE}."
             }
 
             // --- Discover the no-daemon flag AGAINST THE CHOSEN LAUNCHER (deviation: 26-04 plan lists this
@@ -93,7 +93,12 @@ class MillClasspathOverrideProbeTest {
                 repos = listOf(fooRepo),
             )
 
-            var showResult = ExternalLauncher.runMill(projectDir, isolation, listOf("show", "probe.runClasspath"), extraFlags)
+            var showResult = ExternalLauncher.runMill(
+                projectDir,
+                isolation,
+                listOf("show", "probe.runClasspath"),
+                extraFlags,
+            )
 
             if (!showResult.succeeded && chosenLine == MillScratchProject.MILL_1X_CANDIDATE) {
                 // Genuine, recorded inability to make 1.x work -> fall back to 0.12.5 with a build.sc.
@@ -105,7 +110,7 @@ class MillClasspathOverrideProbeTest {
                     (showResult.output.lines().firstOrNull { it.contains("error", ignoreCase = true) } ?: "(none)")
                 reason =
                     "1.x override run failed post-bootstrap (see 26-04-mill-1x-attempt-failed.txt); " +
-                        "measured on installed 0.12.5 instead. 0.12->1.x authoring delta transcribed below."
+                    "measured on installed 0.12.5 instead. 0.12->1.x authoring delta transcribed below."
                 chosenLine = MillScratchProject.MILL_0_12_INSTALLED
                 System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, originalLauncherProperty)
                 MillScratchProject.writeRunClasspathOverride(
@@ -121,11 +126,16 @@ class MillClasspathOverrideProbeTest {
             showResult.requireSuccess("mill show probe.runClasspath")
 
             val entries = extractJsonArrayEntries(showResult.output)
-            assertTrue(entries.isNotEmpty(), "mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}")
+            assertTrue(
+                entries.isNotEmpty(),
+                "mill show probe.runClasspath returned an empty JSON array:\n${showResult.output}",
+            )
 
             val fooEntry =
                 entries.firstOrNull { it.contains("foo-1.0") }
-                    ?: throw AssertionError("no runClasspath entry mentions foo-1.0 -- the mvnDep did not land. entries: $entries")
+                    ?: throw AssertionError(
+                        "no runClasspath entry mentions foo-1.0 -- the mvnDep did not land. entries: $entries",
+                    )
             val destSegment =
                 Regex("""([^/]+)/foo-1\.0[^/]*$""").find(fooEntry)?.groupValues?.get(1)
                     ?: throw AssertionError("could not extract the dest path segment preceding foo-1.0 from: $fooEntry")
@@ -177,18 +187,34 @@ class MillClasspathOverrideProbeTest {
                         appendLine(fallbackNote)
                         appendLine()
                     }
-                    appendLine("bootstrap correction 1: the Homebrew /opt/homebrew/bin/mill (0.12.5) does NOT self-bootstrap")
+                    appendLine(
+                        "bootstrap correction 1: the Homebrew /opt/homebrew/bin/mill (0.12.5) does NOT self-bootstrap",
+                    )
                     appendLine("other versions -- it warns 'Mill version 0.12.5 is different than configured for this")
                     appendLine("directory!' and keeps running 0.12.5 (where mvn\"...\" does not exist). The genuine")
-                    appendLine("self-bootstrapping launcher used here is com.lihaoyi:mill-dist:${MillScratchProject.MILL_1X_CANDIDATE}")
-                    appendLine("(artifact mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh), fetched from Maven Central by the probe.")
-                    appendLine("bootstrap correction 2: .mill-version is pinned to '${MillScratchProject.MILL_1X_CANDIDATE}-jvm', not bare")
-                    appendLine("'${MillScratchProject.MILL_1X_CANDIDATE}'. The default native-image launcher (mac-amd64) aborts under Rosetta on")
-                    appendLine("this Apple-Silicon machine's x86_64 test JVM with 'The current machine does not support all of")
-                    appendLine("the following CPU features that are required by the image: [CX8, CMOV, ... AVX2 ...]'. The -jvm")
+                    appendLine(
+                        "self-bootstrapping launcher used here is com.lihaoyi:mill-dist:${MillScratchProject.MILL_1X_CANDIDATE}",
+                    )
+                    appendLine(
+                        "(artifact mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh), fetched from Maven Central by the probe.",
+                    )
+                    appendLine(
+                        "bootstrap correction 2: .mill-version is pinned to '${MillScratchProject.MILL_1X_CANDIDATE}-jvm', not bare",
+                    )
+                    appendLine(
+                        "'${MillScratchProject.MILL_1X_CANDIDATE}'. The default native-image launcher (mac-amd64) aborts under Rosetta on",
+                    )
+                    appendLine(
+                        "this Apple-Silicon machine's x86_64 test JVM with 'The current machine does not support all of",
+                    )
+                    appendLine(
+                        "the following CPU features that are required by the image: [CX8, CMOV, ... AVX2 ...]'. The -jvm",
+                    )
                     appendLine("suffix selects Mill's plain JVM distribution (same Mill, same API).")
                     appendLine("shutdown task exit (best-effort) = ${shutdownResult.exitCode}")
-                    appendLine("(the mill 'shutdown' is a TASK on both lines, not a --shutdown flag; harmless under --no-daemon)")
+                    appendLine(
+                        "(the mill 'shutdown' is a TASK on both lines, not a --shutdown flag; harmless under --no-daemon)",
+                    )
                     appendLine()
                     append(deltaSection)
                     appendLine()
@@ -219,10 +245,7 @@ private const val SCALA_LTS = "3.3.8"
  * Central) to [bootstrapDir]/mill, marks it executable, and returns it -- or `null` if the download fails
  * (a genuine, recorded "1.x bootstrap offline-blocked" condition per the 26-04 plan).
  */
-private fun downloadMill1xLauncher(
-    bootstrapDir: Path,
-    version: String,
-): Path? {
+private fun downloadMill1xLauncher(bootstrapDir: Path, version: String,): Path? {
     val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
     return try {
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()

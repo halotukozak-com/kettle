@@ -58,7 +58,10 @@ class NestedClassShapeAcceptanceTest {
                 extraClasspath = listOf(dep),
                 options = listOf("-Werror"),
             )
-        assertTrue(ok.success, "scalac rejected constructing the companion-object-member nested case class:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected constructing the companion-object-member nested case class:\n" + ok.output,
+        )
     }
 
     @Test
@@ -88,7 +91,10 @@ class NestedClassShapeAcceptanceTest {
             )
         // The load-bearing assertion: under -Werror a non-exhaustivity warning becomes a hard error, so a
         // clean, zero-output pass IS the proof the owner-qualified @Child metadata was written AND read.
-        assertTrue(ok.success, "scalac rejected an exhaustive match over the nested-child hierarchy under -Werror:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected an exhaustive match over the nested-child hierarchy under -Werror:\n" + ok.output,
+        )
         assertTrue(ok.output.isBlank(), "expected zero warnings on an exhaustive match, got:\n" + ok.output)
     }
 
@@ -183,22 +189,22 @@ class NestedClassShapeAcceptanceTest {
          * ("not a valid result type of an unapply method of an extractor") on the first attempt -- a case
          * class with no `_1`/`productArity`/... does not satisfy dotc's PRODUCT-MATCH extractor shape.
          */
-        fun caseMembers(
-            selfType: Scala3TypeRef,
-            valueType: Scala3TypeRef,
-        ): List<Scala3DefDef> =
-            listOf(
-                Scala3DefDef("copy", selfType, params = listOf(Scala3Param("value", valueType))),
-                Scala3DefDef("equals", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
-                Scala3DefDef("hashCode", INT, hasParamClause = false),
-                Scala3DefDef("toString", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
-                Scala3DefDef("canEqual", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
-                Scala3DefDef("productArity", INT, hasParamClause = false),
-                Scala3DefDef("productPrefix", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
-                Scala3DefDef("productElement", ANY, params = listOf(Scala3Param("n", INT))),
-                Scala3DefDef("productElementName", Scala3TypeRef("java.lang", "String"), params = listOf(Scala3Param("n", INT))),
-                Scala3DefDef("_1", valueType, hasParamClause = false),
-            )
+        fun caseMembers(selfType: Scala3TypeRef, valueType: Scala3TypeRef): List<Scala3DefDef> = listOf(
+            Scala3DefDef("copy", selfType, params = listOf(Scala3Param("value", valueType))),
+            Scala3DefDef("equals", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
+            Scala3DefDef("hashCode", INT, hasParamClause = false),
+            Scala3DefDef("toString", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
+            Scala3DefDef("canEqual", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
+            Scala3DefDef("productArity", INT, hasParamClause = false),
+            Scala3DefDef("productPrefix", Scala3TypeRef("java.lang", "String"), hasParamClause = false),
+            Scala3DefDef("productElement", ANY, params = listOf(Scala3Param("n", INT))),
+            Scala3DefDef(
+                "productElementName",
+                Scala3TypeRef("java.lang", "String"),
+                params = listOf(Scala3Param("n", INT)),
+            ),
+            Scala3DefDef("_1", valueType, hasParamClause = false),
+        )
 
         val ROOT_CLASS =
             Scala3ClassDef(

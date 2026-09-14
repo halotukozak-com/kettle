@@ -58,16 +58,15 @@ class MillPluginArrowValidationTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(args: List<String>) =
-            ExternalLauncher.runMill(
-                projectDir = projectDir,
-                isolation = isolation,
-                args = args,
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 35,
-                launcher = launcher,
-                extraEnv = extraEnv,
-            )
+        fun run(args: List<String>) = ExternalLauncher.runMill(
+            projectDir = projectDir,
+            isolation = isolation,
+            args = args,
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 35,
+            launcher = launcher,
+            extraEnv = extraEnv,
+        )
 
         // Four SEPARATE, SEQUENTIAL Mill invocations sharing ONE isolation root -- never two at once.
         // If the primary io.arrow-kt:arrow-core-jvm:2.2.3 coordinate does not resolve, fall back to the
@@ -82,7 +81,11 @@ class MillPluginArrowValidationTest {
             )
             arrowCoordinateUsed = KettleConsumerSampleProject.ARROW_CORE_COORDINATE
             MillPluginFixture.writeArrowConsumer(
-                projectDir, publish.repo, publish.coordinate, glueRepo, scalaVersion,
+                projectDir,
+                publish.repo,
+                publish.coordinate,
+                glueRepo,
+                scalaVersion,
                 arrowCoreCoordinate = arrowCoordinateUsed,
             )
             compileCpResult =

@@ -24,10 +24,8 @@ import java.nio.file.Path
  * proves each flag was written correctly AND interpreted correctly by a real compiler.
  */
 class ClassShapeAcceptanceTest {
-    private fun dependencyWith(
-        tmp: Path,
-        vararg units: Scala3SourceUnit,
-    ): Path = EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName }}"))
+    private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path =
+        EmittedDependency.write(units.toList(), tmp.resolve("dep-${units.joinToString("-") { it.rootName }}"))
 
     // ---- inheritance hierarchy ------------------------------------------------------------
 
@@ -201,10 +199,7 @@ class ClassShapeAcceptanceTest {
                     ),
             )
 
-        private fun box(
-            name: String,
-            variance: Scala3Variance,
-        ) = Scala3SourceUnit(
+        private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
             packageName = PKG,
             rootName = name,
             classDef =

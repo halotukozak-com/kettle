@@ -137,7 +137,11 @@ class InnerClassAcceptanceTest {
                     i.describe()
                 """.trimIndent(),
             )
-        assertEquals("L:5", result, "expected the inner method to read the correctly-wired outer label and its own n; got: $result")
+        assertEquals(
+            "L:5",
+            result,
+            "expected the inner method to read the correctly-wired outer label and its own n; got: $result",
+        )
     }
 
     /**

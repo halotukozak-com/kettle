@@ -22,13 +22,12 @@ class NameTableWriter {
     val size: Int get() = entries.size
 
     /** Interns a plain UTF-8 name, returning its name-table index. */
-    fun utf8(text: String): Int =
-        intern(Key.Utf8(text), UTF8) {
-            it.writeBytes(
-                text.toByteArray(Charsets.UTF_8),
-                text.toByteArray(Charsets.UTF_8).size,
-            )
-        }
+    fun utf8(text: String): Int = intern(Key.Utf8(text), UTF8) {
+        it.writeBytes(
+            text.toByteArray(Charsets.UTF_8),
+            text.toByteArray(Charsets.UTF_8).size,
+        )
+    }
 
     /**
      * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
@@ -73,7 +72,8 @@ class NameTableWriter {
      * Scala `object Solo`. Measured during Phase 3 planning against real scalac output for
      * `object Solo` on both matrix legs.
      */
-    fun objectClass(baseNameRef: Int): Int = intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
+    fun objectClass(baseNameRef: Int): Int =
+        intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
 
     /**
      * Interns a SIGNED name whose parts are already-interned name refs.
@@ -90,12 +90,11 @@ class NameTableWriter {
         originalRef: Int,
         resultRef: Int,
         paramRefs: List<Int> = emptyList(),
-    ): Int =
-        intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
-            it.writeNat(originalRef)
-            it.writeNat(resultRef)
-            paramRefs.forEach { ref -> it.writeNat(ref) }
-        }
+    ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
+        it.writeNat(originalRef)
+        it.writeNat(resultRef)
+        paramRefs.forEach { ref -> it.writeNat(ref) }
+    }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     fun toByteArray(): ByteArray {
@@ -130,13 +129,9 @@ class NameTableWriter {
     }
 
     private sealed interface Key {
-        data class Utf8(
-            val text: String,
-        ) : Key
+        data class Utf8(val text: String) : Key
 
-        data class Qualified(
-            val dottedName: String,
-        ) : Key
+        data class Qualified(val dottedName: String) : Key
 
         data class Signed(
             val original: String,
@@ -144,9 +139,7 @@ class NameTableWriter {
             val params: List<String>,
         ) : Key
 
-        data class ObjectClass(
-            val baseNameRef: Int,
-        ) : Key
+        data class ObjectClass(val baseNameRef: Int) : Key
 
         data class SignedRef(
             val original: Int,

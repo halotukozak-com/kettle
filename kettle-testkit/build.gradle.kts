@@ -532,7 +532,8 @@ val defaultBridgeFixture: SourceSet = sourceSets.create("defaultBridgeFixture")
 val defaultBridgeFixtureJar =
     tasks.register<Jar>("defaultBridgeFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*) Phase 39 consumes."
+        description =
+            "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*) Phase 39 consumes."
         archiveClassifier.set("default-bridge-fixture")
         from(defaultBridgeFixture.output)
     }
@@ -579,7 +580,8 @@ val multifileFixture: SourceSet = sourceSets.create("multifileFixture")
 val multifileFixtureJar =
     tasks.register<Jar>("multifileFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc colliding multifile-facade fixture (kettle.multifile.*) Phase 33 consumes."
+        description =
+            "Packages the plain-kotlinc colliding multifile-facade fixture (kettle.multifile.*) Phase 33 consumes."
         archiveClassifier.set("multifile-fixture")
         from(multifileFixture.output)
     }

@@ -71,7 +71,8 @@ class SbtMajorVersionSplitProbeTest {
                 evidence.appendLine("sbt-2.x pin=${SbtScratchProject.DEFAULT_SBT_2X} scalaVersion=$scala2x")
                 evidence.appendLine("sbt-2.x launcher: ${extractWelcomeLine(result2x.output) ?: "NOT FOUND in output"}")
             } else {
-                val blockedMarkers = listOf("download", "could not", "unknownhost", "connection", "unresolved", "timed out")
+                val blockedMarkers =
+                    listOf("download", "could not", "unknownhost", "connection", "unresolved", "timed out")
                 val lowerOutput = result2x.output.lowercase()
                 val isGenuineBootstrapFailure = blockedMarkers.any { lowerOutput.contains(it) }
                 assertTrue(
@@ -86,7 +87,7 @@ class SbtMajorVersionSplitProbeTest {
                     "sbt-2.x launcher: ${
                         extractWelcomeLine(result2x.output)
                             ?: "NOT FOUND -- bootstrap of the sbt 2.x engine binary itself failed before a launcher banner " +
-                                "was printed; see 26-03-fc15-sbt2x-environment-blocked.txt for the raw captured output"
+                            "was printed; see 26-03-fc15-sbt2x-environment-blocked.txt for the raw captured output"
                     }",
                 )
             }
@@ -163,7 +164,9 @@ class SbtMajorVersionSplitProbeTest {
             )
             val consumerResult = ExternalLauncher.runSbt(consumer2x, isolation2x, listOf("show name"))
 
-            evidence.appendLine("--- sbt 2.x consumer 'show name' output (addSbtPlugin of the 1.x-published artifact) ---")
+            evidence.appendLine(
+                "--- sbt 2.x consumer 'show name' output (addSbtPlugin of the 1.x-published artifact) ---",
+            )
             evidence.appendLine(consumerResult.output)
             evidence.appendLine()
 
@@ -175,12 +178,14 @@ class SbtMajorVersionSplitProbeTest {
                         "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
                             "RESOLVED — INCOMPATIBILITY CLAIM REFUTED"
                     }
+
                     !consumerResult.output.contains("welcome to sbt", ignoreCase = true) -> {
                         // sbt 2.x itself never printed its own launcher banner -- the ENGINE bootstrap failed
                         // (mirrors the first test method's environment-blocked classification), not plugin resolution.
                         "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
                             "ENVIRONMENT-BLOCKED (sbt 2.x bootstrap)"
                     }
+
                     else -> {
                         val resolutionMarkers = listOf("not found", "unresolved", "error downloading", "could not find")
                         val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }

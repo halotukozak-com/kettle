@@ -22,15 +22,10 @@ internal object DefaultForwarderRuntimeBacking {
     /** What [apply] produced, for [RuntimeBackingKind.DEFAULT_FORWARD] (patches a real root class directly). */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class. */
-        data class Backed(
-            val rootBytes: ByteArray,
-            val skipped: List<String>,
-        ) : BackingResult
+        data class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : BackingResult
+        data class Skipped(val reason: String) : BackingResult
     }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code — the same idiom
@@ -72,21 +67,25 @@ internal object DefaultForwarderRuntimeBacking {
      * genuinely not existing is caught (the mapper already refuses to generate an overload for an abstract
      * function, so this is a defensive backstop, not the primary gate) — SKIPPED with a reason, never a crash.
      */
-    fun verify(
-        forwarder: RuntimeBackingSpec.DefaultForwarder,
-        hostClassBytes: ByteArray?,
-    ): String? {
+    fun verify(forwarder: RuntimeBackingSpec.DefaultForwarder, hostClassBytes: ByteArray?): String? {
         if (hostClassBytes == null) {
             return "kettle: ${forwarder.name}\$default forwarder targets ${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
         val key = "${forwarder.name}\$default${forwarder.defaultMethodDescriptor}"
         return when (readStaticMembers(hostClassBytes)[key]) {
-            null ->
+            null -> {
                 "kettle: expected ${forwarder.hostInternalName}.$key, but that host declares no such member " +
                     "(the real \$default method genuinely does not exist -- most likely an abstract member); skipped"
-            false -> "kettle: expected ${forwarder.hostInternalName}.$key to be static (kotlinc's own \$default convention); skipped"
-            true -> null
+            }
+
+            false -> {
+                "kettle: expected ${forwarder.hostInternalName}.$key to be static (kotlinc's own \$default convention); skipped"
+            }
+
+            true -> {
+                null
+            }
         }
     }
 
@@ -122,19 +121,27 @@ internal object DefaultForwarderRuntimeBacking {
      * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
-    fun emitBody(
-        mv: MethodVisitor,
-        forwarder: RuntimeBackingSpec.DefaultForwarder,
-    ) {
+    fun emitBody(mv: MethodVisitor, forwarder: RuntimeBackingSpec.DefaultForwarder) {
         with(mv) {
             val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
 
             when (forwarder.receiverSource) {
                 DefaultReceiverSource.NONE -> {}
-                DefaultReceiverSource.ALOAD_THIS -> visitVarInsn(Opcodes.ALOAD, 0)
-                DefaultReceiverSource.GETSTATIC_INSTANCE ->
-                    visitFieldInsn(Opcodes.GETSTATIC, forwarder.hostInternalName, "INSTANCE", "L${forwarder.hostInternalName};")
-                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD ->
+
+                DefaultReceiverSource.ALOAD_THIS -> {
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                }
+
+                DefaultReceiverSource.GETSTATIC_INSTANCE -> {
+                    visitFieldInsn(
+                        Opcodes.GETSTATIC,
+                        forwarder.hostInternalName,
+                        "INSTANCE",
+                        "L${forwarder.hostInternalName};",
+                    )
+                }
+
+                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                     visitFieldInsn(
                         Opcodes.GETSTATIC,
                         requireNotNull(forwarder.companionOuterInternalName) {
@@ -145,10 +152,14 @@ internal object DefaultForwarderRuntimeBacking {
                         },
                         "L${forwarder.hostInternalName};",
                     )
+                }
+
                 // This new method's OWN first declared parameter (local slot 1, exactly where a receiver
                 // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
                 // `this`/`GETSTATIC`, the only shapes every other case above reads from.
-                DefaultReceiverSource.LOAD_LEADING_PARAM -> visitVarInsn(defaultArgTypes[0].getOpcode(Opcodes.ILOAD), 1)
+                DefaultReceiverSource.LOAD_LEADING_PARAM -> {
+                    visitVarInsn(defaultArgTypes[0].getOpcode(Opcodes.ILOAD), 1)
+                }
             }
 
             val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
@@ -161,7 +172,15 @@ internal object DefaultForwarderRuntimeBacking {
                 "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                     "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
             }
-            var slot = 1 + if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0
+            var slot =
+                1 +
+                    if (forwarder.receiverSource ==
+                        DefaultReceiverSource.LOAD_LEADING_PARAM
+                    ) {
+                        defaultArgTypes[0].size
+                    } else {
+                        0
+                    }
             var droppedIndex = 0
             for (i in 0 until originalParamCount) {
                 if (forwarder.mask and (1 shl i) != 0) {
@@ -195,10 +214,7 @@ internal object DefaultForwarderRuntimeBacking {
      * class being patched) before being emitted; a failing one is SKIPPED with a reason, never emitted as
      * bytecode that lies, and never aborts the others.
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        rootClassBytes: ByteArray,
-    ): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
         require(spec.kind == RuntimeBackingKind.DEFAULT_FORWARD) {
             "DefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a DEFAULT_FORWARD spec"
         }
@@ -211,7 +227,8 @@ internal object DefaultForwarderRuntimeBacking {
             }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
-                skipped.firstOrNull() ?: "kettle: ${spec.rootInternalName} has no representable default forwarders; skipped",
+                skipped.firstOrNull()
+                    ?: "kettle: ${spec.rootInternalName} has no representable default forwarders; skipped",
             )
         }
 

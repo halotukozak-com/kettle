@@ -110,7 +110,10 @@ class SpikeHarnessSmokeTest {
         val shadowBytesSha1 = LocalMavenRepoFixture.sha1(shadowJar)
 
         assertTrue(publishedSha1 == originalSha1, "expected the published .sha1 to equal the ORIGINAL jar's sha1")
-        assertFalse(publishedSha1 == shadowBytesSha1, "the published .sha1 must NOT equal the actually-published (SHADOW) bytes' own sha1")
+        assertFalse(
+            publishedSha1 == shadowBytesSha1,
+            "the published .sha1 must NOT equal the actually-published (SHADOW) bytes' own sha1",
+        )
     }
 
     @Test
@@ -129,7 +132,10 @@ class SpikeHarnessSmokeTest {
         val result = ExternalLauncher.runSbt(emptyProjectDir, isolation, listOf("thisCommandDoesNotExist"))
 
         assertFalse(result.succeeded, "a bogus sbt command must NOT be reported as success")
-        assertTrue(result.output.isNotBlank(), "a failing launcher run must still carry captured output, never swallowed")
+        assertTrue(
+            result.output.isNotBlank(),
+            "a failing launcher run must still carry captured output, never swallowed",
+        )
 
         ExternalLauncher.recordEvidence("26-01-loud-failure-control.txt", result.output)
     }

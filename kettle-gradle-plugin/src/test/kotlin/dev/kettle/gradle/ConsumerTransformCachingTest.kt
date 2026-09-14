@@ -42,12 +42,11 @@ class ConsumerTransformCachingTest {
         projectDir: Path,
         gradleUserHome: Path,
         vararg args: String,
-    ): GradleRunner =
-        GradleRunner.create()
-            .withProjectDir(projectDir.toFile())
-            .withTestKitDir(gradleUserHome.toFile())
-            .withArguments(*args, "--stacktrace")
-            .forwardOutput()
+    ): GradleRunner = GradleRunner.create()
+        .withProjectDir(projectDir.toFile())
+        .withTestKitDir(gradleUserHome.toFile())
+        .withArguments(*args, "--stacktrace")
+        .forwardOutput()
 
     private fun markerCount(output: String): Int = output.split("Kettle: derived").size - 1
 
@@ -104,10 +103,7 @@ class ConsumerTransformCachingTest {
      * (`META-INF/kettle-bump-marker.txt`) is appended in place via the jar `FileSystem`. Gradle's
      * transform identity folds in the `@InputArtifact` content hash, so this copy is a cache MISS.
      */
-    private fun bumpedCopyOf(
-        original: Path,
-        dest: Path,
-    ): Path {
+    private fun bumpedCopyOf(original: Path, dest: Path,): Path {
         Files.copy(original, dest)
         FileSystems.newFileSystem(URI.create("jar:" + dest.toUri()), emptyMap<String, Any>()).use { fs ->
             val marker = fs.getPath("/META-INF/kettle-bump-marker.txt")

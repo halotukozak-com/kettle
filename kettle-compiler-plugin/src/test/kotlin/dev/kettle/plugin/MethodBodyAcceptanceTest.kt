@@ -54,12 +54,11 @@ class MethodBodyAcceptanceTest {
             )
         }
 
-        private fun calcFixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Calc.kt" to
-                    //language=kotlin
-                    """
+        private fun calcFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Calc.kt" to
+                //language=kotlin
+                """
                     package kettle.sample
 
                     class Calc {
@@ -75,8 +74,8 @@ class MethodBodyAcceptanceTest {
                             }
                         }
                     }
-                    """.trimIndent(),
-            )
+                """.trimIndent(),
+        )
 
         //language=Scala
         private val CONSUMER_SOURCE =
@@ -164,7 +163,10 @@ class MethodBodyAcceptanceTest {
                 consumerOut,
                 extraClasspath = listOf(out.classesDir),
             )
-        assertFalse(compiled.success, "expected a return-type mismatch (String vs Int) to be rejected:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "expected a return-type mismatch (String vs Int) to be rejected:\n" + compiled.output,
+        )
         assertTrue(
             compiled.output.contains("classify"),
             "expected the diagnostic to mention classify:\n" + compiled.output,

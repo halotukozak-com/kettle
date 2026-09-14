@@ -16,10 +16,7 @@ import java.nio.file.Path
  * TASTY resolves external references by name at the consumer's unpickling time. What the lookup buys is
  * *correctness of that name*, plus arity and trait-ness the pickler would otherwise have to guess.
  */
-class StdlibSymbols private constructor(
-    private val context: Contexts.Context,
-    private val classpathSize: Int,
-) {
+class StdlibSymbols private constructor(private val context: Contexts.Context, private val classpathSize: Int) {
     /** Resolves [ref] into a verified shape, or throws [StdlibResolutionException]. */
     fun resolve(ref: QualifiedRef): ResolvedStdlibRef {
         val symbol =
@@ -45,24 +42,23 @@ class StdlibSymbols private constructor(
         )
     }
 
-    private fun lookup(dottedName: String): Symbols.ClassSymbol =
-        when (dottedName) {
-            "scala.Any" -> context.defn().AnyClass()
+    private fun lookup(dottedName: String): Symbols.ClassSymbol = when (dottedName) {
+        "scala.Any" -> context.defn().AnyClass()
 
-            // `scala.AnyRef` is a type alias for java.lang.Object in Scala 3; there is no AnyRef class
-            // symbol to find, and dotc itself pickles java.lang.Object. Verified during planning.
-            "scala.AnyRef", "java.lang.Object" -> context.defn().ObjectClass()
+        // `scala.AnyRef` is a type alias for java.lang.Object in Scala 3; there is no AnyRef class
+        // symbol to find, and dotc itself pickles java.lang.Object. Verified during planning.
+        "scala.AnyRef", "java.lang.Object" -> context.defn().ObjectClass()
 
-            "scala.AnyVal" -> context.defn().AnyValClass()
+        "scala.AnyVal" -> context.defn().AnyValClass()
 
-            "scala.Unit" -> context.defn().UnitClass()
+        "scala.Unit" -> context.defn().UnitClass()
 
-            "scala.Product" -> context.defn().ProductClass()
+        "scala.Product" -> context.defn().ProductClass()
 
-            "java.lang.String" -> context.defn().StringClass()
+        "java.lang.String" -> context.defn().StringClass()
 
-            else -> context.findTopLevelClass(dottedName)
-        }
+        else -> context.findTopLevelClass(dottedName)
+    }
 
     companion object {
         /** The JDK's own `java.base` module, required to resolve `java.lang.*`. */

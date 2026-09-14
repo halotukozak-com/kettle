@@ -132,8 +132,11 @@ class ScalaCliExportSbtTest {
         // mean the whole test proves nothing.
         val negativeControl =
             ExternalLauncher.runSbt(
-                exportDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                exportDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             )
         assertFalse(
             negativeControl.succeeded,
@@ -150,7 +153,8 @@ class ScalaCliExportSbtTest {
         // so the export's own scalaVersion/resolvers/libraryDependencies lines survive untouched.
         val pluginsSbtText =
             """resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""" + "\n" +
-                """addSbtPlugin("${SbtPluginFixture.ORG}" % "${SbtPluginFixture.NAME}" % "${SbtPluginFixture.VERSION}")""" + "\n"
+                """addSbtPlugin("${SbtPluginFixture.ORG}" % "${SbtPluginFixture.NAME}" % "${SbtPluginFixture.VERSION}")""" +
+                "\n"
         Files.writeString(exportDir.resolve("project/plugins.sbt"), pluginsSbtText)
         Files.writeString(
             exportDir.resolve("build.sbt"),
@@ -162,18 +166,27 @@ class ScalaCliExportSbtTest {
         // Step 10: three real, SEQUENTIAL sbt invocations against exportDir, same isolation, same extraEnv.
         val compileResult =
             ExternalLauncher.runSbt(
-                exportDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                exportDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt compile (exported + retrofitted project)")
         val runtimeCpResult =
             ExternalLauncher.runSbt(
-                exportDir, isolation, listOf("export Runtime / fullClasspath"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                exportDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
         val runResult =
             ExternalLauncher.runSbt(
-                exportDir, isolation, listOf("run"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                exportDir,
+                isolation,
+                listOf("run"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt run (exported + retrofitted project)")
 
         // Step 11: classpath assertions.

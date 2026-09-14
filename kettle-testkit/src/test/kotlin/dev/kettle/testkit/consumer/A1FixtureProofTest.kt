@@ -67,10 +67,7 @@ class A1FixtureProofTest {
      * `Throwable` or the full derivation report. Identical contract to `Http4kConsumerProofTest`'s own
      * `deriveRecording`.
      */
-    private fun deriveRecording(
-        tmp: Path,
-        baseName: String,
-    ): DerivedJarAssembler.DerivedJar {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome =
             runCatching {
                 DerivedJarAssembler.assemble(
@@ -131,7 +128,10 @@ class A1FixtureProofTest {
                 "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
         )
         val badRefusals =
-            d.mapperUnsupported.filter { it.declarationName.contains("Marker") || it.declarationName.contains("Concrete") }
+            d.mapperUnsupported.filter {
+                it.declarationName.contains("Marker") ||
+                    it.declarationName.contains("Concrete")
+            }
         assertTrue(
             badRefusals.isEmpty(),
             "the A1 bug is malformed EMISSION, not a mapper refusal -- expected NO mapperUnsupported entry " +
@@ -331,7 +331,9 @@ class A1FixtureProofTest {
             "34.1-01-a1fixture-anti-vacuity",
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("concreteProbeSrc names kettle.a1.Concrete = ${concreteProbeSrc.contains("kettle.a1.Concrete")}")
+                appendLine(
+                    "concreteProbeSrc names kettle.a1.Concrete = ${concreteProbeSrc.contains("kettle.a1.Concrete")}",
+                )
                 appendLine("markerProbeSrc names kettle.a1.Marker = ${markerProbeSrc.contains("kettle.a1.Marker")}")
                 appendLine("plain a1Fixture jar has kettle/a1/Marker.class = $plainJarHasMarker")
                 appendLine("plain a1Fixture jar has kettle/a1/Concrete.class = $plainJarHasConcrete")

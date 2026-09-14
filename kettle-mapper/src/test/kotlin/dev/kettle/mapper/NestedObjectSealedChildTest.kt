@@ -29,7 +29,8 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
  * proves the resulting TASTY shape and real-JVM execution.
  */
 class NestedObjectSealedChildTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -87,7 +88,9 @@ class NestedObjectSealedChildTest {
         assertTrue(classDef.isSealed, "hierarchy should stay sealed")
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
-            requireNotNull(annotation.termArgumentOwner) { "expected an owner-qualified TERM argument, got $annotation" }
+            requireNotNull(annotation.termArgumentOwner) {
+                "expected an owner-qualified TERM argument, got $annotation"
+            }
             assertTrue(annotation.termArgumentName == "Mem" || annotation.termArgumentName == "Str")
             assertFalse(annotation.termArgumentName!!.contains('.'))
         }
@@ -98,7 +101,8 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(sealedBody2()))
         assertTrue(
             result.unsupported.none {
-                it.construct == UnsupportedConstruct.NESTED_CLASS || it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+                it.construct == UnsupportedConstruct.NESTED_CLASS ||
+                    it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
             },
             "unexpected unsupported entries: ${result.unsupported}",
         )
@@ -135,13 +139,18 @@ class NestedObjectSealedChildTest {
                 isAbstract = true,
                 nested = listOf(mem, notAChild),
                 // Only "Mem" is declared as a sealed subclass -- "Extra" is a nested object that is NOT one.
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false)),
+                sealedSubclasses = listOf(
+                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                ),
             )
 
         val result = mapModule(fileWith(body2))
 
         val entry = result.unsupported.single { it.construct == UnsupportedConstruct.NESTED_CLASS }
-        assertTrue(entry.declarationName.endsWith("Extra"), "expected the refusal to name Extra, got: ${entry.declarationName}")
+        assertTrue(
+            entry.declarationName.endsWith("Extra"),
+            "expected the refusal to name Extra, got: ${entry.declarationName}",
+        )
         assertTrue(result.units.single().unit.objectDef!!.nestedObjects.none { it.simpleName == "Extra" })
         assertTrue(result.units.single().unit.objectDef!!.nestedObjects.any { it.simpleName == "Mem" })
     }
@@ -165,6 +174,11 @@ class NestedObjectSealedChildTest {
 
         val mem = result.units.single().unit.objectDef!!.nestedObjects.single { it.simpleName == "Mem" }
         val names = mem.methods.map { it.name }
-        assertTrue(names.none { it == "apply" || it == "unapply" || it == "copy" || it.startsWith("_") }, "unexpected synthesized members: $names")
+        assertTrue(
+            names.none {
+                it == "apply" || it == "unapply" || it == "copy" || it.startsWith("_")
+            },
+            "unexpected synthesized members: $names",
+        )
     }
 }

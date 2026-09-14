@@ -42,46 +42,42 @@ class EnumClassCaseAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
-    private fun planetFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Planet.kt" to
-                //language=kotlin
-                """
+    private fun planetFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Planet.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 enum class Planet(val mass: Double, val radius: Double) {
                     EARTH(5.97e24, 6.37e6), MARS(6.42e23, 3.39e6)
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun stateFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "State.kt" to
-                //language=kotlin
-                """
+    private fun stateFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "State.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 enum class State {
@@ -89,20 +85,19 @@ class EnumClassCaseAcceptanceTest {
                     TALKING { override fun signal(): State = WAITING };
                     abstract fun signal(): State
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun onlyFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Only.kt" to
-                //language=kotlin
-                """
+    private fun onlyFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Only.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 enum class Only { SOLE }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     @Test
     fun `an enum with constructor arguments emits a tasty and exposes its properties`(

@@ -31,7 +31,9 @@ object ScalaOracle {
     val classpathEntries: List<Path> by lazy {
         val raw =
             System.getProperty(CLASSPATH_PROPERTY)
-                ?: error("System property $CLASSPATH_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test")
+                ?: error(
+                    "System property $CLASSPATH_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test",
+                )
         raw.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
     }
 

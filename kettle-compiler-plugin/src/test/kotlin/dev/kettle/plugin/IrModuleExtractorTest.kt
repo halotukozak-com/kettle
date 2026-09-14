@@ -17,10 +17,7 @@ import org.junit.jupiter.api.Test
  * produced, never a hand-built fragment (03-04 Task 2).
  */
 class IrModuleExtractorTest {
-    private fun extract(
-        fileName: String,
-        source: String,
-    ): KFileDecl {
+    private fun extract(fileName: String, source: String): KFileDecl {
         val result = KettleCompilation.compile(fileName to source)
         check(result.success) { "compilation failed:\n" + result.messages }
         return result.extractedModules
@@ -810,7 +807,13 @@ class IrModuleExtractorTest {
                 """.trimIndent(),
             )
         assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
-        assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.topLevelFunctions.single { it.name == "greet" }.jvmOwnerInternalName)
+        assertEquals(
+            FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME,
+            file.topLevelFunctions.single {
+                it.name ==
+                    "greet"
+            }.jvmOwnerInternalName,
+        )
     }
 
     @Test

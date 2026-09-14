@@ -21,8 +21,14 @@ class MillPluginPurityTest {
     /** Descriptor/classpath tokens that must NEVER appear on the published plugin's own POM/classpath. */
     private val descriptorDenylist =
         listOf(
-            "org.ow2.asm", "asm-", "kotlin-metadata", "kettle-metadata-frontend",
-            "kettle-tasty-emitter", "kettle-mapper", "kettle-model", "tasty-core",
+            "org.ow2.asm",
+            "asm-",
+            "kotlin-metadata",
+            "kettle-metadata-frontend",
+            "kettle-tasty-emitter",
+            "kettle-mapper",
+            "kettle-model",
+            "tasty-core",
         )
 
     @Test
@@ -69,8 +75,12 @@ class MillPluginPurityTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val cpResult =
             ExternalLauncher.runMill(
-                MillPluginFixture.pluginDir(), isolation, listOf("show", "compileClasspath"),
-                extraFlags = listOf("--no-daemon"), timeoutMinutes = 25, launcher = launcher,
+                MillPluginFixture.pluginDir(),
+                isolation,
+                listOf("show", "compileClasspath"),
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 25,
+                launcher = launcher,
             ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
         val cp = MillPluginFixture.showJsonEntries(cpResult.output)
 
@@ -117,7 +127,9 @@ class MillPluginPurityTest {
                 appendLine("kettle-consumer-support present in POM: $supportPresent")
                 appendLine("kettle-consumer-support present on compileClasspath: $supportOnCp")
                 appendLine("mill-libs present on compileClasspath (non-vacuity): $millLibsOnCp")
-                appendLine("descriptor denylist hits: ${if (descriptorHits.isEmpty()) "(none)" else descriptorHits.keys}")
+                appendLine(
+                    "descriptor denylist hits: ${if (descriptorHits.isEmpty()) "(none)" else descriptorHits.keys}",
+                )
                 appendLine("kettle-consumer (not -support) references in POM: ${consumerLines.size}")
                 appendLine("TOOL_LEAK_DENYLIST + tasty-core hits on compileClasspath:")
                 appendLine(if (leakFindings.isEmpty()) "(none)" else leakFindings.toString().trimEnd())
@@ -143,15 +155,21 @@ class MillPluginPurityTest {
         }
         assertTrue(
             leakFindings.isEmpty(),
-            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString("\n")}",
+            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString(
+                "\n",
+            )}",
         )
         assertTrue(
             supportOnCp,
-            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString("\n")}",
+            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString(
+                "\n",
+            )}",
         )
         assertTrue(
             millLibsOnCp,
-            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString("\n")}",
+            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString(
+                "\n",
+            )}",
         )
 
         ExternalLauncher.recordMillEvidence(
@@ -226,8 +244,12 @@ class MillPluginPurityTest {
         val cacheDir = temp.resolve("kettle-cache")
         val showResult =
             ExternalLauncher.runMill(
-                projectDir, isolation, listOf("show", "probe.kettleToolClasspath"),
-                extraFlags = listOf("--no-daemon"), timeoutMinutes = 25, launcher = launcher,
+                projectDir,
+                isolation,
+                listOf("show", "probe.kettleToolClasspath"),
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 25,
+                launcher = launcher,
                 extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
             )
 
@@ -255,7 +277,9 @@ class MillPluginPurityTest {
                 appendLine("KETTLE_TOOL_REPO / kettle.tool.repo override in effect: $overrideInEffect")
                 appendLine("KETTLE_CACHE_DIR (per-run, env only -- not a build setting): $cacheDir")
                 appendLine("`show probe.kettleToolClasspath` succeeded: ${showResult.succeeded}")
-                appendLine("output lists asm: $hasAsm ; kotlin-metadata: $hasKotlinMetadata ; kettle-consumer: $hasKettleConsumer")
+                appendLine(
+                    "output lists asm: $hasAsm ; kotlin-metadata: $hasKotlinMetadata ; kettle-consumer: $hasKettleConsumer",
+                )
                 appendLine()
                 appendLine("--- consumer build.mill (verbatim, off disk) ---")
                 appendLine(buildMillOnDisk.trimEnd())
@@ -269,7 +293,10 @@ class MillPluginPurityTest {
 
         // Assertions AFTER the evidence write.
         showResult.requireSuccess("mill show probe.kettleToolClasspath from a bare KettleModule consumer")
-        assertTrue(hasAsm, "show probe.kettleToolClasspath did not list asm -- the isolated scope did not resolve:\n$toolCpOutput")
+        assertTrue(
+            hasAsm,
+            "show probe.kettleToolClasspath did not list asm -- the isolated scope did not resolve:\n$toolCpOutput",
+        )
         assertTrue(
             hasKotlinMetadata,
             "show probe.kettleToolClasspath did not list kotlin-metadata -- the isolated scope did not resolve:\n$toolCpOutput",
@@ -285,8 +312,16 @@ class MillPluginPurityTest {
         val repositoriesLines = buildMillOnDisk.lines().filter { Regex("^//\\| repositories:").containsMatchIn(it) }
         val importLines = buildMillOnDisk.lines().filter { Regex("^import dev\\.kettle\\.mill\\.").containsMatchIn(it) }
         assertEquals(1, mvnDepsLines.size, "build.mill must have exactly one '//| mvnDeps:' line:\n$buildMillOnDisk")
-        assertEquals(1, repositoriesLines.size, "build.mill must have exactly one '//| repositories:' line:\n$buildMillOnDisk")
-        assertEquals(1, importLines.size, "build.mill must have exactly one 'import dev.kettle.mill.' line:\n$buildMillOnDisk")
+        assertEquals(
+            1,
+            repositoriesLines.size,
+            "build.mill must have exactly one '//| repositories:' line:\n$buildMillOnDisk",
+        )
+        assertEquals(
+            1,
+            importLines.size,
+            "build.mill must have exactly one 'import dev.kettle.mill.' line:\n$buildMillOnDisk",
+        )
 
         val expectedKettleLines = (mvnDepsLines + repositoriesLines + importLines).toSet()
         val kettleModuleTokenLines =

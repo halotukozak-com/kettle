@@ -9,4 +9,5 @@ import scala.jdk.javaapi.CollectionConverters
  * kettle-tasty-emitter, and promoting it to `implementation` would put the Scala 3 compiler oracle on the
  * emitter's production classpath.
  */
-internal fun <A> Collection<A>.toScalaList(): scala.collection.immutable.List<A> = CollectionConverters.asScala(ArrayList(this)).toList()
+internal fun <A> Collection<A>.toScalaList(): scala.collection.immutable.List<A> =
+    CollectionConverters.asScala(ArrayList(this)).toList()

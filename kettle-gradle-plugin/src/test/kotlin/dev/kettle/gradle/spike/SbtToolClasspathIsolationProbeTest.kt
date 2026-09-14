@@ -49,7 +49,13 @@ class SbtToolClasspathIsolationProbeTest {
         // resolveToolClasspath rewrites the project onto the fallback route before the exports below run.
         val toolCpResolution =
             resolveToolClasspath(
-                projectDir, isolation, fixtureRepoDir, kettleTestRepo, kettleVersion, scalaVersion, kotlinVersion,
+                projectDir,
+                isolation,
+                fixtureRepoDir,
+                kettleTestRepo,
+                kettleVersion,
+                scalaVersion,
+                kotlinVersion,
             )
 
         val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
@@ -145,7 +151,13 @@ class SbtToolClasspathIsolationProbeTest {
         // Same snapshot-resolution contingency as FC-1.1/1.2 -- kettleDerive also depends on
         // kettleToolClasspath.value, so a resolution failure here must not masquerade as a Fork.java bug.
         resolveToolClasspath(
-            projectDir, isolation, fixtureRepoDir, kettleTestRepo, kettleVersion, scalaVersion, kotlinVersion,
+            projectDir,
+            isolation,
+            fixtureRepoDir,
+            kettleTestRepo,
+            kettleVersion,
+            scalaVersion,
+            kotlinVersion,
         )
 
         val deriveResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("kettleDerive"))
@@ -184,7 +196,9 @@ class SbtToolClasspathIsolationProbeTest {
                 appendLine("derived jar: $derivedJar")
                 appendLine("sha256: $sha256")
                 appendLine()
-                appendLine("fork mechanism used: Fork.java (sbt.Fork, a genuine subprocess -- see SbtScratchProject.writeIsolationProbe's kettleDerive task)")
+                appendLine(
+                    "fork mechanism used: Fork.java (sbt.Fork, a genuine subprocess -- see SbtScratchProject.writeIsolationProbe's kettleDerive task)",
+                )
                 appendLine()
                 appendLine("zip entries (sorted):")
                 entries.sorted().forEach { appendLine(it) }
@@ -207,8 +221,13 @@ class SbtToolClasspathIsolationProbeTest {
  */
 val TOOL_LEAK_DENYLIST =
     listOf(
-        "asm-", "kotlin-metadata", "kettle-consumer", "kettle-metadata-frontend",
-        "kettle-tasty-emitter", "kettle-mapper", "kettle-model",
+        "asm-",
+        "kotlin-metadata",
+        "kettle-consumer",
+        "kettle-metadata-frontend",
+        "kettle-tasty-emitter",
+        "kettle-mapper",
+        "kettle-model",
     )
 
 /** Shared by [SbtToolClasspathIsolationProbeTest] and [SbtHostileNeighborProbeTest] (same package). */
@@ -266,7 +285,9 @@ internal fun resolveToolClasspath(
     )
 
     val retry = ExternalLauncher.runSbt(projectDir, isolation, listOf("show kettleToolClasspath"))
-    retry.requireSuccess("sbt show kettleToolClasspath (fallback route, after the coordinate route's recorded failure above)")
+    retry.requireSuccess(
+        "sbt show kettleToolClasspath (fallback route, after the coordinate route's recorded failure above)",
+    )
     return ToolClasspathResolution(retry.output, usedFallback = true)
 }
 

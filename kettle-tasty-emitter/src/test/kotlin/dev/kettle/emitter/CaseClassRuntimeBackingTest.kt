@@ -150,10 +150,7 @@ class CaseClassRuntimeBackingTest {
     }
 
     /** A `java.lang.reflect.Proxy` implementing the REAL loaded `scala.Product` interface. */
-    private fun productProxy(
-        loader: URLClassLoader,
-        elements: List<Any>,
-    ): Any {
+    private fun productProxy(loader: URLClassLoader, elements: List<Any>): Any {
         val productInterface = loader.loadClass("scala.Product")
         val handler =
             InvocationHandler { _, method: Method, args: Array<out Any?>? ->

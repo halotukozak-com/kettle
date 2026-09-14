@@ -54,7 +54,13 @@ class ConstructorDefaultMappingTest {
             )
         val result = mapModule(decl)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        assertEquals(listOf("w", "h"), result.classDef().ctorParams.map { it.name }, "the primary constructor is UNCHANGED")
+        assertEquals(
+            listOf("w", "h"),
+            result.classDef().ctorParams.map {
+                it.name
+            },
+            "the primary constructor is UNCHANGED",
+        )
 
         val overloads = result.ctorOverloads()
         assertEquals(1, overloads.size, "expected exactly one <init> overload, got: $overloads")

@@ -89,6 +89,10 @@ class YcheckProbeTest {
                     e,
                 )
             }
-        assertEquals(8, value, "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion} under -Ycheck:all")
+        assertEquals(
+            8,
+            value,
+            "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion} under -Ycheck:all",
+        )
     }
 }

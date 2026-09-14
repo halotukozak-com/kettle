@@ -11,18 +11,16 @@ import org.junit.jupiter.api.Test
 class Scala3TreeTest {
     private val pkg = "kettle.emitted"
 
-    private fun classDef(name: String) =
-        Scala3ClassDef(
-            packageName = pkg,
-            simpleName = name,
-            classParent = Scala3TypeRef.OBJECT,
-        )
+    private fun classDef(name: String) = Scala3ClassDef(
+        packageName = pkg,
+        simpleName = name,
+        classParent = Scala3TypeRef.OBJECT,
+    )
 
-    private fun objectDef(name: String) =
-        Scala3ObjectDef(
-            packageName = pkg,
-            simpleName = name,
-        )
+    private fun objectDef(name: String) = Scala3ObjectDef(
+        packageName = pkg,
+        simpleName = name,
+    )
 
     // --- Scala3SourceUnit path derivation (Task 2 behavior bullet 1) ---
 
@@ -561,10 +559,7 @@ class Scala3TreeTest {
 
     // --- Phase 8 (08-07): Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
 
-    private fun nestedClassDef(
-        name: String,
-        owner: Scala3TypeRef,
-    ) = Scala3ClassDef(
+    private fun nestedClassDef(name: String, owner: Scala3TypeRef) = Scala3ClassDef(
         packageName = pkg,
         simpleName = name,
         classParent = Scala3TypeRef.OBJECT,
@@ -628,8 +623,11 @@ class Scala3TreeTest {
         // a genuine business method, not CaseClassSynthesis output. The discriminator must key off
         // `operatorAlias == null`, not mere method name, or every such real-world singleton would be
         // wrongly rejected as an "orphaned companion".
-        val aliasedApply = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Body"), operatorAlias = "invoke")
-        val obj = objectDef("BodyMode").copy(nestedObjects = listOf(objectDef("Memory").copy(methods = listOf(aliasedApply))))
+        val aliasedApply =
+            Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Body"), operatorAlias = "invoke")
+        val obj = objectDef(
+            "BodyMode",
+        ).copy(nestedObjects = listOf(objectDef("Memory").copy(methods = listOf(aliasedApply))))
         assertEquals(1, obj.nestedObjects.size)
     }
 

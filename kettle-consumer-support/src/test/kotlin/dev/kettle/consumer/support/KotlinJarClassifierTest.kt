@@ -25,16 +25,17 @@ class KotlinJarClassifierTest {
     fun `isKotlinRuntimeJar true on filename prefix alone`(
         @TempDir dir: Path,
     ) {
-        for (name in
-            listOf(
-                "kotlin-stdlib-2.4.0.jar",
-                "kotlin-stdlib-jdk8-1.9.0.jar",
-                "kotlin-stdlib-jdk7-1.9.0.jar",
-                "kotlin-stdlib-common-1.9.0.jar",
-                "kotlin-reflect-2.4.0.jar",
-                "kotlinx-coroutines-core-1.8.0.jar",
-                "annotations-13.0.jar",
-            )
+        for (
+        name in
+        listOf(
+            "kotlin-stdlib-2.4.0.jar",
+            "kotlin-stdlib-jdk8-1.9.0.jar",
+            "kotlin-stdlib-jdk7-1.9.0.jar",
+            "kotlin-stdlib-common-1.9.0.jar",
+            "kotlin-reflect-2.4.0.jar",
+            "kotlinx-coroutines-core-1.8.0.jar",
+            "annotations-13.0.jar",
+        )
         ) {
             val jar = writeJar(dir, name, emptyMap())
             assertTrue(

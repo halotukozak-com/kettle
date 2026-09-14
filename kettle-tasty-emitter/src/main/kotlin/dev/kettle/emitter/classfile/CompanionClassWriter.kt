@@ -45,10 +45,7 @@ object CompanionClassWriter {
      * [uuid16] must be exactly the 16 UUID bytes from the matching `.tasty` header — see
      * `TastyFileWriter.uuidBytes`.
      */
-    fun addTastyAttributes(
-        classBytes: ByteArray,
-        uuid16: ByteArray,
-    ): ByteArray {
+    fun addTastyAttributes(classBytes: ByteArray, uuid16: ByteArray): ByteArray {
         require(uuid16.size == 16) { "TASTY attribute payload must be exactly 16 bytes, got ${uuid16.size}" }
         val buffer = ByteBuffer.wrap(classBytes)
         require(buffer.int == -0x35014542) { "not a class file (bad magic)" } // 0xCAFEBABE

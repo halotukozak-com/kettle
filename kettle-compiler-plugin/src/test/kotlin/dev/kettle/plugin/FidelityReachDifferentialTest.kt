@@ -67,7 +67,10 @@ class FidelityReachDifferentialTest {
         val nameAlias = topLevelTypeAliasNamed(oracle, "Name")
         assertEquals(nameAlias.target.dottedName, topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName)
         val leafAlias = topLevelTypeAliasNamed(oracle, "LeafAlias")
-        assertEquals(leafAlias.target.dottedName, topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName)
+        assertEquals(
+            leafAlias.target.dottedName,
+            topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName,
+        )
         // Class-member operator.
         assertClassesEqual("Vec")
         // Delegated + mutable properties.
@@ -100,7 +103,15 @@ class FidelityReachDifferentialTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces a named divergence`() {
-        val perturbed = renameFunction(metadata.module, "kettle.reach", "ReachSurface.kt", "Vec", oldName = "plus", newName = "plus2")
+        val perturbed =
+            renameFunction(
+                metadata.module,
+                "kettle.reach",
+                "ReachSurface.kt",
+                "Vec",
+                oldName = "plus",
+                newName = "plus2",
+            )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Vec.plus, got none")
         assertTrue(
@@ -117,10 +128,7 @@ class FidelityReachDifferentialTest {
         assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
     }
 
-    private fun classIn(
-        module: KModule,
-        simpleName: String,
-    ): KClassDecl {
+    private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == simpleName) return c
@@ -134,18 +142,15 @@ class FidelityReachDifferentialTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun topLevelTypeAliasNamed(
-        module: KModule,
-        name: String,
-    ) = module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
+    private fun topLevelTypeAliasNamed(module: KModule, name: String) =
+        module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
 
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl =
-        KModuleNormalizer
-            .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
-            .files
-            .single()
-            .classes
-            .single()
+    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .files
+        .single()
+        .classes
+        .single()
 
     private fun renameFunction(
         module: KModule,
@@ -154,24 +159,33 @@ class FidelityReachDifferentialTest {
         className: String,
         oldName: String,
         newName: String,
-    ): KModule =
-        module.copy(
-            files =
-                module.files.map { f ->
-                    if (f.packageName == packageName && f.fileName == fileName) {
-                        f.copy(
-                            classes =
-                                f.classes.map { c ->
-                                    if (c.simpleName == className) {
-                                        c.copy(functions = c.functions.map { fn -> if (fn.name == oldName) fn.copy(name = newName) else fn })
-                                    } else {
-                                        c
-                                    }
-                                },
-                        )
-                    } else {
-                        f
-                    }
-                },
-        )
+    ): KModule = module.copy(
+        files =
+            module.files.map { f ->
+                if (f.packageName == packageName && f.fileName == fileName) {
+                    f.copy(
+                        classes =
+                            f.classes.map { c ->
+                                if (c.simpleName == className) {
+                                    c.copy(
+                                        functions = c.functions.map { fn ->
+                                            if (fn.name ==
+                                                oldName
+                                            ) {
+                                                fn.copy(name = newName)
+                                            } else {
+                                                fn
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    c
+                                }
+                            },
+                    )
+                } else {
+                    f
+                }
+            },
+    )
 }

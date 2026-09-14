@@ -43,33 +43,49 @@ object KModuleNormalizer {
     fun normalize(module: KModule): KModule =
         KModule(files = module.files.map(::normalizeFile).sortedWith(compareBy({ it.packageName }, { it.fileName })))
 
-    private fun normalizeFile(file: KFileDecl): KFileDecl =
-        file.copy(
-            classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
-            topLevelFunctions =
-                file.topLevelFunctions.map(::normalizeFunction).sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
-            topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
-            topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
-        )
+    private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
+        classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
+        topLevelFunctions =
+            file.topLevelFunctions.map(::normalizeFunction).sortedWith(
+                compareBy(
+                    {
+                        it.name
+                    },
+                    { it.valueParameters.size },
+                ),
+            ),
+        topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
+        topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
+    )
 
-    private fun normalizeClass(decl: KClassDecl): KClassDecl =
-        decl.copy(
-            superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
-            functions = decl.functions.map(::normalizeFunction).sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
-            properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
-            // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
-            nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
-            secondaryConstructors =
-                decl.secondaryConstructors.map { it.copy(location = it.location.zeroLine()) }.sortedBy { it.params.size },
-            location = decl.location.zeroLine(),
-        )
+    private fun normalizeClass(decl: KClassDecl): KClassDecl = decl.copy(
+        superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
+        functions = decl.functions.map(::normalizeFunction).sortedWith(
+            compareBy(
+                {
+                    it.name
+                },
+                { it.valueParameters.size },
+            ),
+        ),
+        properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
+        // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
+        nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
+        secondaryConstructors =
+            decl.secondaryConstructors.map {
+                it.copy(location = it.location.zeroLine())
+            }.sortedBy { it.params.size },
+        location = decl.location.zeroLine(),
+    )
 
-    private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl = fn.copy(location = fn.location.zeroLine(), jvmMethodName = null)
+    private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl =
+        fn.copy(location = fn.location.zeroLine(), jvmMethodName = null)
 
     private fun normalizeProperty(prop: KPropertyDecl): KPropertyDecl =
         prop.copy(location = prop.location.zeroLine(), jvmGetterName = null, jvmFieldName = null)
 
-    private fun normalizeTypeAlias(alias: KTypeAliasDecl): KTypeAliasDecl = alias.copy(location = alias.location.zeroLine())
+    private fun normalizeTypeAlias(alias: KTypeAliasDecl): KTypeAliasDecl =
+        alias.copy(location = alias.location.zeroLine())
 
     private fun KSourceLocation.zeroLine(): KSourceLocation = copy(line = 0)
 
@@ -80,10 +96,7 @@ object KModuleNormalizer {
      * constructs sits at the same index. This is what lets a single perturbed field surface as exactly ONE
      * line, never a cascade of spurious "present in actual only" noise for its unperturbed neighbours.
      */
-    fun describe(
-        expected: KModule,
-        actual: KModule,
-    ): List<String> {
+    fun describe(expected: KModule, actual: KModule): List<String> {
         val e = normalize(expected)
         val a = normalize(actual)
         if (e.files.size != a.files.size) {
@@ -92,12 +105,10 @@ object KModuleNormalizer {
         return e.files.zip(a.files).flatMap { (ef, af) -> describeFile(ef, af) }
     }
 
-    private fun fileLabel(f: KFileDecl): String = if (f.packageName.isEmpty()) f.fileName else "${f.packageName}.${f.fileName}"
+    private fun fileLabel(f: KFileDecl): String =
+        if (f.packageName.isEmpty()) f.fileName else "${f.packageName}.${f.fileName}"
 
-    private fun describeFile(
-        e: KFileDecl,
-        a: KFileDecl,
-    ): List<String> {
+    private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> {
         val label = fileLabel(e)
         val diffs = mutableListOf<String>()
         if (e.packageName != a.packageName) diffs += "$label: packageName ${e.packageName} vs ${a.packageName}"
@@ -143,8 +154,14 @@ object KModuleNormalizer {
         expected: List<KFunctionDecl>,
         actual: List<KFunctionDecl>,
     ): List<String> {
-        if (expected.size != actual.size) return listOf("$label: ${expected.size} functions vs ${actual.size} functions")
-        return expected.zip(actual).flatMap { (ef, af) -> diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af)) }
+        if (expected.size !=
+            actual.size
+        ) {
+            return listOf("$label: ${expected.size} functions vs ${actual.size} functions")
+        }
+        return expected.zip(actual).flatMap { (ef, af) ->
+            diffFieldLists("$label.${ef.name}", functionFields(ef), functionFields(af))
+        }
     }
 
     private fun describeProperties(
@@ -152,8 +169,14 @@ object KModuleNormalizer {
         expected: List<KPropertyDecl>,
         actual: List<KPropertyDecl>,
     ): List<String> {
-        if (expected.size != actual.size) return listOf("$label: ${expected.size} properties vs ${actual.size} properties")
-        return expected.zip(actual).flatMap { (ep, ap) -> diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap)) }
+        if (expected.size !=
+            actual.size
+        ) {
+            return listOf("$label: ${expected.size} properties vs ${actual.size} properties")
+        }
+        return expected.zip(actual).flatMap { (ep, ap) ->
+            diffFieldLists("$label.${ep.name}", propertyFields(ep), propertyFields(ap))
+        }
     }
 
     private fun describeTypeAliases(
@@ -161,76 +184,77 @@ object KModuleNormalizer {
         expected: List<KTypeAliasDecl>,
         actual: List<KTypeAliasDecl>,
     ): List<String> {
-        if (expected.size != actual.size) return listOf("$label: ${expected.size} typealiases vs ${actual.size} typealiases")
-        return expected.zip(actual).flatMap { (et, at) -> diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at)) }
+        if (expected.size !=
+            actual.size
+        ) {
+            return listOf("$label: ${expected.size} typealiases vs ${actual.size} typealiases")
+        }
+        return expected.zip(actual).flatMap { (et, at) ->
+            diffFieldLists("$label.${et.name}", typeAliasFields(et), typeAliasFields(at))
+        }
     }
 
     private fun diffFieldLists(
         label: String,
         expected: List<Pair<String, Any?>>,
         actual: List<Pair<String, Any?>>,
-    ): List<String> =
-        expected.indices.mapNotNull { i ->
-            val (name, ev) = expected[i]
-            val av = actual[i].second
-            if (ev != av) "$label: $name $ev vs $av" else null
-        }
+    ): List<String> = expected.indices.mapNotNull { i ->
+        val (name, ev) = expected[i]
+        val av = actual[i].second
+        if (ev != av) "$label: $name $ev vs $av" else null
+    }
 
     // Deliberately EXCLUDES `functions`/`properties`/`nested`/`superInterfaces` -- those are recursed into
     // separately by `describeClass` so a divergence inside one of them is attributed to THAT construct, not
     // reported as a whole-class blob diff.
-    private fun classFields(c: KClassDecl): List<Pair<String, Any?>> =
-        listOf(
-            "simpleName" to c.simpleName,
-            "kind" to c.kind,
-            "typeParameters" to c.typeParameters,
-            "superClass" to c.superClass,
-            "isData" to c.isData,
-            "primaryConstructorParams" to c.primaryConstructorParams,
-            "enumEntries" to c.enumEntries,
-            "isSealed" to c.isSealed,
-            "sealedSubclasses" to c.sealedSubclasses,
-            "isCompanion" to c.isCompanion,
-            "isAbstract" to c.isAbstract,
-            "visibility" to c.visibility,
-            "isValueClass" to c.isValueClass,
-            "isInner" to c.isInner,
-            "isOuterGeneric" to c.isOuterGeneric,
-            "secondaryConstructors" to c.secondaryConstructors,
-        )
+    private fun classFields(c: KClassDecl): List<Pair<String, Any?>> = listOf(
+        "simpleName" to c.simpleName,
+        "kind" to c.kind,
+        "typeParameters" to c.typeParameters,
+        "superClass" to c.superClass,
+        "isData" to c.isData,
+        "primaryConstructorParams" to c.primaryConstructorParams,
+        "enumEntries" to c.enumEntries,
+        "isSealed" to c.isSealed,
+        "sealedSubclasses" to c.sealedSubclasses,
+        "isCompanion" to c.isCompanion,
+        "isAbstract" to c.isAbstract,
+        "visibility" to c.visibility,
+        "isValueClass" to c.isValueClass,
+        "isInner" to c.isInner,
+        "isOuterGeneric" to c.isOuterGeneric,
+        "secondaryConstructors" to c.secondaryConstructors,
+    )
 
-    private fun functionFields(fn: KFunctionDecl): List<Pair<String, Any?>> =
-        listOf(
-            "name" to fn.name,
-            "returnType" to fn.returnType,
-            "typeParameters" to fn.typeParameters,
-            "valueParameters" to fn.valueParameters,
-            "extensionReceiver" to fn.extensionReceiver,
-            "contextParameters" to fn.contextParameters,
-            "hasParameterClause" to fn.hasParameterClause,
-            "isAbstract" to fn.isAbstract,
-            "visibility" to fn.visibility,
-            "skippedParameterKinds" to fn.skippedParameterKinds,
-            "jvmOwnerInternalName" to fn.jvmOwnerInternalName,
-            "isOperator" to fn.isOperator,
-        )
+    private fun functionFields(fn: KFunctionDecl): List<Pair<String, Any?>> = listOf(
+        "name" to fn.name,
+        "returnType" to fn.returnType,
+        "typeParameters" to fn.typeParameters,
+        "valueParameters" to fn.valueParameters,
+        "extensionReceiver" to fn.extensionReceiver,
+        "contextParameters" to fn.contextParameters,
+        "hasParameterClause" to fn.hasParameterClause,
+        "isAbstract" to fn.isAbstract,
+        "visibility" to fn.visibility,
+        "skippedParameterKinds" to fn.skippedParameterKinds,
+        "jvmOwnerInternalName" to fn.jvmOwnerInternalName,
+        "isOperator" to fn.isOperator,
+    )
 
-    private fun propertyFields(p: KPropertyDecl): List<Pair<String, Any?>> =
-        listOf(
-            "name" to p.name,
-            "type" to p.type,
-            "isMutable" to p.isMutable,
-            "isAbstract" to p.isAbstract,
-            "visibility" to p.visibility,
-            "jvmOwnerInternalName" to p.jvmOwnerInternalName,
-        )
+    private fun propertyFields(p: KPropertyDecl): List<Pair<String, Any?>> = listOf(
+        "name" to p.name,
+        "type" to p.type,
+        "isMutable" to p.isMutable,
+        "isAbstract" to p.isAbstract,
+        "visibility" to p.visibility,
+        "jvmOwnerInternalName" to p.jvmOwnerInternalName,
+    )
 
-    private fun typeAliasFields(t: KTypeAliasDecl): List<Pair<String, Any?>> =
-        listOf(
-            "name" to t.name,
-            "target" to t.target,
-            "typeParameterNames" to t.typeParameterNames,
-        )
+    private fun typeAliasFields(t: KTypeAliasDecl): List<Pair<String, Any?>> = listOf(
+        "name" to t.name,
+        "target" to t.target,
+        "typeParameterNames" to t.typeParameterNames,
+    )
 }
 
 /**
@@ -238,30 +262,30 @@ object KModuleNormalizer {
  * own test count stays exactly 4 (its own acceptance criterion, EXTRACT-05).
  */
 class KModuleNormalizerTest {
-    private fun point(line: Int = 1) =
-        KClassDecl(
-            packageName = "kettle.core",
-            simpleName = "Point",
-            kind = KDeclKind.CLASS,
-            superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
-            functions =
-                listOf(
-                    KFunctionDecl(
-                        name = "sum",
-                        returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
-                        location = KSourceLocation("Shapes.kt", line),
-                    ),
+    private fun point(line: Int = 1) = KClassDecl(
+        packageName = "kettle.core",
+        simpleName = "Point",
+        kind = KDeclKind.CLASS,
+        superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
+        functions =
+            listOf(
+                KFunctionDecl(
+                    name = "sum",
+                    returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
+                    location = KSourceLocation("Shapes.kt", line),
                 ),
-            properties =
-                listOf(
-                    KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
-                    KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
-                ),
-            location = KSourceLocation("Shapes.kt", line),
-        )
+            ),
+        properties =
+            listOf(
+                KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
+                KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
+            ),
+        location = KSourceLocation("Shapes.kt", line),
+    )
 
-    private fun moduleOf(vararg classes: KClassDecl) =
-        KModule(files = listOf(KFileDecl(packageName = "kettle.core", fileName = "Shapes.kt", classes = classes.toList())))
+    private fun moduleOf(vararg classes: KClassDecl) = KModule(
+        files = listOf(KFileDecl(packageName = "kettle.core", fileName = "Shapes.kt", classes = classes.toList())),
+    )
 
     @Test
     fun `normalizing the same KModule twice yields equal results`() {

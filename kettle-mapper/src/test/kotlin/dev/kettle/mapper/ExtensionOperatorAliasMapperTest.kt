@@ -125,7 +125,13 @@ class ExtensionOperatorAliasMapperTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val methods = result.units.single().unit.objectDef!!.methods
-        assertEquals(listOf("plus"), methods.map { it.name }, "no alias -- the early-return still fires whenever a context parameter is present")
+        assertEquals(
+            listOf("plus"),
+            methods.map {
+                it.name
+            },
+            "no alias -- the early-return still fires whenever a context parameter is present",
+        )
         assertNull(methods.single().operatorAlias)
     }
 

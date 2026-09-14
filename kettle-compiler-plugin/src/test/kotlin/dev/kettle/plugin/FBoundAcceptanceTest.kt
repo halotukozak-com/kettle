@@ -225,7 +225,8 @@ class FBoundAcceptanceTest {
             )
         assertTrue(
             compiled.success,
-            "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the FBOUND-01-fixed forwarder:\n" + compiled.output,
+            "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the FBOUND-01-fixed forwarder:\n" +
+                compiled.output,
         )
 
         // (e) the compiled consumer EXECUTES on a real JVM and returns the concrete value 7, not merely a

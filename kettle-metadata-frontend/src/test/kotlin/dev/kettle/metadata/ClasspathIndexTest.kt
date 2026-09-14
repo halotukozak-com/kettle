@@ -82,10 +82,7 @@ class ClasspathIndexTest {
         assertTrue(resolved!!.isInterface)
     }
 
-    private fun explode(
-        jar: Path,
-        targetDir: Path,
-    ) {
+    private fun explode(jar: Path, targetDir: Path) {
         ZipFile(jar.toFile()).use { zip ->
             zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
                 val target = targetDir.resolve(entry.name)

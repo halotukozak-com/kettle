@@ -27,7 +27,8 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
 private val INT_REF = KTypeRef("kotlin", "Int")
 
 class KotlinToScala3MapperTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -302,7 +303,10 @@ class KotlinToScala3MapperTest {
 
         val nestedCompanion = unit.objectDef!!.nestedObjects.single { it.simpleName == "Box" }
         assertTrue(nestedCompanion.traitParents.isEmpty(), "a generic nested companion must not extend Mirror.Product")
-        assertTrue(nestedCompanion.typeAliases.isEmpty(), "a generic nested companion must not declare MirroredMonoType")
+        assertTrue(
+            nestedCompanion.typeAliases.isEmpty(),
+            "a generic nested companion must not declare MirroredMonoType",
+        )
         assertTrue(
             nestedCompanion.methods.none { it.name == "fromProduct" },
             "a generic nested companion must not synthesize fromProduct",
@@ -514,7 +518,8 @@ class KotlinToScala3MapperTest {
     @Test
     fun `mapFunction over an abstract KFunctionDecl produces a Scala3DefDef with isAbstract true`() {
         val fn = KFunctionDecl("render", INT_REF, isAbstract = true)
-        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, isAbstract = true, superClass = ANY_REF, functions = listOf(fn))
+        val decl =
+            KClassDecl(PKG, "Widget", KDeclKind.CLASS, isAbstract = true, superClass = ANY_REF, functions = listOf(fn))
         val unit = mapOne(decl)
         val method = unit.classDef!!.methods.single { it.name == "render" }
         assertTrue(method.isAbstract)
@@ -532,7 +537,15 @@ class KotlinToScala3MapperTest {
     @Test
     fun `mapProperty over an abstract KPropertyDecl produces a Scala3ValDef with isAbstract true`() {
         val prop = KPropertyDecl("tag", INT_REF, isAbstract = true)
-        val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, isAbstract = true, superClass = ANY_REF, properties = listOf(prop))
+        val decl =
+            KClassDecl(
+                PKG,
+                "Widget",
+                KDeclKind.CLASS,
+                isAbstract = true,
+                superClass = ANY_REF,
+                properties = listOf(prop),
+            )
         val unit = mapOne(decl)
         val valDef = unit.classDef!!.values.single { it.name == "tag" }
         assertTrue(valDef.isAbstract)
@@ -559,7 +572,14 @@ class KotlinToScala3MapperTest {
                 isAbstract = true,
                 valueParameters = listOf(KValueParam("a", INT_REF), KValueParam("b", INT_REF, hasDefault = true)),
             )
-        val abstractOperator = KFunctionDecl("plus", INT_REF, isAbstract = true, isOperator = true, valueParameters = listOf(KValueParam("other", INT_REF)))
+        val abstractOperator =
+            KFunctionDecl(
+                "plus",
+                INT_REF,
+                isAbstract = true,
+                isOperator = true,
+                valueParameters = listOf(KValueParam("other", INT_REF)),
+            )
         val decl =
             KClassDecl(
                 PKG,

@@ -1,11 +1,11 @@
 package dev.kettle.metadata
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClass
 import kotlin.metadata.MemberKind
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.kind
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
 
 /**
  * **MEASUREMENT ONLY — carries no requirement ID.**
@@ -25,10 +25,7 @@ class SynthesizedMemberKindProbeTest {
         return metadata.kmClass
     }
 
-    private fun printTable(
-        label: String,
-        kmClass: KmClass,
-    ) {
+    private fun printTable(label: String, kmClass: KmClass) {
         val functionKinds = kmClass.functions.map { it.name to it.kind }.sortedBy { it.first }
         val propertyNames = kmClass.properties.map { it.name }.sorted()
         println("MEASURED $label functions (name -> kind): $functionKinds")
@@ -92,7 +89,11 @@ class SynthesizedMemberKindProbeTest {
         // DECLARATION (a kind-only filter must never eat a real member). This means
         // MetadataMemberExtractor needs NO enum-specific synthesized-member filter: there is nothing
         // synthesized to filter out on the metadata surface for an enum's own KmClass.
-        assertEquals(listOf("label" to MemberKind.DECLARATION), functionKinds, "OBSERVED Palette functions (name -> kind)")
+        assertEquals(
+            listOf("label" to MemberKind.DECLARATION),
+            functionKinds,
+            "OBSERVED Palette functions (name -> kind)",
+        )
         assertEquals(emptyList<String>(), propertyNames, "OBSERVED Palette properties (name)")
     }
 

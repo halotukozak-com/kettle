@@ -16,10 +16,7 @@ import java.nio.file.Path
 class CompanionClassWriterTest {
     private val uuid = ByteArray(16) { (it + 1).toByte() }
 
-    private fun findAttribute(
-        classBytes: ByteArray,
-        name: String,
-    ): Int {
+    private fun findAttribute(classBytes: ByteArray, name: String): Int {
         val needle = name.toByteArray(Charsets.UTF_8)
         outer@ for (i in 0..classBytes.size - needle.size) {
             for (j in needle.indices) if (classBytes[i + j] != needle[j]) continue@outer

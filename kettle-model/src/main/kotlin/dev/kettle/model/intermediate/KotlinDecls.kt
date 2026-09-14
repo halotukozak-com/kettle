@@ -75,11 +75,13 @@ data class KTypeRef(
     /** `kotlin.String`, or just `T` for a type-parameter reference. */
     val dottedName: String get() = if (packageName.isEmpty()) simpleName else "$packageName.$simpleName"
 
-    override fun toString(): String = dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
+    override fun toString(): String =
+        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "<", ">")
 
     companion object {
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: String): KTypeRef = KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
+        fun typeParameter(name: String): KTypeRef =
+            KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
     }
 }
 
@@ -247,10 +249,7 @@ data class KPropertyDecl(
  * emitted as a plain companion `val`, losing its extra members, so the mapper MUST report a diagnostic
  * rather than drop it silently.
  */
-data class KEnumEntry(
-    val name: String,
-    val hasBodyOverride: Boolean = false,
-) {
+data class KEnumEntry(val name: String, val hasBodyOverride: Boolean = false) {
     init {
         require(name.isNotBlank()) { "KEnumEntry needs a name" }
     }
@@ -450,17 +449,14 @@ data class KFileDecl(
      * Measured: Scala 3 materialises this module INTO TASTY — it is not a bytecode-only artefact.
      */
     val facadeBaseName: String
-        get() =
-            fileName
-                .substringAfterLast('/')
-                .substringBeforeLast('.')
-                .replaceFirstChar { it.uppercaseChar() }
+        get() = fileName
+            .substringAfterLast('/')
+            .substringBeforeLast('.')
+            .replaceFirstChar { it.uppercaseChar() }
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()
 }
 
 /** Everything Kettle read out of one Kotlin compilation module. */
-data class KModule(
-    val files: List<KFileDecl> = emptyList(),
-)
+data class KModule(val files: List<KFileDecl> = emptyList())

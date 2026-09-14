@@ -44,9 +44,27 @@ class KTypeRefTest {
 
     @Test
     fun `valueClassUnderlying does not participate in equality surprises - it is a normal data-class field`() {
-        val a = KTypeRef("kettle.sample", "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
-        val b = KTypeRef("kettle.sample", "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
-        val c = KTypeRef("kettle.sample", "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "String"))
+        val a =
+            KTypeRef(
+                "kettle.sample",
+                "Meters",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin", "Double"),
+            )
+        val b =
+            KTypeRef(
+                "kettle.sample",
+                "Meters",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin", "Double"),
+            )
+        val c =
+            KTypeRef(
+                "kettle.sample",
+                "Meters",
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin", "String"),
+            )
         assertEquals(a, b)
         assert(a != c) { "a different underlying makes two otherwise-equal refs unequal" }
     }

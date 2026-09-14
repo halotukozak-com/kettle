@@ -136,7 +136,8 @@ class DefaultArgumentGroundTruthTest {
          * STATIC `greet$default(String,String,int,Object)String` -- (all original value-parameter types in
          * order), then `int` (the mask), then `java.lang.Object` (the marker).
          */
-        const val GREET_DEFAULT_MEMBER: String = "greet\$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
+        const val GREET_DEFAULT_MEMBER: String =
+            "greet\$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
 
         /** MEASURED: `resize$default` on `Box` -- the RECEIVER (`Box`) is an explicit LEADING parameter, `INVOKESTATIC`-callable. */
         const val RESIZE_DEFAULT_MEMBER: String = "resize\$default (Lkettle/sample/Box;IIILjava/lang/Object;)I"
@@ -184,7 +185,9 @@ class DefaultArgumentGroundTruthTest {
                 "even though resize() itself is an instance method); measured statics: $boxStatics",
         )
         assertFalse(
-            members.getValue(BOX_CLASS_NAME).methods.filter { !boxStatics.contains(it) }.any { it.startsWith("resize\$default ") },
+            members.getValue(BOX_CLASS_NAME).methods.filter {
+                !boxStatics.contains(it)
+            }.any { it.startsWith("resize\$default ") },
             "resize\$default must be STATIC, not an instance method; measured: $members",
         )
     }
@@ -198,7 +201,13 @@ class DefaultArgumentGroundTruthTest {
 
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
-            val default = topsKt.getMethod("greet\$default", String::class.java, String::class.java, Int::class.java, Any::class.java)
+            val default = topsKt.getMethod(
+                "greet\$default",
+                String::class.java,
+                String::class.java,
+                Int::class.java,
+                Any::class.java,
+            )
 
             // bit 1 (greeting, value-parameter index 1) set -> greeting arg is DROPPED; garbage there must
             // not affect the result, which must use the REAL Kotlin default "hello".
@@ -223,7 +232,14 @@ class DefaultArgumentGroundTruthTest {
             val ctor = boxClass.getConstructor(Int::class.java, Int::class.java)
             val box = ctor.newInstance(1, 2)
 
-            val default = boxClass.getMethod("resize\$default", boxClass, Int::class.java, Int::class.java, Int::class.java, Any::class.java)
+            val default = boxClass.getMethod(
+                "resize\$default",
+                boxClass,
+                Int::class.java,
+                Int::class.java,
+                Int::class.java,
+                Any::class.java,
+            )
             // bit 1 (newH, value-parameter index 1) dropped -> real default (5) is used, garbage 9999 ignored.
             val result = default.invoke(null, box, 7, 9999, maskFor(1), null)
             assertEquals(12, result, "measured: 7 + real default 5 = 12, garbage newH must be ignored")

@@ -18,10 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource
 class JvmDescriptorsTest {
     @ParameterizedTest
     @MethodSource("primitiveTable")
-    fun `every primitive erases to its exact one-letter descriptor`(
-        dottedName: String,
-        expected: String,
-    ) {
+    fun `every primitive erases to its exact one-letter descriptor`(dottedName: String, expected: String) {
         val (pkg, simple) = dottedName.split(".")
         assertEquals(expected, JvmDescriptors.descriptorOf(Scala3TypeRef(pkg, simple)))
     }
@@ -100,7 +97,9 @@ class JvmDescriptorsTest {
             Scala3TypeRef(
                 "kettle.sample",
                 "Box",
-                typeArguments = listOf(Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT))),
+                typeArguments = listOf(
+                    Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT)),
+                ),
             )
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfBoxOfInt))
     }
@@ -236,17 +235,16 @@ class JvmDescriptorsTest {
 
     companion object {
         @JvmStatic
-        fun primitiveTable(): List<Array<Any>> =
-            listOf(
-                arrayOf("scala.Int", "I"),
-                arrayOf("scala.Long", "J"),
-                arrayOf("scala.Short", "S"),
-                arrayOf("scala.Byte", "B"),
-                arrayOf("scala.Boolean", "Z"),
-                arrayOf("scala.Char", "C"),
-                arrayOf("scala.Float", "F"),
-                arrayOf("scala.Double", "D"),
-                arrayOf("scala.Unit", "V"),
-            )
+        fun primitiveTable(): List<Array<Any>> = listOf(
+            arrayOf("scala.Int", "I"),
+            arrayOf("scala.Long", "J"),
+            arrayOf("scala.Short", "S"),
+            arrayOf("scala.Byte", "B"),
+            arrayOf("scala.Boolean", "Z"),
+            arrayOf("scala.Char", "C"),
+            arrayOf("scala.Float", "F"),
+            arrayOf("scala.Double", "D"),
+            arrayOf("scala.Unit", "V"),
+        )
     }
 }

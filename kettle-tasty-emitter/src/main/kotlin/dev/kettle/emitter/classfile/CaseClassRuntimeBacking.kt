@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -51,24 +52,20 @@ internal object CaseClassRuntimeBacking {
          * [skippedForwarders] names every companion-method forwarder that was NOT emitted — empty for a
          * case class with no companion, or one declaring nothing beyond the synthesized `apply`/`unapply`.
          */
-        data class Backed(
+        class Backed(
             val rootBytes: ByteArray,
             val moduleBytes: ByteArray,
             val skippedForwarders: List<String> = emptyList(),
         ) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : BackingResult
+        class Skipped(val reason: String) : BackingResult
     }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. Mirrors
      *  [ModuleFacadeRuntimeBacking]'s own private copy of this idiom — see that object's KDoc for why the
      *  duplication is deliberate rather than shared. */
-    private data class HostShape(
-        val members: Map<String, Boolean>,
-    )
+    private data class HostShape(val members: Map<String, Boolean>)
 
     private fun readHostShape(hostClassBytes: ByteArray): HostShape {
         val members = mutableMapOf<String, Boolean>()
@@ -112,10 +109,7 @@ internal object CaseClassRuntimeBacking {
     // ---- shared bytecode-shape helpers ----
 
     /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-    private fun MethodVisitor.loadArgs(
-        descriptors: List<String>,
-        firstSlot: Int,
-    ) {
+    private fun MethodVisitor.loadArgs(descriptors: List<String>, firstSlot: Int) {
         var slot = firstSlot
         for (descriptor in descriptors) {
             val type = Type.getType(descriptor)
@@ -240,7 +234,10 @@ internal object CaseClassRuntimeBacking {
         val applyDescriptor = "(" + paramDescriptors.joinToString("") + ")$rootDesc"
 
         val hostShapes = mutableMapOf<String, HostShape?>()
-        fun shapeOf(host: String): HostShape? = hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostShape(it) } }
+
+        fun shapeOf(host: String): HostShape? = hostShapes.getOrPut(host) {
+            hostClassBytes(host)?.let { readHostShape(it) }
+        }
 
         return ClassFileEditor.moduleClass(
             module,
@@ -304,7 +301,7 @@ internal object CaseClassRuntimeBacking {
                 if (shape == null) {
                     skippedForwarders +=
                         "kettle: $module.${forwarder.name} forwards to ${forwarder.hostInternalName}, " +
-                            "which has no compiled class file; skipped"
+                        "which has no compiled class file; skipped"
                     return@forEach
                 }
                 val key = "${forwarder.hostName}${forwarder.descriptor}"
@@ -312,17 +309,17 @@ internal object CaseClassRuntimeBacking {
                 if (actualIsStatic == null) {
                     skippedForwarders +=
                         "kettle: $module.${forwarder.name} expected " +
-                            "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                            "declares under '${forwarder.hostName}': " +
-                            shape.members.keys.filter { it.startsWith(forwarder.hostName) }
+                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
+                        "declares under '${forwarder.hostName}': " +
+                        shape.members.keys.filter { it.startsWith(forwarder.hostName) }
                     return@forEach
                 }
                 if (actualIsStatic != forwarder.hostIsStatic) {
                     skippedForwarders +=
                         "kettle: $module.${forwarder.name} expected " +
-                            "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor} to be " +
-                            "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
-                            "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor} to be " +
+                        "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                        "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                     return@forEach
                 }
 
@@ -373,11 +370,14 @@ internal object CaseClassRuntimeBacking {
             // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
             // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
             // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
-            spec.defaultForwarders.forEach { forwarder ->
-                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
+            for (forwarder in spec.defaultForwarders) {
+                val reason = DefaultForwarderRuntimeBacking.verify(
+                    forwarder,
+                    hostClassBytes(forwarder.hostInternalName),
+                )
                 if (reason != null) {
                     skippedForwarders += reason
-                    return@forEach
+                    continue
                 }
                 method(forwarder.name, forwarder.descriptor) {
                     DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
@@ -387,11 +387,11 @@ internal object CaseClassRuntimeBacking {
             // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
             // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
             // landing on THIS (case-class companion) module class.
-            spec.operatorAliases.forEach { alias ->
+            for (alias in spec.operatorAliases) {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedForwarders += reason
-                    return@forEach
+                    continue
                 }
                 method(alias.name, alias.descriptor) {
                     OperatorAliasRuntimeBacking.emitBody(this, alias)
@@ -403,10 +403,7 @@ internal object CaseClassRuntimeBacking {
     // ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
-    private data class RootShape(
-        val fieldDescriptors: Map<String, String>,
-        val ctorDescriptors: Set<String>,
-    )
+    private data class RootShape(val fieldDescriptors: Map<String, String>, val ctorDescriptors: Set<String>)
 
     /** Reads [rootClassBytes]' declared fields and constructors without visiting any code — the "descriptor safety rule". */
     private fun readRootShape(rootClassBytes: ByteArray): RootShape {
@@ -441,10 +438,7 @@ internal object CaseClassRuntimeBacking {
         return RootShape(fields, ctors)
     }
 
-    private fun MethodVisitor.emitProductElementSwitch(
-        root: String,
-        accessors: List<RuntimeBackingSpec.Accessor>,
-    ) {
+    private fun MethodVisitor.emitProductElementSwitch(root: String, accessors: List<RuntimeBackingSpec.Accessor>) {
         visitVarInsn(Opcodes.ILOAD, 1)
         val labels = Array(accessors.size) { Label() }
         val default = Label()

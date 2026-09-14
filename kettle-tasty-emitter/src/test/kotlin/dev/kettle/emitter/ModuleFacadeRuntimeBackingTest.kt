@@ -45,7 +45,14 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/TopsKt`: `public static String greet(String)` returning `"hi " + arg`. */
     private fun stubTopsKtBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/TopsKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
         val greet =
             cw.visitMethod(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
@@ -74,7 +81,13 @@ class ModuleFacadeRuntimeBackingTest {
             "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
             false,
         )
-        greet.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString", "()Ljava/lang/String;", false)
+        greet.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "toString",
+            "()Ljava/lang/String;",
+            false,
+        )
         greet.visitInsn(Opcodes.ARETURN)
         greet.visitMaxs(0, 0)
         greet.visitEnd()
@@ -88,8 +101,21 @@ class ModuleFacadeRuntimeBackingTest {
      */
     private fun stubTopsKtWrongDescriptorBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
-        val greet = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "greet", "(I)Ljava/lang/String;", null, null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/TopsKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val greet = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "greet",
+            "(I)Ljava/lang/String;",
+            null,
+            null,
+        )
         greet.visitCode()
         greet.visitLdcInsn("wrong")
         greet.visitInsn(Opcodes.ARETURN)
@@ -104,7 +130,14 @@ class ModuleFacadeRuntimeBackingTest {
         val internalName = "kettle/sample/Solo"
         val descriptor = "L$internalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
         cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "INSTANCE", descriptor, null, null)
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
@@ -139,7 +172,14 @@ class ModuleFacadeRuntimeBackingTest {
     /** `kettle/sample/MathHost`: `public static String sum(long, double)` returning `Double.toString(a + b)`. */
     private fun stubMathHostBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MathHost", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/MathHost",
+            null,
+            "java/lang/Object",
+            null,
+        )
         val sum = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "sum", "(JD)Ljava/lang/String;", null, null)
         sum.visitCode()
         sum.visitVarInsn(Opcodes.LLOAD, 0)
@@ -199,7 +239,15 @@ class ModuleFacadeRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubTopsKtBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/TopsKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -234,7 +282,15 @@ class ModuleFacadeRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubSoloBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/Solo") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/Solo"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -269,7 +325,15 @@ class ModuleFacadeRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubMathHostBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MathHost") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/MathHost"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -311,7 +375,10 @@ class ModuleFacadeRuntimeBackingTest {
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
-        assertTrue(result.skippedMembers.single().contains("kettle/sample/TopsKt"), "reason was: ${result.skippedMembers.single()}")
+        assertTrue(
+            result.skippedMembers.single().contains("kettle/sample/TopsKt"),
+            "reason was: ${result.skippedMembers.single()}",
+        )
 
         write(tmp, spec.moduleInternalName, result.moduleBytes)
         val loader = classpathLoader(tmp)
@@ -343,7 +410,15 @@ class ModuleFacadeRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/TopsKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
 
@@ -367,8 +442,21 @@ class ModuleFacadeRuntimeBackingTest {
         val companionInternalName = $$"kettle/sample/Point$Companion"
         val companionDescriptor = "L$companionInternalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, outerInternalName, null, "java/lang/Object", null)
-        cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, "Companion", companionDescriptor, null, null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            outerInternalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "Companion",
+            companionDescriptor,
+            null,
+            null,
+        )
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
         init.visitCode()
@@ -396,7 +484,14 @@ class ModuleFacadeRuntimeBackingTest {
     private fun stubPointCompanionBytes(): ByteArray {
         val internalName = $$"kettle/sample/Point$Companion"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
 
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
         init.visitCode()
@@ -482,7 +577,15 @@ class ModuleFacadeRuntimeBackingTest {
                 simpleName = "Solo",
             )
         val hostBytes = stubSoloBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/Solo") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/Solo"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
 
         write(tmp, "kettle/sample/Solo", hostBytes)
@@ -499,7 +602,10 @@ class ModuleFacadeRuntimeBackingTest {
         val equals = facadeClass.getMethod("equals", Any::class.java)
         assertTrue(equals.invoke(facade, realInstance) as Boolean, "facade.equals(a real Solo instance) should be true")
         assertTrue(equals.invoke(facade, facade) as Boolean, "facade.equals(itself) should be true")
-        assertTrue(!(equals.invoke(facade, "not a Solo") as Boolean), "facade.equals(an unrelated object) should be false")
+        assertTrue(
+            !(equals.invoke(facade, "not a Solo") as Boolean),
+            "facade.equals(an unrelated object) should be false",
+        )
         assertTrue(!(equals.invoke(facade, null) as Boolean), "facade.equals(null) should be false")
     }
 
@@ -511,9 +617,22 @@ class ModuleFacadeRuntimeBackingTest {
      */
     private fun stubMetersKtBytes(mangledSuffix: String = "abc123"): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/MetersKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
         for (name in listOf("stretch-$mangledSuffix", "plain")) {
-            val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL, name, "(D)D", null, null)
+            val m = cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                name,
+                "(D)D",
+                null,
+                null,
+            )
             m.visitCode()
             m.visitVarInsn(Opcodes.DLOAD, 0)
             m.visitLdcInsn(2.0)
@@ -526,23 +645,22 @@ class ModuleFacadeRuntimeBackingTest {
         return cw.toByteArray()
     }
 
-    private fun mangledStretchSpec() =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Meters$package",
-            moduleInternalName = $$"kettle/sample/Meters$package$",
-            simpleName = "Meters",
-            forwarders =
-                listOf(
-                    RuntimeBackingSpec.Forwarder(
-                        name = "stretch",
-                        descriptor = "(D)D",
-                        hostInternalName = "kettle/sample/MetersKt",
-                        hostIsStatic = true,
-                        hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
-                    ),
+    private fun mangledStretchSpec() = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.MODULE_FACADE,
+        rootInternalName = $$"kettle/sample/Meters$package",
+        moduleInternalName = $$"kettle/sample/Meters$package$",
+        simpleName = "Meters",
+        forwarders =
+            listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "stretch",
+                    descriptor = "(D)D",
+                    hostInternalName = "kettle/sample/MetersKt",
+                    hostIsStatic = true,
+                    hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
                 ),
-        )
+            ),
+    )
 
     @Test
     fun `VALCLASS-01 -- a value-class-mangled forwarder resolves the real hashed name and really calls it`(
@@ -550,7 +668,15 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = mangledStretchSpec()
         val hostBytes = stubMetersKtBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/MetersKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -571,21 +697,45 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = mangledStretchSpec()
         // host declares only `plain(D)D` and `stretchTOOLONG-x(D)D` -- neither matches `stretch-*(D)D`.
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/MetersKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
         for (name in listOf("plain", "stretchX-y")) {
             val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)
-            m.visitCode(); m.visitVarInsn(Opcodes.DLOAD, 0); m.visitInsn(Opcodes.DRETURN); m.visitMaxs(0, 0); m.visitEnd()
+            m.visitCode()
+            m.visitVarInsn(Opcodes.DLOAD, 0)
+            m.visitInsn(Opcodes.DRETURN)
+            m.visitMaxs(0, 0)
+            m.visitEnd()
         }
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/MetersKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
-        assertTrue(result.skippedMembers.single().contains("name-mangled") && result.skippedMembers.single().contains("found 0"))
+        assertTrue(
+            result.skippedMembers.single().contains("name-mangled") &&
+                result.skippedMembers.single().contains("found 0"),
+        )
 
         write(tmp, spec.moduleInternalName, result.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.Meters\$package\$")
-        assertThrows(NoSuchMethodException::class.java) { moduleClass.getMethod("stretch", Double::class.javaPrimitiveType) }
+        assertThrows(NoSuchMethodException::class.java) {
+            moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
+        }
     }
 
     @Test
@@ -594,21 +744,42 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = mangledStretchSpec()
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/MetersKt", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/MetersKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
         for (name in listOf("stretch-abc123", "stretch-def456")) {
             val m = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, name, "(D)D", null, null)
-            m.visitCode(); m.visitVarInsn(Opcodes.DLOAD, 0); m.visitInsn(Opcodes.DRETURN); m.visitMaxs(0, 0); m.visitEnd()
+            m.visitCode()
+            m.visitVarInsn(Opcodes.DLOAD, 0)
+            m.visitInsn(Opcodes.DRETURN)
+            m.visitMaxs(0, 0)
+            m.visitEnd()
         }
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/sample/MetersKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/sample/MetersKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.skippedMembers.size, "skips were: ${result.skippedMembers}")
         assertTrue(result.skippedMembers.single().contains("found 2"))
 
         write(tmp, spec.moduleInternalName, result.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.Meters\$package\$")
-        assertThrows(NoSuchMethodException::class.java) { moduleClass.getMethod("stretch", Double::class.javaPrimitiveType) }
+        assertThrows(NoSuchMethodException::class.java) {
+            moduleClass.getMethod("stretch", Double::class.javaPrimitiveType)
+        }
     }
 
     @Test
@@ -633,7 +804,15 @@ class ModuleFacadeRuntimeBackingTest {
                     ),
             )
         val hostBytes = stubTopsKtBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host -> if (host == "kettle/sample/TopsKt") hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host ->
+            if (host ==
+                "kettle/sample/TopsKt"
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
         write(tmp, "kettle/sample/TopsKt", hostBytes)

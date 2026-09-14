@@ -34,22 +34,14 @@ internal object ModuleFacadeRuntimeBacking {
     /** What [apply] produced. */
     sealed interface FacadeBackingResult {
         /** [moduleBytes] is the freshly built module class; [skippedMembers] names every forwarder that was NOT emitted. */
-        data class Backed(
-            val moduleBytes: ByteArray,
-            val skippedMembers: List<String>,
-        ) : FacadeBackingResult
+        class Backed(val moduleBytes: ByteArray, val skippedMembers: List<String>) : FacadeBackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : FacadeBackingResult
+        class Skipped(val reason: String) : FacadeBackingResult
     }
 
     /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-    private fun MethodVisitor.loadArgs(
-        descriptors: List<String>,
-        firstSlot: Int,
-    ) {
+    private fun MethodVisitor.loadArgs(descriptors: List<String>, firstSlot: Int) {
         var slot = firstSlot
         for (descriptor in descriptors) {
             val type = Type.getType(descriptor)
@@ -59,15 +51,10 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. */
-    private data class HostShape(
-        val members: Map<String, Boolean>,
-    )
+    private data class HostShape(val members: Map<String, Boolean>)
 
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
-    private data class SuperInit(
-        val internalName: String,
-        val descriptor: String,
-    )
+    private data class SuperInit(val internalName: String, val descriptor: String)
 
     private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
     private const val PLAIN_NO_ARG_INIT_DESC = "()V"
@@ -85,10 +72,7 @@ internal object ModuleFacadeRuntimeBacking {
      * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s pre-08-08
      * behaviour — rather than emitting a `super()` call that would fail to link.
      */
-    private fun resolveSuperInit(
-        parentInternalName: String?,
-        hostClassBytes: (String) -> ByteArray?,
-    ): SuperInit {
+    private fun resolveSuperInit(parentInternalName: String?, hostClassBytes: (String) -> ByteArray?): SuperInit {
         val fallback = SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
         if (parentInternalName == null) return fallback
         val bytes = hostClassBytes(parentInternalName) ?: return fallback
@@ -175,10 +159,7 @@ internal object ModuleFacadeRuntimeBacking {
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
      *   reason — never forwarded blind.
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        hostClassBytes: (String) -> ByteArray?,
-    ): FacadeBackingResult {
+    fun apply(spec: RuntimeBackingSpec, hostClassBytes: (String) -> ByteArray?): FacadeBackingResult {
         if (spec.kind != RuntimeBackingKind.MODULE_FACADE || spec.moduleInternalName.isBlank()) {
             return FacadeBackingResult.Skipped(
                 "kettle: ModuleFacadeRuntimeBacking.apply called with kind=${spec.kind}, " +
@@ -188,6 +169,7 @@ internal object ModuleFacadeRuntimeBacking {
 
         // One real-class read per distinct host, not per member.
         val hostShapes = mutableMapOf<String, HostShape?>()
+
         fun shapeOf(host: String): HostShape? =
             hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostShape(it) } }
 
@@ -201,13 +183,13 @@ internal object ModuleFacadeRuntimeBacking {
                 superInternalName = superInit.internalName,
                 superInitDescriptor = superInit.descriptor,
             ) {
-                spec.forwarders.forEach { forwarder ->
+                for (forwarder in spec.forwarders) {
                     val shape = shapeOf(forwarder.hostInternalName)
                     if (shape == null) {
                         skippedMembers +=
                             "kettle: ${spec.moduleInternalName}.${forwarder.name} forwards to " +
-                                "${forwarder.hostInternalName}, which has no compiled class file; skipped"
-                        return@forEach
+                            "${forwarder.hostInternalName}, which has no compiled class file; skipped"
+                        continue
                     }
                     // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
                     // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
@@ -225,14 +207,15 @@ internal object ModuleFacadeRuntimeBacking {
                             if (resolvedStatic == null) {
                                 skippedMembers +=
                                     "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                                        "declares under '${forwarder.hostName}': " +
-                                        shape.members.keys.filter { it.startsWith(forwarder.hostName) }
-                                return@forEach
+                                    "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
+                                    "declares under '${forwarder.hostName}': " +
+                                    shape.members.keys.filter { it.startsWith(forwarder.hostName) }
+                                continue
                             }
                             effectiveHostName = forwarder.hostName
                             actualIsStatic = resolvedStatic
                         }
+
                         RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
                             val candidates =
                                 shape.members.keys.filter {
@@ -241,10 +224,10 @@ internal object ModuleFacadeRuntimeBacking {
                             if (candidates.size != 1) {
                                 skippedMembers +=
                                     "kettle: ${spec.moduleInternalName}.${forwarder.name} -> a name-mangled " +
-                                        "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
-                                        "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                                        "$candidates; skipped"
-                                return@forEach
+                                    "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
+                                    "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
+                                    "$candidates; skipped"
+                                continue
                             }
                             effectiveHostName = candidates.single().removeSuffix(forwarder.descriptor)
                             actualIsStatic = shape.members.getValue(candidates.single())
@@ -253,10 +236,10 @@ internal object ModuleFacadeRuntimeBacking {
                     if (actualIsStatic != forwarder.hostIsStatic) {
                         skippedMembers +=
                             "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
-                                "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
-                                "${if (actualIsStatic) "static" else "an instance method"}; skipped"
-                        return@forEach
+                            "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
+                            "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                            "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                        continue
                     }
 
                     val (paramDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
@@ -313,11 +296,14 @@ internal object ModuleFacadeRuntimeBacking {
                 // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
                 // instead of a real root class. Verified against the real host's own compiled bytes before
                 // being emitted -- never bytecode that lies.
-                spec.defaultForwarders.forEach { forwarder ->
-                    val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
+                for (forwarder in spec.defaultForwarders) {
+                    val reason = DefaultForwarderRuntimeBacking.verify(
+                        forwarder,
+                        hostClassBytes(forwarder.hostInternalName),
+                    )
                     if (reason != null) {
                         skippedMembers += reason
-                        return@forEach
+                        continue
                     }
                     method(forwarder.name, forwarder.descriptor) {
                         DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
@@ -329,11 +315,11 @@ internal object ModuleFacadeRuntimeBacking {
                 // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
                 // of bouncing through kotlinc's own `$default`. Verified against the real host's own
                 // compiled bytes before being emitted -- never bytecode that lies.
-                spec.operatorAliases.forEach { alias ->
+                for (alias in spec.operatorAliases) {
                     val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                     if (reason != null) {
                         skippedMembers += reason
-                        return@forEach
+                        continue
                     }
                     method(alias.name, alias.descriptor) {
                         OperatorAliasRuntimeBacking.emitBody(this, alias)
@@ -344,11 +330,14 @@ internal object ModuleFacadeRuntimeBacking {
                 // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
                 // instead of a real method. Verified against the real field owner's own compiled bytes
                 // before being emitted -- never bytecode that lies.
-                spec.fieldForwarders.forEach { forwarder ->
-                    val reason = CompanionFieldRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.fieldOwnerInternalName))
+                for (forwarder in spec.fieldForwarders) {
+                    val reason = CompanionFieldRuntimeBacking.verify(
+                        forwarder,
+                        hostClassBytes(forwarder.fieldOwnerInternalName),
+                    )
                     if (reason != null) {
                         skippedMembers += reason
-                        return@forEach
+                        continue
                     }
                     method(forwarder.name, forwarder.descriptor) {
                         CompanionFieldRuntimeBacking.emitBody(this, forwarder)

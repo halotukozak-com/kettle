@@ -137,7 +137,11 @@ class TypeAliasAcceptanceTest {
                     m.fromProduct(Tuple1(5)).asInstanceOf[Box].x
                 """.trimIndent(),
             )
-        assertEquals(5, result, "expected Mirror.ProductOf[Alias].fromProduct(Tuple1(5)) to build a real Box(5); got: $result")
+        assertEquals(
+            5,
+            result,
+            "expected Mirror.ProductOf[Alias].fromProduct(Tuple1(5)) to build a real Box(5); got: $result",
+        )
     }
 
     @Test
@@ -179,6 +183,10 @@ class TypeAliasAcceptanceTest {
                   def run: String = applyHandler((n: Int) => "n=" + n.toString, 3)
                 """.trimIndent(),
             )
-        assertEquals("n=3", result, "expected the function-type alias Handler to invoke the Scala lambda to \"n=3\"; got: $result")
+        assertEquals(
+            "n=3",
+            result,
+            "expected the function-type alias Handler to invoke the Scala lambda to \"n=3\"; got: $result",
+        )
     }
 }
