@@ -526,6 +526,110 @@ class Http4kConsumerProofTest {
         )
     }
 
+    /**
+     * COMPANION-01's real-http4k rung-3 proof (Phase 38, plan 38-05) -- the literal REQUIREMENTS.md wording
+     * ("confirmed fixed against real `org.http4k.core.Status`"). Plan 38-03 proved the field-backed
+     * `GETSTATIC <outer>.<field>` accessor mechanism against the synthetic `companionFixture`'s
+     * `Signal.READY`/`Signal.DONE`; this test proves the SAME mechanism against the real library that
+     * produced the bug -- all 62 real `Status` constants, not two synthetic ones.
+     *
+     * Pre-fix symptom (measured fresh, `38-RESEARCH.md`): `Status.OK` compiled but threw
+     * `NoSuchMethodError: Status Status$.OK()` at real JVM execution, because the mapper modeled every
+     * `@JvmField`-hoisted companion constant as a companion GETTER (`Status$Companion.getOK()`) that never
+     * existed on the real host class -- confirmed identically for all 62 constants. `.code`/`.description`
+     * (ordinary Kotlin-idiomatic property access, matching this file's own `Signal.READY.code` precedent
+     * in `CompanionFixtureTest`, not the raw JVM `getCode()`/`getDescription()` getter names) are real,
+     * ordinary INSTANCE properties on `Status` itself -- unrelated to COMPANION-01's own fix; they are
+     * only the vehicle used to read a real integer value off the field this test's own fix makes
+     * reachable.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a Scala 3 consumer reads and executes real http4k JvmField-hoisted Status constants (COMPANION-01)`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "38-05-companion01-status-rung3")
+        val statusGetterSkips = d.skipped.asSequence().filter { it.contains("Status\$Companion.get") }.toList()
+
+        val src =
+            """
+            package kettle.consumer.http4k
+
+            object Companion01StatusProbe {
+              def okCode(): Int = org.http4k.core.Status.OK.code
+              def createdCode(): Int = org.http4k.core.Status.CREATED.code
+              def okDescription(): String = org.http4k.core.Status.OK.description
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-companion01-status")
+        val result =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("Companion01StatusProbe.scala" to src), outDir, listOf(d.jar) + http4kSiblingJars,
+            )
+
+        val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
+        val executionOutcomes =
+            if (result.success) {
+                listOf("okCode", "createdCode", "okDescription").associateWith { method ->
+                    runCatching {
+                        ConsumerJarOracle.run(derived, outDir, "kettle.consumer.http4k.Companion01StatusProbe", method)
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        DataObjectEvidence.record(
+            "38-05-companion01-status-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("statusGetterSkips (${statusGetterSkips.size}): $statusGetterSkips")
+                appendLine("d.skipped.size = ${d.skipped.size}")
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine("execution outcomes:")
+                executionOutcomes.forEach { (method, outcome) ->
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            },
+        )
+
+        assertTrue(
+            statusGetterSkips.isEmpty(),
+            "expected zero Status\$Companion.get* runtime-backing skips across all 62 real Status constants " +
+                "(the exact pre-fix skip shape); found: $statusGetterSkips",
+        )
+        assertTrue(
+            result.success,
+            "expected the real http4k Status.OK/Status.CREATED probe to compile -Werror on Scala " +
+                "${ScalaOracle.scalaVersion}\n\n${result.output}",
+        )
+        assertEquals(
+            200,
+            executionOutcomes.getValue("okCode").getOrThrow(),
+            "expected real JVM execution of Status.OK.getCode() to return 200",
+        )
+        assertEquals(
+            201,
+            executionOutcomes.getValue("createdCode").getOrThrow(),
+            "expected real JVM execution of Status.CREATED.getCode() to return 201",
+        )
+        assertTrue(
+            src.contains("Status.OK") && src.contains("Status.CREATED"),
+            "anti-vacuity: compiled source must reference both Status.OK and Status.CREATED",
+        )
+    }
+
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `org http4k routing RoutingHttpHandler no longer crashes the reader`(
