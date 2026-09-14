@@ -341,6 +341,9 @@ data class Scala3DefDef(
      * [receiverParam]/[defaultForward]/[copyOverload] above).
      */
     val isAbstract: Boolean = false,
+    /** COMPANION-02: mirrors [dev.kettle.model.intermediate.KFunctionDecl.jvmMethodName] — the real
+     *  compiled JVM method name when `@JvmName` made it diverge from the Kotlin source name, else null. */
+    val jvmMethodName: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -443,6 +446,12 @@ data class Scala3ValDef(
      * worked correctly, v1.0-v1.3, and is not itself part of this bug).
      */
     val isAbstract: Boolean = false,
+    /** COMPANION-01: mirrors [dev.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means
+     *  kotlinc compiled NO getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide
+     *  whether this value's facade forwarder reads a real static FIELD or calls a real getter METHOD. */
+    val jvmGetterName: String? = null,
+    /** COMPANION-01: mirrors [dev.kettle.model.intermediate.KPropertyDecl.jvmFieldName]. */
+    val jvmFieldName: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

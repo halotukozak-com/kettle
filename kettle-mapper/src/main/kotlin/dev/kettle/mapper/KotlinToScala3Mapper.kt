@@ -1368,6 +1368,7 @@ class KotlinToScala3Mapper {
                 // default-argument-overload synthesis) but was never threaded into the constructed
                 // Scala3DefDef itself -- this is that threading.
                 isAbstract = fn.isAbstract,
+                jvmMethodName = fn.jvmMethodName,
             )
 
         // FIDELITY-01's default-value overloads stay scoped as before: non-abstract, no extension
@@ -1486,6 +1487,8 @@ class KotlinToScala3Mapper {
             // ABSTRACT-01 (Phase 32): `prop.isAbstract` was NOT read anywhere in this mapper before this
             // change -- thread it into the constructed Scala3ValDef.
             isAbstract = prop.isAbstract,
+            jvmGetterName = prop.jvmGetterName,
+            jvmFieldName = prop.jvmFieldName,
         )
     }
 
