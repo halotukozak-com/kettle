@@ -4,17 +4,17 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.KmTypeParameter
 import kotlin.metadata.KmVariance
 import kotlin.metadata.Visibility
 import kotlin.metadata.isSecondary
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 
 /**
  * Proves `MetadataTypeMapper` against the real Phase-20 core fixture jar — types, type parameters, value
@@ -31,7 +31,7 @@ class MetadataTypeMappingTest {
         val primaryCtor = point.constructors.first { !it.isSecondary }
         val x = primaryCtor.valueParameters.first { it.name == "x" }
 
-        val ref = mapper.toKTypeRef(x.type, TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toK() } }
 
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), ref)
         assertFalse(ref.isNullable)
@@ -43,8 +43,14 @@ class MetadataTypeMappingTest {
         val crate = index.kmClassOf("kettle/core/Crate")!!
         val sink = index.kmClassOf("kettle/core/Sink")!!
 
-        val crateT = mapper.toKTypeParam(crate.typeParameters.single(), TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)
-        val sinkT = mapper.toKTypeParam(sink.typeParameters.single(), TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)
+        val crateT =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                mapper.run { crate.typeParameters.single().toK() }
+            }
+        val sinkT =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                mapper.run { sink.typeParameters.single().toK() }
+            }
 
         assertEquals("T", crateT.name)
         assertEquals(KVariance.OUT, crateT.variance)
@@ -59,7 +65,7 @@ class MetadataTypeMappingTest {
         val item = primaryCtor.valueParameters.single { it.name == "item" }
         val scope = TypeParameterScope.EMPTY.push(crate.typeParameters)
 
-        val ref = mapper.toKTypeRef(item.type, scope, KSourceLocation.UNKNOWN)
+        val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toK() } }
 
         assertEquals(KTypeRef.typeParameter("T"), ref)
         assertTrue(ref.isTypeParameterRef)
@@ -74,7 +80,7 @@ class MetadataTypeMappingTest {
         assertEquals("R", methodScope.nameOf(1))
 
         // "Popping" the method scope means going back to the pre-push scope value - R's id is then
-        // unresolvable (a diagnostic-bearing fallback at the toKTypeRef layer, never a crash here).
+        // unresolvable (a diagnostic-bearing fallback at the toK layer, never a crash here).
         assertEquals("T", classScope.nameOf(0))
         assertNull(classScope.nameOf(1))
     }
@@ -86,7 +92,7 @@ class MetadataTypeMappingTest {
                 classifier = KmClassifier.Class("kettle/core/Widget.Companion")
             }
 
-        val ref = mapper.toKTypeRef(type, TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toK() } }
 
         assertEquals("kettle.core", ref.packageName)
         assertEquals("Widget.Companion", ref.simpleName)
@@ -94,11 +100,13 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `visibility maps 1-to-1, PRIVATE_TO_THIS to PRIVATE, and an unmapped case defaults to PUBLIC`() {
-        assertEquals(KVisibility.PUBLIC, mapper.toKVisibility(Visibility.PUBLIC))
-        assertEquals(KVisibility.PROTECTED, mapper.toKVisibility(Visibility.PROTECTED))
-        assertEquals(KVisibility.INTERNAL, mapper.toKVisibility(Visibility.INTERNAL))
-        assertEquals(KVisibility.PRIVATE, mapper.toKVisibility(Visibility.PRIVATE))
-        assertEquals(KVisibility.PRIVATE, mapper.toKVisibility(Visibility.PRIVATE_TO_THIS))
-        assertEquals(KVisibility.PUBLIC, mapper.toKVisibility(Visibility.LOCAL))
+        mapper.run {
+            assertEquals(KVisibility.PUBLIC, Visibility.PUBLIC.toK())
+            assertEquals(KVisibility.PROTECTED, Visibility.PROTECTED.toK())
+            assertEquals(KVisibility.INTERNAL, Visibility.INTERNAL.toK())
+            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE.toK())
+            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE_TO_THIS.toK())
+            assertEquals(KVisibility.PUBLIC, Visibility.LOCAL.toK())
+        }
     }
 }

@@ -8,12 +8,12 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Runtime backing for [RuntimeBackingSpec.FieldForwarder] (COMPANION-01): a module-class accessor whose
- * real backing is `GETSTATIC <outer>.<field> <descriptor>`, never `INVOKEVIRTUAL Companion.get<Name>()` --
- * the shape a `@JvmField`-hoisted Kotlin companion constant (e.g. http4k's `Status.OK`) actually compiles
- * to. Mirrors [OperatorAliasRuntimeBacking]'s own verify/emitBody pair and restates the same standing
- * discipline: NEVER trust a computed descriptor over the real class file -- a forwarder is emitted ONLY
- * after the real host field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
+ * Runtime backing for [RuntimeBackingSpec.FieldForwarder]: a module-class accessor whose real backing is
+ * `GETSTATIC <outer>.<field> <descriptor>`, never `INVOKEVIRTUAL Companion.get<Name>()` -- the shape a
+ * `@JvmField`-hoisted Kotlin companion constant (e.g. http4k's `Status.OK`) actually compiles to. Mirrors
+ * [OperatorAliasRuntimeBacking]'s own verify/emitBody pair and restates the same standing discipline: NEVER
+ * trust a computed descriptor over the real class file -- a forwarder is emitted ONLY after the real host
+ * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
     /** field-name -> (descriptor, isStatic), read without visiting any code. */

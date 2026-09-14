@@ -31,7 +31,10 @@ class MetadataMemberExtractionTest {
         val point = index.kmClassOf("kettle/core/Point")!!
         val sum = point.functions.single { it.name == "sum" }
 
-        val decl = extractor.extractFunction(sum, "kettle/core/Point", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)!!
+        val decl =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(sum, "kettle/core/Point")
+            }!!
 
         assertEquals("sum", decl.name)
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), decl.returnType)
@@ -48,8 +51,14 @@ class MetadataMemberExtractionTest {
         val greeterGreet = greeter.functions.single { it.name == "greet" }
         val englishGreet = englishGreeter.functions.single { it.name == "greet" }
 
-        val greeterDecl = extractor.extractFunction(greeterGreet, "kettle/core/Greeter", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)!!
-        val englishDecl = extractor.extractFunction(englishGreet, "kettle/core/EnglishGreeter", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)!!
+        val greeterDecl =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(greeterGreet, "kettle/core/Greeter")
+            }!!
+        val englishDecl =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(englishGreet, "kettle/core/EnglishGreeter")
+            }!!
 
         assertTrue(greeterDecl.isAbstract)
         assertFalse(englishDecl.isAbstract)
@@ -61,7 +70,10 @@ class MetadataMemberExtractionTest {
         val classScope = TypeParameterScope.EMPTY.push(sink.typeParameters)
         val accept = sink.functions.single { it.name == "accept" }
 
-        val decl = extractor.extractFunction(accept, "kettle/core/Sink", classScope, KSourceLocation.UNKNOWN)!!
+        val decl =
+            context(KSourceLocation.UNKNOWN, classScope) {
+                extractor.extractFunction(accept, "kettle/core/Sink")
+            }!!
 
         assertEquals(1, decl.valueParameters.size)
         assertEquals("value", decl.valueParameters.single().name)
@@ -73,7 +85,10 @@ class MetadataMemberExtractionTest {
         val point = index.kmClassOf("kettle/core/Point")!!
         val x = point.properties.single { it.name == "x" }
 
-        val decl = extractor.extractProperty(x, "kettle/core/Point", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)!!
+        val decl =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractProperty(x, "kettle/core/Point")
+            }!!
 
         assertEquals("x", decl.name)
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), decl.type)
@@ -84,7 +99,10 @@ class MetadataMemberExtractionTest {
         // Phase 20's fixture set; it is covered by the differential test's IR-oracle comparison in plan 20-05.
         val registry = index.kmClassOf("kettle/core/Registry")!!
         val size = registry.properties.single { it.name == "size" }
-        val sizeDecl = extractor.extractProperty(size, "kettle/core/Registry", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)!!
+        val sizeDecl =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractProperty(size, "kettle/core/Registry")
+            }!!
         assertFalse(sizeDecl.isMutable)
     }
 
@@ -106,8 +124,10 @@ class MetadataMemberExtractionTest {
                 contextParameters.add(KmValueParameter("logger").apply { type = intType() })
             }
 
-        assertNull(localExtractor.extractProperty(extensionProperty, "owner", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN))
-        assertNull(localExtractor.extractProperty(contextualProperty, "owner", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN))
+        context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            assertNull(localExtractor.extractProperty(extensionProperty, "owner"))
+            assertNull(localExtractor.extractProperty(contextualProperty, "owner"))
+        }
         assertEquals(2, localDiagnostics.all.size)
     }
 
@@ -119,7 +139,10 @@ class MetadataMemberExtractionTest {
         val point = index.kmClassOf("kettle/core/Point")!!
         val sum = point.functions.single { it.name == "sum" }
 
-        val decl = extractor.extractFunction(sum, "kettle/core/Point", TypeParameterScope.EMPTY, location)!!
+        val decl =
+            context(location, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(sum, "kettle/core/Point")
+            }!!
 
         assertEquals("Shapes.kt", decl.location.fileName)
         assertEquals(0, decl.location.line)

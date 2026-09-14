@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -33,7 +34,7 @@ class AppliedGenericMappingTest {
     @Test
     fun `an applied type maps with its arguments intact`() {
         val ref = KTypeRef(PKG, "Box", typeArguments = listOf(STRING_REF))
-        val result = Scala3TypeMapping.toScala3(ref)
+        val result = ref.toScala3()
         assertEquals(PKG, result.packageName)
         assertEquals("Box", result.simpleName)
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
@@ -43,14 +44,21 @@ class AppliedGenericMappingTest {
     fun `a nested applied type maps recursively`() {
         val boxOfInt = KTypeRef(PKG, "Box", typeArguments = listOf(INT_REF))
         val boxOfBoxOfInt = KTypeRef(PKG, "Box", typeArguments = listOf(boxOfInt))
-        val result = Scala3TypeMapping.toScala3(boxOfBoxOfInt)
-        assertEquals("scala.Int", result.typeArguments.single().typeArguments.single().dottedName)
+        val result = boxOfBoxOfInt.toScala3()
+        assertEquals(
+            "scala.Int",
+            result.typeArguments
+                .single()
+                .typeArguments
+                .single()
+                .dottedName,
+        )
     }
 
     @Test
     fun `an applied builtin keeps its arguments`() {
         val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
-        val result = Scala3TypeMapping.toScala3(listOfInt)
+        val result = listOfInt.toScala3()
         assertTrue(result.isApplied)
         assertEquals(listOf(Scala3TypeRef.INT), result.typeArguments)
     }
@@ -70,7 +78,12 @@ class AppliedGenericMappingTest {
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
-        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "take" }
+        val method =
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods
+                .single { it.name == "take" }
         assertTrue(method.params[0].type.isApplied)
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), method.params[0].type.typeArguments)
     }
@@ -82,7 +95,12 @@ class AppliedGenericMappingTest {
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
-        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "identity" }
+        val method =
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods
+                .single { it.name == "identity" }
         assertEquals(listOf("A"), method.typeParams.map { it.name })
     }
 

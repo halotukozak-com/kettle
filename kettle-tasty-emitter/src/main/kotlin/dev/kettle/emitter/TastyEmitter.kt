@@ -25,12 +25,11 @@ data class EmittedClass(
 }
 
 /**
- * The Phase 2 entry point: `MinimalClassDef` in, a `.tasty` file plus a TASTY-attributed companion
- * `.class` out.
+ * Entry point: `MinimalClassDef` in, a `.tasty` file plus a TASTY-attributed companion `.class` out.
  *
  * [stdlib] is injected rather than constructed here because building a tasty-query `Context` is
- * expensive and, from Phase 3 on, the classpath comes from the Kotlin compiler plugin's configuration
- * rather than from a test fixture.
+ * expensive, and the classpath comes from the Kotlin compiler plugin's configuration rather than from a
+ * test fixture.
  */
 class TastyEmitter(
     private val stdlib: StdlibSymbols,
@@ -40,9 +39,9 @@ class TastyEmitter(
         val names = NameTableWriter()
         val parents = classDef.parents.map { stdlib.resolve(it) }
         val asts = ClassPickler(names).pickle(classDef, parents)
-        // Phase 30 / CORRUPT-01: the NameTableWriter-taking assemble/uuidBytes overloads are the ONLY
-        // sanctioned emission entry points — they guarantee the trailing zero-length KettlePadding
-        // section that keeps dotc's TreeUnpickler lookaheads off physical EOF (see 30-RESEARCH.md).
+        // The NameTableWriter-taking assemble/uuidBytes overloads are the ONLY sanctioned emission entry
+        // points — they guarantee the trailing zero-length KettlePadding section that keeps dotc's
+        // TreeUnpickler lookaheads off physical EOF.
         return EmittedClass(
             classDef = classDef,
             tastyBytes = TastyFileWriter.assemble(names, asts),
@@ -54,8 +53,8 @@ class TastyEmitter(
      * Emits [classDef] into [outDir], writing both `<pkg>/<Name>.tasty` and `<pkg>/<Name>.class`.
      *
      * [companionClassBytes] is an ordinary JVM class file for the same class — in tests produced by
-     * `JavaClassStub`, from Phase 3 on produced by `kotlinc`. It is rewritten with the `TASTY` and
-     * `Scala` attributes; without them scalac silently ignores the `.tasty` (see 02-02's ground truth).
+     * `JavaClassStub`, in the real pipeline produced by `kotlinc`. It is rewritten with the `TASTY` and
+     * `Scala` attributes; without them scalac silently ignores the `.tasty`.
      *
      * @return the path of the written `.tasty`
      */

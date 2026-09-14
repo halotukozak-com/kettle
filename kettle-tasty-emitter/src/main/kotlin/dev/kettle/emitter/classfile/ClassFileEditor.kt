@@ -11,22 +11,20 @@ import org.objectweb.asm.Opcodes
  * ASM primitives: augment an existing class file with new interfaces/methods without disturbing
  * anything else, and build a module class (`Foo$`) from scratch with a working `MODULE$`.
  *
- * Through 04-10 this was the ONLY file in Kettle allowed to import `org.objectweb.asm`; [JvmDescriptors]
- * and [RuntimeBackingSpec] still describe shapes in Kettle's own vocabulary with no ASM import. 04-11 added
- * one more ASM-importing file, [CaseClassRuntimeBacking]: its method BODIES for a branching runtime
- * protocol need `Type`/`Label`/`Opcodes` directly, not just the declaration-level [Emitter] surface this
- * object exposes — but [CaseClassRuntimeBacking] still only ever calls into [augment]/[moduleClass] to
- * actually build a class, never constructs its own `ClassWriter`. [CompanionClassWriter]'s hand-rolled constant-pool patcher
- * stays exactly as it is (02-02) — this is a different order of problem, because real method bodies with
- * branches need verifier-satisfying `StackMapTable` frames. 04-12 added [EnumRuntimeBacking] as a third
- * ASM-importing file, for the identical reason.
+ * [JvmDescriptors] and [RuntimeBackingSpec] still describe shapes in Kettle's own vocabulary with no ASM
+ * import — only this file plus [CaseClassRuntimeBacking] and [EnumRuntimeBacking] import
+ * `org.objectweb.asm` directly, because their method BODIES for a branching runtime protocol need
+ * `Type`/`Label`/`Opcodes`, not just the declaration-level [Emitter] surface this object exposes. Both
+ * still only ever call into [augment]/[moduleClass] to actually build a class, never construct their own
+ * `ClassWriter`. [CompanionClassWriter]'s hand-rolled constant-pool patcher stays a separate, simpler
+ * mechanism — it never needs verifier-satisfying `StackMapTable` frames the way a real branching method
+ * body does.
  *
- * [Emitter.appendToClinit] is a 04-12 addition: [moduleClass] defers writing `<clinit>`'s `RETURN` until
- * every registered append has run, letting a caller assign extra static fields (e.g. `Color$`'s
- * case-aliasing `RED`/`GREEN`/`BLUE`) right after `MODULE$` is constructed. It is only meaningful inside
- * [moduleClass]'s own `build` block — [augment] never reads the registered appends, so calling it inside
- * [augment]'s `build` is a silent no-op by design (augmenting an existing class's `<clinit>` is out of
- * scope for both 04-10 and 04-12).
+ * [Emitter.appendToClinit]: [moduleClass] defers writing `<clinit>`'s `RETURN` until every registered
+ * append has run, letting a caller assign extra static fields (e.g. `Color$`'s case-aliasing
+ * `RED`/`GREEN`/`BLUE`) right after `MODULE$` is constructed. It is only meaningful inside [moduleClass]'s
+ * own `build` block — [augment] never reads the registered appends, so calling it inside [augment]'s
+ * `build` is a silent no-op by design (augmenting an existing class's `<clinit>` is out of scope).
  *
  * `COMPUTE_FRAMES` is used throughout because case-class/enum companion bodies
  * (`productElement`/`productElementName`/`fromOrdinal`/...) are branching by nature, and class-file major
@@ -197,18 +195,17 @@ object ClassFileEditor {
      * Builds a `public final` module class extending [superInternalName] (`java.lang.Object` by default)
      * from scratch: a public static final `MODULE$` field, a private `<init>` that delegates to
      * [superInternalName]'s own constructor (chosen by [superInitDescriptor]; only `()V` and
-     * [DEFAULT_CONSTRUCTOR_MARKER_DESC] — the two real shapes 08-08 measured on real Kotlin sealed-class
+     * [DEFAULT_CONSTRUCTOR_MARKER_DESC] — the two real shapes measured on real Kotlin sealed-class
      * hierarchies — are supported, since those are the only two shapes any caller ever selects), a
      * `<clinit>` assigning `MODULE$`, then [build] for the caller's own members.
      *
-     * 08-08: [superInternalName] is not always `java.lang.Object`. A Kotlin `object` that is itself a
-     * subtype of a real class (e.g. `arrow.core.None : arrow.core.Option()`) needs its Kettle-synthesized
-     * module class to be JVM-assignable to that real parent too — any consumer bytecode that stores or
-     * passes `None$.MODULE$` where `Option` is expected fails JVM bytecode verification unless `None$`
-     * genuinely extends `Option`. See `ModuleFacadeRuntimeBacking`'s own KDoc for how the caller determines
-     * a safe [superInternalName]/
-     * [superInitDescriptor] pair from the real parent `.class` file, degrading to plain `Object` (this
-     * function's pre-08-08 behaviour) whenever no accessible constructor shape can be confirmed.
+     * [superInternalName] is not always `java.lang.Object`: a Kotlin `object` that is itself a subtype of a
+     * real class (e.g. `arrow.core.None : arrow.core.Option()`) needs its Kettle-synthesized module class
+     * to be JVM-assignable to that real parent too — any consumer bytecode that stores or passes
+     * `None$.MODULE$` where `Option` is expected fails JVM bytecode verification unless `None$` genuinely
+     * extends `Option`. See `ModuleFacadeRuntimeBacking`'s own KDoc for how the caller determines a safe
+     * [superInternalName]/[superInitDescriptor] pair from the real parent `.class` file, degrading to plain
+     * `Object` whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
         internalName: String,
@@ -294,9 +291,9 @@ object ClassFileEditor {
      * `PermittedSubclasses` at all is not JVM-enforced, so there is nothing to patch (and adding one where
      * kotlinc chose not to would be a NEW restriction Kettle invented, not a fix).
      *
-     * FIDELITY-12 (`.planning/REQUIREMENTS.md`): [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL
-     * class (e.g. `None$`) that also `extends` a real sealed parent (e.g. `arrow/core/Option`), to give a
-     * Kotlin `object` the `MODULE$`-bearing shape Scala 3's object convention needs. At JVM 17+, kotlinc's
+     * [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL class (e.g. `None$`) that also `extends` a
+     * real sealed parent (e.g. `arrow/core/Option`), to give a Kotlin `object` the `MODULE$`-bearing shape
+     * Scala 3's object convention needs. At JVM 17+, kotlinc's
      * own `PermittedSubclasses` on that parent lists only the REAL Kotlin subclass names it compiled itself
      * -- never Kettle's synthesized facade -- so the JVM's own class-loading verifier rejects the facade
      * outright (`IncompatibleClassChangeError`) the moment it is loaded, unconditionally. This function is

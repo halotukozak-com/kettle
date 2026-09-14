@@ -2,15 +2,15 @@ package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KSourceLocation
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.kind
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 
 /**
  * Proves `MetadataMemberExtractor`'s synthesized data-class member filter (Task 1) and
@@ -28,7 +28,9 @@ class DataEnumSealedExtractionTest {
     private fun classNamed(
         result: MetadataExtractionResult,
         simpleName: String,
-    ) = result.module.files.flatMap { it.classes }.single { it.simpleName == simpleName }
+    ) = result.module.files
+        .flatMap { it.classes }
+        .single { it.simpleName == simpleName }
 
     // --- Task 1: the synthesized data-class / enum member filter ---
 
@@ -65,7 +67,10 @@ class DataEnumSealedExtractionTest {
         val palette = classNamed(result, "Palette")
         val suit = classNamed(result, "Suit")
 
-        assertTrue(palette.properties.isEmpty(), "expected Palette.properties empty, got ${palette.properties.map { it.name }}")
+        assertTrue(
+            palette.properties.isEmpty(),
+            "expected Palette.properties empty, got ${palette.properties.map { it.name }}",
+        )
         assertTrue(suit.properties.isEmpty(), "expected Suit.properties empty, got ${suit.properties.map { it.name }}")
     }
 
@@ -80,14 +85,34 @@ class DataEnumSealedExtractionTest {
         val types = MetadataTypeMapper(index, diagnostics)
         val extractor = MetadataMemberExtractor(types, diagnostics)
         val intType = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
-        val copy = KmFunction("copy").apply { returnType = intType; kind = MemberKind.SYNTHESIZED }
-        val values = KmFunction("values").apply { returnType = intType; kind = MemberKind.SYNTHESIZED }
+        val copy =
+            KmFunction("copy").apply {
+                returnType = intType
+                kind = MemberKind.SYNTHESIZED
+            }
+        val values =
+            KmFunction("values").apply {
+                returnType = intType
+                kind = MemberKind.SYNTHESIZED
+            }
         val nonDataOwner = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
 
         val copyDecl =
-            extractor.extractFunction(copy, "kettle/dataenum/NotAData", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN, owner = nonDataOwner)
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(
+                    copy,
+                    "kettle/dataenum/NotAData",
+                    owner = nonDataOwner,
+                )
+            }
         val valuesDecl =
-            extractor.extractFunction(values, "kettle/dataenum/NotAData", TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN, owner = nonDataOwner)
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+                extractor.extractFunction(
+                    values,
+                    "kettle/dataenum/NotAData",
+                    owner = nonDataOwner,
+                )
+            }
 
         assertNotNull(copyDecl, "a non-data owner's own 'copy' member must survive the filter")
         assertNotNull(valuesDecl, "a non-data owner's own 'values' member must survive the filter")

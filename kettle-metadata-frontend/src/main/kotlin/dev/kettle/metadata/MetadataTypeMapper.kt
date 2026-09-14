@@ -34,22 +34,59 @@ import kotlin.metadata.isValue
  */
 private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
     setOf(
-        "kotlin/Any", "kotlin/Nothing", "kotlin/Boolean", "kotlin/Char", "kotlin/Byte", "kotlin/Short",
-        "kotlin/Int", "kotlin/Long", "kotlin/Float", "kotlin/Double", "kotlin/String", "kotlin/CharSequence",
-        "kotlin/Comparable", "kotlin/Number", "kotlin/Throwable", "kotlin/Array", "kotlin/Enum",
-        "kotlin/Annotation", "kotlin/Iterable", "kotlin/Collection", "kotlin/List", "kotlin/Set", "kotlin/Map",
-        "kotlin/MutableIterable", "kotlin/MutableCollection", "kotlin/MutableList", "kotlin/MutableSet",
-        "kotlin/MutableMap", "kotlin/ByteArray", "kotlin/IntArray", "kotlin/LongArray", "kotlin/ShortArray",
-        "kotlin/FloatArray", "kotlin/DoubleArray", "kotlin/CharArray", "kotlin/BooleanArray",
+        "kotlin/Any",
+        "kotlin/Nothing",
+        "kotlin/Boolean",
+        "kotlin/Char",
+        "kotlin/Byte",
+        "kotlin/Short",
+        "kotlin/Int",
+        "kotlin/Long",
+        "kotlin/Float",
+        "kotlin/Double",
+        "kotlin/String",
+        "kotlin/CharSequence",
+        "kotlin/Comparable",
+        "kotlin/Number",
+        "kotlin/Throwable",
+        "kotlin/Array",
+        "kotlin/Enum",
+        "kotlin/Annotation",
+        "kotlin/Iterable",
+        "kotlin/Collection",
+        "kotlin/List",
+        "kotlin/Set",
+        "kotlin/Map",
+        "kotlin/MutableIterable",
+        "kotlin/MutableCollection",
+        "kotlin/MutableList",
+        "kotlin/MutableSet",
+        "kotlin/MutableMap",
+        "kotlin/ByteArray",
+        "kotlin/IntArray",
+        "kotlin/LongArray",
+        "kotlin/ShortArray",
+        "kotlin/FloatArray",
+        "kotlin/DoubleArray",
+        "kotlin/CharArray",
+        "kotlin/BooleanArray",
         // The same compiler built-in classifiers above, under their `kotlin/collections/...`
         // fully-qualified metadata spelling -- measured to appear literally this way (not the short
         // `kotlin/List`-style form already in this set) at some real call sites. Both spellings name the
         // identical no-physical-.class built-in; this is not a second type, just the long form Kotlin's own
         // compiler also emits.
-        "kotlin/collections/Iterable", "kotlin/collections/Collection", "kotlin/collections/List",
-        "kotlin/collections/Set", "kotlin/collections/Map", "kotlin/collections/Map.Entry",
-        "kotlin/collections/Iterator", "kotlin/collections/MutableIterator", "kotlin/collections/MutableIterable",
-        "kotlin/collections/MutableCollection", "kotlin/collections/MutableList", "kotlin/collections/MutableSet",
+        "kotlin/collections/Iterable",
+        "kotlin/collections/Collection",
+        "kotlin/collections/List",
+        "kotlin/collections/Set",
+        "kotlin/collections/Map",
+        "kotlin/collections/Map.Entry",
+        "kotlin/collections/Iterator",
+        "kotlin/collections/MutableIterator",
+        "kotlin/collections/MutableIterable",
+        "kotlin/collections/MutableCollection",
+        "kotlin/collections/MutableList",
+        "kotlin/collections/MutableSet",
         "kotlin/collections/MutableMap",
     )
 
@@ -63,7 +100,8 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
  */
 private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
 
-private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this)
+private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
+    this in KOTLIN_BUILTIN_CLASSIFIERS || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
 /**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
@@ -75,17 +113,17 @@ private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN
  * caller can hold on to the "before push" scope value and use it after the pushed declaration's frame has
  * gone out of scope — that is what "popping" means here, since there is no in-place pop operation.
  */
-class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
+class TypeParameterScope private constructor(
+    private val frames: List<Map<Int, String>>,
+) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
     fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(frames + params.associate { it.id to it.name })
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
-    fun nameOf(id: Int): String? {
-        for (i in frames.indices.reversed()) {
-            frames[i][id]?.let { return it }
+    fun nameOf(id: Int): String? =
+        frames.indices.reversed().firstNotNullOfOrNull { i ->
+            frames[i][id]
         }
-        return null
-    }
 
     companion object {
         val EMPTY: TypeParameterScope = TypeParameterScope(emptyList())
@@ -114,14 +152,17 @@ class MetadataTypeMapper(
      * The one place `abbreviatedType` would ever matter (recovering the alias name itself, not its
      * expansion) is out of this function's scope.
      */
-    fun toKTypeRef(
-        type: KmType,
-        scope: TypeParameterScope,
-        location: KSourceLocation,
-    ): KTypeRef =
-        when (val classifier = type.classifier) {
-            is KmClassifier.TypeParameter -> typeParameterRef(classifier.id, scope, location)
-            is KmClassifier.Class -> classifierRef(classifier.name, type, scope, location)
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmType.toK(): KTypeRef =
+        when (val classifier = classifier) {
+            is KmClassifier.TypeParameter -> {
+                typeParameterRef(classifier.id)
+            }
+
+            is KmClassifier.Class -> {
+                classifierRef(classifier.name, this)
+            }
+
             is KmClassifier.TypeAlias -> {
                 // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
                 // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
@@ -130,37 +171,29 @@ class MetadataTypeMapper(
                 diagnostics.skip(
                     classifier.name,
                     "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
-                    location,
                 )
-                classifierRef(classifier.name, type, scope, location)
+                classifierRef(classifier.name, this)
             }
         }
 
-    private fun typeParameterRef(
-        id: Int,
-        scope: TypeParameterScope,
-        location: KSourceLocation,
-    ): KTypeRef {
-        val name = scope.nameOf(id)
-        if (name == null) {
-            diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id", location)
-            return KTypeRef.typeParameter("T$id")
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun typeParameterRef(id: Int): KTypeRef =
+        scope.nameOf(id)?.let(KTypeRef::typeParameter) ?: run {
+            diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
+            KTypeRef.typeParameter("T$id")
         }
-        return KTypeRef.typeParameter(name)
-    }
 
+    context(location: KSourceLocation, scope: TypeParameterScope)
     private fun classifierRef(
         name: ClassName,
         type: KmType,
-        scope: TypeParameterScope,
-        location: KSourceLocation,
     ): KTypeRef {
         val (packageName, simpleName) = splitClassName(name)
         val typeArguments =
             type.arguments.mapNotNull { projection ->
                 // `KmTypeProjection.STAR` (`*`) has a null `.type` and is DROPPED here, mirroring IR's own
                 // `typeOrNull == null` drop for a star projection.
-                projection.type?.let { toKTypeRef(it, scope, location) }
+                projection.type?.toK()
             }
         // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
         // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
@@ -173,7 +206,7 @@ class MetadataTypeMapper(
         if (resolved == null && !name.isKnownUnbackedBuiltin()) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
             // alone (packageName/simpleName are always available from the ClassName itself).
-            diagnostics.skip(name, "unresolved classifier on the classpath", location)
+            diagnostics.skip(name, "unresolved classifier on the classpath")
         }
         val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
         val isValueClass = kmClass?.isValue == true
@@ -188,22 +221,20 @@ class MetadataTypeMapper(
             // candidate for this read, but this reads the primary constructor's single parameter instead,
             // mirroring `IrModuleExtractor.toKTypeRef`'s own `primaryConstructor?.parameters?.singleOrNull{...}`
             // shape exactly.
-            valueClassUnderlying = if (isValueClass) valueClassUnderlyingOf(kmClass, location) else null,
-            valueClassHasExtraSupertype = if (isValueClass) kmClass.supertypes.any { !it.isKotlinAny() } else false,
+            valueClassUnderlying = if (isValueClass) valueClassUnderlyingOf(kmClass) else null,
+            valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
         )
     }
 
     /** Resolves a value class's single primary-constructor parameter type. */
-    private fun valueClassUnderlyingOf(
-        kmClass: KmClass,
-        location: KSourceLocation,
-    ): KTypeRef? {
+    context(location: KSourceLocation)
+    private fun valueClassUnderlyingOf(kmClass: KmClass): KTypeRef? {
         val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary } ?: return null
         val param = primaryCtor.valueParameters.singleOrNull() ?: return null
         // A fresh scope rooted at the RESOLVED class's own type parameters — this is a foreign class read
         // via cross-class resolution, so the caller's scope (a different declaration entirely) does not apply.
         val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)
-        return toKTypeRef(param.type, ownScope, location)
+        return with(ownScope) { param.type.toK() }
     }
 
     /** True when [this] type's classifier is exactly `kotlin/Any` — used by [classifierRef] to decide
@@ -231,32 +262,33 @@ class MetadataTypeMapper(
      * `MetadataClassExtractor`'s own already-documented `kotlin.Any` implicit-superclass rule -- the same
      * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
      */
-    fun toKTypeParam(
-        param: KmTypeParameter,
-        scope: TypeParameterScope,
-        location: KSourceLocation,
-    ): KTypeParam =
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmTypeParameter.toK(): KTypeParam =
         KTypeParam(
-            name = param.name,
-            variance = toKVariance(param.variance),
+            name = name,
+            variance = variance.toK(),
             upperBounds =
-                param.upperBounds.takeIf { it.isNotEmpty() }?.map { toKTypeRef(it, scope, location) }
+                upperBounds.takeIf { it.isNotEmpty() }?.map {
+                    with(scope) {
+                        it.toK()
+                    }
+                }
                     // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
                     // per the language spec -- confirmed here by direct equality against the IR oracle's own
                     // synthesized bound.
                     ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
-            isReified = param.isReified,
+            isReified = isReified,
         )
 
-    fun toKValueParam(
-        param: KmValueParameter,
-        scope: TypeParameterScope,
-        location: KSourceLocation,
-    ): KValueParam =
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    fun KmValueParameter.toK(): KValueParam =
         KValueParam(
-            name = param.name,
-            type = toKTypeRef(param.type, scope, location),
-            hasDefault = param.declaresDefaultValue,
+            name = name,
+            type =
+                with(scope) {
+                    type.toK()
+                },
+            hasDefault = declaresDefaultValue,
         )
 
     /** Mirrors `IrModuleExtractor.toKVisibility`'s own defensive `else -> KVisibility.PUBLIC` catch-all
@@ -264,8 +296,8 @@ class MetadataTypeMapper(
      * match — still hidden from a Scala consumer). `Visibility.LOCAL` is structurally unreachable at this
      * layer (a local declaration lives inside a function body, which metadata does not model at all) but
      * falls through the same defensive `else`, per this project's "never assume, always defend" convention. */
-    fun toKVisibility(visibility: Visibility): KVisibility =
-        when (visibility) {
+    fun Visibility.toK(): KVisibility =
+        when (this) {
             Visibility.PUBLIC -> KVisibility.PUBLIC
             Visibility.PROTECTED -> KVisibility.PROTECTED
             Visibility.INTERNAL -> KVisibility.INTERNAL
@@ -277,8 +309,8 @@ class MetadataTypeMapper(
     /** Declaration-site (or use-site projection) variance, carried verbatim in both directions:
      * `Crate<out T>`'s `T` is `KmVariance.OUT`, `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three
      * cases map 1:1 onto `KVariance`'s. */
-    fun toKVariance(variance: KmVariance): KVariance =
-        when (variance) {
+    fun KmVariance.toK(): KVariance =
+        when (this) {
             KmVariance.INVARIANT -> KVariance.INVARIANT
             KmVariance.IN -> KVariance.IN
             KmVariance.OUT -> KVariance.OUT
