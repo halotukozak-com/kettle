@@ -1,0 +1,23 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-companion-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-165449002913908078/companion-fixture-derived.jar
+skipped (2): [kettle: kettle/companion/Envelope$.invoke expected kettle/companion/Envelope$Companion.invoke(Ljava/lang/String;I)Lkettle/companion/Envelope;, but that host declares under 'invoke': [], kettle: expected kettle/companion/Envelope$Companion.invoke(Ljava/lang/String;I)Lkettle/companion/Envelope;, but that host declares no such member (the real operator method genuinely does not exist); skipped]
+derived .tasty entries: [kettle/companion/Envelope.tasty, kettle/companion/Signal.tasty]
+
+compiled source:
+package kettle.consumer.companion
+object Companion01Probe {
+  def readyCode(): Int = kettle.companion.Signal.READY.code
+  def doneCode(): Int = kettle.companion.Signal.DONE.code
+  def plainCode(): Int = kettle.companion.Signal.PLAIN.code
+}
+
+compile result.success = true
+compile result.errorCount = 0
+FULL COMPILER OUTPUT:
+
+
+execution outcomes:
+  readyCode -> SUCCEEDED: 1
+  doneCode -> SUCCEEDED: 2
+  plainCode -> SUCCEEDED: 3
