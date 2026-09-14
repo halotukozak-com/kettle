@@ -522,6 +522,28 @@ val companionFixtureElements =
     }
 artifacts.add(companionFixtureElements.name, companionFixtureJar)
 
+// Phase 39 / DEFAULTBRIDGE-01: the default-parameter-bridge fixture (`kettle.defaultbridge.*`) -- a real,
+// kotlinc-compiled extension function with a trailing default parameter typed as an
+// architecturally-unobtainable phantom marker (mirrors kotlinx-datetime's own `OverloadMarker` shape),
+// plus a non-diverging non-extension negative control. Same non-purity-scanned, plain-kotlinc shape as
+// every fixture above.
+val defaultBridgeFixture: SourceSet = sourceSets.create("defaultBridgeFixture")
+
+val defaultBridgeFixtureJar =
+    tasks.register<Jar>("defaultBridgeFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*) Phase 39 consumes."
+        archiveClassifier.set("default-bridge-fixture")
+        from(defaultBridgeFixture.output)
+    }
+
+val defaultBridgeFixtureElements =
+    configurations.create("defaultBridgeFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(defaultBridgeFixtureElements.name, defaultBridgeFixtureJar)
+
 // Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
 // real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
@@ -672,6 +694,7 @@ dependencies {
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
     "companionFixtureImplementation"(kotlin("stdlib"))
+    "defaultBridgeFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
@@ -719,6 +742,7 @@ tasks.test {
     inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
     inputs.files(companionFixtureJar).withPropertyName("companionFixtureJar")
+    inputs.files(defaultBridgeFixtureJar).withPropertyName("defaultBridgeFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
@@ -790,6 +814,12 @@ tasks.test {
                 "-Dkettle.companionEvidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/38-companion-surface-backing/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.defaultBridgeFixture.jar=" +
+                    defaultBridgeFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.defaultBridgeEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/39-default-parameter-bridge-exposure/evidence")
                         .asFile.absolutePath,
             )
         },

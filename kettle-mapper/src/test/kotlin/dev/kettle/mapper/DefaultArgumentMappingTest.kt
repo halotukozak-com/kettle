@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test
 private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
 private val STRING_REF = KTypeRef("kotlin", "String")
+private val MARKER_REF = KTypeRef(PKG, "Marker")
 
 /**
  * DEFARG-02 coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
@@ -37,6 +38,15 @@ class DefaultArgumentMappingTest {
     }
 
     private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef!!.methods
+
+    // DEFAULTBRIDGE-01 (39-02): the top-level/file-facade sibling of mapHolder/methods above -- mirrors
+    // ExtensionMappingTest's own topLevelFunctions helper shape.
+    private fun mapFileTopLevel(fn: KFunctionDecl): MappedModule {
+        val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
+        return mapModule(KModule(listOf(file)))
+    }
+
+    private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units.single().unit.objectDef!!.methods
 
     @Test
     fun `a trailing default run still produces exactly the pre-DEFARG-02 overload set`() {
@@ -176,8 +186,11 @@ class DefaultArgumentMappingTest {
 
     @Test
     fun `abstract members, extension functions and contextual functions still get no overload at all`() {
-        // An extension function with a non-trailing default: the inherited exclusion guard returns the
-        // full-arity primary only, no synthesized overload.
+        // DEFAULTBRIDGE-01 (39-02): this pins the NARROWER, still-excluded sub-case -- a CLASS-MEMBER
+        // extension function (mapHolder's own jvmOwnerIsStatic = false shape), never the top-level/
+        // file-facade shape the test below (mapFileTopLevel) now covers. The relaxed gate is
+        // `receiverParam == null || jvmOwnerIsStatic`; for this shape both operands are false, so the
+        // exclusion is unchanged.
         val result =
             mapHolder(
                 KFunctionDecl(
@@ -193,5 +206,35 @@ class DefaultArgumentMappingTest {
             )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(1, result.methods().count { it.name == "ext" })
+    }
+
+    @Test
+    fun `a top-level extension function with a trailing default parameter synthesizes a reduced-arity overload`() {
+        // DEFAULTBRIDGE-01 (39-02): fun Box.describe(prefix: String, marker: Marker = Marker.INSTANCE): String
+        // -- a top-level/file-facade extension function (jvmOwnerIsStatic = true at mapFile's own top-level-
+        // function call site). TODAY (pre-fix) the `receiverParam == null` gate excludes this shape entirely,
+        // so only 1 overload (the uncallable full-arity primary) is produced -- this is the RED assertion.
+        val result =
+            mapFileTopLevel(
+                KFunctionDecl(
+                    "describe",
+                    STRING_REF,
+                    valueParameters =
+                        listOf(
+                            KValueParam("prefix", STRING_REF),
+                            KValueParam("marker", MARKER_REF, hasDefault = true),
+                        ),
+                    extensionReceiver = KValueParam("self", INT_REF),
+                ),
+            )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.facadeMethods().filter { it.name == "describe" }
+        assertEquals(
+            listOf(listOf("prefix", "marker"), listOf("prefix")),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val reduced = overloads.single { it.params.map { p -> p.name } == listOf("prefix") }
+        assertEquals(2, reduced.defaultForward?.mask)
+        assertEquals(listOf("marker"), reduced.defaultForward?.droppedParams?.map { it.name })
     }
 }
