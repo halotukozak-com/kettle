@@ -1,0 +1,89 @@
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processTestResources NO-SOURCE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-testkit:jar UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+
+> Task :kettle-tasty-emitter:compileTestKotlin FAILED
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:3:37 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:30:28 Unresolved reference 'FieldForwarder'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:108:20 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:113:22 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:116:27 None of the following candidates is applicable:
+
+fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun <T : Comparable<T>, R : ClosedRange<T>, Iterable<T>> R.contains(element: T?): Boolean
+
+fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean:
+  Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun <T : Comparable<T>, R : OpenEndRange<T>, Iterable<T>> R.contains(element: T?): Boolean
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:121:22 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:128:22 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:135:22 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:145:9 Unresolved reference 'CompanionFieldRuntimeBacking'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:165:17 No parameter with name 'fieldForwarders' found.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt:165:35 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1084:17 No parameter with name 'fieldForwarders' found.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1085:21 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1086:44 Unresolved reference 'FieldForwarder'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1104:27 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1104:85 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1133:30 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1133:81 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1134:26 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1135:37 Unresolved reference 'name'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1136:55 Unresolved reference 'fieldOwnerInternalName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1137:37 Unresolved reference 'fieldName'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1166:25 Unresolved reference 'fieldForwarders'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt:1166:81 Unresolved reference 'fieldForwarders'.
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-tasty-emitter:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 4s
+13 actionable tasks: 1 executed, 12 up-to-date
+EXIT:1
