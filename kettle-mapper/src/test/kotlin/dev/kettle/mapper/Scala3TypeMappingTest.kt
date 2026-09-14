@@ -478,7 +478,7 @@ class Scala3TypeMappingTest {
         descriptor: String,
     ) {
         val mapped = KTypeRef("kotlin", kotlinSimpleName).toScala3()
-        assertEquals(descriptor, JvmErasure.descriptorOf(mapped), "kotlin.$kotlinSimpleName erasure")
+        assertEquals(descriptor, JvmErasure.descriptorOf(mapped to emptyMap()), "kotlin.$kotlinSimpleName erasure")
     }
 
     @ParameterizedTest
