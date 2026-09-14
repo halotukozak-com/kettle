@@ -372,7 +372,17 @@ sentinel parameter.
      real JVM execution, both Scala 3 matrix legs.
   4. No regression to functions already correctly deriving default arguments via the existing v1.1
      DEFARG-01/02/03 mechanism.
-**Plans**: TBD
+**Plans**: 4 plans
+- [ ] 39-01-PLAN.md — emitter generalization: DefaultReceiverSource.LOAD_LEADING_PARAM, receiver-aware
+  buildDefaultForwarder + emitBody slot alignment + sidecar plumbing (kettle-tasty-emitter only, unit-level
+  proof, no mapper change)
+- [ ] 39-02-PLAN.md — mapper gate relaxation (receiverParam == null || jvmOwnerIsStatic) + a new synthetic
+  defaultBridgeFixture + its own rung-3 proof, both matrix legs
+- [ ] 39-03-PLAN.md — the milestone's own hard acceptance bar: extends the already-committed
+  KotlinxDatetimeConsumerProofTest.kt with a seventh, hard-asserted method against real
+  kotlinx-datetime-jvm:0.8.0, both matrix legs
+- [ ] 39-04-PLAN.md — CLOSING: full blanket gate, frozen-boundary proof, 39-GATE-EVIDENCE.md, DEFAULTBRIDGE-01
+  tick
 
 ### Phase 40: Generic-Array Vararg Support
 **Goal**: A Kotlin `vararg` parameter of a generic array type (`kotlin.Array<T>`) is consumable from Scala
@@ -460,7 +470,7 @@ ROADMAP CREATED 2026-09-12).
 | 36. Per-Unit Derivation Robustness                | v1.5      | 2/2            | Complete    | 2026-09-12 |
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
-| 39. Default-Parameter Bridge Exposure             | v1.5      | 0/TBD          | Not started | -          |
+| 39. Default-Parameter Bridge Exposure             | v1.5      | 0/4            | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
