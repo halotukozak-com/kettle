@@ -111,8 +111,9 @@ internal object DefaultForwarderRuntimeBacking {
      * real `$default`, and return its result directly (same return type, no conversion). Slot 0 is always
      * this NEW method's own `this` (every default-forwarder method is an INSTANCE method, whether it lands
      * on a facade/module/companion class or directly on a real root class); the supplied params start at
-     * slot 1 regardless of the receiver argument, which is pushed onto the operand stack, not read from a
-     * slot.
+     * slot 1, UNLESS [DefaultReceiverSource.LOAD_LEADING_PARAM] (DEFAULTBRIDGE-01) itself occupies slot 1 as
+     * this NEW method's own leading declared parameter — every other [RuntimeBackingSpec.DefaultReceiverSource]
+     * pushes its receiver argument onto the operand stack instead, never consuming a local slot.
      *
      * For a strict TRAILING drop the "walk original positions" order and the pre-DEFARG-02 "all supplied,
      * then all dropped-at-the-end" order coincide, so the emitted bytecode is BYTE-IDENTICAL to the
@@ -126,6 +127,13 @@ internal object DefaultForwarderRuntimeBacking {
         forwarder: RuntimeBackingSpec.DefaultForwarder,
     ) {
         with(mv) {
+            // FIDELITY-01 / DEFARG-02: dummies must be interleaved at each dropped parameter's ORIGINAL
+            // declaration position, not appended at the end. For a strict TRAILING drop the two orders
+            // coincide (which is why the pre-DEFARG-02 code was correct for FIDELITY-01a); for a NON-trailing
+            // drop they do not, and appending would call `$default` with permuted arguments -- a silently
+            // wrong result whenever the permuted parameters share a JVM type, a VerifyError otherwise.
+            val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
+
             when (forwarder.receiverSource) {
                 DefaultReceiverSource.NONE -> {}
                 DefaultReceiverSource.ALOAD_THIS -> visitVarInsn(Opcodes.ALOAD, 0)
@@ -142,14 +150,12 @@ internal object DefaultForwarderRuntimeBacking {
                         },
                         "L${forwarder.hostInternalName};",
                     )
+                // DEFAULTBRIDGE-01: this new method's OWN first declared parameter (local slot 1, exactly
+                // where a receiver parameter lands on an instance method whose slot 0 is `this`) IS the
+                // receiver -- never `this`/`GETSTATIC`, the only shapes every other case above reads from.
+                DefaultReceiverSource.LOAD_LEADING_PARAM -> visitVarInsn(defaultArgTypes[0].getOpcode(Opcodes.ILOAD), 1)
             }
 
-            // FIDELITY-01 / DEFARG-02: dummies must be interleaved at each dropped parameter's ORIGINAL
-            // declaration position, not appended at the end. For a strict TRAILING drop the two orders
-            // coincide (which is why the pre-DEFARG-02 code was correct for FIDELITY-01a); for a NON-trailing
-            // drop they do not, and appending would call `$default` with permuted arguments -- a silently
-            // wrong result whenever the permuted parameters share a JVM type, a VerifyError otherwise.
-            val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
             val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
             // `$default`'s trailing two arguments are always (int mask, java.lang.Object marker).
             val originalParamCount = defaultArgTypes.size - receiverCount - 2
@@ -160,7 +166,7 @@ internal object DefaultForwarderRuntimeBacking {
                 "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                     "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
             }
-            var slot = 1
+            var slot = 1 + if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0
             var droppedIndex = 0
             for (i in 0 until originalParamCount) {
                 if (forwarder.mask and (1 shl i) != 0) {
