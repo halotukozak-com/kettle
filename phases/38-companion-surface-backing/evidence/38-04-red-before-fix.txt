@@ -1,0 +1,213 @@
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-mapper:processTestResources NO-SOURCE
+> Task :kettle-tasty-emitter:processTestResources NO-SOURCE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureKotlin UP-TO-DATE
+> Task :kettle-testkit:compileExtContextFixtureJava NO-SOURCE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-testkit:processExtContextFixtureResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-testkit:extContextFixtureClasses UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-testkit:extContextFixtureJar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-testkit:compileKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-testkit:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-mapper:compileTestKotlin
+> Task :kettle-mapper:compileTestJava NO-SOURCE
+> Task :kettle-mapper:testClasses UP-TO-DATE
+> Task :kettle-tasty-emitter:compileTestKotlin
+> Task :kettle-tasty-emitter:compileTestJava NO-SOURCE
+> Task :kettle-tasty-emitter:testClasses UP-TO-DATE
+
+> Task :kettle-mapper:test
+
+JvmNameAlternateMemberTest > NEGATIVE CONTROL C -- a NON-operator function's JvmName divergence still gets an alternate-name member() FAILED
+    org.opentest4j.AssertionFailedError at JvmNameAlternateMemberTest.kt:96
+
+JvmNameAlternateMemberTest > an JvmName-renamed operator invoke gets THREE members -- invoke, apply and its real name create() FAILED
+    org.opentest4j.AssertionFailedError at JvmNameAlternateMemberTest.kt:49
+
+245 tests completed, 2 failed
+
+> Task :kettle-mapper:test FAILED
+
+> Task :kettle-tasty-emitter:test
+
+RuntimeBackingSpecTest > PLAIN_ACCESSORS spec render-parse round-trips() PASSED
+
+RuntimeBackingSpecTest > an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly() PASSED
+
+RuntimeBackingSpecTest > FIDELITY-09 -- a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder() PASSED
+
+RuntimeBackingSpecTest > render uses the forwarder's hostName, not its name, when the two differ -- FIDELITY-10() PASSED
+
+RuntimeBackingSpecTest > COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name() FAILED
+    org.opentest4j.AssertionFailedError: must target the real JvmName, NOT the Kotlin operator name 'invoke' ==> expected: <create> but was: <invoke>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+        at app//dev.kettle.emitter.RuntimeBackingSpecTest.COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name(RuntimeBackingSpecTest.kt:1247)
+
+RuntimeBackingSpecTest > render produces one forwarder line per member, static and instance both readable, and parse round-trips it() PASSED
+
+RuntimeBackingSpecTest > writeTo a class combining constructor properties and a defaulted member method writes TWO DISTINCT sidecars, not one overwriting the other(Path) PASSED
+
+RuntimeBackingSpecTest > render-parse round-trips a copyoverload line, including the empty-list sentinel() PASSED
+
+RuntimeBackingSpecTest > writeTo a plain class-object unit now writes a MODULE_FACADE sidecar for its companion -- companion-facade gap closed 2026-08-29(Path) PASSED
+
+RuntimeBackingSpecTest > writeTo an outer unit with a nested case class writes one disambiguated sidecar per spec(Path) PASSED
+
+RuntimeBackingSpecTest > a mixed alphanumeric-plus-symbolic alias name is encoded per character, the alphanumeric prefix left untouched() PASSED
+
+RuntimeBackingSpecTest > a plain object's own method with a trailing default gets GETSTATIC_INSTANCE receiver source() PASSED
+
+RuntimeBackingSpecTest > of returns a CASE spec listing accessors in constructor order() PASSED
+
+RuntimeBackingSpecTest > FIDELITY-09 -- a data class with a companion declaring nothing beyond apply-unapply gets no forwarders() PASSED
+
+RuntimeBackingSpecTest > FIDELITY-11 -- a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed() PASSED
+
+RuntimeBackingSpecTest > a single context parameter is placed FIRST in the forwarder descriptor() PASSED
+
+RuntimeBackingSpecTest > context, then receiver, then regular -- matching the measured kotlinc erasure order() PASSED
+
+RuntimeBackingSpecTest > render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09() PASSED
+
+RuntimeBackingSpecTest > writeTo a plain object-only unit now writes a MODULE_FACADE sidecar -- 08-05 closes the null gap(Path) PASSED
+
+RuntimeBackingSpecTest > writeTo a case-class unit writes a kettle-backing sidecar and returns its path(Path) PASSED
+
+RuntimeBackingSpecTest > a method with NO context parameters produces exactly the pre-CTXREC-01 descriptor -- regression() PASSED
+
+RuntimeBackingSpecTest > a top-level function's trailing-default overload gets a MODULE_FACADE defaultForwarders entry() PASSED
+
+RuntimeBackingSpecTest > allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01() PASSED
+
+RuntimeBackingSpecTest > a context parameter whose type has no JVM descriptor makes the forwarder SKIPPED, not wrongly emitted() PASSED
+
+RuntimeBackingSpecTest > parse of a rendered enum spec round-trips() PASSED
+
+RuntimeBackingSpecTest > render produces the exact case-class sidecar text() PASSED
+
+RuntimeBackingSpecTest > parse of a rendered case-class spec round-trips() PASSED
+
+RuntimeBackingSpecTest > render-parse round-trips an operatoralias line, with and without the companion suffix() PASSED
+
+RuntimeBackingSpecTest > two context parameters are placed in order, both ahead of the regular parameter() PASSED
+
+RuntimeBackingSpecTest > a sidecar with no fieldforwarder line parses to an empty fieldForwarders list -- backward compatibility() PASSED
+
+RuntimeBackingSpecTest > of now returns the unit's OWN companion facade spec, never a nested one -- companion-facade gap closed 2026-08-29() PASSED
+
+RuntimeBackingSpecTest > render produces the exact enum sidecar text() PASSED
+
+RuntimeBackingSpecTest > COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName() PASSED
+
+RuntimeBackingSpecTest > a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source() PASSED
+
+RuntimeBackingSpecTest > of returns an ENUM spec listing entries in ordinal order() PASSED
+
+RuntimeBackingSpecTest > a plain class with no ctor properties still gets a DEFAULT_FORWARD spec when a method has a trailing default -- closes the pre-existing null gap() PASSED
+
+RuntimeBackingSpecTest > of returns a MODULE_FACADE spec for a plain class's own companion -- neither case nor enum semantics() PASSED
+
+RuntimeBackingSpecTest > allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec() PASSED
+
+RuntimeBackingSpecTest > a companion's own operator member function gets GETSTATIC_COMPANION_FIELD receiver source() PASSED
+
+RuntimeBackingSpecTest > allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path() PASSED
+
+RuntimeBackingSpecTest > COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method() PASSED
+
+RuntimeBackingSpecTest > FIDELITY-10 -- a facade's val property gets a forwarder whose hostName is the getter convention name() PASSED
+
+RuntimeBackingSpecTest > COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method() FAILED
+    org.opentest4j.AssertionFailedError: expected: <create> but was: <invoke>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+        at app//dev.kettle.emitter.RuntimeBackingSpecTest.COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method(RuntimeBackingSpecTest.kt:1198)
+
+RuntimeBackingSpecTest > FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec() PASSED
+
+RuntimeBackingSpecTest > parse rejects text whose first line is not the format header() PASSED
+
+RuntimeBackingSpecTest > render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01() PASSED
+
+RuntimeBackingSpecTest > an ordinary class member method's trailing-default overload gets its own DEFAULT_FORWARD spec targeting the root class directly() PASSED
+
+RuntimeBackingSpecTest > of returns a MODULE_FACADE spec for a plain object and for the package facade -- 08-05 closes the null gap() PASSED
+
+RuntimeBackingSpecTest > render-parse round-trips a defaultforward line, with and without the companion suffix() PASSED
+
+RuntimeBackingSpecTest > render carries the optional mangled token, and parse round-trips it -- VALCLASS-01() PASSED
+
+RuntimeBackingSpecTest > writeTo an enum unit writes a kettle-backing sidecar and returns its path(Path) PASSED
+
+OperatorAliasRuntimeBackingSpecTest > ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control() PASSED
+
+OperatorAliasRuntimeBackingSpecTest > the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline() PASSED
+
+OperatorAliasRuntimeBackingSpecTest > allFor produces a Forwarder -- not an OperatorAlias -- for the extension operator, with the real receiver-inclusive descriptor() PASSED
+
+OperatorAliasRuntimeBackingSpecTest > a companion-object operator member (receiverless, NOT an extension) still builds an OperatorAlias exactly as before -- zero regression() PASSED
+
+OperatorAliasRuntimeBackingSpecTest > ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control() PASSED
+
+56 tests completed, 2 failed
+
+> Task :kettle-tasty-emitter:test FAILED
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':kettle-mapper:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mapper/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':kettle-tasty-emitter:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+BUILD FAILED in 6s
+16 actionable tasks: 4 executed, 12 up-to-date
