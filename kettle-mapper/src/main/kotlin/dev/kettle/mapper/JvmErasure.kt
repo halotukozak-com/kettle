@@ -54,12 +54,10 @@ internal object JvmErasure {
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
     fun internalNameOf(ref: Scala3TypeRef): String {
         val owner = ref.owner
-        return if (owner != null) {
-            internalNameOf(owner) + "$" + ref.simpleName
-        } else if (ref.packageName.isEmpty()) {
-            ref.simpleName
-        } else {
-            ref.packageName.replace('.', '/') + "/" + ref.simpleName
+        return when {
+            owner != null -> internalNameOf(owner) + "$" + ref.simpleName
+            ref.packageName.isEmpty() -> ref.simpleName
+            else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
         }
     }
 
@@ -73,30 +71,35 @@ internal object JvmErasure {
     fun descriptorOf(
         ref: Scala3TypeRef,
         typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-    ): String {
-        if (ref.isTypeParamRef) {
-            val bound = typeParamBounds[ref.simpleName] ?: return OBJECT_DESCRIPTOR
-            return descriptorOf(bound, emptyMap())
-        }
-        if (ref.isNested) return "L${internalNameOf(ref)};"
-
-        PRIMITIVES[ref.dottedName]?.let { return it }
-        REFERENCE_ALIASES[ref.dottedName]?.let { return it }
-
-        if (ref.isApplied) {
-            if (ref.simpleName == "Array") {
-                require(ref.typeArguments.size == 1) {
-                    "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                        "${ref.typeArguments.size} for ${ref.dottedName}"
-                }
-                return "[" + descriptorOf(ref.typeArguments[0])
+    ): String =
+        when {
+            ref.isTypeParamRef -> {
+                typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
             }
-            return descriptorOf(ref.copy(typeArguments = emptyList()))
-        }
 
-        val internalPackage = if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
-        return "L$internalPackage${ref.simpleName};"
-    }
+            ref.isNested -> {
+                "L${internalNameOf(ref)};"
+            }
+
+            else -> {
+                PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
+                    ?: if (ref.isApplied) {
+                        if (ref.simpleName == "Array") {
+                            require(ref.typeArguments.size == 1) {
+                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                                    "${ref.typeArguments.size} for ${ref.dottedName}"
+                            }
+                            "[" + descriptorOf(ref.typeArguments[0])
+                        } else {
+                            descriptorOf(ref.copy(typeArguments = emptyList()))
+                        }
+                    } else {
+                        val internalPackage =
+                            if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                        "L$internalPackage${ref.simpleName};"
+                    }
+            }
+        }
 
     /** Name + erased parameter descriptors — the JVM's own overload identity. The RETURN type is
      *  deliberately excluded: the JVM permits two methods differing only in return type, but scalac will

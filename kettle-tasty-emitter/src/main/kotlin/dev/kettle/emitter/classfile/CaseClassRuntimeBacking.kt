@@ -14,29 +14,28 @@ import org.objectweb.asm.Type
  * kotlinc's own root class (`Point` — `x`/`y`/`_1`/`_2`/`copy`/`canEqual`/`productArity`/`productPrefix`/
  * `productElement`/`productElementName`/`productIterator`/`productElementNames`).
  *
- * Every shape here is measured verbatim from real scalac 3.3.8 output — see 04-11-PLAN.md
- * `<bytecode_spec>`. This is a second ASM-importing file (beyond [ClassFileEditor]) by necessity: method
- * BODIES for a branching runtime protocol need `Type`/`Label`/`Opcodes` directly, not just the
- * declaration-level `Emitter` surface [ClassFileEditor] exposes.
+ * Every shape here is measured verbatim from real scalac output. This is a second ASM-importing file
+ * (beyond [ClassFileEditor]) by necessity: method BODIES for a branching runtime protocol need
+ * `Type`/`Label`/`Opcodes` directly, not just the declaration-level `Emitter` surface [ClassFileEditor]
+ * exposes.
  *
  * Deliberately NOT emitted, and why (do not "complete" this inventory without new measured evidence):
  *  - `equals`/`hashCode`/`toString` on the ROOT class: kotlinc's data-class versions already carry the
  *    exact descriptors (`(Ljava/lang/Object;)Z`, `()I`, `()Ljava/lang/String;`) and are semantically
- *    correct for a Scala consumer (04-09 measurement). [ClassFileEditor.Emitter.method] silently skips
- *    already-declared members anyway.
+ *    correct for a Scala consumer. [ClassFileEditor.Emitter.method] silently skips already-declared members
+ *    anyway.
  *  - Scala's own `copy$default$N` / `HASDEFAULT` + `DEFAULTGETTER` default-getter mechanism: still NOT
- *    emitted — reproducing it would need new `Scala3TreePickler` name-table and modifier-flag work, which
- *    is outside Phase 14's boundary (`.planning/ROADMAP.md` § Phase 14). But as of DEFARG-01 (Phase 14),
- *    partial `copy` (`p.copy(x = 10)`) DOES ship: [dev.kettle.model.scala3.Scala3CopyOverload] on a
- *    synthesized reduced-arity `copy` `Scala3DefDef`, carried here as
- *    [RuntimeBackingSpec.CopyOverload], drives one extra REAL `copy` method per omittable parameter set
- *    whose omitted arguments are read with `ALOAD 0; GETFIELD this.<field>` (see
- *    [constructFromSuppliedAndFields]). Documented limitation: where two candidate overloads erase to the
- *    same JVM descriptor (`data class Point(val x: Int, val y: Int)` — drop-x and drop-y both `(I)LPoint;`),
- *    the mapper's first-seen-wins rule keeps only the trailing-suffix drop, so `p.copy(y = 20)` on such a
- *    class does not compile (arbitrary-subset omission stays a v2+ default-getter concern).
- *  - static forwarders (`Point.apply`/`Point.unapply`/`Point.fromProduct`): 04-09 measured that a real
- *    consumer reaches these only through `Point$.MODULE$`, never through the root class directly, and
+ *    emitted — reproducing it would need new `Scala3TreePickler` name-table and modifier-flag work that is
+ *    out of scope. Partial `copy` (`p.copy(x = 10)`) DOES ship: [dev.kettle.model.scala3.Scala3CopyOverload]
+ *    on a synthesized reduced-arity `copy` `Scala3DefDef`, carried here as [RuntimeBackingSpec.CopyOverload],
+ *    drives one extra REAL `copy` method per omittable parameter set whose omitted arguments are read with
+ *    `ALOAD 0; GETFIELD this.<field>` (see [constructFromSuppliedAndFields]). Documented limitation: where
+ *    two candidate overloads erase to the same JVM descriptor (`data class Point(val x: Int, val y: Int)` —
+ *    drop-x and drop-y both `(I)LPoint;`), the mapper's first-seen-wins rule keeps only the trailing-suffix
+ *    drop, so `p.copy(y = 20)` on such a class does not compile (arbitrary-subset omission stays a
+ *    v2+ default-getter concern).
+ *  - static forwarders (`Point.apply`/`Point.unapply`/`Point.fromProduct`): measured that a real consumer
+ *    reaches these only through `Point$.MODULE$`, never through the root class directly, and
  *    `RuntimeContract.REQUIRED` carries no `Point.apply` entry — not emitted.
  */
 internal object CaseClassRuntimeBacking {
@@ -49,9 +48,8 @@ internal object CaseClassRuntimeBacking {
     sealed interface BackingResult {
         /**
          * [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class.
-         * [skippedForwarders] names every companion-method forwarder (FIDELITY-09) that was NOT emitted —
-         * empty for every unit predating 08-11, since a case class with no companion, or one declaring
-         * nothing beyond the synthesized `apply`/`unapply`, has an empty [RuntimeBackingSpec.forwarders].
+         * [skippedForwarders] names every companion-method forwarder that was NOT emitted — empty for a
+         * case class with no companion, or one declaring nothing beyond the synthesized `apply`/`unapply`.
          */
         data class Backed(
             val rootBytes: ByteArray,
@@ -219,16 +217,15 @@ internal object CaseClassRuntimeBacking {
      * rather than derived here, because [apply] computes it from kotlinc's REAL field descriptors and both
      * halves must agree byte for byte.
      *
-     * FIDELITY-09: also emits one forwarder method per [RuntimeBackingSpec.forwarders] entry — a data
-     * class's OWN Kotlin companion can declare methods beyond the synthesized `apply`/`unapply` (a custom
-     * `origin()` factory), which `KotlinToScala3Mapper.mapDataClassCompanion` already merges into this
-     * unit's TASTY companion signature, but which had NO runtime backing at all before this. [hostClassBytes]
+     * Also emits one forwarder method per [RuntimeBackingSpec.forwarders] entry — a data class's OWN
+     * Kotlin companion can declare methods beyond the synthesized `apply`/`unapply` (a custom `origin()`
+     * factory), which `KotlinToScala3Mapper.mapDataClassCompanion` merges into this unit's TASTY companion
+     * signature and which needs runtime backing too. [hostClassBytes]
      * reads the real companion host's `.class` bytes for the same descriptor-safety verification
      * [ModuleFacadeRuntimeBacking] uses — a forwarder whose host is missing, or does not declare the exact
      * expected `name+descriptor`/staticness, is SKIPPED (appended to [skippedForwarders]) rather than
-     * emitted as bytecode that lies. Defaults to always-skip (`{ null }`) so a caller that does not pass
-     * one — every caller predating 08-11 — keeps its exact prior behaviour (an empty `spec.forwarders` list
-     * emits nothing here regardless, so this default only matters once a spec actually carries forwarders).
+     * emitted as bytecode that lies. Defaults to always-skip (`{ null }`), which only matters once a spec
+     * actually carries forwarders — an empty `spec.forwarders` list emits nothing here regardless.
      */
     fun moduleClass(
         spec: RuntimeBackingSpec,
@@ -282,8 +279,8 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            // The bridge is not optional: 04-09 measured summon[Mirror.ProductOf[Point]].fromProduct(...)
-            // compiling to invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
+            // The bridge is not optional: summon[Mirror.ProductOf[Point]].fromProduct(...) compiles to
+            // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
             // which resolves against the erased interface method, not the specialised one.
             method(
                 "fromProduct",
@@ -341,7 +338,7 @@ internal object CaseClassRuntimeBacking {
                             false,
                         )
                     } else {
-                        // FIDELITY-09: a COMPANION's singleton is a named static field on its OUTER class
+                        // A COMPANION's singleton is a named static field on its OUTER class
                         // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
                         // class itself -- the plain-object INSTANCE shape below is for every other instance
                         // forwarder (a plain top-level `object`), which really does carry that field.
@@ -373,10 +370,9 @@ internal object CaseClassRuntimeBacking {
                 }
             }
 
-            // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-default-
-            // suffix overload among the companion's own methods -- identical shape to
-            // ModuleFacadeRuntimeBacking's own use of DefaultForwarderRuntimeBacking, just landing on THIS
-            // (case-class companion) module class.
+            // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
+            // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
+            // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
             spec.defaultForwarders.forEach { forwarder ->
                 val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
                 if (reason != null) {
@@ -388,9 +384,9 @@ internal object CaseClassRuntimeBacking {
                 }
             }
 
-            // FIDELITY-02: one new INSTANCE method per operator-alias forwarder among the companion's own
-            // methods -- identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking,
-            // just landing on THIS (case-class companion) module class.
+            // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
+            // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
+            // landing on THIS (case-class companion) module class.
             spec.operatorAliases.forEach { alias ->
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
@@ -544,12 +540,12 @@ internal object CaseClassRuntimeBacking {
                     constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
                 }
 
-                // DEFARG-01 (Phase 14): one real reduced-arity `copy` overload per spec.copyOverloads entry.
-                // Its omitted arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD),
-                // which is Scala's semantics for an omitted `copy` argument -- there is no kotlinc
-                // `copy$default$N` to forward to. ClassFileEditor.Emitter.method silently skips an
-                // already-declared name+descriptor, so a candidate colliding with the full-arity `copy` is a
-                // no-op (the mapper's erasure filter should have prevented it upstream).
+                // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
+                // arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD), which is
+                // Scala's semantics for an omitted `copy` argument -- there is no kotlinc `copy$default$N`
+                // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
+                // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
+                // mapper's erasure filter should have prevented it upstream).
                 spec.copyOverloads.forEach { overload ->
                     val supplied = overload.suppliedIndices.joinToString("") { realAccessors[it].descriptor }
                     method("copy", "($supplied)$rootDesc") {

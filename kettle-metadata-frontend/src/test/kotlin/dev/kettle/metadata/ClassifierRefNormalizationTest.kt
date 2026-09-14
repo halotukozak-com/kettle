@@ -1,12 +1,12 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
-import kotlin.metadata.KmClassifier
-import kotlin.metadata.KmType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmType
 
 /**
  * Proves the Phase 24 / 24-01 `MetadataTypeMapper.classifierRef` dot-vs-`$` fix (24-RESEARCH.md §5): a
@@ -99,7 +99,7 @@ class ClassifierRefNormalizationTest {
         val types = MetadataTypeMapper(index, diagnostics)
         val missingType = KmType().apply { classifier = KmClassifier.Class("kettle/nested/DoesNotExist") }
 
-        val ref = types.toKTypeRef(missingType, TypeParameterScope.EMPTY, KSourceLocation.UNKNOWN)
+        val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toK() } }
 
         // Still a legal, best-effort KTypeRef -- never a crash ("skip with warning, never abort").
         assertEquals("kettle.nested", ref.packageName)

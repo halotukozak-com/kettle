@@ -4,25 +4,22 @@ import dev.kettle.model.scala3.Scala3TypeRef
 
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
- * erasure uses. TASTY carries types by name; bytecode carries them by descriptor — Kettle has never
- * needed this translation before [ClassFileEditor] and [RuntimeBackingSpec] existed.
+ * erasure uses. TASTY carries types by name; bytecode carries them by descriptor.
  *
- * Guard rails are deliberately loud: an owner-qualified ref reaching a descriptor position used to mean a
- * caller bug (`Mirror.Product` never reaches bytecode). 08-07 narrows that guard: a Kotlin nested (`Either.
- * Left`) DOES reach a descriptor position now — its runtime backing needs the real JVM name `Owner$Inner`
- * (recursing through [Scala3TypeRef.owner]'s own chain) — while a genuinely non-JVM-representable
- * owner-qualified ref (e.g. `scala.deriving.Mirror.Product`, which never has runtime backing of its own)
- * simply never gets passed here in practice; no separate discriminator distinguishes the two cases, because
- * BOTH resolve to the same `<Owner>$<Inner>` rendering, and only [Scala3TypeRef]-producing call sites that
- * genuinely need a JVM name pass one through. `Owner$Inner` is simultaneously kotlinc's REAL nested-class
- * JVM name and Scala's own object-member flatname — the coincidence the whole companion-object nested-class
- * model (08-07) rests on. An applied ref (08-06) erases like the JVM itself erases generics: `scala.Array[T]`
- * keeps its element type as part of the descriptor (`[T`), every other applied type (`Box[String]`) drops
- * its type arguments and erases to its raw head's descriptor.
+ * A Kotlin nested class (`Either.Left`) reaches a real descriptor position: its runtime backing needs the
+ * real JVM name `Owner$Inner` (recursing through [Scala3TypeRef.owner]'s own chain), while a genuinely
+ * non-JVM-representable owner-qualified ref (e.g. `scala.deriving.Mirror.Product`, which never has runtime
+ * backing of its own) simply never gets passed here in practice; no separate discriminator distinguishes
+ * the two cases, because BOTH resolve to the same `<Owner>$<Inner>` rendering, and only
+ * [Scala3TypeRef]-producing call sites that genuinely need a JVM name pass one through. `Owner$Inner` is
+ * simultaneously kotlinc's REAL nested-class JVM name and Scala's own object-member flatname — the
+ * coincidence the whole companion-object nested-class model rests on. An applied ref erases like the JVM
+ * itself erases generics: `scala.Array[T]` keeps its element type as part of the descriptor (`[T`), every
+ * other applied type (`Box[String]`) drops its type arguments and erases to its raw head's descriptor.
  *
- * FBOUND-01 (Phase 37): a type-parameter ref erases to its first bound's own raw erasure when the caller
- * supplies a `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the historical, still-default
- * behaviour for every caller that does not pass a map). See [descriptorOf]'s own KDoc for the exact rule.
+ * A type-parameter ref erases to its first bound's own raw erasure when the caller supplies a
+ * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does
+ * not pass a map). See [descriptorOf]'s own KDoc for the exact rule.
  */
 object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -78,9 +75,9 @@ object JvmDescriptors {
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.
      *
-     * 08-07: a nested ref ([Scala3TypeRef.owner] non-null) recurses through the owner chain and `$`-joins,
-     * e.g. `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a
-     * two-level chain — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
+     * A nested ref ([Scala3TypeRef.owner] non-null) recurses through the owner chain and `$`-joins, e.g.
+     * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
+     * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
     fun internalNameOf(ref: Scala3TypeRef): String {
         val owner = ref.owner
@@ -99,12 +96,11 @@ object JvmDescriptors {
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
      *
-     * FBOUND-01 (Phase 37): a BOUNDED type parameter erases to its first bound's own raw erasure, measured
-     * against real kotlinc+javap:
+     * A BOUNDED type parameter erases to its first bound's own raw erasure, measured against real
+     * kotlinc+javap:
      *   `fun <T : Comparable<T>> maxOf(a: T, b: T): T`
      *     -> `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
-     * (see `.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-05-kotlinc-javap-erasure.txt`). An
-     * UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the historical
+     * An UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the default
      * Object erasure. The bound is looked up ONCE and resolved with an EMPTY map, which makes
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
      * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call.

@@ -1,8 +1,14 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.Scala3TypeMapping.BUILTINS
+import dev.kettle.mapper.Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES
+import dev.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Translates a Kotlin type reference into the Scala 3 reference Kettle will pickle.
@@ -230,7 +236,8 @@ object Scala3TypeMapping {
      * `Function1<? super Integer, Integer>`, never a primitive `int`), and Scala's own generic erasure boxes
      * a bare `Int` type argument identically, so the erased JVM shapes already line up.
      */
-    private fun isKotlinFunctionType(ref: KTypeRef): Boolean = ref.packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(ref.simpleName)
+    private fun isKotlinFunctionType(ref: KTypeRef): Boolean =
+        ref.packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(ref.simpleName)
 
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
     private const val KOTLIN_REAL_FUNCTION_PACKAGE: String = "kotlin.jvm.functions"
@@ -314,10 +321,11 @@ object Scala3TypeMapping {
             // It already fails the value-class allowlist below, but an EXPLICIT, named diagnostic is
             // required by ROADMAP success criterion 4 -- so the located message says "kotlin.Result" rather
             // than the generic value-class wording. Same UnsupportedConstruct.VALUE_CLASS category.
-            ref.dottedName == "kotlin.Result" ->
+            ref.dottedName == "kotlin.Result" -> {
                 "kotlin.Result<T> is a @JvmInline value class over kotlin.Any?; its erased compiled ABI " +
                     "(a static constructor-impl over java.lang.Object, box/unbox indirection, kotlinc " +
                     "parameter-position name mangling) is not representable"
+            }
 
             // FUTURE-05 (found 2026-08-29): a @JvmInline value class's real compiled ABI (private/synthetic
             // <init>, a static constructor-impl factory, kotlinc's own undocumented parameter-position name
@@ -325,22 +333,28 @@ object Scala3TypeMapping {
             // Kettle-emitted value class TYPECHECKED fine from a real Scala 3 consumer and THREW
             // InvocationTargetException at runtime the moment a value-class-typed function was actually
             // called. See KTypeRef.isValueClass's own KDoc.
-            ref.isValueClass -> "${ref.dottedName} is a @JvmInline value class; its real compiled ABI " +
-                "(a private/synthetic constructor, parameter-position name mangling) is not representable"
+            ref.isValueClass -> {
+                "${ref.dottedName} is a @JvmInline value class; its real compiled ABI " +
+                    "(a private/synthetic constructor, parameter-position name mangling) is not representable"
+            }
 
             // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
             // requireSupportedReference throws on exactly this shape and no measured TASTY form exists
             // (04-04). Ordinary applied types (`Box<String>`) ARE representable -- 08-03 measured the
             // signature-position APPLIEDtpt shape and the pickler has emitted it since 04-01.
-            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() ->
+            ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
                 "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
                     "reference has no measured TASTY form"
+            }
 
-            ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) ->
+            ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> {
                 "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
+            }
 
             // A type argument is itself a type reference and is subject to every rule above.
-            else -> ref.typeArguments.firstNotNullOfOrNull { unrepresentableReason(it) }
+            else -> {
+                ref.typeArguments.firstNotNullOfOrNull { unrepresentableReason(it) }
+            }
         }
 
     /**
@@ -351,8 +365,15 @@ object Scala3TypeMapping {
      */
     private val VALUE_CLASS_UNDERLYING_ALLOWLIST: Set<String> =
         setOf(
-            "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte",
-            "kotlin.Boolean", "kotlin.Char", "kotlin.Float", "kotlin.Double", "kotlin.String",
+            "kotlin.Int",
+            "kotlin.Long",
+            "kotlin.Short",
+            "kotlin.Byte",
+            "kotlin.Boolean",
+            "kotlin.Char",
+            "kotlin.Float",
+            "kotlin.Double",
+            "kotlin.String",
         )
 
     /**
@@ -378,23 +399,26 @@ object Scala3TypeMapping {
      * `KotlinToScala3Mapper.mapFunction`'s return-type and value-parameter sites, so `List<Meters>` /
      * `Box<Meters>` / `Meters?` / a `Meters` extension receiver all stay refused by construction.
      */
-    fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? {
-        if (!ref.isValueClass || ref.isNullable) return null
-        val underlying = ref.valueClassUnderlying ?: return null
-        if (underlying.isValueClass) return null // nested value class -> refuse
-        if (underlying.dottedName !in VALUE_CLASS_UNDERLYING_ALLOWLIST) return null
-        // VALCLASS-02 (17-03, `iface-impl guard: targeted`): a value class that implements an interface
-        // (`Ordinal : Comparable<Ordinal>`) is kept refused -- kotlinc boxes it whenever it is used AS the
-        // interface, which erase-everywhere cannot represent (a scope decision per 17-CONTEXT.md, even
-        // though 17-01 measured that a direct-position `bump(o: Ordinal)` would still functionally erase).
-        // The four stdlib unsigned primitives are exempt: they implement `Comparable` but are a
-        // VALCLASS-02 deliverable -- see SANCTIONED_UNSIGNED_PRIMITIVES.
-        if (ref.valueClassHasExtraSupertype && ref.dottedName !in SANCTIONED_UNSIGNED_PRIMITIVES) return null
-        return toScala3(underlying) // reuses BUILTINS; underlying is a proven-representable primitive/String
-    }
+    fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? =
+        nullable {
+            assumeNot(!ref.isValueClass || ref.isNullable)
+            val underlying = ref.valueClassUnderlying
+            assumeNotNull(underlying)
+            assumeNot(underlying.isValueClass) // nested value class -> refuse
+            assume(underlying.dottedName in VALUE_CLASS_UNDERLYING_ALLOWLIST)
+            // VALCLASS-02 (17-03, `iface-impl guard: targeted`): a value class that implements an interface
+            // (`Ordinal : Comparable<Ordinal>`) is kept refused -- kotlinc boxes it whenever it is used AS the
+            // interface, which erase-everywhere cannot represent (a scope decision per 17-CONTEXT.md, even
+            // though 17-01 measured that a direct-position `bump(o: Ordinal)` would still functionally erase).
+            // The four stdlib unsigned primitives are exempt: they implement `Comparable` but are a
+            // VALCLASS-02 deliverable -- see SANCTIONED_UNSIGNED_PRIMITIVES.
+            assumeNot(ref.valueClassHasExtraSupertype && ref.dottedName !in SANCTIONED_UNSIGNED_PRIMITIVES)
+
+            underlying.toScala3() // reuses BUILTINS; underlying is a proven-representable primitive/String
+        }
 
     /**
-     * Translates [ref]. Nullability is dropped; see the class KDoc. Type arguments are mapped RECURSIVELY
+     * Translates [this@toScala3]. Nullability is dropped; see the class KDoc. Type arguments are mapped RECURSIVELY
      * (08-06) — including through the [BUILTINS] table, whose entries carry no type arguments themselves
      * and must have the mapped arguments re-attached (`it.copy(typeArguments = mappedArguments)`), so e.g.
      * `kotlin.collections.List<String>` does not lose its argument just because its head is table-mapped.
@@ -403,35 +427,84 @@ object Scala3TypeMapping {
      * top-level/[BUILTINS] path — a dotted name can never be a [BUILTINS] key (every key is a plain,
      * undotted simple name), so checking it first changes no existing behaviour.
      */
-    fun toScala3(ref: KTypeRef): Scala3TypeRef {
-        unrepresentableReason(ref)?.let { throw IllegalArgumentException(it) }
-        val mappedArguments = ref.typeArguments.map { toScala3(it) }
+    fun KTypeRef.toScala3(): Scala3TypeRef {
+        unrepresentableReason(this)?.let { throw IllegalArgumentException(it) }
+        val mappedArguments = typeArguments.map { it.toScala3() }
         // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
-        if (ref.isTypeParameterRef) return Scala3TypeRef.typeParam(ref.simpleName)
-        if (ref.simpleName.contains('.')) return ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
+        if (isTypeParameterRef) return Scala3TypeRef.typeParam(simpleName)
+        if (simpleName.contains('.')) return ownerQualified(packageName, simpleName, mappedArguments)
         // FIDELITY-07: kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
-        if (isKotlinFunctionType(ref)) {
+        if (isKotlinFunctionType(this)) {
             return Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
-                simpleName = ref.simpleName,
+                simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
         }
         // FIDELITY-03: a nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct
         // java.lang.* class -- checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable)
         // path below is completely unchanged.
-        if (ref.isNullable) {
-            NULLABLE_PRIMITIVE_BOXES[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
+        if (isNullable) {
+            NULLABLE_PRIMITIVE_BOXES[dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         }
-        BUILTINS[ref.dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
+        BUILTINS[dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
         // BYTEARRAY-01: one of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the
         // already-proven Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array
         // target already carries its element as its own single type argument (see PRIMITIVE_ARRAY_ELEMENTS).
-        PRIMITIVE_ARRAY_ELEMENTS[ref.dottedName]?.let { return Scala3TypeRef.array(it) }
+        PRIMITIVE_ARRAY_ELEMENTS[dottedName]?.let { return Scala3TypeRef.array(it) }
         return Scala3TypeRef(
-            packageName = ref.packageName,
-            simpleName = ref.simpleName,
+            packageName = packageName,
+            simpleName = simpleName,
             typeArguments = mappedArguments,
         )
     }
 }
+
+class Break : CancellationException() {
+    override fun fillInStackTrace(): Throwable? = null
+
+    companion object {
+        context(_: BreakContext)
+        operator fun <T> invoke(): Unit = throw Break()
+    }
+}
+
+class BreakContext
+
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+fun assume(pred: Boolean) {
+    contract { returns() implies (pred) }
+    if (!pred) throw Break()
+}
+
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+fun assumeNot(pred: Boolean) {
+    contract { returns() implies (!pred) }
+    assume(!pred)
+}
+
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+fun <T> assumeNotNull(e: T?) {
+    contract { returns() implies (e != null) }
+    assume(e != null)
+}
+
+inline fun <T> nullable(op: context(BreakContext) () -> T): T? =
+    context(BreakContext()) {
+        try {
+            op()
+        } catch (_: Break) {
+            null
+        }
+    }
+
+inline fun breakable(op: context(BreakContext) () -> Unit): Unit =
+    context(BreakContext()) {
+        try {
+            op()
+        } catch (_: Break) {
+        }
+    }

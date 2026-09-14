@@ -15,41 +15,35 @@ import org.objectweb.asm.Type
  * and augmentation of kotlinc's own root class (`Color` — `canEqual`/`productArity`/`productElement`/
  * `productPrefix`).
  *
- * Mirrors [CaseClassRuntimeBacking]'s structure (04-11); every shape here is measured from real scalac
- * 3.3.8 output — see 04-12-PLAN.md `<measured_facts>`. This is a third ASM-importing file (beyond
- * [ClassFileEditor] and [CaseClassRuntimeBacking]) for the identical reason: method BODIES for a
- * branching runtime protocol need `Type`/`Opcodes` directly, not just the declaration-level `Emitter`
- * surface [ClassFileEditor] exposes.
+ * Mirrors [CaseClassRuntimeBacking]'s structure; every shape here is measured from real scalac output.
+ * This is a third ASM-importing file (beyond [ClassFileEditor] and [CaseClassRuntimeBacking]) for the
+ * identical reason: method BODIES for a branching runtime protocol need `Type`/`Opcodes` directly, not
+ * just the declaration-level `Emitter` surface [ClassFileEditor] exposes.
  *
- * [pushInt]/[throwIndexOutOfBounds] below are DELIBERATE, COMMENTED duplicates of the identically-named
- * private helpers in [CaseClassRuntimeBacking] (04-11) rather than a factored-out shared file — this
- * plan's own `<read_first>` note explicitly allows either approach, and `04-12-PLAN.md`'s
- * `files_modified` list does not include `CaseClassRuntimeBacking.kt`, so duplication (not a shared-file
- * refactor of a file this plan does not touch) is the one that stays in scope. Keep these two runtime
- * backing files independently readable per-requirement, matching 04-11's own file-per-plan pattern.
+ * [pushInt]/[throwIndexOutOfBounds] below are DELIBERATE, documented duplicates of the identically-named
+ * private helpers in [CaseClassRuntimeBacking] rather than a factored-out shared file — keeping these two
+ * runtime backing files independently readable per-requirement was judged worth the duplication.
  *
  * Deliberately NOT emitted on the root class, and why (do not "complete" this inventory without new
  * measured evidence):
  *  - `ordinal`/`equals`/`hashCode` on the ROOT class: these are final, inherited from `java.lang.Enum`,
  *    and a final inherited method DOES satisfy an interface's abstract method under normal JVM interface
- *    dispatch (04-12-PLAN.md `<measured_facts>` — the same mechanism every `java.lang.Enum` subclass in
- *    existence uses to satisfy `Comparable<T>`'s abstract `compareTo` via `Enum`'s own final
- *    `compareTo`). No bridge is needed for `ordinal()`/`equals()`/`hashCode()` to satisfy
- *    `scala.reflect.Enum`/`scala.Equals`'s abstract requirements.
+ *    dispatch — the same mechanism every `java.lang.Enum` subclass in existence uses to satisfy
+ *    `Comparable<T>`'s abstract `compareTo` via `Enum`'s own final `compareTo`. No bridge is needed for
+ *    `ordinal()`/`equals()`/`hashCode()` to satisfy `scala.reflect.Enum`/`scala.Equals`'s abstract
+ *    requirements.
  *  - `toString`/`values`/`valueOf` on the ROOT class: kotlinc's own versions are already correct for a
  *    Scala consumer and [ClassFileEditor.Emitter.method] silently skips already-declared members anyway.
- *  - `productArity`/`productElement` are constant (always `0`) / always-throwing: this plan covers only
- *    PARAMETERLESS enums (`enum class Color { RED, GREEN, BLUE }`, the only shape 04-09's frozen
- *    `RuntimeContract` measures). `Scala3EnumCase` (`kettle-model/.../Scala3Tree.kt`) carries no
- *    per-case constructor-argument data as of 04-02/04-10, so there is nothing to vary per case — a
- *    future plan closing PARAMETERIZED-enum runtime execution (`enum class Planet(val mass: Double)`,
- *    already typecheck-tested by 04-08 but never executed) must extend `RuntimeBackingSpec`'s `ENUM`
- *    variant with accessor data before this method can do anything richer.
+ *  - `productArity`/`productElement` are constant (always `0`) / always-throwing: only PARAMETERLESS enums
+ *    (`enum class Color { RED, GREEN, BLUE }`) are covered. `Scala3EnumCase`
+ *    (`kettle-model/.../Scala3Tree.kt`) carries no per-case constructor-argument data, so there is nothing
+ *    to vary per case — PARAMETERIZED-enum runtime execution (`enum class Planet(val mass: Double)`) needs
+ *    `RuntimeBackingSpec`'s `ENUM` variant extended with accessor data before this method can do anything
+ *    richer.
  *  - `productPrefix` IS overridden, deliberately: `scala.Product`'s DEFAULT `productPrefix` returns the
  *    empty string, not the case name — leaving it unoverridden would silently produce the wrong value
- *    rather than fail to compile (flagged by plan review as a real, easy-to-miss gap). It delegates to
- *    `java.lang.Enum`'s own real, final `name()`, which already carries the exact `RED`/`GREEN`/`BLUE`
- *    spelling (04-02 Decision A).
+ *    rather than fail to compile. It delegates to `java.lang.Enum`'s own real, final `name()`, which
+ *    already carries the exact `RED`/`GREEN`/`BLUE` spelling.
  */
 internal object EnumRuntimeBacking {
     private const val MIRROR_SUM_INTERNAL_NAME = "scala/deriving/Mirror\$Sum"
@@ -249,8 +243,8 @@ internal object EnumRuntimeBacking {
                     visitInsn(Opcodes.IRETURN)
                 }
 
-                // Every call throws — arity is always 0 for the parameterless enums this plan covers (see
-                // file KDoc).
+                // Every call throws — arity is always 0 for the parameterless enums this covers (see file
+                // KDoc).
                 method("productElement", "(I)Ljava/lang/Object;") {
                     throwIndexOutOfBounds(indexSlot = 1)
                 }

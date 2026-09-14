@@ -1,7 +1,5 @@
 package dev.kettle.emitter.classfile
 
-// DEFARG-03, ctor default abi: marker-mask (14-DEFARG-VERDICT.md)
-
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -10,18 +8,17 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Shared body-emission + real-host verification for [RuntimeBackingSpec.CtorDefaultForwarder] (DEFARG-03,
- * Phase 14): a reduced-arity constructor overload's runtime backing patches a real, kotlinc-compiled root
- * class DIRECTLY with a brand-new, ordinary INSTANCE `<init>` — [ConstructorDefaultGroundTruthTest][
- * dev.kettle.plugin.ConstructorDefaultGroundTruthTest] measures the ABI this body relies on
- * (`14-DEFARG-VERDICT.md`, `ctor default abi: marker-mask`): kotlinc compiles a defaulted PRIMARY-
- * constructor parameter exactly the way it compiles a defaulted function — a synthetic SECOND `<init>`
- * carrying a trailing `int` mask + `kotlin.jvm.internal.DefaultConstructorMarker` — EXCEPT that overload is
- * reached by `INVOKESPECIAL` constructor chaining, never `INVOKESTATIC` (a JVM `<init>` can never be
- * `INVOKESTATIC`d, so no `<init>$default` static method ever exists). This is [DefaultForwarderRuntimeBacking]'s
- * constructor sibling: same `verify` posture (never trust a computed descriptor over the real class file;
- * return a human-readable skip reason, never crash), same `pushDummy` table, same mask-driven interleaving
- * loop, different final invoke.
+ * Shared body-emission + real-host verification for [RuntimeBackingSpec.CtorDefaultForwarder]: a
+ * reduced-arity constructor overload's runtime backing patches a real, kotlinc-compiled root class
+ * DIRECTLY with a brand-new, ordinary INSTANCE `<init>`. Measured ABI ([ConstructorDefaultGroundTruthTest][
+ * dev.kettle.plugin.ConstructorDefaultGroundTruthTest]): kotlinc compiles a defaulted PRIMARY-constructor
+ * parameter exactly the way it compiles a defaulted function — a synthetic SECOND `<init>` carrying a
+ * trailing `int` mask + `kotlin.jvm.internal.DefaultConstructorMarker` — EXCEPT that overload is reached by
+ * `INVOKESPECIAL` constructor chaining, never `INVOKESTATIC` (a JVM `<init>` can never be `INVOKESTATIC`d,
+ * so no `<init>$default` static method ever exists). This is [DefaultForwarderRuntimeBacking]'s constructor
+ * sibling: same `verify` posture (never trust a computed descriptor over the real class file; return a
+ * human-readable skip reason, never crash), same `pushDummy` table, same mask-driven interleaving loop,
+ * different final invoke.
  */
 internal object CtorDefaultForwarderRuntimeBacking {
     /** What [apply] produced (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]). */

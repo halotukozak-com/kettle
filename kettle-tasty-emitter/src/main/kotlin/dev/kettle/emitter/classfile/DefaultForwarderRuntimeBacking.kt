@@ -8,9 +8,9 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Shared body-emission + real-host verification for [RuntimeBackingSpec.DefaultForwarder] (FIDELITY-01,
- * default-value half): a trailing-default-suffix overload's runtime backing is the IDENTICAL bytecode
- * shape whether it lands on a Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s
+ * Shared body-emission + real-host verification for [RuntimeBackingSpec.DefaultForwarder]: a
+ * trailing-default-suffix overload's runtime backing is the IDENTICAL bytecode shape whether it lands on a
+ * Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s
  * own [RuntimeBackingSpec.defaultForwarders]) or directly on a real, kotlinc-compiled root class
  * ([RuntimeBackingKind.DEFAULT_FORWARD], this file's own [apply]) — only the TARGET class differs, never
  * the body shape. [DefaultArgumentGroundTruthTest][dev.kettle.plugin.DefaultArgumentGroundTruthTest]
@@ -111,13 +111,13 @@ internal object DefaultForwarderRuntimeBacking {
      * real `$default`, and return its result directly (same return type, no conversion). Slot 0 is always
      * this NEW method's own `this` (every default-forwarder method is an INSTANCE method, whether it lands
      * on a facade/module/companion class or directly on a real root class); the supplied params start at
-     * slot 1, UNLESS [DefaultReceiverSource.LOAD_LEADING_PARAM] (DEFAULTBRIDGE-01) itself occupies slot 1 as
-     * this NEW method's own leading declared parameter — every other [RuntimeBackingSpec.DefaultReceiverSource]
-     * pushes its receiver argument onto the operand stack instead, never consuming a local slot.
+     * slot 1, UNLESS [DefaultReceiverSource.LOAD_LEADING_PARAM] itself occupies slot 1 as this NEW method's
+     * own leading declared parameter — every other [RuntimeBackingSpec.DefaultReceiverSource] pushes its
+     * receiver argument onto the operand stack instead, never consuming a local slot.
      *
-     * For a strict TRAILING drop the "walk original positions" order and the pre-DEFARG-02 "all supplied,
-     * then all dropped-at-the-end" order coincide, so the emitted bytecode is BYTE-IDENTICAL to the
-     * pre-DEFARG-02 output — the FIDELITY-01a mechanism is provably unchanged (see
+     * Dummies MUST be interleaved at each dropped parameter's ORIGINAL declaration position, not appended
+     * at the end. For a strict TRAILING drop the "walk original positions" order and an "all supplied, then
+     * all dropped-at-the-end" order coincide, so the emitted bytecode is identical either way (see
      * `DefaultForwarderRuntimeBackingTest`'s `TRAILING_DROP_INSTRUCTIONS`). For a NON-trailing drop the two
      * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
@@ -127,11 +127,6 @@ internal object DefaultForwarderRuntimeBacking {
         forwarder: RuntimeBackingSpec.DefaultForwarder,
     ) {
         with(mv) {
-            // FIDELITY-01 / DEFARG-02: dummies must be interleaved at each dropped parameter's ORIGINAL
-            // declaration position, not appended at the end. For a strict TRAILING drop the two orders
-            // coincide (which is why the pre-DEFARG-02 code was correct for FIDELITY-01a); for a NON-trailing
-            // drop they do not, and appending would call `$default` with permuted arguments -- a silently
-            // wrong result whenever the permuted parameters share a JVM type, a VerifyError otherwise.
             val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
 
             when (forwarder.receiverSource) {
@@ -150,9 +145,9 @@ internal object DefaultForwarderRuntimeBacking {
                         },
                         "L${forwarder.hostInternalName};",
                     )
-                // DEFAULTBRIDGE-01: this new method's OWN first declared parameter (local slot 1, exactly
-                // where a receiver parameter lands on an instance method whose slot 0 is `this`) IS the
-                // receiver -- never `this`/`GETSTATIC`, the only shapes every other case above reads from.
+                // This new method's OWN first declared parameter (local slot 1, exactly where a receiver
+                // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
+                // `this`/`GETSTATIC`, the only shapes every other case above reads from.
                 DefaultReceiverSource.LOAD_LEADING_PARAM -> visitVarInsn(defaultArgTypes[0].getOpcode(Opcodes.ILOAD), 1)
             }
 
