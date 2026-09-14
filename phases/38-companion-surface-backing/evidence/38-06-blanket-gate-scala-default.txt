@@ -1,0 +1,169 @@
+Phase 38 Plan 06 -- Task 1 -- FULL BLANKET GATE, default leg
+==============================================================
+
+Measured: 2026-09-14
+Git HEAD sha: 03dccfe77bccfdaaa1a3bacc4b127f0618c951d1
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+
+Execution discipline: every Gradle invocation run strictly sequentially, never concurrently against this
+checkout. Each of the eight commands below was started only after the previous one's own green build
+completed in full -- no two Gradle/sbt/Mill/scala-cli builds were ever running against this checkout at the
+same moment. Every command carries `--rerun-tasks` (this project's own testing-cadence convention reserves
+`--rerun-tasks` for exactly this closing-plan blanket gate).
+
+PRE-FLIGHT (before command 1): `git status --porcelain` recorded and inspected --
+```
+ M kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+?? examples/epfl-application/
+```
+The FIRST line is the user's own, pre-existing, uncommitted `.asSequence()` style edit (predates this whole
+phase) -- NOT touched, read, or staged by this plan. The SECOND line is a pre-existing, unrelated untracked
+directory (the user's own nested-git personal project) -- also not touched. No OTHER uncommitted `src/main`
+modification existed at pre-flight time, so nothing needed reverting (unlike 37-07 Task 1, which hit and
+reverted a two-file unexplained mutation at this exact checkpoint).
+
+LEG SCOPE: this plan's own command set is EIGHT commands, two more than Phase 37's own six-command shape --
+`:kettle-model:test` and `:kettle-metadata-frontend:check` are prepended, since 38-02 changed `src/main` in
+both `kettle-model` (`KotlinDecls.kt`, `Scala3Tree.kt`) and `kettle-metadata-frontend`
+(`MetadataMemberExtractor.kt`) for the first time this milestone -- neither module was in Phase 37's own
+frozen-boundary scope. `:kettle-metadata-frontend:check` (not `:test`) is used specifically so
+`checkFrontendPurity` also runs, attributing any purity violation to this phase's own metadata-frontend
+change rather than discovering it only via the root sweep.
+
+NOTE ON THE LEG LABEL (same disclosure as 37-04/37-05/37-06/37-07's own evidence files). `gradle.properties`'
+`kettleScalaLatestVersion` is `3.9.0` (bumped from `3.8.4` in Phase 35, commit `9e38c53`) -- the bare "default
+leg" invoked with no `-PscalaTestVersion` override resolves to Scala 3.9.0. This evidence file's own name
+uses "default" (not a numeric label) to sidestep the confusion Phase 37's filenames disclosed explicitly;
+the ACTUAL resolved Scala version compiling and running every test in this file is 3.9.0, confirmed directly
+from `gradle.properties:16` (`kettleScalaLatestVersion=3.9.0`), read at the same commit this gate ran against.
+
+ROOT `check` WIRING (carried forward from 37-07's own confirmation, unchanged this phase): the root `check`
+lifecycle task depends on all nine subprojects' own `:<module>:check` tasks. Command 8 below is the real
+whole-build sweep, not a no-op.
+
+Commands (exact, verbatim, run in this order, one at a time):
+
+  1. ./gradlew :kettle-model:test --rerun-tasks
+  2. ./gradlew :kettle-metadata-frontend:check --rerun-tasks
+  3. ./gradlew :kettle-mapper:test --rerun-tasks
+  4. ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+  5. ./gradlew :kettle-compiler-plugin:test --rerun-tasks
+  6. ./gradlew :kettle-consumer:check --rerun-tasks
+  7. ./gradlew :kettle-testkit:test --rerun-tasks
+  8. ./gradlew check --rerun-tasks
+
+## Command 1 -- :kettle-model:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 8s" / "4 actionable tasks: 4 executed"
+JUnit-XML counts, read from kettle-model/build/test-results/test/*.xml (never console grep):
+  classes=7 tests=135 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 2 -- :kettle-metadata-frontend:check --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 14s" / "23 actionable tasks: 23 executed"
+(This run also exercises `checkFrontendPurity` -- 38-02's own `src/main` change to
+`MetadataMemberExtractor.kt` is the first this milestone in this module; the purity gate passed.)
+JUnit-XML counts, read from kettle-metadata-frontend/build/test-results/test/*.xml:
+  classes=15 tests=86 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 3 -- :kettle-mapper:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 13s" / "6 actionable tasks: 6 executed"
+JUnit-XML counts, read from kettle-mapper/build/test-results/test/*.xml:
+  classes=22 tests=245 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 4 -- :kettle-tasty-emitter:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 1m 59s" / "14 actionable tasks: 14 executed"
+JUnit-XML counts, read from kettle-tasty-emitter/build/test-results/test/*.xml:
+  classes=56 tests=461 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 5 -- :kettle-compiler-plugin:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 9m 21s" / "16 actionable tasks: 16 executed"
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/*.xml:
+  classes=77 tests=452 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 6 -- :kettle-consumer:check --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 31s" / "24 actionable tasks: 24 executed"
+(This run also re-confirms DELIVER-03's purity gate: `check` depends on `checkConsumerPurity`, which ran and
+passed.)
+JUnit-XML counts, read from kettle-consumer/build/test-results/test/*.xml:
+  classes=7 tests=37 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 7 -- :kettle-testkit:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 2m 32s" / "51 actionable tasks: 51 executed"
+JUnit-XML counts, read from kettle-testkit/build/test-results/test/*.xml:
+  classes=46 tests=230 failures=0 errors=0 skipped=0
+(This count includes CompanionFieldRuntimeBackingTest/JvmNameAlternateMemberTest's siblings and the two new
+Http4kConsumerProofTest COMPANION-01/COMPANION-02 rung-3 methods landed by plans 38-03/38-04/38-05.)
+Result: failures: 0, errors: 0
+
+## Command 8 -- check --rerun-tasks (whole-build sweep, all nine subprojects)
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 41m 59s" / "115 actionable tasks: 115 executed"
+(The bulk of this wall-clock time is `kettle-compiler-plugin:test` (~9min) and `kettle-gradle-plugin:check`'s
+own suite, which drives real external sbt/Mill/scala-cli launcher invocations -- not attributable to anything
+this phase touched.)
+
+JUnit-XML counts, read from every module's own build/test-results/test/*.xml (never console grep), covering
+ALL NINE subprojects:
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  135  |    0     |   0    |    0    |
+| kettle-mapper            |   22    |  245  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   15    |   86  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   56    |  461  |    0     |   0    |    0    |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   77    |  452  |    0     |   0    |    0    |
+| kettle-gradle-plugin     |   28    |   59  |    0     |   0    |    0    |
+| kettle-testkit           |   46    |  230  |    0     |   0    |    0    |
+| **TOTAL**                | **260** | **1724** | **0** |  **0** |  **0** |
+
+**260 classes / 1724 tests / 0 failures / 0 errors / 0 skipped -- FULLY GREEN across the whole build.**
+Result: failures: 0, errors: 0
+
+## Cross-check against commands 1-7
+
+Command 8's per-module counts for kettle-model (135), kettle-mapper (245), kettle-metadata-frontend (86),
+kettle-tasty-emitter (461), kettle-consumer (37), and kettle-testkit (230) exactly match commands 1-7's own
+independently-measured counts, confirming no drift between the two invocation styles.
+
+## Delta against Phase 37's own last-measured baseline
+
+Phase 37's `37-07-blanket-gate-scala-3.8.4.txt` (default leg) recorded 255 classes / 1690 tests / 0 failures.
+This gate: 260 classes / 1724 tests / 0 failures -- a delta of +5 classes / +34 tests, fully attributable to
+Phase 38's own new test files across the phase (JvmAbiFactThreadingTest, JvmAbiFactMappingTest,
+CompanionFieldRuntimeBackingTest, RuntimeBackingSpecTest's new COMPANION-01/02 cases, JvmNameAlternateMemberTest,
+CompanionFixtureTest's rung-3 methods, Http4kConsumerProofTest's two new real-http4k rung-3 methods) plus
+kettle-metadata-frontend's JvmAbiFactThreadingTest and CoreFixtureJars additions -- no unattributed movement.
+
+## Summary
+
+- All eight commands ran strictly sequentially against this checkout, each one green before the next
+  started.
+- Commands 1-7 (this plan's own named module-scoped gate) and command 8 (the root `check` whole-build sweep,
+  confirmed wired) are both green.
+- 0 failures, 0 errors anywhere across all nine modules on this leg.
+- `MetadataModuleExtractor.kt`'s user-owned uncommitted edit and the unrelated `examples/epfl-application/`
+  directory were the ONLY working-tree entries present before command 1 and remained the ONLY entries present
+  after command 8 (re-confirmed by a post-gate `git status --porcelain -- '*/src/main/*'` check, see
+  `evidence/38-06-frozen-boundary.txt`).
