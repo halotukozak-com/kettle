@@ -1169,4 +1169,105 @@ class RuntimeBackingSpecTest {
         assertEquals("PLAIN", forwarder.name)
         assertEquals("getPLAIN", forwarder.hostName)
     }
+
+    // COMPANION-02: an `@JvmName`-renamed companion factory's forwarders must target the real compiled
+    // method name, not the Kotlin source name -- both the ordinary-forwarder path (this def and its
+    // alternate-name sibling) and the operator-alias path.
+
+    @Test
+    fun `COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method`() {
+        val invoke =
+            Scala3DefDef(
+                name = "invoke",
+                returnType = point,
+                jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                jvmOwnerIsStatic = false,
+                jvmMethodName = "create",
+            )
+        val companionWithInvoke =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods = listOf(invoke),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.forwarders.single { it.name == "invoke" }
+        assertEquals("create", forwarder.hostName)
+    }
+
+    @Test
+    fun `COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method`() {
+        val create =
+            Scala3DefDef(
+                name = "create",
+                returnType = point,
+                jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                jvmOwnerIsStatic = false,
+                jvmMethodName = "create",
+            )
+        val companionWithCreate =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods = listOf(create),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithCreate)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.forwarders.single { it.name == "create" }
+        assertEquals("create", forwarder.hostName)
+    }
+
+    @Test
+    fun `COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name`() {
+        val invoke =
+            Scala3DefDef(
+                name = "invoke",
+                returnType = point,
+                jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                jvmOwnerIsStatic = false,
+                jvmMethodName = "create",
+            )
+        val alias = invoke.copy(name = "apply", operatorAlias = "invoke", jvmMethodName = "create")
+        val companionWithInvoke =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods = listOf(invoke, alias),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithInvoke)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val opAlias = spec.operatorAliases.single()
+        assertEquals("create", opAlias.realMethodName, "must target the real JvmName, NOT the Kotlin operator name 'invoke'")
+    }
+
+    @Test
+    fun `COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName`() {
+        val plainFactory =
+            Scala3DefDef(
+                name = "plainFactory",
+                returnType = point,
+                jvmOwnerInternalName = $$"kettle/sample/Point$Companion",
+                jvmOwnerIsStatic = false,
+                jvmMethodName = null,
+            )
+        val companionWithPlainFactory =
+            Scala3ObjectDef(
+                packageName = pkg,
+                simpleName = "Point",
+                methods = listOf(plainFactory),
+                jvmFacadeInternalName = $$"kettle/sample/Point$Companion",
+            )
+        val unit = Scala3SourceUnit(pkg, "Point", caseClassDef, companionWithPlainFactory)
+
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        val forwarder = spec.forwarders.single { it.name == "plainFactory" }
+        assertEquals("plainFactory", forwarder.hostName, "the pre-Phase-38 default -- unchanged")
+    }
 }
