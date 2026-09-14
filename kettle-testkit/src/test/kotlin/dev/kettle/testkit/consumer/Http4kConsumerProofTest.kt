@@ -445,10 +445,13 @@ class Http4kConsumerProofTest {
      *    the derived `Query$` module-facade class does not carry `Query`'s own real supertype
      *    (`BiDiLensSpec`), so the JVM verifier rejects passing `Query` where `BiDiLensSpec` is statically
      *    required, despite dotc happily type-checking it at compile time from the `.tasty` signature; and
-     *    (2) COMPANION-02 (Phase 38, still open): a `Request` built via the real companion-factory sibling
-     *    `Request.create(...)` (the exact shape REQUIREMENTS.md's own `Response.create(...)` example names)
-     *    does not even compile, because the derived `Request$` module facade only forwards `invoke`/
-     *    `apply`-shaped members, never `create`.
+     *    (2) COMPANION-02 (Phase 38, CLOSED by plan 38-05): the underlying `create(...)`-doesn't-compile gap
+     *    this sentence used to name for `Request` is the SAME mechanism now fixed and proven at rung 3
+     *    against real `org.http4k.core.Response` (this class's own `a Scala 3 consumer constructs real
+     *    http4k Responses via invoke-sugar and via the real create name (COMPANION-02)` test method, below;
+     *    `Request` itself was not separately re-measured, but shares the identical mapper/emitter fix path).
+     *    This LENS-01 test still does NOT assert Rung D -- the `Query$` blocker named above remains open and
+     *    alone is still sufficient to block it.
      *
      * This test asserts the HIGHEST rung measured as cleanly, unconditionally achievable -- Rung C's compile
      * -- plus an anti-vacuity guard. It deliberately does NOT assert Rung D: doing so would either fabricate
@@ -627,6 +630,132 @@ class Http4kConsumerProofTest {
         assertTrue(
             src.contains("Status.OK") && src.contains("Status.CREATED"),
             "anti-vacuity: compiled source must reference both Status.OK and Status.CREATED",
+        )
+    }
+
+    /**
+     * COMPANION-02's real-http4k rung-3 proof (Phase 38, plan 38-05) -- the literal REQUIREMENTS.md wording
+     * ("confirmed fixed against real `org.http4k.core.Response`"). Plan 38-04 proved the alternate-JvmName-
+     * member mechanism (an `@JvmName`-renamed companion factory becomes reachable under BOTH its Kotlin
+     * invoke-sugar form and its real compiled JVM name) against the synthetic `companionFixture`'s
+     * `Envelope`; this test proves the SAME mechanism against the real library that produced the bug --
+     * `Response`'s own real `operator fun invoke` (`@JvmName("create")`).
+     *
+     * Deliberately depends on Task 1's own COMPANION-01 fix too (`Status.OK`/`Status.CREATED` as arguments)
+     * -- the natural convergence both requirements were batched for. `Response`'s own `status` member is an
+     * ordinary Kotlin property (compiled getter `getStatus()`, confirmed via `javap` on the real jar), so
+     * -- exactly like COMPANION-01's own `.code`/`.description` correction -- it is read here as `.status`
+     * (Kettle's idiomatic property spelling), never `.getStatus()`.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a Scala 3 consumer constructs real http4k Responses via invoke-sugar and via the real create name (COMPANION-02)`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "38-05-companion02-response-rung3")
+        // Matches ONLY the exact pre-fix COMPANION-02 skip shape -- "Companion.invoke(" (open paren directly
+        // after the plain, undecorated method name, as 38-RESEARCH.md's own measured skip string has it:
+        // "expected org/http4k/core/Response$Companion.invoke(Status,String)"). Deliberately does NOT match
+        // "Companion.invoke$default(..." -- that is DEFAULTBRIDGE-01's own, separate, already-routed-to-
+        // Phase-39 gap (the real $default bridge for Response/Request's own defaulted-parameter overloads
+        // genuinely does not exist as a real method; a blanket "no skip mentions invoke" check would
+        // wrongly fail this test on a residual this plan never claimed to fix).
+        val invokeSkips =
+            d.skipped
+                .asSequence()
+                .filter { it.contains("Response\$Companion.invoke(") || it.contains("Request\$Companion.invoke(") }
+                .toList()
+
+        val responseTastyBytes =
+            DerivedTastyInspector.tastyEntries(d.jar)["org/http4k/core/Response.tasty"]
+                ?: error("expected org/http4k/core/Response.tasty among derived entries")
+        val tastyHasCreate = String(responseTastyBytes, Charsets.ISO_8859_1).contains("create")
+
+        val src =
+            """
+            package kettle.consumer.http4k
+
+            object Companion02ResponseProbe {
+              def viaInvokeSugar(): Int =
+                org.http4k.core.Response(org.http4k.core.Status.OK, "HTTP/1.1").status.code
+              def viaRealJvmName(): Int =
+                org.http4k.core.Response.create(org.http4k.core.Status.CREATED, "HTTP/1.1").status.code
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-companion02-response")
+        val result =
+            ConsumerJarOracle.compileAgainst(
+                mapOf("Companion02ResponseProbe.scala" to src), outDir, listOf(d.jar) + http4kSiblingJars,
+            )
+
+        val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
+        val executionOutcomes =
+            if (result.success) {
+                listOf("viaInvokeSugar", "viaRealJvmName").associateWith { method ->
+                    runCatching {
+                        ConsumerJarOracle.run(derived, outDir, "kettle.consumer.http4k.Companion02ResponseProbe", method)
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        DataObjectEvidence.record(
+            "38-05-companion02-response-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("invokeSkips (${invokeSkips.size}): $invokeSkips")
+                appendLine("d.skipped.size = ${d.skipped.size}")
+                appendLine("tastyHasCreate = $tastyHasCreate")
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine("execution outcomes:")
+                executionOutcomes.forEach { (method, outcome) ->
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            },
+        )
+
+        assertTrue(
+            invokeSkips.isEmpty(),
+            "expected zero Response\$Companion.invoke(...)/Request\$Companion.invoke(...) runtime-backing " +
+                "skips (the exact pre-fix COMPANION-02 skip shape; invoke\$default skips are a separate, " +
+                "already-routed DEFAULTBRIDGE-01/Phase-39 residual and are deliberately excluded from this " +
+                "filter); found: $invokeSkips",
+        )
+        assertTrue(
+            tastyHasCreate,
+            "Response.tasty must carry the real @JvmName name 'create' -- its absence is COMPANION-02's " +
+                "compile-time half",
+        )
+        assertTrue(
+            result.success,
+            "expected real http4k Response(status, version) invoke-sugar and Response.create(status, " +
+                "version) to compile -Werror on Scala ${ScalaOracle.scalaVersion}\n\n${result.output}",
+        )
+        assertEquals(
+            200,
+            executionOutcomes.getValue("viaInvokeSugar").getOrThrow(),
+            "expected real JVM execution of Response(Status.OK, ...).status.code to return 200",
+        )
+        assertEquals(
+            201,
+            executionOutcomes.getValue("viaRealJvmName").getOrThrow(),
+            "expected real JVM execution of Response.create(Status.CREATED, ...).status.code to return 201",
+        )
+        assertTrue(
+            src.contains("Response(org.http4k.core.Status.OK") && src.contains("Response.create("),
+            "anti-vacuity: compiled source must reference both Response(Status.OK... and Response.create(",
         )
     }
 
