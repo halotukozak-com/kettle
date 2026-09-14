@@ -43,5 +43,6 @@ object AsmClassFacts {
     fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses ?: emptyList()
 
     /** Whether a member's `access` bitmask carries `ACC_SYNTHETIC` or `ACC_BRIDGE`. */
-    fun isSyntheticOrBridge(access: Int): Boolean = (access and Opcodes.ACC_SYNTHETIC) != 0 || (access and Opcodes.ACC_BRIDGE) != 0
+    fun isSyntheticOrBridge(access: Int): Boolean =
+        (access and Opcodes.ACC_SYNTHETIC) != 0 || (access and Opcodes.ACC_BRIDGE) != 0
 }

@@ -122,7 +122,10 @@ class SealedShapeAcceptanceTest {
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // (it would mean the exhaustivity check silently didn't fire) — not something to weaken the
         // assertion for.
-        assertFalse(ok.success, "expected a non-exhaustive match over the sealed trait to fail under -Werror:\n" + ok.output)
+        assertFalse(
+            ok.success,
+            "expected a non-exhaustive match over the sealed trait to fail under -Werror:\n" + ok.output,
+        )
         assertTrue(
             ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + ok.output,

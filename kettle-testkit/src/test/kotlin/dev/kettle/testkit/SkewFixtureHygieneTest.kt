@@ -37,21 +37,21 @@ class SkewFixtureHygieneTest {
                 ?: error("kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
         )
 
-    private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+    private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
+        zip.entries().asSequence().map { it.name }.toList()
+    }
 
-    private fun classBytes(
-        jar: Path,
-        entry: String,
-    ): ByteArray =
-        ZipFile(jar.toFile()).use { zip ->
-            val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+    private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+        val e = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
+        zip.getInputStream(e).use { it.readBytes() }
+    }
 
     /** The `mv` array off `Pair2`'s `@kotlin.Metadata` annotation, read straight from the ASM node. */
     @Suppress("UNCHECKED_CAST")
     private fun metadataVersionOf(jar: Path): List<Int> {
-        val node = ClassNode().also { ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE) }
+        val node = ClassNode().also {
+            ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE)
+        }
         val ann: AnnotationNode =
             (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == "Lkotlin/Metadata;" }
                 ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
@@ -86,7 +86,10 @@ class SkewFixtureHygieneTest {
                 zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.forEach { entryName ->
                     val entry = zip.getEntry(entryName) ?: error("$entryName not found in $label jar")
                     val text = String(zip.getInputStream(entry).use { it.readBytes() }, StandardCharsets.ISO_8859_1)
-                    assertFalse(text.contains("TASTY"), "$label:$entryName unexpectedly contains the ASCII bytes 'TASTY'")
+                    assertFalse(
+                        text.contains("TASTY"),
+                        "$label:$entryName unexpectedly contains the ASCII bytes 'TASTY'",
+                    )
                     assertFalse(text.contains("dev/kettle"), "$label:$entryName unexpectedly contains 'dev/kettle'")
                 }
             }
@@ -125,13 +128,24 @@ class SkewFixtureHygieneTest {
         assertNotNull(kt24Mv)
         assertNotNull(kt19Mv)
         assertNotEquals(kt24Mv, kt19Mv, "expected the two kotlinc majors to stamp different @Metadata mv arrays")
-        assertEquals(2, kt24Mv.first(), "expected the pinned kotlinc 2.4.0 build's mv to start with major 2, got $kt24Mv")
-        assertEquals(1, kt19Mv.first(), "expected the real kotlinc 1.9.25 build's mv to start with major 1, got $kt19Mv")
+        assertEquals(
+            2,
+            kt24Mv.first(),
+            "expected the pinned kotlinc 2.4.0 build's mv to start with major 2, got $kt24Mv",
+        )
+        assertEquals(
+            1,
+            kt19Mv.first(),
+            "expected the real kotlinc 1.9.25 build's mv to start with major 1, got $kt19Mv",
+        )
         assertTrue(
             kt19Mv.size >= 2 && kt19Mv[1] == 9,
             "expected the real kotlinc 1.9.25 build's mv to be [1, 9, x], got $kt19Mv",
         )
         // Both must sit at or below the pinned reader ceiling [2,4,0] so readLenient reads them cleanly.
-        assertTrue(kt24Mv.first() <= 2 && kt19Mv.first() <= 2, "both mv majors must be <= 2 (the [2,4,0] reader ceiling)")
+        assertTrue(
+            kt24Mv.first() <= 2 && kt19Mv.first() <= 2,
+            "both mv majors must be <= 2 (the [2,4,0] reader ceiling)",
+        )
     }
 }

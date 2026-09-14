@@ -133,7 +133,10 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to METERS_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "no declaration in METERS_FIXTURE should be refused; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "no declaration in METERS_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+        )
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
             "the value-class forwarder must resolve kotlinc's real mangled method, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
@@ -171,8 +174,14 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Name.kt" to NAME_FIXTURE.trimIndent())
-        assertTrue(out.kettleWarnings.isEmpty(), "no declaration in NAME_FIXTURE should be refused; got:\n${out.kettleWarnings}")
-        assertTrue(out.attribution.runtimeBacking.skipped.isEmpty(), "got skips:\n${out.attribution.runtimeBacking.skipped}")
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "no declaration in NAME_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "got skips:\n${out.attribution.runtimeBacking.skipped}",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled =
@@ -243,7 +252,11 @@ class ValueClassAcceptanceTest {
                 badOut,
                 extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
             )
-        assertFalse(badCompiled.success, "kettle.sample.Meters must be unresolvable -- the value-class name never reaches TASTY:\n" + badCompiled.output)
+        assertFalse(
+            badCompiled.success,
+            "kettle.sample.Meters must be unresolvable -- the value-class name never reaches TASTY:\n" +
+                badCompiled.output,
+        )
     }
 
     @Test
@@ -257,7 +270,12 @@ class ValueClassAcceptanceTest {
             "expected a located FUTURE-05 diagnostic naming inList (List<Meters> generic position); got:\n$warningsText",
         )
         // The ordinary sibling is unaffected.
-        assertFalse(out.kettleWarnings.any { it.contains("unrelated") }, "unrelated must not be refused; got:\n$warningsText")
+        assertFalse(
+            out.kettleWarnings.any {
+                it.contains("unrelated")
+            },
+            "unrelated must not be refused; got:\n$warningsText",
+        )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled =
@@ -300,7 +318,10 @@ class ValueClassAcceptanceTest {
                 extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
                 options = listOf("-Werror"),
             )
-        assertTrue(compiled.success, "unrelated should compile fine despite its value-class-typed siblings:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "unrelated should compile fine despite its value-class-typed siblings:\n" + compiled.output,
+        )
         val result =
             ScalaOracle.invokeObjectMethod(
                 listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -351,7 +372,10 @@ class ValueClassAcceptanceTest {
                 consumerOut,
                 extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
             )
-        assertFalse(compiled.success, "$refusedFn must be genuinely unresolvable from Scala -- it never reached TASTY:\n" + compiled.output)
+        assertFalse(
+            compiled.success,
+            "$refusedFn must be genuinely unresolvable from Scala -- it never reached TASTY:\n" + compiled.output,
+        )
     }
 
     @Test

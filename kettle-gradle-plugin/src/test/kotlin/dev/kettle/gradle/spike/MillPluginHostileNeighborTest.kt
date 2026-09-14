@@ -68,10 +68,7 @@ class MillPluginHostileNeighborTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(
-            args: List<String>,
-            timeoutMinutes: Long = 25,
-        ) = ExternalLauncher.runMill(
+        fun run(args: List<String>, timeoutMinutes: Long = 25,) = ExternalLauncher.runMill(
             projectDir = projectDir,
             isolation = isolation,
             args = args,
@@ -105,12 +102,16 @@ class MillPluginHostileNeighborTest {
 
         var verdictYes = true
         val failures = StringBuilder()
+
         fun fail(message: String) {
             verdictYes = false
             failures.appendLine(message)
         }
 
-        for ((targetName, cp) in listOf("probe.compileClasspath" to probeCompileCp, "probe.runClasspath" to probeRunCp)) {
+        for ((targetName, cp) in listOf(
+            "probe.compileClasspath" to probeCompileCp,
+            "probe.runClasspath" to probeRunCp,
+        )) {
             for (denied in TOOL_LEAK_DENYLIST) {
                 val hits =
                     if (denied == "kettle-consumer") {
@@ -119,7 +120,9 @@ class MillPluginHostileNeighborTest {
                         cp.filter { it.contains(denied) }
                     }
                 if (hits.isNotEmpty()) {
-                    fail("[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked with the hostile neighbour present: $hits")
+                    fail(
+                        "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked with the hostile neighbour present: $hits",
+                    )
                 }
             }
             val tastyCoreHits = cp.filter { it.contains("tasty-core") }
@@ -154,7 +157,9 @@ class MillPluginHostileNeighborTest {
 
         val evidence = StringBuilder()
         evidence.appendLine("mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion")
-        evidence.appendLine("shared MILL_HOME across BOTH invocations (same persistent daemon): ${isolation.resolve("millhome")}")
+        evidence.appendLine(
+            "shared MILL_HOME across BOTH invocations (same persistent daemon): ${isolation.resolve("millhome")}",
+        )
         evidence.appendLine()
         evidence.appendLine("invocation 1: mill show hostile.compileClasspath")
         hostileCp.forEach { evidence.appendLine(it) }
@@ -174,7 +179,8 @@ class MillPluginHostileNeighborTest {
         )
         evidence.appendLine()
 
-        val verdictLine = "MILL-01 hostile-neighbor purity across a persistent daemon: " + if (verdictYes) "PASS" else "FAIL"
+        val verdictLine =
+            "MILL-01 hostile-neighbor purity across a persistent daemon: " + if (verdictYes) "PASS" else "FAIL"
         evidence.appendLine(verdictLine)
         if (!verdictYes) {
             evidence.appendLine()
@@ -221,10 +227,7 @@ class MillPluginHostileNeighborTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(
-            args: List<String>,
-            timeoutMinutes: Long = 25,
-        ) = ExternalLauncher.runMill(
+        fun run(args: List<String>, timeoutMinutes: Long = 25,) = ExternalLauncher.runMill(
             projectDir = projectDir,
             isolation = isolation,
             args = args,
@@ -236,7 +239,9 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 1 -- the daemon starts here; a REAL derivation runs as part of resolving
         // probe.compileClasspath to compile against.
-        val compileResult = run(listOf("probe.compile")).requireSuccess("mill probe.compile (Test B, triggers a real derivation)")
+        val compileResult = run(
+            listOf("probe.compile"),
+        ).requireSuccess("mill probe.compile (Test B, triggers a real derivation)")
         assertTrue(
             compileResult.output.contains("Kettle: derived "),
             "expected ConsumerMain's own banner 'Kettle: derived ' in the compile output -- the " +
@@ -258,6 +263,7 @@ class MillPluginHostileNeighborTest {
 
         var verdictYes = true
         val failures = StringBuilder()
+
         fun fail(message: String) {
             verdictYes = false
             failures.appendLine(message)
@@ -314,11 +320,16 @@ class MillPluginHostileNeighborTest {
         val section =
             buildString {
                 appendLine()
-                appendLine("--- Test B: decisive fork-proof from inside the persistent daemon that already derived a jar ---")
+                appendLine(
+                    "--- Test B: decisive fork-proof from inside the persistent daemon that already derived a jar ---",
+                )
                 appendLine("verbatim KETTLE-MILL-FORK-PROOF line:")
                 appendLine(forkProofLine)
                 appendLine()
-                appendLine("'Kettle: derived ' banner present in probe.compile output: " + compileResult.output.contains("Kettle: derived "))
+                appendLine(
+                    "'Kettle: derived ' banner present in probe.compile output: " +
+                        compileResult.output.contains("Kettle: derived "),
+                )
                 appendLine()
                 appendLine(
                     "static source guard -- kettle-mill-plugin/src/dev/kettle/mill/*.scala files inspected: " +

@@ -289,10 +289,7 @@ class CaseClassGroundTruthTest {
         )
 
         // Explicit negative assertion: unapply must NOT name Option anywhere in its own subtree.
-        fun collectNames(
-            node: AstNode,
-            into: MutableList<String>,
-        ) {
+        fun collectNames(node: AstNode, into: MutableList<String>) {
             node.name?.let { into += it }
             node.children.forEach { collectNames(it, into) }
         }

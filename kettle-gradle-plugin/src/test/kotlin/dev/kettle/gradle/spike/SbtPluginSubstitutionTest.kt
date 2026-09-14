@@ -88,23 +88,35 @@ class SbtPluginSubstitutionTest {
         // Four SEPARATE, SEQUENTIAL sbt invocations sharing ONE isolation root -- never two at once.
         val compileCpResult =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("export Compile / fullClasspath"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                projectDir,
+                isolation,
+                listOf("export Compile / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt export Compile / fullClasspath")
         val runtimeCpResult =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("export Runtime / fullClasspath"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                projectDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt export Runtime / fullClasspath")
         val compileResult =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("compile"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt compile")
         val runResult =
             ExternalLauncher.runSbt(
-                projectDir, isolation, listOf("run"),
-                timeoutMinutes = 25, extraEnv = extraEnv,
+                projectDir,
+                isolation,
+                listOf("run"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
             ).requireSuccess("sbt run")
 
         val compileCp = extractClasspathLine(compileCpResult.output)

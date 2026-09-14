@@ -34,15 +34,11 @@ data class ClassFacts(
     val methods: List<DeclaredMember>,
     val fields: List<DeclaredMember>,
 ) {
-    fun hasMethod(
-        name: String,
-        descriptor: String,
-    ): Boolean = methods.any { it.name == name && it.descriptor == descriptor }
+    fun hasMethod(name: String, descriptor: String): Boolean =
+        methods.any { it.name == name && it.descriptor == descriptor }
 
-    fun hasField(
-        name: String,
-        descriptor: String,
-    ): Boolean = fields.any { it.name == name && it.descriptor == descriptor }
+    fun hasField(name: String, descriptor: String): Boolean =
+        fields.any { it.name == name && it.descriptor == descriptor }
 
     /** name+descriptor pairs, e.g. `x()I`, `copy(II)Lkettle/gt/Point;` — for readable assertion messages. */
     val methodSignatures: List<String>
@@ -135,10 +131,7 @@ object ClassFileFacts {
      * Every member reference made by any `.class` under [rootDir] whose owner internal name starts with
      * [ownerPrefix]. Owners are internal names, so [ownerPrefix] is slash-separated, e.g. `kettle/sample/`.
      */
-    fun referencesFrom(
-        rootDir: Path,
-        ownerPrefix: String,
-    ): Set<MemberRef> {
+    fun referencesFrom(rootDir: Path, ownerPrefix: String): Set<MemberRef> {
         val refs = mutableSetOf<MemberRef>()
         Files.walk(rootDir).use { stream ->
             stream
@@ -154,32 +147,31 @@ object ClassFileFacts {
                                 descriptor: String,
                                 signature: String?,
                                 exceptions: Array<out String>?,
-                            ): MethodVisitor =
-                                object : MethodVisitor(Opcodes.ASM9) {
-                                    override fun visitMethodInsn(
-                                        opcode: Int,
-                                        owner: String,
-                                        insnName: String,
-                                        insnDescriptor: String,
-                                        isInterface: Boolean,
-                                    ) {
-                                        if (owner.startsWith(ownerPrefix)) {
-                                            val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                                            refs += MemberRef(kind, owner, insnName, insnDescriptor)
-                                        }
-                                    }
-
-                                    override fun visitFieldInsn(
-                                        opcode: Int,
-                                        owner: String,
-                                        insnName: String,
-                                        insnDescriptor: String,
-                                    ) {
-                                        if (owner.startsWith(ownerPrefix)) {
-                                            refs += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
-                                        }
+                            ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
+                                override fun visitMethodInsn(
+                                    opcode: Int,
+                                    owner: String,
+                                    insnName: String,
+                                    insnDescriptor: String,
+                                    isInterface: Boolean,
+                                ) {
+                                    if (owner.startsWith(ownerPrefix)) {
+                                        val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
+                                        refs += MemberRef(kind, owner, insnName, insnDescriptor)
                                     }
                                 }
+
+                                override fun visitFieldInsn(
+                                    opcode: Int,
+                                    owner: String,
+                                    insnName: String,
+                                    insnDescriptor: String,
+                                ) {
+                                    if (owner.startsWith(ownerPrefix)) {
+                                        refs += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
+                                    }
+                                }
+                            }
                         }
                     reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
                 }

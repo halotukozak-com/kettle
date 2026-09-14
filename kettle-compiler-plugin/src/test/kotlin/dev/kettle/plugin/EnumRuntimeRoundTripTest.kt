@@ -44,11 +44,10 @@ class EnumRuntimeRoundTripTest {
 
         private fun colorOutput(tmp: Path) = KettleEmittedClasspath.from(tmp, RuntimeContract.COLOR_SOURCE)
 
-        private fun parseFields(output: String): Map<String, String> =
-            output.split(";").associate { field ->
-                val (key, value) = field.split("=", limit = 2)
-                key to value
-            }
+        private fun parseFields(output: String): Map<String, String> = output.split(";").associate { field ->
+            val (key, value) = field.split("=", limit = 2)
+            key to value
+        }
 
         /**
          * kotlinc compiles Color's synthesized `entries` val into a call to `kotlin.enums.EnumEntriesKt`,

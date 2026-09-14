@@ -15,13 +15,13 @@ data class EmittedClass(
     val tastyBytes: ByteArray,
     val uuid: ByteArray,
 ) {
-    override fun equals(other: Any?): Boolean =
-        this === other || (
-            other is EmittedClass && classDef == other.classDef &&
-                tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
-        )
+    override fun equals(other: Any?): Boolean = this === other || (
+        other is EmittedClass && classDef == other.classDef &&
+            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
+    )
 
-    override fun hashCode(): Int = 31 * (31 * classDef.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
+    override fun hashCode(): Int =
+        31 * (31 * classDef.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
 }
 
 /**
@@ -31,9 +31,7 @@ data class EmittedClass(
  * expensive, and the classpath comes from the Kotlin compiler plugin's configuration rather than from a
  * test fixture.
  */
-class TastyEmitter(
-    private val stdlib: StdlibSymbols,
-) {
+class TastyEmitter(private val stdlib: StdlibSymbols) {
     /** Pickles [classDef] into complete `.tasty` bytes. */
     fun emit(classDef: MinimalClassDef): EmittedClass {
         val names = NameTableWriter()

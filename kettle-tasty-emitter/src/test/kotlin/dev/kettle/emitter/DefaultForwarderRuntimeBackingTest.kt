@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.DefaultForwarderRuntimeBackingTest.Companion.TRAILING_DROP_INSTRUCTIONS
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -24,10 +25,7 @@ class DefaultForwarderRuntimeBackingTest {
     private class Recorder : MethodVisitor(Opcodes.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(
-            opcode: Int,
-            varIndex: Int,
-        ) {
+        override fun visitVarInsn(opcode: Int, varIndex: Int) {
             insns += "${opcodeName(opcode)} $varIndex"
         }
 
@@ -66,21 +64,20 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     companion object {
-        private fun opcodeName(op: Int): String =
-            when (op) {
-                Opcodes.ALOAD -> "ALOAD"
-                Opcodes.ILOAD -> "ILOAD"
-                Opcodes.LLOAD -> "LLOAD"
-                Opcodes.ICONST_0 -> "ICONST_0"
-                Opcodes.LCONST_0 -> "LCONST_0"
-                Opcodes.FCONST_0 -> "FCONST_0"
-                Opcodes.DCONST_0 -> "DCONST_0"
-                Opcodes.ACONST_NULL -> "ACONST_NULL"
-                Opcodes.IRETURN -> "IRETURN"
-                Opcodes.LRETURN -> "LRETURN"
-                Opcodes.ARETURN -> "ARETURN"
-                else -> "OP_$op"
-            }
+        private fun opcodeName(op: Int): String = when (op) {
+            Opcodes.ALOAD -> "ALOAD"
+            Opcodes.ILOAD -> "ILOAD"
+            Opcodes.LLOAD -> "LLOAD"
+            Opcodes.ICONST_0 -> "ICONST_0"
+            Opcodes.LCONST_0 -> "LCONST_0"
+            Opcodes.FCONST_0 -> "FCONST_0"
+            Opcodes.DCONST_0 -> "DCONST_0"
+            Opcodes.ACONST_NULL -> "ACONST_NULL"
+            Opcodes.IRETURN -> "IRETURN"
+            Opcodes.LRETURN -> "LRETURN"
+            Opcodes.ARETURN -> "ARETURN"
+            else -> "OP_$op"
+        }
 
         /**
          * The exact instruction list the pre-DEFARG-02 `emitBody` emitted for a strict trailing single drop

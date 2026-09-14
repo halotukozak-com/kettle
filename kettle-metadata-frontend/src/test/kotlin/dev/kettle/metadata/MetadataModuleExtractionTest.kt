@@ -19,13 +19,19 @@ import java.util.zip.ZipFile
  * `@Metadata` class.
  */
 class MetadataModuleExtractionTest {
-    private fun extractCoreFixture(): MetadataExtractionResult = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
+    private fun extractCoreFixture(): MetadataExtractionResult =
+        MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
 
     @Test
     fun `extract returns exactly the four fixture file groups, no facade or companion-derived file`() {
         val result = extractCoreFixture()
 
-        assertEquals(setOf("Shapes.kt", "Variance.kt", "Registry.kt", "Utils.kt"), result.module.files.map { it.fileName }.toSet())
+        assertEquals(
+            setOf("Shapes.kt", "Variance.kt", "Registry.kt", "Utils.kt"),
+            result.module.files.map {
+                it.fileName
+            }.toSet(),
+        )
         assertEquals(4, result.module.files.size)
     }
 

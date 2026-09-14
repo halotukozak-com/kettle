@@ -41,10 +41,7 @@ class InterfaceDelegationProbeTest {
         val nameDescriptor: String get() = "$name$descriptor"
     }
 
-    private data class ClassInfo(
-        val methods: List<MemberInfo>,
-        val fields: List<MemberInfo>,
-    )
+    private data class ClassInfo(val methods: List<MemberInfo>, val fields: List<MemberInfo>)
 
     /** Compiles both fixtures through the real Kettle-attached kotlinc; returns ASM read-back + extracted model. */
     private fun compileFixtures(tmp: Path): Pair<Map<String, ClassInfo>, List<KModule>> {
@@ -212,7 +209,11 @@ class InterfaceDelegationProbeTest {
         val allSynthetic = forwarders.all { it.access and Opcodes.ACC_SYNTHETIC != 0 }
         val anyBridge = forwarders.any { it.access and Opcodes.ACC_BRIDGE != 0 }
         val allBridge = forwarders.all { it.access and Opcodes.ACC_BRIDGE != 0 }
-        assertEquals(anySynthetic, allSynthetic, "forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous")
+        assertEquals(
+            anySynthetic,
+            allSynthetic,
+            "forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous",
+        )
         assertEquals(anyBridge, allBridge, "forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous")
         assertEquals(
             FORWARDERS_ARE_ACC_SYNTHETIC,
@@ -235,7 +236,10 @@ class InterfaceDelegationProbeTest {
         val (_, modules) = compileFixtures(tmp)
         val store = allClasses(modules).first { it.fullName == "kettle.sample.Store" }
 
-        assertTrue(store.functions.any { it.name == "find" }, "extracted Store.functions: " + store.functions.map { it.name })
+        assertTrue(
+            store.functions.any { it.name == "find" },
+            "extracted Store.functions: " + store.functions.map { it.name },
+        )
         val count = store.properties.firstOrNull { it.name == "count" }
         val cursor = store.properties.firstOrNull { it.name == "cursor" }
         assertTrue(count != null, "extracted Store.properties: " + store.properties.map { it.name })
@@ -290,7 +294,8 @@ class InterfaceDelegationProbeTest {
         assertEquals(
             GSTORE_PICK_DESCRIPTORS,
             gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor }.sorted(),
-            "GStore's pick method set drifted; measured: " + gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor },
+            "GStore's pick method set drifted; measured: " +
+                gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor },
         )
 
         val extractedGStore = allClasses(modules).first { it.fullName == "kettle.sample.GStore" }
@@ -303,10 +308,7 @@ class InterfaceDelegationProbeTest {
         )
     }
 
-    private fun containsSubsequence(
-        haystack: ByteArray,
-        needle: ByteArray,
-    ): Boolean {
+    private fun containsSubsequence(haystack: ByteArray, needle: ByteArray): Boolean {
         if (needle.isEmpty() || haystack.size < needle.size) return false
         outer@ for (i in 0..haystack.size - needle.size) {
             for (j in needle.indices) if (haystack[i + j] != needle[j]) continue@outer

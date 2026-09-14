@@ -66,11 +66,10 @@ class DataClassRuntimeRoundTripTest {
             return out.classesDir to result
         }
 
-        private fun parseFields(output: String): Map<String, String> =
-            output.split(";").associate { field ->
-                val (key, value) = field.split("=", limit = 2)
-                key to value
-            }
+        private fun parseFields(output: String): Map<String, String> = output.split(";").associate { field ->
+            val (key, value) = field.split("=", limit = 2)
+            key to value
+        }
     }
 
     @Test

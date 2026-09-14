@@ -70,13 +70,12 @@ class OkHttpConsumerProofTest {
      * `ArrowConsumerProofTest`'s own top-level KDoc uses for Arrow). What this phase owns is that no derived
      * `.tasty` crashes the reader; that is what the tests below assert.
      */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = okhttpJvmJar,
-            classpath = okhttpSiblingJars,
-            workRoot = tmp.resolve("okhttp-work"),
-            outJar = tmp.resolve("okhttp-jvm-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = okhttpJvmJar,
+        classpath = okhttpSiblingJars,
+        workRoot = tmp.resolve("okhttp-work"),
+        outJar = tmp.resolve("okhttp-jvm-derived.jar"),
+    )
 
     /** Normalises dotc's two-line AIOOBE render
      *  (`...ArrayIndexOutOfBoundsException\n  Index N out of bounds for length N`) back to 30-RESEARCH.md's
@@ -84,7 +83,9 @@ class OkHttpConsumerProofTest {
     private fun rootCausedSignature(output: String): String? =
         Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
             .find(output)
-            ?.let { m -> "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}" }
+            ?.let { m ->
+                "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}"
+            }
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -220,7 +221,9 @@ class OkHttpConsumerProofTest {
             "30-02-okhttp-three-class-probe",
             buildString {
                 appendLine("Scala ${ScalaOracle.scalaVersion}")
-                appendLine("probe classes: okhttp3.WebSocketListener | okhttp3.internal.concurrent.Task | okhttp3.internal.dns.MemoryCache")
+                appendLine(
+                    "probe classes: okhttp3.WebSocketListener | okhttp3.internal.concurrent.Task | okhttp3.internal.dns.MemoryCache",
+                )
                 appendLine("compiled source:")
                 appendLine(src)
                 appendLine()
@@ -360,7 +363,11 @@ class OkHttpConsumerProofTest {
         println(
             "[OkHttpConsumerProofTest] OkHttpClient.Builder probe on Scala ${ScalaOracle.scalaVersion}: " +
                 "success=${result.success} errorCount=${result.errorCount}; " +
-                "MatchError-162/Handshake present=${result.output.contains("MatchError") || result.output.contains("Handshake")}",
+                "MatchError-162/Handshake present=${
+                    result.output.contains(
+                        "MatchError",
+                    ) || result.output.contains("Handshake")
+                }",
         )
 
         // Promoted from a conditional to an unconditional hard assertion (a strict superset of the prior

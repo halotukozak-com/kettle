@@ -3,15 +3,15 @@ package dev.kettle.metadata
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KVisibility
-import kotlin.metadata.KmClassifier
-import kotlin.metadata.KmProperty
-import kotlin.metadata.KmType
-import kotlin.metadata.KmValueParameter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmProperty
+import kotlin.metadata.KmType
+import kotlin.metadata.KmValueParameter
 
 /**
  * Proves `MetadataMemberExtractor` against the real Phase-20 core fixture jar — functions and properties

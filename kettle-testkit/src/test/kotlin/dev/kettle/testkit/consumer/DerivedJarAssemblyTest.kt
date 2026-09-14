@@ -14,19 +14,13 @@ import java.util.zip.ZipFile
  * behavioural (rung-3, both-legs) proof lives in `ConsumerJarProofTest`.
  */
 class DerivedJarAssemblyTest {
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray? =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: return null
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: return null
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
-    private fun entryExists(
-        jar: Path,
-        name: String,
-    ): Boolean = ZipFile(jar.toFile()).use { zip -> zip.getEntry(name) != null }
+    private fun entryExists(jar: Path, name: String): Boolean =
+        ZipFile(jar.toFile()).use { zip -> zip.getEntry(name) != null }
 
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(

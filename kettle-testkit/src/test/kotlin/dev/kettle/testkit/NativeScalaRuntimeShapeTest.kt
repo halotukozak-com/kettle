@@ -109,10 +109,7 @@ class NativeScalaRuntimeShapeTest {
         return outDir
     }
 
-    private fun compileConsumer(
-        shapesOut: Path,
-        consumerOut: Path,
-    ): Path {
+    private fun compileConsumer(shapesOut: Path, consumerOut: Path): Path {
         val result =
             ScalaOracle.compile(
                 mapOf("Consumer.scala" to CONSUMER_SOURCE),

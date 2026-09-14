@@ -37,7 +37,9 @@ class SignedFixtureHygieneTest {
     private val signedJar: Path by lazy {
         Path.of(
             System.getProperty("kettle.signedFixture.signedJar.jar")
-                ?: error("kettle.signedFixture.signedJar.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test"),
+                ?: error(
+                    "kettle.signedFixture.signedJar.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
+                ),
         )
     }
 
@@ -48,11 +50,10 @@ class SignedFixtureHygieneTest {
     private fun entryNames(jar: Path): List<String> =
         ZipFile(jar.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
 
-    private fun manifestText(jar: Path): String =
-        ZipFile(jar.toFile()).use { zip ->
-            val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("$jar has no META-INF/MANIFEST.MF")
-            zip.getInputStream(e).use { String(it.readBytes(), StandardCharsets.UTF_8) }
-        }
+    private fun manifestText(jar: Path): String = ZipFile(jar.toFile()).use { zip ->
+        val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("$jar has no META-INF/MANIFEST.MF")
+        zip.getInputStream(e).use { String(it.readBytes(), StandardCharsets.UTF_8) }
+    }
 
     @Test
     fun `both fixture jars exist and carry no dev-kettle or TASTY bytes`() {

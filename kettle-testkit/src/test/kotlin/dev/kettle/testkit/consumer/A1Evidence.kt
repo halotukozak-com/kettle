@@ -22,10 +22,7 @@ internal object A1Evidence {
     const val DIR_PROPERTY: String = "kettle.a1Evidence.dir"
 
     /** Writes `<dir>/<baseName>-scala-<version>.txt` and returns the path. */
-    fun record(
-        baseName: String,
-        content: String,
-    ): Path {
+    fun record(baseName: String, content: String): Path {
         val dirProperty =
             requireNotNull(System.getProperty(DIR_PROPERTY)) {
                 "$DIR_PROPERTY is not set -- see tasks.test in kettle-testkit/build.gradle.kts (34.1-01 Task 1)"

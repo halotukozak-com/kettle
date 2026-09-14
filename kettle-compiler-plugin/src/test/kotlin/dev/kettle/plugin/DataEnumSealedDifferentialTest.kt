@@ -34,7 +34,9 @@ class DataEnumSealedDifferentialTest {
     private val fixtureSrcDir: Path =
         Path.of(
             System.getProperty("kettle.dataEnumSealedFixture.srcDir")
-                ?: error("kettle.dataEnumSealedFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+                ?: error(
+                    "kettle.dataEnumSealedFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
+                ),
         )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it,
@@ -66,7 +68,9 @@ class DataEnumSealedDifferentialTest {
         val normalizedMetadata = KModuleNormalizer.normalize(metadata.module)
         if (normalizedOracle != normalizedMetadata) {
             val diff = KModuleNormalizer.describe(oracle, metadata.module)
-            throw AssertionError("metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"))
+            throw AssertionError(
+                "metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"),
+            )
         }
     }
 
@@ -102,7 +106,15 @@ class DataEnumSealedDifferentialTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
-        val perturbed = renameFunction(metadata.module, "kettle.dataenum", "Palette.kt", "Palette", oldName = "label", newName = "label2")
+        val perturbed =
+            renameFunction(
+                metadata.module,
+                "kettle.dataenum",
+                "Palette.kt",
+                "Palette",
+                oldName = "label",
+                newName = "label2",
+            )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertEquals(
             1,
@@ -124,10 +136,7 @@ class DataEnumSealedDifferentialTest {
     }
 
     /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
-    private fun classIn(
-        module: KModule,
-        simpleName: String,
-    ): KClassDecl {
+    private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == simpleName) return c
@@ -144,13 +153,12 @@ class DataEnumSealedDifferentialTest {
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl =
-        KModuleNormalizer
-            .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
-            .files
-            .single()
-            .classes
-            .single()
+    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .files
+        .single()
+        .classes
+        .single()
 
     private fun renameFunction(
         module: KModule,
@@ -159,24 +167,33 @@ class DataEnumSealedDifferentialTest {
         className: String,
         oldName: String,
         newName: String,
-    ): KModule =
-        module.copy(
-            files =
-                module.files.map { f ->
-                    if (f.packageName == packageName && f.fileName == fileName) {
-                        f.copy(
-                            classes =
-                                f.classes.map { c ->
-                                    if (c.simpleName == className) {
-                                        c.copy(functions = c.functions.map { fn -> if (fn.name == oldName) fn.copy(name = newName) else fn })
-                                    } else {
-                                        c
-                                    }
-                                },
-                        )
-                    } else {
-                        f
-                    }
-                },
-        )
+    ): KModule = module.copy(
+        files =
+            module.files.map { f ->
+                if (f.packageName == packageName && f.fileName == fileName) {
+                    f.copy(
+                        classes =
+                            f.classes.map { c ->
+                                if (c.simpleName == className) {
+                                    c.copy(
+                                        functions = c.functions.map { fn ->
+                                            if (fn.name ==
+                                                oldName
+                                            ) {
+                                                fn.copy(name = newName)
+                                            } else {
+                                                fn
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    c
+                                }
+                            },
+                    )
+                } else {
+                    f
+                }
+            },
+    )
 }

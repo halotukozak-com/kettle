@@ -88,7 +88,9 @@ class VersionSkewConsumerProofTest {
     private fun pair2MetadataVersion(jar: Path): List<Int> {
         val bytes =
             ZipFile(jar.toFile()).use { zip ->
-                zip.getInputStream(zip.getEntry("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")).use { it.readBytes() }
+                zip.getInputStream(zip.getEntry("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")).use {
+                    it.readBytes()
+                }
             }
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
         val ann: AnnotationNode =
@@ -147,8 +149,14 @@ class VersionSkewConsumerProofTest {
                         e,
                     )
                 }
-            assertEquals(expectedRun, value, "$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}")
-            println("[VersionSkewConsumerProofTest] $label OUTCOME (a) CONSUMED CORRECTLY on Scala ${ScalaOracle.scalaVersion}: $value")
+            assertEquals(
+                expectedRun,
+                value,
+                "$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}",
+            )
+            println(
+                "[VersionSkewConsumerProofTest] $label OUTCOME (a) CONSUMED CORRECTLY on Scala ${ScalaOracle.scalaVersion}: $value",
+            )
         } else {
             // OUTCOME (b): cleanly skipped-with-diagnostic -- LOCATED + Java-interop fallback, no crash.
             assertTrue(
@@ -202,7 +210,9 @@ class VersionSkewConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         proveConsumedOrCleanlySkipped(kt19Jar, "kt19", tmp, listOf("-Werror", "-Ycheck:all"))
-        println("[VersionSkewConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the kt19 (mv=[1,9,0]) skew TASTY")
+        println(
+            "[VersionSkewConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the kt19 (mv=[1,9,0]) skew TASTY",
+        )
     }
 
     /**

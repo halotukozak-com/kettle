@@ -90,6 +90,7 @@ class Row27GroundTruthTest {
     /** Preorder flattened tag list of the whole subtree rooted at [node] — the cheapest shape assertion. */
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
             n.children.forEach { visit(it) }
@@ -99,11 +100,9 @@ class Row27GroundTruthTest {
     }
 
     /** Depth-first search for the single DEFDEF named [defName] anywhere in [roots]. */
-    private fun defDefNamed(
-        roots: List<AstNode>,
-        defName: String,
-    ): AstNode {
+    private fun defDefNamed(roots: List<AstNode>, defName: String): AstNode {
         val found = mutableListOf<AstNode>()
+
         fun visit(n: AstNode) {
             if (n.tag == TastyFormat.DEFDEF() && n.name == defName) found += n
             n.children.forEach(::visit)
@@ -193,7 +192,9 @@ class Row27GroundTruthTest {
                 appendLine("==== Row27GroundTruthTest measurement (paste into 11-ROW-27-VERDICT.md) ====")
                 appendLine("scala compiler leg: $scalaVersion")
                 appendLine("class Box[T](val x: T)")
-                appendLine("primary-ctor type-param clause node: tag=${clause.tag} (${clause.tagName})  [expected TYPEPARAM=133]")
+                appendLine(
+                    "primary-ctor type-param clause node: tag=${clause.tag} (${clause.tagName})  [expected TYPEPARAM=133]",
+                )
                 appendLine("ctor value-param type references T via: TYPEREFdirect (local-symbol byte address)")
                 appendLine("SHAREDtype in unit: only for interned bound types, NOT the type-param clause")
                 appendLine("(the decoder does not expose the class-level TYPEPARAM's absolute byte offset;")

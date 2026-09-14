@@ -64,8 +64,10 @@ class IntersectionBoundGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p -> p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList() }
-                    .joinToString("\n")
+                Files.walk(out)
+                    .use { p ->
+                        p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
+                    }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
@@ -74,9 +76,12 @@ class IntersectionBoundGroundTruthTest {
     /** Preorder flattened tag list of the whole subtree rooted at [node] — the cheapest shape assertion. */
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
-            n.children.forEach { visit(it) }
+            for (node in n.children) {
+                visit(node)
+            }
         }
         visit(node)
         return into
@@ -89,21 +94,16 @@ class IntersectionBoundGroundTruthTest {
         root: AstNode,
         tag: Int,
         name: String,
-    ): AstNode =
-        descendants(root).firstOrNull { it.tag == tag && it.name == name }
-            ?: error("no node tag=$tag name=$name in:\n" + render(root))
+    ): AstNode = descendants(root).firstOrNull { it.tag == tag && it.name == name }
+        ?: error("no node tag=$tag name=$name in:\n" + render(root))
 
-    private fun render(
-        node: AstNode,
-        depth: Int = 0,
-    ): String =
-        buildString {
-            append("  ".repeat(depth))
-            append(node.tagName).append('(').append(node.tag).append(')')
-            node.name?.let { append(" name=\"").append(it).append('"') }
-            append('\n')
-            node.children.forEach { append(render(it, depth + 1)) }
-        }
+    private fun render(node: AstNode, depth: Int = 0): String = buildString {
+        append("  ".repeat(depth))
+        append(node.tagName).append('(').append(node.tag).append(')')
+        node.name?.let { append(" name=\"").append(it).append('"') }
+        append('\n')
+        node.children.forEach { append(render(it, depth + 1)) }
+    }
 
     private fun tagNames(tags: List<Int>): List<String> =
         tags.map { runCatching { TastyFormat.astTagToString(it) }.getOrElse { "tag$it" } }
@@ -130,10 +130,7 @@ class IntersectionBoundGroundTruthTest {
             ?: error("no TYPEPARAM on $moduleClass.$method:\n" + render(defDef))
     }
 
-    private fun classLevelTypeParam(
-        c: Compiled,
-        className: String,
-    ): AstNode {
+    private fun classLevelTypeParam(c: Compiled, className: String): AstNode {
         val cls = findNamed(c.root, TastyFormat.TYPEDEF(), className)
         val template = cls.child(TastyFormat.TEMPLATE())!!
         return template.childrenWith(TastyFormat.TYPEPARAM()).first { it.name == "T" }
@@ -142,6 +139,7 @@ class IntersectionBoundGroundTruthTest {
     /** children-first name join — turns a ref chain (`TERMREFpkg java.lang` <- `TYPEREF Comparable`) into a dotted name. */
     private fun dottedName(ref: AstNode): String {
         val parts = mutableListOf<String>()
+
         fun walk(n: AstNode) {
             n.children.forEach { walk(it) }
             n.name?.let { parts += it }
@@ -547,7 +545,11 @@ class IntersectionBoundGroundTruthTest {
             "the `Comparable[T]` operand must be an APPLIEDtpt:\n" + render(hi),
         )
         val tArg = comparableApplied.children.drop(1).single()
-        assertEquals(TastyFormat.IDENTtpt(), tArg.tag, "`T` inside Comparable[T] must be IDENTtpt-wrapped:\n" + render(comparableApplied))
+        assertEquals(
+            TastyFormat.IDENTtpt(),
+            tArg.tag,
+            "`T` inside Comparable[T] must be IDENTtpt-wrapped:\n" + render(comparableApplied),
+        )
         assertEquals("T", tArg.name)
         assertEquals(
             TastyFormat.TYPEREFdirect(),

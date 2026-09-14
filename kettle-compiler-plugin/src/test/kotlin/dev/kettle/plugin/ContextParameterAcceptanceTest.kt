@@ -109,13 +109,12 @@ class ContextParameterAcceptanceTest {
             fileName: String,
             source: String,
             werror: Boolean = true,
-        ): ScalaCompileResult =
-            ScalaOracle.compile(
-                mapOf(fileName to source),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = if (werror) listOf("-Werror") else emptyList(),
-            )
+        ): ScalaCompileResult = ScalaOracle.compile(
+            mapOf(fileName to source),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = if (werror) listOf("-Werror") else emptyList(),
+        )
 
         /** Runs [name].scala's `run` method, real kotlinc -> real Kettle plugin -> real scalac -> real JVM. */
         fun run(

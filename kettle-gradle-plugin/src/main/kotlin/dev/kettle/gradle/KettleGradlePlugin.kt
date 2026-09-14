@@ -36,16 +36,16 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
      */
     override fun apply(target: Project) = Unit
 
-    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean = kotlinCompilation.platformType == KotlinPlatformType.jvm
+    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
+        kotlinCompilation.platformType == KotlinPlatformType.jvm
 
     override fun getCompilerPluginId(): String = KettlePluginCoordinates.PLUGIN_ID
 
-    override fun getPluginArtifact(): SubpluginArtifact =
-        SubpluginArtifact(
-            KettlePluginCoordinates.GROUP_ID,
-            KettlePluginCoordinates.ARTIFACT_ID,
-            KETTLE_VERSION,
-        )
+    override fun getPluginArtifact(): SubpluginArtifact = SubpluginArtifact(
+        KettlePluginCoordinates.GROUP_ID,
+        KettlePluginCoordinates.ARTIFACT_ID,
+        KETTLE_VERSION,
+    )
 
     override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> {
         // The compile task's own destination directory, not KotlinCompilationOutput.classesDirs: it is a
@@ -81,10 +81,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
      * dragging `tasty-core`/`scala3-library` onto every consumer's buildscript classpath to do that would
      * be a poor trade. `TastyAttributionMain` exists for exactly this (03-07).
      */
-    private fun registerAttributionTask(
-        kotlinCompilation: KotlinCompilation<*>,
-        destinationDir: Provider<Directory>,
-    ) {
+    private fun registerAttributionTask(kotlinCompilation: KotlinCompilation<*>, destinationDir: Provider<Directory>,) {
         val project = kotlinCompilation.project
         // Not kotlinCompilation.disambiguatedName: for the plain kotlin("jvm") plugin's single implicit
         // target, KotlinTarget.disambiguationClassifier is null, and upstream's implementation builds the

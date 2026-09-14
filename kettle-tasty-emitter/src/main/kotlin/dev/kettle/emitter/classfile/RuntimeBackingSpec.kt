@@ -2,6 +2,13 @@ package dev.kettle.emitter.classfile
 
 // DEFARG-03, ctor default abi: marker-mask; aux ctor route: methods-list (14-DEFARG-VERDICT.md)
 
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.OPERATOR_CHAR_ENCODINGS
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDefaultForwarder
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildOperatorAlias
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.facadeForwarders
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.nestedSpecsFor
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.scalaJvmOperatorName
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.standaloneNestedModuleSpecsFor
 import dev.kettle.model.scala3.CONSTRUCTOR_NAME
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -410,7 +417,9 @@ data class RuntimeBackingSpec(
                         // members) but had NO runtime backing at all -- a real, reproduced
                         // NoSuchMethodError. Empty when there is no companion (a data class can be
                         // declared with none) or it declares nothing beyond apply/unapply.
-                        val facade = objectDef?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
+                        val facade = objectDef?.let {
+                            facadeForwarders(it, companionOuterInternalName = rootInternalName)
+                        }
                         RuntimeBackingSpec(
                             kind = RuntimeBackingKind.CASE_CLASS,
                             rootInternalName = rootInternalName,
@@ -491,7 +500,13 @@ data class RuntimeBackingSpec(
             val defaultForwardSpec =
                 classDef?.methods
                     ?.filter { it.name != CONSTRUCTOR_NAME }
-                    ?.mapNotNull { def -> buildDefaultForwarder(def, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS) }
+                    ?.mapNotNull { def ->
+                        buildDefaultForwarder(
+                            def,
+                            host = rootInternalName,
+                            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                        )
+                    }
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { entries ->
                         RuntimeBackingSpec(
@@ -509,7 +524,13 @@ data class RuntimeBackingSpec(
             // branch, patches [rootInternalName] DIRECTLY.
             val operatorAliasSpec =
                 classDef?.methods
-                    ?.mapNotNull { def -> buildOperatorAlias(def, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS) }
+                    ?.mapNotNull { def ->
+                        buildOperatorAlias(
+                            def,
+                            host = rootInternalName,
+                            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                        )
+                    }
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { entries ->
                         RuntimeBackingSpec(
@@ -570,7 +591,13 @@ data class RuntimeBackingSpec(
                     null
                 }
 
-            return listOfNotNull(ownSpec, defaultForwardSpec, operatorAliasSpec, ctorDefaultForwardSpec, companionFacadeSpec) +
+            return listOfNotNull(
+                ownSpec,
+                defaultForwardSpec,
+                operatorAliasSpec,
+                ctorDefaultForwardSpec,
+                companionFacadeSpec,
+            ) +
                 (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
         }
 
@@ -679,6 +706,7 @@ data class RuntimeBackingSpec(
          *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
          *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
          */
+
         /** What [facadeForwarders] produces: ordinary forwarders, plus (FIDELITY-01) any trailing-default-suffix
          *  overload forwarders, plus (FIDELITY-02) any operator-alias forwarders, for the same members. */
         private data class FacadeForwarders(
@@ -938,14 +966,21 @@ data class RuntimeBackingSpec(
                     )
                 val receiverDescriptor =
                     when (receiverSource) {
-                        DefaultReceiverSource.NONE -> ""
-                        DefaultReceiverSource.LOAD_LEADING_PARAM ->
+                        DefaultReceiverSource.NONE -> {
+                            ""
+                        }
+
+                        DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                             JvmDescriptors.descriptorOf(
                                 requireNotNull(def.receiverParam) {
                                     "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
                                 }.type,
                             )
-                        else -> "L$host;"
+                        }
+
+                        else -> {
+                            "L$host;"
+                        }
                     }
                 val fullParamDescriptors =
                     (def.params.map { it.type } + forward.droppedParams.map { it.type })
@@ -1010,10 +1045,7 @@ data class RuntimeBackingSpec(
          * is needed and cannot drift. Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw
          * contract: a computation failure drops just this one forwarder.
          */
-        private fun buildCtorDefaultForwarder(
-            def: Scala3DefDef,
-            classDef: Scala3ClassDef,
-        ): CtorDefaultForwarder? {
+        private fun buildCtorDefaultForwarder(def: Scala3DefDef, classDef: Scala3ClassDef): CtorDefaultForwarder? {
             val forward = def.defaultForward ?: return null
             return runCatching {
                 val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
@@ -1094,7 +1126,10 @@ data class RuntimeBackingSpec(
             // Content lines are printed whenever non-empty, independent of `kind` -- 08-11 gave CASE_CLASS
             // its own `forwarders` too (FIDELITY-09), so gating strictly by kind (the pre-08-11 shape)
             // would have silently dropped them from the sidecar.
-            spec.accessors.forEach { lines += "accessor ${it.name} ${it.descriptor}${if (it.isMutable) " mutable" else ""}" }
+            spec.accessors.forEach {
+                lines +=
+                    "accessor ${it.name} ${it.descriptor}${if (it.isMutable) " mutable" else ""}"
+            }
             spec.entryNames.forEach { lines += "entry $it" }
             spec.parentInternalName?.let { lines += "parent $it" }
             spec.forwarders.forEach {
@@ -1107,10 +1142,16 @@ data class RuntimeBackingSpec(
                 // VALCLASS-01: an optional trailing " mangled" token (always LAST, after any companion
                 // suffix) marks a forwarder whose real host method name must be resolved by a value-class
                 // name-mangle .class scan. Absent => EXACT, so every pre-17-02 sidecar parses unchanged.
-                val mangledSuffix = if (it.hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) " $FORWARDER_MANGLED" else ""
+                val mangledSuffix = if (it.hostNameResolution ==
+                    HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+                ) {
+                    " $FORWARDER_MANGLED"
+                } else {
+                    ""
+                }
                 lines +=
                     "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
-                        (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
+                    (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
             }
             // COMPANION-01: one line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
             // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
@@ -1137,14 +1178,15 @@ data class RuntimeBackingSpec(
                     }
                 lines +=
                     "defaultforward ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.defaultMethodDescriptor} " +
-                        "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
+                    "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
             }
             // DEFARG-01 (Phase 14): one line per synthesized partial-`copy` overload, carrying the
             // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
             // empty token would collapse under space-splitting, and the zero-argument `p.copy()` overload
             // legitimately supplies no indices.
             spec.copyOverloads.forEach {
-                lines += "copyoverload " + (if (it.suppliedIndices.isEmpty()) "-" else it.suppliedIndices.joinToString(","))
+                lines +=
+                    "copyoverload " + (if (it.suppliedIndices.isEmpty()) "-" else it.suppliedIndices.joinToString(","))
             }
             // FIDELITY-02: one line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
             // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
@@ -1166,7 +1208,7 @@ data class RuntimeBackingSpec(
                     }
                 lines +=
                     "operatoralias ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.realMethodName} " +
-                        receiverText + companionSuffix
+                    receiverText + companionSuffix
             }
             // DEFARG-03 (Phase 14): one line per reduced-arity constructor overload. Descriptors never
             // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
@@ -1175,7 +1217,15 @@ data class RuntimeBackingSpec(
             spec.ctorDefaultForwarders.forEach {
                 lines +=
                     "ctordefaultforward ${it.descriptor} ${it.defaultCtorDescriptor} ${it.mask} " +
-                        (if (it.droppedParamDescriptors.isEmpty()) "-" else it.droppedParamDescriptors.joinToString(","))
+                    (
+                        if (it.droppedParamDescriptors.isEmpty()) {
+                            "-"
+                        } else {
+                            it.droppedParamDescriptors.joinToString(
+                                ",",
+                            )
+                        }
+                    )
             }
             return lines.joinToString("\n", postfix = "\n")
         }
@@ -1288,13 +1338,18 @@ data class RuntimeBackingSpec(
                         val receiverSource =
                             when (parts[5]) {
                                 RECEIVER_NONE -> DefaultReceiverSource.NONE
+
                                 RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+
                                 RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+
                                 // RECEIVER_GETSTATIC_INSTANCE shares its literal text with RECEIVER_NONE's
                                 // sibling constant HOST_INSTANCE, not with any other defaultforward token,
                                 // so this branch is unambiguous within this line's own 7/10-part shape.
                                 RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+
                                 RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
+
                                 else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
                             }
                         val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
@@ -1332,12 +1387,17 @@ data class RuntimeBackingSpec(
                         val receiverSource =
                             when (parts[4]) {
                                 RECEIVER_NONE -> DefaultReceiverSource.NONE
+
                                 RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+
                                 RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+
                                 // Same unambiguous-within-this-line's-own-shape reasoning as `defaultforward`'s
                                 // own RECEIVER_GETSTATIC_INSTANCE branch above.
                                 RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+
                                 RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
+
                                 else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
                             }
                         val (companionOuter, companionField) =

@@ -64,10 +64,7 @@ class StdlibPassThroughTest {
 
         /** Builds a minimal, syntactically-valid empty jar (no manifest, no entries) at [name] inside
          *  [dir] -- used to isolate the filename-prefix signal from the other two. */
-        private fun emptyJar(
-            dir: Path,
-            name: String,
-        ): Path {
+        private fun emptyJar(dir: Path, name: String,): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { /* zero entries -- an empty, valid zip */ }
             return jar
@@ -76,10 +73,7 @@ class StdlibPassThroughTest {
         /** Builds a jar at [name] whose ONLY META-INF/MANIFEST.MF carries a
          *  `Kotlin-Runtime-Component: Main` line -- isolates the manifest signal from the filename and
          *  `.kotlin_module` signals (no matching filename prefix, no `.kotlin_module` entry). */
-        private fun jarWithRuntimeComponentManifest(
-            dir: Path,
-            name: String,
-        ): Path {
+        private fun jarWithRuntimeComponentManifest(dir: Path, name: String,): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
                 zip.putNextEntry(ZipEntry("META-INF/MANIFEST.MF"))
@@ -98,10 +92,7 @@ class StdlibPassThroughTest {
 
         /** Builds a jar at [name] with ONLY a `META-INF/kotlin-stdlib.kotlin_module` entry (no manifest at
          *  all, no matching filename prefix) -- isolates the third signal. */
-        private fun jarWithKotlinModuleEntry(
-            dir: Path,
-            name: String,
-        ): Path {
+        private fun jarWithKotlinModuleEntry(dir: Path, name: String,): Path {
             val jar = dir.resolve(name)
             ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
                 zip.putNextEntry(ZipEntry("META-INF/kotlin-stdlib.kotlin_module"))
@@ -118,16 +109,17 @@ class StdlibPassThroughTest {
     fun `isKotlinRuntimeJar is true for kotlin-stdlib family filenames on signal alone`(
         @TempDir dir: Path,
     ) {
-        for (name in
-            listOf(
-                "kotlin-stdlib-2.4.0.jar",
-                "kotlin-stdlib-jdk7-2.4.0.jar",
-                "kotlin-stdlib-jdk8-2.4.0.jar",
-                "kotlin-stdlib-common-2.4.0.jar",
-                "kotlin-reflect-2.4.0.jar",
-                "kotlinx-coroutines-core-jvm-1.8.0.jar",
-                "annotations-13.0.jar",
-            )
+        for (
+        name in
+        listOf(
+            "kotlin-stdlib-2.4.0.jar",
+            "kotlin-stdlib-jdk7-2.4.0.jar",
+            "kotlin-stdlib-jdk8-2.4.0.jar",
+            "kotlin-stdlib-common-2.4.0.jar",
+            "kotlin-reflect-2.4.0.jar",
+            "kotlinx-coroutines-core-jvm-1.8.0.jar",
+            "annotations-13.0.jar",
+        )
         ) {
             val jar = emptyJar(dir, name)
             assertTrue(
@@ -142,13 +134,14 @@ class StdlibPassThroughTest {
     fun `isKotlinRuntimeJar is false for real-shaped non-Kotlin-runtime jar names`(
         @TempDir dir: Path,
     ) {
-        for (name in
-            listOf(
-                "arrow-core-jvm-2.2.3.jar",
-                "arrow-annotations-jvm-2.2.3.jar",
-                "kettle-dataenum-fixture-1.0.jar",
-                "scala3-library_3-3.3.8.jar",
-            )
+        for (
+        name in
+        listOf(
+            "arrow-core-jvm-2.2.3.jar",
+            "arrow-annotations-jvm-2.2.3.jar",
+            "kettle-dataenum-fixture-1.0.jar",
+            "scala3-library_3-3.3.8.jar",
+        )
         ) {
             val jar = emptyJar(dir, name)
             assertFalse(
@@ -233,7 +226,10 @@ class StdlibPassThroughTest {
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
 
-        val derivedStdlibJars = files.filter { it.fileName.toString().startsWith("kotlin-stdlib") && it.fileName.toString().endsWith("-kettle-derived.jar") }
+        val derivedStdlibJars = files.filter {
+            it.fileName.toString().startsWith("kotlin-stdlib") &&
+                it.fileName.toString().endsWith("-kettle-derived.jar")
+        }
         assertTrue(
             derivedStdlibJars.isEmpty(),
             "expected NO kotlin-stdlib*-kettle-derived.jar on the resolved runtimeClasspath (the denylist " +
@@ -242,7 +238,8 @@ class StdlibPassThroughTest {
 
         val stdlibJars =
             files.filter {
-                it.fileName.toString().startsWith("kotlin-stdlib-") && !it.fileName.toString().startsWith("kotlin-stdlib-jdk")
+                it.fileName.toString().startsWith("kotlin-stdlib-") &&
+                    !it.fileName.toString().startsWith("kotlin-stdlib-jdk")
             }
         assertEquals(
             1,

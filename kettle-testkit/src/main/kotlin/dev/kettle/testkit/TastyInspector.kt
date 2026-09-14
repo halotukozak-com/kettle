@@ -13,9 +13,7 @@ import java.nio.file.Path
  * Tier 1/2 of the verification pyramid: this is how emitted TASTY is inspected structurally
  * and semantically without involving a full compiler run.
  */
-class TastyInspector private constructor(
-    val context: Contexts.Context,
-) {
+class TastyInspector private constructor(val context: Contexts.Context) {
     /** Resolves a top-level class by fully-qualified name, e.g. "com.example.Foo". Throws if absent. */
     fun topLevelClass(fqn: String): Symbols.ClassSymbol = context.findTopLevelClass(fqn)
 
@@ -23,7 +21,8 @@ class TastyInspector private constructor(
     fun moduleClass(fqn: String): Symbols.ClassSymbol = context.findTopLevelModuleClass(fqn)
 
     /** Declared member names of [cls], in declaration order. */
-    fun declaredNames(cls: Symbols.ClassSymbol): List<String> = cls.declarations(context).toKotlinList().map { it.name().toString() }
+    fun declaredNames(cls: Symbols.ClassSymbol): List<String> =
+        cls.declarations(context).toKotlinList().map { it.name().toString() }
 
     /** String rendering of [cls]'s parent types — sufficient for asserting hierarchy linkage. */
     fun parentNames(cls: Symbols.ClassSymbol): List<String> = cls.parents(context).toKotlinList().map { it.toString() }

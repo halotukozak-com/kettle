@@ -50,19 +50,20 @@ class MillPluginSubstitutionTest {
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun run(args: List<String>) =
-            ExternalLauncher.runMill(
-                projectDir = projectDir,
-                isolation = isolation,
-                args = args,
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 30,
-                launcher = launcher,
-                extraEnv = extraEnv,
-            )
+        fun run(args: List<String>) = ExternalLauncher.runMill(
+            projectDir = projectDir,
+            isolation = isolation,
+            args = args,
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 30,
+            launcher = launcher,
+            extraEnv = extraEnv,
+        )
 
         // Four SEPARATE, SEQUENTIAL Mill invocations sharing ONE isolation root -- never two at once.
-        val compileCpResult = run(listOf("show", "probe.compileClasspath")).requireSuccess("mill show probe.compileClasspath")
+        val compileCpResult = run(
+            listOf("show", "probe.compileClasspath"),
+        ).requireSuccess("mill show probe.compileClasspath")
         val runCpResult = run(listOf("show", "probe.runClasspath")).requireSuccess("mill show probe.runClasspath")
         val compileResult = run(listOf("probe.compile")).requireSuccess("mill probe.compile")
         val runResult = run(listOf("probe.run")).requireSuccess("mill probe.run")
@@ -80,10 +81,16 @@ class MillPluginSubstitutionTest {
         assertTrue(compileStdlib.isNotEmpty(), "kotlin-stdlib missing from compileClasspath: $compileCp")
         assertTrue(runStdlib.isNotEmpty(), "kotlin-stdlib missing from runClasspath: $runCp")
         compileStdlib.forEach {
-            assertTrue(!it.contains(".dest"), "kotlin-stdlib entry on compileClasspath is under a .dest dir -- it was derived, not passed through: $it")
+            assertTrue(
+                !it.contains(".dest"),
+                "kotlin-stdlib entry on compileClasspath is under a .dest dir -- it was derived, not passed through: $it",
+            )
         }
         runStdlib.forEach {
-            assertTrue(!it.contains(".dest"), "kotlin-stdlib entry on runClasspath is under a .dest dir -- it was derived, not passed through: $it")
+            assertTrue(
+                !it.contains(".dest"),
+                "kotlin-stdlib entry on runClasspath is under a .dest dir -- it was derived, not passed through: $it",
+            )
         }
         val compileStdlibSha = LocalMavenRepoFixture.sha256(Path.of(compileStdlib.single()))
         val runStdlibSha = LocalMavenRepoFixture.sha256(Path.of(runStdlib.single()))
@@ -115,7 +122,9 @@ class MillPluginSubstitutionTest {
             header +
                 "probe.compileClasspath entries:\n" + compileCp.joinToString("\n") +
                 "\n\nidentified derived (TASTY-carrying) entry: ${compileDerived.absolutePath}\n" +
-                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${compileCp.any { File(it).name == "kettle-dataenum-fixture-1.0.jar" }}\n" +
+                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${compileCp.any {
+                    File(it).name == "kettle-dataenum-fixture-1.0.jar"
+                }}\n" +
                 "kotlin-stdlib entries: $compileStdlib\n" +
                 "kotlin-stdlib sha256: $compileStdlibSha\n" +
                 "tool-leak-denylist + tasty-core hits: ${toolLeakSummary(compileCp, kettleConsumerNotSupport)}\n" +
@@ -126,7 +135,9 @@ class MillPluginSubstitutionTest {
             header +
                 "probe.runClasspath entries:\n" + runCp.joinToString("\n") +
                 "\n\nidentified derived (TASTY-carrying) entry: ${runDerived.absolutePath}\n" +
-                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${runCp.any { File(it).name == "kettle-dataenum-fixture-1.0.jar" }}\n" +
+                "ORIGINAL kettle-dataenum-fixture-1.0.jar present: ${runCp.any {
+                    File(it).name == "kettle-dataenum-fixture-1.0.jar"
+                }}\n" +
                 "kotlin-stdlib entries: $runStdlib\n" +
                 "kotlin-stdlib sha256: $runStdlibSha\n" +
                 "tool-leak-denylist + tasty-core hits: ${toolLeakSummary(runCp, kettleConsumerNotSupport)}\n" +
@@ -216,13 +227,16 @@ private fun assertSubstitutedClasspath(
     return derivedJar
 }
 
-private fun toolLeakSummary(
-    cp: List<String>,
-    kettleConsumerNotSupport: Regex,
-): String {
+private fun toolLeakSummary(cp: List<String>, kettleConsumerNotSupport: Regex,): String {
     val findings = StringBuilder()
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits = if (denied == "kettle-consumer") cp.filter { kettleConsumerNotSupport.containsMatchIn(it) } else cp.filter { it.contains(denied) }
+        val hits = if (denied ==
+            "kettle-consumer"
+        ) {
+            cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+        } else {
+            cp.filter { it.contains(denied) }
+        }
         if (hits.isNotEmpty()) findings.append("$denied -> $hits; ")
     }
     val tastyCoreHits = cp.filter { it.contains("tasty-core") }

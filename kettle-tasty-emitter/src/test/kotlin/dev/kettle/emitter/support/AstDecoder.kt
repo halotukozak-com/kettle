@@ -1,5 +1,6 @@
 package dev.kettle.emitter.support
 
+import dev.kettle.emitter.support.AstDecoder.PARAM_PAIR_TAGS
 import dotty.tools.tasty.TastyFormat
 import dotty.tools.tasty.TastyReader
 
@@ -110,10 +111,7 @@ object AstDecoder {
             TastyFormat.DOUBLEconst(),
         )
 
-    fun decode(
-        asts: ByteArray,
-        names: List<String> = emptyList(),
-    ): List<AstNode> {
+    fun decode(asts: ByteArray, names: List<String> = emptyList()): List<AstNode> {
         val reader = TastyReader(asts)
         val roots = mutableListOf<AstNode>()
         while (!reader.isAtEnd) roots += readNode(reader, names)
@@ -123,10 +121,7 @@ object AstDecoder {
     /** Flat pre-order list of tag values — the cheapest structural assertion. */
     fun tags(asts: ByteArray): List<Int> = mutableListOf<Int>().also { collect(decode(asts), it) }
 
-    private fun collect(
-        nodes: List<AstNode>,
-        into: MutableList<Int>,
-    ) {
+    private fun collect(nodes: List<AstNode>, into: MutableList<Int>) {
         nodes.forEach {
             into += it.tag
             collect(it.children, into)
@@ -134,10 +129,8 @@ object AstDecoder {
     }
 
     /** Indented rendering, one line per node — paste into a summary or a failure message. */
-    fun render(
-        asts: ByteArray,
-        names: List<String> = emptyList(),
-    ): String = buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
+    fun render(asts: ByteArray, names: List<String> = emptyList()): String =
+        buildString { decode(asts, names).forEach { renderNode(it, 0, this) } }
 
     private fun renderNode(
         node: AstNode,
@@ -156,10 +149,7 @@ object AstDecoder {
         node.children.forEach { renderNode(it, indent + 1, sb) }
     }
 
-    private fun readNode(
-        reader: TastyReader,
-        names: List<String>,
-    ): AstNode {
+    private fun readNode(reader: TastyReader, names: List<String>): AstNode {
         val tag = reader.readByte()
         val tagName = runCatching { TastyFormat.astTagToString(tag) }.getOrElse { "tag$tag" }
         return when {

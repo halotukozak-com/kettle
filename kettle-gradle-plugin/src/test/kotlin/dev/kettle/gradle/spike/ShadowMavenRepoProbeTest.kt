@@ -54,7 +54,11 @@ class ShadowMavenRepoProbeTest {
             scalaVersion = scalaVersion,
         )
 
-        val result = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / externalDependencyClasspath"))
+        val result = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / externalDependencyClasspath"),
+        )
 
         val csrEntriesAfterRun = Files.list(coursierCache).use { it.toList() }
         assertTrue(
@@ -74,7 +78,8 @@ class ShadowMavenRepoProbeTest {
             winner = if (resolvedSha256 == shadowSha256) "SHADOW" else "ORIGINAL"
             resolvedShaLine = "resolved sha256 = $resolvedSha256"
         } else {
-            val classifiedFailurePattern = Regex("not found|unresolved|error downloading|checksum", RegexOption.IGNORE_CASE)
+            val classifiedFailurePattern =
+                Regex("not found|unresolved|error downloading|checksum", RegexOption.IGNORE_CASE)
             assertTrue(
                 classifiedFailurePattern.containsMatchIn(result.output),
                 "sbt export failed with an UNCLASSIFIED error -- this is not a measurement, it is a broken probe. output:\n${result.output}",
@@ -96,7 +101,9 @@ class ShadowMavenRepoProbeTest {
                 appendLine("""  "original" at "${originalRepo.toUri()}"""")
                 appendLine("""  Resolver.mavenCentral""")
                 appendLine()
-                appendLine("isolated coursier cache dir non-empty after run: yes (${csrEntriesAfterRun.size} top-level entries)")
+                appendLine(
+                    "isolated coursier cache dir non-empty after run: yes (${csrEntriesAfterRun.size} top-level entries)",
+                )
                 appendLine()
                 appendLine("--- full sbt output ---")
                 appendLine(result.output)
@@ -147,7 +154,11 @@ class ShadowMavenRepoProbeTest {
             scalaVersion = scalaVersion,
         )
 
-        val result = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / externalDependencyClasspath"))
+        val result = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / externalDependencyClasspath"),
+        )
         // Deliberately NOT requireSuccess -- both a hard checksum failure and a silent resolve are valid
         // measured outcomes here; only an UNEXPLAINED failure is not.
 
@@ -159,12 +170,19 @@ class ShadowMavenRepoProbeTest {
             val resolvedSha256 = LocalMavenRepoFixture.sha256(resolvedJar)
             val matches =
                 when (resolvedSha256) {
-                    shadowSha256 -> "SHADOW"
-                    originalSha256 -> "ORIGINAL"
-                    else ->
+                    shadowSha256 -> {
+                        "SHADOW"
+                    }
+
+                    originalSha256 -> {
+                        "ORIGINAL"
+                    }
+
+                    else -> {
                         throw AssertionError(
                             "resolved foo-1.0.jar's sha256 ($resolvedSha256) matches NEITHER source jar. resolved path: $resolvedJar",
                         )
+                    }
                 }
             outcomeLine = "FC-2.2 outcome: SILENT-RESOLVE resolved-sha256=$resolvedSha256 matches=$matches"
         } else {
@@ -178,7 +196,9 @@ class ShadowMavenRepoProbeTest {
             buildString {
                 appendLine("original sha256 = $originalSha256")
                 appendLine("shadow   sha256 = $shadowSha256")
-                appendLine("shadow published .sha1 (deliberately == original's, per MISMATCHED mode) confirmed by LocalMavenRepoFixture")
+                appendLine(
+                    "shadow published .sha1 (deliberately == original's, per MISMATCHED mode) confirmed by LocalMavenRepoFixture",
+                )
                 appendLine(outcomeLine)
                 appendLine()
                 appendLine("--- full sbt output ---")

@@ -41,67 +41,62 @@ class SealedHierarchyAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
-    private fun shapeFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Shape.kt" to
-                //language=kotlin
-                """
+    private fun shapeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Shape.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 sealed interface Shape
                 data class Circle(val radius: Double) : Shape
                 data class Square(val side: Double) : Shape
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun exprFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Expr.kt" to
-                //language=kotlin
-                """
+    private fun exprFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Expr.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 sealed class Expr
                 data class Num(val value: Int) : Expr()
                 data class Neg(val inner: Int) : Expr()
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun resultFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Result.kt" to
-                //language=kotlin
-                """
+    private fun resultFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Result.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 sealed interface Result
                 object Loading : Result
                 data class Loaded(val value: Int) : Result
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     // 08-07: a PUBLIC nested (non-inner) case class is now representable -- it becomes a member of the
     // outer's companion object (see NestedSubtypeAcceptanceTest, which proves exactly that shape sealing
@@ -110,19 +105,18 @@ class SealedHierarchyAcceptanceTest {
     // (`.filter { it.visibility == KVisibility.PUBLIC }`, matching "non-public declarations are
     // intentionally not part of the exported API surface") never puts it in nestedClasses at all, and the
     // refuse-to-seal rule still fires with the identical diagnostic text this test asserts.
-    private fun treeFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Tree.kt" to
-                //language=kotlin
-                """
+    private fun treeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Tree.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 sealed class Tree {
                     private data class Leaf(val value: Int) : Tree()
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     @Test
     fun `a Kotlin sealed interface compiles without crashing the build and emits a tasty for the root and each subclass`(
@@ -232,7 +226,10 @@ class SealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertTrue(exhaustive.success, "scalac rejected an exhaustive match over Expr under -Werror:\n" + exhaustive.output)
+        assertTrue(
+            exhaustive.success,
+            "scalac rejected an exhaustive match over Expr under -Werror:\n" + exhaustive.output,
+        )
         assertTrue(exhaustive.output.isBlank(), "expected zero warnings, got:\n" + exhaustive.output)
 
         val nonExhaustive =
@@ -250,7 +247,10 @@ class SealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertFalse(nonExhaustive.success, "expected a non-exhaustive match over Expr to fail under -Werror:\n" + nonExhaustive.output)
+        assertFalse(
+            nonExhaustive.success,
+            "expected a non-exhaustive match over Expr to fail under -Werror:\n" + nonExhaustive.output,
+        )
         assertTrue(
             nonExhaustive.output.contains("exhaustiv", ignoreCase = true) ||
                 nonExhaustive.output.contains("match", ignoreCase = true),
@@ -270,7 +270,10 @@ class SealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertFalse(instantiate.success, "expected instantiating the sealed abstract class Expr to fail:\n" + instantiate.output)
+        assertFalse(
+            instantiate.success,
+            "expected instantiating the sealed abstract class Expr to fail:\n" + instantiate.output,
+        )
         assertTrue(instantiate.errorCount >= 1)
     }
 
@@ -299,7 +302,10 @@ class SealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertTrue(exhaustive.success, "scalac rejected an exhaustive match including an object child:\n" + exhaustive.output)
+        assertTrue(
+            exhaustive.success,
+            "scalac rejected an exhaustive match including an object child:\n" + exhaustive.output,
+        )
         assertTrue(exhaustive.output.isBlank(), "expected zero warnings, got:\n" + exhaustive.output)
 
         val nonExhaustive =
@@ -317,7 +323,10 @@ class SealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertFalse(nonExhaustive.success, "expected a non-exhaustive match omitting the object child to fail:\n" + nonExhaustive.output)
+        assertFalse(
+            nonExhaustive.success,
+            "expected a non-exhaustive match omitting the object child to fail:\n" + nonExhaustive.output,
+        )
         assertTrue(
             nonExhaustive.output.contains("exhaustiv", ignoreCase = true) ||
                 nonExhaustive.output.contains("match", ignoreCase = true),

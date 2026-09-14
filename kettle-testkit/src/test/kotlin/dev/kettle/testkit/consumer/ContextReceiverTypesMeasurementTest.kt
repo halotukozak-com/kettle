@@ -1,9 +1,5 @@
 package dev.kettle.testkit.consumer
 
-import kotlin.ExperimentalContextParameters
-import kotlin.metadata.ExperimentalContextReceivers
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,14 +8,21 @@ import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
 import java.util.zip.ZipFile
+import kotlin.metadata.ExperimentalContextReceivers
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped -- nothing here executes a class. */
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+private fun classNodeOf(bytes: ByteArray): ClassNode =
+    ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 /** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
 @Suppress("UNCHECKED_CAST")
@@ -48,14 +51,10 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 }
 
 /** Reads one entry's raw bytes out of a jar at [jar], e.g. `"kettle/extctx/WeighingKt.class"`. */
-private fun classBytesFromJar(
-    jar: Path,
-    entry: String,
-): ByteArray =
-    ZipFile(jar.toFile()).use { zip ->
-        val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
-        zip.getInputStream(zipEntry).use { it.readBytes() }
-    }
+private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+    val zipEntry = zip.getEntry(entry) ?: error("no entry '$entry' in $jar")
+    zip.getInputStream(zipEntry).use { it.readBytes() }
+}
 
 /**
  * **PERMANENT, MEASUREMENT ONLY — carries no requirement ID.** Ships and runs in CI, like
@@ -136,7 +135,9 @@ class ContextReceiverTypesMeasurementTest {
     fun `the real compiled weight function shows contextParameters populated and contextReceiverTypes empty`() {
         val bytes = classBytesFromJar(extContextFixtureJar, "kettle/extctx/WeighingKt.class")
         val node = classNodeOf(bytes)
-        val metadataAnn = node.reconstructMetadataAnnotation() ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
+        val metadataAnn =
+            node.reconstructMetadataAnnotation()
+                ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
         val metadata = KotlinClassMetadata.readLenient(metadataAnn)
         assertTrue(
             metadata is KotlinClassMetadata.FileFacade,
@@ -144,11 +145,15 @@ class ContextReceiverTypesMeasurementTest {
                 "declarations), observed=$metadata",
         )
         val kmPackage = (metadata as KotlinClassMetadata.FileFacade).kmPackage
-        val weight = kmPackage.functions.firstOrNull { it.name == "weight" } ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
+        val weight =
+            kmPackage.functions.firstOrNull { it.name == "weight" }
+                ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
 
         val contextParamNames = weight.contextParameters.map { it.name }
         println("[ContextReceiverTypesMeasurementTest] MEASURED weight.contextParameters=$contextParamNames")
-        println("[ContextReceiverTypesMeasurementTest] MEASURED weight.contextReceiverTypes=${weight.contextReceiverTypes}")
+        println(
+            "[ContextReceiverTypesMeasurementTest] MEASURED weight.contextReceiverTypes=${weight.contextReceiverTypes}",
+        )
 
         assertEquals(
             listOf("logger"),

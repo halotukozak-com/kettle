@@ -105,6 +105,7 @@ class SbtPluginHostileNeighborTest {
 
         var purityVerdictYes = true
         val purityFailures = StringBuilder()
+
         fun failPurity(message: String) {
             purityVerdictYes = false
             purityFailures.appendLine(message)
@@ -132,7 +133,9 @@ class SbtPluginHostileNeighborTest {
             for (denied in TOOL_LEAK_DENYLIST) {
                 val hits = cp.filter { it.contains(denied) }
                 if (hits.isNotEmpty()) {
-                    failPurity("[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked with hostile neighbour present: $hits")
+                    failPurity(
+                        "[$scopeName] TOOL_LEAK_DENYLIST entry '$denied' leaked with hostile neighbour present: $hits",
+                    )
                 }
             }
             if (cp.any { it.endsWith("kettle-dataenum-fixture-1.0.jar") }) {
@@ -176,7 +179,8 @@ class SbtPluginHostileNeighborTest {
         } else {
             tastyEntries.forEach { entryPath ->
                 val name = File(entryPath).name
-                val isScalaToolchain = scalaToolchainRegex.containsMatchIn(name) || entryPath.contains("org/scala-lang/")
+                val isScalaToolchain =
+                    scalaToolchainRegex.containsMatchIn(name) || entryPath.contains("org/scala-lang/")
                 val isKettleTier = name.contains("kettle-") || name.contains("kettle-consumer")
                 evidence.appendLine(entryPath)
                 if (!isScalaToolchain || isKettleTier) {
@@ -260,7 +264,13 @@ class SbtPluginHostileNeighborTest {
             ExternalLauncher.runSbt(projectDir, isolation, listOf("compile"), timeoutMinutes = 25, extraEnv = env)
                 .requireSuccess("sbt compile (Test B, triggers substitution + a real derivation)")
         val forkProofResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("kettleForkProof"), timeoutMinutes = 25, extraEnv = env)
+            ExternalLauncher.runSbt(
+                projectDir,
+                isolation,
+                listOf("kettleForkProof"),
+                timeoutMinutes = 25,
+                extraEnv = env,
+            )
                 .requireSuccess("sbt kettleForkProof")
 
         val forkProofLine =
@@ -272,6 +282,7 @@ class SbtPluginHostileNeighborTest {
 
         var verdictYes = true
         val failures = StringBuilder()
+
         fun fail(message: String) {
             verdictYes = false
             failures.appendLine(message)
@@ -367,10 +378,7 @@ class SbtPluginHostileNeighborTest {
 }
 
 /** Walks [root] (typically the isolated `csr` COURSIER_CACHE dir) for a regular file whose name contains [needle]. */
-private fun findArtifactUnder(
-    root: Path,
-    needle: String,
-): Path? {
+private fun findArtifactUnder(root: Path, needle: String,): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
         stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)

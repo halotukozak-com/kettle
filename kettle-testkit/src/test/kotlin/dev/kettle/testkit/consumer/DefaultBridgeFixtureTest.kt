@@ -31,13 +31,12 @@ class DefaultBridgeFixtureTest {
         )
 
     /** Drives the fixture jar through the REAL production assembler. */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = defaultBridgeFixtureJar,
-            classpath = emptyList(),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = defaultBridgeFixtureJar,
+        classpath = emptyList(),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
+    )
 
     /**
      * Wraps [derive] in `runCatching`, records -- via [DefaultBridgeEvidence], BEFORE rethrowing -- the
@@ -45,10 +44,7 @@ class DefaultBridgeFixtureTest {
      * the full derivation report. Recording ALWAYS happens before any assertion or rethrow so a red run
      * never destroys its own evidence.
      */
-    private fun deriveRecording(
-        tmp: Path,
-        baseName: String,
-    ): DerivedJarAssembler.DerivedJar {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
         val report =
             buildString {
@@ -102,7 +98,11 @@ class DefaultBridgeFixtureTest {
             }
             """.trimIndent()
         val plainOutDir = tmp.resolve("out-plain")
-        val plainResult = ConsumerJarOracle.compileAgainst(mapOf("PlainProbe.scala" to plainSrc), plainOutDir, listOf(d.jar))
+        val plainResult = ConsumerJarOracle.compileAgainst(
+            mapOf("PlainProbe.scala" to plainSrc),
+            plainOutDir,
+            listOf(d.jar),
+        )
         val plainOutcome =
             if (plainResult.success) {
                 runCatching {
@@ -128,7 +128,11 @@ class DefaultBridgeFixtureTest {
             }
             """.trimIndent()
         val reducedOutDir = tmp.resolve("out-reduced")
-        val reducedResult = ConsumerJarOracle.compileAgainst(mapOf("ReducedProbe.scala" to reducedSrc), reducedOutDir, listOf(d.jar))
+        val reducedResult = ConsumerJarOracle.compileAgainst(
+            mapOf("ReducedProbe.scala" to reducedSrc),
+            reducedOutDir,
+            listOf(d.jar),
+        )
         val reducedOutcome =
             if (reducedResult.success) {
                 runCatching {

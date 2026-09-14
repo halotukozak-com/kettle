@@ -23,8 +23,7 @@ data class Point(val x: Int, val y: Int) {
  * call it with ordinary dot-syntax (`p.manhattanDistanceTo(other)`) as if it were a native extension
  * method, not a static-looking helper.
  */
-fun Point.manhattanDistanceTo(other: Point): Int =
-    kotlin.math.abs(x - other.x) + kotlin.math.abs(y - other.y)
+fun Point.manhattanDistanceTo(other: Point): Int = kotlin.math.abs(x - other.x) + kotlin.math.abs(y - other.y)
 
 /** A top-level property. Kettle exposes this to Scala through its module-forwarder facade. */
 val defaultOrigin: Point = Point.origin()

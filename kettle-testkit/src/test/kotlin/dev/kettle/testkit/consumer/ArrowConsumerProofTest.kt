@@ -42,8 +42,16 @@ private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt"
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> =
     listOf(
-        "Either\$package\$.right", "Either\$package\$.left", "Either\$package\$.merge", "Either.swap",
-        "Either\$.Left", "Either\$.Right", "Option\$.some", "Ior\$.Left", "Ior\$.Right", "Ior\$.Both",
+        "Either\$package\$.right",
+        "Either\$package\$.left",
+        "Either\$package\$.merge",
+        "Either.swap",
+        "Either\$.Left",
+        "Either\$.Right",
+        "Option\$.some",
+        "Ior\$.Left",
+        "Ior\$.Right",
+        "Ior\$.Both",
     )
 
 private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
@@ -170,8 +178,12 @@ class ArrowConsumerProofTest {
                 outJar = tmp.resolve("derived.jar"),
             )
         println("[ArrowConsumerProofTest] resolved arrow-core-jvm files: $arrowCoreFiles")
-        println("[ArrowConsumerProofTest] ALL front-end diagnostics deriving real arrow-core-jvm (${d.frontEndDiagnostics.size}): ${d.frontEndDiagnostics}")
-        println("[ArrowConsumerProofTest] ALL runtime-backing skips deriving real arrow-core-jvm (${d.skipped.size}): ${d.skipped}")
+        println(
+            "[ArrowConsumerProofTest] ALL front-end diagnostics deriving real arrow-core-jvm (${d.frontEndDiagnostics.size}): ${d.frontEndDiagnostics}",
+        )
+        println(
+            "[ArrowConsumerProofTest] ALL runtime-backing skips deriving real arrow-core-jvm (${d.skipped.size}): ${d.skipped}",
+        )
 
         val diagnosticsOnRequiredSurface = diagnosticsTouchingRequiredSurface(d.frontEndDiagnostics)
         assertTrue(
@@ -363,7 +375,11 @@ class ArrowConsumerProofTest {
                     e,
                 )
             }
-        assertEquals(expected, value, "expected all three Ior branches to dispatch correctly on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            expected,
+            value,
+            "expected all three Ior branches to dispatch correctly on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -455,7 +471,11 @@ class ArrowConsumerProofTest {
                     e,
                 )
             }
-        assertEquals(expected, value, "expected 7.right()/\"boom\".left() to execute on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            expected,
+            value,
+            "expected 7.right()/\"boom\".left() to execute on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -505,6 +525,8 @@ class ArrowConsumerProofTest {
             value,
             "expected -Ycheck:all to pass AND execute correctly on Scala ${ScalaOracle.scalaVersion}",
         )
-        println("[ArrowConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the Arrow-derived TASTY")
+        println(
+            "[ArrowConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the Arrow-derived TASTY",
+        )
     }
 }

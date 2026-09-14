@@ -59,12 +59,11 @@ class WhenOverSealedAcceptanceTest {
             )
         }
 
-        private fun shapeFixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Shape.kt" to
-                    //language=kotlin
-                    """
+        private fun shapeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Shape.kt" to
+                //language=kotlin
+                """
                     package kettle.sample
 
                     sealed interface Shape
@@ -80,8 +79,8 @@ class WhenOverSealedAcceptanceTest {
                                 is Square -> "square:" + s.side
                             }
                     }
-                    """.trimIndent(),
-            )
+                """.trimIndent(),
+        )
 
         //language=Scala
         private val DISPATCH_CONSUMER_SOURCE =

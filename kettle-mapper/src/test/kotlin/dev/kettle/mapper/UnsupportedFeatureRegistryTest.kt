@@ -31,7 +31,8 @@ private val INT_REF = KTypeRef("kotlin", "Int")
  * and 08-10 cover that.
  */
 class UnsupportedFeatureRegistryTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -77,7 +78,8 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
         // An applied TYPE-PARAMETER reference such as `F<Int>` -- no measured TASTY form (08-06).
-        val higherKinded = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
+        val higherKinded =
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
         val fn = KFunctionDecl("things", higherKinded)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
@@ -155,14 +157,15 @@ class UnsupportedFeatureRegistryTest {
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(
-            result.diagnostics.single().startsWith("function ${PKG}.Widget.render: "),
+            result.diagnostics.single().startsWith("function $PKG.Widget.render: "),
             "diagnostics: ${result.diagnostics}",
         )
     }
 
     @Test
     fun `non-public declarations are still omitted with no unsupported entry`() {
-        val privateClass = KClassDecl(PKG, "Hidden", KDeclKind.CLASS, superClass = ANY_REF, visibility = KVisibility.INTERNAL)
+        val privateClass =
+            KClassDecl(PKG, "Hidden", KDeclKind.CLASS, superClass = ANY_REF, visibility = KVisibility.INTERNAL)
         val result = mapModule(fileWith(privateClass))
         assertTrue(result.units.isEmpty())
         assertTrue(result.unsupported.isEmpty())

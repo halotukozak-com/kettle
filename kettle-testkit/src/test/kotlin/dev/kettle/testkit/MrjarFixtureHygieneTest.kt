@@ -35,17 +35,15 @@ class MrjarFixtureHygieneTest {
     private fun entryNames(): List<String> =
         ZipFile(mrjarFixtureJarPath.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
 
-    private fun entryBytes(name: String): ByteArray =
-        ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: error("$name not found in $mrjarFixtureJarPath")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(name: String): ByteArray = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: error("$name not found in $mrjarFixtureJarPath")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
-    private fun manifestText(): String =
-        ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
-            val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("no META-INF/MANIFEST.MF in $mrjarFixtureJarPath")
-            zip.getInputStream(e).use { String(it.readBytes(), StandardCharsets.UTF_8) }
-        }
+    private fun manifestText(): String = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
+        val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("no META-INF/MANIFEST.MF in $mrjarFixtureJarPath")
+        zip.getInputStream(e).use { String(it.readBytes(), StandardCharsets.UTF_8) }
+    }
 
     @Test
     fun `the fixture jar exists and no class in it was produced by Kettle`() {

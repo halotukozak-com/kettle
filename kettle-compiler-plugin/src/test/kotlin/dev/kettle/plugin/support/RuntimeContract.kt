@@ -115,10 +115,7 @@ object RuntimeContract {
         return REQUIRED.filterNot { ref -> isProvided(ref, declared) }.toSet()
     }
 
-    private fun isProvided(
-        ref: MemberRef,
-        declared: Map<String, ClassFacts>,
-    ): Boolean {
+    private fun isProvided(ref: MemberRef, declared: Map<String, ClassFacts>): Boolean {
         var owner: String? = ref.ownerInternalName
         var facts = declared[owner] ?: return providedByJvmSupertype(ref, owner!!)
         while (true) {
@@ -144,10 +141,7 @@ object RuntimeContract {
      * (e.g. `java/lang/Enum`) -- this is what lets `Color.ordinal()I` (final on `java.lang.Enum`) count as
      * provided once `Color` genuinely extends `java.lang.Enum` in the emitted bytecode.
      */
-    private fun providedByJvmSupertype(
-        ref: MemberRef,
-        internalName: String,
-    ): Boolean {
+    private fun providedByJvmSupertype(ref: MemberRef, internalName: String): Boolean {
         if (ref.kind == RefKind.FIELD) return false
         val binaryName = internalName.replace('/', '.')
         val cls =

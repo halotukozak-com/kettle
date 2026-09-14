@@ -59,7 +59,8 @@ data class Scala3TypeRef(
     /** True when this ref carries type arguments, e.g. `Array[Color]`. */
     val isApplied: Boolean get() = typeArguments.isNotEmpty()
 
-    override fun toString(): String = dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
+    override fun toString(): String =
+        dottedName + if (typeArguments.isEmpty()) "" else typeArguments.joinToString(", ", "[", "]")
 
     companion object {
         val NOTHING: Scala3TypeRef = Scala3TypeRef("scala", "Nothing")
@@ -77,9 +78,11 @@ data class Scala3TypeRef(
         val MIRROR_SUM: Scala3TypeRef = Scala3TypeRef("", "Sum", owner = MIRROR)
         val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", "Child")
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef = Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
+        fun array(element: Scala3TypeRef): Scala3TypeRef =
+            Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
 
-        fun typeParam(name: String): Scala3TypeRef = Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
+        fun typeParam(name: String): Scala3TypeRef =
+            Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
     }
 }
 
@@ -108,10 +111,7 @@ data class Scala3TypeParam(
 }
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
-data class Scala3Param(
-    val name: String,
-    val type: Scala3TypeRef,
-) {
+data class Scala3Param(val name: String, val type: Scala3TypeRef) {
     init {
         require(name.isNotBlank()) { "Scala3Param needs a name" }
     }
@@ -153,6 +153,7 @@ data class Scala3Param(
  * CASE/ENUM/SEALED/TRAIT/ABSTRACT. There is NO grouping construct: two Kotlin extension functions sharing a
  * receiver type each become one independent [Scala3DefDef] carrying its own receiver copy.
  */
+
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED trailing-default-suffix overload, deliberately scoped to a
  * strict trailing run of Kotlin-defaulted parameters — see `KotlinToScala3Mapper.mapFunction`'s own KDoc
@@ -540,10 +541,7 @@ data class Scala3ClassDef(
  * One type alias in an enum's companion, e.g. `type Value = Color` — needed so enum-case `val`s can be
  * typed against the enum root without repeating its full applied form.
  */
-data class Scala3TypeAlias(
-    val name: String,
-    val target: Scala3TypeRef,
-) {
+data class Scala3TypeAlias(val name: String, val target: Scala3TypeRef) {
     init {
         require(name.isNotBlank()) { "Scala3TypeAlias needs a name" }
     }

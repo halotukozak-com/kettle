@@ -1,12 +1,12 @@
 package dev.kettle.metadata
 
-import kotlin.metadata.jvm.KotlinClassMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import kotlin.metadata.jvm.KotlinClassMetadata
 
 /**
  * **PERMANENT, MEASUREMENT ONLY — carries no requirement ID.** Ships and runs in CI.
@@ -34,7 +34,11 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the older-metadata toy reads leniently and cleanly`() {
-        val olderJar = OLDER_TOY_JAR ?: fail("OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test")
+        val olderJar =
+            OLDER_TOY_JAR
+                ?: fail(
+                    "OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test",
+                )
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
         val mv = node.metadataVersion()
@@ -50,7 +54,11 @@ class MetadataVersionGroundTruthTest {
             "expected KotlinClassMetadata.Class for kettle/sample/Point.class, observed=$metadata, mv=$mv",
         )
         val kmClass = (metadata as KotlinClassMetadata.Class).kmClass
-        assertEquals("kettle/sample/Point", kmClass.name, "class name mismatch, mv=$mv, ceiling=${MetadataReaderCeiling.LATEST_STABLE_SUPPORTED.toList()}")
+        assertEquals(
+            "kettle/sample/Point",
+            kmClass.name,
+            "class name mismatch, mv=$mv, ceiling=${MetadataReaderCeiling.LATEST_STABLE_SUPPORTED.toList()}",
+        )
         val ctorParamNames = kmClass.constructors.first().valueParameters.map { it.name }
         assertEquals(
             listOf("x", "y"),
@@ -61,7 +69,8 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the pinned-metadata toy reads leniently and produces the same declaration surface as the older one`() {
-        val olderJar = OLDER_TOY_JAR ?: fail("OLDER_TOY_JAR is null — see the older-metadata test's own failure message")
+        val olderJar =
+            OLDER_TOY_JAR ?: fail("OLDER_TOY_JAR is null — see the older-metadata test's own failure message")
         val olderNode = classNodeOf(classBytesFromJar(olderJar, "kettle/sample/Point.class"))
         val pinnedNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class"))
 
@@ -180,7 +189,10 @@ class MetadataVersionGroundTruthTest {
         // at the single-class ASM-read layer this module operates at.
         val javaClassBytes = classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class").let(::stripMetadata)
         val node = classNodeOf(javaClassBytes)
-        assertNull(node.metadataAnnotation(), "a stripped class and a plain Java class both present no @Metadata annotation")
+        assertNull(
+            node.metadataAnnotation(),
+            "a stripped class and a plain Java class both present no @Metadata annotation",
+        )
         assertNull(
             node.readMetadataLenient(),
             "OBSERVED: a Java class and a stripped Kotlin class are indistinguishable at the single-class " +

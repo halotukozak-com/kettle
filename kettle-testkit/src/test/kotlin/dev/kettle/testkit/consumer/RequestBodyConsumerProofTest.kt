@@ -114,13 +114,12 @@ class RequestBodyConsumerProofTest {
 
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = okhttpJvmJar,
-            classpath = okhttpSiblingJars,
-            workRoot = tmp.resolve("okhttp-work"),
-            outJar = tmp.resolve("okhttp-jvm-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = okhttpJvmJar,
+        classpath = okhttpSiblingJars,
+        workRoot = tmp.resolve("okhttp-work"),
+        outJar = tmp.resolve("okhttp-jvm-derived.jar"),
+    )
 
     /**
      * The BYTEARRAY-02 root-caused signature: `Cannot resolve reference to type kotlin.type.<X>` (dotc's
@@ -131,10 +130,7 @@ class RequestBodyConsumerProofTest {
         Regex("""Cannot resolve reference to type (kotlin\.type\.\S+?)[.\s]""").find(output)?.groupValues?.get(1)
             ?: Regex("""Cannot resolve reference to type (kotlin\.type\.\S+)""").find(output)?.groupValues?.get(1)
 
-    private fun classNodeFromJar(
-        jar: Path,
-        entry: String,
-    ): ClassNode {
+    private fun classNodeFromJar(jar: Path, entry: String): ClassNode {
         val bytes =
             ZipFile(jar.toFile()).use { zip ->
                 val e = zip.getEntry(entry) ?: error("no $entry entry in $jar")
@@ -150,10 +146,9 @@ class RequestBodyConsumerProofTest {
         Regex("""(?s)(needs to be abstract.*?)(\n\s*\n|\Z)""").find(output)?.groupValues?.get(1)
 
     /** Every member name dotc lists as an unimplemented stub (`def <name>(...) = ???` / `val <name>: ... = ???`). */
-    private fun unimplementedMembers(output: String): List<String> =
-        output.lines().mapNotNull {
-            Regex("""\b(?:def|val)\s+(\w+).*=\s*\?\?\?""").find(it)?.groupValues?.get(1)
-        }
+    private fun unimplementedMembers(output: String): List<String> = output.lines().mapNotNull {
+        Regex("""\b(?:def|val)\s+(\w+).*=\s*\?\?\?""").find(it)?.groupValues?.get(1)
+    }
 
     private fun preExistingDefectMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
@@ -168,7 +163,10 @@ class RequestBodyConsumerProofTest {
                 setOf("Handshake")
         val enclosingBound =
             joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
-                (joined.contains("enclosing class", ignoreCase = true) && joined.contains("type parameter", ignoreCase = true))
+                (
+                    joined.contains("enclosing class", ignoreCase = true) &&
+                        joined.contains("type parameter", ignoreCase = true)
+                )
         return buildString {
             appendLine(
                 "MARKER: Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> " +
@@ -236,10 +234,12 @@ class RequestBodyConsumerProofTest {
                     (it.access and Opcodes.ACC_BRIDGE) == 0 &&
                     (it.access and Opcodes.ACC_STATIC) == 0
             }
+
         fun flagsOf(name: String): String {
             val m = rbMethods.single { it.name == name }
             return "abstract=${(m.access and Opcodes.ACC_ABSTRACT) != 0} final=${(m.access and Opcodes.ACC_FINAL) != 0}"
         }
+
         val rbInstanceFields =
             requestBody.fields.filter {
                 (it.access and Opcodes.ACC_STATIC) == 0 && (it.access and Opcodes.ACC_SYNTHETIC) == 0
@@ -251,7 +251,9 @@ class RequestBodyConsumerProofTest {
                 appendLine("source jar: $okhttpJvmJar")
                 appendLine()
                 appendLine("=== okhttp3.RequestBody\$Companion `create` cluster (re-measured from the real jar) ===")
-                appendLine("32-RESEARCH.md transcription: 15 create overloads, 7 taking byte[], 6 create\$default bridges")
+                appendLine(
+                    "32-RESEARCH.md transcription: 15 create overloads, 7 taking byte[], 6 create\$default bridges",
+                )
                 appendLine("MEASURED create overloads = ${creates.size}")
                 appendLine("MEASURED create overloads taking byte[] ([B) = ${bytesTakingCreates.size}")
                 appendLine("MEASURED create\$default bridges = ${createDefaults.size}")
@@ -261,15 +263,19 @@ class RequestBodyConsumerProofTest {
                 createDefaults.map { it.desc }.sorted().forEach { appendLine("  $it") }
                 appendLine()
                 appendLine("=== okhttp3.RequestBody 6-method abstract/concrete/final split (ABSTRACT-02 table) ===")
-                appendLine("32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot open-with-body; sha256 final")
+                appendLine(
+                    "32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot open-with-body; sha256 final",
+                )
                 rbMethods.sortedBy { it.name }.forEach {
                     appendLine(
                         "  ${it.name}${it.desc}  abstract=${(it.access and Opcodes.ACC_ABSTRACT) != 0} " +
                             "final=${(it.access and Opcodes.ACC_FINAL) != 0}",
                     )
                 }
-                appendLine("RequestBody non-static non-synthetic instance fields (expected NONE -- zero properties): " +
-                    rbInstanceFields.map { "${it.name}:${it.desc}" })
+                appendLine(
+                    "RequestBody non-static non-synthetic instance fields (expected NONE -- zero properties): " +
+                        rbInstanceFields.map { "${it.name}:${it.desc}" },
+                )
             }
         RequestBodyEvidence.record("32-02-okhttp-surface-measurement", measured)
         println("[RequestBodyConsumerProofTest] real RequestBody surface re-measurement:\n$measured")
@@ -299,7 +305,11 @@ class RequestBodyConsumerProofTest {
             7,
             createDefaults.size,
             "RE-MEASURED create\$default bridge count (32-RESEARCH.md transcribed 6, MEASURED 7 -- DISCREPANCY, " +
-                "real jar wins); MEASURED ${createDefaults.size}. descriptors=${createDefaults.map { it.desc }.sorted()}",
+                "real jar wins); MEASURED ${createDefaults.size}. descriptors=${
+                    createDefaults.map {
+                        it.desc
+                    }.sorted()
+                }",
         )
 
         assertEquals(
@@ -625,9 +635,13 @@ class RequestBodyConsumerProofTest {
                 appendLine()
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
-                appendLine("okhttp3/MediaType.tasty present in derived jar = ${"okhttp3/MediaType.tasty" in entries.keys}")
+                appendLine(
+                    "okhttp3/MediaType.tasty present in derived jar = ${"okhttp3/MediaType.tasty" in entries.keys}",
+                )
                 appendLine("failure IS the characterised okhttp3/MediaType scala.MatchError: 162 = $mediaType162")
-                appendLine("unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}")
+                appendLine(
+                    "unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}",
+                )
                 appendLine(
                     "unimplemented members dotc listed (expected EMPTY -- both abstract members implemented): " +
                         "${unimplementedMembers(result.output)}",
@@ -726,7 +740,9 @@ class RequestBodyConsumerProofTest {
                 appendLine()
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
-                appendLine("unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}")
+                appendLine(
+                    "unimplemented-members block dotc reached = ${needsToBeAbstractBlock(result.output) != null}",
+                )
                 appendLine("unimplemented members dotc listed = ${unimplementedMembers(result.output)}")
                 appendLine()
                 appendLine(

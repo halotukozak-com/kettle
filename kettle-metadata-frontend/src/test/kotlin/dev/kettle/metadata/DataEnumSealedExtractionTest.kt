@@ -23,12 +23,10 @@ import kotlin.metadata.kind
  * `MetadataMemberExtractionTest`'s own precedent for a case no real fixture carries.
  */
 class DataEnumSealedExtractionTest {
-    private fun extract(): MetadataExtractionResult = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
+    private fun extract(): MetadataExtractionResult =
+        MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, listOf(kotlinStdlibJar))
 
-    private fun classNamed(
-        result: MetadataExtractionResult,
-        simpleName: String,
-    ) = result.module.files
+    private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
         .flatMap { it.classes }
         .single { it.simpleName == simpleName }
 

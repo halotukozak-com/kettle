@@ -179,10 +179,7 @@ class ArrowShapeGroundTruthTest {
     }
 
     /** Compiles [source] and returns the relative paths of every file scalac wrote under the output dir. */
-    private fun compileAndListFiles(
-        fileName: String,
-        source: String,
-    ): List<String> {
+    private fun compileAndListFiles(fileName: String, source: String): List<String> {
         val out = Files.createTempDirectory("kettle-arrow-layout")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
         check(result.success) { "reference compile failed:\n" + result.output }
@@ -194,6 +191,7 @@ class ArrowShapeGroundTruthTest {
     /** Preorder flattened tag list of the whole subtree rooted at [node] -- the cheapest shape assertion. */
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
             n.children.forEach { visit(it) }
@@ -203,11 +201,9 @@ class ArrowShapeGroundTruthTest {
     }
 
     /** Depth-first search for the single DEFDEF named [defName] anywhere in [roots]. */
-    private fun defDefNamed(
-        roots: List<AstNode>,
-        defName: String,
-    ): AstNode {
+    private fun defDefNamed(roots: List<AstNode>, defName: String): AstNode {
         val found = mutableListOf<AstNode>()
+
         fun visit(n: AstNode) {
             if (n.tag == TastyFormat.DEFDEF() && n.name == defName) found += n
             n.children.forEach(::visit)
@@ -216,11 +212,9 @@ class ArrowShapeGroundTruthTest {
         return found.singleOrNull() ?: error("expected exactly one DEFDEF named '$defName', found ${found.size}")
     }
 
-    private fun findTypeDefNamed(
-        roots: List<AstNode>,
-        name: String,
-    ): AstNode {
+    private fun findTypeDefNamed(roots: List<AstNode>, name: String): AstNode {
         val found = mutableListOf<AstNode>()
+
         fun visit(n: AstNode) {
             if (n.tag == TastyFormat.TYPEDEF() && n.name == name) found += n
             n.children.forEach(::visit)
@@ -232,6 +226,7 @@ class ArrowShapeGroundTruthTest {
     /** All non-null `.name` values reachable from [node], including through nested children. */
     private fun collectNames(node: AstNode): List<String> {
         val into = mutableListOf<String>()
+
         fun visit(n: AstNode) {
             n.name?.let { into += it }
             n.children.forEach { visit(it) }
@@ -300,7 +295,8 @@ class ArrowShapeGroundTruthTest {
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
         /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
-        const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
+        const val APPLIED_TPT_TAG: Int =
+            162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
 
         /**
          * `unwrap(b: Box[String])`'s PARAM `b` type-tree subtree, preorder-flattened: `APPLIEDtpt` over an
@@ -504,7 +500,11 @@ class ArrowShapeGroundTruthTest {
             paramType.tag,
             "applied type in signature position drifted from measured tag:\n" + AstDecoder.render(c.asts, c.names),
         )
-        assertEquals(162, APPLIED_TPT_TAG, "Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162; if scalac moved it, the pickler must move too")
+        assertEquals(
+            162,
+            APPLIED_TPT_TAG,
+            "Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162; if scalac moved it, the pickler must move too",
+        )
         assertEquals(
             APPLIED_SIGNATURE_PARAM_TAGS,
             flatTags(paramType),
@@ -552,7 +552,10 @@ class ArrowShapeGroundTruthTest {
             "a method-level TYPEPARAM must carry no PRIVATE/LOCAL flags (unlike a class-level one):\n" +
                 AstDecoder.render(c.asts, c.names),
         )
-        assertTrue(METHOD_TYPEPARAM_FLAGS_DIFFER_FROM_CLASS_LEVEL, "recorded finding: method-level TYPEPARAM flags differ from class-level")
+        assertTrue(
+            METHOD_TYPEPARAM_FLAGS_DIFFER_FROM_CLASS_LEVEL,
+            "recorded finding: method-level TYPEPARAM flags differ from class-level",
+        )
 
         assertEquals(
             METHOD_TYPEPARAM_POSITION,
@@ -647,7 +650,10 @@ class ArrowShapeGroundTruthTest {
         // Cross-file reference from a DIFFERENT top-level class -- User has its own .tasty (see above).
         val u = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/User.tasty")
         val userTypeDef = findTypeDefNamed(u.tree, "User")
-        val takeInner = userTypeDef.child(TastyFormat.TEMPLATE())!!.childrenWith(TastyFormat.DEFDEF()).single { it.name == "takeInner" }
+        val takeInner = userTypeDef.child(TastyFormat.TEMPLATE())!!.childrenWith(TastyFormat.DEFDEF()).single {
+            it.name ==
+                "takeInner"
+        }
         val paramI = takeInner.childrenWith(TastyFormat.PARAM()).single { it.name == "i" }
         val paramType = paramI.children.single()
         assertEquals(
@@ -674,7 +680,8 @@ class ArrowShapeGroundTruthTest {
         assertEquals(
             2,
             childAnnotations.size,
-            "expected one @Child annotation per nested case class (Inner, Other):\n" + AstDecoder.render(c.asts, c.names),
+            "expected one @Child annotation per nested case class (Inner, Other):\n" +
+                AstDecoder.render(c.asts, c.names),
         )
 
         for (ann in childAnnotations) {

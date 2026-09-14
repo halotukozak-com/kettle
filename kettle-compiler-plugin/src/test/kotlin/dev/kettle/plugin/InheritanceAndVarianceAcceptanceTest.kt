@@ -28,25 +28,23 @@ class InheritanceAndVarianceAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection legs: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
     // ---- inheritance hierarchy --------------------------------------------------------------
 
@@ -176,53 +174,50 @@ class InheritanceAndVarianceAcceptanceTest {
     // | class Con<in A>       | rejected                    | compiles                       |
     // | class Inv<A>          | rejected                    | rejected                       |
 
-    private fun varianceFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Variance.kt" to
-                //language=kotlin
-                """
+    private fun varianceFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Variance.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Cov<out A>
                 class Con<in A>
                 class Inv<A>
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     private fun widen(
         out: KettleEmittedOutput,
         tmp: Path,
         boxName: String,
-    ): ScalaCompileResult =
-        consumerResult(
-            out,
-            tmp,
-            //language=Scala
-            """
+    ): ScalaCompileResult = consumerResult(
+        out,
+        tmp,
+        //language=Scala
+        """
             package kettle.consumer
             object C {
               def widen(x: kettle.sample.$boxName[String]): kettle.sample.$boxName[Any] = x
             }
-            """.trimIndent(),
-        )
+        """.trimIndent(),
+    )
 
     private fun narrow(
         out: KettleEmittedOutput,
         tmp: Path,
         boxName: String,
-    ): ScalaCompileResult =
-        consumerResult(
-            out,
-            tmp,
-            //language=Scala
-            """
+    ): ScalaCompileResult = consumerResult(
+        out,
+        tmp,
+        //language=Scala
+        """
             package kettle.consumer
             object C {
               def narrow(x: kettle.sample.$boxName[Any]): kettle.sample.$boxName[String] = x
             }
-            """.trimIndent(),
-        )
+        """.trimIndent(),
+    )
 
     @Test
     fun `Cov widen - covariant Cov of String widens to Cov of Any`(

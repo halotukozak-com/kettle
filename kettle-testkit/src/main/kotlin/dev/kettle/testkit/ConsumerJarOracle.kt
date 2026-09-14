@@ -67,12 +67,11 @@ object ConsumerJarOracle {
         outDir: Path,
         objectFqn: String,
         methodName: String,
-    ): Any? =
-        ScalaOracle.invokeObjectMethod(
-            listOf(outDir, derived.derivedJar, kotlinStdlibJar) + derived.extraRuntimeJars,
-            objectFqn,
-            methodName,
-        )
+    ): Any? = ScalaOracle.invokeObjectMethod(
+        listOf(outDir, derived.derivedJar, kotlinStdlibJar) + derived.extraRuntimeJars,
+        objectFqn,
+        methodName,
+    )
 
     /**
      * A single round-trip assertion: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns

@@ -4,8 +4,6 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,15 +17,22 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 // The same @Metadata-off-a-classfile reading recipe MultiFileClassGroundTruthTest.kt / MultiFileFacadeFixtureTest.kt
 // use -- copied (not imported, file-private in those files too) per this project's own established convention for
 // this exact recipe.
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
+    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
+}
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.value(key: String): T? {
@@ -57,13 +62,12 @@ private data class DatetimeClassFacts(
 )
 
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name. */
-private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> =
-    ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence()
-            .filter { !it.isDirectory && it.name.endsWith(".class") }
-            .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-            .toList()
-    }
+private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
+    zip.entries().asSequence()
+        .filter { !it.isDirectory && it.name.endsWith(".class") }
+        .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        .toList()
+}
 
 private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
     val node = classNodeOf(entry.second)
@@ -191,7 +195,9 @@ class KotlinxDatetimeConsumerProofTest {
     private val datetimeFiles: List<Path> =
         (
             System.getProperty("kettle.kotlinxDatetimeJvm.files")
-                ?: error("kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list")
+                ?: error(
+                    "kettle.kotlinxDatetimeJvm.files is not set -- the test task must inject the resolved file list",
+                )
         ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val datetimeJar: Path =
@@ -200,30 +206,28 @@ class KotlinxDatetimeConsumerProofTest {
 
     private val datetimeSiblingJars: List<Path> = datetimeFiles.filterNot { it == datetimeJar }
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = datetimeJar,
-            classpath = datetimeSiblingJars,
-            workRoot = tmp.resolve("dt-work"),
-            outJar = tmp.resolve("kotlinx-datetime-jvm-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = datetimeJar,
+        classpath = datetimeSiblingJars,
+        workRoot = tmp.resolve("dt-work"),
+        outJar = tmp.resolve("kotlinx-datetime-jvm-derived.jar"),
+    )
 
-    private fun deriveReport(d: DerivedJarAssembler.DerivedJar): String =
-        buildString {
-            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-            appendLine("resolved kettle.kotlinxDatetimeJvm.files:")
-            datetimeFiles.forEach { appendLine("  $it") }
-            appendLine("derived plainJar: $datetimeJar")
-            appendLine(
-                "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                    "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                    "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                    "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-            )
-            appendLine("frontEndDiagnostics.size = ${d.frontEndDiagnostics.size}")
-            appendLine("skipped.size = ${d.skipped.size}")
-            appendLine("mapperUnsupported.size = ${d.mapperUnsupported.size}")
-        }
+    private fun deriveReport(d: DerivedJarAssembler.DerivedJar): String = buildString {
+        appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+        appendLine("resolved kettle.kotlinxDatetimeJvm.files:")
+        datetimeFiles.forEach { appendLine("  $it") }
+        appendLine("derived plainJar: $datetimeJar")
+        appendLine(
+            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+        )
+        appendLine("frontEndDiagnostics.size = ${d.frontEndDiagnostics.size}")
+        appendLine("skipped.size = ${d.skipped.size}")
+        appendLine("mapperUnsupported.size = ${d.mapperUnsupported.size}")
+    }
 
     /**
      * The two standing PRESENT/ABSENT markers every method records, for pre-existing, OUT-OF-PHASE-33-SCOPE
@@ -235,7 +239,10 @@ class KotlinxDatetimeConsumerProofTest {
         val applied162 = joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt")
         val enclosingBound =
             joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
-                (joined.contains("enclosing class", ignoreCase = true) && joined.contains("type parameter", ignoreCase = true))
+                (
+                    joined.contains("enclosing class", ignoreCase = true) &&
+                        joined.contains("type parameter", ignoreCase = true)
+                )
         return buildString {
             appendLine(
                 "MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> " +
@@ -298,7 +305,11 @@ class KotlinxDatetimeConsumerProofTest {
         )
         assertTrue(
             ldtParts.map { it.sourceFile }.toSet().size > 1,
-            "expected LocalDateTimeKt's parts' SourceFiles to differ; observed=${ldtParts.map { it.sourceFile }}\n\n$content",
+            "expected LocalDateTimeKt's parts' SourceFiles to differ; observed=${
+                ldtParts.map {
+                    it.sourceFile
+                }
+            }\n\n$content",
         )
 
         val localDateKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateKt" }
@@ -326,7 +337,8 @@ class KotlinxDatetimeConsumerProofTest {
         val datetimeTastyEntries = tastyEntries.keys.filter { it.startsWith("kotlinx/datetime/") }.sorted()
         val extensionPropertyRefusals =
             d.frontEndDiagnostics.filter {
-                it.reason.contains("extension property", ignoreCase = true) && it.reason.contains("receiver type", ignoreCase = true)
+                it.reason.contains("extension property", ignoreCase = true) &&
+                    it.reason.contains("receiver type", ignoreCase = true)
             }
 
         val content =
@@ -397,8 +409,12 @@ class KotlinxDatetimeConsumerProofTest {
                 appendLine("# 33-03 Method 3 -- LocalDateTime, real rung-3 round trip")
                 appendLine(deriveReport(d))
                 appendLine()
-                appendLine("member used from the COMMON part (LocalDateTimeKt__LocalDateTimeKt): LocalDateTime(Int,Int,Int,Int,Int,Int,Int)")
-                appendLine("member used from the JVM part (LocalDateTimeKt__LocalDateTimeJvmKt): LocalDateTime(Int,java.time.Month,Int,Int,Int,Int,Int)")
+                appendLine(
+                    "member used from the COMMON part (LocalDateTimeKt__LocalDateTimeKt): LocalDateTime(Int,Int,Int,Int,Int,Int,Int)",
+                )
+                appendLine(
+                    "member used from the JVM part (LocalDateTimeKt__LocalDateTimeJvmKt): LocalDateTime(Int,java.time.Month,Int,Int,Int,Int,Int)",
+                )
                 appendLine()
                 appendLine("compiled source:")
                 appendLine(src)
@@ -406,7 +422,9 @@ class KotlinxDatetimeConsumerProofTest {
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
-                appendLine("MARKER: \"Toplevel definition LocalDateTime\" -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}")
+                appendLine(
+                    "MARKER: \"Toplevel definition LocalDateTime\" -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
+                )
                 appendLine()
                 appendLine(standingPreExistingMarkers(result.output))
                 appendLine("FULL COMPILER OUTPUT:")
@@ -451,7 +469,10 @@ class KotlinxDatetimeConsumerProofTest {
         val dowAllMembers =
             dowParts.flatMap { p ->
                 val part = p.decoded as KotlinClassMetadata.MultiFileClassPart
-                (part.kmPackage.functions.map { it.name } + part.kmPackage.properties.map { it.name }).map { it to p.internalName }
+                (part.kmPackage.functions.map { it.name } + part.kmPackage.properties.map { it.name }).map {
+                    it to
+                        p.internalName
+                }
             }
         val dowByName = dowAllMembers.groupBy({ it.first }, { it.second })
         val dowCollidingNames = dowByName.filterValues { it.toSet().size > 1 }.keys
@@ -483,7 +504,9 @@ class KotlinxDatetimeConsumerProofTest {
 
         val content =
             buildString {
-                appendLine("# 33-03 Method 4 -- DayOfWeek, resolving 33-RESEARCH.md Open Question 2 by fresh measurement")
+                appendLine(
+                    "# 33-03 Method 4 -- DayOfWeek, resolving 33-RESEARCH.md Open Question 2 by fresh measurement",
+                )
                 appendLine("DayOfWeekKt is k=4 with exactly two parts: $dowFacadeIsK4TwoPart")
                 appendLine("DayOfWeekKt parts: ${dowParts.map { it.internalName }}")
                 appendLine("colliding member simple names (declared by MORE THAN ONE part): $dowCollidingNames")
@@ -496,7 +519,9 @@ class KotlinxDatetimeConsumerProofTest {
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
-                appendLine("MARKER: \"Toplevel definition\" naming DayOfWeek -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}")
+                appendLine(
+                    "MARKER: \"Toplevel definition\" naming DayOfWeek -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
+                )
                 appendLine()
                 appendLine("OPEN QUESTION 2 VERDICT: $verdict")
                 appendLine()
@@ -686,8 +711,12 @@ class KotlinxDatetimeConsumerProofTest {
                 appendLine("result.success = ${result.success}")
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
-                appendLine("MARKER: \"Toplevel definition\" naming Month -> ${if (monthPresent) "PRESENT" else "ABSENT"}")
-                appendLine("MARKER: \"Toplevel definition atDate\" (LocalTime) -> ${if (localTimePresent) "PRESENT" else "ABSENT"}")
+                appendLine(
+                    "MARKER: \"Toplevel definition\" naming Month -> ${if (monthPresent) "PRESENT" else "ABSENT"}",
+                )
+                appendLine(
+                    "MARKER: \"Toplevel definition atDate\" (LocalTime) -> ${if (localTimePresent) "PRESENT" else "ABSENT"}",
+                )
                 appendLine()
                 appendLine(standingPreExistingMarkers(result.output))
                 appendLine("FULL COMPILER OUTPUT:")

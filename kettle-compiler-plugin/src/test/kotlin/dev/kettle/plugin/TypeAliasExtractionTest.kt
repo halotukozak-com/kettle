@@ -24,10 +24,7 @@ import org.junit.jupiter.api.Test
  * and `UnsupportedConstruct.TYPE_ALIAS` is deliberately NOT used for cycles — there is no dead code for it.
  */
 class TypeAliasExtractionTest {
-    private fun extract(
-        fileName: String,
-        source: String,
-    ): KFileDecl {
+    private fun extract(fileName: String, source: String): KFileDecl {
         val result = KettleCompilation.compile(fileName to source)
         check(result.success) { "compilation failed:\n" + result.messages }
         return result.extractedModules

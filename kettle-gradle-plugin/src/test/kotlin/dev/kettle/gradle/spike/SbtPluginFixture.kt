@@ -25,18 +25,16 @@ object SbtPluginFixture {
     /** `dev.kettle:kettle-sbt-plugin_2.12_1.0:0.1.0-SNAPSHOT` -- the published, cross-versioned coordinate. */
     val publishedCoordinate: String get() = "$ORG:$NAME$CROSS_SUFFIX:$VERSION"
 
-    fun pluginDir(): Path =
-        Path.of(
-            requireNotNull(System.getProperty(SBT_PLUGIN_DIR_PROPERTY)) {
-                "$SBT_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            },
-        )
+    fun pluginDir(): Path = Path.of(
+        requireNotNull(System.getProperty(SBT_PLUGIN_DIR_PROPERTY)) {
+            "$SBT_PLUGIN_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        },
+    )
 
     /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path =
-        Path.of(
-            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-        ).parent
+    fun buildDir(): Path = Path.of(
+        requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
+    ).parent
 
     @Volatile
     private var published: Path? = null
@@ -98,7 +96,9 @@ object SbtPluginFixture {
             } else {
                 "(no dev/kettle dir under $repo)"
             }
-        error("no published .pom or ivy-*.xml for $publishedCoordinate under $repo\n--- recursive listing of $devKettle ---\n$listing")
+        error(
+            "no published .pom or ivy-*.xml for $publishedCoordinate under $repo\n--- recursive listing of $devKettle ---\n$listing",
+        )
     }
 
     /** Recursive listing of `<repo>/dev/kettle/` for failure messages. */
@@ -212,7 +212,9 @@ object SbtPluginFixture {
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
     ): Path {
-        val (arrowGroup, arrowArtifact, arrowVersion) = arrowCoreCoordinate.split(":").let { Triple(it[0], it[1], it[2]) }
+        val (arrowGroup, arrowArtifact, arrowVersion) = arrowCoreCoordinate.split(":").let {
+            Triple(it[0], it[1], it[2])
+        }
         val (stdlibGroup, stdlibArtifact, stdlibVersion) =
             KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE.split(":").let { Triple(it[0], it[1], it[2]) }
 
@@ -279,10 +281,7 @@ object SbtPluginFixture {
         )
     }
 
-    private fun write(
-        file: Path,
-        content: String,
-    ) {
+    private fun write(file: Path, content: String,) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

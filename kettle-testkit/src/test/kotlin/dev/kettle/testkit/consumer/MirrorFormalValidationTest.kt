@@ -183,7 +183,9 @@ class MirrorFormalValidationTest {
         )
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumCircleConsumer", "run")
         // Recorded verbatim for the SUMMARY, per leg -- the measured ordinal, not a copied literal.
-        println("[MirrorFormalValidationTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value")
+        println(
+            "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value",
+        )
         assertTrue(value is Int, "expected a concrete Int ordinal, got: $value")
     }
 

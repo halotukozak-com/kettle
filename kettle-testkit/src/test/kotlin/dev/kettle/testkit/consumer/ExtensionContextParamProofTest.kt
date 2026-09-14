@@ -177,7 +177,11 @@ class ExtensionContextParamProofTest {
                     e,
                 )
             }
-        assertEquals(15, value, "expected weight(5) with given Logger(tag()=10) == 15 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            15,
+            value,
+            "expected weight(5) with given Logger(tag()=10) == 15 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -223,7 +227,11 @@ class ExtensionContextParamProofTest {
                     e,
                 )
             }
-        assertEquals(15, value, "expected weight(5)(using myLogger) with myLogger.tag()=10 == 15 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            15,
+            value,
+            "expected weight(5)(using myLogger) with myLogger.tag()=10 == 15 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**

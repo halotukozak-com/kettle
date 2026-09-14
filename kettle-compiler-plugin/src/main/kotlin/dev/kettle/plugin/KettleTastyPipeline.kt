@@ -24,9 +24,7 @@ import java.nio.file.Path
  * [UnsupportedFeature] registry NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap
  * must not fail a user's Kotlin build.
  */
-class KettleTastyPipeline(
-    private val configuration: CompilerConfiguration,
-) {
+class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     /** What one module produced. Returned so tests can assert without reading the filesystem. */
     data class Report(
         val writtenFiles: List<Path>,
@@ -49,16 +47,17 @@ class KettleTastyPipeline(
             return Report(emptyList(), emptyList(), skippedNoOutputDir = true)
         }
         val mapped = KotlinToScala3Mapper().map(module)
-        mapped.unsupported.forEach { warn(it.render()) }
+        for (it in mapped.unsupported) {
+            warn(it.render())
+        }
         val emitter = Scala3TastyEmitter()
-        val written =
-            mapped.units.flatMap { mappedUnit ->
-                emitter.writeTo(
-                    unit = mappedUnit.unit,
-                    outDir = outDir,
-                    createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
-                )
-            }
+        val written = mapped.units.flatMap { mappedUnit ->
+            emitter.writeTo(
+                unit = mappedUnit.unit,
+                outDir = outDir,
+                createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
+            )
+        }
         return Report(written, mapped.diagnostics, unsupported = mapped.unsupported, skippedNoOutputDir = false)
     }
 
@@ -67,14 +66,11 @@ class KettleTastyPipeline(
      * Kotlin classes directory, which is the directory the `.tasty` must sit in, whereas
      * `OUTPUT_DIRECTORY` is whatever the invocation happened to set.
      */
-    internal fun resolveOutputDir(): Path? =
-        configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let { Path.of(it) }
-            ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
+    internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let { Path.of(it) }
+        ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
 
     private fun warn(message: String) {
-        val collector =
-            configuration[CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY]
-                ?: MessageCollector.NONE
+        val collector = configuration[CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY] ?: MessageCollector.NONE
         collector.report(CompilerMessageSeverity.WARNING, "Kettle: $message", null)
     }
 }

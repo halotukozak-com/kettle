@@ -155,12 +155,11 @@ class IntersectionBoundShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        private fun trait(name: String) =
-            Scala3SourceUnit(
-                PKG,
-                name,
-                classDef = Scala3ClassDef(PKG, name, isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
-            )
+        private fun trait(name: String) = Scala3SourceUnit(
+            PKG,
+            name,
+            classDef = Scala3ClassDef(PKG, name, isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
+        )
 
         val A_UNIT = trait("A")
         val B_UNIT = trait("B")

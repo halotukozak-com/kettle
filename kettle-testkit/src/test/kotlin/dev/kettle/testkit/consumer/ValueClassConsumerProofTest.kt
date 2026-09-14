@@ -38,13 +38,12 @@ class ValueClassConsumerProofTest {
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = reachFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
-            workRoot = tmp,
-            outJar = tmp.resolve("reach-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = reachFixtureJar,
+        classpath = listOf(kotlinStdlibJar),
+        workRoot = tmp,
+        outJar = tmp.resolve("reach-derived.jar"),
+    )
 
     private fun plainJarHasClass(internalName: String): Boolean =
         ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
@@ -77,13 +76,21 @@ class ValueClassConsumerProofTest {
         val d = derive(tmp)
         val refusals = d.mapperUnsupported.filter { u -> markers.any { u.declarationName.contains(it) } }
         val skips = d.skipped.filter { s -> markers.any { s.contains(it) } }
-        println("[ValueClassConsumerProofTest] $label on Scala ${ScalaOracle.scalaVersion}: refusals=${refusals.map { it.render() }} skips=$skips")
+        println(
+            "[ValueClassConsumerProofTest] $label on Scala ${ScalaOracle.scalaVersion}: refusals=${
+                refusals.map {
+                    it.render()
+                }
+            } skips=$skips",
+        )
         if (refusals.isEmpty() && skips.isEmpty()) {
             val derived = DerivedJarResult(d.jar)
             val out = tmp.resolve("$label-out")
             val res = ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived)
             if (!res.success) {
-                throw AssertionError("$label expected to SHIP but the consumer compile FAILED on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+                throw AssertionError(
+                    "$label expected to SHIP but the consumer compile FAILED on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
+                )
             }
             val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
             assertEquals(expected, value, "$label expected $expected on Scala ${ScalaOracle.scalaVersion}")
@@ -93,7 +100,10 @@ class ValueClassConsumerProofTest {
                 refusals.all { it.location.fileName != "<unknown>" },
                 "$label LOCATED SKIP: every refusal must name a real source file: ${refusals.map { it.render() }}",
             )
-            assertTrue(plainJarHasClass(fallbackClassInternalName), "$label LOCATED SKIP: Java-interop fallback requires $fallbackClassInternalName.class")
+            assertTrue(
+                plainJarHasClass(fallbackClassInternalName),
+                "$label LOCATED SKIP: Java-interop fallback requires $fallbackClassInternalName.class",
+            )
             println("[ValueClassConsumerProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}")
         }
     }
@@ -181,16 +191,31 @@ class ValueClassConsumerProofTest {
         val future05 = d.mapperUnsupported.filter { it.declarationName.contains("idCount") }
         assertTrue(
             future05.isNotEmpty(),
-            "expected a FUTURE-05 refusal for idCount(List<UserId>), got mapperUnsupported=${d.mapperUnsupported.map { it.render() }}",
+            "expected a FUTURE-05 refusal for idCount(List<UserId>), got mapperUnsupported=${
+                d.mapperUnsupported.map {
+                    it.render()
+                }
+            }",
         )
-        assertTrue(future05.all { it.location.fileName != "<unknown>" }, "the FUTURE-05 refusal must be LOCATED: ${future05.map { it.render() }}")
+        assertTrue(
+            future05.all {
+                it.location.fileName != "<unknown>"
+            },
+            "the FUTURE-05 refusal must be LOCATED: ${future05.map { it.render() }}",
+        )
         assertTrue(
             future05.all { it.construct == dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS } &&
                 future05.any { it.render().contains("FUTURE-05") },
             "the refusal must be the VALUE_CLASS / FUTURE-05 category: ${future05.map { it.render() }}",
         )
         assertTrue(plainJarHasClass("kettle/reach/UserId"), "Java-interop fallback: plain jar must carry UserId.class")
-        println("[ValueClassConsumerProofTest] idCount(List<UserId>) REFUSED FUTURE-05 on Scala ${ScalaOracle.scalaVersion}: ${future05.map { it.render() }}")
+        println(
+            "[ValueClassConsumerProofTest] idCount(List<UserId>) REFUSED FUTURE-05 on Scala ${ScalaOracle.scalaVersion}: ${
+                future05.map {
+                    it.render()
+                }
+            }",
+        )
     }
 
     // --- FIXED (34.1-02): class X : Interface<Concrete> (APPLIEDtpt/162 -> APPLIEDtype/161) --
@@ -214,9 +239,19 @@ class ValueClassConsumerProofTest {
                 d.mapperUnsupported.filter { it.declarationName.contains("AppliedIntRepo") }
                     .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         if (located.isNotEmpty()) {
-            assertTrue(located.all { it.location.fileName != "<unknown>" }, "the AppliedIntRepo refusal must be LOCATED: $located")
-            assertTrue(plainJarHasClass("kettle/reach/AppliedIntRepo"), "Java-interop fallback: plain jar must carry AppliedIntRepo.class")
-            println("[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located")
+            assertTrue(
+                located.all {
+                    it.location.fileName != "<unknown>"
+                },
+                "the AppliedIntRepo refusal must be LOCATED: $located",
+            )
+            assertTrue(
+                plainJarHasClass("kettle/reach/AppliedIntRepo"),
+                "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
+            )
+            println(
+                "[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
+            )
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
@@ -241,13 +276,21 @@ class ValueClassConsumerProofTest {
             res.output.contains("scala.MatchError: 162"),
             "the A1 APPLIEDtpt/162 crash must be ABSENT post-34.1-02.\n\n${res.output}",
         )
-        assertTrue(plainJarHasClass("kettle/reach/AppliedIntRepo"), "Java-interop fallback: plain jar must carry AppliedIntRepo.class")
+        assertTrue(
+            plainJarHasClass("kettle/reach/AppliedIntRepo"),
+            "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
+        )
         // Real JVM execution, RECORDED not hard-asserted: flipping this bar surfaces a THIRD, separate,
         // newly-exposed defect -- a generic-bridge boxing mismatch between Kettle's emitted TASTY and real
         // kotlinc's bytecode -- which is NOT this phase's to fix (routed forward by name via 34.1-06).
         val jvmResult =
             runCatching {
-                ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.AppliedParentConsumer", "run")
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar),
+                    out,
+                    "kettle.consumer.reach.AppliedParentConsumer",
+                    "run",
+                )
             }
         val marker =
             jvmResult.fold(
@@ -258,6 +301,8 @@ class ValueClassConsumerProofTest {
                 },
             )
         println("MARKER: AppliedIntRepo JVM execution -> $marker")
-        println("[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}")
+        println(
+            "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 }

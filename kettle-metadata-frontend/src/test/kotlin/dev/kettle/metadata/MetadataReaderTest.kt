@@ -1,11 +1,11 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
-import kotlin.metadata.jvm.KotlinClassMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.metadata.jvm.KotlinClassMetadata
 
 class MetadataReaderTest {
     @Test

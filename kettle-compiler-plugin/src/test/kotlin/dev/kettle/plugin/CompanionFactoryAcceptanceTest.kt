@@ -102,7 +102,11 @@ class CompanionFactoryAcceptanceTest {
                     p.x.toString + "," + p.y.toString
                 """.trimIndent(),
             )
-        assertEquals("3,4", result, "expected Point(3, 4) via the companion factory alias to construct x=3,y=4; got: $result")
+        assertEquals(
+            "3,4",
+            result,
+            "expected Point(3, 4) via the companion factory alias to construct x=3,y=4; got: $result",
+        )
     }
 
     @Test

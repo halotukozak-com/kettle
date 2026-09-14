@@ -126,6 +126,7 @@ class TastyGroundTruthTest {
                     "unexpected error text:\n" + result.output,
                 )
             }
+
             "3.9.0" -> {
                 // Re-measured on 2026-09-12 / Phase 35 against real scalac 3.9.0 (replacing 3.8.4 as the
                 // matrix's "latest" leg): the capability is unchanged — scalac still natively resolves a
@@ -138,7 +139,10 @@ class TastyGroundTruthTest {
                 )
                 assertEquals(0, result.errorCount)
             }
-            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+
+            else -> {
+                error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+            }
         }
     }
 }

@@ -40,11 +40,10 @@ class ClassFileEditorTest {
         return Class.forName(internalName.replace('/', '.'), true, loader)
     }
 
-    private fun answerBody(value: Int): MethodVisitor.() -> Unit =
-        {
-            visitIntInsn(Opcodes.BIPUSH, value)
-            visitInsn(Opcodes.IRETURN)
-        }
+    private fun answerBody(value: Int): MethodVisitor.() -> Unit = {
+        visitIntInsn(Opcodes.BIPUSH, value)
+        visitInsn(Opcodes.IRETURN)
+    }
 
     @Test
     fun `augmenting a class adds interfaces and methods and keeps the originals`() {
@@ -152,12 +151,16 @@ class ClassFileEditorTest {
     }
 
     /** A sealed parent's class bytes with [permitted] as its `PermittedSubclasses` (JEP 409). */
-    private fun sealedParentBytes(
-        internalName: String,
-        permitted: List<String>,
-    ): ByteArray {
+    private fun sealedParentBytes(internalName: String, permitted: List<String>): ByteArray {
         val writer = ClassWriter(0)
-        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, internalName, null, "java/lang/Object", null)
+        writer.visit(
+            Opcodes.V17,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+            internalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
         permitted.forEach { writer.visitPermittedSubclass(it) }
         writer.visitEnd()
         return writer.toByteArray()

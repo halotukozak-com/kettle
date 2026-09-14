@@ -40,7 +40,9 @@ class ConsumerTransformVerificationTest {
     ) {
         KettleConsumerSampleProject.write(projectDir)
 
-        val originalFixtureJar = projectDir.resolve("libs/${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar")
+        val originalFixtureJar = projectDir.resolve(
+            "libs/${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar",
+        )
         val sha256 =
             MessageDigest.getInstance("SHA-256")
                 .digest(Files.readAllBytes(originalFixtureJar))

@@ -147,10 +147,7 @@ object TastyDump {
     fun headerByteLength(bytes: ByteArray): Int = parse(bytes).headerByteLength
 
     /** Rebuilds [bytes] keeping only the sections named in [keep], header and name table untouched. */
-    fun retainSections(
-        bytes: ByteArray,
-        keep: Set<String>,
-    ): ByteArray {
+    fun retainSections(bytes: ByteArray, keep: Set<String>): ByteArray {
         val layout = parse(bytes)
         val out = java.io.ByteArrayOutputStream()
         // header + name-table length nat + name-table bytes are a contiguous prefix
@@ -168,11 +165,10 @@ object TastyDump {
         return out.toByteArray()
     }
 
-    private fun sectionEncodedSize(s: TastySection): Int =
+    private fun sectionEncodedSize(s: TastySection): Int = dotty.tools.tasty.TastyBuffer
+        .natSize(s.nameRef) +
         dotty.tools.tasty.TastyBuffer
-            .natSize(s.nameRef) +
-            dotty.tools.tasty.TastyBuffer
-                .natSize(s.byteLength) + s.byteLength
+            .natSize(s.byteLength) + s.byteLength
 
     /**
      * Resolves a nat read from a composite name-table entry (QUALIFIED/SIGNED/OBJECTCLASS) against
@@ -183,10 +179,7 @@ object TastyDump {
      * keeps this a read-only decoder (never throws) without needing to reverse-engineer that sentinel
      * encoding, which no ground-truth assertion in this repo depends on.
      */
-    private fun resolveRef(
-        names: List<String>,
-        ref: Int,
-    ): String = names.getOrElse(ref) { "<ref$ref>" }
+    private fun resolveRef(names: List<String>, ref: Int): String = names.getOrElse(ref) { "<ref$ref>" }
 
     private fun decodeNames(nameTable: ByteArray): List<String> {
         val reader = TastyReader(nameTable)

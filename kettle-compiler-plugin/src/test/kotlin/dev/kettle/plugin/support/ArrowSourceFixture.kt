@@ -24,16 +24,17 @@ object ArrowSourceFixture {
         )
 
     /** Every vendored `.kt` file, sorted by path — the argument list for `KettleCompilation.compileFiles`. */
-    fun sources(): List<Path> =
-        Files.walk(root).use { stream ->
-            stream
-                .filter { it.toString().endsWith(".kt") }
-                .sorted()
-                .toList()
-        }
+    fun sources(): List<Path> = Files.walk(root).use { stream ->
+        stream
+            .filter { it.toString().endsWith(".kt") }
+            .sorted()
+            .toList()
+    }
 
     /** The vendored files whose path starts with `arrow/core/raise/` — the Raise package ARROW-02 excludes. */
-    fun raiseSources(): List<Path> = sources().filter { root.relativize(it).toString().replace('\\', '/').startsWith("arrow/core/raise/") }
+    fun raiseSources(): List<Path> = sources().filter {
+        root.relativize(it).toString().replace('\\', '/').startsWith("arrow/core/raise/")
+    }
 
     /** [sources] minus [raiseSources] — used only for assertions about what SHOULD emit TASTY. */
     fun nonRaiseSources(): List<Path> = sources() - raiseSources().toSet()

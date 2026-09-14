@@ -115,6 +115,9 @@ class InnerClassExtractionTest {
         val classes = extract(tmp)
         val ginner = classes.first { it.fullName == "kettle.sample.GInner" }
         assertTrue(ginner.isInner)
-        assertTrue(ginner.isOuterGeneric, "GOuter itself declares its own type parameter P, so GInner must be flagged isOuterGeneric")
+        assertTrue(
+            ginner.isOuterGeneric,
+            "GOuter itself declares its own type parameter P, so GInner must be flagged isOuterGeneric",
+        )
     }
 }

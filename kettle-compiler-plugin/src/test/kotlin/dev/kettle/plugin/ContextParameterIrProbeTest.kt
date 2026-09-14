@@ -32,10 +32,7 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class ContextParameterIrProbeTest {
-    private fun captureIrModule(
-        fileName: String,
-        source: String,
-    ): IrModuleFragment {
+    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null
         val result = KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
         check(result.success) { "reference compile failed:\n" + result.messages }
@@ -159,8 +156,15 @@ class ContextParameterIrProbeTest {
 
         val greetTwo = module.allFunctions().named("greetTwo")
         val greetTwoRegularIndex = greetTwo.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
-        val greetTwoContextIndices = greetTwo.parameters.withIndex().filter { it.value.kind == IrParameterKind.Context }.map { it.index }
-        assertTrue(greetTwoContextIndices.all { it < greetTwoRegularIndex }, "expected both Context parameters to precede the Regular parameter")
+        val greetTwoContextIndices = greetTwo.parameters.withIndex().filter {
+            it.value.kind == IrParameterKind.Context
+        }.map { it.index }
+        assertTrue(
+            greetTwoContextIndices.all {
+                it < greetTwoRegularIndex
+            },
+            "expected both Context parameters to precede the Regular parameter",
+        )
 
         val described = module.allFunctions().named("described")
         val describedContextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
@@ -188,7 +192,10 @@ class ContextParameterIrProbeTest {
         assertEquals(1, described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver })
         val contextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val receiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
-        assertTrue(contextIndex < receiverIndex, "expected Context to be at a strictly lower index than ExtensionReceiver")
+        assertTrue(
+            contextIndex < receiverIndex,
+            "expected Context to be at a strictly lower index than ExtensionReceiver",
+        )
     }
 
     @Test

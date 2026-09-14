@@ -69,7 +69,8 @@ object DerivedJarAssembler {
             Scala3TastyEmitter().writeTo(
                 unit.unit,
                 work,
-                createRootClassFile = unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
+                createRootClassFile =
+                    unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
             )
         }
 
@@ -89,10 +90,7 @@ object DerivedJarAssembler {
         return DerivedJarResult(outJar, report.runtimeBacking.skipped) to report
     }
 
-    private fun writeJarDeterministically(
-        work: Path,
-        outJar: Path,
-    ) {
+    private fun writeJarDeterministically(work: Path, outJar: Path) {
         Files.createDirectories(outJar.parent)
         val entries =
             Files.walk(work).use { stream ->

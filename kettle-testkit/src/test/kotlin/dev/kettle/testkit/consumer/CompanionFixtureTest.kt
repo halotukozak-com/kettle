@@ -33,13 +33,12 @@ class CompanionFixtureTest {
         )
 
     /** Drives the fixture jar through the REAL production assembler. */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = companionFixtureJar,
-            classpath = emptyList(),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("companion-fixture-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = companionFixtureJar,
+        classpath = emptyList(),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("companion-fixture-derived.jar"),
+    )
 
     /**
      * Wraps [derive] in `runCatching`, records — via [CompanionEvidence], BEFORE rethrowing — the Scala
@@ -47,10 +46,7 @@ class CompanionFixtureTest {
      * full derivation report. Recording ALWAYS happens before any assertion or rethrow so a red run never
      * destroys its own evidence.
      */
-    private fun deriveRecording(
-        tmp: Path,
-        baseName: String,
-    ): DerivedJarAssembler.DerivedJar {
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
         val report =
             buildString {
@@ -87,11 +83,10 @@ class CompanionFixtureTest {
         return outcome.getOrThrow()
     }
 
-    private fun classBytesFromFixtureJar(entry: String): ByteArray =
-        ZipFile(companionFixtureJar.toFile()).use { zip ->
-            val e = zip.getEntry(entry) ?: error("no $entry entry in $companionFixtureJar")
-            zip.getInputStream(e).use { it.readBytes() }
-        }
+    private fun classBytesFromFixtureJar(entry: String): ByteArray = ZipFile(companionFixtureJar.toFile()).use { zip ->
+        val e = zip.getEntry(entry) ?: error("no $entry entry in $companionFixtureJar")
+        zip.getInputStream(e).use { it.readBytes() }
+    }
 
     private fun classNode(entry: String): ClassNode {
         val node = ClassNode()
@@ -128,7 +123,9 @@ class CompanionFixtureTest {
         listOf("READY", "DONE").forEach { name ->
             val field =
                 signal.fields.singleOrNull { it.name == name }
-                    ?: throw AssertionError("kettle/companion/Signal.class must declare field $name; fields=$signalFields")
+                    ?: throw AssertionError(
+                        "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
+                    )
             assertTrue(
                 field.desc == "Lkettle/companion/Signal;",
                 "expected $name : Lkettle/companion/Signal; but got ${field.desc}; fields=$signalFields",

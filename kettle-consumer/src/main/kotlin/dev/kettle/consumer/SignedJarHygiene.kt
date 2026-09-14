@@ -68,18 +68,14 @@ object SignedJarHygiene {
         return out.toByteArray()
     }
 
-    private fun copyKeeping(
-        from: Attributes,
-        into: Attributes,
-    ) {
+    private fun copyKeeping(from: Attributes, into: Attributes) {
         for ((key, value) in from) {
             if (isStrippable(key.toString())) continue
             into[key] = value
         }
     }
 
-    private fun isStrippable(name: String): Boolean =
-        name.equals("Sealed", ignoreCase = true) ||
-            name.endsWith("-Digest", ignoreCase = true) ||
-            name.contains("-Digest-", ignoreCase = true)
+    private fun isStrippable(name: String): Boolean = name.equals("Sealed", ignoreCase = true) ||
+        name.endsWith("-Digest", ignoreCase = true) ||
+        name.contains("-Digest-", ignoreCase = true)
 }

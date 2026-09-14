@@ -575,14 +575,13 @@ class ConstructorDefaultGroundTruthTest {
 
     // ---------------------------------------------------------------------------------------------------
 
-    private fun compileFour(tmp: Path) =
-        compiledMembers(
-            tmp,
-            "Sized.kt" to PRIMARY_CTOR_FIXTURE,
-            "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
-            "Point.kt" to DATA_CTOR_FIXTURE,
-            "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
-        )
+    private fun compileFour(tmp: Path) = compiledMembers(
+        tmp,
+        "Sized.kt" to PRIMARY_CTOR_FIXTURE,
+        "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
+        "Point.kt" to DATA_CTOR_FIXTURE,
+        "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
+    )
 
     private fun compileFourWithModules(tmp: Path): Pair<Path, List<dev.kettle.model.intermediate.KModule>> {
         val outDir = Files.createDirectories(tmp.resolve("classes"))

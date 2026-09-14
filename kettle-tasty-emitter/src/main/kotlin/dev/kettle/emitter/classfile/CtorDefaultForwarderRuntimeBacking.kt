@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.pushDummy
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -24,15 +25,10 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** What [apply] produced (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]). */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class. */
-        data class Backed(
-            val rootBytes: ByteArray,
-            val skipped: List<String>,
-        ) : BackingResult
+        data class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : BackingResult
+        data class Skipped(val reason: String) : BackingResult
     }
 
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
@@ -72,21 +68,24 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * this package follows: never trust a computed descriptor over the real class file. Returns a
      * human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(
-        forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootClassBytes: ByteArray?,
-    ): String? {
+    fun verify(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootClassBytes: ByteArray?): String? {
         if (rootClassBytes == null) {
             return "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
         }
         return when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
-            null ->
+            null -> {
                 "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
                     "declares no such member (the real marker+mask constructor genuinely does not exist); skipped"
-            false ->
+            }
+
+            false -> {
                 "kettle: expected <init>${forwarder.defaultCtorDescriptor} to be a non-static constructor " +
                     "(a JVM <init> can never be static); skipped"
-            true -> null
+            }
+
+            true -> {
+                null
+            }
         }
     }
 
@@ -166,10 +165,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * before being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies,
      * and never aborts the others.
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        rootClassBytes: ByteArray,
-    ): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
         require(spec.kind == RuntimeBackingKind.CTOR_DEFAULT_FORWARD) {
             "CtorDefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a CTOR_DEFAULT_FORWARD spec"
         }
@@ -182,7 +178,8 @@ internal object CtorDefaultForwarderRuntimeBacking {
             }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
-                skipped.firstOrNull() ?: "kettle: ${spec.rootInternalName} has no representable ctor-default forwarders; skipped",
+                skipped.firstOrNull()
+                    ?: "kettle: ${spec.rootInternalName} has no representable ctor-default forwarders; skipped",
             )
         }
 

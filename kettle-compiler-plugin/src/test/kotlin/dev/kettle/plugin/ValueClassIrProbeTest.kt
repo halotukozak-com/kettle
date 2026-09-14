@@ -120,15 +120,20 @@ class ValueClassIrProbeTest {
         return Triple(out, classes, result.extractedModules)
     }
 
-    private fun allTopLevelFunctions(modules: List<KModule>): List<KFunctionDecl> = modules.flatMap { it.files }.flatMap { it.topLevelFunctions }
+    private fun allTopLevelFunctions(modules: List<KModule>): List<KFunctionDecl> = modules.flatMap {
+        it.files
+    }.flatMap { it.topLevelFunctions }
 
     /** The real compiled member (name+descriptor) whose name is exactly [base] or starts with `"$base-"` (kotlinc's own mangle-suffix convention). */
-    private fun realMember(
-        info: ClassInfo,
-        base: String,
-    ): MemberInfo =
+    private fun realMember(info: ClassInfo, base: String): MemberInfo =
         info.methods.singleOrNull { it.name == base || it.name.startsWith("$base-") }
-            ?: error("no method named '$base' or '$base-<hash>' found; measured: ${info.methods.map { it.nameDescriptor }.sorted()}")
+            ?: error(
+                "no method named '$base' or '$base-<hash>' found; measured: ${
+                    info.methods.map {
+                        it.nameDescriptor
+                    }.sorted()
+                }",
+            )
 
     private companion object {
         val kotlinStdlibJar: Path by lazy {
@@ -225,8 +230,10 @@ class ValueClassIrProbeTest {
         /** MEASURED access flags (hex) for the load-bearing members of [METERS_METHOD_SET]. */
         const val METERS_INIT_ACCESS: Int = Opcodes.ACC_PRIVATE or Opcodes.ACC_SYNTHETIC // 0x1002
         const val METERS_CONSTRUCTOR_IMPL_ACCESS: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC // 0x9
-        const val METERS_BOX_IMPL_ACCESS: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC // 0x1019
-        const val METERS_UNBOX_IMPL_ACCESS: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC // 0x1011
+        const val METERS_BOX_IMPL_ACCESS: Int =
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC // 0x1019
+        const val METERS_UNBOX_IMPL_ACCESS: Int =
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SYNTHETIC // 0x1011
 
         /**
          * MEASURED (real kotlinc 2.4.0): the box-vs-erase matrix for the five `MetersKt`-hosted top-level
@@ -351,7 +358,11 @@ class ValueClassIrProbeTest {
                 "measured: ${meters.methods.map { it.nameDescriptor }.sorted()}",
         )
         val init = meters.methods.single { it.name == "<init>" }
-        assertEquals(METERS_INIT_ACCESS, init.access, "Meters's real <init> access flags drifted; measured: 0x${init.access.toString(16)}")
+        assertEquals(
+            METERS_INIT_ACCESS,
+            init.access,
+            "Meters's real <init> access flags drifted; measured: 0x${init.access.toString(16)}",
+        )
         val constructorImpl = meters.methods.single { it.name == "constructor-impl" }
         assertEquals(
             METERS_CONSTRUCTOR_IMPL_ACCESS,
@@ -359,9 +370,17 @@ class ValueClassIrProbeTest {
             "Meters's constructor-impl access flags drifted; measured: 0x${constructorImpl.access.toString(16)}",
         )
         val boxImpl = meters.methods.single { it.name == "box-impl" }
-        assertEquals(METERS_BOX_IMPL_ACCESS, boxImpl.access, "Meters's box-impl access flags drifted; measured: 0x${boxImpl.access.toString(16)}")
+        assertEquals(
+            METERS_BOX_IMPL_ACCESS,
+            boxImpl.access,
+            "Meters's box-impl access flags drifted; measured: 0x${boxImpl.access.toString(16)}",
+        )
         val unboxImpl = meters.methods.single { it.name == "unbox-impl" }
-        assertEquals(METERS_UNBOX_IMPL_ACCESS, unboxImpl.access, "Meters's unbox-impl access flags drifted; measured: 0x${unboxImpl.access.toString(16)}")
+        assertEquals(
+            METERS_UNBOX_IMPL_ACCESS,
+            unboxImpl.access,
+            "Meters's unbox-impl access flags drifted; measured: 0x${unboxImpl.access.toString(16)}",
+        )
     }
 
     @Test
@@ -371,10 +390,7 @@ class ValueClassIrProbeTest {
         val (_, classes, _) = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
 
-        fun matrixLine(
-            base: String,
-            note: String,
-        ): String {
+        fun matrixLine(base: String, note: String): String {
             val m = realMember(host, base)
             val mangled = m.name != base
             return "$base -> ${m.nameDescriptor} [mangled=$mangled; $note]"
@@ -385,8 +401,14 @@ class ValueClassIrProbeTest {
                 matrixLine("stretch", "direct param+return both ERASE to underlying D"),
                 matrixLine("raw", "param m:Meters ERASEs to D, return was already Double"),
                 matrixLine("boxNullable", "nullable position BOXES to Lkettle/sample/Meters;"),
-                matrixLine("inList", "List<Meters> generic position erases via ordinary Java generics, no value-class-specific mangle"),
-                matrixLine("asAny", "direct param position still ERASEs to D even though the function's OWN return type is Any"),
+                matrixLine(
+                    "inList",
+                    "List<Meters> generic position erases via ordinary Java generics, no value-class-specific mangle",
+                ),
+                matrixLine(
+                    "asAny",
+                    "direct param position still ERASEs to D even though the function's OWN return type is Any",
+                ),
             ).joinToString("\n")
 
         assertEquals(
@@ -407,7 +429,7 @@ class ValueClassIrProbeTest {
             MANGLED_METHOD_HAS_UNMANGLED_BRIDGE,
             bareStretch.isNotEmpty(),
             "measured: an unmangled bare 'stretch' method " +
-                (if (bareStretch.isEmpty()) "does NOT" else "DOES (${bareStretch})") +
+                (if (bareStretch.isEmpty()) "does NOT" else "DOES ($bareStretch)") +
                 " coexist with the mangled stretch-WBzxQrk on VCKt; full sorted method list: " +
                 host.methods.map { it.nameDescriptor }.sorted(),
         )
@@ -429,8 +451,16 @@ class ValueClassIrProbeTest {
         val host = classes.getValue("kettle/sample/NameKt")
         val greet = realMember(host, "greet")
         val label = realMember(host, "label")
-        assertEquals(GREET_MEMBER, greet.nameDescriptor, "greet's real mangled name drifted; measured: ${greet.nameDescriptor}")
-        assertEquals(LABEL_MEMBER, label.nameDescriptor, "label's real mangled name drifted; measured: ${label.nameDescriptor}")
+        assertEquals(
+            GREET_MEMBER,
+            greet.nameDescriptor,
+            "greet's real mangled name drifted; measured: ${greet.nameDescriptor}",
+        )
+        assertEquals(
+            LABEL_MEMBER,
+            label.nameDescriptor,
+            "label's real mangled name drifted; measured: ${label.nameDescriptor}",
+        )
     }
 
     @Test
@@ -480,19 +510,30 @@ class ValueClassIrProbeTest {
         val fns = allTopLevelFunctions(modules)
         val stretch = fns.first { it.name == "stretch" }
         val raw = fns.first { it.name == "raw" }
-        assertTrue(stretch.returnType.isValueClass && stretch.valueParameters.single().type.isValueClass, "stretch's extracted param+return must both carry isValueClass=true")
+        assertTrue(
+            stretch.returnType.isValueClass && stretch.valueParameters.single().type.isValueClass,
+            "stretch's extracted param+return must both carry isValueClass=true",
+        )
         assertTrue(raw.valueParameters.single().type.isValueClass, "raw's extracted param must carry isValueClass=true")
 
         // The underlying IS recoverable, from the compiled .class even though the decl is dropped:
         val constructorImpl = classes.getValue("kettle/sample/Meters").methods.single { it.name == "constructor-impl" }
         val returnDescriptor = constructorImpl.descriptor.substringAfter(')')
-        assertEquals("D", returnDescriptor, "Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}")
+        assertEquals(
+            "D",
+            returnDescriptor,
+            "Meters's constructor-impl return descriptor drifted; measured: ${constructorImpl.descriptor}",
+        )
         assertEquals(SOURCE_VC_UNDERLYING, "kotlin.Double", "recorded SOURCE_VC_UNDERLYING drifted")
 
         // SINCE 17-02: the extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
         assertEquals("kotlin.Double", stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
-        assertEquals("kotlin.Double", raw.valueParameters.single().type.valueClassUnderlying?.dottedName, "raw's Meters param -> kotlin.Double")
+        assertEquals(
+            "kotlin.Double",
+            raw.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            "raw's Meters param -> kotlin.Double",
+        )
 
         val greet = fns.first { it.name == "greet" }
         assertEquals(
@@ -528,7 +569,8 @@ class ValueClassIrProbeTest {
                 )
             for ((internalName, expected) in expectedUnderlying) {
                 val (descriptor, underlyingLabel) = expected
-                val entry = jar.getEntry("$internalName.class") ?: error("$internalName.class not found in $kotlinStdlibJar")
+                val entry =
+                    jar.getEntry("$internalName.class") ?: error("$internalName.class not found in $kotlinStdlibJar")
                 val (_, info) = readClassInfo(jar.getInputStream(entry).readBytes())
                 val constructorImpl = info.methods.singleOrNull { it.name == "constructor-impl" }
                 assertTrue(
@@ -543,7 +585,11 @@ class ValueClassIrProbeTest {
                 )
                 assertTrue(
                     info.methods.any { it.name == "box-impl" } && info.methods.any { it.name == "unbox-impl" },
-                    "$internalName must carry box-impl/unbox-impl, same -impl shape as a source value class; measured: ${info.methods.map { it.nameDescriptor }.sorted()}",
+                    "$internalName must carry box-impl/unbox-impl, same -impl shape as a source value class; measured: ${
+                        info.methods.map {
+                            it.nameDescriptor
+                        }.sorted()
+                    }",
                 )
             }
         }
@@ -553,11 +599,30 @@ class ValueClassIrProbeTest {
         val wideU = realMember(host, "wideU")
         val byteU = realMember(host, "byteU")
         val shortU = realMember(host, "shortU")
-        assertEquals(ADDU_MEMBER, addU.nameDescriptor, "addU's real mangled name/descriptor drifted; measured: ${addU.nameDescriptor}")
-        assertEquals(WIDEU_MEMBER, wideU.nameDescriptor, "wideU's real mangled name/descriptor drifted; measured: ${wideU.nameDescriptor}")
-        assertEquals(BYTEU_MEMBER, byteU.nameDescriptor, "byteU's real mangled name/descriptor drifted; measured: ${byteU.nameDescriptor}")
-        assertEquals(SHORTU_MEMBER, shortU.nameDescriptor, "shortU's real mangled name/descriptor drifted; measured: ${shortU.nameDescriptor}")
-        assertTrue(UINT_IR_MATCHES_SOURCE_VC, "measured: addU/wideU/byteU/shortU all mangle+erase exactly like a source value class's own functions")
+        assertEquals(
+            ADDU_MEMBER,
+            addU.nameDescriptor,
+            "addU's real mangled name/descriptor drifted; measured: ${addU.nameDescriptor}",
+        )
+        assertEquals(
+            WIDEU_MEMBER,
+            wideU.nameDescriptor,
+            "wideU's real mangled name/descriptor drifted; measured: ${wideU.nameDescriptor}",
+        )
+        assertEquals(
+            BYTEU_MEMBER,
+            byteU.nameDescriptor,
+            "byteU's real mangled name/descriptor drifted; measured: ${byteU.nameDescriptor}",
+        )
+        assertEquals(
+            SHORTU_MEMBER,
+            shortU.nameDescriptor,
+            "shortU's real mangled name/descriptor drifted; measured: ${shortU.nameDescriptor}",
+        )
+        assertTrue(
+            UINT_IR_MATCHES_SOURCE_VC,
+            "measured: addU/wideU/byteU/shortU all mangle+erase exactly like a source value class's own functions",
+        )
     }
 
     @Test
@@ -571,7 +636,10 @@ class ValueClassIrProbeTest {
             ordinal.interfaces.map { it.replace('/', '.') },
             "kettle/sample/Ordinal's compiled interfaces list drifted; measured: ${ordinal.interfaces}",
         )
-        assertTrue(IFACE_VC_DETECTABLE_FROM_CLASSFILE, "the compiled .class always carries the interface list -- see this constant's KDoc for the IR-level (toKTypeRef) reachability argument")
+        assertTrue(
+            IFACE_VC_DETECTABLE_FROM_CLASSFILE,
+            "the compiled .class always carries the interface list -- see this constant's KDoc for the IR-level (toKTypeRef) reachability argument",
+        )
 
         val host = classes.getValue("kettle/sample/OrdinalKt")
         val bump = realMember(host, "bump")

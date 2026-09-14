@@ -157,10 +157,8 @@ class ScalaCliExportMillTest {
         // the documented user path; the generic exported script self-bootstraps whatever .mill-version names
         // (Edit 1 set that to 1.0.6-jvm). `--no-daemon` on BOTH, always.
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
-        fun mill(
-            args: List<String>,
-            ctx: String,
-        ) = ExternalLauncher.runMill(
+
+        fun mill(args: List<String>, ctx: String,) = ExternalLauncher.runMill(
             projectDir = exportDir,
             isolation = isolation,
             args = args,

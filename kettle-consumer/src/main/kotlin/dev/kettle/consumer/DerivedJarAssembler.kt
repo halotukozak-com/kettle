@@ -124,12 +124,13 @@ object DerivedJarAssembler {
                 Scala3TastyEmitter().writeTo(
                     unit.unit,
                     work,
-                    createRootClassFile = unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
+                    createRootClassFile =
+                        unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
                 )
             } catch (e: RuntimeException) {
                 emissionFailures +=
                     "kettle: ${unit.unit.packageName}.${unit.unit.rootName} emission failed " +
-                        "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
+                    "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
             }
         }
 
@@ -161,10 +162,7 @@ object DerivedJarAssembler {
         )
     }
 
-    private fun writeJarDeterministically(
-        work: Path,
-        outJar: Path,
-    ) {
+    private fun writeJarDeterministically(work: Path, outJar: Path) {
         Files.createDirectories(outJar.parent)
         val entries =
             Files.walk(work).use { stream ->

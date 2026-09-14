@@ -36,13 +36,12 @@ class CorruptedClassfileFixtureTest {
     private val abstractNoCompanionTastyEntry: String = "kettle/corrupt/AbstractNoCompanion.tasty"
 
     /** Derives the fixture jar through the REAL production assembler. */
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = corruptFixtureJar,
-            classpath = emptyList(),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("corrupt-fixture-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = corruptFixtureJar,
+        classpath = emptyList(),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("corrupt-fixture-derived.jar"),
+    )
 
     private fun deriveWellFormed(tmp: Path): DerivedJarAssembler.DerivedJar {
         val d = derive(tmp)
@@ -169,7 +168,9 @@ class CorruptedClassfileFixtureTest {
             outcome.exceptionOrNull()?.message?.let { msg ->
                 Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
                     .find(msg)
-                    ?.let { m -> "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}" }
+                    ?.let { m ->
+                        "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}"
+                    }
             }
         CorruptEvidence.record(
             "30-01-fixture-consumer",
@@ -180,7 +181,9 @@ class CorruptedClassfileFixtureTest {
                 outcome.fold(
                     onSuccess = { appendLine("RESULT: SUCCESS -- run() returned: $it") },
                     onFailure = {
-                        appendLine("RESULT: FAILURE -- root-caused signature: ${rootCausedSignature ?: "<not matched>"}")
+                        appendLine(
+                            "RESULT: FAILURE -- root-caused signature: ${rootCausedSignature ?: "<not matched>"}",
+                        )
                         appendLine(it.message)
                     },
                 )

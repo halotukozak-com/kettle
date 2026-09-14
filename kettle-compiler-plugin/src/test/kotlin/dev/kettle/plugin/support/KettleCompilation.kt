@@ -13,10 +13,7 @@ import java.io.File
 import java.nio.file.Path
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
-data class KettleCompilationResult(
-    val result: JvmCompilationResult,
-    val extractedModules: List<KModule>,
-) {
+data class KettleCompilationResult(val result: JvmCompilationResult, val extractedModules: List<KModule>) {
     val success: Boolean get() = result.exitCode == KotlinCompilation.ExitCode.OK
     val messages: String get() = result.messages
     val outputDirectory: File get() = result.outputDirectory
@@ -41,14 +38,13 @@ object KettleCompilation {
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
         jvmTarget: String? = null,
-    ): KettleCompilationResult =
-        run(
-            sources.map { (name, text) -> SourceFile.kotlin(name, text) },
-            workingDir = workingDir,
-            outputDir = outputDir,
-            onIrModule = onIrModule,
-            jvmTarget = jvmTarget,
-        )
+    ): KettleCompilationResult = run(
+        sources.map { (name, text) -> SourceFile.kotlin(name, text) },
+        workingDir = workingDir,
+        outputDir = outputDir,
+        onIrModule = onIrModule,
+        jvmTarget = jvmTarget,
+    )
 
     /**
      * Compiles real `.kt` FILES from disk, rather than inline source strings.

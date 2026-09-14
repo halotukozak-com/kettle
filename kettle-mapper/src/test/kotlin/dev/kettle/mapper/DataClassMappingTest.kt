@@ -24,7 +24,8 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 private val ANY_REF = KTypeRef("kotlin", "Any")
 
 class DataClassMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -34,15 +35,14 @@ class DataClassMappingTest {
         return result.units.single().unit
     }
 
-    private fun pointDecl(superClass: KTypeRef? = null): KClassDecl =
-        KClassDecl(
-            PKG,
-            "Point",
-            KDeclKind.CLASS,
-            superClass = superClass,
-            isData = true,
-            primaryConstructorParams = listOf(KValueParam("x", INT_REF), KValueParam("y", INT_REF)),
-        )
+    private fun pointDecl(superClass: KTypeRef? = null): KClassDecl = KClassDecl(
+        PKG,
+        "Point",
+        KDeclKind.CLASS,
+        superClass = superClass,
+        isData = true,
+        primaryConstructorParams = listOf(KValueParam("x", INT_REF), KValueParam("y", INT_REF)),
+    )
 
     @Test
     fun `data class maps to a Scala3ClassDef with isCase and Product Serializable traitParents`() {

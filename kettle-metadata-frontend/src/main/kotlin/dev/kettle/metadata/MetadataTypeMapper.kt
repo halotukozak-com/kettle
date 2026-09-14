@@ -113,17 +113,18 @@ private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
  * caller can hold on to the "before push" scope value and use it after the pushed declaration's frame has
  * gone out of scope — that is what "popping" means here, since there is no in-place pop operation.
  */
-class TypeParameterScope private constructor(
-    private val frames: List<Map<Int, String>>,
-) {
+class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
-    fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(frames + params.associate { it.id to it.name })
+    fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
+        frames + params.associate {
+            it.id to it.name
+        },
+    )
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
-    fun nameOf(id: Int): String? =
-        frames.indices.reversed().firstNotNullOfOrNull { i ->
-            frames[i][id]
-        }
+    fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
+        frames[i][id]
+    }
 
     companion object {
         val EMPTY: TypeParameterScope = TypeParameterScope(emptyList())
@@ -141,10 +142,7 @@ class TypeParameterScope private constructor(
  * ([ClasspathIndex.resolve]'s own contract). An unrepresentable or unresolved shape is always reported via
  * [diagnostics] and degraded to a best-effort value, never thrown ("skip with warning, never abort").
  */
-class MetadataTypeMapper(
-    private val index: ClasspathIndex,
-    private val diagnostics: MetadataDiagnostics,
-) {
+class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnostics: MetadataDiagnostics) {
     /**
      * `type.abbreviatedType` is deliberately never read here for ordinary mapping: `type.classifier` is
      * already fully expanded by the Kotlin compiler at every use site — reading `.classifier` directly and
@@ -153,41 +151,36 @@ class MetadataTypeMapper(
      * expansion) is out of this function's scope.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmType.toK(): KTypeRef =
-        when (val classifier = classifier) {
-            is KmClassifier.TypeParameter -> {
-                typeParameterRef(classifier.id)
-            }
-
-            is KmClassifier.Class -> {
-                classifierRef(classifier.name, this)
-            }
-
-            is KmClassifier.TypeAlias -> {
-                // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
-                // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
-                // was seen at the top level. Record it and fall back to the same name-only shape an
-                // unresolved classifier gets below.
-                diagnostics.skip(
-                    classifier.name,
-                    "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
-                )
-                classifierRef(classifier.name, this)
-            }
+    fun KmType.toK(): KTypeRef = when (val classifier = classifier) {
+        is KmClassifier.TypeParameter -> {
+            typeParameterRef(classifier.id)
         }
 
-    context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeParameterRef(id: Int): KTypeRef =
-        scope.nameOf(id)?.let(KTypeRef::typeParameter) ?: run {
-            diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
-            KTypeRef.typeParameter("T$id")
+        is KmClassifier.Class -> {
+            classifierRef(classifier.name, this)
         }
 
+        is KmClassifier.TypeAlias -> {
+            // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
+            // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
+            // was seen at the top level. Record it and fall back to the same name-only shape an
+            // unresolved classifier gets below.
+            diagnostics.skip(
+                classifier.name,
+                "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
+            )
+            classifierRef(classifier.name, this)
+        }
+    }
+
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun classifierRef(
-        name: ClassName,
-        type: KmType,
-    ): KTypeRef {
+    private fun typeParameterRef(id: Int): KTypeRef = scope.nameOf(id)?.let(KTypeRef::typeParameter) ?: run {
+        diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
+        KTypeRef.typeParameter("T$id")
+    }
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun classifierRef(name: ClassName, type: KmType): KTypeRef {
         val (packageName, simpleName) = splitClassName(name)
         val typeArguments =
             type.arguments.mapNotNull { projection ->
@@ -263,56 +256,52 @@ class MetadataTypeMapper(
      * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmTypeParameter.toK(): KTypeParam =
-        KTypeParam(
-            name = name,
-            variance = variance.toK(),
-            upperBounds =
-                upperBounds.takeIf { it.isNotEmpty() }?.map {
-                    with(scope) {
-                        it.toK()
-                    }
+    fun KmTypeParameter.toK(): KTypeParam = KTypeParam(
+        name = name,
+        variance = variance.toK(),
+        upperBounds =
+            upperBounds.takeIf { it.isNotEmpty() }?.map {
+                with(scope) {
+                    it.toK()
                 }
-                    // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
-                    // per the language spec -- confirmed here by direct equality against the IR oracle's own
-                    // synthesized bound.
-                    ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
-            isReified = isReified,
-        )
+            }
+                // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
+                // per the language spec -- confirmed here by direct equality against the IR oracle's own
+                // synthesized bound.
+                ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
+        isReified = isReified,
+    )
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmValueParameter.toK(): KValueParam =
-        KValueParam(
-            name = name,
-            type =
-                with(scope) {
-                    type.toK()
-                },
-            hasDefault = declaresDefaultValue,
-        )
+    fun KmValueParameter.toK(): KValueParam = KValueParam(
+        name = name,
+        type =
+            with(scope) {
+                type.toK()
+            },
+        hasDefault = declaresDefaultValue,
+    )
 
     /** Mirrors `IrModuleExtractor.toKVisibility`'s own defensive `else -> KVisibility.PUBLIC` catch-all
      * shape, with the one deliberate refinement `PRIVATE_TO_THIS -> KVisibility.PRIVATE` (closest semantic
      * match — still hidden from a Scala consumer). `Visibility.LOCAL` is structurally unreachable at this
      * layer (a local declaration lives inside a function body, which metadata does not model at all) but
      * falls through the same defensive `else`, per this project's "never assume, always defend" convention. */
-    fun Visibility.toK(): KVisibility =
-        when (this) {
-            Visibility.PUBLIC -> KVisibility.PUBLIC
-            Visibility.PROTECTED -> KVisibility.PROTECTED
-            Visibility.INTERNAL -> KVisibility.INTERNAL
-            Visibility.PRIVATE -> KVisibility.PRIVATE
-            Visibility.PRIVATE_TO_THIS -> KVisibility.PRIVATE
-            else -> KVisibility.PUBLIC
-        }
+    fun Visibility.toK(): KVisibility = when (this) {
+        Visibility.PUBLIC -> KVisibility.PUBLIC
+        Visibility.PROTECTED -> KVisibility.PROTECTED
+        Visibility.INTERNAL -> KVisibility.INTERNAL
+        Visibility.PRIVATE -> KVisibility.PRIVATE
+        Visibility.PRIVATE_TO_THIS -> KVisibility.PRIVATE
+        else -> KVisibility.PUBLIC
+    }
 
     /** Declaration-site (or use-site projection) variance, carried verbatim in both directions:
      * `Crate<out T>`'s `T` is `KmVariance.OUT`, `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three
      * cases map 1:1 onto `KVariance`'s. */
-    fun KmVariance.toK(): KVariance =
-        when (this) {
-            KmVariance.INVARIANT -> KVariance.INVARIANT
-            KmVariance.IN -> KVariance.IN
-            KmVariance.OUT -> KVariance.OUT
-        }
+    fun KmVariance.toK(): KVariance = when (this) {
+        KmVariance.INVARIANT -> KVariance.INVARIANT
+        KmVariance.IN -> KVariance.IN
+        KmVariance.OUT -> KVariance.OUT
+    }
 }

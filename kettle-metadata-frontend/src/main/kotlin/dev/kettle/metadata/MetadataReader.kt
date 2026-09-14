@@ -1,10 +1,10 @@
 package dev.kettle.metadata
 
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
@@ -27,7 +27,8 @@ object MetadataReader {
      * Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped (`ClassReader.SKIP_CODE`) — nothing
      * in this front-end executes a class, it only reads its static shape.
      */
-    fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+    fun classNodeOf(bytes: ByteArray): ClassNode =
+        ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
     fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
 
@@ -52,7 +53,10 @@ object MetadataReader {
     }
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.annotationValue(key: String): T? {
@@ -62,13 +66,12 @@ private fun <T> AnnotationNode.annotationValue(key: String): T? {
 }
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
-private fun AnnotationNode.toKotlinMetadata(): Metadata =
-    Metadata(
-        kind = annotationValue<Int>("k"),
-        metadataVersion = annotationValue<List<Int>>("mv")?.toIntArray(),
-        data1 = annotationValue<List<String>>("d1")?.toTypedArray(),
-        data2 = annotationValue<List<String>>("d2")?.toTypedArray(),
-        extraString = annotationValue<String>("xs"),
-        packageName = annotationValue<String>("pn"),
-        extraInt = annotationValue<Int>("xi"),
-    )
+private fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
+    kind = annotationValue<Int>("k"),
+    metadataVersion = annotationValue<List<Int>>("mv")?.toIntArray(),
+    data1 = annotationValue<List<String>>("d1")?.toTypedArray(),
+    data2 = annotationValue<List<String>>("d2")?.toTypedArray(),
+    extraString = annotationValue<String>("xs"),
+    packageName = annotationValue<String>("pn"),
+    extraInt = annotationValue<Int>("xi"),
+)

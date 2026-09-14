@@ -127,18 +127,17 @@ class TypeAliasShapeAcceptanceTest {
                 classDef = Scala3ClassDef(PKG, "Target", classParent = Scala3TypeRef.OBJECT),
             )
 
-        private fun aliasesPackage(aliases: List<Scala3TypeAlias>) =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = $$"Aliases$package",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = $$"Aliases$package",
-                        isSynthetic = true,
-                        typeAliases = aliases,
-                    ),
-            )
+        private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = $$"Aliases$package",
+            objectDef =
+                Scala3ObjectDef(
+                    packageName = PKG,
+                    simpleName = $$"Aliases$package",
+                    isSynthetic = true,
+                    typeAliases = aliases,
+                ),
+        )
 
         val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target"))))
 

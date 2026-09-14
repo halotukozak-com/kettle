@@ -54,20 +54,14 @@ class AbstractFlagGroundTruthTest {
 
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
-    private fun templateOf(
-        asts: ByteArray,
-        names: List<String>,
-    ): AstNode {
+    private fun templateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val typedef = root.children.first { it.tag == TastyFormat.TYPEDEF() }
         return typedef.child(TastyFormat.TEMPLATE())!!
     }
 
     /** The sole companion/module-class TEMPLATE of an object-only [Scala3SourceUnit]. */
-    private fun moduleClassTemplateOf(
-        asts: ByteArray,
-        names: List<String>,
-    ): AstNode {
+    private fun moduleClassTemplateOf(asts: ByteArray, names: List<String>): AstNode {
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() }
         return moduleClass.child(TastyFormat.TEMPLATE())!!
@@ -78,23 +72,22 @@ class AbstractFlagGroundTruthTest {
     private companion object {
         val INT: Scala3TypeRef = Scala3TypeRef("scala", "Int")
 
-        fun memberFixture(): Scala3ClassDef =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "AbstractFlagFixture",
-                classParent = Scala3TypeRef.OBJECT,
-                methods =
-                    listOf(
-                        Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
-                        Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
-                    ),
-                values =
-                    listOf(
-                        Scala3ValDef("abstractVal", INT, isAbstract = true),
-                        Scala3ValDef("concreteVal", INT, isAbstract = false),
-                        Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
-                    ),
-            )
+        fun memberFixture(): Scala3ClassDef = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "AbstractFlagFixture",
+            classParent = Scala3TypeRef.OBJECT,
+            methods =
+                listOf(
+                    Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
+                    Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
+                ),
+            values =
+                listOf(
+                    Scala3ValDef("abstractVal", INT, isAbstract = true),
+                    Scala3ValDef("concreteVal", INT, isAbstract = false),
+                    Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
+                ),
+        )
     }
 
     // ---- defDef(): conditional placeholder + position + explicit ABSTRACT flag -----------------
@@ -169,7 +162,9 @@ class AbstractFlagGroundTruthTest {
         val unitConstIndex = setter.children.indexOfFirst { it.tag == TastyFormat.UNITconst() }
         assertTrue(unitConstIndex >= 0) { AstDecoder.render(asts, names) }
         assertEquals(TastyFormat.MUTABLE(), setter.children[unitConstIndex + 1].tag) { AstDecoder.render(asts, names) }
-        assertEquals(TastyFormat.FIELDaccessor(), setter.children[unitConstIndex + 2].tag) { AstDecoder.render(asts, names) }
+        assertEquals(TastyFormat.FIELDaccessor(), setter.children[unitConstIndex + 2].tag) {
+            AstDecoder.render(asts, names)
+        }
         assertFalse(setter.hasFlag(TastyFormat.ABSTRACT())) { AstDecoder.render(asts, names) }
     }
 
@@ -188,11 +183,17 @@ class AbstractFlagGroundTruthTest {
             )
         concreteMembers.forEach { member ->
             val typeNodeIndex = member.children.indexOfFirst { it.tag == TastyFormat.TYPEREF() }
-            assertTrue(typeNodeIndex >= 0) { "expected a TYPEREF return/value type node on ${member.name}: " + AstDecoder.render(asts, names) }
+            assertTrue(typeNodeIndex >= 0) {
+                "expected a TYPEREF return/value type node on ${member.name}: " +
+                    AstDecoder.render(asts, names)
+            }
             assertEquals(
                 TastyFormat.UNITconst(),
                 member.children[typeNodeIndex + 1].tag,
-            ) { "placeholder must sit immediately after the type node on ${member.name}: " + AstDecoder.render(asts, names) }
+            ) {
+                "placeholder must sit immediately after the type node on ${member.name}: " +
+                    AstDecoder.render(asts, names)
+            }
         }
     }
 
@@ -259,7 +260,10 @@ class AbstractFlagGroundTruthTest {
         val obj = Scala3ObjectDef(packageName = PKG, simpleName = "Solo2")
         val unit = Scala3SourceUnit(PKG, "Solo2", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
-        val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == CONSTRUCTOR_NAME }
+        val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
+            it.name ==
+                CONSTRUCTOR_NAME
+        }
         assertFalse(moduleCtor.hasFlag(TastyFormat.UNITconst())) { AstDecoder.render(asts, names) }
         assertTrue(moduleCtor.hasFlag(TastyFormat.STABLE())) { AstDecoder.render(asts, names) }
     }
@@ -277,10 +281,15 @@ class AbstractFlagGroundTruthTest {
             )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
-        val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "Red" }
+        val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single {
+            it.name == "Red"
+        }
         assertEquals(
             listOf(TastyFormat.TYPEREF(), TastyFormat.CASE(), TastyFormat.STATIC(), TastyFormat.ENUM()),
             caseValDef.children.map { it.tag },
-        ) { "enumCaseValDef's own children must be exactly [type, CASE, STATIC, ENUM]: " + AstDecoder.render(asts, names) }
+        ) {
+            "enumCaseValDef's own children must be exactly [type, CASE, STATIC, ENUM]: " +
+                AstDecoder.render(asts, names)
+        }
     }
 }

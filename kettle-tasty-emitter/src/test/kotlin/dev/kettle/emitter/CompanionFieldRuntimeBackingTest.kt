@@ -41,7 +41,14 @@ class CompanionFieldRuntimeBackingTest {
         isStatic: Boolean = true,
     ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, signalInternalName, null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            signalInternalName,
+            null,
+            "java/lang/Object",
+            null,
+        )
         val access = Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or (if (isStatic) Opcodes.ACC_STATIC else 0)
         cw.visitField(access, fieldName, fieldDescriptor, null, null)
         cw.visitEnd()
@@ -66,13 +73,12 @@ class CompanionFieldRuntimeBackingTest {
         }
 
         companion object {
-            private fun opcodeName(op: Int): String =
-                when (op) {
-                    Opcodes.GETSTATIC -> "GETSTATIC"
-                    Opcodes.ARETURN -> "ARETURN"
-                    Opcodes.IRETURN -> "IRETURN"
-                    else -> "OP_$op"
-                }
+            private fun opcodeName(op: Int): String = when (op) {
+                Opcodes.GETSTATIC -> "GETSTATIC"
+                Opcodes.ARETURN -> "ARETURN"
+                Opcodes.IRETURN -> "IRETURN"
+                else -> "OP_$op"
+            }
         }
     }
 
@@ -118,7 +124,10 @@ class CompanionFieldRuntimeBackingTest {
 
     @Test
     fun `verify reports a descriptor mismatch -- never emit bytecode that lies`() {
-        val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(fieldDescriptor = "Ljava/lang/String;"))
+        val reason = CompanionFieldRuntimeBacking.verify(
+            forwarder,
+            signalHostBytes(fieldDescriptor = "Ljava/lang/String;"),
+        )
         assertNotNull(reason)
         assertTrue(reason!!.contains("READY"), "reason was: $reason")
     }
@@ -165,7 +174,15 @@ class CompanionFieldRuntimeBackingTest {
                 fieldForwarders = listOf(forwarder),
             )
         val hostBytes = signalHostBytes()
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == signalInternalName) hostBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                signalInternalName
+            ) {
+                hostBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
         assertTrue(

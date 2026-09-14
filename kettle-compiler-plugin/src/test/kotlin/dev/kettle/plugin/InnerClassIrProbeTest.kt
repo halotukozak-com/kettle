@@ -42,10 +42,7 @@ class InnerClassIrProbeTest {
         val nameDescriptor: String get() = "$name$descriptor"
     }
 
-    private data class ClassInfo(
-        val methods: List<MemberInfo>,
-        val fields: List<MemberInfo>,
-    )
+    private data class ClassInfo(val methods: List<MemberInfo>, val fields: List<MemberInfo>)
 
     /** Compiles all four fixtures through the real Kettle-attached kotlinc; returns ASM read-back + extracted model. */
     private fun compileFixtures(tmp: Path): Pair<Map<String, ClassInfo>, List<KModule>> {

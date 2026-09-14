@@ -215,7 +215,11 @@ class MirrorAcceptanceTest {
             )
         // This plan's draft expectation was "Circle,Square|0,1" (source declaration order); real measurement
         // corrected it to "Square,Circle|1,0" -- see this test's own KDoc for why that is not a MIRROR-01 gap.
-        assertEquals("Square,Circle|1,0", result, "expected exact Mirror.Sum labels+ordinals for a flat Shape hierarchy; got: $result")
+        assertEquals(
+            "Square,Circle|1,0",
+            result,
+            "expected exact Mirror.Sum labels+ordinals for a flat Shape hierarchy; got: $result",
+        )
     }
 
     /**
@@ -300,9 +304,15 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val flat = flatSumFixture(tmp)
-        assertTrue(flat.kettleWarnings.isEmpty(), "expected no Kettle warnings for the flat sum fixture; got: ${flat.kettleWarnings}")
+        assertTrue(
+            flat.kettleWarnings.isEmpty(),
+            "expected no Kettle warnings for the flat sum fixture; got: ${flat.kettleWarnings}",
+        )
         val nested = nestedSumFixture(tmp)
-        assertTrue(nested.kettleWarnings.isEmpty(), "expected no Kettle warnings for the nested sum fixture; got: ${nested.kettleWarnings}")
+        assertTrue(
+            nested.kettleWarnings.isEmpty(),
+            "expected no Kettle warnings for the nested sum fixture; got: ${nested.kettleWarnings}",
+        )
     }
 
     /**
@@ -419,6 +429,10 @@ class MirrorAcceptanceTest {
                     summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
                 """.trimIndent(),
             )
-        assertEquals("Shape.Square|Shape.Circle", result, "expected exact ShowSum-derived output for Kettle-emitted Shape cases; got: $result")
+        assertEquals(
+            "Shape.Square|Shape.Circle",
+            result,
+            "expected exact ShowSum-derived output for Kettle-emitted Shape cases; got: $result",
+        )
     }
 }

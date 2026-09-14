@@ -2,8 +2,6 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,6 +15,8 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 // The ALREADY-EXISTING @Metadata-off-a-classfile reading recipe, copied (not imported -- the original,
 // ContextReceiverTypesMeasurementTest.kt's own file-private helpers, is not importable from another file).
@@ -24,12 +24,16 @@ private const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** Method bodies skipped -- correct for reading `@Metadata` and `visibleAnnotations`, wrong for Method 3's
  * forwarding walk (see [classNodeWithCodeOf]). */
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+private fun classNodeOf(bytes: ByteArray): ClassNode =
+    ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** Full method bodies retained -- Method 3's `INVOKESTATIC` forwarding walk needs real instructions. */
 private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, 0) }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+    it.desc ==
+        METADATA_DESC
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.value(key: String): T? {
@@ -52,13 +56,12 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 }
 
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name (e.g. `"kotlinx/datetime/LocalDate.class"`). */
-private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> =
-    ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence()
-            .filter { !it.isDirectory && it.name.endsWith(".class") }
-            .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-            .toList()
-    }
+private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
+    zip.entries().asSequence()
+        .filter { !it.isDirectory && it.name.endsWith(".class") }
+        .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        .toList()
+}
 
 /** One classfile's raw `@Metadata` facts (`k`/`xi`/`xs`, ASM `SourceFile`) plus its decoded [KotlinClassMetadata]. */
 private data class ClassFacts(
@@ -106,7 +109,9 @@ class MultiFileClassGroundTruthTest {
     private val datetimeFiles: List<Path> =
         (
             System.getProperty("kettle.kotlinxDatetimeJvm.files")
-                ?: error("kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts (33-01 Task 1)")
+                ?: error(
+                    "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts (33-01 Task 1)",
+                )
         ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val datetimeJar: Path =
@@ -140,7 +145,9 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine("## RAW PER-CLASS @Metadata")
         for (f in facts) {
             val decodedName = f.decoded?.let { it::class.simpleName } ?: "null"
-            sb.appendLine("${f.internalName} | k=${f.k ?: "-"} | xi=${f.xi ?: "-"} | xs=${f.xs ?: "-"} | SourceFile=${f.sourceFile} | decoded=$decodedName")
+            sb.appendLine(
+                "${f.internalName} | k=${f.k ?: "-"} | xi=${f.xi ?: "-"} | xs=${f.xs ?: "-"} | SourceFile=${f.sourceFile} | decoded=$decodedName",
+            )
         }
 
         val facades = facts.filter { it.decoded is KotlinClassMetadata.MultiFileClassFacade }
@@ -207,7 +214,10 @@ class MultiFileClassGroundTruthTest {
             val allNames =
                 groupParts.flatMap { p ->
                     val d = p.decoded as KotlinClassMetadata.MultiFileClassPart
-                    (d.kmPackage.functions.map { it.name } + d.kmPackage.properties.map { it.name }).map { it to p.internalName }
+                    (d.kmPackage.functions.map { it.name } + d.kmPackage.properties.map { it.name }).map {
+                        it to
+                            p.internalName
+                    }
                 }
             val byName = allNames.groupBy({ it.first }, { it.second })
             val colliding = byName.filterValues { owners -> owners.toSet().size > 1 }
@@ -225,7 +235,13 @@ class MultiFileClassGroundTruthTest {
         assertTrue(facades.isNotEmpty(), "expected at least one k=4 MultiFileClassFacade in the real jar")
         val ldt =
             facades.singleOrNull { it.internalName == "kotlinx/datetime/LocalDateTimeKt" }
-                ?: error("expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${facades.map { it.internalName }}")
+                ?: error(
+                    "expected kotlinx/datetime/LocalDateTimeKt among the measured facades: ${
+                        facades.map {
+                            it.internalName
+                        }
+                    }",
+                )
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
         assertEquals(
@@ -247,7 +263,12 @@ class MultiFileClassGroundTruthTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `LocalDate is Shape B -- two ordinary k=2 file facades, NOT a multifile class`() {
         val entries = classEntriesOf(datetimeJar).associateBy { it.first }
-        val names = listOf("kotlinx/datetime/LocalDateKt.class", "kotlinx/datetime/LocalDateJvmKt.class", "kotlinx/datetime/LocalDate.class")
+        val names =
+            listOf(
+                "kotlinx/datetime/LocalDateKt.class",
+                "kotlinx/datetime/LocalDateJvmKt.class",
+                "kotlinx/datetime/LocalDate.class",
+            )
         val facts = names.map { n -> factsOf(entries[n] ?: error("no entry $n in $datetimeJar")) }
 
         val sb = StringBuilder()
@@ -315,7 +336,10 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine()
         var forwardsToOwnPart = false
         for (m in fullNode.methods) {
-            val invokes = m.instructions.toArray().filterIsInstance<MethodInsnNode>().filter { it.opcode == Opcodes.INVOKESTATIC }
+            val invokes = m.instructions.toArray().filterIsInstance<MethodInsnNode>().filter {
+                it.opcode ==
+                    Opcodes.INVOKESTATIC
+            }
             for (insn in invokes) {
                 sb.appendLine("${m.name}${m.desc} -> INVOKESTATIC ${insn.owner}.${insn.name}${insn.desc}")
                 if (insn.owner in partNames) forwardsToOwnPart = true
@@ -342,16 +366,17 @@ class MultiFileClassGroundTruthTest {
         val real = MetadataModuleExtractor.extractFrom(datetimeJar, datetimeSiblingJars)
         val fixture = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
 
-        fun renderFiles(
-            label: String,
-            result: MetadataExtractionResult,
-        ): String {
+        fun renderFiles(label: String, result: MetadataExtractionResult): String {
             val sb = StringBuilder()
             sb.appendLine("## $label -- KFileDecls")
             for (f in result.module.files) {
                 sb.appendLine(
                     "${f.packageName} | ${f.fileName} | facadeBaseName=${f.facadeBaseName} | " +
-                        "jvmFacadeInternalName=${f.jvmFacadeInternalName} | fns=${f.topLevelFunctions.map { it.name }} | " +
+                        "jvmFacadeInternalName=${f.jvmFacadeInternalName} | fns=${
+                            f.topLevelFunctions.map {
+                                it.name
+                            }
+                        } | " +
                         "props=${f.topLevelProperties.map { it.name }}",
                 )
             }
@@ -373,7 +398,10 @@ class MultiFileClassGroundTruthTest {
             for ((facade, files) in splitGroups) {
                 val allNames =
                     files.flatMap { f ->
-                        (f.topLevelFunctions.map { it.name } + f.topLevelProperties.map { it.name }).map { it to f.fileName }
+                        (f.topLevelFunctions.map { it.name } + f.topLevelProperties.map { it.name }).map {
+                            it to
+                                f.fileName
+                        }
                     }
                 val byName = allNames.groupBy({ it.first }, { it.second })
                 val colliding = byName.filterValues { it.toSet().size > 1 }
@@ -392,8 +420,12 @@ class MultiFileClassGroundTruthTest {
 
         val content =
             buildString {
-                appendLine("# 33-01 Method 4 -- POST-33-04-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor")
-                appendLine("POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once 33-04 landed the fix)")
+                appendLine(
+                    "# 33-01 Method 4 -- POST-33-04-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor",
+                )
+                appendLine(
+                    "POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once 33-04 landed the fix)",
+                )
                 appendLine()
                 appendLine(renderFiles("REAL kotlinx-datetime-jvm:0.8.0", real))
                 appendLine(renderFiles("Phase-20 Utils fixture (coreFixture)", fixture))
@@ -410,8 +442,18 @@ class MultiFileClassGroundTruthTest {
         )
         val mergedUtils =
             fixture.module.files.singleOrNull { it.fileName == "Utils.kt" }
-                ?: error("POST-FIX: expected ONE merged Utils.kt KFileDecl, found: ${fixture.module.files.map { it.fileName }}")
-        assertEquals("kettle/core/Utils", mergedUtils.jvmFacadeInternalName, "POST-FIX: merged Utils.kt's jvmFacadeInternalName")
+                ?: error(
+                    "POST-FIX: expected ONE merged Utils.kt KFileDecl, found: ${
+                        fixture.module.files.map {
+                            it.fileName
+                        }
+                    }",
+                )
+        assertEquals(
+            "kettle/core/Utils",
+            mergedUtils.jvmFacadeInternalName,
+            "POST-FIX: merged Utils.kt's jvmFacadeInternalName",
+        )
 
         // POST-FIX: every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt,
         // TimeZoneKt, etc.) now merges its parts into ONE KFileDecl, so grouping the FINAL KFileDecls by

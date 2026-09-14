@@ -96,10 +96,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         )
     }
 
-    private fun writeUnits(
-        tmp: Path,
-        units: List<Scala3SourceUnit>,
-    ): Path {
+    private fun writeUnits(tmp: Path, units: List<Scala3SourceUnit>): Path {
         val outDir = tmp.resolve("dep")
         units.forEach { Scala3TastyEmitter().writeTo(it, outDir, createRootClassFile = true) }
         return outDir

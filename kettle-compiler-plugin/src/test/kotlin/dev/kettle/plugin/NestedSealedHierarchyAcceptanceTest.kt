@@ -30,24 +30,22 @@ class NestedSealedHierarchyAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
     //language=kotlin
     private val nestedKt =
@@ -89,15 +87,14 @@ class NestedSealedHierarchyAcceptanceTest {
         data class OtherChild(val y: Int) : Nested
         """.trimIndent()
 
-    private fun nestedFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Nested.kt" to nestedKt,
-            "NestedChild.kt" to nestedChildKt,
-            "LeafA.kt" to leafAKt,
-            "LeafB.kt" to leafBKt,
-            "OtherChild.kt" to otherChildKt,
-        )
+    private fun nestedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Nested.kt" to nestedKt,
+        "NestedChild.kt" to nestedChildKt,
+        "LeafA.kt" to leafAKt,
+        "LeafB.kt" to leafBKt,
+        "OtherChild.kt" to otherChildKt,
+    )
 
     @Test
     fun `a root match covering only the intermediate node is exhaustive`(
@@ -150,7 +147,10 @@ class NestedSealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertTrue(ok.success, "scalac rejected a root match expanded into the intermediate node's own leaves:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected a root match expanded into the intermediate node's own leaves:\n" + ok.output,
+        )
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
     }
 
@@ -221,7 +221,10 @@ class NestedSealedHierarchyAcceptanceTest {
                 }
                 """.trimIndent(),
             )
-        assertFalse(bad.success, "expected a non-exhaustive match over NestedChild (missing LeafB) to fail:\n" + bad.output)
+        assertFalse(
+            bad.success,
+            "expected a non-exhaustive match over NestedChild (missing LeafB) to fail:\n" + bad.output,
+        )
         assertTrue(
             bad.output.contains("exhaustiv", ignoreCase = true) || bad.output.contains("match", ignoreCase = true),
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + bad.output,

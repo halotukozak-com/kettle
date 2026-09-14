@@ -172,6 +172,10 @@ class DelegatedPropertyAcceptanceTest {
                     before + "->" + s.current
                 """.trimIndent(),
             )
-        assertEquals("start->changed", result, "expected the delegated var to read back the written value; got: $result")
+        assertEquals(
+            "start->changed",
+            result,
+            "expected the delegated var to read back the written value; got: $result",
+        )
     }
 }

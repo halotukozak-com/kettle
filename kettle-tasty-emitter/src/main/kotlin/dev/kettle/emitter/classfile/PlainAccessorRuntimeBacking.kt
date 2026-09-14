@@ -1,5 +1,7 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinGetterName
+import dev.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -41,14 +43,10 @@ internal object PlainAccessorRuntimeBacking {
     /** What [apply] produced. */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class. */
-        data class Backed(
-            val rootBytes: ByteArray,
-        ) : BackingResult
+        data class Backed(val rootBytes: ByteArray) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(
-            val reason: String,
-        ) : BackingResult
+        data class Skipped(val reason: String) : BackingResult
     }
 
     /** name -> descriptor for declared fields, gathered without visiting any code. */
@@ -98,11 +96,13 @@ internal object PlainAccessorRuntimeBacking {
     /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
      *  established small-helper-duplication convention (see this file's own class KDoc). */
-    private fun kotlinGetterName(propertyName: String): String = "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+    private fun kotlinGetterName(propertyName: String): String =
+        "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
 
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] (row 26,
      *  `.planning/FEATURE-PARITY.md`) -- the write-side mirror of [kotlinGetterName]. */
-    private fun kotlinSetterName(propertyName: String): String = "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
+    private fun kotlinSetterName(propertyName: String): String =
+        "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
 
     /** Where a resolved accessor's real value comes from — a same-named field (the common case,
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (FIDELITY-04: a
@@ -111,10 +111,7 @@ internal object PlainAccessorRuntimeBacking {
         val name: String
         val descriptor: String
 
-        data class Field(
-            override val name: String,
-            override val descriptor: String,
-        ) : ResolvedAccessor
+        data class Field(override val name: String, override val descriptor: String) : ResolvedAccessor
 
         data class Getter(
             override val name: String,
@@ -133,10 +130,7 @@ internal object PlainAccessorRuntimeBacking {
         val name: String
         val descriptor: String
 
-        data class Field(
-            override val name: String,
-            override val descriptor: String,
-        ) : ResolvedSetter
+        data class Field(override val name: String, override val descriptor: String) : ResolvedSetter
 
         data class Setter(
             override val name: String,
@@ -155,10 +149,7 @@ internal object PlainAccessorRuntimeBacking {
      * cleanly are backed — a single unrepresentable property does not sacrifice every other property on the
      * same class.
      */
-    fun apply(
-        spec: RuntimeBackingSpec,
-        rootClassBytes: ByteArray,
-    ): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
         require(spec.kind == RuntimeBackingKind.PLAIN_ACCESSORS) {
             "PlainAccessorRuntimeBacking.apply called with kind=${spec.kind} -- not a PLAIN_ACCESSORS spec"
         }
@@ -206,9 +197,11 @@ internal object PlainAccessorRuntimeBacking {
                     method(accessor.name, "()${accessor.descriptor}") {
                         visitVarInsn(Opcodes.ALOAD, 0)
                         when (accessor) {
-                            is ResolvedAccessor.Field ->
+                            is ResolvedAccessor.Field -> {
                                 visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
-                            is ResolvedAccessor.Getter ->
+                            }
+
+                            is ResolvedAccessor.Getter -> {
                                 visitMethodInsn(
                                     Opcodes.INVOKEVIRTUAL,
                                     root,
@@ -216,6 +209,7 @@ internal object PlainAccessorRuntimeBacking {
                                     "()${accessor.descriptor}",
                                     false,
                                 )
+                            }
                         }
                         visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                     }
@@ -234,9 +228,11 @@ internal object PlainAccessorRuntimeBacking {
                         visitVarInsn(Opcodes.ALOAD, 0)
                         visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcodes.ILOAD), 1)
                         when (setter) {
-                            is ResolvedSetter.Field ->
+                            is ResolvedSetter.Field -> {
                                 visitFieldInsn(Opcodes.PUTFIELD, root, setter.name, setter.descriptor)
-                            is ResolvedSetter.Setter ->
+                            }
+
+                            is ResolvedSetter.Setter -> {
                                 visitMethodInsn(
                                     Opcodes.INVOKEVIRTUAL,
                                     root,
@@ -244,6 +240,7 @@ internal object PlainAccessorRuntimeBacking {
                                     "(${setter.descriptor})V",
                                     false,
                                 )
+                            }
                         }
                         visitInsn(Opcodes.RETURN)
                     }

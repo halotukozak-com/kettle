@@ -28,10 +28,7 @@ private val MARKER_REF = KTypeRef(PKG, "Marker")
 class DefaultArgumentMappingTest {
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
-    private fun mapHolder(
-        fn: KFunctionDecl,
-        holderName: String = "Holder",
-    ): MappedModule {
+    private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))
         val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
         return mapModule(KModule(listOf(file)))

@@ -107,11 +107,10 @@ class EnumGroundTruthTest {
     private fun AstNode.hasFlag(tag: Int): Boolean = children.any { it.tag == tag }
 
     /** Direct-child flag tags: single-byte category-0 tags (`tag < firstNatTreeTag`, no operand, no children). */
-    private fun AstNode.measuredFlagTags(): List<Int> =
-        children
-            .filter {
-                it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag()
-            }.map { it.tag }
+    private fun AstNode.measuredFlagTags(): List<Int> = children
+        .filter {
+            it.children.isEmpty() && it.tag < TastyFormat.firstNatTreeTag()
+        }.map { it.tag }
 
     /** All non-null `.name` values reachable from [node], including through nested children. */
     private fun collectNames(node: AstNode): List<String> {

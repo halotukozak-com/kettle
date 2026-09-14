@@ -19,12 +19,6 @@ package com.example.showcase
  * `java.util.List`, not a class of its own) — also fixed, in the same `BUILTINS` table. Both functions are
  * now called for real from `Main.scala`.
  */
-fun applyTwice(
-    x: Int,
-    f: (Int) -> Int,
-): Int = f(f(x))
+fun applyTwice(x: Int, f: (Int) -> Int,): Int = f(f(x))
 
-fun mapAll(
-    xs: List<Int>,
-    f: (Int) -> Int,
-): List<Int> = xs.map(f)
+fun mapAll(xs: List<Int>, f: (Int) -> Int,): List<Int> = xs.map(f)

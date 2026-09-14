@@ -22,7 +22,8 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 private val colorRef = Scala3TypeRef(PKG, "Color")
 
 class EnumMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -36,15 +37,14 @@ class EnumMappingTest {
         entries: List<KEnumEntry> = listOf(KEnumEntry("RED"), KEnumEntry("GREEN"), KEnumEntry("BLUE")),
         primaryConstructorParams: List<KValueParam> = emptyList(),
         properties: List<KPropertyDecl> = emptyList(),
-    ): KClassDecl =
-        KClassDecl(
-            PKG,
-            "Color",
-            KDeclKind.ENUM_CLASS,
-            enumEntries = entries,
-            primaryConstructorParams = primaryConstructorParams,
-            properties = properties,
-        )
+    ): KClassDecl = KClassDecl(
+        PKG,
+        "Color",
+        KDeclKind.ENUM_CLASS,
+        enumEntries = entries,
+        primaryConstructorParams = primaryConstructorParams,
+        properties = properties,
+    )
 
     @Test
     fun `enum class maps to an enum root with ENUM SEALED ABSTRACT and scala reflect Enum parent`() {

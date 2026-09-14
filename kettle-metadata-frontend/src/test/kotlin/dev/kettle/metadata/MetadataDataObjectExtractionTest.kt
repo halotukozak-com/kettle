@@ -1,15 +1,15 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KDeclKind
-import kotlin.metadata.ClassKind
-import kotlin.metadata.isData
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.kind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import java.util.zip.ZipFile
+import kotlin.metadata.ClassKind
+import kotlin.metadata.isData
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.kind
 
 /**
  * Phase 31 / DATAOBJ-01 — EXONERATES the extraction front end by measurement. 31-CONTEXT.md § "Frozen
@@ -29,11 +29,10 @@ class MetadataDataObjectExtractionTest {
         )
 
     /** Reads one entry's raw bytes out of [dataObjectFixtureJar], mirroring [coreEntry]'s own idiom. */
-    private fun dataObjectEntry(name: String): ByteArray =
-        ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
-            val entry = zip.getEntry(name) ?: error("no entry '$name' in $dataObjectFixtureJar")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun dataObjectEntry(name: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
+        val entry = zip.getEntry(name) ?: error("no entry '$name' in $dataObjectFixtureJar")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
     @Test
     fun `kotlin-metadata reads a data object's isData and ClassKind`() {

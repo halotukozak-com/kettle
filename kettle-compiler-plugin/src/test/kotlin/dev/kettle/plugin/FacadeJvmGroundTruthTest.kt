@@ -47,10 +47,7 @@ class FacadeJvmGroundTruthTest {
      * SKIP_FRAMES`, the same idiom `ClassFileEditor.declaredMembersOf` uses), keyed by '/'-separated
      * internal class name.
      */
-    private fun compiledMembers(
-        tmp: Path,
-        vararg sources: Pair<String, String>,
-    ): Map<String, ClassMembers> {
+    private fun compiledMembers(tmp: Path, vararg sources: Pair<String, String>,): Map<String, ClassMembers> {
         val out = Files.createDirectories(tmp.resolve("classes"))
         val result =
             KettleCompilation.compile(

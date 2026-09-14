@@ -295,7 +295,14 @@ class RuntimeBackingPassTest {
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
     private fun stubTopsKtBytes(): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, "kettle/sample/TopsKt", null, "java/lang/Object", null)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/TopsKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
         val greet =
             cw.visitMethod(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
@@ -330,7 +337,10 @@ class RuntimeBackingPassTest {
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
         assertTrue(moduleFacts.fields.any { it.name == "MODULE\$" }, "no MODULE\$ field: $moduleFacts")
-        assertTrue(moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"), "no greet forwarder: $moduleFacts")
+        assertTrue(
+            moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"),
+            "no greet forwarder: $moduleFacts",
+        )
     }
 
     @Test
@@ -391,10 +401,22 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
-        Files.writeString(tmp.resolve($$"kettle/sample/Either$Left.kettle-backing"), RuntimeBackingSpec.render(nestedLeftSpec))
-        Files.writeString(tmp.resolve($$"kettle/sample/Either$Right.kettle-backing"), RuntimeBackingSpec.render(nestedRightSpec))
-        Files.write(tmp.resolve($$"kettle/sample/Either$Left.class"), stubNestedCaseBytes($$"kettle/sample/Either$Left"))
-        Files.write(tmp.resolve($$"kettle/sample/Either$Right.class"), stubNestedCaseBytes($$"kettle/sample/Either$Right"))
+        Files.writeString(
+            tmp.resolve($$"kettle/sample/Either$Left.kettle-backing"),
+            RuntimeBackingSpec.render(nestedLeftSpec),
+        )
+        Files.writeString(
+            tmp.resolve($$"kettle/sample/Either$Right.kettle-backing"),
+            RuntimeBackingSpec.render(nestedRightSpec),
+        )
+        Files.write(
+            tmp.resolve($$"kettle/sample/Either$Left.class"),
+            stubNestedCaseBytes($$"kettle/sample/Either$Left"),
+        )
+        Files.write(
+            tmp.resolve($$"kettle/sample/Either$Right.class"),
+            stubNestedCaseBytes($$"kettle/sample/Either$Right"),
+        )
 
         val report = RuntimeBackingPass.run(tmp)
 

@@ -29,7 +29,9 @@ class SignedJarAssemblerProofTest {
     private val signedFixtureJar: Path =
         Path.of(
             System.getProperty("kettle.signedFixture.signedJar.jar")
-                ?: error("kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar"),
+                ?: error(
+                    "kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar",
+                ),
         )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())

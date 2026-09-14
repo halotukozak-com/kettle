@@ -2,10 +2,6 @@ package dev.kettle.consumer
 
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
-import kotlin.metadata.KmClassifier
-import kotlin.metadata.KmType
-import kotlin.metadata.jvm.KotlinClassMetadata
-import kotlin.metadata.jvm.Metadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,6 +19,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
+import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmType
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.jvm.Metadata
 
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
@@ -156,18 +156,16 @@ class PerUnitEmissionRobustnessTest {
         return out
     }
 
-    private fun entryNames(jar: Path): Set<String> =
-        ZipFile(jar.toFile()).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
-        }
+    private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
+        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+    }
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = compileFixtureJar(tmp),
-            classpath = listOf(kotlinStdlibJar),
-            workRoot = tmp.resolve("work"),
-            outJar = tmp.resolve("derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = compileFixtureJar(tmp),
+        classpath = listOf(kotlinStdlibJar),
+        workRoot = tmp.resolve("work"),
+        outJar = tmp.resolve("derived.jar"),
+    )
 
     @Test
     fun `the in-process fixture jar compiles and carries all four units`(
@@ -202,9 +200,15 @@ class PerUnitEmissionRobustnessTest {
         assertTrue(out.contains("kettle/robustness/GoodOne.tasty"), "GoodOne lost its .tasty: $out")
         assertTrue(out.contains("kettle/robustness/GoodTwo.tasty"), "GoodTwo lost its .tasty: $out")
         assertTrue(out.contains("kettle/robustness/GoodThree.tasty"), "GoodThree lost its .tasty: $out")
-        assertFalse(out.contains("kettle/robustness/LensInjector.tasty"), "the skipped unit must not have emitted a .tasty")
+        assertFalse(
+            out.contains("kettle/robustness/LensInjector.tasty"),
+            "the skipped unit must not have emitted a .tasty",
+        )
         assertTrue(out.contains("kettle/robustness/GoodOne.class"), "derived jar dropped an input .class entry")
-        assertTrue(out.contains("kettle/robustness/LensInjector.class"), "the skipped unit's ORIGINAL .class must still ship")
+        assertTrue(
+            out.contains("kettle/robustness/LensInjector.class"),
+            "the skipped unit's ORIGINAL .class must still ship",
+        )
     }
 
     @Test
@@ -212,13 +216,21 @@ class PerUnitEmissionRobustnessTest {
         @TempDir tmp: Path,
     ) {
         val skip = derive(tmp).skipped.single()
-        assertTrue(skip.startsWith("kettle: "), "skip message must match RuntimeBackingPass's 'kettle: ' convention: $skip")
+        assertTrue(
+            skip.startsWith("kettle: "),
+            "skip message must match RuntimeBackingPass's 'kettle: ' convention: $skip",
+        )
         assertTrue(skip.contains("kettle.robustness.LensInjector"), "skip message must NAME the failed unit: $skip")
-        assertTrue(skip.contains("IllegalArgumentException"), "skip message must name the causing exception type: $skip")
+        assertTrue(
+            skip.contains("IllegalArgumentException"),
+            "skip message must name the causing exception type: $skip",
+        )
     }
 }
 
-private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
+    ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
+}
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.annotationValue(key: String): T? {
@@ -227,10 +239,7 @@ private fun <T> AnnotationNode.annotationValue(key: String): T? {
     return null
 }
 
-private fun AnnotationNode.setAnnotationValue(
-    key: String,
-    newValue: Any,
-) {
+private fun AnnotationNode.setAnnotationValue(key: String, newValue: Any) {
     val vs = values ?: mutableListOf<Any>().also { values = it }
     for (i in 0 until vs.size / 2) {
         if (vs[i * 2] == key) {

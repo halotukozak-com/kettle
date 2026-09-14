@@ -92,32 +92,29 @@ class ExtensionAmbiguityAcceptanceTest {
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("C.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-            options = listOf("-Werror"),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("C.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+        options = listOf("-Werror"),
+    )
 
     /** For the pure-rejection leg: an error is expected, not a warning, so `-Werror` is not needed. */
     private fun consumerResultWithoutWerror(
         out: KettleEmittedOutput,
         tmp: Path,
         source: String,
-    ): ScalaCompileResult =
-        ScalaOracle.compile(
-            mapOf("D.scala" to source),
-            Files.createTempDirectory(tmp, "scala-out"),
-            extraClasspath = listOf(out.classesDir),
-        )
+    ): ScalaCompileResult = ScalaOracle.compile(
+        mapOf("D.scala" to source),
+        Files.createTempDirectory(tmp, "scala-out"),
+        extraClasspath = listOf(out.classesDir),
+    )
 
-    private fun packageLevelFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "BoxExt.kt" to
-                //language=kotlin
-                """
+    private fun packageLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "BoxExt.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Box(val value: Int)
@@ -125,10 +122,10 @@ class ExtensionAmbiguityAcceptanceTest {
                 object BoxExt {
                     fun Box.describe(): Int = value
                 }
-                """.trimIndent(),
-            "MoneyExt.kt" to
-                //language=kotlin
-                """
+            """.trimIndent(),
+        "MoneyExt.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class Money(val cents: Int)
@@ -136,15 +133,14 @@ class ExtensionAmbiguityAcceptanceTest {
                 object MoneyExt {
                     fun Money.describe(): Int = cents
                 }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
-    private fun objectLevelFixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(
-            tmp,
-            "Exts.kt" to
-                //language=kotlin
-                """
+    private fun objectLevelFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Exts.kt" to
+            //language=kotlin
+            """
                 package kettle.sample
 
                 class A(val x: Int)
@@ -152,8 +148,8 @@ class ExtensionAmbiguityAcceptanceTest {
 
                 object AExt { fun A.show(): Int = x }
                 object BExt { fun B.show(): Int = y }
-                """.trimIndent(),
-        )
+            """.trimIndent(),
+    )
 
     @Test
     fun `two same-named extensions on different receivers compile through the real plugin with no Kettle diagnostics`(
@@ -214,7 +210,10 @@ class ExtensionAmbiguityAcceptanceTest {
             }
             """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
-        assertTrue(ok.success, "scalac rejected importing two same-named extensions from different files:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected importing two same-named extensions from different files:\n" + ok.output,
+        )
         assertTrue(ok.output.isBlank(), "expected zero warnings, got:\n" + ok.output)
         assertFalse(ok.output.contains("Ambiguous"), "expected no ambiguity, got:\n" + ok.output)
     }

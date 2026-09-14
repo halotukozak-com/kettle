@@ -24,12 +24,11 @@ package kettle.reach
 class NullableHolder(val name: String?, val count: Int?)
 
 /** Nullable parameter + nullable reference return on a top-level function (no `kotlin.collections` use). */
-fun firstNonBlank(a: String?, b: String?): String? =
-    when {
-        a != null && a.isNotBlank() -> a
-        b != null && b.isNotBlank() -> b
-        else -> null
-    }
+fun firstNonBlank(a: String?, b: String?): String? = when {
+    a != null && a.isNotBlank() -> a
+    b != null && b.isNotBlank() -> b
+    else -> null
+}
 
 // --- 6. Monomorphic typealias (TYPEALIAS-01/02) -----------------------------------------------------
 // KmTypeAlias is native; MetadataTypeMapper reads `.classifier` (the expanded target). Monomorphic only.
@@ -97,7 +96,11 @@ class Widget private constructor(val id: Int) {
 // --- 5. Default arguments (DEFARG / FIDELITY-01) ------------------------------------------------
 // KmValueParameter.declaresDefaultValue -> hasDefault. Metadata carries the flag, not the expression --
 // all Kettle needs. Top-level classes only; nested-class default args stay refused (the v1.1 boundary).
-data class Prefs(val theme: String = "dark", val fontSize: Int = 14, val compact: Boolean = false)
+data class Prefs(
+    val theme: String = "dark",
+    val fontSize: Int = 14,
+    val compact: Boolean = false,
+)
 
 /**
  * `loud` is deliberately BEFORE the trailing `greeting` so `greet("K", loud = true)` is a genuine
@@ -107,7 +110,11 @@ data class Prefs(val theme: String = "dark", val fontSize: Int = 14, val compact
  * non-final-parameter drop. `greet("K", loud = true)` keeps `[name, loud]` and drops the trailing
  * `greeting` -- a trailing-suffix drop, in scope.
  */
-fun greet(name: String, loud: Boolean = false, greeting: String = "Hello"): String {
+fun greet(
+    name: String,
+    loud: Boolean = false,
+    greeting: String = "Hello",
+): String {
     val base = "$greeting, $name"
     return if (loud) base.uppercase() else base
 }

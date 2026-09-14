@@ -241,7 +241,10 @@ class ConstructorDefaultAcceptanceTest {
                 """.trimIndent(),
                 out.classesDir,
             )
-        assertTrue(newCompiled.success, "new Point(1) must compile against Kettle-emitted TASTY:\n" + newCompiled.output)
+        assertTrue(
+            newCompiled.success,
+            "new Point(1) must compile against Kettle-emitted TASTY:\n" + newCompiled.output,
+        )
         val viaNew =
             ScalaOracle.invokeObjectMethod(
                 listOf(tmp.resolve("CtorPointNew"), out.classesDir, kotlinStdlibJar),
@@ -275,7 +278,8 @@ class ConstructorDefaultAcceptanceTest {
         assertFalse(
             applyFailure.success,
             "the companion-apply form Point(1) was expected to be a scoped gap (apply stays full-arity-only); " +
-                "it now compiles, which means the gap has closed and this assertion should be inverted:\n" + applyFailure.output,
+                "it now compiles, which means the gap has closed and this assertion should be inverted:\n" +
+                applyFailure.output,
         )
         assertTrue(
             applyFailure.output.contains("missing argument for parameter y"),
@@ -360,7 +364,10 @@ class ConstructorDefaultAcceptanceTest {
                 """.trimIndent(),
                 out.classesDir,
             )
-        assertTrue(compiled.success, "the primary constructor must still compile against Kettle TASTY:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "the primary constructor must still compile against Kettle TASTY:\n" + compiled.output,
+        )
         val result =
             ScalaOracle.invokeObjectMethod(
                 listOf(tmp.resolve("LabeledPrimary"), out.classesDir, kotlinStdlibJar),

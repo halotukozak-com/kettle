@@ -92,12 +92,11 @@ internal object DerivedTastyInspector {
     }
 
     /** Every `*.tasty` entry inside [jar], keyed by its zip entry name (e.g. `okhttp3/WebSocketListener.tasty`). */
-    fun tastyEntries(jar: Path): Map<String, ByteArray> =
-        ZipFile(jar.toFile()).use { zip ->
-            zip.entries().asSequence()
-                .filter { !it.isDirectory && it.name.endsWith(".tasty") }
-                .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-        }
+    fun tastyEntries(jar: Path): Map<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
+        zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name.endsWith(".tasty") }
+            .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+    }
 
     // Decode names by walking the name-table bytes: tag(1 byte) | nat(payloadLength) | payload.
     // For tag == 1 (UTF8) the name is the raw UTF-8 payload; every other tag gets a placeholder --

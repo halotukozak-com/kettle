@@ -33,7 +33,8 @@ private val STRING_REF = KTypeRef("kotlin", "String")
  * the whole pipeline from real Kotlin source.
  */
 class NestedClassMappingTest {
-    private fun fileWith(vararg classes: KClassDecl): KModule = KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
@@ -161,7 +162,14 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses`() {
-        val left = KClassDecl(PKG, "Left", KDeclKind.CLASS, isData = true, primaryConstructorParams = listOf(KValueParam("value", STRING_REF)))
+        val left =
+            KClassDecl(
+                PKG,
+                "Left",
+                KDeclKind.CLASS,
+                isData = true,
+                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+            )
         val outcome =
             KClassDecl(
                 PKG,
@@ -187,7 +195,8 @@ class NestedClassMappingTest {
     fun `a sealed class with an unmappable nested subclass is still emitted OPEN with a diagnostic`() {
         // A type parameter with an applied (higher-kinded) upper bound is genuinely unrepresentable --
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
-        val higherKindedBound = KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(ANY_REF), isTypeParameterRef = true)
+        val higherKindedBound =
+            KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(ANY_REF), isTypeParameterRef = true)
         val badLeft =
             KClassDecl(
                 PKG,
@@ -226,7 +235,10 @@ class NestedClassMappingTest {
         val result = mapModule(fileWith(card))
 
         assertEquals(1, result.units.size)
-        assertTrue(result.units.single().unit.objectDef == null || result.units.single().unit.objectDef!!.nestedClasses.none { it.simpleName == "Suit" })
+        assertTrue(
+            result.units.single().unit.objectDef == null ||
+                result.units.single().unit.objectDef!!.nestedClasses.none { it.simpleName == "Suit" },
+        )
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         assertNull(result.units.singleOrNull { it.unit.rootName == "Suit" })
     }

@@ -32,18 +32,21 @@ class MultiReleaseJarSupportTest {
         require(uuid.size == 16)
         val header =
             byteArrayOf(
-                0x5C, 0xA1.toByte(), 0xAB.toByte(), 0x1F, // magic -- uuidOf only skips 4 bytes
-                0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), // major, minor, experimental, toolingLength = 0
+                0x5C,
+                0xA1.toByte(),
+                0xAB.toByte(),
+                0x1F, // magic -- uuidOf only skips 4 bytes
+                0x80.toByte(),
+                0x80.toByte(),
+                0x80.toByte(),
+                0x80.toByte(), // major, minor, experimental, toolingLength = 0
             )
         return header + uuid
     }
 
     private fun hasTasty(bytes: ByteArray): Boolean = String(bytes, Charsets.ISO_8859_1).contains("TASTY")
 
-    private fun write(
-        path: Path,
-        bytes: ByteArray,
-    ) {
+    private fun write(path: Path, bytes: ByteArray) {
         Files.createDirectories(path.parent)
         Files.write(path, bytes)
     }
@@ -104,9 +107,17 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        assertEquals(listOf(versioned), report.alreadyAttributed, "expected the versioned copy recorded as already-attributed")
+        assertEquals(
+            listOf(versioned),
+            report.alreadyAttributed,
+            "expected the versioned copy recorded as already-attributed",
+        )
         assertTrue(report.patched.isEmpty(), "an already-attributed copy must never be re-patched")
-        assertArrayEquals(before, Files.readAllBytes(versioned), "an already-attributed versioned copy must be byte-for-byte unchanged")
+        assertArrayEquals(
+            before,
+            Files.readAllBytes(versioned),
+            "an already-attributed versioned copy must be byte-for-byte unchanged",
+        )
     }
 
     // ---- behaviour 3: no base .tasty -> versioned copy left alone ---------------------------------
@@ -121,8 +132,16 @@ class MultiReleaseJarSupportTest {
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
         assertTrue(report.patched.isEmpty(), "no base .tasty -> nothing patched")
-        assertEquals(listOf(versioned), report.skippedNoBaseTasty, "expected the versioned copy recorded as skipped (no base .tasty)")
-        assertArrayEquals(before, Files.readAllBytes(versioned), "a versioned copy with no base .tasty must be untouched")
+        assertEquals(
+            listOf(versioned),
+            report.skippedNoBaseTasty,
+            "expected the versioned copy recorded as skipped (no base .tasty)",
+        )
+        assertArrayEquals(
+            before,
+            Files.readAllBytes(versioned),
+            "a versioned copy with no base .tasty must be untouched",
+        )
         assertFalse(hasTasty(Files.readAllBytes(versioned)), "must not have added a TASTY attribute")
     }
 
@@ -173,7 +192,10 @@ class MultiReleaseJarSupportTest {
         assertTrue(hasTasty(Files.readAllBytes(versionedClass)), "versioned Coupon.class must carry a TASTY attribute")
 
         val wantUuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty)).toList()
-        for ((label, bytes) in listOf("base" to Files.readAllBytes(baseClass), "versioned" to Files.readAllBytes(versionedClass))) {
+        for ((label, bytes) in listOf(
+            "base" to Files.readAllBytes(baseClass),
+            "versioned" to Files.readAllBytes(versionedClass),
+        )) {
             val found =
                 (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
             assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class")
@@ -201,7 +223,10 @@ class MultiReleaseJarSupportTest {
         java.util.zip.ZipFile(d.jar.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.toSet()
             assertTrue("kettle/mrjar/Coupon.class" in names, "missing base class entry: $names")
-            assertTrue("META-INF/versions/9/kettle/mrjar/Coupon.class" in names, "missing versioned class entry: $names")
+            assertTrue(
+                "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
+                "missing versioned class entry: $names",
+            )
             val manifest =
                 zip.getInputStream(zip.getEntry("META-INF/MANIFEST.MF")).use { String(it.readBytes(), Charsets.UTF_8) }
             assertTrue(

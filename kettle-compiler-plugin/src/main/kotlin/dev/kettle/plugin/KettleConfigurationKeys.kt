@@ -11,6 +11,5 @@ import org.jetbrains.kotlin.config.CompilerConfigurationKey
  * silently writes nothing is exactly the failure this phase is closing.
  */
 object KettleConfigurationKeys {
-    val OUTPUT_DIR: CompilerConfigurationKey<String> =
-        CompilerConfigurationKey.create("kettle .tasty output directory")
+    val OUTPUT_DIR: CompilerConfigurationKey<String> = CompilerConfigurationKey.create("kettle .tasty output directory")
 }

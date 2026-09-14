@@ -26,10 +26,7 @@ import java.nio.file.Files
  */
 class ContextParameterGroundTruthTest {
     /** Compiles [source] and decodes EVERY .tasty scalac wrote under the output directory. */
-    private fun compileAll(
-        fileName: String,
-        source: String,
-    ): List<AstNode> {
+    private fun compileAll(fileName: String, source: String): List<AstNode> {
         val out = Files.createTempDirectory("kettle-context-shape")
         val result = ScalaOracle.compile(mapOf(fileName to source), out)
         check(result.success) { "reference compile failed:\n" + result.output }
@@ -43,10 +40,7 @@ class ContextParameterGroundTruthTest {
     }
 
     /** Depth-first search for the single DEFDEF named [defName] anywhere in [roots]. */
-    private fun defDefNamed(
-        roots: List<AstNode>,
-        defName: String,
-    ): AstNode {
+    private fun defDefNamed(roots: List<AstNode>, defName: String): AstNode {
         val found = mutableListOf<AstNode>()
 
         fun visit(n: AstNode) {
@@ -58,12 +52,11 @@ class ContextParameterGroundTruthTest {
     }
 
     /** The parameter-clause marker tags of a DEFDEF, in written order: PARAM, EMPTYCLAUSE and SPLITCLAUSE only. */
-    private fun AstNode.clauseTags(): List<Int> =
-        children
-            .map { it.tag }
-            .filter {
-                it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
-            }
+    private fun AstNode.clauseTags(): List<Int> = children
+        .map { it.tag }
+        .filter {
+            it == TastyFormat.PARAM() || it == TastyFormat.EMPTYCLAUSE() || it == TastyFormat.SPLITCLAUSE()
+        }
 
     /** The flag tag bytes a PARAM node carries as trailing children (GIVEN, etc.), in written order. */
     private fun AstNode.paramFlagTags(): List<Int> = children.map { it.tag }.filter { it == TastyFormat.GIVEN() }
@@ -176,8 +169,14 @@ class ContextParameterGroundTruthTest {
         assertEquals(2, params.size)
         assertEquals("logger", params[0].name)
         assertEquals("name", params[1].name)
-        assertTrue(params[0].paramFlagTags().contains(GIVEN_FLAG_TAG), "expected the FIRST PARAM (using clause) to carry GIVEN")
-        assertTrue(!params[1].paramFlagTags().contains(GIVEN_FLAG_TAG), "expected the SECOND PARAM (regular clause) to NOT carry GIVEN")
+        assertTrue(
+            params[0].paramFlagTags().contains(GIVEN_FLAG_TAG),
+            "expected the FIRST PARAM (using clause) to carry GIVEN",
+        )
+        assertTrue(
+            !params[1].paramFlagTags().contains(GIVEN_FLAG_TAG),
+            "expected the SECOND PARAM (regular clause) to NOT carry GIVEN",
+        )
     }
 
     @Test
@@ -202,7 +201,11 @@ class ContextParameterGroundTruthTest {
         val usingParamCount = greetUsing.children.count { it.tag == TastyFormat.PARAM() }
         val cfParamCount = greetCF.children.count { it.tag == TastyFormat.PARAM() }
         assertEquals(1, usingParamCount, "expected greetUsing's DEFDEF to have exactly one direct PARAM child")
-        assertEquals(0, cfParamCount, "expected greetCF's DEFDEF (Logger ?=> String) to have ZERO direct PARAM children")
+        assertEquals(
+            0,
+            cfParamCount,
+            "expected greetCF's DEFDEF (Logger ?=> String) to have ZERO direct PARAM children",
+        )
     }
 
     @Test
@@ -230,8 +233,14 @@ class ContextParameterGroundTruthTest {
         if (isReproducible) {
             val params = described.children.filter { it.tag == TastyFormat.PARAM() }
             assertEquals(2, params.size)
-            assertTrue(params[0].paramFlagTags().contains(GIVEN_FLAG_TAG), "expected the FIRST PARAM (using clause) to carry GIVEN")
-            assertTrue(!params[1].paramFlagTags().contains(GIVEN_FLAG_TAG), "expected the SECOND PARAM (extension receiver) to NOT carry GIVEN")
+            assertTrue(
+                params[0].paramFlagTags().contains(GIVEN_FLAG_TAG),
+                "expected the FIRST PARAM (using clause) to carry GIVEN",
+            )
+            assertTrue(
+                !params[1].paramFlagTags().contains(GIVEN_FLAG_TAG),
+                "expected the SECOND PARAM (extension receiver) to NOT carry GIVEN",
+            )
             assertEquals("logger", params[0].name)
             assertEquals("b", params[1].name)
             assertEquals(TastyFormat.EXTENSION(), described.children.last().tag)

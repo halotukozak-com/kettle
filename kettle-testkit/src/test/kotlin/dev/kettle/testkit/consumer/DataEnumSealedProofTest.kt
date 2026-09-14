@@ -177,7 +177,11 @@ class DataEnumSealedProofTest {
                     e,
                 )
             }
-        assertEquals(5, value, "expected Suit.values.length (3) + Suit.fromOrdinal(2).ordinal (2) == 5 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            5,
+            value,
+            "expected Suit.values.length (3) + Suit.fromOrdinal(2).ordinal (2) == 5 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -220,7 +224,11 @@ class DataEnumSealedProofTest {
                     e,
                 )
             }
-        assertEquals(4, value, "expected Palette.values.length (3) + Palette.valueOf(\"GREEN\").ordinal (1) == 4 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            4,
+            value,
+            "expected Palette.values.length (3) + Palette.valueOf(\"GREEN\").ordinal (1) == 4 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -262,7 +270,11 @@ class DataEnumSealedProofTest {
                     e,
                 )
             }
-        assertEquals(5, value, "expected area(Circle(5)) + area(Square(9)) (stubbed poly) == 5 + 0 == 5 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            5,
+            value,
+            "expected area(Circle(5)) + area(Square(9)) (stubbed poly) == 5 + 0 == 5 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -339,7 +351,11 @@ class DataEnumSealedProofTest {
               def run(): Int = poly(Square(1))
             }
             """.trimIndent()
-        val result = ConsumerJarOracle.compile(mapOf("IncompletePolyConsumer.scala" to src), tmp.resolve("out-incomplete"), derived)
+        val result = ConsumerJarOracle.compile(
+            mapOf("IncompletePolyConsumer.scala" to src),
+            tmp.resolve("out-incomplete"),
+            derived,
+        )
         assertFalse(
             result.success,
             "expected the incomplete match (missing the Triangle branch) to FAIL -Werror compilation on Scala ${ScalaOracle.scalaVersion}",
@@ -392,7 +408,11 @@ class DataEnumSealedProofTest {
                     e,
                 )
             }
-        assertEquals(7, value, "expected Mirror.ProductOf[Money].fromProduct((7, \"GBP\")).amount == 7 on Scala ${ScalaOracle.scalaVersion}")
+        assertEquals(
+            7,
+            value,
+            "expected Mirror.ProductOf[Money].fromProduct((7, \"GBP\")).amount == 7 on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     /**
@@ -419,7 +439,9 @@ class DataEnumSealedProofTest {
         assertTrue(compiled.success, "Mirror.SumOf[Shape] consumer must compile -Werror:\n${compiled.output}")
         val value = ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumConsumer", "run")
         // Recorded verbatim for the SUMMARY, per leg -- the measured ordinal, not a guessed constant.
-        println("[DataEnumSealedProofTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value")
+        println(
+            "[DataEnumSealedProofTest] measured Mirror.SumOf[Shape].ordinal(Circle(1)) on Scala ${ScalaOracle.scalaVersion}: $value",
+        )
         assertTrue(value is Int, "expected a concrete Int ordinal, got: $value")
     }
 }

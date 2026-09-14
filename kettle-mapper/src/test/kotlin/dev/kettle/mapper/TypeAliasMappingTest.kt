@@ -29,19 +29,18 @@ import org.junit.jupiter.api.Test
 class TypeAliasMappingTest {
     private val loc = KSourceLocation("Tops.kt", 7)
 
-    private fun mapAlias(vararg aliases: KTypeAliasDecl) =
-        KotlinToScala3Mapper().map(
-            KModule(
-                files =
-                    listOf(
-                        KFileDecl(
-                            packageName = "kettle.sample",
-                            fileName = "Tops.kt",
-                            topLevelTypeAliases = aliases.toList(),
-                        ),
+    private fun mapAlias(vararg aliases: KTypeAliasDecl) = KotlinToScala3Mapper().map(
+        KModule(
+            files =
+                listOf(
+                    KFileDecl(
+                        packageName = "kettle.sample",
+                        fileName = "Tops.kt",
+                        topLevelTypeAliases = aliases.toList(),
                     ),
-            ),
-        )
+                ),
+        ),
+    )
 
     @Test
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {
@@ -110,7 +109,11 @@ class TypeAliasMappingTest {
     @Test
     fun `a function-type alias target maps successfully with no refusal`() {
         val target =
-            KTypeRef("kotlin", "Function1", typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")))
+            KTypeRef(
+                "kotlin",
+                "Function1",
+                typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")),
+            )
         val result = mapAlias(KTypeAliasDecl("Handler", target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val alias = result.units.single().unit.objectDef!!.typeAliases.single()
@@ -123,7 +126,12 @@ class TypeAliasMappingTest {
     fun `a file whose only alias is refused produces no unit at all`() {
         val result =
             mapAlias(
-                KTypeAliasDecl("G", KTypeRef("kotlin.collections", "List"), typeParameterNames = listOf("T"), location = loc),
+                KTypeAliasDecl(
+                    "G",
+                    KTypeRef("kotlin.collections", "List"),
+                    typeParameterNames = listOf("T"),
+                    location = loc,
+                ),
             )
         assertTrue(result.units.isEmpty(), "nothing empty should be emitted")
         assertEquals(1, result.unsupported.size)

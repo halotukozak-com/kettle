@@ -284,10 +284,7 @@ object SbtScratchProject {
         write(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
     }
 
-    private fun write(
-        file: Path,
-        content: String,
-    ) {
+    private fun write(file: Path, content: String,) {
         Files.createDirectories(file.parent)
         Files.writeString(file, content)
     }

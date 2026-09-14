@@ -72,8 +72,10 @@ class AuxConstructorGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p -> p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList() }
-                    .joinToString("\n")
+                Files.walk(out)
+                    .use { p ->
+                        p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
+                    }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
@@ -81,6 +83,7 @@ class AuxConstructorGroundTruthTest {
 
     private fun flatTags(node: AstNode): List<Int> {
         val into = mutableListOf<Int>()
+
         fun visit(n: AstNode) {
             into += n.tag
             n.children.forEach { visit(it) }
@@ -91,17 +94,13 @@ class AuxConstructorGroundTruthTest {
 
     private fun descendants(root: AstNode): List<AstNode> = listOf(root) + root.children.flatMap { descendants(it) }
 
-    private fun render(
-        node: AstNode,
-        depth: Int = 0,
-    ): String =
-        buildString {
-            append("  ".repeat(depth))
-            append(node.tagName).append('(').append(node.tag).append(')')
-            node.name?.let { append(" name=\"").append(it).append('"') }
-            append('\n')
-            node.children.forEach { append(render(it, depth + 1)) }
-        }
+    private fun render(node: AstNode, depth: Int = 0): String = buildString {
+        append("  ".repeat(depth))
+        append(node.tagName).append('(').append(node.tag).append(')')
+        node.name?.let { append(" name=\"").append(it).append('"') }
+        append('\n')
+        node.children.forEach { append(render(it, depth + 1)) }
+    }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
@@ -120,7 +119,8 @@ class AuxConstructorGroundTruthTest {
      * (the term node between the return type and the flags) excluded. This is exactly the surface
      * `Scala3TreePickler.defDef()` writes; Kettle never pickles a body.
      */
-    private fun signatureTags(defdef: AstNode): List<Int> = listOf(defdef.tag) + signatureNodes(defdef).flatMap { flatTags(it) }
+    private fun signatureTags(defdef: AstNode): List<Int> =
+        listOf(defdef.tag) + signatureNodes(defdef).flatMap { flatTags(it) }
 
     /** [signatureTags] with the return-type node's own tags removed — "modulo name and return type". */
     private fun signatureTagsModuloReturn(defdef: AstNode): List<Int> {
@@ -141,8 +141,7 @@ class AuxConstructorGroundTruthTest {
         return lead + returnType + trailingFlags
     }
 
-    private fun returnTypeIndex(defdef: AstNode): Int =
-        defdef.children.takeWhile { it.tag in clauseTags }.size
+    private fun returnTypeIndex(defdef: AstNode): Int = defdef.children.takeWhile { it.tag in clauseTags }.size
 
     companion object {
         //language=Scala

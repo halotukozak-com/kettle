@@ -81,7 +81,9 @@ class DifferentialEquivalenceTest {
         val normalizedMetadata = KModuleNormalizer.normalize(metadata.module)
         if (normalizedOracle != normalizedMetadata) {
             val diff = KModuleNormalizer.describe(mergedOracle, metadata.module)
-            throw AssertionError("metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"))
+            throw AssertionError(
+                "metadata-path KModule diverges from the IR-oracle KModule:\n" + diff.joinToString("\n"),
+            )
         }
     }
 
@@ -137,7 +139,8 @@ class DifferentialEquivalenceTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
-        val perturbed = renameFunction(metadata.module, "kettle.core", "Shapes.kt", "Point", oldName = "sum", newName = "sum2")
+        val perturbed =
+            renameFunction(metadata.module, "kettle.core", "Shapes.kt", "Point", oldName = "sum", newName = "sum2")
         val diff = KModuleNormalizer.describe(mergeMultifileFacades(oracle), perturbed)
         assertEquals(
             1,
@@ -168,10 +171,7 @@ class DifferentialEquivalenceTest {
     }
 
     /** Depth-first search across every file's top-level classes AND their nested/companion classes. */
-    private fun classIn(
-        module: KModule,
-        simpleName: String,
-    ): KClassDecl {
+    private fun classIn(module: KModule, simpleName: String): KClassDecl {
         fun search(classes: List<KClassDecl>): KClassDecl? {
             for (c in classes) {
                 if (c.simpleName == simpleName) return c
@@ -185,21 +185,17 @@ class DifferentialEquivalenceTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun fileIn(
-        module: KModule,
-        fileName: String,
-    ): KFileDecl = module.files.single { it.fileName == fileName }
+    private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single { it.fileName == fileName }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
      * private per-class helper. */
-    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl =
-        KModuleNormalizer
-            .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
-            .files
-            .single()
-            .classes
-            .single()
+    private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
+        .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
+        .files
+        .single()
+        .classes
+        .single()
 
     private fun renameFunction(
         module: KModule,
@@ -208,26 +204,35 @@ class DifferentialEquivalenceTest {
         className: String,
         oldName: String,
         newName: String,
-    ): KModule =
-        module.copy(
-            files =
-                module.files.map { f ->
-                    if (f.packageName == packageName && f.fileName == fileName) {
-                        f.copy(
-                            classes =
-                                f.classes.map { c ->
-                                    if (c.simpleName == className) {
-                                        c.copy(functions = c.functions.map { fn -> if (fn.name == oldName) fn.copy(name = newName) else fn })
-                                    } else {
-                                        c
-                                    }
-                                },
-                        )
-                    } else {
-                        f
-                    }
-                },
-        )
+    ): KModule = module.copy(
+        files =
+            module.files.map { f ->
+                if (f.packageName == packageName && f.fileName == fileName) {
+                    f.copy(
+                        classes =
+                            f.classes.map { c ->
+                                if (c.simpleName == className) {
+                                    c.copy(
+                                        functions = c.functions.map { fn ->
+                                            if (fn.name ==
+                                                oldName
+                                            ) {
+                                                fn.copy(name = newName)
+                                            } else {
+                                                fn
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    c
+                                }
+                            },
+                    )
+                } else {
+                    f
+                }
+            },
+    )
 }
 
 /**

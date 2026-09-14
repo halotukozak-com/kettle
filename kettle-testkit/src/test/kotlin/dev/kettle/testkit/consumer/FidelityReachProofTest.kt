@@ -40,13 +40,12 @@ class FidelityReachProofTest {
     // already on this module's runtime classpath (every Phase 20-24 rung-3 test uses this trick).
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
-    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar =
-        DerivedJarAssembler.assemble(
-            plainJar = reachFixtureJar,
-            classpath = listOf(kotlinStdlibJar),
-            workRoot = tmp,
-            outJar = tmp.resolve("reach-derived.jar"),
-        )
+    private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
+        plainJar = reachFixtureJar,
+        classpath = listOf(kotlinStdlibJar),
+        workRoot = tmp,
+        outJar = tmp.resolve("reach-derived.jar"),
+    )
 
     private fun plainJarHasClass(internalName: String): Boolean =
         ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
@@ -72,7 +71,13 @@ class FidelityReachProofTest {
         val unsupported = d.mapperUnsupported.filter { u -> subjectMarkers.any { u.declarationName.contains(it) } }
         val skips = d.skipped.filter { s -> subjectMarkers.any { s.contains(it) } }
 
-        println("[FidelityReachProofTest] $label on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${unsupported.map { it.render() }} skips=$skips")
+        println(
+            "[FidelityReachProofTest] $label on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
+                unsupported.map {
+                    it.render()
+                }
+            } skips=$skips",
+        )
 
         if (diag.isEmpty() && unsupported.isEmpty() && skips.isEmpty()) {
             val derived = DerivedJarResult(d.jar)
@@ -91,12 +96,25 @@ class FidelityReachProofTest {
             val allLocated =
                 diag.all { it.location.fileName.isNotBlank() && it.location.fileName != "<unknown>" } &&
                     unsupported.all { it.location.fileName != "<unknown>" }
-            assertTrue(allLocated, "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${unsupported.map { it.render() }}")
+            assertTrue(
+                allLocated,
+                "$label LOCATED SKIP: every diagnostic must name a real source file: diag=$diag unsupported=${
+                    unsupported.map {
+                        it.render()
+                    }
+                }",
+            )
             assertTrue(
                 plainJarHasClass(fallbackClassInternalName),
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
             )
-            println("[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${unsupported.map { it.render() }} skips=$skips")
+            println(
+                "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
+                    unsupported.map {
+                        it.render()
+                    }
+                } skips=$skips",
+            )
         }
     }
 
@@ -243,15 +261,30 @@ class FidelityReachProofTest {
         // front-end drops it with a LOCATED, benign diagnostic -- the forwarder is recovered through the
         // `Repo` supertype (proven by the execution below), so this is not a gap.
         val delegSkips = d.skipped.filter { it.contains("CachingRepo") || it.contains("Repo") }
-        val mapperRefusals = d.mapperUnsupported.filter { it.declarationName.contains("CachingRepo") || it.declarationName.contains("Repo") }
-        assertTrue(delegSkips.isEmpty(), "expected zero runtime-backing skips for interface delegation, got: $delegSkips")
-        assertTrue(mapperRefusals.isEmpty(), "expected zero mapper refusals for interface delegation, got: ${mapperRefusals.map { it.render() }}")
+        val mapperRefusals = d.mapperUnsupported.filter {
+            it.declarationName.contains("CachingRepo") ||
+                it.declarationName.contains("Repo")
+        }
+        assertTrue(
+            delegSkips.isEmpty(),
+            "expected zero runtime-backing skips for interface delegation, got: $delegSkips",
+        )
+        assertTrue(
+            mapperRefusals.isEmpty(),
+            "expected zero mapper refusals for interface delegation, got: ${
+                mapperRefusals.map {
+                    it.render()
+                }
+            }",
+        )
         val delegationMemberDiag = d.frontEndDiagnostics.filter { it.reason.contains("MemberKind.DELEGATION") }
         assertTrue(
             delegationMemberDiag.all { it.location.fileName != "<unknown>" },
             "the DELEGATION-member front-end diagnostic must be located: $delegationMemberDiag",
         )
-        println("[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics (benign, located): $delegationMemberDiag")
+        println(
+            "[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics (benign, located): $delegationMemberDiag",
+        )
 
         val src =
             """
@@ -268,11 +301,19 @@ class FidelityReachProofTest {
         val out = tmp.resolve("deleg-out")
         val res = ConsumerJarOracle.compile(mapOf("DelegConsumer.scala" to src), out, derived)
         if (!res.success) {
-            throw AssertionError("CachingRepo interface delegation FAILED to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}")
+            throw AssertionError(
+                "CachingRepo interface delegation FAILED to compile on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
+            )
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.DelegConsumer", "run")
-        assertEquals(5, value, "expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}")
-        println("[FidelityReachProofTest] CachingRepo (interface delegation) SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
+        assertEquals(
+            5,
+            value,
+            "expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}",
+        )
+        println(
+            "[FidelityReachProofTest] CachingRepo (interface delegation) SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",
+        )
     }
 
     /**
@@ -297,7 +338,10 @@ class FidelityReachProofTest {
         val d = derive(tmp)
         val located =
             d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
-                d.mapperUnsupported.filter { it.declarationName.contains("IntRepo") || it.declarationName.contains("GRepo") }.map {
+                d.mapperUnsupported.filter {
+                    it.declarationName.contains("IntRepo") ||
+                        it.declarationName.contains("GRepo")
+                }.map {
                     dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location)
                 }
         if (located.isNotEmpty()) {
@@ -305,8 +349,13 @@ class FidelityReachProofTest {
                 located.all { it.location.fileName != "<unknown>" },
                 "the generic-supertype delegation refusal must be LOCATED: $located",
             )
-            println("[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located")
-            assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
+            println(
+                "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
+            )
+            assertTrue(
+                plainJarHasClass("kettle/reach/IntRepo"),
+                "Java-interop fallback: plain jar must still carry IntRepo.class",
+            )
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
@@ -334,8 +383,13 @@ class FidelityReachProofTest {
             res.output.contains("scala.MatchError: 162"),
             "the A1 APPLIEDtpt/162 crash must be ABSENT post-34.1-02.\n\n${res.output}",
         )
-        println("[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}")
-        assertTrue(plainJarHasClass("kettle/reach/IntRepo"), "Java-interop fallback: plain jar must still carry IntRepo.class")
+        println(
+            "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
+        )
+        assertTrue(
+            plainJarHasClass("kettle/reach/IntRepo"),
+            "Java-interop fallback: plain jar must still carry IntRepo.class",
+        )
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
@@ -499,8 +553,13 @@ class FidelityReachProofTest {
             "expected the companion-apply arbitrary-subset form Prefs(fontSize = 20) to FAIL to compile " +
                 "(documented v1.1 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
         )
-        assertTrue(plainJarHasClass("kettle/reach/Prefs"), "Java-interop fallback: plain jar must still carry Prefs.class")
-        println("[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}")
+        assertTrue(
+            plainJarHasClass("kettle/reach/Prefs"),
+            "Java-interop fallback: plain jar must still carry Prefs.class",
+        )
+        println(
+            "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
+        )
     }
 
     @Test

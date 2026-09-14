@@ -42,14 +42,10 @@ class OperatorAliasRuntimeBackingSpecTest {
         Path.of(System.getProperty("kettle.extContextFixture.jar") ?: error("kettle.extContextFixture.jar is not set"))
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
-    private fun entryBytes(
-        jar: Path,
-        name: String,
-    ): ByteArray =
-        ZipFile(jar.toFile()).use { zip ->
-            val entry = requireNotNull(zip.getEntry(name)) { "$name not found in $jar" }
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    private fun entryBytes(jar: Path, name: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
+        val entry = requireNotNull(zip.getEntry(name)) { "$name not found in $jar" }
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
 
     /** The real, kotlinc-compiled `plus(Lkettle/extctx/Point;Lkettle/extctx/Point;)Lkettle/extctx/Point;` descriptor,
      *  read directly off the fixture's own `PointKt.class` bytes -- never hand-typed. */
@@ -83,10 +79,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     private class Recorder : MethodVisitor(Opcodes.ASM9) {
         val insns = mutableListOf<String>()
 
-        override fun visitVarInsn(
-            opcode: Int,
-            varIndex: Int,
-        ) {
+        override fun visitVarInsn(opcode: Int, varIndex: Int) {
             insns += "${opcodeName(opcode)} $varIndex"
         }
 
@@ -105,13 +98,12 @@ class OperatorAliasRuntimeBackingSpecTest {
         }
 
         companion object {
-            private fun opcodeName(op: Int): String =
-                when (op) {
-                    Opcodes.ALOAD -> "ALOAD"
-                    Opcodes.ARETURN -> "ARETURN"
-                    Opcodes.INVOKESTATIC -> "INVOKESTATIC"
-                    else -> "OP_$op"
-                }
+            private fun opcodeName(op: Int): String = when (op) {
+                Opcodes.ALOAD -> "ALOAD"
+                Opcodes.ARETURN -> "ARETURN"
+                Opcodes.INVOKESTATIC -> "INVOKESTATIC"
+                else -> "OP_$op"
+            }
         }
     }
 
@@ -145,13 +137,19 @@ class OperatorAliasRuntimeBackingSpecTest {
             "sanity: the real host method takes the receiver as an ordinary leading static parameter",
         )
 
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
+            it.kind == RuntimeBackingKind.MODULE_FACADE
+        }
         assertTrue(
             spec.operatorAliases.none { it.name == "\$plus" },
             "the extension-operator alias must NOT be built as an OperatorAlias -- ${spec.operatorAliases}",
         )
         val forwarder = spec.forwarders.single { it.name == "\$plus" }
-        assertEquals(realDescriptor, forwarder.descriptor, "the alias forwarder's descriptor must match the REAL host method's, receiver included")
+        assertEquals(
+            realDescriptor,
+            forwarder.descriptor,
+            "the alias forwarder's descriptor must match the REAL host method's, receiver included",
+        )
         assertEquals("plus", forwarder.hostName, "the alias forwards to the REAL, unaliased Kotlin method name")
         assertEquals("kettle/extctx/PointKt", forwarder.hostInternalName)
         assertTrue(forwarder.hostIsStatic)
@@ -166,9 +164,19 @@ class OperatorAliasRuntimeBackingSpecTest {
     @Test
     fun `ModuleFacadeRuntimeBacking verifies and emits the alias forwarder against the REAL compiled host -- DESCRIPTOR SAFETY positive control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
+            it.kind == RuntimeBackingKind.MODULE_FACADE
+        }
 
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> if (host == "kettle/extctx/PointKt") pointKtBytes else null }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host ==
+                "kettle/extctx/PointKt"
+            ) {
+                pointKtBytes
+            } else {
+                null
+            }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(
             result.skippedMembers.none { it.contains("\$plus") },
@@ -185,13 +193,20 @@ class OperatorAliasRuntimeBackingSpecTest {
             listOf("ALOAD 1", "ALOAD 2", "INVOKESTATIC kettle/extctx/PointKt.plus$realDescriptor", "ARETURN"),
             aliasInsns,
         )
-        assertEquals(dotSyntaxInsns, aliasInsns, "the alias and the dot-syntax forwarder must emit BYTE-IDENTICAL bodies")
+        assertEquals(
+            dotSyntaxInsns,
+            aliasInsns,
+            "the alias and the dot-syntax forwarder must emit BYTE-IDENTICAL bodies",
+        )
     }
 
     @Test
     fun `ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
-        val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
+            it.kind ==
+                RuntimeBackingKind.MODULE_FACADE
+        }
         val realForwarder = realSpec.forwarders.single { it.name == "\$plus" }
 
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
@@ -200,8 +215,18 @@ class OperatorAliasRuntimeBackingSpecTest {
         val bogus = realForwarder.copy(descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;")
         val bogusSpec = realSpec.copy(forwarders = listOf(bogus))
 
-        val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host -> if (host == "kettle/extctx/PointKt") pointKtBytes else null }
-        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed (never aborts), got $result" }
+        val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
+            if (host ==
+                "kettle/extctx/PointKt"
+            ) {
+                pointKtBytes
+            } else {
+                null
+            }
+        }
+        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) {
+            "expected Backed (never aborts), got $result"
+        }
         val reason = result.skippedMembers.singleOrNull { it.contains("\$plus") }
         assertNotNull(reason, "a mismatched descriptor must be SKIPPED, never emitted as bytecode that lies")
         assertTrue(reason!!.contains("declares under"), "reason was: $reason")
@@ -234,9 +259,16 @@ class OperatorAliasRuntimeBackingSpecTest {
 
     @Test
     fun `the plain, non-operator extension function doubled needs no operator-alias entry at all -- scope discipline`() {
-        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
+        val spec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
+            it.kind == RuntimeBackingKind.MODULE_FACADE
+        }
         assertTrue(spec.forwarders.any { it.name == "doubled" }, "doubled's own ordinary forwarder must still exist")
-        assertTrue(spec.forwarders.none { it.name != "doubled" && it.hostName == "doubled" }, "no alias sibling for doubled")
+        assertTrue(
+            spec.forwarders.none {
+                it.name != "doubled" && it.hostName == "doubled"
+            },
+            "no alias sibling for doubled",
+        )
         assertTrue(spec.operatorAliases.none { it.realMethodName == "doubled" })
     }
 }

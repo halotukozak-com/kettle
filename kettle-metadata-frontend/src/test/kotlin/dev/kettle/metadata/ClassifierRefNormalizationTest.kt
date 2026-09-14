@@ -23,19 +23,19 @@ class ClassifierRefNormalizationTest {
     private fun extract(): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, listOf(kotlinStdlibJar))
 
-    private fun classNamed(
-        result: MetadataExtractionResult,
-        simpleName: String,
-    ) = result.module.files.flatMap { it.classes }.let { top ->
-        fun search(classes: List<dev.kettle.model.intermediate.KClassDecl>): dev.kettle.model.intermediate.KClassDecl? {
-            for (c in classes) {
-                if (c.simpleName == simpleName) return c
-                search(c.nested)?.let { return it }
+    private fun classNamed(result: MetadataExtractionResult, simpleName: String) =
+        result.module.files.flatMap { it.classes }.let { top ->
+            fun search(
+                classes: List<dev.kettle.model.intermediate.KClassDecl>,
+            ): dev.kettle.model.intermediate.KClassDecl? {
+                for (c in classes) {
+                    if (c.simpleName == simpleName) return c
+                    search(c.nested)?.let { return it }
+                }
+                return null
             }
-            return null
+            search(top) ?: error("class $simpleName not found (top-level: ${top.map { it.simpleName }})")
         }
-        search(top) ?: error("class $simpleName not found (top-level: ${top.map { it.simpleName }})")
-    }
 
     @Test
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {

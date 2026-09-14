@@ -2,6 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
+import sun.jvm.hotspot.oops.CellTypeState.ref
 
 /**
  * DEFARG-02's JVM-erasure descriptor computation, used only for the erased-signature collision guard in
@@ -28,28 +29,26 @@ internal object JvmErasure {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
-    private val PRIMITIVES: Map<String, String> =
-        mapOf(
-            "scala.Int" to "I",
-            "scala.Long" to "J",
-            "scala.Short" to "S",
-            "scala.Byte" to "B",
-            "scala.Boolean" to "Z",
-            "scala.Char" to "C",
-            "scala.Float" to "F",
-            "scala.Double" to "D",
-            "scala.Unit" to "V",
-        )
+    private val PRIMITIVES: Map<String, String> = mapOf(
+        "scala.Int" to "I",
+        "scala.Long" to "J",
+        "scala.Short" to "S",
+        "scala.Byte" to "B",
+        "scala.Boolean" to "Z",
+        "scala.Char" to "C",
+        "scala.Float" to "F",
+        "scala.Double" to "D",
+        "scala.Unit" to "V",
+    )
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
-    private val REFERENCE_ALIASES: Map<String, String> =
-        mapOf(
-            "scala.Any" to OBJECT_DESCRIPTOR,
-            "scala.AnyRef" to OBJECT_DESCRIPTOR,
-            "java.lang.Object" to OBJECT_DESCRIPTOR,
-            "scala.Nothing" to "Lscala/runtime/Nothing$;",
-            "scala.Null" to "Lscala/runtime/Null$;",
-        )
+    private val REFERENCE_ALIASES: Map<String, String> = mapOf(
+        "scala.Any" to OBJECT_DESCRIPTOR,
+        "scala.AnyRef" to OBJECT_DESCRIPTOR,
+        "java.lang.Object" to OBJECT_DESCRIPTOR,
+        "scala.Nothing" to "Lscala/runtime/Nothing$;",
+        "scala.Null" to "Lscala/runtime/Null$;",
+    )
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
     fun internalNameOf(ref: Scala3TypeRef): String {
@@ -68,44 +67,42 @@ internal object JvmErasure {
      * `JvmDescriptors.descriptorOf` exactly, including its non-recursion rule: the bound is resolved with
      * an EMPTY map, so [typeParamBounds] is never forwarded through the recursive call).
      */
-    fun descriptorOf(
-        ref: Scala3TypeRef,
-        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-    ): String =
-        when {
-            ref.isTypeParamRef -> {
-                typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
-            }
+    val descriptorOf =
+        DeepRecursiveFunction<Pair<Scala3TypeRef, Map<String, Scala3TypeRef>>, String> { (ref, typeParamBounds) ->
+            when {
+                ref.isTypeParamRef -> {
+                    typeParamBounds[ref.simpleName]?.let { callRecursive(it to emptyMap()) } ?: OBJECT_DESCRIPTOR
+                }
 
-            ref.isNested -> {
-                "L${internalNameOf(ref)};"
-            }
+                ref.isNested -> {
+                    "L${internalNameOf(ref)};"
+                }
 
-            else -> {
-                PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
-                    ?: if (ref.isApplied) {
-                        if (ref.simpleName == "Array") {
-                            require(ref.typeArguments.size == 1) {
-                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                                    "${ref.typeArguments.size} for ${ref.dottedName}"
+                else -> {
+                    PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
+                        ?: if (ref.isApplied) {
+                            if (ref.simpleName == "Array") {
+                                require(ref.typeArguments.size == 1) {
+                                    "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                                        "${ref.typeArguments.size} for ${ref.dottedName}"
+                                }
+                                "[" + callRecursive(ref.typeArguments[0] to emptyMap())
+                            } else {
+                                callRecursive(ref.copy(typeArguments = emptyList()) to emptyMap())
                             }
-                            "[" + descriptorOf(ref.typeArguments[0])
                         } else {
-                            descriptorOf(ref.copy(typeArguments = emptyList()))
+                            val internalPackage =
+                                if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                            "L$internalPackage${ref.simpleName};"
                         }
-                    } else {
-                        val internalPackage =
-                            if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
-                        "L$internalPackage${ref.simpleName};"
-                    }
+                }
             }
         }
 
     /** Name + erased parameter descriptors — the JVM's own overload identity. The RETURN type is
      *  deliberately excluded: the JVM permits two methods differing only in return type, but scalac will
      *  not let a consumer disambiguate them, and Kettle must not emit a pair a consumer cannot call. */
-    fun overloadKey(def: Scala3DefDef): String =
-        def.name +
-            (listOfNotNull(def.receiverParam) + def.contextParams + def.params)
-                .joinToString("", "(", ")") { descriptorOf(it.type) }
+    fun overloadKey(def: Scala3DefDef): String = def.name +
+        (listOfNotNull(def.receiverParam) + def.contextParams + def.params)
+            .joinToString("", "(", ")") { descriptorOf(it.type to emptyMap()) }
 }

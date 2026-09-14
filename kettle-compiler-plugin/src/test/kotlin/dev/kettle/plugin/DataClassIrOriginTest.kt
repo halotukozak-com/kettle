@@ -32,10 +32,7 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class DataClassIrOriginTest {
-    private fun captureIrModule(
-        fileName: String,
-        source: String,
-    ): IrModuleFragment {
+    private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null
         try {
             KettleCompilation.compile(fileName to source, onIrModule = { captured = it })
@@ -44,24 +41,28 @@ class DataClassIrOriginTest {
             // onIrModule callback above already fired with the raw IR before that throw could happen.
         }
         return captured
-            ?: error("onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source")
+            ?: error(
+                "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source",
+            )
     }
 
-    private fun IrModuleFragment.findClass(simpleName: String): IrClass =
-        files
-            .asSequence()
-            .flatMap { it.declarations.asSequence() }
-            .filterIsInstance<IrClass>()
-            .firstOrNull { it.name.asString() == simpleName }
-            ?: error("no class named $simpleName in module; top-level declarations were: " + describeDeclarations())
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass = files
+        .asSequence()
+        .flatMap { it.declarations.asSequence() }
+        .filterIsInstance<IrClass>()
+        .firstOrNull { it.name.asString() == simpleName }
+        ?: error("no class named $simpleName in module; top-level declarations were: " + describeDeclarations())
 
-    private fun IrModuleFragment.describeDeclarations(): String = files.flatMap { it.declarations }.joinToString("\n") { it.describe() }
+    private fun IrModuleFragment.describeDeclarations(): String = files.flatMap {
+        it.declarations
+    }.joinToString("\n") { it.describe() }
 
-    private fun IrClass.member(simpleName: String): IrSimpleFunction =
-        declarations
-            .filterIsInstance<IrSimpleFunction>()
-            .firstOrNull { it.name.asString() == simpleName }
-            ?: error("no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations())
+    private fun IrClass.member(simpleName: String): IrSimpleFunction = declarations
+        .filterIsInstance<IrSimpleFunction>()
+        .firstOrNull { it.name.asString() == simpleName }
+        ?: error(
+            "no function named $simpleName on ${name.asString()}; declarations were:\n" + describeDeclarations(),
+        )
 
     private fun IrClass.describeDeclarations(): String = declarations.joinToString("\n") { it.describe() }
 
@@ -108,7 +109,9 @@ class DataClassIrOriginTest {
             // happen.
         }
         return captured
-            ?: error("onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source")
+            ?: error(
+                "onIrModule never fired for fixture $fileName; the compilation must have failed before IR generation:\n$source",
+            )
     }
 
     private fun IrDeclaration.describe(): String {
@@ -181,7 +184,8 @@ class DataClassIrOriginTest {
         assertEquals(
             USER_DEFINED_MEMBER_ORIGIN_NAME,
             toStringOrigin,
-            "user-overridden toString origin was '$toStringOrigin'; full declaration list:\n" + named.describeDeclarations(),
+            "user-overridden toString origin was '$toStringOrigin'; full declaration list:\n" +
+                named.describeDeclarations(),
         )
         assertNotEquals(
             SYNTHESIZED_MEMBER_ORIGIN_NAME,
@@ -196,10 +200,10 @@ class DataClassIrOriginTest {
             captureIrModule(
                 "Point.kt",
                 //language=kotlin
-            """
+                """
             package kettle.sample
             data class Point(val x: Int, val y: Int)
-            """.trimIndent(),
+                """.trimIndent(),
             ).findClass("Point")
         val named =
             captureIrModule(

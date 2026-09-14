@@ -19,13 +19,19 @@ import java.security.MessageDigest
  *   build-tool-specific location. [defaultCacheRoot] is a convenience default, not a requirement.
  */
 class DerivedJarCache(private val cacheRoot: File) {
-
     /** Path a derived jar for [jarContentHash]/[kettleVersion]/[scalaVersion] would live at (hit or miss). */
-    private fun entryFile(jarContentHash: String, kettleVersion: String, scalaVersion: String): File =
-        File(cacheRoot, "$jarContentHash-$kettleVersion-$scalaVersion.jar")
+    private fun entryFile(
+        jarContentHash: String,
+        kettleVersion: String,
+        scalaVersion: String,
+    ): File = File(cacheRoot, "$jarContentHash-$kettleVersion-$scalaVersion.jar")
 
     /** The cached derived jar for this key, or `null` on a miss. Never returns a partially-written file. */
-    fun lookup(jarContentHash: String, kettleVersion: String, scalaVersion: String): File? {
+    fun lookup(
+        jarContentHash: String,
+        kettleVersion: String,
+        scalaVersion: String,
+    ): File? {
         val f = entryFile(jarContentHash, kettleVersion, scalaVersion)
         return if (f.isFile) f else null
     }

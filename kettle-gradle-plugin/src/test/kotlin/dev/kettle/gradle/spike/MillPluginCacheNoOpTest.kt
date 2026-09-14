@@ -57,19 +57,19 @@ class MillPluginCacheNoOpTest {
         val cacheDir = temp.resolve("kettle-cache")
         val env = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString())
 
-        fun run(context: String) =
-            ExternalLauncher.runMill(
-                projectDir = projectDir,
-                isolation = isolation,
-                args = listOf("show", "probe.runClasspath"),
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 25,
-                launcher = launcher,
-                extraEnv = env,
-            ).requireSuccess(context)
+        fun run(context: String) = ExternalLauncher.runMill(
+            projectDir = projectDir,
+            isolation = isolation,
+            args = listOf("show", "probe.runClasspath"),
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 25,
+            launcher = launcher,
+            extraEnv = env,
+        ).requireSuccess(context)
 
         var verdictYes = true
         val failures = StringBuilder()
+
         fun fail(message: String) {
             verdictYes = false
             failures.appendLine(message)
@@ -151,7 +151,9 @@ class MillPluginCacheNoOpTest {
         val mtime2 = entry?.let { Files.getLastModifiedTime(it) }
         val sha2 = entry?.let { LocalMavenRepoFixture.sha256(it) }
         if (mtime1 != null && mtime2 != null && mtime1 != mtime2) {
-            fail("cache entry last-modified time CHANGED between run 1 ($mtime1) and run 2 ($mtime2) -- not a true no-op")
+            fail(
+                "cache entry last-modified time CHANGED between run 1 ($mtime1) and run 2 ($mtime2) -- not a true no-op",
+            )
         }
         if (sha1 != null && sha2 != null && sha1 != sha2) {
             fail("cache entry SHA-256 CHANGED between run 1 ($sha1) and run 2 ($sha2) -- not a true no-op")

@@ -88,7 +88,8 @@ class ExtensionShapeAcceptanceTest {
             )
         assertTrue(
             ok.success,
-            "scalac rejected dot-syntax resolution of the emitted extension method with its own parameter:\n" + ok.output,
+            "scalac rejected dot-syntax resolution of the emitted extension method with its own parameter:\n" +
+                ok.output,
         )
     }
 

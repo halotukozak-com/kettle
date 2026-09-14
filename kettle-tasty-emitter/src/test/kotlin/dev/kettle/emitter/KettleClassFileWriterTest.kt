@@ -13,10 +13,7 @@ import java.nio.ByteBuffer
  * [CompanionClassWriter.addTastyAttributes] then attributes with `TASTY` + `Scala`.
  */
 class KettleClassFileWriterTest {
-    private fun utf8At(
-        buffer: ByteBuffer,
-        constantIndex: Int,
-    ): String {
+    private fun utf8At(buffer: ByteBuffer, constantIndex: Int): String {
         // Constant pool is 1-indexed and starts right after the 10-byte header (magic+minor+major+count).
         buffer.position(10)
         var index = 1

@@ -1,5 +1,10 @@
 package dev.kettle.metadata
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isData
@@ -8,12 +13,6 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.fieldSignature
 import kotlin.metadata.jvm.getterSignature
 import kotlin.metadata.jvm.signature
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 
 /**
  * **MEASUREMENT ONLY — carries no requirement ID.**
@@ -24,9 +23,11 @@ import org.junit.jupiter.api.Test
  * (19-04) can transcribe it directly into Audit 1's table without re-measuring.
  */
 class MetadataSurfaceProbeTest {
-    private fun readClass(entry: String): KotlinClassMetadata.Class = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, entry)).readMetadataLenient() as KotlinClassMetadata.Class
+    private fun readClass(entry: String): KotlinClassMetadata.Class =
+        classNodeOf(classBytesFromJar(PINNED_TOY_JAR, entry)).readMetadataLenient() as KotlinClassMetadata.Class
 
-    private fun readFileFacade(entry: String): KotlinClassMetadata.FileFacade = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, entry)).readMetadataLenient() as KotlinClassMetadata.FileFacade
+    private fun readFileFacade(entry: String): KotlinClassMetadata.FileFacade =
+        classNodeOf(classBytesFromJar(PINNED_TOY_JAR, entry)).readMetadataLenient() as KotlinClassMetadata.FileFacade
 
     @Test
     fun `data class synthesized members in KmClass functions`() {
@@ -117,7 +118,10 @@ class MetadataSurfaceProbeTest {
             "OBSERVED: describe's 'name' parameter classifier (should be the fully-expanded kotlin/String)",
         )
         val abbreviated = nameParam.type.abbreviatedType
-        assertNotNull(abbreviated, "OBSERVED: expected describe's 'name' parameter to carry a non-null abbreviatedType (the alias reference)")
+        assertNotNull(
+            abbreviated,
+            "OBSERVED: expected describe's 'name' parameter to carry a non-null abbreviatedType (the alias reference)",
+        )
         assertEquals(
             KmClassifier.TypeAlias("kettle/sample/Name"),
             abbreviated!!.classifier,
@@ -143,7 +147,11 @@ class MetadataSurfaceProbeTest {
         assertEquals(
             listOf("label"),
             color.functions.map { it.name },
-            "OBSERVED: expected only the base declared function 'label' in KmClass.functions, got ${color.functions.map { it.name }}",
+            "OBSERVED: expected only the base declared function 'label' in KmClass.functions, got ${
+                color.functions.map {
+                    it.name
+                }
+            }",
         )
 
         // The ASM fallback: real bytecode's InnerClasses attribute DOES list the bodied entry's anonymous

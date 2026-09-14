@@ -35,12 +35,11 @@ class UnsupportedFeatureSkipAcceptanceTest {
          * is now a REIFIED type parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as
          * `FUTURE-01`, the same construct `ReifiedTypeParameterAcceptanceTest` exercises.
          */
-        private fun mixedFixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Mixed.kt" to
-                    //language=kotlin
-                    """
+        private fun mixedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Mixed.kt" to
+                //language=kotlin
+                """
                     package kettle.sample
 
                     class Supported {
@@ -50,8 +49,8 @@ class UnsupportedFeatureSkipAcceptanceTest {
                     class Unsupported {
                         inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
                     }
-                    """.trimIndent(),
-            )
+                """.trimIndent(),
+        )
 
         //language=Scala
         private val CONSUMER_SOURCE =

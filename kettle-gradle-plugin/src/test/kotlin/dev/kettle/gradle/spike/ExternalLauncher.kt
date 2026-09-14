@@ -21,7 +21,9 @@ data class LaunchResult(
      */
     fun requireSuccess(context: String): LaunchResult {
         check(succeeded) {
-            "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${command.joinToString(" ")}\n--- output ---\n$output"
+            "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${command.joinToString(
+                " ",
+            )}\n--- output ---\n$output"
         }
         return this
     }
@@ -81,7 +83,10 @@ object ExternalLauncher {
      */
     fun assumeLauncherPresent(property: String): Path {
         val launcher = launcherOrNull(property)
-        Assumptions.assumeTrue(launcher != null, "$property does not point at an executable file -- launcher genuinely absent")
+        Assumptions.assumeTrue(
+            launcher != null,
+            "$property does not point at an executable file -- launcher genuinely absent",
+        )
         return launcher!!
     }
 
@@ -199,10 +204,7 @@ object ExternalLauncher {
     }
 
     /** Writes [content] to `<kettle.spikeEvidence.dir>/<fileName>`; errors loudly if the property is unset. */
-    fun recordEvidence(
-        fileName: String,
-        content: String,
-    ): Path {
+    fun recordEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
                 "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
@@ -218,10 +220,7 @@ object ExternalLauncher {
      * Phase 27 twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead
      * -- keeps Phase 27's evidence out of Phase 26's verdict-cited `kettle.spikeEvidence.dir`.
      */
-    fun recordDeliveryEvidence(
-        fileName: String,
-        content: String,
-    ): Path {
+    fun recordDeliveryEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
                 "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
@@ -237,10 +236,7 @@ object ExternalLauncher {
      * Phase 28 twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead --
      * keeps Phase 28's evidence out of both Phase 26's and Phase 27's verdict-cited evidence dirs.
      */
-    fun recordMillEvidence(
-        fileName: String,
-        content: String,
-    ): Path {
+    fun recordMillEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
                 "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
@@ -256,10 +252,7 @@ object ExternalLauncher {
      * Phase 29 twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead
      * -- keeps Phase 29's evidence out of Phase 26/27/28's verdict-cited evidence dirs.
      */
-    fun recordScalaCliEvidence(
-        fileName: String,
-        content: String,
-    ): Path {
+    fun recordScalaCliEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
                 "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"

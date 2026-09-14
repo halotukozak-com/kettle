@@ -42,10 +42,7 @@ internal object CompanionFieldRuntimeBacking {
      * name and descriptor -- the DESCRIPTOR SAFETY RULE (see the object KDoc). Returns a human-readable
      * skip reason, or null when it is safe to emit.
      */
-    fun verify(
-        forwarder: RuntimeBackingSpec.FieldForwarder,
-        fieldOwnerClassBytes: ByteArray?,
-    ): String? {
+    fun verify(forwarder: RuntimeBackingSpec.FieldForwarder, fieldOwnerClassBytes: ByteArray?): String? {
         if (fieldOwnerClassBytes == null) {
             return "kettle: ${forwarder.name} field-backed accessor for '${forwarder.fieldName}' targets " +
                 "${forwarder.fieldOwnerInternalName}, which has no compiled class file; skipped"
@@ -68,10 +65,7 @@ internal object CompanionFieldRuntimeBacking {
     }
 
     /** `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. */
-    fun emitBody(
-        mv: MethodVisitor,
-        forwarder: RuntimeBackingSpec.FieldForwarder,
-    ) {
+    fun emitBody(mv: MethodVisitor, forwarder: RuntimeBackingSpec.FieldForwarder) {
         mv.visitFieldInsn(
             Opcodes.GETSTATIC,
             forwarder.fieldOwnerInternalName,

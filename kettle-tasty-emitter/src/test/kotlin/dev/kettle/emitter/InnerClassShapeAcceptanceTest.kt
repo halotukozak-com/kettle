@@ -50,7 +50,10 @@ class InnerClassShapeAcceptanceTest {
                 extraClasspath = listOf(dep),
                 options = listOf("-Werror"),
             )
-        assertTrue(ok.success, "scalac rejected constructing the Kettle-emitted inner class, outer first:\n" + ok.output)
+        assertTrue(
+            ok.success,
+            "scalac rejected constructing the Kettle-emitted inner class, outer first:\n" + ok.output,
+        )
     }
 
     @Test

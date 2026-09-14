@@ -82,7 +82,13 @@ class SbtHostileNeighborProbeTest {
         )
 
         resolveToolClasspath(
-            projectDir, isolation, fixtureRepoDir, kettleTestRepo, kettleVersion, scalaVersion, kotlinVersion,
+            projectDir,
+            isolation,
+            fixtureRepoDir,
+            kettleTestRepo,
+            kettleVersion,
+            scalaVersion,
+            kotlinVersion,
         )
 
         val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
@@ -150,7 +156,9 @@ class SbtHostileNeighborProbeTest {
 
         if (!deriveResult.succeeded) {
             verdictYes = false
-            failureDetail.appendLine("sbt kettleDerive failed with hostile neighbor present (exit=${deriveResult.exitCode})")
+            failureDetail.appendLine(
+                "sbt kettleDerive failed with hostile neighbor present (exit=${deriveResult.exitCode})",
+            )
         } else {
             val derivedJar = projectDir.resolve("target/kettle-derived/kettle-dataenum-fixture-1.0-kettle-derived.jar")
             if (!Files.exists(derivedJar)) {
@@ -186,15 +194,15 @@ class SbtHostileNeighborProbeTest {
         // Per plan discipline: if the hostile neighbour genuinely breaks the derivation, do NOT weaken
         // this assertion -- the FAILURE (with the precise captured detail above, already committed as
         // evidence) IS the measured finding Phase 27 must mitigate.
-        assertTrue(verdictYes, "FC-1.4 hostile-neighbor control failed -- see evidence file for detail:\n$failureDetail")
+        assertTrue(
+            verdictYes,
+            "FC-1.4 hostile-neighbor control failed -- see evidence file for detail:\n$failureDetail",
+        )
     }
 }
 
 /** Walks [root] (typically the isolated `csr` COURSIER_CACHE dir) for a regular file whose name contains [needle]. */
-private fun findArtifactUnder(
-    root: Path,
-    needle: String,
-): Path? {
+private fun findArtifactUnder(root: Path, needle: String,): Path? {
     if (!Files.exists(root)) return null
     return Files.walk(root).use { stream ->
         stream.filter { Files.isRegularFile(it) && it.fileName.toString().contains(needle) }.findFirst().orElse(null)

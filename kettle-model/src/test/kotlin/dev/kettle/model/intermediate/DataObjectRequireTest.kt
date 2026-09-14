@@ -27,14 +27,13 @@ class DataObjectRequireTest {
         kind: KDeclKind,
         params: List<KValueParam> = emptyList(),
         isData: Boolean = true,
-    ): KClassDecl =
-        KClassDecl(
-            packageName = "kettle.dataobj",
-            simpleName = "Fixture",
-            kind = kind,
-            isData = isData,
-            primaryConstructorParams = params,
-        )
+    ): KClassDecl = KClassDecl(
+        packageName = "kettle.dataobj",
+        simpleName = "Fixture",
+        kind = kind,
+        isData = isData,
+        primaryConstructorParams = params,
+    )
 
     @Test
     fun `isData OBJECT with zero primary-constructor params constructs -- a real Kotlin data object`() {

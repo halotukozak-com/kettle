@@ -43,17 +43,11 @@ object ClassFileEditor {
     private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
-    class Emitter internal constructor(
-        private val cv: ClassVisitor,
-        private val declared: MutableSet<String>,
-    ) {
+    class Emitter internal constructor(private val cv: ClassVisitor, private val declared: MutableSet<String>) {
         private val clinitAppends = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
-        fun alreadyDeclares(
-            name: String,
-            descriptor: String,
-        ): Boolean = memberKey(name, descriptor) in declared
+        fun alreadyDeclares(name: String, descriptor: String): Boolean = memberKey(name, descriptor) in declared
 
         /**
          * Emits a public method unless [name]+[descriptor] is already declared. Returns true when emitted.
@@ -65,15 +59,16 @@ object ClassFileEditor {
             descriptor: String,
             access: Int = Opcodes.ACC_PUBLIC,
             body: MethodVisitor.() -> Unit,
-        ): Boolean {
-            if (alreadyDeclares(name, descriptor)) return false
+        ): Boolean = if (alreadyDeclares(name, descriptor)) {
+            false
+        } else {
             val mv = cv.visitMethod(access, name, descriptor, null, null)
             mv.visitCode()
             mv.body()
             mv.visitMaxs(0, 0)
             mv.visitEnd()
             declared += memberKey(name, descriptor)
-            return true
+            true
         }
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
@@ -82,9 +77,10 @@ object ClassFileEditor {
             descriptor: String,
             access: Int,
         ) {
-            if (alreadyDeclares(name, descriptor)) return
-            cv.visitField(access, name, descriptor, null, null)
-            declared += memberKey(name, descriptor)
+            if (!alreadyDeclares(name, descriptor)) {
+                cv.visitField(access, name, descriptor, null, null)
+                declared += memberKey(name, descriptor)
+            }
         }
 
         /**
@@ -98,10 +94,7 @@ object ClassFileEditor {
         /** [moduleClass]'s own read of what [appendToClinit] registered. */
         internal fun clinitAppends(): List<MethodVisitor.() -> Unit> = clinitAppends
 
-        private fun memberKey(
-            name: String,
-            descriptor: String,
-        ): String = "$name$descriptor"
+        private fun memberKey(name: String, descriptor: String): String = "$name$descriptor"
     }
 
     /**
@@ -112,10 +105,8 @@ object ClassFileEditor {
         constructor(reader: ClassReader, flags: Int) : super(reader, flags)
         constructor(flags: Int) : super(flags)
 
-        override fun getCommonSuperClass(
-            type1: String,
-            type2: String,
-        ): String = if (type1 == type2) type1 else OBJECT_INTERNAL_NAME
+        override fun getCommonSuperClass(type1: String, type2: String): String =
+            if (type1 == type2) type1 else OBJECT_INTERNAL_NAME
     }
 
     /** name+descriptor pairs already declared on [reader]'s class, gathered without visiting any code. */
@@ -175,7 +166,7 @@ object ClassFileEditor {
                     superName: String?,
                     interfaces: Array<out String>?,
                 ) {
-                    val merged = ((interfaces?.toList() ?: emptyList()) + addInterfaces).distinct().toTypedArray()
+                    val merged = interfaces?.toList().orEmpty().plus(addInterfaces).distinct().toTypedArray()
                     super.visit(version, access, name, signature, superName, merged)
                 }
 
@@ -272,16 +263,14 @@ object ClassFileEditor {
     /** What [addPermittedSubclass] did. */
     sealed interface PermittedSubclassPatch {
         /** [classBytes] is the parent class with the requested name appended to its own `PermittedSubclasses`. */
-        data class Patched(
-            val classBytes: ByteArray,
-        ) : PermittedSubclassPatch
+        class Patched(val classBytes: ByteArray) : PermittedSubclassPatch
 
         /** The parent carries no `PermittedSubclasses` attribute at all (compiled below JVM 17, or not
          *  `sealed`) -- nothing for [addPermittedSubclass] to do. */
-        data object NoAttribute : PermittedSubclassPatch
+        object NoAttribute : PermittedSubclassPatch
 
         /** The requested name is already listed; [classBytes] is left byte-for-byte alone. */
-        data object AlreadyListed : PermittedSubclassPatch
+        object AlreadyListed : PermittedSubclassPatch
     }
 
     /**
@@ -304,10 +293,7 @@ object ClassFileEditor {
      * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
      * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
      */
-    fun addPermittedSubclass(
-        classBytes: ByteArray,
-        permittedSubclass: String,
-    ): PermittedSubclassPatch {
+    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: String): PermittedSubclassPatch {
         val probe = ClassReader(classBytes)
         var sawAttribute = false
         var alreadyPresent = false

@@ -32,10 +32,7 @@ class TooNewMetadataVersionDiagnosticTest {
 
     /** A fresh COPY of [coreFixtureJar] with each `.class` entry rewritten by [transform] (return `null` to
      *  copy the entry byte-for-byte). The original jar is only ever opened for reading. */
-    private fun rebuiltCoreJar(
-        out: Path,
-        transform: (name: String, bytes: ByteArray) -> ByteArray?,
-    ): Path {
+    private fun rebuiltCoreJar(out: Path, transform: (name: String, bytes: ByteArray) -> ByteArray?): Path {
         val entries =
             ZipFile(coreFixtureJar.toFile()).use { zip ->
                 zip.entries().asSequence().filterNot { it.isDirectory }
@@ -59,7 +56,8 @@ class TooNewMetadataVersionDiagnosticTest {
     private fun patchEveryClass(out: Path): Path =
         rebuiltCoreJar(out) { _, bytes -> if (hasMetadata(bytes)) patchMetadataVersion(bytes, tooNewMv) else null }
 
-    private fun extract(jar: Path): MetadataExtractionResult = MetadataModuleExtractor.extractFrom(jar, listOf(kotlinStdlibJar))
+    private fun extract(jar: Path): MetadataExtractionResult =
+        MetadataModuleExtractor.extractFrom(jar, listOf(kotlinStdlibJar))
 
     @Test
     fun `exactly one module-level diagnostic, never one per class`(

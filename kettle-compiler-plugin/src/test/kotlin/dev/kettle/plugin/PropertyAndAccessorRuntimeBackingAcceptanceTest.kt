@@ -47,7 +47,10 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
             class Box<out A>(val value: A)
             """.trimIndent()
 
-        private fun fixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "Fixture.kt" to FIXTURE_SOURCE)
+        private fun fixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Fixture.kt" to FIXTURE_SOURCE,
+        )
 
         /** Test-harness-only classpath addition — same idiom as `ExtensionRuntimeRoundTripTest`. */
         private val kotlinStdlibJar: Path by lazy {

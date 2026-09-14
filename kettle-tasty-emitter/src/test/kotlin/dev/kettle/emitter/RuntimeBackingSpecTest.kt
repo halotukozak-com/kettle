@@ -685,14 +685,20 @@ class RuntimeBackingSpecTest {
             Scala3DefDef(
                 name = "greet",
                 returnType = Scala3TypeRef.STRING,
-                params = listOf(Scala3Param("name", Scala3TypeRef.STRING), Scala3Param("greeting", Scala3TypeRef.STRING)),
+                params = listOf(
+                    Scala3Param("name", Scala3TypeRef.STRING),
+                    Scala3Param("greeting", Scala3TypeRef.STRING),
+                ),
                 jvmOwnerInternalName = "kettle/sample/TopsKt",
                 jvmOwnerIsStatic = true,
             )
         val overload =
             primary.copy(
                 params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
-                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("greeting", Scala3TypeRef.STRING)), mask = 2),
+                defaultForward = Scala3DefaultForward(
+                    droppedParams = listOf(Scala3Param("greeting", Scala3TypeRef.STRING)),
+                    mask = 2,
+                ),
             )
         val objectDef =
             Scala3ObjectDef(
@@ -732,7 +738,10 @@ class RuntimeBackingSpecTest {
         val overload =
             primary.copy(
                 params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("y", Scala3TypeRef.INT)), mask = 2),
+                defaultForward = Scala3DefaultForward(
+                    droppedParams = listOf(Scala3Param("y", Scala3TypeRef.INT)),
+                    mask = 2,
+                ),
             )
         val objectDef =
             Scala3ObjectDef(packageName = pkg, simpleName = "Foo", methods = listOf(primary, overload))
@@ -758,7 +767,10 @@ class RuntimeBackingSpecTest {
         val overload =
             primary.copy(
                 params = listOf(Scala3Param("newW", Scala3TypeRef.INT)),
-                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("newH", Scala3TypeRef.INT)), mask = 2),
+                defaultForward = Scala3DefaultForward(
+                    droppedParams = listOf(Scala3Param("newH", Scala3TypeRef.INT)),
+                    mask = 2,
+                ),
             )
         val classDef =
             Scala3ClassDef(
@@ -794,10 +806,18 @@ class RuntimeBackingSpecTest {
         val overload =
             primary.copy(
                 params = emptyList(),
-                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("name", Scala3TypeRef.STRING)), mask = 1),
+                defaultForward = Scala3DefaultForward(
+                    droppedParams = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+                    mask = 1,
+                ),
             )
         val classDef =
-            Scala3ClassDef(packageName = pkg, simpleName = "Widget", classParent = Scala3TypeRef.OBJECT, methods = listOf(primary, overload))
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Widget",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(primary, overload),
+            )
         val unit = Scala3SourceUnit(pkg, "Widget", classDef)
 
         // Pre-existing behaviour (no defaultForward methods): allFor(unit) would be emptyList() here (this
@@ -982,7 +1002,12 @@ class RuntimeBackingSpecTest {
             )
         val alias = plus.copy(name = "+", operatorAlias = "plus")
         val classDef =
-            Scala3ClassDef(packageName = pkg, simpleName = "Vec", classParent = Scala3TypeRef.OBJECT, methods = listOf(plus, alias))
+            Scala3ClassDef(
+                packageName = pkg,
+                simpleName = "Vec",
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(plus, alias),
+            )
         val unit = Scala3SourceUnit(pkg, "Vec", classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
@@ -990,7 +1015,11 @@ class RuntimeBackingSpecTest {
         assertEquals("kettle/sample/Vec", opSpec.rootInternalName)
         assertEquals("", opSpec.moduleInternalName)
         val opAlias = opSpec.operatorAliases.single()
-        assertEquals("\$plus", opAlias.name, "NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment")
+        assertEquals(
+            "\$plus",
+            opAlias.name,
+            "NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment",
+        )
         assertEquals("(Lkettle/sample/Vec;)Lkettle/sample/Vec;", opAlias.descriptor)
         assertEquals("kettle/sample/Vec", opAlias.hostInternalName)
         assertEquals("plus", opAlias.realMethodName)
@@ -1114,7 +1143,10 @@ class RuntimeBackingSpecTest {
         val overload =
             primary.copy(
                 params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
-                defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("x", Scala3TypeRef.INT)), mask = 2),
+                defaultForward = Scala3DefaultForward(
+                    droppedParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+                    mask = 2,
+                ),
             )
         val boxClassDef =
             Scala3ClassDef(
@@ -1215,7 +1247,11 @@ class RuntimeBackingSpecTest {
         assertEquals(1, spec.fieldForwarders.size, "fieldForwarders was: ${spec.fieldForwarders}")
         val field = spec.fieldForwarders.single()
         assertEquals("READY", field.name)
-        assertEquals("kettle/companion/Signal", field.fieldOwnerInternalName, "must be the OUTER class, never the companion")
+        assertEquals(
+            "kettle/companion/Signal",
+            field.fieldOwnerInternalName,
+            "must be the OUTER class, never the companion",
+        )
         assertEquals("READY", field.fieldName)
         assertTrue(spec.forwarders.none { it.name == "READY" }, "forwarders was: ${spec.forwarders}")
     }
@@ -1326,7 +1362,11 @@ class RuntimeBackingSpecTest {
 
         val spec = requireNotNull(RuntimeBackingSpec.of(unit))
         val opAlias = spec.operatorAliases.single()
-        assertEquals("create", opAlias.realMethodName, "must target the real JvmName, NOT the Kotlin operator name 'invoke'")
+        assertEquals(
+            "create",
+            opAlias.realMethodName,
+            "must target the real JvmName, NOT the Kotlin operator name 'invoke'",
+        )
     }
 
     @Test

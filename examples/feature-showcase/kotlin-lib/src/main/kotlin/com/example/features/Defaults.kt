@@ -28,7 +28,11 @@ data class Person(val name: String, val age: Int)
 // DEFARG-02: a NON-trailing default -- b is defaulted but followed by a required c. Ships as a single-drop
 // overload omitting exactly b, positionally or by name; the dropped dummy is interleaved at b's ORIGINAL
 // position, not appended at the end.
-fun middleDefault(a: Int, b: Int = 1, c: Int): Int = a + b + c
+fun middleDefault(
+    a: Int,
+    b: Int = 1,
+    c: Int
+): Int = a + b + c
 
 // DEFARG-03: a defaulted PRIMARY constructor parameter. `new Sized(3)` omits h and gets kotlinc's real
 // default (5), not a dummy.
