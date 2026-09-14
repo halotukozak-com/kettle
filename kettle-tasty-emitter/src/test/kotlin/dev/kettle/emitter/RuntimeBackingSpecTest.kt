@@ -13,6 +13,7 @@ import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -834,6 +835,87 @@ class RuntimeBackingSpecTest {
                 defaultForwarders = listOf(plain, withCompanion),
             )
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
+
+    @Test
+    fun `render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM -- DEFAULTBRIDGE-01`() {
+        val leadingParam =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "atStartOfDayIn",
+                descriptor = "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;)Lkettle/sample/Instant;",
+                hostInternalName = "kettle/sample/F",
+                defaultMethodDescriptor =
+                    "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;",
+                receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
+                mask = 1,
+                droppedParamDescriptors = listOf("Lkettle/sample/TimeZone;"),
+            )
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = "kettle/sample/F",
+                moduleInternalName = "kettle/sample/F",
+                simpleName = "F",
+                defaultForwarders = listOf(leadingParam),
+            )
+        assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
+    }
+
+    @Test
+    fun `a sidecar with no leading_param token anywhere still parses every other receiver-source case unchanged`() {
+        val none =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "top",
+                descriptor = "(I)I",
+                hostInternalName = "kettle/sample/F",
+                defaultMethodDescriptor = "(IILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.NONE,
+                mask = 1,
+                droppedParamDescriptors = listOf("I"),
+            )
+        val aloadThis =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "resize",
+                descriptor = "(I)I",
+                hostInternalName = "kettle/sample/Box",
+                defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+            )
+        val getstaticInstance =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "greet",
+                descriptor = "(I)I",
+                hostInternalName = "kettle/sample/Origin",
+                defaultMethodDescriptor = "(Lkettle/sample/Origin;IIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+            )
+        val getstaticCompanion =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "make",
+                descriptor = "(I)I",
+                hostInternalName = "kettle/sample/Point",
+                defaultMethodDescriptor = "(Lkettle/sample/Point;IIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+                companionOuterInternalName = "kettle/sample/Point",
+                companionFieldName = "Companion",
+            )
+        val spec =
+            RuntimeBackingSpec(
+                kind = RuntimeBackingKind.MODULE_FACADE,
+                rootInternalName = "kettle/sample/F",
+                moduleInternalName = "kettle/sample/F",
+                simpleName = "F",
+                defaultForwarders = listOf(none, aloadThis, getstaticInstance, getstaticCompanion),
+            )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertFalse(rendered.contains("leading_param"), "rendered unexpectedly contains leading_param: $rendered")
+        assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
     @Test

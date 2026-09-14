@@ -199,4 +199,62 @@ class DefaultForwarderRuntimeBackingTest {
             emit(forwarder),
         )
     }
+
+    @Test
+    fun `an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC -- DEFAULTBRIDGE-01`() {
+        // fun Box.f(a: Int, b: Int = 1): Int, dropping b (mask=2): the receiver is THIS NEW METHOD's own
+        // first declared parameter, loaded via ALOAD from slot 1 -- the supplied param `a` must come from
+        // slot 2, not slot 1, the exact off-by-one this test exists to catch.
+        val forwarder =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "f",
+                descriptor = "(Lkettle/sample/Box;I)I",
+                hostInternalName = "kettle/sample/F",
+                defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+            )
+        assertEquals(
+            listOf(
+                "ALOAD 1",
+                "ILOAD 2",
+                "ICONST_0",
+                "LDC 2",
+                "ACONST_NULL",
+                $$"INVOKESTATIC kettle/sample/F.f$default(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+                "IRETURN",
+            ),
+            emit(forwarder),
+        )
+    }
+
+    @Test
+    fun `a NON-trailing drop through an extension receiver keeps the dummy at its original position, slots shifted by the receiver`() {
+        // fun Box.f(a: Int, b: Int = 1, c: Int): Int, dropping b: receiver first (slot 1), `a` from slot 2,
+        // dummy for `b`, then `c` from slot 3 -- not appended, not collapsed onto the receiver's slot.
+        val forwarder =
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "f",
+                descriptor = "(Lkettle/sample/Box;II)I",
+                hostInternalName = "kettle/sample/F",
+                defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+                receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
+                mask = 2,
+                droppedParamDescriptors = listOf("I"),
+            )
+        assertEquals(
+            listOf(
+                "ALOAD 1",
+                "ILOAD 2",
+                "ICONST_0",
+                "ILOAD 3",
+                "LDC 2",
+                "ACONST_NULL",
+                $$"INVOKESTATIC kettle/sample/F.f$default(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+                "IRETURN",
+            ),
+            emit(forwarder),
+        )
+    }
 }
