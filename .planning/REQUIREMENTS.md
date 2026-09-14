@@ -37,13 +37,15 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Companion-Surface Backing
 
-- [ ] **COMPANION-01**: `@JvmField`-hoisted static constants on a Kotlin class (e.g. `Status.OK`,
+- [x] **COMPANION-01**: `@JvmField`-hoisted static constants on a Kotlin class (e.g. `Status.OK`,
   `Status.CREATED`) are modeled with real classfile backing reachable from Scala, not as unbacked companion
-  getter methods — confirmed fixed against real `org.http4k.core.Status`
-- [ ] **COMPANION-02**: Kotlin invoke-style companion factories (`operator fun invoke`, e.g.
+  getter methods — confirmed fixed against real `org.http4k.core.Status`. Validated:
+  `.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md` (SC1, PASS).
+- [x] **COMPANION-02**: Kotlin invoke-style companion factories (`operator fun invoke`, e.g.
   `Response(status, version)`) and their real, correctly-backed companion factory siblings (e.g.
   `Response.create(...)`) are both callable from Scala under their real names — confirmed fixed against
-  real `org.http4k.core.Response`
+  real `org.http4k.core.Response`. Validated:
+  `.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md` (SC2 + SC3, both PASS).
 
 ### Default-Parameter Bridging
 
@@ -106,8 +108,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 | ROBUST-01 | Phase 36 | Validated |
 | LENS-01 | Phase 37 | Validated |
 | FBOUND-01 | Phase 37 | Validated |
-| COMPANION-01 | Phase 38 | Pending |
-| COMPANION-02 | Phase 38 | Pending |
+| COMPANION-01 | Phase 38 | Validated |
+| COMPANION-02 | Phase 38 | Validated |
 | DEFAULTBRIDGE-01 | Phase 39 | Pending |
 | VARARG-01 | Phase 40 | Pending |
 | EXAMPLE-02 | Phase 41 | Pending |
@@ -119,7 +121,17 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-13 — Phase 37 closed (37-07): LENS-01 / FBOUND-01 ticked Validated, evidence
+*Last updated: 2026-09-14 — Phase 38 closed (38-06): COMPANION-01 / COMPANION-02 ticked Validated, evidence
+`.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md` (four PASS verdicts, one for each
+ROADMAP Phase 38 success criterion; full blanket gate green on both Scala 3 matrix legs — default leg
+resolved 3.9.0: 260 classes/1724 tests/0 failures; LTS floor 3.3.8: 260 classes/1724 tests/0 failures/3
+pre-existing version-gated skips matching Phase 37's own recorded baseline exactly; frozen boundary held —
+seven `src/main` files, identical to the plan's own pre-stated expected shape, four carried-forward
+findings named and routed to Phase 39/41/unscoped-future-work, none silently dropped). One of Phase 37's own
+two named SC2 Rung-D blockers (COMPANION-02) is now discharged; the other (the `Query$` module-facade
+`super_class` defect) remains open, still routed to Phase 41 — `37-GATE-EVIDENCE.md` itself left untouched.
+5/8 requirements Validated, 3 Pending.*
+*Prior: 2026-09-13 — Phase 37 closed (37-07): LENS-01 / FBOUND-01 ticked Validated, evidence
 `.planning/phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md` (four PASS verdicts + one honest
 PARTIAL for SC2's real-JVM-execution rung, blocked by an unnamed Query$ defect + COMPANION-02, both
 carried forward to Phase 38/41; full blanket gate green on both Scala 3 matrix legs; six `src/main` files

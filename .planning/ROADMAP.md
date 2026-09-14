@@ -152,7 +152,7 @@ modules v1.4 touched for similar fix work — `kettle-model`, `kettle-mapper`, `
   unit as a located skip instead of aborting the whole jar; lands first to de-risk every phase below.
 - [x] **Phase 37: Lens & F-Bound Erasure Fixes** - http4k's typed `Lens` API's `owner = null` emission bug and
   the bounded-method-type-parameter forwarder-erasure mismatch, batched (same pickler/erasure territory).
-- [ ] **Phase 38: Companion-Surface Backing** - `Status`'s hoisted static constants and `Response`'s
+- [x] **Phase 38: Companion-Surface Backing** - `Status`'s hoisted static constants and `Response`'s
   invoke-style/`create(...)` companion factories get real, reachable classfile backing.
 - [ ] **Phase 39: Default-Parameter Bridge Exposure** - Kotlin's internal `$default`/`OverloadMarker`
   default-parameter convention derives a Scala-callable form instead of an uncallable internal sentinel.
@@ -334,25 +334,72 @@ real names, matching what actually exists in the real jar.
   4. Both fixes are confirmed against real `org.http4k.core.Status`/`Response`, real derive → real scalac
      compile → real JVM execution, both Scala 3 matrix legs.
 **Plans**: 6 plans
-- [ ] 38-01-PLAN.md — companion fixture infrastructure: a `companionFixture` source set carrying a
+- [x] 38-01-PLAN.md — companion fixture infrastructure: a `companionFixture` source set carrying a
   `@JvmField`-hoisted companion constant and an `@JvmName("create")`-renamed `operator fun invoke` (each with
   its own non-diverging negative control), its jar/configuration wiring into `kettle-testkit` and
-  `kettle-metadata-frontend`, a Phase-38-scoped `CompanionEvidence` recorder, and the committed RED baseline.
-- [ ] 38-02-PLAN.md — JVM-ABI facts plumbing: wire the already-built-but-dead `JvmSignatureFacts` (Phase 20,
+  `kettle-metadata-frontend`, a Phase-38-scoped `CompanionEvidence` recorder, and the committed RED baseline
+  — **COMPLETE**: `companionFixture` jar with `kettle.companion.Signal`/`Envelope`, both modules wired,
+  `CompanionFixtureTest`'s ASM-based bytecode-shape pin plus the honest pre-fix RED-baseline record
+  (`value create is not a member of object kettle.companion.Envelope`, 4-entry skip list). Zero production
+  code touched. See `.planning/phases/38-companion-surface-backing/38-01-SUMMARY.md`.
+- [x] 38-02-PLAN.md — JVM-ABI facts plumbing: wire the already-built-but-dead `JvmSignatureFacts` (Phase 20,
   zero production call sites) into `MetadataMemberExtractor`, add `KPropertyDecl.jvmGetterName`/`.jvmFieldName`
   and `KFunctionDecl.jvmMethodName`, thread them through the mapper onto `Scala3ValDef`/`Scala3DefDef`.
-  No behaviour change; gated by a zero-movement golden-byte audit.
-- [ ] 38-03-PLAN.md — COMPANION-01: a new `CompanionFieldRuntimeBacking.kt` sibling in the `*RuntimeBacking`
+  No behaviour change; gated by a zero-movement golden-byte audit — **COMPLETE**: `JvmSignatureFacts` wired
+  into `MetadataMemberExtractor`'s `extractProperty`/`extractFunction`; the three new fact fields threaded
+  through `KotlinToScala3Mapper.mapProperty`/`mapFunction` onto the Scala3 model, inherited automatically by
+  every `primary.copy(...)`-built forwarder. `MetadataModuleExtractor.kt` (the user's own live-edited file)
+  needed zero changes — neither function's signature changed. Golden-byte-movement audit: only this plan's
+  own new test file moved (+1 class/+4 tests in `kettle-mapper`), `kettle-tasty-emitter`/
+  `kettle-compiler-plugin` byte-for-byte unmoved. Collateral Rule-1 fix: `KModuleNormalizer.kt` neutralizes
+  the new fields in the IR-vs-metadata differential harness (a documented, deliberate asymmetry — the IR
+  path stays at `null` defaults by design). See
+  `.planning/phases/38-companion-surface-backing/38-02-SUMMARY.md`.
+- [x] 38-03-PLAN.md — COMPANION-01: a new `CompanionFieldRuntimeBacking.kt` sibling in the `*RuntimeBacking`
   family emitting `GETSTATIC <outer>.<field>` for a getter-less, `@JvmField`-hoisted companion constant, its
-  `RuntimeBackingSpec`/sidecar/`ModuleFacadeRuntimeBacking` wiring, and a rung-3 fixture proof on both matrix legs.
-- [ ] 38-04-PLAN.md — COMPANION-02: the mapper emits an ADDITIONAL member under the real `@JvmName` name, and
+  `RuntimeBackingSpec`/sidecar/`ModuleFacadeRuntimeBacking` wiring, and a rung-3 fixture proof on both matrix
+  legs — **COMPLETE**: `CompanionFieldRuntimeBacking.verify()`/`emitBody()` emit a real, ASM-verified
+  `GETSTATIC owner.field descriptor` accessor; `RuntimeBackingSpec.FieldForwarder`/`fieldForwarders` route a
+  getter-less field-backed value there instead of the ordinary getter path, with no new
+  `RuntimeBackingKind` (rides inside the existing `MODULE_FACADE` spec). Rung-3: `Signal.READY.code == 1`,
+  `Signal.DONE.code == 2`, `Signal.PLAIN.code == 3` (negative control) execute on a real JVM, both matrix
+  legs. `resolveSuperInit` (the `Query$` territory) confirmed untouched. See
+  `.planning/phases/38-companion-surface-backing/38-03-SUMMARY.md`.
+- [x] 38-04-PLAN.md — COMPANION-02: the mapper emits an ADDITIONAL member under the real `@JvmName` name, and
   both emitter forwarder paths (`methodForwarders`' `hostName`, `buildOperatorAlias`'s `realMethodName`)
-  target the real compiled JVM name; rung-3 fixture proof on both matrix legs plus the residual-findings log.
-- [ ] 38-05-PLAN.md — real-http4k rung-3 proof: permanent, hard-asserted `Http4kConsumerProofTest` methods for
+  target the real compiled JVM name; rung-3 fixture proof on both matrix legs plus the residual-findings log
+  — **COMPLETE**: `KotlinToScala3Mapper.mapFunction` gained `fn.jvmMethodName?.let { forwarders +=
+  primary.copy(name = it) }`, deliberately NOT gated on `isOperator` (negative control C proves a
+  non-operator divergence also gets the alternate member). `hostName`/`realMethodName` both target
+  `def.jvmMethodName ?: <fallback>`. Rung-3: `Envelope("a", 1)` (invoke-sugar) and `Envelope.create("b", 2)`
+  (real name) both execute; `Envelope.plainFactory("c")` (negative control) unaffected. `deferred-items.md`
+  created, naming the three residual findings (1-arg `create(Status)` overload, `Query$` defect, IR-path
+  asymmetry). See `.planning/phases/38-companion-surface-backing/38-04-SUMMARY.md`.
+- [x] 38-05-PLAN.md — real-http4k rung-3 proof: permanent, hard-asserted `Http4kConsumerProofTest` methods for
   `Status.OK`/`Status.CREATED` and `Response(...)`/`Response.create(...)` against the real, unmodified
-  `http4k-core:6.58.0.0`, real derive → real `-Werror` scalac compile → real JVM execution, both matrix legs.
-- [ ] 38-06-PLAN.md — CLOSING: full blanket gate on both matrix legs, frozen-boundary proof,
-  `38-GATE-EVIDENCE.md` with four SC verdicts, and the COMPANION-01 + COMPANION-02 tick in REQUIREMENTS.md.
+  `http4k-core:6.58.0.0`, real derive → real `-Werror` scalac compile → real JVM execution, both matrix legs
+  — **COMPLETE**: `statusGetterSkips`/`invokeSkips` both empty against all real `Status`/`Response`/`Request`
+  companion members; `Status.OK.code == 200`, `Response(Status.OK,...).status.code == 200` (invoke-sugar),
+  `Response.create(Status.CREATED,...).status.code == 201` (real name) all execute on a real JVM, both
+  matrix legs. Discharges COMPANION-02 as one of Phase 37's own two named SC2 Rung-D blockers (recorded in
+  the LENS-01 test's own KDoc, not by editing `37-GATE-EVIDENCE.md`); the `Query$` blocker stays open. Zero
+  `src/main` touched. See `.planning/phases/38-companion-surface-backing/38-05-SUMMARY.md`.
+- [x] 38-06-PLAN.md — CLOSING: full blanket gate on both matrix legs, frozen-boundary proof,
+  `38-GATE-EVIDENCE.md` with four SC verdicts, and the COMPANION-01 + COMPANION-02 tick in REQUIREMENTS.md
+  — **COMPLETE**: full blanket gate green on both Scala 3 matrix legs (default leg resolved 3.9.0: 260
+  classes/1724 tests/0 failures across 8 commands including the root `check` whole-build sweep; LTS 3.3.8
+  floor: 260 classes/1724 tests/0 failures/3 pre-existing version-gated skips, matching Phase 37's own
+  recorded baseline exactly), run strictly sequentially throughout. Frozen boundary proven: SEVEN `src/main`
+  files, identical to the plan's own pre-stated expected shape (`KotlinToScala3Mapper.kt`,
+  `RuntimeBackingSpec.kt`, `ModuleFacadeRuntimeBacking.kt` per ROADMAP's own expectation, plus
+  `CompanionFieldRuntimeBacking.kt` (new sibling, 38-03), `MetadataMemberExtractor.kt`/`KotlinDecls.kt`/
+  `Scala3Tree.kt` (beyond ROADMAP's own two-module expectation, 38-02) — named explicitly rather than
+  silently folded in. `38-GATE-EVIDENCE.md` renders four PASS verdicts (SC1-SC4), all four carried-forward
+  findings named and routed (`Query$` defect → Phase 41, 1-arg `create(Status)` overload → Phase 39, IR-path
+  asymmetry → deliberate, stale evidence-dir property → unscoped future work). COMPANION-01 and COMPANION-02
+  both ticked `[x]`/Validated in `REQUIREMENTS.md`, confirmed as the ONLY plan across the whole phase to
+  touch that file. See `.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md` and
+  `.planning/phases/38-companion-surface-backing/38-06-SUMMARY.md`.
 
 ### Phase 39: Default-Parameter Bridge Exposure
 **Goal**: A Kotlin function using the compiler's internal `$default`/`OverloadMarker` default-parameter
@@ -469,7 +516,7 @@ ROADMAP CREATED 2026-09-12).
 | 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
 | 36. Per-Unit Derivation Robustness                | v1.5      | 2/2            | Complete    | 2026-09-12 |
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
-| 38. Companion-Surface Backing                     | v1.5      | 0/TBD          | Not started | -          |
+| 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 0/4            | Not started | -          |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
@@ -654,7 +701,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 2/6 phases, 9 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 3/6 phases, 15 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -666,9 +713,19 @@ plan-authorized `Scala3TypeMapping.kt` BUILTINS row, named explicitly) — see `
 success criterion (SC2, real-JVM execution of the Lens API) closed honestly `PARTIAL`: the compile-time
 rung is fully proven on both matrix legs, but real execution is blocked by two named, non-LENS-01/
 FBOUND-01 gaps (an unnamed `Query$` module-facade supertype-backing defect, and COMPANION-02) carried
-forward to Phase 38/41 rather than absorbed into Phase 37's own scope. **Validated: 3/8 requirements
-(ROBUST-01, LENS-01, FBOUND-01); Pending: COMPANION-01/02 (Phase 38), DEFAULTBRIDGE-01 (Phase 39),
-VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).**
+forward to Phase 38/41 rather than absorbed into Phase 37's own scope. Phase 38 (Companion-Surface
+Backing) CLOSED 2026-09-14 via its own 38-06 closing plan: COMPANION-01 + COMPANION-02 Validated, full
+blanket gate green on both Scala 3 matrix legs (default leg resolved 3.9.0: 260c/1724t/0f across 8
+commands including the root `check` sweep; LTS 3.3.8: 260c/1724t/0f/3 pre-existing skips, the identical
+`ExtensionAmbiguityAcceptanceTest` set Phase 37 already recorded), frozen boundary honored (seven
+`src/main` files, identical to the plan's own pre-stated expected shape — three beyond ROADMAP's own
+narrower two-module expectation, named explicitly) — see `38-GATE-EVIDENCE.md`. All four ROADMAP Phase 38
+success criteria PASS outright (no PARTIAL this time); one of Phase 37's own two named SC2 Rung-D blockers
+(COMPANION-02) is now discharged, the other (`Query$`) remains open, routed to Phase 41 —
+`37-GATE-EVIDENCE.md` itself left untouched, the discharge recorded in Phase 38's own gate document and in
+plan 38-05's test KDoc instead. **Validated: 5/8 requirements (ROBUST-01, LENS-01, FBOUND-01,
+COMPANION-01, COMPANION-02); Pending: DEFAULTBRIDGE-01 (Phase 39), VARARG-01 (Phase 40), EXAMPLE-02
+(Phase 41).**
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
