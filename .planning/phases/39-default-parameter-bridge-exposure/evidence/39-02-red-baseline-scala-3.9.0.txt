@@ -1,0 +1,37 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-default-bridge-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10132092312202466245/default-bridge-fixture-derived.jar
+skipped (0): []
+mapperUnsupported (0):
+frontEndDiagnostics (0):
+derived .tasty entries: [kettle/defaultbridge/Marker.tasty, kettle/defaultbridge/Zone.tasty, kettle/defaultbridge/Zones$package.tasty]
+
+negative control (describePlain) source:
+package kettle.consumer.defaultbridge
+object PlainProbe {
+  def plain(): String = kettle.defaultbridge.describePlain("a")
+}
+negative control compile.success = true
+negative control compile output:
+
+negative control run outcome: Success(a!)
+
+reduced-arity extension call source:
+package kettle.consumer.defaultbridge
+object ReducedProbe {
+  def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
+}
+reduced-arity compile.success = false
+reduced-arity compile output:
+-- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src478771990069117516/ReducedProbe.scala:3:57 
+3 |  def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
+  |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |value describe is not a member of kettle.defaultbridge.Zone, but could be made available as an extension method.
+  |
+  |The following import might fix the problem:
+  |
+  |  import kettle.defaultbridge.describe
+  |
+1 error found
+
+reduced-arity run outcome: null

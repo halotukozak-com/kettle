@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.kettle.mapper.DefaultArgumentMappingTest" tests="7" skipped="0" failures="1" errors="0" timestamp="2026-09-14T11:58:02.003Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.158">
+  <properties/>
+  <testcase name="a trailing default run still produces exactly the pre-DEFARG-02 overload set()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.069"/>
+  <testcase name="a top-level extension function with a trailing default parameter synthesizes a reduced-arity overload()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.016">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;[[prefix, marker], [prefix]]&gt; but was: &lt;[[prefix, marker]]&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;[[prefix, marker], [prefix]]&gt; but was: &lt;[[prefix, marker]]&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+	at dev.kettle.mapper.DefaultArgumentMappingTest.a top-level extension function with a trailing default parameter synthesizes a reduced-arity overload(DefaultArgumentMappingTest.kt:232)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="two non-trailing defaults each get their own overload()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.002"/>
+  <testcase name="abstract members, extension functions and contextual functions still get no overload at all()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.002"/>
+  <testcase name="a defaulted parameter inside the trailing run gets NO extra single-drop overload()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.002"/>
+  <testcase name="an erased-signature collision refuses that overload with a located DEFAULT_ARGUMENT diagnostic()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.031"/>
+  <testcase name="a non-trailing defaulted parameter gets exactly one extra overload dropping only itself()" classname="dev.kettle.mapper.DefaultArgumentMappingTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
