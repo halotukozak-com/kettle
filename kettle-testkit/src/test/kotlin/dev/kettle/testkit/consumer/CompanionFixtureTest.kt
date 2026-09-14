@@ -4,13 +4,16 @@ import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
@@ -256,6 +259,92 @@ class CompanionFixtureTest {
             d.skipped.isNotEmpty() || result.success,
             "expected either a non-empty runtime-backing skip list or a successful compile; " +
                 "skipped=${d.skipped} success=${result.success}",
+        )
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `COMPANION-01 - a Scala 3 consumer reads a JvmField-hoisted companion constant and executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "38-03-companion01-rung3")
+
+        // 38-04's own scope (COMPANION-02, Envelope's `invoke`) is not fixed by this plan -- the fixture
+        // jar's derivation may still carry an UNRELATED skip for it, so this test deliberately does NOT use
+        // ConsumerJarOracle.assertRoundTrips (which hard-requires an empty skip list). The one fact THIS
+        // plan owns is asserted directly below: no skip may mention getREADY/getDONE, the exact pre-fix
+        // skip shape 38-01's own baseline recorded.
+        val src =
+            """
+            package kettle.consumer.companion
+            object Companion01Probe {
+              def readyCode(): Int = kettle.companion.Signal.READY.code
+              def doneCode(): Int = kettle.companion.Signal.DONE.code
+              def plainCode(): Int = kettle.companion.Signal.PLAIN.code
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-companion01-rung3")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("Companion01Probe.scala" to src), outDir, listOf(d.jar))
+
+        val executionOutcomes =
+            if (result.success) {
+                listOf("readyCode", "doneCode", "plainCode").associateWith { method ->
+                    runCatching {
+                        ConsumerJarOracle.run(
+                            DerivedJarResult(d.jar, d.skipped),
+                            outDir,
+                            "kettle.consumer.companion.Companion01Probe",
+                            method,
+                        )
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+
+        val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        CompanionEvidence.record(
+            "38-03-companion01-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("fixture jar: $companionFixtureJar")
+                appendLine("derived jar: ${d.jar}")
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine("derived .tasty entries: $tastyKeys")
+                appendLine()
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("compile result.success = ${result.success}")
+                appendLine("compile result.errorCount = ${result.errorCount}")
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+                appendLine()
+                appendLine("execution outcomes:")
+                executionOutcomes.forEach { (method, outcome) ->
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+            },
+        )
+
+        val getterSkips = d.skipped.filter { it.contains("getREADY") || it.contains("getDONE") }
+        assertTrue(getterSkips.isEmpty(), "expected no getREADY/getDONE skip; full skipped list: ${d.skipped}")
+
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        assertEquals(1, executionOutcomes.getValue("readyCode").getOrThrow(), "Signal.READY.code")
+        assertEquals(2, executionOutcomes.getValue("doneCode").getOrThrow(), "Signal.DONE.code")
+        assertEquals(3, executionOutcomes.getValue("plainCode").getOrThrow(), "Signal.PLAIN.code -- negative control")
+
+        // Anti-vacuity.
+        assertTrue(src.contains("Signal.READY"), "expected the compiled source to reference Signal.READY")
+        assertTrue(
+            tastyKeys.any { it.contains("Signal") },
+            "expected a Signal .tasty entry among derived entries; actual: $tastyKeys",
         )
     }
 }
