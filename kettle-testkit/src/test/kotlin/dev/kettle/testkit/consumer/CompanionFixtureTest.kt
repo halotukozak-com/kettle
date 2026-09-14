@@ -347,4 +347,101 @@ class CompanionFixtureTest {
             "expected a Signal .tasty entry among derived entries; actual: $tastyKeys",
         )
     }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `COMPANION-02 - invoke-sugar and the real JvmName factory both compile and execute on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "38-04-companion02-rung3")
+
+        val src =
+            """
+            package kettle.consumer.companion
+            object Companion02Probe {
+              def viaInvokeSugar(): String = kettle.companion.Envelope("a", 1).label
+              def viaRealJvmName(): String = kettle.companion.Envelope.create("b", 2).label
+              def viaPlainFactory(): String = kettle.companion.Envelope.plainFactory("c").label
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-companion02-rung3")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("Companion02Probe.scala" to src), outDir, listOf(d.jar))
+
+        val executionOutcomes =
+            if (result.success) {
+                listOf("viaInvokeSugar", "viaRealJvmName", "viaPlainFactory").associateWith { method ->
+                    runCatching {
+                        ConsumerJarOracle.run(
+                            DerivedJarResult(d.jar, d.skipped),
+                            outDir,
+                            "kettle.consumer.companion.Companion02Probe",
+                            method,
+                        )
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+
+        val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar)
+        val tastyKeys = tastyEntries.keys.sorted()
+        val envelopeTastyBytes = tastyEntries["kettle/companion/Envelope.tasty"]
+        val containsNameCreate =
+            envelopeTastyBytes != null && String(envelopeTastyBytes, Charsets.ISO_8859_1).contains("create")
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        CompanionEvidence.record(
+            "38-04-companion02-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("fixture jar: $companionFixtureJar")
+                appendLine("derived jar: ${d.jar}")
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine("derived .tasty entries: $tastyKeys")
+                appendLine("Envelope.tasty containsNameCreate: $containsNameCreate")
+                appendLine()
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("compile result.success = ${result.success}")
+                appendLine("compile result.errorCount = ${result.errorCount}")
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+                appendLine()
+                appendLine("execution outcomes:")
+                executionOutcomes.forEach { (method, outcome) ->
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+            },
+        )
+
+        val invokeSkips = d.skipped.filter { it.contains($$"Envelope$Companion.invoke") }
+        assertTrue(
+            invokeSkips.isEmpty(),
+            "expected no Envelope\$Companion.invoke skip (the exact pre-fix skip shape); full skipped list: ${d.skipped}",
+        )
+
+        assertTrue(
+            containsNameCreate,
+            "expected the derived Envelope.tasty raw bytes to contain the ASCII name 'create' " +
+                "(38-RESEARCH.md measured containsNameCreate=false pre-fix); tasty entries: $tastyKeys",
+        )
+
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        assertEquals("a", executionOutcomes.getValue("viaInvokeSugar").getOrThrow())
+        assertEquals("b", executionOutcomes.getValue("viaRealJvmName").getOrThrow())
+        assertEquals(
+            "c",
+            executionOutcomes.getValue("viaPlainFactory").getOrThrow(),
+            "viaPlainFactory is the NEGATIVE CONTROL -- a companion function with no @JvmName divergence " +
+                "must keep resolving under its own unchanged name",
+        )
+
+        // Anti-vacuity.
+        assertTrue(src.contains("Envelope(\"a\", 1)"), "expected the compiled source to reference Envelope(\"a\", 1)")
+        assertTrue(src.contains("Envelope.create"), "expected the compiled source to reference Envelope.create")
+    }
 }
