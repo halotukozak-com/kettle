@@ -68,3 +68,43 @@ an in-repo compiler-plugin test asserting the SAME `@JvmField`/`@JvmName` behavi
 need to add the equivalent IR-native computation to `IrModuleExtractor` first (`IrProperty.getter`/
 `.backingField`, `@JvmName`-annotation reading via `IrAnnotationContainer`) -- not investigated in depth by
 either 38-02's or this plan's own research pass.
+
+## The stale `kettle.dataObjectEvidence.dir` Gradle property (pre-existing, first logged by 37-03)
+
+**Found during:** Phase 37's own 37-03 (STATE.md Blockers/Concerns), recurring throughout this whole phase --
+every plan from 38-02 through this closing plan (38-06) independently hit the SAME underlying non-determinism
+class when running `:kettle-testkit:test`: a module test-suite run regenerates OTHER, already-committed
+evidence `.txt` files under this phase's own `evidence/` directory with fresh, non-deterministic temp-dir
+paths (and, when the fixture jar's own derivation behaviour genuinely changed between plans, real content
+drift too), plus occasional brand-new stray untracked files for matrix legs never previously run.
+
+**Issue:** `kettle-testkit`'s `companionEvidence`/`dataObjectEvidence` recorder mechanism writes its output
+directly into this phase's own committed `.planning/phases/38-companion-surface-backing/evidence/` directory
+on every test run, rather than into a build-output directory that is gitignored by construction -- so any
+later plan's routine `:kettle-testkit:test` invocation silently rewrites an EARLIER plan's own pinned,
+already-committed evidence snapshot. Plan 38-01 deliberately pointed `kettle.companionEvidence.dir` at THIS
+phase's own directory (a NEW property, explicitly NOT reusing the already-known-stale
+`kettle.dataObjectEvidence.dir` flagged by 37-03) -- but the new property inherited the identical
+"evidence lands inside a tracked, non-gitignored directory" design, so it reproduces the same bug class under
+a different name rather than avoiding it.
+
+**Why not fixed here:** Every one of 38-02/38-03/38-04/38-05/38-06 independently applied the SAME mitigation
+(`git checkout --` to revert drifted files, `rm` for brand-new untracked stray files) rather than fixing the
+underlying evidence-dir wiring, per this project's own scope-boundary discipline (fixing it would mean
+changing `kettle-testkit`'s build wiring or the evidence-recorder classes themselves, neither of which is
+named in this plan's own `files_modified`, and neither is required for COMPANION-01/COMPANION-02's own
+acceptance criteria).
+
+**Suggested follow-up (not actioned):** A future plan (unscoped) could point BOTH `kettle.companionEvidence.dir`
+and `kettle.dataObjectEvidence.dir` at a build-output path (e.g. `build/evidence/`) that is copied into the
+committed `evidence/` directory only by an explicit, deliberate step (matching how this plan's own Task 1
+evidence files were hand-authored from parsed build output rather than auto-regenerated), eliminating the
+regeneration hazard at its root for every future phase.
+
+---
+
+This file is COMPLETE as of Phase 38's close (plan 38-06, 2026-09-14). All four entries above are carried
+forward, named, and routed to their respective future phases/milestones; none are fixed by Phase 38. No
+further entries are expected to be added to this file -- a future phase that discovers a NEW deferred item
+should create its own `deferred-items.md` under its own phase directory, per this project's own
+per-phase-scoped convention.
