@@ -1,0 +1,23 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-default-bridge-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-10122014246860524444/default-bridge-fixture-derived.jar
+skipped (0): []
+targeted skips (describe/Zone): []
+derived .tasty entries: [kettle/defaultbridge/Marker.tasty, kettle/defaultbridge/Zone.tasty, kettle/defaultbridge/Zones$package.tasty]
+
+compiled source:
+package kettle.consumer.defaultbridge
+import kettle.defaultbridge.describe
+object DefaultBridgeProbe {
+  def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
+  def plain(): String = kettle.defaultbridge.describePlain("a")
+}
+
+compile result.success = true
+compile result.errorCount = 0
+FULL COMPILER OUTPUT:
+
+
+execution outcomes:
+  reduced -> SUCCEEDED: p:z
+  plain -> SUCCEEDED: a!
