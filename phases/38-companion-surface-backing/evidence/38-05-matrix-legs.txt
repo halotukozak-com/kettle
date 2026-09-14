@@ -1,0 +1,50 @@
+Phase 38 Plan 05 -- both Scala 3 matrix legs, real http4k-core:6.58.0.0 rung-3 proof
+======================================================================================
+
+Command (default leg, resolved ScalaOracle.scalaVersion = 3.9.0; STATE.md's nominal label
+"3.8.4" is stale -- the actually-resolved kettleScalaLatestVersion was bumped to 3.9.0 in
+Phase 35):
+  ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest'
+
+Leg 1 -- default (resolved Scala 3.9.0)
+----------------------------------------
+Verdict: BUILD SUCCESSFUL
+Tests: 9 total, 9 passed, 0 failed, 0 errors
+  - a Scala 3 consumer reads and executes real http4k JvmField-hoisted Status constants (COMPANION-01): PASS
+      statusGetterSkips = [] (0 of 62 Status constants skipped)
+      okCode() -> 200   (Status.OK.code)
+      createdCode() -> 201   (Status.CREATED.code)
+      okDescription() -> "OK"   (Status.OK.description, recorded not asserted)
+  - a Scala 3 consumer constructs real http4k Responses via invoke-sugar and via the real create
+    name (COMPANION-02): PASS
+      invokeSkips = [] (zero exact-shape Response$Companion.invoke(...)/Request$Companion.invoke(...)
+        skips; the 3 invoke$default(...) skips present in d.skipped are DEFAULTBRIDGE-01's own,
+        separate, already-routed-to-Phase-39 residual, deliberately excluded from this filter)
+      Response.tasty tastyHasCreate = true
+      viaInvokeSugar() -> 200   (Response(Status.OK, "HTTP/1.1").status.code)
+      viaRealJvmName() -> 201   (Response.create(Status.CREATED, "HTTP/1.1").status.code)
+  - all 7 pre-existing tests in this class (LENS-01, RoutingHttpHandler x2, sealed-hierarchy,
+    tasty-sweep, BodyMode/Wildcard data-object probe, jar-derivation): PASS, unaffected.
+
+Command (LTS floor leg, explicit override):
+  ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.Http4kConsumerProofTest' -PscalaTestVersion=3.3.8
+
+Leg 2 -- 3.3.8 LTS floor
+-------------------------
+Verdict: BUILD SUCCESSFUL
+Tests: 9 total, 9 passed, 0 failed, 0 errors
+  - COMPANION-01: PASS -- statusGetterSkips = [], okCode() -> 200, createdCode() -> 201,
+      okDescription() -> "OK" (identical to leg 1)
+  - COMPANION-02: PASS -- invokeSkips = [], tastyHasCreate = true, viaInvokeSugar() -> 200,
+      viaRealJvmName() -> 201 (identical to leg 1)
+  - all 7 pre-existing tests: PASS, unaffected.
+
+Summary
+-------
+Both legs: BUILD SUCCESSFUL, 0 failures, 0 errors, identical executed values on both legs --
+no version-gated divergence found. Four evidence files (this leg's two + leg 1's two) committed
+under this phase's own evidence/ directory:
+  38-05-companion01-status-rung3-scala-3.9.0.txt
+  38-05-companion01-status-rung3-scala-3.3.8.txt
+  38-05-companion02-response-rung3-scala-3.9.0.txt
+  38-05-companion02-response-rung3-scala-3.3.8.txt
